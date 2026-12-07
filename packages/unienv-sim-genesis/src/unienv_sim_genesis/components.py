@@ -51,12 +51,18 @@ class Contact(ContactContract):
         return {"net_force": forces}
 
 
+_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid restitution coefficient; "
+                      "coup_restitution applies only to the legacy rigid/non-rigid coupler")
+
+
 class BodyProperties(BodyPropertiesContract):
     def __init__(self, world, name="body_properties"):
         self.world, self.name = world, name
 
     @staticmethod
     def _check(prop):
+        if prop == "restitution":
+            raise ValueError(_RIGID_RESTITUTION)
         if prop not in {"mass", "friction"}:
             raise ValueError(f"genesis BodyProperties does not support {prop!r}")
 
@@ -134,7 +140,7 @@ def apply_sampled_properties(world, sample, rows):
         if "scale" in data and world._scale(name, data) != world._build_scales[name]:
             raise ValueError(f"Genesis object {name!r} needs a full reload to change scale")
         if "restitution" in data and (world._array(data["restitution"]) != 0).any():
-            raise ValueError(f"Genesis BodyProperties does not support restitution ({name!r})")
+            raise ValueError(f"{name!r}: {_RIGID_RESTITUTION}")
         if "mass" in data:
             bind.native.set_mass(world._array(data["mass"]), rows)
         if "friction" in data:

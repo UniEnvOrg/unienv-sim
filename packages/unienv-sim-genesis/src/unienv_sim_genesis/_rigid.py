@@ -90,16 +90,17 @@ class Rigid:
 
     @staticmethod
     def command(a, value, velocity_limit):
-        if a.ctrl_range is not None:
-            if a.kind == "effort":
-                value = value.clamp(*a.ctrl_range)
-            else:
-                value = (value * a.gear).clamp(*a.ctrl_range) / a.gear
-        if a.kind == "effort":
-            return (a.gear * a.effort_gain) * value
+        # The contract commands physical position, velocity or effort, not the
+        # MJCF input signal. Apply limits in transmission coordinates, then
+        # convert back; a non-unit affine gain must not rescale the command.
         if a.kind == "velocity":
             value = value.clamp(-velocity_limit, velocity_limit)
-        return a.control_scale * value
+        ratio = a.gear * a.effort_gain if a.kind == "effort" else (a.control_scale / a.gear if a.gear else 0.)
+        if ratio == 0:
+            return torch.zeros_like(value)
+        if a.ctrl_range is not None:
+            value = (value / ratio).clamp(*a.ctrl_range) * ratio
+        return value
 
     def apply_targets(self, rows):
         for kind, drivers in self.native_drives.items():

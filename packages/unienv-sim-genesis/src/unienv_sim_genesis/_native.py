@@ -14,6 +14,7 @@ import numpy as np
 
 from genesis.engine.entities.rigid_entity.description import RigidEntityDescription, RigidEqualityDescription
 from genesis.utils import geom as gu
+from unienv_sim.assets import JointCoupling
 from unienv_sim.state.kinematics import planar_axes
 
 from ._assets import restore_glb_materials
@@ -53,6 +54,58 @@ def _exclusions(ir):
         result[a].add(b)
         result[b].add(a)
     return result
+
+
+_SCALAR_JOINTS = {"revolute", "continuous", "prismatic"}
+
+
+def tendon_couplings(ir, entity):
+    """Translate supported fixed tendon equations without inventing a constraint for a passive transmission."""
+    joints = {joint.name: joint for joint in ir.movable_joints}
+    rows = [(f"couple_{c.follower}", c) for c in ir.couplings]
+    for tendon in ir.tendons:
+        def unsupported(why):
+            raise ValueError(f"Genesis {entity!r}: tendon {tendon.name!r}: {why}")
+
+        coeffs = defaultdict(float)
+        for name, value in tendon.joints:
+            if name not in joints or joints[name].type not in _SCALAR_JOINTS or not np.isfinite(value):
+                unsupported(f"requires finite coefficients on scalar joints, got {name!r}")
+            coeffs[name] += value
+        coeffs = {name: value for name, value in coeffs.items() if value}
+        if tendon.stiffness or tendon.damping:
+            unsupported("passive tendon springs and damping are not joint equalities")
+        if tendon.range is None:
+            # Unlimited force-free fixed tendon defines a coordinate, not a constraint.
+            # The importer encodes supported actuator transmissions in IR actuators.
+            continue
+        lower, upper = tendon.range
+        if not np.isfinite(lower) or lower != upper:
+            unsupported("only an exact fixed length can become an equality; a length interval needs unilateral limits")
+        if not coeffs and lower == 0:
+            continue
+        if not 1 <= len(coeffs) <= 2:
+            unsupported("an exact fixed length requires one or two nonzero joint coefficients")
+        # Compare any existing equation on the same coordinates before adding a
+        # duplicate. A different two-joint equation may be independent of it.
+        follower = max(coeffs, key=lambda name: abs(coeffs[name]))
+        leader = next((name for name in coeffs if name != follower), None)
+        coeff = coeffs[follower]
+        constraint = JointCoupling(follower, leader, -coeffs[leader] / coeff if leader else 0., lower / coeff)
+        exists = False
+        for _, c in rows:
+            terms = {c.follower: 1.}
+            if c.leader is not None and c.multiplier:
+                terms[c.leader] = -c.multiplier
+            if terms.keys() == coeffs.keys() and all(np.isclose(terms[k] / terms[follower], v / coeff,
+                    atol=1e-10, rtol=1e-10) for k, v in coeffs.items()):
+                if not np.isclose(c.offset / terms[follower], constraint.offset, atol=1e-10, rtol=1e-10):
+                    unsupported("fixed length conflicts with an existing joint coupling")
+                exists = True
+                break
+        if not exists:
+            rows.append((f"tendon_{tendon.name}", constraint))
+    return rows
 
 
 def add_rigid(scene, morph, name, ir):
@@ -128,13 +181,16 @@ def add_rigid(scene, morph, name, ir):
                                solver._options, solver._enable_mujoco_compatibility, name=name)
     canonical_links = {link.name: link for link in ir.links}
     unsupported_contacts = []
+    restitution = []
     for link in desc.links:
         link.contact_exclusions.extend(sorted(excluded[link.name]))
         authored = canonical_links.get(link.name)
         if authored is None:
             continue
         contact = [geom.contact for geom in authored.collisions]
-        if any(c.restitution not in {None, 0.0} or c.backends for c in contact):
+        if any(c.restitution not in {None, 0.0} for c in contact):
+            restitution.append(link.name)
+        if any(c.backends.get("genesis") for c in contact):
             unsupported_contacts.append(link.name)
         friction = {c.friction for c in contact}
         if len(friction) == 1 and (value := next(iter(friction))) is not None:
@@ -142,10 +198,13 @@ def add_rigid(scene, morph, name, ir):
                 geom.friction = max(value, gs.EPS)  # allows a later per-env coefficient via friction ratios
         elif friction - {None}:
             warnings.warn(f"Genesis cannot map distinct geom friction on {name}/{link.name} after convexification", stacklevel=2)
+    if restitution:
+        warnings.warn(f"Genesis has no rigid-rigid restitution coefficient; ignored on {name!r}: "
+                      f"{', '.join(restitution)}", stacklevel=2)
     if unsupported_contacts:
-        warnings.warn(f"Genesis ignored restitution/backend-specific contact settings for {name!r}: "
+        warnings.warn(f"Genesis ignored backend-specific contact settings for {name!r}: "
                       f"{', '.join(unsupported_contacts)}", stacklevel=2)
-    for c in ir.couplings:
+    for equality_name, c in tendon_couplings(ir, name):
         follower, leader = joints[c.follower], joints.get(c.leader)
         if c.follower in special or c.leader in special:
             raise ValueError("Genesis only supports scalar joint couplings")
@@ -153,7 +212,7 @@ def add_rigid(scene, morph, name, ir):
         sl = morph.scale if leader is not None and leader.type == "prismatic" else 1.0
         data = np.zeros(11)
         data[:2] = (sf * c.offset, sf / sl * c.multiplier)
-        desc.equalities.append(RigidEqualityDescription(name=f"couple_{c.follower}", type=gs.EQUALITY_TYPE.JOINT,
+        desc.equalities.append(RigidEqualityDescription(name=equality_name, type=gs.EQUALITY_TYPE.JOINT,
             objs_name=(c.follower, c.leader), data=data, sol_params=gu.default_solver_params()))
     for c in ir.loop_closures:
         data = np.zeros(11)

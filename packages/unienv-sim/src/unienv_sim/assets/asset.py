@@ -294,7 +294,9 @@ class AssetHandle:
         exporter = get_exporter(target)
         key = (exporter.target, proxy)
         if key not in self._results:
-            ir, diagnostics, import_loss = self.ir, (), LossReport()
+            # The canonical import's loss applies even without a supplied backend override.
+            canonical = self._asset._imports.get(self._asset._canonical)
+            ir, diagnostics, import_loss = self.ir, (), canonical.loss if canonical else LossReport()
             if supplied:
                 source = self._asset._imports.get(self._key)
                 if source is None:

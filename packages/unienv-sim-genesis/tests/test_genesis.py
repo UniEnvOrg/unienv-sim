@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import (Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointCoupling,
-                              JointLimits, Link, LoopClosure, PBRMaterial, VisualGeom)
+from unienv_sim.assets import (Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint,
+                              JointLimits, Link, LoopClosure, PBRMaterial, Tendon, VisualGeom)
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
@@ -188,7 +188,7 @@ def test_welded_anchor_frames_and_affine_coupling():
               Joint("follower", "prismatic", "root", "slider_b", **slide))
     arm = Asset(AssetIR("constraints", "root", links, joints,
                        actuators=(Actuator("drive", "leader", "position", kp=150., kd=8.),),
-                       couplings=(JointCoupling("follower", "leader", multiplier=-.5, offset=.03),),
+                       tendons=(Tendon("brace", (("follower", 1.), ("leader", .5)), range=(.03, .03)),),
                        loop_closures=(LoopClosure("weld", "root", "lever", a, b, "weld"),)))
     scene = SceneSpec(.02, robots=[RobotSpec("arm", arm)])
     w = make_world(scene, physics="genesis", num_envs=2, device=device)
@@ -208,3 +208,32 @@ def test_welded_anchor_frames_and_affine_coupling():
         np.testing.assert_allclose(np.abs(np.sum(left[:, 3:] * right[:, 3:], axis=-1)), 1., atol=1e-5)
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("setup, message", [
+    ({"range": (0., .1)}, "length interval"),
+    ({"damping": 1.}, "springs and damping"),
+    ({"stiffness": 1.}, "springs and damping"),
+])
+def test_unsupported_tendons_name_the_limitation(setup, message):
+    pytest.importorskip("genesis")
+    from unienv_sim_genesis._native import tendon_couplings
+
+    ir = AssetIR("fingers", "root", (_link("root"), _link("finger")),
+                 (Joint("slide", "prismatic", "root", "finger"),),
+                 tendons=(Tendon("pinch", (("slide", 1.),), **setup),))
+    with pytest.raises(ValueError, match=f"pinch.*{message}"):
+        tendon_couplings(ir, "tool")
+
+
+def test_transmission_limits_preserve_physical_targets():
+    pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    from unienv_sim_genesis._rigid import Rigid
+
+    a = Actuator("tendon", "joint", "position", control_scale=.01, gear=-2., ctrl_range=(0., 200.))
+    x = Rigid.command(a, torch.tensor([-1.2, -.4, .2]), 100.)
+    torch.testing.assert_close(x, torch.tensor([-1., -.4, 0.]))
+    a = Actuator("motor", "joint", "effort", gear=2., effort_gain=4., ctrl_range=(-1., 1.))
+    x = Rigid.command(a, torch.tensor([-9., 2.5, 9.]), 100.)
+    torch.testing.assert_close(x, torch.tensor([-8., 2.5, 8.]))

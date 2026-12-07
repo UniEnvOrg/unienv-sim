@@ -20,7 +20,7 @@ from ._common import Findings, Location, compose, inverse, name_for, read_xml, r
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "2"
+    version = "3"
 
     def load(self, path: Path):
         findings = Findings(path)
@@ -99,9 +99,9 @@ class _Reader:
         links, joints = self.links_and_joints()
         frames = tuple(Frame(name, self.names["body"][m.site_bodyid[i]], Pose(vec(m.site_pos[i]), vec(m.site_quat[i])))
                        for i, name in enumerate(self.names["site"]))
-        actuators = self.actuators()
-        couplings, loops = self.equalities()
         tendons = self.tendons()
+        couplings, loops = self.equalities(tendons)
+        actuators = self.actuators(tendons, couplings)
         filt = self.collision_filter()
         # An isolated free root describes the entity's placement, not an
         # internal joint. Keep the world link for genuine multi-root scenes,
@@ -359,20 +359,64 @@ class _Reader:
                 opacity_texture=opacity)
         return self.materials[i]
 
-    def actuators(self):
+    def actuators(self, tendons, couplings):
         m, mj = self.model, self.mj
+        tendons = {t.name: t for t in tendons}
+        scalar_types = (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
+        joint_types = dict(zip(self.names["joint"], m.jnt_type))
         out = []
         for i, name in enumerate(self.names["actuator"]):
             self.current = self.loc("actuator", i)
-            j = int(m.actuator_trnid[i, 0])
-            if (m.actuator_trntype[i] not in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT))
-                or j < 0 or m.jnt_type[j] not in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
-                or m.actuator_dyntype[i] != int(mj.mjtDyn.mjDYN_NONE) or m.actuator_gaintype[i] != int(mj.mjtGain.mjGAIN_FIXED)
+            source = int(m.actuator_trnid[i, 0])
+            trn = m.actuator_trntype[i]
+            tendon_name = (self.names["tendon"][source]
+                           if trn == int(mj.mjtTrn.mjTRN_TENDON) and source >= 0 else None)
+            if (m.actuator_dyntype[i] != int(mj.mjtDyn.mjDYN_NONE) or m.actuator_gaintype[i] != int(mj.mjtGain.mjGAIN_FIXED)
                 or m.actuator_biastype[i] not in (int(mj.mjtBias.mjBIAS_NONE), int(mj.mjtBias.mjBIAS_AFFINE))):
-                self.unsupported("actuator", "only stateless scalar joint motors and affine servos are represented", self.current)
+                message = f"actuator {name!r}: only stateless motors and affine servos are represented"
+                if tendon_name is not None:
+                    self.unsupported("tendon_actuator", f"{message} (tendon {tendon_name!r})", self.current)
+                else:
+                    self.unsupported("actuator", message, self.current)
+                continue
+            slope, offset = 1., 0.
+            if trn in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT)) and source >= 0:
+                joint = self.names["joint"][source]
+            elif tendon_name is not None:
+                tendon = tendons.get(tendon_name)
+                terms = defaultdict(float)
+                for joint, coef in tendon.joints if tendon else ():
+                    terms[joint] += coef
+                terms = {joint: coef for joint, coef in terms.items() if coef}
+                pair = next((c for c in couplings if {c.follower, c.leader} == terms.keys()), None)
+                if len(terms) == 1:
+                    joint, slope = next(iter(terms.items()))
+                elif len(terms) == 2 and pair is not None:
+                    joint = pair.leader
+                    slope = terms[joint] + terms[pair.follower] * pair.multiplier
+                    offset = terms[pair.follower] * pair.offset
+                else:
+                    self.unsupported("tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} does not reduce to one scalar "
+                                     "coordinate (requires one joint or two joints with an explicit affine coupling)", self.current)
+                    continue
+                if not slope or joint_types.get(joint) not in scalar_types:
+                    self.unsupported("tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} has no nonzero scalar "
+                                     "transmission along its joint equality", self.current)
+                    continue
+                self.f.loss("MJCF_TENDON_TRANSMISSION_REDUCED", "tendon_actuator", f"actuator {name!r}: tendon {tendon_name!r} "
+                            f"transmission reduced to joint {joint!r} on its equality manifold", self.current,
+                            "Use the original MJCF if force distribution away from the equality manifold matters.",
+                            action="approximated")
+            else:
+                self.unsupported("actuator", "only scalar joint or reducible fixed-tendon transmissions are represented", self.current)
+                continue
+            if joint_types.get(joint) not in scalar_types:
+                self.unsupported("actuator", f"actuator {name!r} does not drive a scalar joint", self.current)
                 continue
             b0, b1, b2 = (vec(m.actuator_biasprm[i, :3]) if m.actuator_biastype[i] == int(mj.mjtBias.mjBIAS_AFFINE) else (0.,)*3)
-            gear = float(m.actuator_gear[i, 0]); gain = float(m.actuator_gainprm[i, 0])
+            source_gear = float(m.actuator_gear[i, 0]); gain = float(m.actuator_gainprm[i, 0])
+            gear = source_gear * slope
+            b0 += b1 * source_gear * offset
             kp, kd, scale = -b1, -b2, 1.
             if kp:
                 kind, scale = "position", gain / kp
@@ -387,13 +431,14 @@ class _Reader:
             spec = self.spec_by_id["actuator"].get(i)
             if spec is not None and (spec.delay or spec.armature or np.any(spec.damping)):
                 self.unsupported("actuator_dynamics", "actuator delay, armature or passive damping was not converted", self.current)
-            out.append(Actuator(name, self.names["joint"][j], kind, kp * gear**2, kd * gear**2, force,
+            out.append(Actuator(name, joint, kind, kp * gear**2, kd * gear**2, force,
                                 ctrl_range=vec(m.actuator_ctrlrange[i]) if m.actuator_ctrllimited[i] else None,
                                 gear=gear, effort_gain=gain if kind == "effort" else 1., control_scale=scale, effort_bias=b0 * gear))
         return out
 
-    def equalities(self):
+    def equalities(self, tendons):
         m, mj = self.model, self.mj
+        tendons = {t.name: t for t in tendons}
         couplings, loops = [], []
         for i, name in enumerate(self.names["equality"]):
             self.current = self.loc("equality", i)
@@ -412,6 +457,33 @@ class _Reader:
                     offset -= multiplier * m.qpos0[m.jnt_qposadr[b]]
                 couplings.append(JointCoupling(self.names["joint"][a], self.names["joint"][b] if b >= 0 else None,
                                                multiplier, float(offset)))
+            elif typ == int(mj.mjtEq.mjEQ_TENDON):
+                names = [self.names["tendon"][j] for j in (a, b) if j >= 0]
+                label = f"tendon equality {name!r} ({', '.join(names)})"
+                terms = defaultdict(float)
+                if any(n not in tendons for n in names):
+                    self.unsupported("tendon_equality", f"{label}: spatial tendon equality is unsupported", self.current)
+                    continue
+                if b >= 0 and np.any(data[2:5]):
+                    self.unsupported("tendon_equality", f"{label}: nonlinear tendon polynomial is unsupported", self.current)
+                    continue
+                slope = float(data[1]) if b >= 0 else 0.
+                length = float(data[0] + m.tendon_length0[a] - (slope * m.tendon_length0[b] if b >= 0 else 0.))
+                for joint, coef in tendons[names[0]].joints:
+                    terms[joint] += coef
+                if b >= 0:
+                    for joint, coef in tendons[names[1]].joints:
+                        terms[joint] -= slope * coef
+                terms = {joint: coef for joint, coef in terms.items() if coef}
+                if not terms and length == 0:
+                    continue  # identically satisfied
+                if not 1 <= len(terms) <= 2:
+                    self.unsupported("tendon_equality", f"{label}: equation must reduce to one or two scalar joints", self.current)
+                    continue
+                follower = max(terms, key=lambda joint: abs(terms[joint]))
+                leader = next((joint for joint in terms if joint != follower), None)
+                couplings.append(JointCoupling(follower, leader, -terms[leader] / terms[follower] if leader else 0.,
+                                               length / terms[follower]))
             elif typ in (int(mj.mjtEq.mjEQ_CONNECT), int(mj.mjtEq.mjEQ_WELD)):
                 kind = "point" if typ == int(mj.mjtEq.mjEQ_CONNECT) else "weld"
                 if kind == "weld" and data[10] == 0:
@@ -442,7 +514,7 @@ class _Reader:
                 continue
             if (m.tendon_armature[i] or m.tendon_frictionloss[i] or np.any(m.tendon_stiffnesspoly[i])
                 or np.any(m.tendon_dampingpoly[i])):
-                self.unsupported("tendon_passive_force", "tendon armature, friction or nonlinear forces were not converted",
+                self.unsupported("tendon_passive_force", f"tendon {name!r}: armature, friction or nonlinear forces were not converted",
                                  self.current)
             out.append(Tendon(name, tuple((self.names["joint"][m.wrap_objid[j]], float(m.wrap_prm[j])) for j in ids),
                               float(m.tendon_stiffness[i]), float(m.tendon_damping[i]),
