@@ -25,6 +25,7 @@ class Contact(ContactContract):
                 raise ValueError(f"Unknown Genesis contact body {pattern!r}")
             select.update(matches)
         self._ids = sorted(select)
+        self.world._observe_contacts = True
         self.observation_space = DictSpace(self.backend, {"net_force": BoxSpace(self.backend, low=-float("inf"),
             high=float("inf"), shape=(self.world.batch_size, len(self._ids), 3),
             dtype=self.world.state_space[self.entity]["root_pose"].dtype, device=self.device,
@@ -38,7 +39,11 @@ class Contact(ContactContract):
             chosen = rows[selector]
             if len(chosen):
                 local = bind.body_ids[self._ids]
-                force = bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
+                snapshot = self.world._contact_snapshot
+                if snapshot is None:
+                    force = bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
+                else:
+                    force = snapshot[chosen[:, None], local[None, :] + bind.native.link_start]
                 if bind.last_parked is not None:
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force
@@ -53,7 +58,7 @@ class BodyProperties(BodyPropertiesContract):
     @staticmethod
     def _check(prop):
         if prop not in {"mass", "friction"}:
-            raise ValueError(f"Genesis BodyProperties does not support {prop!r}")
+            raise ValueError(f"genesis BodyProperties does not support {prop!r}")
 
     def get(self, entity, prop, mask=None):
         self._check(prop)

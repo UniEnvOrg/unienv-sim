@@ -70,7 +70,7 @@ class Cameras:
                              for l in self.lights]
         if "batch" in self.variants:
             # Cameras with debug=True still use Genesis's raster path in a batch scene.
-            renderer = gs.renderers.BatchRenderer()
+            renderer = gs.renderers.BatchRenderer(use_rasterizer=True)
         else:
             renderer = gs.renderers.Rasterizer()
         return dict(vis_options=gs.options.VisOptions(**vis), renderer=renderer)
@@ -157,6 +157,15 @@ class Cameras:
         self._native_links[native.idx, link.idx] = next(i for i, label in self._label_map.items() if label == name)
 
     def finalize(self, scene):
+        if "raster" in self.variants:
+            # Genesis 1.4.6's offscreen JIT reads this spelling only when an
+            # occlusion map is bound. Install the alias on our scene materials,
+            # not on Genesis's shared class or its global renderer state.
+            for node in scene.visualizer.context._scene.mesh_nodes:
+                for primitive in node.mesh.primitives:
+                    material = primitive.material
+                    if material.occlusionTexture is not None and not hasattr(material, "occlusiontexture"):
+                        material.occlusiontexture = material.occlusionTexture
         for (name, variant), camera in self._native.items():
             if variant == "raster":
                 # Genesis exposes a vertical FOV only; its rasterizer itself accepts a calibrated

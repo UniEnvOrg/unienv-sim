@@ -80,12 +80,14 @@ def physics_file(physics, visual, path):
 
 
 def visual_files(handle, folder, key):
-    for i, link in enumerate(_read(handle).findall("link")):
+    model = _read(handle)
+    for i, link in enumerate(model.findall("link")):
         visuals = link.findall("visual")
         if not visuals:
             continue
         name = link.attrib["name"]
         robot = ET.Element("robot", name=name)
+        robot.extend(deepcopy(model.findall("material")))
         proxy = ET.SubElement(robot, "link", name=name)
         proxy.extend(visuals)
         _visual_axes(proxy)

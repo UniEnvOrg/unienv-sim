@@ -1,5 +1,6 @@
 """Genesis scene lifecycle and UniEnv state routing."""
 from contextlib import nullcontext
+from operator import index as integer_index
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import math
@@ -7,13 +8,14 @@ import math
 import genesis as gs
 import numpy as np
 import torch
+from genesis.utils.misc import qd_to_torch
 
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import compose_pose
+from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
@@ -45,6 +47,8 @@ class GenesisWorld(SimWorld, Renderer):
         self._cache = None
         self._cameras = None
         self._space = None
+        self._observe_contacts = False
+        self._contact_snapshot = None
         self._rigids = {}
         self._visuals = {}
         self._index = {}
@@ -109,6 +113,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._visuals.clear()
         self._cameras = None
         self._cache = None
+        self._contact_snapshot = None
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -128,7 +133,9 @@ class GenesisWorld(SimWorld, Renderer):
         self._slots_by_name = {slot.name: slot for slot in scene.slots}
         self._choices = {}
         self._loaded = {}
-        self._owner = {}
+        self._unloaded = {}
+        self._owner = {slot_entity(slot.name, obj.name): (slot.name, slot_asset_key(slot.name, obj.name))
+                       for slot in scene.slots for obj in slot.choices}
         self._build_scales = {}
         self._files = TemporaryDirectory(prefix="unienv-genesis-")
         folder = Path(self._files.name)
@@ -156,11 +163,10 @@ class GenesisWorld(SimWorld, Renderer):
                 path = physics_file(handle, visual, folder / f"physics-{i}.urdf")
                 morph = gs.morphs.URDF(file=str(path), pos=tuple(pose[:3]), quat=tuple(pose[3:]), fixed=fixed,
                                        align=False, scale=scale, merge_fixed_links=False, default_armature=0.,
+                                       batch_fixed_verts=self.batch_size > 1,
                                        visualization=visual is not None)
                 native, joint_names = self._create_native(morph, name, ir)
                 self._loaded[key] = (native, ir, joint_names)
-                if owner:
-                    self._owner[name] = (owner, key)
                 if visual is not None:
                     self._label_links(native, ir, key, owner)
         else:
@@ -247,6 +253,11 @@ class GenesisWorld(SimWorld, Renderer):
                     spaces[sub][f.ACTIVE] = BinarySpace(xp, (self.batch_size,), device=self.device, metadata=metadata("active"))
                     if bind is not None:
                         index[sub] = bind.index
+                    else:
+                        ir = self.asset_ir(key)
+                        index[sub] = EntityIndex(tuple(j.name for j in ir.movable_joints), tuple(l.name for l in ir.links), (), ())
+                        self._unloaded[sub] = {field: self._zeros(spaces[sub][field].shape) for field in spaces[sub].keys()
+                                               if field not in (f.ACTIVE, f.BODY_POSE)}
                 elif bind is not None and (i == 0 or not index[name].native_body_ids):
                     index[name] = bind.index
             if not split and f.JOINT_POS in spaces[name].keys():
@@ -286,9 +297,11 @@ class GenesisWorld(SimWorld, Renderer):
                         fields = bind.read(rows)
                         for field in alias:
                             alias[field][active] = fields[field][active]
-                    else:
-                        sub = self._space[slot_entity(name, choice.name)] if name in self.split_slots else None
-                        fields = {field: self._zeros(sub[field].shape) for field in sub.keys() if field != f.ACTIVE} if sub else {}
+                    elif name in self.split_slots:
+                        sub = slot_entity(name, choice.name)
+                        fields = {key: value.clone() for key, value in self._unloaded[sub].items()}
+                        fields[f.BODY_POSE] = body_poses_from_joints(self.asset_ir(sub), fields[f.ROOT_POSE],
+                            fields.get(f.JOINT_POS), backend=self.backend, device=self.device)
                     if name in self.split_slots:
                         state[slot_entity(name, choice.name)] = {**fields, f.ACTIVE: active}
                 state[name] = {**alias, f.SLOT_CHOICE: self._choices[name].clone()}
@@ -354,10 +367,13 @@ class GenesisWorld(SimWorld, Renderer):
             alias = updates.get(name, {})
             for i, obj in enumerate(self._slots_by_name[name].choices):
                 bind = self._rigids.get(slot_asset_key(name, obj.name))
+                sub = slot_entity(name, obj.name)
+                actual = {k: v for k, v in updates.get(sub, {}).items() if k != f.ACTIVE}
                 if bind is None:
+                    for field, value in actual.items():
+                        self._unloaded[sub][field][rows] = value
                     continue
                 active = chosen == i
-                actual = {k: v for k, v in updates.get(slot_entity(name, obj.name), {}).items() if k != f.ACTIVE}
                 bind.unpark(rows)
                 bind.write(rows, actual)
                 bind.write(rows[active], {k: v[active] for k, v in alias.items() if k != f.SLOT_CHOICE})
@@ -370,7 +386,7 @@ class GenesisWorld(SimWorld, Renderer):
         key = TARGETS[kind]
         rows = self._rows(mask)
         ir = self.asset_ir(entity)
-        ids = list(actuator_ids) if actuator_ids is not None else [i for i, a in enumerate(ir.actuators) if a.kind == kind]
+        ids = [integer_index(i) for i in actuator_ids] if actuator_ids is not None else [i for i, a in enumerate(ir.actuators) if a.kind == kind]
         if len(ids) != len(set(ids)) or any(i < 0 or i >= len(ir.actuators) or ir.actuators[i].kind != kind for i in ids):
             raise ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}")
         values = self._array(values)
@@ -427,6 +443,12 @@ class GenesisWorld(SimWorld, Renderer):
         for bind in self._rigids.values():
             bind.apply_combined_forces()
         self._scene.step()
+        if self._observe_contacts and "park" in self.slot_modes.values():
+            # Genesis invalidates the native contact buffer for an environment
+            # when any qpos in it is written. Preserve the completed step's
+            # forces before pinning inactive variants back at their park poses.
+            self._contact_snapshot = qd_to_torch(self._scene.rigid_solver.dyn_state.links.contact_force,
+                                                  transpose=True, copy=True)
         for slot in self.scene.slots:
             if self.slot_modes[slot.name] == "park":
                 for i, obj in enumerate(slot.choices):
@@ -447,7 +469,7 @@ class GenesisWorld(SimWorld, Renderer):
             parts = []
             for link, path in visual_files(handle, folder, i):
                 native = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False, scale=scale,
-                    merge_fixed_links=False), name=f"{key}:{link}")
+                    merge_fixed_links=False, batch_fixed_verts=self.batch_size > 1), name=f"{key}:{link}")
                 restore_glb_materials(native.desc)
                 parts.append((link, native))
                 entity = key if owner is None else slot_entity(owner, key.split("/", 1)[1]) if owner in self.split_slots else owner

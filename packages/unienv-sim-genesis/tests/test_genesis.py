@@ -1,5 +1,6 @@
 """Regression tests for Genesis-specific translations (one compiled scene)."""
 import os
+from dataclasses import replace
 import subprocess
 import sys
 
@@ -7,7 +8,7 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, VisualGeom
+from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, PBRMaterial, VisualGeom
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import select
 from unienv_sim.state.kinematics import body_poses_from_joints
@@ -26,7 +27,7 @@ def _link(name, size=(.2, .2, .2), mass=.5, *, collision=True):
 
 
 @pytest.fixture(scope="module")
-def built():
+def built(tmp_path_factory):
     pytest.importorskip("genesis")
     torch = pytest.importorskip("torch")
     device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
@@ -43,7 +44,18 @@ def built():
                  Actuator("tip-drive", "tip", "velocity", kd=1., effort_limit=4.))
     arm = Asset(AssetIR("joint_order", "root", links, joints, actuators=actuators))
     box = Asset(AssetIR("box", "cube", (_link("cube", (.2, .1, .2)),)))
-    box2 = Asset(AssetIR("box2", "cuboid", (_link("cuboid", (.1, .25, .2)),)))
+    from PIL import Image
+
+    texture_dir = tmp_path_factory.mktemp("pbr")
+    textures = {"base_color_texture": (30, 95, 190), "metallic_roughness_texture": (90, 190, 140),
+                "normal_texture": (128, 128, 255), "occlusion_texture": (160, 160, 160),
+                "emissive_texture": (30, 80, 20)}
+    for name, color in textures.items():
+        Image.new("RGB", (2, 2), color).save(texture_dir / f"{name}.png")
+    mat = PBRMaterial(metallic=.7, roughness=.4, emissive=(.1, .1, .1),
+                      **{key: str(texture_dir / f"{key}.png") for key in textures})
+    cuboid = _link("cuboid", (.1, .25, .2))
+    box2 = Asset(AssetIR("box2", "cuboid", (replace(cuboid, visuals=(replace(cuboid.visuals[0], material=mat),)),)))
     floor = Asset(AssetIR("floor", "slab", (_link("slab", (4., 4., .1)),)))
     scene = SceneSpec(.02, robots=[RobotSpec("arm", arm, base_pose=Pose((1., 0., .8)))],
         objects=[ObjectSpec("floor", floor, fixed=True, pose=Pose((0., 0., -.05))),
@@ -96,7 +108,11 @@ def test_generalized_coordinates_and_permutation(reset):
     v = np.arange(14).reshape(1, -1) * .01
     w.write_state({"arm": {"joint_pos": q, "joint_vel": v}}, mask)
     pose = as_np(w.state(mask=mask)["arm"]["root_pose"])
-    expected = body_poses_from_joints(w.asset_ir("arm"), pose, q)
+    # The portable FK walks a topologically sorted tree. The Genesis binding
+    # also accepts this deliberately shuffled authored joint list.
+    ir = w.asset_ir("arm")
+    expected = body_poses_from_joints(replace(ir, joints=ir.joints[1:] + ir.joints[:1]), pose,
+                                      np.concatenate((q[:, 1:], q[:, :1]), axis=-1))
     data = w.state(mask=mask)["arm"]
     np.testing.assert_allclose(as_np(data["joint_pos"]), q, atol=1e-7)
     np.testing.assert_allclose(as_np(data["joint_vel"]), v, atol=1e-7)
@@ -146,3 +162,13 @@ def test_contact_world_frame_and_mass_scaling(reset):
     assert np.isnan(as_np(contact.get_observation(mask)["net_force"])).all()
     assert np.isfinite(as_np(contact.get_observation([True, False, True])["net_force"])).all()
     props.set("box", "mass", [[.5]], mask)
+
+
+def test_glb_material_channels_survive_urdf_path(built):
+    w, *_ = built
+    native = w._rigids["slot/b"].native
+    material = native.vgeoms[0].trimesh.visual.material
+    for channel in ("baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture"):
+        assert getattr(material, channel) is not None, channel
+    assert material.metallicFactor == pytest.approx(.7)
+    assert material.roughnessFactor == pytest.approx(.4)

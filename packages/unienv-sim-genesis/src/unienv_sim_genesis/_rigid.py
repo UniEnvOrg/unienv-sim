@@ -32,6 +32,7 @@ class Rigid:
         self.root_dofs = self.ids([i for joint in root_joints for i in joint.dofs_idx_local])
         self.root_qs = self.ids([i for joint in root_joints for i in joint.qs_idx_local])
         self.qs, self.dofs, starts = [], [], {}
+        self._free_frames = []
         joint_ids = []
         q_widths = {"spherical": 4, "floating": 7, "planar": 3}
         v_widths = {"spherical": 3, "floating": 6, "planar": 3}
@@ -42,6 +43,8 @@ class Rigid:
             dofs = [i for j in joints for i in j.dofs_idx_local]
             if (len(qs), len(dofs)) != (q_widths.get(joint.type, 1), v_widths.get(joint.type, 1)):
                 raise ValueError(f"Genesis joint {joint.name!r} does not match its canonical coordinate widths")
+            if joint.type == "floating":
+                self._free_frames.append((len(self.dofs), world._array(joint.origin.quat)))
             joint_ids.append(joints[0].idx)
             starts[joint.name] = (joint, dofs)
             self.qs.extend(qs)
@@ -128,7 +131,18 @@ class Rigid:
                 net[:, col] += (u + a.effort_bias).clamp(-bound, bound)
         self.native.control_dofs_force(net, ids)
 
-    def read(self, rows, *, include_bodies=True, physical=False):
+    def _free_linear_frames(self, velocities, *, to_parent):
+        if not self._free_frames:
+            return velocities
+        values = velocities.clone()
+        for start, quat in self._free_frames:
+            if not to_parent:
+                quat = torch.cat((quat[:1], -quat[1:]))
+            cols = slice(start, start + 3)
+            values[:, cols] = rotate(quat.expand(len(values), 4), values[:, cols])
+        return values
+
+    def read(self, rows, *, physical=False):
         n = self.native
         body_pose = torch.cat((n.get_links_pos(self.body_ids, rows), n.get_links_quat(self.body_ids, rows)), dim=-1)
         root_pose = body_pose[:, self.root_index].clone()
@@ -140,10 +154,9 @@ class Rigid:
         data = {f.ROOT_POSE: root_pose, f.ROOT_TWIST: twist}
         if len(self.qs):
             data[f.JOINT_POS] = n.get_qpos(self.qs, rows)
-            data[f.JOINT_VEL] = n.get_dofs_velocity(self.dofs, rows)
+            data[f.JOINT_VEL] = self._free_linear_frames(n.get_dofs_velocity(self.dofs, rows), to_parent=True)
         data.update({key: buf[rows] for key, buf in self.targets.items()})
-        if include_bodies:
-            data[f.BODY_POSE] = body_pose
+        data[f.BODY_POSE] = body_pose
         if self.saved is not None and not physical:
             parked = self.last_parked[rows]
             for key, val in self.saved.items():
@@ -175,7 +188,7 @@ class Rigid:
             local = rotate(torch.cat((q[:, :1], -q[:, 1:]), dim=-1), twist[:, 3:])
             n.set_dofs_velocity(torch.cat((twist[:, :3], local), dim=-1), self.root_dofs, rows)
         if f.JOINT_VEL in data:
-            n.set_dofs_velocity(data[f.JOINT_VEL], self.dofs, rows)
+            n.set_dofs_velocity(self._free_linear_frames(data[f.JOINT_VEL], to_parent=False), self.dofs, rows)
         for key in self.targets.keys() & data.keys():
             self.targets[key][rows] = data[key]
         if self.targets.keys() & data.keys():

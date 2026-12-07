@@ -92,7 +92,9 @@ def add_rigid(scene, morph, name, ir):
                     occupied.add(auxiliary)
                     group.append(_joint(auxiliary, gs.JOINT_TYPE.PRISMATIC, joint, axis))
             if joint.type == "planar":
-                group.append(_joint(joint.name, gs.JOINT_TYPE.REVOLUTE, joint, planar_axes(joint)[2]))
+                hinge = _joint(joint.name, gs.JOINT_TYPE.REVOLUTE, joint, planar_axes(joint)[2])
+                hinge["pos"] = np.asarray(joint.pivot) * morph.scale
+                group.append(hinge)
             else:
                 group.append(_joint(joint.name, gs.JOINT_TYPE.SPHERICAL, joint))
             native_names[joint.name] = tuple(info["name"] for info in group)
