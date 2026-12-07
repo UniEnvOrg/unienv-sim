@@ -434,3 +434,29 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
                    for r in w.build_report()['genesis_physics_fallbacks'])
     finally:
         env.close()
+
+
+def test_combined_drives_hold_clipped_transmission_force_across_substeps():
+    from unienv_sim.assets import Actuator
+
+    slider = Joint('slide', 'prismatic', 'root', 'slider', axis=(1., 0., 0.), limits=JointLimits(-1., 1., effort=6.))
+    drives = (Actuator('pd', 'slide', 'position', kp=100., effort_limit=4., gear=-2., ctrl_range=(-.8, -.2)),
+              Actuator('push', 'slide', 'effort', effort_limit=3., gear=2., ctrl_range=(-1., 1.)))
+    ir = AssetIR('drives', 'root', (_link('root', collision=False), _link('slider', collision=False)),
+                 (slider,), actuators=drives)
+    w = make_world(SceneSpec(.02, objects=[ObjectSpec('rig', Asset(ir), fixed=True)]),
+                   physics='genesis', num_envs=2, device=_device(), options={'substeps': 2})
+    try:
+        initialize(w)
+        w.set_actuator_targets('rig', 'position', [[.4], [.4]])
+        w.set_actuator_targets('rig', 'effort', [[10.], [-10.]])
+        w.step()
+        # PD saturates at 4 N on both rows; the second actuator's signed
+        # transmission clips it to +/-2 N before joint-level force limiting.
+        velocity = host(w.state()['rig']['joint_vel'])[:, 0]
+        assert velocity[1] > 0.
+        assert velocity[0] / velocity[1] == pytest.approx(3., rel=.04)
+        feedback = w.build_report()['genesis_physics_fallbacks']
+        assert any(r['feature'] == 'actuator.feedback' and r['category'] == 'approximated' for r in feedback)
+    finally:
+        w.close()
