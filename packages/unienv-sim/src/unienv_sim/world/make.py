@@ -836,13 +836,9 @@ class _SimWorldEnv(WorldEnv):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
         copies = [recorder._before_step(self, action) for recorder in self._recorders]
-        interval = getattr(self.world, "_control_interval", None)
-        if interval is None:
+        with self.world.control_interval(self._n_world_substeps, self._update_dt,
+                                         defer_targets=self._defer_targets, return_state=self._return_state):
             result = super().step(action)
-        else:
-            with interval(self._n_world_substeps, self._update_dt, defer_targets=self._defer_targets,
-                          return_state=self._return_state):
-                result = super().step(action)
         for recorder, recorded_action in zip(self._recorders, copies):
             recorder._step(recorded_action, result)
         return result

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
+from contextlib import nullcontext
 from typing import Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
 import numpy as np
@@ -63,6 +64,7 @@ ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
 
 _LOG = logging.getLogger("unienv_sim.build")
+_LOCAL_CONTROL_INTERVAL = nullcontext()
 
 class SimWorld(World, ABC):
     """A simulator in the physics role. ``batch_size`` is the number of environments; arrays are on
@@ -170,6 +172,10 @@ class SimWorld(World, ABC):
             if materials:
                 report["materials"] = materials
         return report
+
+    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+        """Scope consecutive physics ticks; local worlds require no staging."""
+        return _LOCAL_CONTROL_INTERVAL
 
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""

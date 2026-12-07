@@ -335,6 +335,10 @@ def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
                                    derived.get_observation()["specific_force"], atol=.02)
         assert world.state()["rig"]["joint_pos"].shape == (2, 1)
         assert calls == ["control_interval"]
+        calls.clear()
+        assert world.step() == pytest.approx(world.world_timestep)
+        assert native.get_observation()["specific_force"].shape == (2, 3)
+        assert calls == ["control_interval"]
     finally:
         env.close()
 
@@ -803,7 +807,7 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
         monkeypatch.setattr(world._composed_world, "_call", call)
         with pytest.raises(ValueError, match="finite actuator values"):
             env.step(np.full((2, 2), np.nan))
-        with world._control_interval(4, world.scene.control_dt, defer_targets=True):
+        with world.control_interval(4, world.scene.control_dt, defer_targets=True):
             for values, kwargs, message in (
                 (np.zeros((1, 2)), {}, "finite actuator values"),
                 (np.zeros((2, 2)), {"actuator_ids": [0, 7]}, "Invalid position actuator IDs"),
