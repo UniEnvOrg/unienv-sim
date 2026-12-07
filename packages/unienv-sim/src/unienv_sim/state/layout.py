@@ -74,13 +74,20 @@ def quaternion_slices(ir) -> Iterator[slice]:
     return (slice(q + n - 4, q + n) for q, n, _, _ in joint_slices(ir).values() if n in (4, 7))
 
 
-def resolve_actuator_ids(ir, entity: str, kind: str, ids: Sequence[int] | None, backend_name: str) -> list[int]:
-    """Resolve optional actuator IDs, rejecting wrong kinds and duplicates."""
+def resolve_actuator_ids(ir, entity: str, kind: str, ids: Sequence[int] | None, backend_name: str,
+                         *, on_invalid=None) -> list[int]:
+    """Resolve optional integer columns, rejecting wrong kinds and duplicates.
+
+    Adapters that accept other index-like scalars normalize them before calling.
+    ``on_invalid`` optionally constructs a backend-specific validation error.
+    """
     if ids is None:
         return [i for i, a in enumerate(ir.actuators) if a.kind == kind]
     targets = list(ids)
     if any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or ir.actuators[i].kind != kind
            for i in targets) or len(set(targets)) != len(targets):
+        if on_invalid is not None:
+            raise on_invalid(targets)
         raise ValueError(f"{backend_name}: invalid {kind} actuator IDs for {entity!r}")
     return targets
 

@@ -213,3 +213,15 @@ def test_slot_refusal_reports_every_unsupported_slot():
         assert [item['subject_id'] for item in world.build_report()['fallbacks']] == ['slot/a', 'slot/c']
     finally:
         world.close()
+
+
+def test_slot_reports_use_ordered_adapter_declarations():
+    from unienv_sim.plugins.capabilities import PhysicsCapabilities
+    from unienv_sim.world.build_report import slot_decision
+
+    caps = PhysicsCapabilities(adapter_rules=(('slot', 'park', 'slot.park.filtered', 'row-local isolation'),))
+    a = slot_decision(caps, 'plug', 'blocks', 'park')
+    b = slot_decision(caps, 'plug', 'blocks', 'reload')
+    assert (a.rule_id, a.subject_id, a.consumer, a.role, a.category, a.detail) == (
+        'slot.park.filtered', 'slot/blocks', 'plug:physics', 'physics', 'mapped', 'row-local isolation')
+    assert (b.rule_id, b.subject_id, b.category, b.detail) == ('slot.reload', 'slot/blocks', 'exact', 'reload')

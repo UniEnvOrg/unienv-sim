@@ -16,6 +16,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import compose_pose, link_pose_map
 from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.world.timing import physics_substep
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.plugins.torch_cuda import cuda_metadata
 from unienv_sim.world.index import EntityIndex
@@ -39,6 +40,8 @@ def _index_tensor(device, indices):
 class IsaacWorld(SimWorld, Renderer):
     """One live Isaac Lab simulation per process; all environments share it."""
 
+    backend = PyTorchComputeBackend
+
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         backend_name = self.spec.name
         self.capabilities = self.spec.physics.capabilities
@@ -50,11 +53,10 @@ class IsaacWorld(SimWorld, Renderer):
         else:
             scene_scales(scene, backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options, backend_name=backend_name)
-        self.backend = PyTorchComputeBackend
         unknown = self.options.keys() - {*_native_options.ADAPTER_KEYS, "physx" if self.uses_kit else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
-        self._dt = float(self.options.get("timestep", scene.control_dt / math.ceil(scene.control_dt / .005) if scene else .005))
+        self._dt = float(self.options.get("timestep", physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005))
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")

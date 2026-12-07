@@ -90,6 +90,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     scene, binding tables and sampled asset metadata declared here.
     """
 
+    backend = PyTorchComputeBackend
+
     capabilities = PHYSICS
     render_capabilities = BACKEND.render.capabilities
 
@@ -104,7 +106,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         else:
             _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
-        self.backend = PyTorchComputeBackend
         self.device = torch.device(device or (gs.device if is_initialized(gs) else "cuda" if torch.cuda.is_available() else "cpu"))
         if self.device.type == "cuda" and self.device.index is None:
             self.device = torch.device("cuda", torch.cuda.current_device())

@@ -82,6 +82,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     #: Set by make_world: the render pipeline cameras go through.
     render_pipeline: Any = None
     hosted_physics = False
+    backend = NumpyComputeBackend
     viz: Viz
 
     def __init__(self, scene: SceneSpec, *, num_envs: int, device: Any = None,
@@ -95,7 +96,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self.device = device
         self.options = dict(options or {})
         # Plugins may choose a different backend or an integral physics substep.
-        self.backend = NumpyComputeBackend
         self.world_timestep = scene.control_dt
         self.viz = Viz(num_envs, camera_debug=any("rgb_debug" in cam.outputs for cam in scene.cameras))
         self._init_render_plan(backend_name or type(self).__name__, frozenset({"physics"}))

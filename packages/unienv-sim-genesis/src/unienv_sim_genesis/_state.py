@@ -1,4 +1,4 @@
-"""Genesis slot/state packing, kept local until the core packing API is shared."""
+"""Genesis slot/state packing and native state binding."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import body_poses_from_joints
-from unienv_sim.state.layout import slot_asset_key, slot_entity
+from unienv_sim.state.layout import resolve_actuator_ids, slot_asset_key, slot_entity
 from unienv_sim.state.slots import (
     assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range,
 )
@@ -25,14 +25,6 @@ from ._park import _PARK_ENVELOPE
 from ._soft import read_mpm_native, stage_mpm_native
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
-
-
-def _actuator_ids(ir, entity, kind, actuator_ids):
-    ids = ([integer_index(i) for i in actuator_ids] if actuator_ids is not None
-           else [i for i, actuator in enumerate(ir.actuators) if actuator.kind == kind])
-    if len(ids) != len(set(ids)) or any(i < 0 or i >= len(ir.actuators) or ir.actuators[i].kind != kind for i in ids):
-        raise ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}")
-    return ids
 
 
 class StatePacking:
@@ -273,7 +265,9 @@ class StatePacking:
         key = f.ACTUATOR_TARGET_FIELDS[kind]
         rows = self._rows(mask)
         ir = self.asset_ir(entity)
-        ids = _actuator_ids(ir, entity, kind, actuator_ids)
+        ids = resolve_actuator_ids(
+            ir, entity, kind, None if actuator_ids is None else [integer_index(i) for i in actuator_ids],
+            backend_name="genesis", on_invalid=lambda ids: ValueError(f"Invalid {kind} actuator IDs {ids} for {entity!r}"))
         values = self._array(values)
         if values.shape != (len(rows), len(ids)):
             raise ValueError(f"Invalid packed actuator target shape: {tuple(values.shape)}")

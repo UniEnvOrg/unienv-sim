@@ -61,6 +61,7 @@ _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
 class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
+    backend = PyTorchComputeBackend
     family_name = "mjwarp"
     capabilities = BACKEND.physics.capabilities
     render_capabilities = BACKEND.render.capabilities
@@ -81,7 +82,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 raise ValueError("mjwarp: defer_step_graph must be a boolean")
             self.world_subtimestep, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
             self.world_timestep = self.world_subtimestep * self._substeps
-        self.backend = PyTorchComputeBackend
         self._init_cuda(device)
         self._all_rows = torch.arange(num_envs, device=self.device)
 

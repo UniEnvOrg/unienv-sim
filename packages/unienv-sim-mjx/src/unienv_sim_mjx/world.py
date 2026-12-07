@@ -115,7 +115,6 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def __init__(self, scene, *, num_envs, device=None, seed=None, options=None):
         SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
         FuncWorldBasedWorld.__init__(self, None)
-        self.backend = JaxComputeBackend
         self.device = _device(device)
         dt, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
         self.world_subtimestep, self.world_timestep = dt, dt * self._substeps
