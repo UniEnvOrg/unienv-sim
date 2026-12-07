@@ -163,6 +163,18 @@ def _output_spec(camera, output, xp):
 _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **dict.fromkeys(SEG_OUTPUTS, -1)}
 
 
+def _owns_render_buffer(value):
+    """Do not retain a view that pins other planes of a wire reply."""
+    if not isinstance(value, np.ndarray) or not value.flags.c_contiguous:
+        return False
+    if value.flags.owndata:
+        return True
+    base = value.base
+    # Stream framing allocates one owning uint8 array per attachment; WS
+    # framing instead returns slices of one shared byte buffer.
+    return isinstance(base, np.ndarray) and base.flags.owndata and base.nbytes == value.nbytes
+
+
 class RenderPipeline(RuntimeRenderControl):
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
                  default: Optional[str] = None, capabilities=None, assets=None, lighting=None, asset_variants=None,
@@ -567,9 +579,13 @@ class RenderPipeline(RuntimeRenderControl):
                         result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
                         selected[camera, output] = rows
                 continue
-            self._flush_runtime(renderer)
             native_debug = any("rgb_debug" in keys for keys in requests.values())
-            sync_render = getattr(renderer, "_sync_render", None) if separate and not native_debug else None
+            sync_render = getattr(renderer, '_sync_render', None) if separate and not native_debug else None
+            render_synced = getattr(renderer, '_render_synced', None) if separate and not native_debug else None
+            dirty = bool(self._runtime_dirty.get(renderer))
+            transaction = render_synced if dirty and render_synced is not None else None
+            if transaction is None:
+                self._flush_runtime(renderer)
             if separate:
                 if split not in snapshots:
                     state = world.state(mask=call_mask)
@@ -578,7 +594,7 @@ class RenderPipeline(RuntimeRenderControl):
                         if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                             fields[BODY_POSE] = world.body_poses(entity, state)
                     snapshots[split] = snapshot
-                if sync_render is None:
+                if transaction is None and sync_render is None:
                     renderer.sync(snapshots[split], mask=call_mask)
             if native_debug:
                 # An empty snapshot also clears the native debug pass.
@@ -599,9 +615,15 @@ class RenderPipeline(RuntimeRenderControl):
                         batches.append({camera: {source: variant}})
             frames = {}
             for i, batch in enumerate(batches):
-                images_by_camera = (sync_render(snapshots[split], batch, mask=call_mask) if i == 0 and sync_render is not None
-                                    else renderer.render(batch, mask=call_mask))
-                for camera, images in images_by_camera.items():
+                if i == 0 and transaction is not None:
+                    lighting, cameras = self._runtime_updates(renderer)
+                    rendered = transaction(snapshots[split], batch, mask=call_mask, lighting=lighting, cameras=cameras)
+                    self._runtime_dirty.pop(renderer, None)
+                elif i == 0 and sync_render is not None:
+                    rendered = sync_render(snapshots[split], batch, mask=call_mask)
+                else:
+                    rendered = renderer.render(batch, mask=call_mask)
+                for camera, images in rendered.items():
                     frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:
@@ -649,52 +671,68 @@ class RenderPipeline(RuntimeRenderControl):
     def observation(self, camera, outputs):
         """Flush all due cameras together, then return dense observations for WorldEnv."""
         if self._pending:
-            pending = self._pending
-            ids = sorted(set().union(*pending.values()))
-            mask = None
-            if len(ids) != self.world.batch_size:
-                npmask = np.zeros(self.world.batch_size, dtype=bool)
-                npmask[ids] = True
-                mask = self.world.backend.asarray(npmask, device=self.world.device)
-            requests = {}
-            for cam, key in pending:
-                requests.setdefault(cam, []).append(key)
-            frames, selected = self._render(requests, mask)
             xp, device = self.world.backend, self.world.device
-            for item, wanted in pending.items():
-                cam, key = item
-                value = frames[cam][key]
-                if not xp.is_backendarray(value):
-                    # xbarray performs device-aware conversion (DLPack when possible).
-                    value = xp.from_other_backend(get_backend_from_tensor(value), value)
-                _, dtype = _output_spec(self._cameras[cam], key, xp)
-                value = xp.asarray(value, dtype=dtype, device=device)
-                rows = selected[item]
-                previous = cache = self._cache.get(item)
-                if len(rows) == self.world.batch_size and len(wanted) == len(rows):
-                    cache = xp.asarray(value, copy=True)
-                elif type(value) is np.ndarray:
-                    if cache is None:
-                        cache = np.full((self.world.batch_size, *value.shape[1:]), _UNRENDERED[key], dtype=value.dtype)
-                    take = [i for i, row in enumerate(rows) if row in wanted]
-                    if take:
-                        lease = self._published.get(item)
-                        if lease is not None and lease() is not None:
-                            cache = cache.copy()
-                        cache[rows[take]] = value[take]
-                else:
-                    if cache is None:
-                        fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)
-                        shape = (self.world.batch_size, *value.shape[1:])
-                        cache = xp.zeros(shape, dtype=value.dtype, device=device) + fill
-                    take = np.array([i for i, row in enumerate(rows) if row in wanted], dtype=np.int64)
-                    if len(take):
-                        dest = xp.asarray(rows[take], dtype=xp.default_index_dtype, device=device)
-                        src = xp.asarray(take, dtype=xp.default_index_dtype, device=device)
-                        cache = xp.at(xp.asarray(cache, copy=True))[dest].set(value[src])
-                if cache is not previous:
-                    self._published.pop(item, None)
-                self._cache[item] = cache
+            cameras = {}
+            for (cam, key), wanted in self._pending.items():
+                keys, union = cameras.setdefault(cam, ([], set()))
+                keys.append(key)
+                union.update(wanted)
+            groups = {}
+            for cam, (keys, union) in cameras.items():
+                # One draw can produce all of a camera's passes. Union its
+                # requested rows, but don't draw unrelated cameras on them.
+                groups.setdefault(frozenset(union), {})[cam] = keys
+            for union, requests in groups.items():
+                mask = None
+                if len(union) != self.world.batch_size:
+                    npmask = np.zeros(self.world.batch_size, dtype=bool)
+                    npmask[sorted(union)] = True
+                    mask = xp.asarray(npmask, device=device)
+                frames, selected = self._render(requests, mask)
+                for item in ((cam, key) for cam, keys in requests.items() for key in keys):
+                    cam, key = item
+                    wanted = self._pending[item]
+                    value = frames[cam][key]
+                    rows = selected[item]
+                    if len(wanted) != len(union):
+                        take = np.array([i for i, row in enumerate(rows) if row in wanted], dtype=np.int64)
+                        rows = rows[take]
+                        source = get_backend_from_tensor(value)
+                        source_device = None if isinstance(value, np.ndarray) else value.device
+                        value = value[source.asarray(take, dtype=source.default_index_dtype, device=source_device)]
+                    if not xp.is_backendarray(value):
+                        # xbarray performs device-aware conversion (DLPack when possible).
+                        value = xp.from_other_backend(get_backend_from_tensor(value), value)
+                    _, dtype = _output_spec(self._cameras[cam], key, xp)
+                    value = xp.asarray(value, dtype=dtype, device=device)
+                    previous = cache = self._cache.get(item)
+                    if len(rows) == self.world.batch_size:
+                        route = self._routes[cam][key]
+                        independent = route is not None and getattr(self._renderer_for(route), '_independent_render_outputs', False)
+                        # Published NumPy images may later be reused in place.
+                        adopt = independent and _owns_render_buffer(value) and value.flags.writeable
+                        cache = value if adopt else xp.asarray(value, copy=True)
+                    elif type(value) is np.ndarray:
+                        if cache is None:
+                            cache = np.full((self.world.batch_size, *value.shape[1:]), _UNRENDERED[key], dtype=value.dtype)
+                        if len(rows):
+                            lease = self._published.get(item)
+                            if lease is not None and lease() is not None:
+                                cache = cache.copy()
+                            cache[rows] = value
+                    else:
+                        if cache is None:
+                            fill = xp.asarray(_UNRENDERED[key], dtype=value.dtype, device=device)
+                            shape = (self.world.batch_size, *value.shape[1:])
+                            cache = xp.zeros(shape, dtype=value.dtype, device=device) + fill
+                        elif len(rows):
+                            cache = xp.asarray(cache, copy=True)
+                        if len(rows):
+                            dest = xp.asarray(rows, dtype=xp.default_index_dtype, device=device)
+                            cache = xp.at(cache)[dest].set(value)
+                    if cache is not previous:
+                        self._published.pop(item, None)
+                    self._cache[item] = cache
             self._pending = {}
         return {key: self._publish_image((camera, key)) for key in outputs}
 

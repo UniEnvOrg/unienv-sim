@@ -379,3 +379,34 @@ def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
         assert record["initial"]["physics"]["arm"]["joint_pos"].shape == (2,)
     finally:
         buffer.close()
+
+
+def test_recording_packs_only_selected_rows(tmp_path, monkeypatch):
+    pytest.importorskip('h5py')
+    world = make_world(scene(), physics='reference', num_envs=4)
+    recorder = RecordingNode(world, directory=tmp_path, mask=np.array([False, True, False, True]))
+    env = make_env(world, [ActuatorTargetNode(world, 'action', 'arm'), recorder])
+    try:
+        native = world._composed_world
+        read, masks = native.record_state, []
+
+        def record(mask=None, **kwargs):
+            masks.append(mask)
+            return read(mask, **kwargs)
+
+        monkeypatch.setattr(native, 'record_state', record)
+        env.reset()
+        masks.clear()
+        action = np.array([[0., 0.], [.2, 0.], [0., 0.], [.4, 0.]])
+        env.step(action)
+        assert len(masks) == 1
+        np.testing.assert_array_equal(masks[0], [False, True, False, True])
+        final = world.state()['arm']['joint_pos'].copy()
+    finally:
+        env.close()
+    assert len(recorder.episodes) == 2
+    for path in recorder.episodes:
+        with Episode(path) as episode:
+            i = episode.metadata['env_index']
+            assert i in (1, 3)
+            np.testing.assert_array_equal(episode.frame(0)['state']['physics']['arm']['joint_pos'], final[i])

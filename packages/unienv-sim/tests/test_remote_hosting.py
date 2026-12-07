@@ -619,6 +619,100 @@ def test_split_renderer_restart_rebuilds_current_scene():
         world.close()
 
 
+def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
+    from dataclasses import replace
+    from unienv_sim import Pose
+
+    scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+    scene = replace(scene, cameras=[replace(scene.cameras[0], runtime_control=True)])
+    mask = np.array([False, True, False])
+    world = make_world(scene, physics='reference', render='reference-camera', num_envs=3,
+                       render_host=HostConfig())
+    local = make_world(scene, physics='reference', render='reference-camera', num_envs=3)
+    try:
+        for w in (world, local):
+            initialize(w)
+            w.render_pipeline.set_camera_pose('camera', Pose((.2, 0., 0.)), mask=mask)
+        renderer = world.render_pipeline.renderers['reference-camera']
+        call, ops = renderer._session.call, []
+
+        def spy(op, *args, **kwargs):
+            ops.append(op)
+            return call(op, *args, **kwargs)
+
+        monkeypatch.setattr(renderer._session, 'call', spy)
+        local_frames = local.render_pipeline.render(['camera'], mask)['camera']
+        remote_frames = world.render_pipeline.render(['camera'], mask)['camera']
+        assert ops == ['render_synced']
+        for key, frame in local_frames.items():
+            np.testing.assert_array_equal(frame, remote_frames[key])
+        assert not world.render_pipeline._runtime_dirty
+    finally:
+        world.close()
+        local.close()
+
+
+def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
+    import subprocess
+    import sys
+    from time import monotonic, sleep
+
+    pytest.importorskip('websockets.sync.server')
+    ready = tmp_path / 'ws-ready'
+    proc = subprocess.Popen([sys.executable, '-m', 'unienv_sim', 'host', 'reference-camera',
+                             '--address', 'ws://127.0.0.1:0', '--ready-file', str(ready), '--parent-stdin'],
+                            stdin=subprocess.PIPE)
+    deadline = monotonic() + 30
+    try:
+        while not ready.is_file():
+            assert proc.poll() is None and monotonic() < deadline, 'WebSocket test host failed to start'
+            sleep(.02)
+        cfg = HostConfig(address=ready.read_text().strip(), call_timeout=10.)
+        scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+        world = make_world(scene, physics='reference', render='reference-camera', render_host=cfg, num_envs=3)
+        try:
+            initialize(world)
+            pipe = world.render_pipeline
+            cam = scene.cameras[0].name
+            pipe.schedule(cam, ['depth', 'seg_link'])
+            result = pipe.observation(cam, ['depth', 'seg_link'])
+            assert pipe._cache[cam, 'depth'].flags.owndata
+            seg_cache = pipe._cache[cam, 'seg_link']
+            assert seg_cache.flags.owndata and seg_cache.base is None
+            stale = result['seg_link']
+            expected = stale.copy()
+            del result
+            pipe.schedule(cam, ['depth'])
+            seg = pipe.observation(cam, ['depth', 'seg_link'])['seg_link']
+            assert np.shares_memory(seg, stale)
+            assert pipe._cache[cam, 'seg_link'] is seg_cache
+            np.testing.assert_array_equal(stale, expected)
+        finally:
+            world.close()
+    finally:
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=10.)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
+    assert proc.returncode == 0
+
+
+@pytest.mark.parametrize('peer', [14, 15, 16, 18])
+def test_render_host_rejects_other_wire_versions(peer):
+    from unienv_sim import __version__
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.endpoint import Endpoint, MainThread, _WIRE
+
+    endpoint = Endpoint(get_backend('reference-camera'), MainThread())
+    assert _WIRE == 17
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 17'):
+        endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
+    assert endpoint.lease is endpoint.obj is None
+
+
 @pytest.mark.parametrize("custom_hook", [False, True])
 def test_hosted_fusion_preserves_intermediate_update_hooks(custom_hook, monkeypatch):
     from unienv_interface.world import WorldNode
@@ -720,3 +814,37 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
         assert calls == ["control_interval"]
     finally:
         env.close()
+
+
+@pytest.mark.parametrize('operation', ['update_scene', 'update_render_lighting'])
+def test_render_synced_preserves_typed_refusal_from_runtime_update(operation):
+    from types import SimpleNamespace
+
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.documents import pack_sample
+    from unienv_sim.remote.endpoint import Endpoint, MainThread
+    from unienv_sim.remote.proxy import RemoteRenderer
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim.scene.parity import FallbackItem
+    from unienv_sim.scene.sample import SceneSample
+
+    item = FallbackItem('test.camera', 'cam', 'Refuse the proposed edit', category='refused', role='render')
+
+    def refuse(_sample):
+        raise SelectionError('runtime edit refused', items=(item,))
+
+    def unexpected(*args, **kwargs):
+        pytest.fail('host attempted to sync or draw after refusing the edit')
+
+    endpoint = Endpoint(get_backend('reference-camera'), MainThread())
+    endpoint.roles = {'render'}
+    endpoint.lease = 'lease'
+    endpoint.obj = SimpleNamespace(sync=unexpected, render=unexpected, **{operation: refuse})
+    proxy = RemoteRenderer.__new__(RemoteRenderer)
+    proxy._session = SimpleNamespace(call=lambda op, *args, **kw: endpoint.transform(None, (op, args, kw)))
+    proxy._lease = endpoint.lease
+    sample = pack_sample(SceneSample('reset', np.array([0], dtype=np.int64), {}))
+    lighting, cameras = (None, sample) if operation == 'update_scene' else (sample, None)
+    with pytest.raises(SelectionError, match='runtime edit refused') as exc:
+        proxy._call('render_synced', {'cam': {'rgb': 'points'}}, None, {}, None, lighting, cameras)
+    assert exc.value.items == (item,)

@@ -121,15 +121,26 @@ def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
     # Small oblique directional radiance: no geometric falloff across the grid.
     lighting = Lighting(lights=[DistantLight('key', pose=Pose(quat=(.9848, 0., .17365, 0.)),
                                              illuminance=1300., angle=12., cast_shadows=False)], dome=None)
-    frames, _ = run(SceneSpec(.02, objects=objects, cameras=cams, lighting=lighting))
+    frames, metadata = run(SceneSpec(.02, objects=objects, cameras=cams, lighting=lighting))
     differences = {}
     for variant, outputs in frames.items():
         means = [outputs['rgb'][0, y-4:y+4, x-4:x+4].mean(axis=(0, 1))
                  for x in range(21, 42*n, 42) for y in (21, 63)]
         by_field = {field: float(np.linalg.norm(means[2*i+1] - means[2*i])) for i, field in enumerate(pairs)}
         differences[variant] = by_field
-        # The pair ranked as occlusion cannot change pixels in Blender, by declaration.
-        assert by_field['occlusion_texture'] < 12, (variant, by_field)
+        if target == 'gltf':
+            # On the generated path UniEnv Sim bakes AO into base color before
+            # Blender imports it; this is not native shader support for AO.
+            reports = metadata[variant]['materials']['occlusion_texture_1']
+            ao = [item for report in reports.values() for item in report['fallback_items']
+                  if item['feature'] == 'material.occlusion_texture']
+            assert [(item['rule_id'], item['category']) for item in ao] == [
+                ('material.occlusion_texture.occlusion', 'baked')]
+            i = list(pairs).index('occlusion_texture')
+            assert np.all(means[2*i] - means[2*i+1] > 8), (variant, by_field)
+        else:
+            # The supplied native USD bypasses the portable material bake.
+            assert by_field['occlusion_texture'] < 12, (variant, by_field)
         for field in set(pairs) - {'base', 'occlusion_texture'}:
             # Metallic and roughness can be close at certain view angles;
             # still require a delta appreciably larger than the unmodified pair.
