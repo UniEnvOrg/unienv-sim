@@ -1,11 +1,18 @@
 """Camera and light bindings shared by the fused and stand-alone Genesis render roles."""
 import math
+from functools import lru_cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import MethodType
 
 import genesis as gs
 import numpy as np
 import torch
 
 from genesis.utils.geom import quat_to_R
+from unienv_sim.scene.spec import DistantLight, SpotLight
+from unienv_sim.world.light_texture import generated_texture, linear_texture, linear_to_srgb
+from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.world.pipeline import _output_spec
@@ -13,11 +20,73 @@ from unienv_sim.world.pipeline import _output_spec
 from .spec import BACKEND
 
 
-def _uniform(values, key):
-    data = values[key]
-    if not np.all(data == data[0]):
-        raise ValueError(f"Genesis requires the same light {key} in every environment")
-    return data[0]
+def _light_dict(light):
+    return dict(type="directional" if isinstance(light, DistantLight) else
+                "spot" if isinstance(light, SpotLight) else "point", pos=tuple(light.pose.position),
+                dir=tuple(direction(light.pose)), color=light.color,
+                intensity=light.illuminance if isinstance(light, DistantLight) else light.power,
+                shadow=light.cast_shadows)
+
+
+@lru_cache(maxsize=1)
+def _profile_directory():
+    return TemporaryDirectory(prefix="unienv-nyx-")
+
+
+@lru_cache(maxsize=128)
+def _nyx_profile(fov, ev):
+    from gs_nyx import nyx_py_sdk as nps
+
+    profile = nps.CameraProfileAsset()
+    profile.set_fov_y(math.radians(fov))
+    profile.colorManagement.toneMapper = nps.EToneMapper.Off
+    # EV100 = log2(f_stop² / shutter_seconds) at ISO 100.
+    profile.lens.aperture.apertureFStops = 4.
+    profile.sensor.exposure.iso = 100.
+    profile.sensor.exposure.shutterSpeed = 16. * 2.**(-ev)
+    path = Path(_profile_directory().name) / f"{fov.hex()}_{float(ev).hex()}.json"
+    nps.export_camera_profile_file(str(path), profile)
+    return str(path)
+
+
+def _nyx_light_converter(converter):
+    from gs_nyx import nyx_py_sdk as nps
+
+    def convert(self, settings):
+        light = converter(self, settings)
+        if settings["type"] in ("point", "spot"):
+            # Use explicit on-axis candela. The SDK's Lumen conversion is not
+            # a reliable normalization for the cone profile in this release.
+            light.unit = nps.ELightUnit.Candela
+            light.intensity = settings["axis_cd"]
+        return light
+    return convert
+
+
+@lru_cache(maxsize=1)
+def _nyx_white_texture():
+    from PIL import Image
+
+    path = Path(_profile_directory().name) / "white.png"
+    Image.new("RGB", (16, 8), (255, 255, 255)).save(path)
+    return str(path)
+
+
+def _nyx_environment(dome):
+    from gs_nyx import nyx_py_sdk as nps
+
+    env = nps.EnvironmentMapAsset()
+    if dome.texture is None:
+        env.texture = _nyx_white_texture()
+    elif Path(dome.texture).suffix.lower() == ".npy":
+        env.texture = generated_texture(linear_texture(dome.texture, dome.layout))
+    else:
+        env.texture = str(Path(dome.texture).expanduser().resolve(strict=True))
+    env.layout = nps.EEnvMapLayout.LongLat if dome.layout == "latlong" else nps.EEnvMapLayout.HorizontalCross
+    env.multiplier = dome.intensity
+    env.tint = nps.float3(*dome.color)
+    env.rotation = math.degrees(dome.rotation)
+    return env
 
 
 class Cameras:
@@ -26,62 +95,55 @@ class Cameras:
         self._nyx_transforms = {}
         self._pixel_maps = {}
         cap = BACKEND.render.capabilities
-        self.routes = {c.name: {key: (selector.partition('.')[2] or cap.renderers[0]) if selector else cap.renderers[0]
-                                for key, selector in c.outputs.items()
-                                if key != "rgb_debug" and self._is_ours(selector)} for c in scene.cameras}
+        self.routes = {c.name: {key: v for key, v in getattr(world, "_render_routes", {}).get(c.name, {}).items()
+                                if key != "rgb_debug"} for c in scene.cameras}
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for v in route.values()}
         if any(world.device.type not in cap.variants.get(v, cap).devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
-        lighting = sample.values.get("_lighting", {})
-        self.env_map = None
-        if self.variants and scene.lighting.env_map is not None:
-            rgb_renderers = {route["rgb"] for route in self.routes.values() if "rgb" in route}
-            if rgb_renderers - {"nyx"}:
-                raise ValueError("Genesis environment-map lighting requires Nyx for RGB")
-            self.env_map = (_uniform(lighting, "env_map"), float(_uniform(lighting, "env_map_intensity")),
-                            float(_uniform(lighting, "env_map_rotation")))
-        self.lights = []
-        for i, light in enumerate(scene.lighting.lights if self.variants else ()):
-            if light.kind not in ("directional", "point"):
-                raise ValueError(f"Genesis cameras do not support {light.kind!r} lights")
-            v = lighting["lights"][str(i)]
-            pose = _uniform(v, "pose")
-            self.lights.append(dict(kind=light.kind, pos=tuple(pose[:3]), dir=tuple(-quat_to_R(pose[3:])[:, 2]),
-                                    color=tuple(_uniform(v, "color")), intensity=float(_uniform(v, "intensity")),
-                                    castshadow=light.cast_shadows))
+        self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
         self._label_map = {0: "background"}
         self._native_links = {}
         self._lookups = {}
 
-    def _is_ours(self, selector):
-        if selector is not None:
-            return selector == "genesis" or selector.startswith("genesis.")
-        pipeline = self.world.render_pipeline
-        return pipeline is None or pipeline.default == "genesis"
-
     def scene_kwargs(self):
-        vis = dict(split_envs=True, segmentation_level="link")
-        if self.lights:
-            vis["lights"] = [dict(type=l["kind"], color=l["color"], intensity=l["intensity"],
-                                  **({"dir": l["dir"]} if l["kind"] == "directional" else {"pos": l["pos"]}))
-                             for l in self.lights]
+        vis = dict(split_envs=True, segmentation_level="link", lights=[], shadow=False,
+                   ambient_light=(0., 0., 0.), background_color=(0., 0., 0.))
+        rig = self.rigs.get("raster")
+        if rig is not None:
+            ev = rig.exposure_ev100
+            for light in rig.lights:
+                spec = _light_dict(light)
+                # pyrender's BRDF supplies 1/pi and inverse-square attenuation.
+                lux_cd = light.illuminance if isinstance(light, DistantLight) else candela(light)
+                vis["lights"].append(dict(type=spec["type"], color=spec["color"], intensity=radiance_gain(lux_cd, ev),
+                                          **({"dir": spec["dir"]} if isinstance(light, DistantLight) else {"pos": spec["pos"]})))
+            if rig.dome is not None:
+                vis["ambient_light"] = tuple(np.clip(np.asarray(rig.dome.color) * radiance_gain(rig.dome.intensity, ev), 0., 1.))
+            if rig.background is not None:
+                linear = np.asarray(rig.background.color) * radiance_gain(rig.background.intensity, ev)
+                vis["background_color"] = tuple(np.minimum(linear_to_srgb(linear), 1.))
         if "batch" in self.variants:
-            # Cameras with debug=True still use Genesis's raster path in a batch scene.
             renderer = gs.renderers.BatchRenderer(use_rasterizer=True)
         else:
             renderer = gs.renderers.Rasterizer()
         return dict(vis_options=gs.options.VisOptions(**vis), renderer=renderer)
 
     def add(self, scene):
-        defaults = dict(kind="directional", pos=(0., 0., 5.), dir=(-1., -1., -1.),
-                        color=(1., 1., 1.), intensity=3., castshadow=True)
-        if "batch" in self.variants:
-            for light in self.lights or [defaults]:
-                scene.add_light(**{k: v for k, v in light.items() if k != "kind"},
-                                directional=light["kind"] == "directional")
+        rig = self.rigs.get("batch")
+        if rig is not None:
+            for light in rig.lights:
+                directional = isinstance(light, DistantLight)
+                pos, ray = light.pose.position, direction(light.pose)
+                # Native attenuation is 1/(1+a*r²). Match inverse square outside
+                # the 1 cm source singularity with a=10^4 m^-2 and multiply flux by a.
+                a = 1.e4
+                gain = diffuse_gain(light.illuminance if directional else a*candela(light), rig.exposure_ev100)
+                scene.add_light(pos=pos, dir=ray, color=light.color, intensity=gain, directional=directional,
+                                castshadow=light.cast_shadows, cutoff=light.cone_angle if isinstance(light, SpotLight) else 180.,
+                                attenuation=0. if directional else a)
         camera_opts = {}
         for name, spec in self.cameras.items():
             intr = spec.intrinsics
@@ -120,22 +182,20 @@ class Cameras:
                 from gs_nyx_plugin.nyx_camera_options import NyxCameraOptions
 
                 opts.update(spp=self.world.options.get("nyx_spp", 4), denoise=self.world.options.get("nyx_denoise", True))
+                rig = self.rigs["nyx"]
+                opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
                 if not nyx_lighting_set:
-                    lights = self.lights if self.env_map else (self.lights or [defaults])
-                    opts["lights"] = [dict(type=l["kind"], pos=l["pos"], dir=l["dir"],
-                                           color=l["color"], intensity=l["intensity"], range=10.) for l in lights]
-                    if self.env_map is not None:
-                        from gs_nyx import nyx_py_sdk as nps
-
-                        path, intensity, rotation = self.env_map
-                        env_map = nps.EnvironmentMapAsset()
-                        env_map.texture = str(path)
-                        env_map.layout = nps.EEnvMapLayout.LongLat
-                        env_map.multiplier = intensity
-                        env_map.rotation = math.degrees(rotation)
-                        opts["env_maps"] = (env_map,)
+                    opts["lights"] = [_light_dict(light) for light in rig.lights]
+                    for light, native in zip(rig.lights, opts["lights"]):
+                        if isinstance(light, SpotLight):
+                            native.update(inner_angle=light.cone_angle*(1-light.cone_softness), outer_angle=light.cone_angle)
+                        if not isinstance(light, DistantLight):
+                            native.update(range=1.e6, axis_cd=candela(light))
+                    if rig.dome is not None:
+                        opts["env_maps"] = (_nyx_environment(rig.dome),)
                     nyx_lighting_set = True  # the sensor manager shares lights across all its cameras
                 cam = scene.add_sensor(NyxCameraOptions(**opts))
+                cam._convert_light_dict_to_asset = MethodType(_nyx_light_converter(type(cam)._convert_light_dict_to_asset), cam)
             else:
                 cam = scene.add_camera(**opts, debug=variant == "raster" and "batch" in self.variants)
             self._native[name, variant] = cam
@@ -158,6 +218,15 @@ class Cameras:
 
     def finalize(self, scene):
         if "raster" in self.variants:
+            # Genesis's shader decodes both base color factors and texture
+            # texels as sRGB; factors supplied by URDF/glTF are already linear.
+            materials = {p.material for mesh in scene.visualizer.context._scene.meshes for p in mesh.primitives}
+            for material in materials:
+                factor = getattr(material, "baseColorFactor", None)
+                if factor is not None:
+                    factor = np.asarray(factor).copy()
+                    factor[:3] = linear_to_srgb(factor[:3])
+                    material.baseColorFactor = factor
             # Genesis 1.4.6's offscreen JIT reads this spelling only when an
             # occlusion map is bound. Install the alias on our scene materials,
             # not on Genesis's shared class or its global renderer state.
@@ -193,13 +262,9 @@ class Cameras:
     def update(self, sample, rows):
         for name in self.cameras.keys() & sample.values.keys():
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
-        if self.lights and "_lighting" in sample.values:
-            for i, old in enumerate(self.lights):
-                update = sample.values["_lighting"]["lights"][str(i)]
-                pose = _uniform(update, "pose")
-                if (not np.allclose(pose[:3], old["pos"]) or not np.allclose(-quat_to_R(pose[3:])[:, 2], old["dir"])
-                        or not np.allclose(_uniform(update, "color"), old["color"])
-                        or not np.allclose(_uniform(update, "intensity"), old["intensity"])):
+        if self.rigs and "_lighting" in sample.values:
+            for variant, rig in self.rigs.items():
+                if any(self.world.lighting(variant).at(sample, row) != rig for row in range(len(sample.env_ids))):
                     raise ValueError("Genesis light settings cannot be changed without a full reload")
 
     def _transform(self, name, rows):

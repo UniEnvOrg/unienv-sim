@@ -1,0 +1,190 @@
+"""Shared photometric targets and renderer-variant lighting provenance."""
+import math
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from unienv_sim import (Alternative, Alternatives, Background, CameraSpec, DistantLight, DomeLight, Intrinsics,
+                        Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
+from unienv_sim.plugins import get_backend
+from unienv_sim.world.light_texture import linear_to_srgb
+from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
+
+from .scenes import grey_card, host, initialize
+
+
+@pytest.fixture
+def variants(sim_backend):
+    backend = get_backend(sim_backend)
+    if not backend.render or not backend.physics:
+        pytest.skip("requires fused rendering")
+    caps = backend.render.capabilities
+    return {v: caps.variants.get(v, caps).lighting for v in caps.renderers if "rgb" in caps.variants.get(v, caps).outputs}
+
+
+def _camera(consumer, name="camera"):
+    return CameraSpec(name, (64, 64), Intrinsics(64, 64, 32, 32), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
+                      outputs={"rgb": consumer})
+
+
+def test_card_photometry(sim_backend, variants, tmp_path, record_property):
+    # A 0.5-linear-albedo planar patch faces both lights at normal incidence.
+    # The point is 1 m above the card: 4000*pi lm / (4*pi*1 m²) = 1000 lux.
+    # The 12-byte absolute tolerance allows material BRDF differences (e.g.
+    # Fresnel), native framebuffer quantization and path tracer noise. This
+    # is not a tolerance on absolute radiometric accuracy at arbitrary pixels.
+    ev, lux = 9., 1000.
+    expected = float(255*linear_to_srgb(.5*lux/(math.pi*saturation_luminance(ev))))
+    tolerance = 12.
+    lights = {"distant": DistantLight("sun", illuminance=lux, angle=0., cast_shadows=False),
+              "point": PointLight("bulb", pose=Pose((0, 0, 1.01)), power=4*math.pi*lux, cast_shadows=False)}
+    observations = {}
+    record_property("brightness", observations)
+    for variant, caps in variants.items():
+        consumer = f"{sim_backend}.{variant}"
+        for kind, light in lights.items():
+            if kind not in caps.lights:
+                continue
+            lighting = Lighting(lights=[light], dome=None, exposure_ev100=ev)
+            scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[_camera(consumer)], lighting=lighting)
+            world = make_world(scene, physics=sim_backend)
+            try:
+                initialize(world)
+                rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+                measured = float(rgb[0, 30:34, 30:34].mean())
+                observations.setdefault(consumer, {})[kind] = dict(pixel=measured, expected=expected,
+                    ratio_to_expected=measured/expected, tolerance=tolerance)
+            finally:
+                world.close()
+    if not observations:
+        pytest.skip("no native distant or point lights")
+    for consumer, kinds in observations.items():
+        for kind, value in kinds.items():
+            assert value["pixel"] == pytest.approx(expected, abs=tolerance), (consumer, kind, value)
+
+
+
+def test_spot_axis_and_cone(sim_backend, variants, tmp_path):
+    tested = False
+    card = grey_card(tmp_path / "spot-card.urdf")
+    angle, lux = 40., 1000.
+    for variant, caps in variants.items():
+        if "spot" not in caps.lights:
+            continue
+        tested = True
+        rgb = []
+        for quat in ((1., 0., 0., 0.), (0., 1., 0., 0.)):
+            light = SpotLight("spot", pose=Pose((0, 0, 1.01), quat), cone_angle=angle,
+                              power=lux*spot_solid_angle(angle, 0.), cast_shadows=False)
+            scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
+                              lighting=Lighting(lights=[light], dome=None))
+            world = make_world(scene, physics=sim_backend)
+            try:
+                initialize(world)
+                frame = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+                rgb.append(float(frame[0, 30:34, 30:34].mean()))
+            finally:
+                world.close()
+        assert rgb[0] - rgb[1] > 70, (variant, rgb)
+        expected = float(255*linear_to_srgb(.5*lux/(math.pi*saturation_luminance(9.))))
+        assert rgb[0] == pytest.approx(expected, abs=12), (variant, rgb)
+    if not tested:
+        pytest.skip("no native spot lights")
+
+def _ranked(path, **kwargs):
+    sun = DistantLight("sun", illuminance=80000., angle=0., cast_shadows=False)
+    fill = PointLight("fill", power=800., cast_shadows=False)
+    return Alternatives(
+        Alternative(100, Lighting(dome=DomeLight(texture=str(path)), lights=()), name="hdri"),
+        Alternative(50, Lighting(background=Background(texture=str(path)), dome=None, lights=[sun, fill])),
+        Alternative(0, Lighting(lights=[sun], dome=None)),
+        **kwargs,
+    )
+
+
+def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_property):
+    # Small Radiance RGBE map with one high-radiance texel; enough to produce
+    # an extracted key, without an external HDRI or optional image decoder.
+    path = tmp_path / "studio.hdr"
+    data = np.full((16, 32, 4), (32, 64, 128, 126), dtype=np.uint8)
+    data[7, 16] = (248, 224, 200, 131)
+    path.write_bytes(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 16 +X 32\n" + data.tobytes())
+    lighting = _ranked(path)
+    opts = lighting.options
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], lighting=lighting,
+                      cameras=[_camera(f"{sim_backend}.{v}", v) for v in variants])
+    record = {}
+    record_property("lighting", record)
+    for pinned in (False, True):
+        # Consumer variant beats role-wide pin, which beats wildcard.
+        if pinned:
+            lighting = _ranked(path, overrides={"*": 50, f"{sim_backend}:render": 0,
+                                                **{f"{sim_backend}.{next(iter(variants))}": "hdri"}})
+        world = make_world(replace(scene, lighting=lighting), physics=sim_backend)
+        try:
+            by_consumer = world.render_pipeline.lighting_report()
+            assert set(by_consumer) == {f"{sim_backend}.{v}" for v in variants}
+            for i, (v, cap) in enumerate(variants.items()):
+                consumer = f"{sim_backend}.{v}"
+                items = [evaluate(o.value, cap, per_env=False) for o in opts]
+                want = (0 if i == 0 else 2) if pinned else min(range(3), key=lambda j: (len(items[j]), j))
+                assert by_consumer[consumer].index == want
+                assert list(by_consumer[consumer].fallbacks) == items[want]
+                if not pinned and consumer == "mujoco.filament":
+                    # Leaving dome shadows unspecified must not reject native IBL.
+                    assert by_consumer[consumer].option.name == "hdri"
+                    assert not by_consumer[consumer].fallbacks
+                if pinned:
+                    assert by_consumer[consumer].reason.startswith("override ")
+                record.setdefault(consumer, {})["pinned" if pinned else "standard"] = by_consumer[consumer].to_metadata()
+            initialize(world)
+            rgbs = world.render_pipeline.render(list(variants))
+            for v in variants:
+                assert rgbs[v]["rgb"].shape == (1, 64, 64, 3)
+                assert world.render_pipeline.output_metadata(v, "rgb")["lighting"] == by_consumer[f"{sim_backend}.{v}"].to_metadata()
+        finally:
+            world.close()
+
+
+def test_per_env_blocking_item(sim_backend, variants):
+    for variant, caps in variants.items():
+        blocked = next((part for part in ("lights", "dome", "background") if part not in caps.per_env), None)
+        if blocked is None:
+            continue
+        # The alternatives resolver must reject based on declared semantics,
+        # not on whether random draws happened to coincide on a particular seed.
+        opts = {"lights": dict(lights=[DistantLight("sun", illuminance=Uniform(100., 500.))]),
+                "dome": dict(dome=DomeLight(intensity=Uniform(1., 4.), visible=False)),
+                "background": dict(background=Background(color=(1., 1., 1.), intensity=Uniform(8., 16.)))}
+        alt = Alternatives(Alternative(0, replace(Lighting(lights=(), dome=None), **opts[blocked])))
+        c = _camera(f"{sim_backend}.{variant}")
+        with pytest.raises(SelectionError, match=rf"per_env\.{blocked}"):
+            make_world(SceneSpec(.02, cameras=[c], lighting=alt), physics=sim_backend, num_envs=2)
+        return
+    pytest.skip("all lighting fields can vary per environment on every variant")
+
+
+def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_path):
+    card = grey_card(tmp_path / "batched-card.urdf")
+    ev = 9.
+    tested = False
+    for variant, caps in variants.items():
+        if "lights" not in caps.per_env or "distant" not in caps.lights:
+            continue
+        tested = True
+        light = DistantLight("sun", illuminance=Uniform(500., 1300.), angle=0., cast_shadows=False)
+        scene = SceneSpec(.02, objects=[card], cameras=[_camera(f"{sim_backend}.{variant}")],
+                          lighting=Lighting(dome=None, lights=[light], exposure_ev100=ev))
+        world = make_world(scene, physics=sim_backend, num_envs=4, seed=28)
+        try:
+            initialize(world)
+            mask = np.array([False, True, False, True])
+            data = world.sampled_scene(mask).values["_lighting"]["options"]["0"]["lights"]["sun"]
+            expected = 255*linear_to_srgb(.5*data["illuminance"]/(math.pi*saturation_luminance(ev)))
+            rgb = host(world.render_pipeline.render(["camera"], mask)["camera"]["rgb"])
+            np.testing.assert_allclose(rgb[:, 30:34, 30:34].mean(axis=(1, 2, 3)), expected, atol=12.)
+        finally:
+            world.close()
+    if not tested:
+        pytest.skip("renderer lights are shared or absent")

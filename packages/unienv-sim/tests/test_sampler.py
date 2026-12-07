@@ -46,7 +46,7 @@ def test_sampling_phases_nested_overrides_and_slot_modes():
     assert set(build) == {"build", "reload", "reset", "park", "batch", "_lighting"}
     assert len(set(build["batch"]["choice"])) == 1
     reload = sampler.sample("reload").values
-    assert set(reload) == {"reload", "reset", "park", "batch"}
+    assert set(reload) == {"reload", "reset", "park", "batch", "_lighting"}
     assert len(set(reload["batch"]["choice"])) == 1
     assert "choice" not in sampler.sample("reload", [True] + [False] * 7).values["batch"]
     reset = sampler.sample("reset").values

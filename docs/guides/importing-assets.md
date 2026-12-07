@@ -46,13 +46,13 @@ Invalid authored inertials are reported, not silently fixed. `repair_inertia(ir)
 Output (temporary paths shortened):
 
 ```text
-/tmp/.../gripper.urdf:6: warning [URDF_MISSING_INERTIAL] no <inertial> or usable collision volume; link is massless (robot[@name='gripper']/link[@name='finger']) -- Add an explicit <inertial> block to control the dynamics.
-/tmp/.../gripper.urdf:9: warning [JOINT_LIMIT_INVERTED] swapped inverted lower and upper limits (robot[@name='gripper']/joint[@name='slide']/limit) -- Correct the lower and upper limit values.
+/tmp/.../gripper.urdf:6:3: warning [URDF_MISSING_INERTIAL] no <inertial> or usable collision volume; link is massless (robot[@name='gripper']/link[@name='finger']) -- Add an explicit <inertial> block to control the dynamics.
+/tmp/.../gripper.urdf:9:5: warning [JOINT_LIMIT_INVERTED] swapped inverted lower and upper limits (robot[@name='gripper']/joint[@name='slide']/limit[1]) -- Correct the lower and upper limit values.
 loss: ('joint_limits',)
 validation: []
 AssetError: Cannot import broken.urdf
-  /tmp/.../broken.urdf:1: error [MESH_NOT_FOUND] could not resolve 'meshes/a.obj' (robot[@name='broken']/link[@name='a']/visual/geometry/mesh) -- Restore the file or fix its path relative to this URDF.
-  /tmp/.../broken.urdf:1: warning [URDF_MISSING_INERTIAL] no <inertial> or usable collision volume; link is massless (robot[@name='broken']/link[@name='a']) -- Add an explicit <inertial> block to control the dynamics.
+  /tmp/.../broken.urdf:1:55: error [MESH_NOT_FOUND] could not resolve 'meshes/a.obj' (robot[@name='broken']/link[@name='a']/visual[1]/geometry[1]/mesh[1]) -- Restore the file or fix its path relative to this URDF.
+  /tmp/.../broken.urdf:1:22: warning [URDF_MISSING_INERTIAL] no <inertial> or usable collision volume; link is massless (robot[@name='broken']/link[@name='a']) -- Add an explicit <inertial> block to control the dynamics.
    error MESH_NOT_FOUND could not resolve 'meshes/a.obj'
    warning URDF_MISSING_INERTIAL no <inertial> or usable collision volume; link is massless
 two_link_arm ['world', 'base', 'upper', 'lower'] ['bend', 'raise']
