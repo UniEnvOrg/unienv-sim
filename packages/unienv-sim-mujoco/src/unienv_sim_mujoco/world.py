@@ -8,14 +8,16 @@ from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import _rotate, body_poses_from_joints, compose_pose
-from unienv_sim.state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
+from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
+from unienv_sim.state.layout import joint_slices, split_slot_assets
 from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.viz.api import _numpy
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from .batched import SimulationBatch, worker_count
-from .model import Part, attach_physics, mj
-from .render import ClassicGL, attach_visual, rotation
+from .model import mj
+from .render import ClassicGL, rotation
+from ._scene import attach_entities, validate_scale
 from .spec import BACKEND
 
 _TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
@@ -48,7 +50,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._choices = {}
 
     def _ids(self, mask):
-        return _mask_ids(mask, self.batch_size)
+        return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._close_gl()
@@ -62,8 +64,6 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._spec.compiler.alignfree = False
         self._spec.compiler.fusestatic = False
         self._spec.copy_during_attach = True
-        self._parts, self._ordinary, self._slots, self._split_owner = {}, {}, {}, {}
-        self._visuals = []
         self._add_cameras_lights(scene, sample)
         if self._render_only:
             self.split_slots = split_slot_assets(scene, physics_assets)
@@ -92,49 +92,11 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                     self._spec.option.integrator = mj.mjtIntegrator.__members__["mjINT_" + self.options["integrator"].upper()]
                 except KeyError as exc:
                     raise ValueError(f"mujoco: unknown integrator {self.options['integrator']!r}") from exc
-        def add(key, entity, fixed, values, pose, slot="", choice=0, present=True):
-            prefix = f"__entity{len(self._parts)}:"
-            handle = physics_assets[key]
-            part = Part(key, entity, handle.ir, prefix, prefix + "root", slot, choice, fixed, present=present)
-            self._parts[key] = part
-            if not present:
-                return part
-            if not self._render_only:
-                self._validate_scale(key, values)
-                path = handle.file("mjcf")
-                attach_physics(self._spec, path, part, pose, handle)
-            if "render" in roles:
-                visual = visual_assets[key].file("mjcf")
-                if self._render_only or visual != path:
-                    self._visuals.append(attach_visual(self._spec, visual, part, visual_assets[key]))
-                    part.has_separate_visuals = True
-            return part
-
-        for entity in (*scene.robots, *scene.objects):
-            values = sample.values[entity.name]
-            self._ordinary[entity.name] = add(entity.name, entity.name,
-                entity.fixed_base if hasattr(entity, "fixed_base") else entity.fixed, values,
-                values["base_pose" if "base_pose" in values else "pose"][0])
-        for slot in scene.slots:
-            if not self._render_only and self.slot_modes[slot.name] == "native":
-                raise ValueError(f"mujoco: native slots are unsupported ({slot.name!r})")
-            self._slots[slot.name] = []
-            values = sample.values[slot.name]
-            for i, obj in enumerate(slot.choices):
-                entity = slot_entity(slot.name, obj.name) if slot.name in self.split_slots else slot.name
-                if entity != slot.name:
-                    self._split_owner[entity] = slot.name, i
-                local = values["choices"][obj.name]
-                self._slots[slot.name].append(add(slot_asset_key(slot.name, obj.name), entity, obj.fixed,
-                    local, compose_pose(values["pose"][0], local["pose"][0]), slot.name, i,
-                    present=self._render_only or slot.mode != "reload" or i == values["choice"][0]))
+        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
+            self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes)
         if self._render_only:
             self.compile()
-
-    @staticmethod
-    def _validate_scale(key, values):
-        if "scale" in values and not np.all(np.asarray(values["scale"].tolist()) == 1):
-            raise ValueError(f"mujoco: non-unit scale is unsupported for {key!r}")
 
     def prepare(self, mask=None):
         # The model remains uncompiled for native reload-stage2 nodes to edit.
@@ -356,7 +318,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             space = self._space[name]
             writes = patches[name] = {}
             for k, value in update.items():
-                arr = np.asarray(value)
+                arr = _numpy(value)
                 leaf = space[k]
                 if arr.shape != (len(ids), *leaf.shape[1:]):
                     raise ValueError(f"mujoco: wrong shape for {name}.{k}: {arr.shape}")
@@ -514,7 +476,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or ir.actuators[i].kind != kind
                for i in targets) or len(set(targets)) != len(targets):
             raise ValueError(f"mujoco: invalid {kind} actuator IDs for {entity!r}")
-        values = np.asarray(values, np.float32)
+        values = _numpy(values).astype(np.float32, copy=False)
         if values.shape != (len(ids), len(targets)) or not np.isfinite(values).all():
             raise ValueError("mujoco: target shape must match selected environments and actuators, with finite values")
         if targets and len(ids):
@@ -560,7 +522,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 continue
             values = (sample.values.get(part.slot, {}).get("choices", {}).get(self._slots_by_name[part.slot].choices[part.choice].name, {})
                       if part.slot else sample.values.get(key, {}))
-            self._validate_scale(key, values)
+            validate_scale(key, values)
             for prop in ("mass", "friction", "restitution"):
                 if prop in values and values[prop][0] is not None:
                     result.append((part, prop, values[prop], sample.env_ids))
