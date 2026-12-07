@@ -2,10 +2,22 @@
 
 Bake the recording once, then edit the `.blend` with `bpy`. No simulator, shot
 spec, translation layer, or background server is needed to work on the result.
-Use the Blender plugin's Python 3.13 environment with `bpy` 5.3. To open an
-HDF5-backed `Episode` in that interpreter, it also needs the core `recording`
-extra. A storage-independent L0 source can be used in an environment without
-HDF5 (see below).
+Use a Python 3.13 environment with `bpy` 5.3. Installing `unienv-sim-blender`
+includes the core `hdf5` storage extra; no video extras are needed to open
+an `Episode` and export it.
+
+For a Python environment that does not already have `bpy`, install the
+`unienv-sim-blender[sim]` extra. For the standalone Blender 5.3 app, install
+into its bundled Python instead. The app supplies `bpy`; do not install the
+`sim` extra there. OpenEXR is required by the renderer:
+
+```sh
+"<blender>/<ver>/python/bin/python3.x" -m pip install unienv-sim-blender 'OpenEXR>=3.3,<4'
+```
+
+Substitute the actual executable path (for example, `5.3/python/bin/python3.13`
+under the Blender installation). Run the export code inside the app, such as
+with `blender --background --python export_recording.py`.
 
 ```python
 from unienv_sim.recording import Episode

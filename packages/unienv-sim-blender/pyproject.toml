@@ -9,7 +9,7 @@ readme = "README.md"
 license = "Apache-2.0"
 version = "0.0.1"
 requires-python = ">=3.10"
-dependencies = ["unienv-sim==0.0.1"]
+dependencies = ["unienv-sim[hdf5]==0.0.1"]
 
 [project.optional-dependencies]
 sim = ["bpy==5.3.0", "OpenEXR>=3.3,<4"]

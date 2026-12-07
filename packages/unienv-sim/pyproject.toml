@@ -26,7 +26,8 @@ mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
 mesh-decomposition = ["unienv-sim[mesh]", "coacd>=1.0.0"]
 viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
 sensors = ["warp-lang>=1.19,<1.21", "unienv-sim[mesh]"]  # generic collision rays
-recording = ["h5py", "pyarrow", "av"]     # ReplayBuffer HDF5, LeRobot export and optional video
+hdf5 = ["h5py"]                  # ReplayBuffer HDF5 storage without video/export dependencies
+recording = ["unienv-sim[hdf5]", "pyarrow", "av"]  # HDF5, LeRobot export and optional video
 overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
 ik = ["pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"]  # portable IK solver (pinned, tested)
 dev = ["pytest"]

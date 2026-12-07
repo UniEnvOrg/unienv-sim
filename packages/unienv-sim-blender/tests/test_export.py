@@ -30,8 +30,8 @@ class CanonicalEpisode:
 
 
 def _record(*, num_envs=1, steps=2, deformables=()):
-    # The Blender runtime does not ship h5py. Capture the same L0 packets the
-    # recorder writes; these rows also exercise a storage-independent source.
+    # Exercise the storage-independent replay path with canonical L0 packets.
+    # The hosted round trip below separately exercises on-disk HDF5 episodes.
     camera = CameraSpec('main', (48, 32), Intrinsics(45, 45, 23.5, 15.5), outputs={'rgb': 'reference-camera'},
                         pose=Pose((0, 0, 0)))
     scene = SceneSpec(.04, cameras=[camera], objects=[ObjectSpec('box', asset('box.urdf'), pose=Pose((0, 0, 1)))],
@@ -320,3 +320,59 @@ def test_camera_free_episode_creates_a_grid_preview(bpy, tmp_path):
     scene, = dst.scenes
     assert scene.camera['unienv_path'] == 'cameras/unienv_overview'
     assert tuple(scene.camera.location) == pytest.approx((1.5, 0., 8.))
+
+
+@pytest.mark.hosting
+def test_mujoco_hdf5_episode_exports_and_verifies_in_blender(tmp_path, blender_host):
+    import subprocess
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('h5py')
+    from unienv_sim.nodes import RecordingNode
+
+    scene = SceneSpec(.02, objects=[ObjectSpec('box', asset('box.urdf'), pose=Pose((0, 0, 1)))],
+                      cameras=[CameraSpec('main', (48, 32), Intrinsics(45, 45, 23.5, 15.5),
+                                          outputs={'rgb': 'reference-camera'})])
+    world = make_world(scene, physics='mujoco', render='reference-camera')
+    recorder = RecordingNode(world, directory=tmp_path / 'recordings', level='L0')
+    env = make_env(world, [recorder])
+    try:
+        env.reset()
+        for _ in range(3):
+            env.step(None)
+    finally:
+        env.close()
+    recording, = recorder.episodes
+    assert (recording / 'storage.hdf5').is_file()
+    path = tmp_path / 'mujoco-recording.blend'
+    script = '''
+import sys
+from pathlib import Path
+
+import bpy
+from unienv_sim.recording import Episode
+from unienv_sim_blender.export import export_blend, verify_blend
+
+recording, path = map(Path, sys.argv[1:])
+with Episode(recording) as episode:
+    assert episode.metadata['backends']['physics'] == 'mujoco'
+    assert len(episode) == 3
+    initial_z = episode.initial['physics']['box']['root_pose'][2]
+    last_z = episode.frame(2)['state']['physics']['box']['root_pose'][2]
+    assert last_z < initial_z
+    report = export_blend(episode, path)
+    assert report.frames == 4 and report.blend_bytes > 0
+    assert verify_blend(path, episode)
+    bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False, use_scripts=False)
+    scene = bpy.context.scene
+    assert scene.frame_end == 4
+    box = next(obj for obj in scene.objects if obj.get('unienv_path', '').startswith('box/'))
+    scene.frame_set(1)
+    first = box.matrix_world.translation.z
+    scene.frame_set(4)
+    assert abs((box.matrix_world.translation.z - first) - (last_z - initial_z)) < 1e-5
+'''
+    result = subprocess.run([blender_host.interpreter, '-c', script, str(recording), str(path)],
+                            capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert path.is_file()
