@@ -40,10 +40,10 @@ for backend in isaaclab isaaclab-newton; do
     run_isaac "$backend" -m pytest -p unienv_sim.conformance.pytest_plugin \
         --pyargs unienv_sim.conformance --backend "$backend" \
         --drift-anchor mujoco --anchor-subprocess --anchor-python "$CPU_ANCHOR_PYTHON" \
-        --report "build/isaaclab-release-current-$backend.json"
+        --report "build/isaaclab-release-sensors-final-$backend.json"
     # Kit's fast shutdown can replace pytest's process status. Check the report.
     python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); print(r["counts"]); sys.exit(r["exit_code"])' \
-        "build/isaaclab-release-current-$backend.json"
+        "build/isaaclab-release-sensors-final-$backend.json"
     UNIENV_ISAAC_BACKEND="$backend" run_isaac "$backend" -m pytest "$pkg/tests" -q
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --benchmark
     run_isaac "$backend" "$pkg/examples/validate.py" --backend "$backend" --trace "build/$backend-trace.json"
@@ -54,14 +54,12 @@ done
 
 | Backend | Shared pass | Shared fail | Shared skip | Plugin regressions |
 |---|---:|---:|---:|---|
-| `isaaclab` | 48 | 0 | 13 | 11 pass, 2 capability skips |
-| `isaaclab-newton` | 48 | 0 | 13 | 13 pass |
+| `isaaclab` | 53 | 0 | 20 | 12 pass, 2 capability skips |
+| `isaaclab-newton` | 54 | 0 | 19 | 14 pass |
 
-Both builds pass ranked-source resolution and native gripper coupling in the
-same process. A pre-graphics full Kit run passed 49 tests with 13 skips; the
-current graphics-path interface groups its formerly separate fused and split
-projection checks into one pytest item. Each backend passed an eight-test
-focused run with `--graphics-path` explicitly pinned to
+Both builds pass ranked source and material selection, including verification
+of the selected material on rendered pixels, as well as native gripper coupling.
+Each backend passed an eight-test focused run with `--graphics-path` explicitly pinned to
 `isaaclab.rtx/rtx/nvidia:rtx` or `isaaclab-newton.warp/warp/nvidia:cuda`.
 The JSON reports contain each test's result and skip reason. The package's
 own regressions additionally check native fixed-plane/weld collision after masked
@@ -74,20 +72,37 @@ old camera frame is not blended into a new observation. Doubling distant
 illuminance (450 to 900 lux) gave RTX linear brightness ratios of 1.997 and
 1.990 in the two clones, both for fused and split rendering.
 
-The single-backend runs skip cross-renderer ID comparison. Separate runs of
-`test_segmentation_agrees_across_renderers` with `--backend reference-camera`
-passed for both backends. RTX and Warp also agreed on every interior pixel of
-the shared scene when captured in separate processes (8,703 entity, link and
-visual pixels; 8,754 class pixels, with a one-pixel edge margin). Drift runs
-against the CPU MuJoCo process described below. Other declared gates include
-no native debug pass (the RGB/depth overlay is tested), no splats, no per-env
-lighting, no RTX geometric normals, no Warp spot light or textured dome, no
-PhysX internal planar and no internal free joints. Sampled COM/inertia,
-friction and actuator limits are not declared; `link.mass` and
-`joint.default_position` are tested. The extension-inventory test has no
-fixture for the native EEF override; the three shared EEF tests exercise it.
-Lifecycle tests run consecutive worlds for the declared singleton and check
+The shared skips break down as follows:
+
+| Count | Reason |
+|---:|---|
+| 1 each | Generic extension inventory has no fixture for the declared overrides. EEF and the declared sensor overrides have separate passing tests. |
+| 4 each | Sampled joint and drive damping, friction, armature and gains; COM, inertia, control range and effort limits; collider friction; actuator velocity limits. Only `link.mass` and `joint.default_position` are declared sampled paths and both are tested. |
+| 1 each | No per-environment lighting edits. Shared runtime edits and rejected partial masks are tested. |
+| 2 each | No native debug pass (the portable RGB/depth overlay is tested). |
+| 1 each | No Gaussian splats. |
+| 1 each | Cross-renderer IDs require a second renderer in the same suite invocation. The separate check passed for both backends against `reference-camera`. |
+| 1 each | No internal floating joints; free entity roots are supported. |
+| 2 Kit | No portable geometric normals (upstream supplies shading normals), and no internal planar joint under reduced-coordinate PhysX. |
+| 2 Warp | No native spot light or textured dome. |
+| 7 Kit / 6 Warp | No portable native or derived force/torque, joint torque, or tactile; additionally no portable native range on Kit (its raw ray caster takes a single static USD mesh target). |
+
+RTX and Warp agreed on all tested interior pixels (8,703 entity, link and
+visual pixels, and 8,754 class pixels, excluding a one-pixel edge margin).
+Lifecycle tests use consecutive worlds for the declared singleton and check
 masked seeding of the core sampler; they do not claim native reproducibility.
+
+Both sensor suites pass native and derived IMU, derived range and native IMU
+scene replay; Warp also passes the portable native range check. The package
+regressions check native wrench and ray-caster objects on both stacks, and
+Newton's rays follow a single environment's collider teleport before a step.
+Native IMU max specific-force errors were 1.49e-6 (Kit) and 5.19e-6 m/s²
+(Newton); max angular-velocity errors were 8.76e-4 and 1.31e-6 rad/s.
+The range scene had a max finite distance error of 1.20e-7 m for the derived
+implementation on both backends and for native Newton.
+The main core's scene composition, materials and hosted-assets/RPC regressions
+ran separately under MuJoCo: 27 passed, one optional-backend skip. `MUJOCO_GL=egl`
+and `PYOPENGL_PLATFORM=egl` were set before importing CPU MuJoCo for those tests.
 
 ## Cold and warm launch
 
@@ -213,17 +228,18 @@ process runs the configurations in order and can retain allocations.
 
 | Envs | PhysX env-steps/s | PhysX MiB | Newton (kit-less) env-steps/s | MiB | Newton (Kit) probe env-steps/s | MiB |
 |---:|---:|---:|---:|---:|---:|---:|
-| 1 | 279 | 5,714 | 4,708 | 750 | 2,735 | 3,182 |
-| 64 | 17,660 | 6,354 | 249,179 | 750 | 208,672 | 3,182 |
-| 1,024 | 246,201 | 6,740 | 3,412,413 | 910 | 3,584,565 | 3,342 |
-| 4,096 | 858,007 | 7,136 | 13,740,135 | 1,486 | 12,139,528 | 3,918 |
+| 1 | 212 | 5,490 | 4,198 | 750 | 2,735 | 3,182 |
+| 64 | 11,516 | 6,194 | 259,903 | 750 | 208,672 | 3,182 |
+| 1,024 | 216,981 | 6,324 | 3,412,541 | 910 | 3,584,565 | 3,342 |
+| 4,096 | 859,300 | 6,720 | 12,257,787 | 1,486 | 12,139,528 | 3,918 |
 
 Render measures RGB only, one camera per env, including one physics step per
 batch, 10 warm-up batches and 25 timed batches. RTX and Warp use different
 shading, so these are pipeline rates, not a comparison at equal image quality.
-PhysX/RTX and Newton/Warp timings are from the first measurement round,
-before the final RTX photometric adjustment. The hybrid measurements use the
-linear RTX setup. Other jobs shared GPU 0 during the hybrid run. The hybrid
+The two registered backends were remeasured with the final linear RTX setup.
+The conformance run shared GPU 0 during these timings; they are useful for
+ordering and scale, not isolated peak rates. The hybrid timings are from a
+separate shared-GPU probe with the same linear RTX setup. The hybrid
 is **not registered**: its in-process fused RTX path also produced black
 frames in the grey-card lighting test and failed camera/segmentation checks.
 Its timings show the throughput of the probe, not verified sensor output. A
@@ -232,7 +248,7 @@ None of the measurements include segmentation conversion. `images/s = batch fps 
 
 | Envs | Resolution | PhysX / RTX fps | MiB | Newton / Warp fps | MiB | Newton / RTX probe fps | MiB |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 64×64 | 25.81 | 6,759 | 250.27 | 1,294 | 40.54 | 4,030 |
-| 16 | 64×64 | 25.25 | 6,788 | 250.95 | 1,300 | 47.20 | 4,035 |
-| 64 | 128×96 | 30.13 | 7,087 | 265.83 | 1,412 | 34.42 | 4,338 |
-| 16 | 320×240 | 29.91 | 7,435 | 257.54 | 1,476 | 31.13 | 4,813 |
+| 1 | 64×64 | 21.40 | 6,328 | 244.62 | 1,294 | 40.54 | 4,030 |
+| 16 | 64×64 | 14.90 | 6,320 | 244.51 | 1,300 | 47.20 | 4,035 |
+| 64 | 128×96 | 15.15 | 6,630 | 197.88 | 1,412 | 34.42 | 4,338 |
+| 16 | 320×240 | 33.53 | 6,887 | 268.89 | 1,476 | 31.13 | 4,813 |
