@@ -105,6 +105,9 @@ class PlanningScene:
             raise ValueError("cuRobo needs bounded scalar hinge/slide joints with finite increasing limits")
         self.lower = np.asarray([j.limits.lower for j in joints], dtype=np.float32)
         self.upper = np.asarray([j.limits.upper for j in joints], dtype=np.float32)
+        velocity = [j.limits.velocity for j in joints]
+        if any(v is None or not np.isfinite(v) or v <= 0 for v in velocity):
+            raise ValueError("cuRobo requires finite positive joint speed limits in the IR")
         self.names = tuple(j.name for j in joints)
         self.units = tuple("m" if j.type == "prismatic" else "rad" for j in joints)
         spheres = {link.name: sum((_sphere_cover(ir, g, sphere_spacing) for g in link.collisions), [])
@@ -140,10 +143,18 @@ class PlanningScene:
         collision = ir.collision_filter
         links = {link.name: link for link in ir.links}
         blocked = {frozenset(pair) for pair in collision.group_exclusions}
+        representatives = {link.name: link.name for link in ir.links}
+        for j in ir.joints:
+            if j.type == "fixed":
+                parent, child = representatives[j.parent], representatives[j.child]
+                representatives = {name: parent if group == child else group for name, group in representatives.items()}
         excluded = {frozenset(pair) for pair in collision.exclude_pairs}
         if not collision.parent_child_collisions:
             excluded.update(frozenset((j.parent, j.child)) for j in ir.joints)
         for a, b in combinations(spheres, 2):
+            if representatives[a] == representatives[b]:
+                excluded.add(frozenset((a, b)))
+                continue
             # Only ignore a grouped link pair when all geom pairs are excluded.
             la, lb = links[a], links[b]
             ga, gb = ({g for g, links in collision.groups.items() if l.name in links} for l in (la, lb))
@@ -157,7 +168,7 @@ class PlanningScene:
         self.document = dict(urdf=urdf.read_text(), root=ir.root, tool=tool, names=list(self.names),
                              spheres=spheres, ignore=ignore, default=np.clip([j.default_position for j in joints],
                                                                             self.lower, self.upper).tolist(),
-                             obstacles=self.obstacles, batch=world.batch_size, control_dt=world.scene.control_dt)
+                             obstacles=self.obstacles, velocity=velocity, batch=world.batch_size, control_dt=world.scene.control_dt)
 
     def snapshot(self):
         w, xp = self.world, self.world.backend

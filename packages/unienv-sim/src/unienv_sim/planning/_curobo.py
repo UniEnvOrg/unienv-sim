@@ -29,6 +29,7 @@ class Engine:
         self.device_cfg = DeviceCfg(self.device)
         self.batch, self.names, self.tool = document["batch"], document["names"], document["tool"]
         self.control_dt, self.cuda_graph = document["control_dt"], cuda_graph
+        self.velocity_limit = np.asarray(document["velocity"], dtype=np.float32)
         self.obstacles = document["obstacles"]
         self._tmp = TemporaryDirectory(prefix="unienv-plan-")
         self._planner = self._mpc = None
@@ -150,7 +151,7 @@ class Engine:
         )
 
         first = self._mpc is None
-        knot_dt = 4 * self.control_dt
+        knot_dt = self.control_dt
         if first:
             self._mpc = ModelPredictiveControl(ModelPredictiveControlCfg.create(
                 robot=self._robot, **self._shared, optimization_dt=knot_dt,
@@ -186,13 +187,13 @@ class Engine:
                 solver.enable_tool_pose_tracking()
             self._mpc_goal = frame, target.copy()
         result = solver.optimize_action_sequence(start)
-        path = _numpy(result.action_sequence.position)
-        if path.ndim == 4:
-            path = path[:, 0]
-        # Sample one control period after the current-state knot. The first
-        # sample is the knot itself, not an action that advances time.
-        path = path[:, 1:2]
-        feasible = _numpy(result.feasible if result.feasible is not None else result.success).reshape(self.batch, -1).all(axis=1)
+        # The first knot is preceded by boundary samples. Return the last
+        # sample of the solver's command window for one knot-period command.
+        path = _numpy(result.action_sequence.position[:, -1:])
+        # Reject commands that exceed the IR speed bound when replayed at the
+        # control rate, regardless of derivative values in the solver rollout.
+        reachable = (np.abs(path[:, 0] - _numpy(start.position)) <= self.velocity_limit * self.control_dt + 1e-5).all(axis=-1)
+        feasible = _numpy(result.success).reshape(self.batch, -1).all(axis=1) & reachable
         return dict(position=path, length=np.where(feasible, path.shape[1], 0).astype(np.int32),
                     success=feasible, dt=self.control_dt)
 

@@ -85,18 +85,20 @@ def test_curobo_mpc_receding_horizon(planner_host, create_world, sim_backend, ph
     world, env = _world(create_world, sim_backend, physics)
     try:
         with CuRoboPlanner(world, "robot", "tool", host=planner_host) as planner:
-            goal = np.array([[-.42, .12], [-.42, -.12]], np.float32)
-            for _ in range(20):
+            goal = np.array([[-.42, .012], [-.42, -.012]], np.float32)
+            # An ordinary position servo has no velocity feed-forward. Hold
+            # each short command for the fixture's low-speed tracking mode.
+            for _ in range(220):
                 command = planner.mpc(goal, frame="joint")
-                assert command.success.all() and (command.length > 0).all()
+                assert command.success.all() and (command.length == 1).all()
                 assert command.dt == world.scene.control_dt
-                for step in command.position.transpose(1, 0, 2):
-                    _command(world, env, step)
-                if np.max(np.abs(host(world.state()["robot"]["joint_pos"]) - goal)) < .015:
+                for _ in range(4):
+                    _command(world, env, command.position[:, 0])
+                if np.max(np.abs(host(world.state()["robot"]["joint_pos"]) - goal)) < .005:
                     break
             error = float(np.max(np.abs(host(world.state()["robot"]["joint_pos"]) - goal)))
             record_property("mpc_goal_error_m", error)
-            assert error < .03
+            assert error < .005
             planner.reset_mpc()
             assert planner.mpc(goal, frame="joint").success.all()
     finally:
