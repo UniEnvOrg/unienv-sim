@@ -138,6 +138,9 @@ class GenesisWorld(SimWorld, Renderer):
         self._owner = {slot_entity(slot.name, obj.name): (slot.name, slot_asset_key(slot.name, obj.name))
                        for slot in scene.slots for obj in slot.choices}
         self._build_scales = {}
+        # Render-only instances bypass SimWorld.__init__, but mounted cameras
+        # still look up canonical assets through SimWorld.asset_ir().
+        self._built_asset_irs = {}
         self._files = TemporaryDirectory(prefix="unienv-genesis-")
         folder = Path(self._files.name)
         if "render" in roles:
