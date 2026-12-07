@@ -156,6 +156,7 @@ class Cameras:
         self.splat_placements = _splat_placements(scene, sample) if "nyx" in self.variants else ()
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
+        self.metadata = {}
 
     def scene_kwargs(self):
         vis = dict(split_envs=True, segmentation_level=self.segmentation.native_level, lights=[], shadow=False,
@@ -265,7 +266,21 @@ class Cameras:
                                           torch.as_tensor(x.clip(0, ww - 1), device=self.world.device))
 
     def finalize(self, scene):
+        from unienv_sim.world._gl_loader import gl_driver_metadata
+        from unienv_sim.world.graphics import cuda_metadata
+
+        for variant in self.variants - {"raster"}:
+            self.metadata[variant] = cuda_metadata(self.world.graphics_paths[variant][0], self.world.device)
         if "raster" in self.variants:
+            raster = scene.visualizer.rasterizer._renderer
+            restore = raster.save_current_context()
+            raster.make_current()
+            try:
+                self.metadata["raster"] = gl_driver_metadata(self.world.graphics_paths["raster"][0])
+            finally:
+                raster.make_uncurrent()
+                if restore is not None:
+                    restore()
             # Genesis's shader decodes both base color factors and texture
             # texels as sRGB; factors supplied by URDF/glTF are already linear.
             materials = {p.material for mesh in scene.visualizer.context._scene.meshes for p in mesh.primitives}

@@ -1,0 +1,29 @@
+"""MuJoCo drawing path declarations and lazy local selection."""
+from unienv_sim import Graphics
+
+GL_PATHS = (Graphics("opengl-egl", ("gpu:opengl",), ("gpu:opengl",)),
+            Graphics("opengl-osmesa", ("cpu",)))
+FILAMENT_PATHS = (Graphics("vulkan", ("gpu:vulkan", "cpu"), ("gpu:vulkan", "cpu")),)
+
+
+def setup(backend, variants, options):
+    from unienv_sim.world._gl_loader import gl_unavailable, set_gl_loader
+    from unienv_sim.world.graphics import configure_graphics
+
+    from .gpu import lavapipe, vulkan_unavailable, validate_gpu
+
+    validate_gpu(options.get("render_gpu"))
+
+    def available(variant, api, device):
+        if device == "cpu" and type(options.get("render_gpu")) is int:
+            return "render_gpu cannot be combined with software rendering"
+        if variant == "gl":
+            return gl_unavailable(api)
+        if device == "cpu" and not lavapipe():
+            return "Mesa lavapipe ICD is not installed"
+        return vulkan_unavailable(device, options.get("render_gpu"))
+
+    paths = configure_graphics(backend, variants, options, available=available, extra_options=("render_gpu",))
+    if "gl" in paths:
+        set_gl_loader(backend, paths["gl"][0])
+    return paths

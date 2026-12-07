@@ -36,11 +36,11 @@ def _sky_ktx(rgb, gain):
     return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
 
 class Filament:
-    def __init__(self, model, option, gpu):
+    def __init__(self, model, option, gpu, device):
         from mujoco import mjrf
 
         self.api = mjrf
-        self.context, self.metadata = filament_context(gpu)
+        self.context, self.metadata = filament_context(gpu, device)
         self.resources = mjrf.ModelResources(self.context, model)
         self.scene = self.context.create_scene(mjrf.SceneParams())
         self.scene.configure_from_model(model)

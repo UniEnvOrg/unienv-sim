@@ -343,6 +343,11 @@ class RayRenderer:
         self._contexts[key] = hit
         return hit
 
+    def output_metadata(self, camera, output, renderer):
+        from unienv_sim.world.graphics import cuda_metadata
+
+        return cuda_metadata("warp", self.device)
+
     def render(self, requests, mask=None):
         for name, outputs in requests.items():
             if SEG_OUTPUTS.intersection(outputs):

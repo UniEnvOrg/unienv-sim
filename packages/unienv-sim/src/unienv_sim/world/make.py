@@ -95,7 +95,9 @@ def make_world(
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built by ``make_env`` or an explicit world reload. Remote hosts are not implemented yet.
+    is built by ``make_env`` or an explicit world reload. ``render_options`` is keyed by backend;
+    its ``graphics`` and ``device`` options choose a drawing path, independent of this call's
+    ``device`` for physics and fused output arrays. Remote hosts are not implemented yet.
     """
     from ..plugins.registry import _load, backends, get_backend
 
@@ -143,7 +145,8 @@ def make_world(
             if r.render.renderer != spec.physics.world:
                 raise ValueError(f"Backend {name!r} must declare one implementation class for fused roles")
             if device is not None and _device_kind(device) not in r.render.capabilities.output_devices:
-                raise ValueError(f"Backend {name!r} render role does not support device {device!r}")
+                raise ValueError(f"Backend {name!r} cannot return fused output arrays on {device!r}; "
+                                 f"offers {r.render.capabilities.output_devices}")
     capabilities = {name: r.render.capabilities for name, r in render_specs.items()}
     # Until the world exists masks are host data. Device masks are materialized
     # only for this one setup-time capability check.
@@ -181,6 +184,21 @@ def make_world(
     if spec.physics.world_type != "world":
         raise NotImplementedError(f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented")
 
+    from .graphics import configure_graphics
+
+    render_options = {} if render_options is None else render_options
+    if not isinstance(render_options, Mapping) or any(not isinstance(v, Mapping) for v in render_options.values()):
+        raise ValueError("render_options must map backend names to renderer options")
+    if unknown := render_options.keys() - render_specs.keys():
+        raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
+    graphics = {}
+    for name, rs in render_specs.items():
+        caps = rs.render.capabilities
+        active = {v: caps.variants.get(v, caps) for b, v in sorted(variants) if b == name}
+        settings = dict(render_options.get(name, {}))
+        setup = _load(rs.render.graphics_setup) if active and rs.render.graphics_setup else configure_graphics
+        graphics[name] = setup(name, active, settings)
+
     assets = _sources(scene)
     for entity, asset in assets.items():
         validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
@@ -196,19 +214,6 @@ def make_world(
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
-
-    from .graphics import configure_graphics
-
-    render_options = {} if render_options is None else render_options
-    if unknown := render_options.keys() - render_specs.keys():
-        raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
-    graphics = {}
-    for name, rs in render_specs.items():
-        caps = rs.render.capabilities
-        active = {v: caps.variants.get(v, caps) for b, v in sorted(variants) if b == name}
-        settings = dict(render_options.get(name, {}))
-        setup = _load(rs.render.graphics_setup) if active and rs.render.graphics_setup else configure_graphics
-        graphics[name] = setup(name, active, settings)
 
     world_class = _load(spec.physics.world)
     if not issubclass(world_class, SimWorld):

@@ -7,7 +7,7 @@ lightweight; discovery does not import MuJoCo or initialize a graphics context.
 from unienv_sim import Asset, RobotSpec, SceneSpec, make_world
 
 scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset.load("arm.xml"))])
-world = make_world(scene, physics="mujoco", num_envs=256, options={"render_gpu": 0})
+world = make_world(scene, physics="mujoco", num_envs=256, render_options={"mujoco": {"render_gpu": 0}})
 world.reload(seed=14)
 world.reload_stage2()
 world.after_reload()
@@ -55,7 +55,7 @@ divide the control period.
 
 - `mujoco.gl` is classic OpenGL. Set `MUJOCO_GL=egl` **before importing MuJoCo**
   on a headless host. `mujoco.filament` uses headless Vulkan.
-- `render_gpu` accepts a Linux NVIDIA device index (such as `0`), `"auto"`
+- `render_options["mujoco"]["render_gpu"]` accepts a Linux NVIDIA device index (such as `0`), `"auto"`
   (default), or `"system"` (respect the installed loader selection). Set it
   in `make_world(..., options=...)`, or in `scene.physics.backends["mujoco"]`
   when MuJoCo renders a different backend's physics. Auto prefers NVIDIA GPU

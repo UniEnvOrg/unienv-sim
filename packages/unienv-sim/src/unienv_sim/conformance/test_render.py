@@ -10,6 +10,7 @@ from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Po
 from unienv_sim.assets import AssetOverrides, LinkOverride
 from unienv_sim.assets.ir import Joint
 from unienv_sim.plugins import get_backend
+from unienv_sim.world.graphics import GraphicsUnavailable
 
 from .pytest_plugin import requested_backends
 from .scenes import asset, grey_card, host, initialize
@@ -33,19 +34,57 @@ def _projection_scene(variant, outputs):
         pose=Pose((.03, -.02, .25), quat), outputs=dict.fromkeys(outputs, variant), near=.04, far=7.)])
 
 
-@pytest.mark.parametrize("pairing", ["default", "split"])
-def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, record_property):
+def _graphics_cases(metafunc):
+    cases = []
+    force = set(metafunc.config.getoption("--graphics-path") or ())
+    for backend in requested_backends(metafunc.config):
+        role = get_backend(backend).render
+        if role is None:
+            if not force:
+                cases.append(pytest.param(backend, None, id=backend))
+            continue
+        caps = role.capabilities
+        for variant in caps.renderers:
+            paths = caps.variants.get(variant, caps).graphics
+            for g in paths:
+                for device in g.devices:
+                    path = f"{backend}.{variant}/{g.api}/{device}"
+                    if (path in force if force else device in g.verified):
+                        cases.append(pytest.param(backend, (variant, g.api, device, path in force), id=path))
+            if not paths and not force:
+                cases.append(pytest.param(backend, (variant, None, None, False), id=f"{backend}.{variant}/undeclared"))
+    if force:
+        unknown = force - {p.id for p in cases}
+        if unknown:
+            raise pytest.UsageError(f"Unknown --graphics-path: {sorted(unknown)} (check --backend and declarations)")
+    metafunc.parametrize(("sim_backend", "graphics_path"), cases)
+
+
+def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_path, record_property):
+    if graphics_path is None:
+        pytest.skip("backend has no drawing paths")
+    variant, api, device, forced = graphics_path
     caps = render_role.capabilities
-    render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
-    devices = []
-    for variant in caps.renderers:
-        variant_caps = caps.variants.get(variant, caps)
+    variant_caps = caps.variants.get(variant, caps)
+    settings = {"graphics": api, "device": device} if api is not None else {}
+    report = {"renderer": f"{sim_backend}.{variant}", "render_api": api, "render_device": device, "render_gpu": None}
+    record_property("graphics_path", report)
+    provenance = []
+    record_property("render_devices", provenance)
+    for pairing in ("default", "split"):
+        render = "reference-camera" if pairing == "split" and sim_backend == "reference" else sim_backend
         outputs = variant_caps.outputs & {"rgb", "depth", "seg_link"}
         if not outputs:
             pytest.skip("no RGB, depth or segmentation outputs to probe")
         scene = _projection_scene(f"{render}.{variant}", outputs)
         physics = sim_backend if get_backend(sim_backend).physics and pairing == "default" else "reference"
-        world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1)
+        try:
+            world = make_world(scene, physics=physics, render=render, num_envs=2 if variant_caps.batched else 1,
+                               render_options={render: settings})
+        except GraphicsUnavailable as exc:
+            if not forced:
+                pytest.skip(str(exc))
+            raise
         try:
             initialize(world)
             # Render only the second row (when batched) and check its projection
@@ -58,7 +97,13 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
             for key in outputs:
                 assert empty[key].shape[0] == 0
             background = world.render_pipeline.output_metadata("camera", sorted(outputs)[0])
-            devices.append({k: v for k, v in background.items() if k.startswith("render_") or k == "renderer"})
+            if api is not None:
+                assert background["render_api"] == api
+                assert background["render_device"] == device
+                assert "render_gpu" in background
+                if device == "cpu":
+                    assert background["render_gpu"] is None
+            provenance.append({k: v for k, v in background.items() if k.startswith("render_") or k == "renderer"})
             if "rgb" in frames:
                 assert frames["rgb"].shape == (1, 80, 112, 3) and frames["rgb"].dtype == np.uint8
             k = scene.cameras[0].intrinsics
@@ -89,7 +134,6 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, pairing, r
         finally:
             world.close()
 
-    record_property("render_devices", devices)
 
 
 def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):

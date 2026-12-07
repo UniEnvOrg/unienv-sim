@@ -7,6 +7,7 @@ from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, Re
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from ._graphics import GL_PATHS, FILAMENT_PATHS
 from ._override_spec import PER_ENV_OVERRIDES
 
 _GL_LIGHTING = LightingCapabilities(max_lights=7, shadow_lights=frozenset({"distant", "spot"}), background=frozenset({"color", "texture"}),
@@ -30,9 +31,9 @@ BACKEND = BackendSpec(
     ),
     render=RenderRole(
         _WORLD,
-        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",)),
-                                   "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING)}),
-        ("mjcf",),
+        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS),
+                                   "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS)}),
+        ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
 )

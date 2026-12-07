@@ -52,7 +52,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
                 raise ValueError(f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
-                raise ValueError(f"Renderer {backend}.{variant} does not support device {fused_device!r} for {camera.name!r}")
+                raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
             if output in SEG_OUTPUTS:
                 level = output[4:]
                 supported = (bool(caps.seg_levels & {"link", "visual"}) if level == "class"
@@ -169,8 +169,12 @@ class RenderPipeline:
     def check(self) -> None:
         """Check output support and shared scene/camera requirements for mixed renderers."""
         fused = next((name for name, renderer in self.renderers.items() if renderer is self.world), None)
+        device = getattr(self.world, "device", None)
+        # Backends may resolve a default device in their constructor even when
+        # make_world(device=...) was not specified. Validate the resolved one.
+        output_device = getattr(device, "platform", str(device).partition(":")[0]) if device is not None else None
         self._routes = _routes(self.world.scene, self.capabilities, self.default, self.world.batch_size,
-                               fused=fused, split_count=len(self.world._ids(self.render_mask)))
+                               fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
     def _plan_segmentation(self):
