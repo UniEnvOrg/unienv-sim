@@ -2603,6 +2603,8 @@
       
         
       
+        
+      
     
     
     
@@ -3304,6 +3306,34 @@
     
   
     ir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/loaded_parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loaded_parity
   
 
     
@@ -7451,6 +7481,14 @@
 <td>The flex rod uses the edge constraints for axial resistance; it does not expose the independent axial and bending laws of the portable rod model.</td>
 <td><code>mujoco 4.0.1</code></td>
 <td>A native rod law exposes independent axial and bending elasticity (rather than prescribing segment lengths).</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset_parity.dry_friction_transient</code></td>
+<td><strong>approximated</strong>: Compare the native friction effort bound separately from an ideal stick–slip transient.</td>
+<td>MuJoCo solves dry friction as a regularized constraint. On Menagerie Talos, changing only friction impedance in an isolated diagnostic moved the native one-step delta from 0.00837 to 0.00330 rad/s (ideal IR oracle 0.00335 rad/s), without changing the authored friction bound.</td>
+<td><code>mujoco 4.0.1</code></td>
+<td>An exact unsmoothed stick–slip solve is available, or the portable contract describes native solver regularization.</td>
 <td>—</td>
 </tr>
 </tbody>

@@ -2592,6 +2592,8 @@
       
         
       
+        
+      
     
     
     
@@ -3293,6 +3295,34 @@
     
   
     ir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/loaded_parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loaded_parity
   
 
     
@@ -7432,6 +7462,22 @@ For measured throughput, first-call compilation, render sync and drift, see
 <td>JAX reverse mode does not differentiate the data-dependent while loops used by parts of the MJX constraint solver.</td>
 <td><code>mujoco-mjx 4.0.1</code>, <code>jax 0.12.0.1</code></td>
 <td>MJX adds a differentiable solver loop or custom reverse-mode derivative for the affected paths.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>physics.collision.cylinder_box</code></td>
+<td><strong>refused</strong>: Use a backend with native cylinder-box contact, or opt in to a different collider.</td>
+<td>MJX JAX rejects the cylinder-box pair while lowering the loaded model (reproduced on Menagerie Unitree Go2).</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>MJX JAX implements cylinder-box narrowphase contact.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>physics.static_only_model</code></td>
+<td><strong>refused</strong>: Use MuJoCo for a static-only physics world or load the object into an articulated scene.</td>
+<td>MJX JAX's forward scan rejects models with zero DOFs (reproduced on the known-box fixture).</td>
+<td><code>mujoco-mjx 4.0.1</code></td>
+<td>MJX JAX can forward and step a model with no DOFs.</td>
 <td>—</td>
 </tr>
 </tbody>

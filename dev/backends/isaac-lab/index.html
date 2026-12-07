@@ -2598,6 +2598,8 @@
       
         
       
+        
+      
     
     
     
@@ -3299,6 +3301,34 @@
     
   
     ir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/loaded_parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loaded_parity
   
 
     
@@ -7384,6 +7414,14 @@ checks, drift against CPU MuJoCo, and measured rollout and camera rates.</p>
 <td>Replicator exposes geometric, non-normal-map surface normals.</td>
 <td><code>test_render.py::test_geometric_normals</code></td>
 </tr>
+<tr>
+<td><code>asset_parity.cooked_collision_readback</code></td>
+<td><strong>refused</strong>: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.</td>
+<td>The PhysX tensor view exposes material properties and shape counts but no portable cooked hull vertices or eligible pair table.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>The tensor API exposes cooked geometry and per-pair filter state.</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <h3 id="isaaclab-newton"><code>isaaclab-newton</code><a class="headerlink" href="#isaaclab-newton" title="Permanent link">&para;</a></h3>
@@ -7430,6 +7468,22 @@ checks, drift against CPU MuJoCo, and measured rollout and camera rates.</p>
 <td>The Kit-less renderer has no native MDL evaluator.</td>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
 <td>The Kit-less renderer consumes authored MDL bindings and evaluates their shaders.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset.usd.convex_hull_budget</code></td>
+<td><strong>mapped</strong>: For portable convex colliders, set a positive budget at least as large as the source point count; preserve explicit native budgets.</td>
+<td>Newton's default 64-vertex budget simplifies imported convex meshes. Zero is unlimited in its cooker but is not a valid hull budget in its MuJoCo bridge.</td>
+<td><code>isaaclab 3.0.0</code>, <code>mujoco 4.0.1</code></td>
+<td>Newton's MuJoCo bridge treats the unlimited budget as unlimited during compilation.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>asset.usd.collision_groups</code></td>
+<td><strong>exact</strong>: Lower the portable collision graph to per-shape FilteredPairsAPI entries; leave verbatim native USD untouched.</td>
+<td>The Newton importer maps collection membership to integer collision groups, whose interaction rules differ from the USD filtered-groups graph. The authored per-shape pair list preserves that graph for generated USD.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
+<td>The USD importer preserves the filtered-groups graph directly.</td>
 <td>—</td>
 </tr>
 </tbody>

@@ -1302,6 +1302,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#loaded-simulator-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded-simulator parity
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2600,6 +2611,8 @@
       
         
       
+        
+      
     
     
     
@@ -3301,6 +3314,34 @@
     
   
     ir
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/loaded_parity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    loaded_parity
   
 
     
@@ -7260,6 +7301,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#loaded-simulator-parity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded-simulator parity
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -7418,6 +7470,63 @@ warns when a corpus OBJ refers to an MTL not distributed with it; the OBJ is
 still checked as geometry, without borrowing textures from a separate MJCF file.</p>
 <h2 id="the-report">The report<a class="headerlink" href="#the-report" title="Permanent link">&para;</a></h2>
 <p><code>report.json</code> has <code>outcomes</code> (per asset: passed and failed stages, timing per stage, every diagnostic with the stage that produced it), <code>summary</code> (the counts printed above), <code>targets</code> (outcomes per export target and role) and a <code>version</code>. <code>CorpusReport.from_json(path)</code>, <code>.summary()</code> and <code>.compare(previous)</code> (in <code>unienv_sim.assets.corpus</code>) give the same from Python, and <code>run_corpus(sources, stages=...)</code> runs a corpus programmatically.</p>
+<h2 id="loaded-simulator-parity">Loaded-simulator parity<a class="headerlink" href="#loaded-simulator-parity" title="Permanent link">&para;</a></h2>
+<p>Use <code>assets parity --backends</code> to compare what a simulator assembled against
+an asset's canonical IR. This is separate from portable file parity and the
+corpus <code>load</code> smoke test. Pass manifest paths or package directories as
+positional arguments, and add standalone files or corpus roots with <code>--source</code>:</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span>assets<span class="w"> </span>parity<span class="w"> </span>path/to/hosted-packages<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--source<span class="w"> </span><span class="s2">"</span><span class="nv">$MENAGERIE_DIR</span><span class="s2">"</span><span class="w"> </span>--pattern<span class="w"> </span><span class="s1">'franka_fr3/fr3.xml'</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>--backends<span class="w"> </span>mujoco<span class="w"> </span>mjwarp<span class="w"> </span>mjx<span class="w"> </span>genesis<span class="w"> </span>isaaclab<span class="w"> </span>isaaclab-newton<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>--backend-device<span class="w"> </span><span class="nv">mjwarp</span><span class="o">=</span>cuda:0<span class="w"> </span>--backend-device<span class="w"> </span><span class="nv">genesis</span><span class="o">=</span>cuda:0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="w">  </span>--backend-device<span class="w"> </span><span class="nv">isaaclab</span><span class="o">=</span>cuda:0<span class="w"> </span>--backend-device<span class="w"> </span>isaaclab-newton<span class="o">=</span>cuda:0<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="w">  </span>--host-env<span class="w"> </span><span class="nv">isaaclab</span><span class="o">=</span>unienv-sim-isaac<span class="w"> </span>--host-env<span class="w"> </span>isaaclab-newton<span class="o">=</span>unienv-sim-newton<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="w">  </span>--samples<span class="w"> </span><span class="m">4</span><span class="w"> </span>--out<span class="w"> </span>reports/loaded-parity.json
+</code></pre></div>
+<p>Each backend has one worker. With <code>--host-env BACKEND=ENV</code> it reuses one
+native host for that backend's whole matrix; source packages and the derivative
+cache must be readable in the host. Only set <code>OMNI_KIT_ACCEPT_EULA=YES</code> if you
+accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.</p>
+<p>The JSON report (<code>schema: 1</code>) contains one <code>reports</code> row per source/backend
+pair. Each has a status, counts by check and outcome, tolerances, and mismatch
+or unavailable items with a parity-ladder <code>category</code>, a <code>cause</code>, and detail.
+<code>failure_causes</code> summarizes failed items, not assets. An explicit adapter refusal
+is distinct from a demonstrated upstream limitation. Discovery can also find
+non-standalone MJCF fragments; those are retained as failed inputs with a
+<code>non_standalone_candidate</code> cause. A missing dependency is an <code>asset_defect</code>;
+checks without an established explanation remain <code>unexplained</code>. The exit
+status is nonzero on a mismatch, failed load, or worker interruption. After an
+interruption, unrun inputs are marked incomplete, not failed. Use
+<code>--require-coverage</code> to also require that all requested observations were available.
+A skipped operation, such as a motor response for a rigid box without actuators,
+is not a missing observation.</p>
+<ul>
+<li>FK compares written joint state and native link transforms at the authored
+  configuration and deterministic random configurations. The report identifies
+  when frames use authored attachment offsets on measured link poses instead
+  of native site transforms.</li>
+<li>Native inertia is compared about each link's center of mass, in the link
+  frame. Limits refer to scalar position ranges. The actuator probe compares
+  the difference between baseline and perturbed velocities after one native
+  world step against a linearized canonical rigid-body model. It accounts for
+  damping, ideal bounded dry friction, and affine couplings, not dynamic contact
+  or loop closures. For MuJoCo, MJWarp, and MJX, the assembled CPU MuJoCo model
+  screens deterministic interior poses for penetrating contacts. It is a pose
+  screen, not evidence that two narrowphase implementations produce identical
+  contacts. If no screened pose is suitable, or a command has insufficient
+  predicted signal with dry friction, the probe reports missing coverage.
+  Native constraint regularization can also affect a measured response even
+  without contact. For example, on MuJoCo Talos, making just the friction
+  constraints nearly rigid in an isolated diagnostic reproduces the canonical
+  prediction; the standard audit leaves the native settings untouched.</li>
+<li>Collision checks compare convex hull volumes and sample signed Euclidean
+  distances in the link frame; they do not establish concave mesh equivalence.
+  Pair checks report whether at least one collider pair is eligible between two
+  links. Backend claims without readable native shapes or pairs are unavailable.</li>
+<li><code>--visuals</code> additionally checks an opaque finite-geometry silhouette against
+  independent canonical triangle projection. Mean RGB by visual ID is evidence,
+  not a color-equivalence claim (lighting and tone mapping are not calibrated).</li>
+</ul>
 
 
 
