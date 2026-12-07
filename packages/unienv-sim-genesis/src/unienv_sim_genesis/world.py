@@ -999,7 +999,7 @@ class GenesisWorld(SimWorld, Renderer):
             for variant in variants:
                 outputs = [out for out, v in routes if v == variant]
                 args = dict(subject=camera, consumer=f"genesis.{variant}", role="render")
-                if outputs and (camera, variant) in self._cameras._pixel_maps:
+                if outputs and self._cameras.resampled(camera, variant):
                     item = OUTPUT_RULES.decide("output.camera.intrinsics.resample", f"camera/{camera}",
                         detail="at most half a native pixel of ray displacement per axis", **args)
                     rows.append({**item.to_metadata(), "outputs": [output_id(camera, out) for out in sorted(outputs)]})
@@ -1025,7 +1025,7 @@ class GenesisWorld(SimWorld, Renderer):
         if self._park_bounds is not None and len(rows):
             self._check_park_bounds()
             for name in requests:
-                pose = self._cameras._transform(name, rows)[..., :3, 3]
-                if not bool((pose.abs().amax(-1) + self._cameras.cameras[name].far < _PARK_ENVELOPE).all()):
+                pose = self._cameras.transform(name, rows)[..., :3, 3]
+                if not bool((pose.abs().amax(-1) + self._cameras.far(name) < _PARK_ENVELOPE).all()):
                     raise ValueError(f"Genesis camera {name!r} leaves the park visibility safety envelope; use reload")
         return self._cameras.render(requests, rows)

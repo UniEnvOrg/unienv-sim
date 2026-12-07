@@ -1,0 +1,243 @@
+"""Routing, calibration and portable camera outputs for both Genesis roles."""
+
+import math
+
+import genesis as gs
+import numpy as np
+import torch
+
+from genesis.utils.geom import quat_to_R
+from unienv_sim.world.graphics import cuda_metadata
+from unienv_sim.world.pipeline import _output_spec
+from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from .._segmentation import Segmentation
+from ..spec import BACKEND
+from ._pinhole import _clear_depth
+from .batch import Batch
+from .nyx import Nyx
+from .raster import LIVE_EGL_RASTERS, Raster
+
+
+class Cameras:
+    """Own the shared camera contract and dispatch draws in native renderer order."""
+
+    def __init__(self, world, scene, sample):
+        self.world = world
+        self._pixel_maps = {}
+        self.normal_rays = {}
+        cap = BACKEND.render.capabilities
+        self.routes = {c.name: {(key, v) for key, v in getattr(world, "_render_routes", {}).get(c.name, ())
+                                if key != "rgb_debug"} for c in scene.cameras}
+        self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
+        self.variants = {v for route in self.routes.values() for _, v in route}
+        self.segmentation = Segmentation(world, self.routes)
+        if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
+            raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
+        self._rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
+        self._pending_rigs = {}
+        self._adapters = {}
+        if "raster" in self.variants:
+            self._adapters["raster"] = Raster(self)
+        if "batch" in self.variants:
+            self._adapters["batch"] = Batch(self)
+        if "nyx" in self.variants:
+            self._adapters["nyx"] = Nyx(self, scene, sample)
+        self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
+        self.metadata = {}
+
+    def scene_kwargs(self):
+        vis = Raster.scene_options(self._rigs.get("raster"), self.segmentation.native_level)
+        renderer = gs.renderers.BatchRenderer(use_rasterizer=True) if "batch" in self.variants else gs.renderers.Rasterizer()
+        return dict(vis_options=vis, renderer=renderer)
+
+    def add(self, scene):
+        if "batch" in self._adapters:
+            self._adapters["batch"].add_lights(scene, self.rig("batch"))
+        camera_opts = self._canvas_options()
+        batch_size = tuple(max(c[i] for (n, v), c in camera_opts.items() if v == "batch") for i in range(2)) \
+            if "batch" in self.variants else None
+        for (name, variant), (ww, hh, focal) in camera_opts.items():
+            spec = self.cameras[name]
+            if variant == "batch":
+                ww, hh = batch_size
+            if self._adapters[variant].needs_calibration:
+                self._calibrate(name, variant, ww, hh, focal)
+            if ("normals", variant) in self.routes[name]:
+                self.normal_rays[name, variant] = self._rays(name, variant, ww, hh, focal)
+            opts = dict(res=(ww, hh), fov=math.degrees(2 * math.atan(hh / (2 * focal))), near=spec.near, far=spec.far)
+            self._adapters[variant].add_camera(name, scene, opts)
+
+    def _canvas_options(self):
+        camera_opts = {}
+        camera_opts = {}
+        for name, spec in self.cameras.items():
+            intr = spec.intrinsics
+            if isinstance(intr, str):
+                raise ValueError(f"Genesis camera {name!r} requires explicit Intrinsics, not a preset")
+            w, h = spec.resolution
+            if (not np.isfinite([intr.fx, intr.fy, intr.cx, intr.cy, spec.near, spec.far]).all()
+                    or min(intr.fx, intr.fy, spec.near) <= 0 or spec.far <= spec.near):
+                raise ValueError(f"Invalid intrinsics or clipping planes for Genesis camera {name!r}")
+            for variant in sorted({v for _, v in self.routes[name]}):
+                centered = np.allclose((intr.fx, intr.cx, intr.cy), (intr.fy, w / 2, h / 2), rtol=0., atol=1e-8)
+                if centered or not self._adapters[variant].needs_calibration:
+                    camera_opts[name, variant] = w, h, intr.fy
+                else:
+                    # Native batch/Nyx expose only a centered square-pixel FOV. Render
+                    # a wider centered pinhole, then select the rays for the calibrated
+                    # image. Use nearest-neighbor for every pass to avoid blending IDs
+                    # or depth at silhouettes; supersampling bounds the projection error.
+                    focal = 2 * max(intr.fx, intr.fy)
+                    ww = math.ceil(2 * focal * max(abs(intr.cx), abs(w - intr.cx)) / intr.fx)
+                    hh = math.ceil(2 * focal * max(abs(intr.cy), abs(h - intr.cy)) / intr.fy)
+                    if max(ww, hh) > 8192 or ww * hh > 32 * w * h:
+                        raise ValueError(f"Genesis {variant} calibrated canvas for {name!r} would be {ww}x{hh}")
+                    camera_opts[name, variant] = ww, hh, focal
+        return camera_opts
+
+    def _calibrate(self, name, variant, ww, hh, focal):
+        spec = self.cameras[name]
+        w, h = spec.resolution
+        k = spec.intrinsics
+        if (ww, hh) == (w, h) and (k.fx, k.fy, k.cx, k.cy) == (focal, focal, w / 2, h / 2):
+            return
+        x = np.floor((np.arange(w) + .5 - k.cx) * focal / k.fx + ww / 2).astype(np.int64)
+        y = np.floor((np.arange(h) + .5 - k.cy) * focal / k.fy + hh / 2).astype(np.int64)
+        self._pixel_maps[name, variant] = (torch.as_tensor(y.clip(0, hh - 1), device=self.world.device),
+                                          torch.as_tensor(x.clip(0, ww - 1), device=self.world.device))
+
+    def _rays(self, name, variant, ww, hh, focal):
+        spec = self.cameras[name]
+        w, h = spec.resolution
+        xc = torch.arange(w, dtype=torch.float32, device=self.world.device) + .5
+        yc = torch.arange(h, dtype=torch.float32, device=self.world.device) + .5
+        if variant == "raster":
+            k = spec.intrinsics
+            x, y = (xc - k.cx) / k.fx, (yc - k.cy) / k.fy
+        else:
+            pixels = self._pixel_maps.get((name, variant))
+            if pixels is not None:
+                iy, ix = pixels
+                xc, yc = ix.to(torch.float32) + .5, iy.to(torch.float32) + .5
+            x, y = (xc - ww / 2) / focal, (yc - hh / 2) / focal
+        rx, ry = torch.broadcast_tensors(x[None, :], y[:, None])
+        return torch.stack((rx, ry, torch.ones_like(rx)), dim=-1)
+
+    def finalize(self, scene):
+        """Bind native resources after ``Scene.build`` in either render role."""
+        for variant in self.variants - {"raster"}:
+            self.metadata[variant] = cuda_metadata(self.world.graphics_paths[variant][0], self.world.device)
+        if "raster" in self._adapters:
+            self.metadata["raster"] = self._adapters["raster"].finalize(scene)
+        if "nyx" in self._adapters:
+            self._adapters["nyx"].finalize()
+        self.segmentation.finalize(scene.visualizer)
+        if self.metadata.get("raster", {}).get("render_api") == "opengl-egl":
+            LIVE_EGL_RASTERS.add(self)
+
+    def release(self):
+        LIVE_EGL_RASTERS.discard(self)
+
+    def rig(self, variant):
+        return self._rigs[variant]
+
+    @property
+    def rebuild_count(self):
+        return self._adapters["batch"].rebuild_count if "batch" in self._adapters else 0
+
+    def resampled(self, name, variant):
+        return (name, variant) in self._pixel_maps
+
+    def far(self, name):
+        return self.cameras[name].far
+
+    def geometry_changed(self):
+        nyx = self._adapters.get("nyx")
+        if nyx is not None:
+            nyx.geometry_changed()
+
+    def update(self, sample, rows):
+        for name in self.cameras.keys() & sample.values.keys():
+            self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
+            for adapter in self._adapters.values():
+                adapter.invalidate_pose(name)
+
+    def update_lighting(self, sample):
+        # A renderer instance can serve multiple variants. Defer applying a
+        # rig until that variant is actually requested; a raster read should
+        # not pay for rebuilding idle Madrona or Nyx buffers.
+        for variant, current in self._rigs.items():
+            rig = self.world.lighting(variant).at(sample)
+            if rig == current:
+                self._pending_rigs.pop(variant, None)
+            else:
+                self._pending_rigs[variant] = rig
+
+    def _apply_lighting(self, variant):
+        if variant in self._pending_rigs:
+            rig = self._pending_rigs[variant]
+            self._adapters[variant].apply_lighting(self.world.native, rig)
+            self._rigs[variant] = rig
+            del self._pending_rigs[variant]
+
+    def transform(self, name, rows):
+        spec = self.cameras[name]
+        pose = self.pose[name][rows]
+        if spec.mount is not None:
+            pose = self.world._mounted_camera(spec.mount, pose, rows)
+        # The contract is OpenCV (right, down, forward); Genesis uses OpenGL.
+        matrix = torch.zeros((len(rows), 4, 4), dtype=pose.dtype, device=pose.device)
+        matrix[:, :3, :3] = quat_to_R(pose[:, 3:]) * pose.new_tensor((1., -1., -1.))
+        matrix[:, :3, 3] = pose[:, :3]
+        matrix[:, 3, 3] = 1
+        return matrix
+
+    def pack(self, name, key, variant, image, rows, *, host_rows=None, mixed=False):
+        shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+        packed_on_host = False
+        if isinstance(image, np.ndarray):
+            if image.ndim == len(shape):  # offscreen GL squeezes one rendered environment
+                image = image[None]
+            if host_rows is not None:
+                # EGL already read back the batch. Do not upload unrelated
+                # rows, including a potentially large decoded ID image.
+                image = image[host_rows]
+                packed_on_host = True
+            image = np.ascontiguousarray(image)
+        value = torch.as_tensor(image, device=self.world.device)
+        if value.ndim == len(shape):
+            value = value[None]
+        if not packed_on_host and len(rows) != self.world.batch_size:
+            value = value[rows]
+        pixels = self._pixel_maps.get((name, variant))
+        if pixels is not None:
+            y, x = pixels
+            value = value[:, y[:, None], x]
+        if key == "depth":
+            spec = self.cameras[name]
+            clear = float(_clear_depth(spec.near, spec.far))
+            value = value.masked_fill((value - clear).abs() <= abs(clear) * 2e-7, float("inf"))
+        if key in SEG_OUTPUTS:
+            value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
+        return value.to(dtype)
+
+    def render(self, requests, rows):
+        data = {name: {} for name in requests}
+        pending = {"raster": [], "batch": [], "nyx": []}
+        for name, keys in requests.items():
+            for key, variant in keys.items():
+                if (key, variant) not in self.routes[name]:
+                    raise ValueError(f"Genesis camera {name!r} did not enable {variant}.{key}")
+                if not len(rows):
+                    shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
+                    data[name][key] = torch.empty((0, *shape), dtype=dtype, device=self.world.device)
+            if len(rows):
+                for variant in set(keys.values()):
+                    pending[variant].append((name, {key for key, val in keys.items() if val == variant}))
+        for variant, group in pending.items():
+            if not group:
+                continue
+            self._apply_lighting(variant)
+            self._adapters[variant].render(group, rows, data)
+        return data

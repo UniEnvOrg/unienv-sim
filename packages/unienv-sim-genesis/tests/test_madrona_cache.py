@@ -43,7 +43,7 @@ def test_madrona_cache_scopes_native_root_and_restores_it_on_error(tmp_path, mon
 def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypatch, caplog):
     torch = pytest.importorskip('torch')
     pytest.importorskip('genesis')
-    from unienv_sim_genesis._render import Cameras, _MADRONA_REBUILD_WARN_AFTER
+    from unienv_sim_genesis._render.batch import Batch, _MADRONA_REBUILD_WARN_AFTER
     from unienv_sim_genesis.world import GenesisWorld
 
     props = SimpleNamespace(major=8, minor=6, multi_processor_count=68)
@@ -64,10 +64,16 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
     renderer = SimpleNamespace(destroy=lambda: None, reset=lambda: None, build=build)
     scene = SimpleNamespace(visualizer=SimpleNamespace(batch_renderer=renderer), build=build)
     world = SimpleNamespace(_scene=scene, _cameras=SimpleNamespace(variants={'batch'}), device='cuda:0', batch_size=2)
-    cameras = SimpleNamespace(world=world, _batch_lights=lambda _: (), _batch_rebuilds=0)
+    class CameraOwner:
+        pass
+
+    cameras = CameraOwner()
+    cameras.world = world
+    batch = Batch(cameras)
+    rig = SimpleNamespace(lights=())
     GenesisWorld._build_native_scene(world)
     for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
-        Cameras._update_batch(cameras, scene, None)
+        batch.apply_lighting(scene, rig)
         assert os.environ[cache._CACHE_ENV] == '/legacy'
     assert built == [{'n_envs': 2}] + [{}] * (_MADRONA_REBUILD_WARN_AFTER + 2)
     warnings = [r.message for r in caplog.records if 'runtime lighting rebuilds' in r.message]

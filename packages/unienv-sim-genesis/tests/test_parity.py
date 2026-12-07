@@ -521,11 +521,11 @@ def test_raster_survives_refused_madrona_rebuild():
         if pipe.output_metadata('raster', 'rgb')['render_api'] != 'opengl-egl':
             pytest.skip('probe the shared EGL display')
         original = host(pipe.render(['batch'])['batch']['rgb']).copy()
-        initial_rig = world._cameras.rigs['batch']
+        initial_rig = world._cameras.rig('batch')
         for illuminance in (400., 200., 50.):
             pipe.set_light('key', illuminance=illuminance)
             pipe.render(['raster'])
-            assert world._cameras.rigs['batch'] == initial_rig
+            assert world._cameras.rig('batch') == initial_rig
         def raster():
             return host(pipe.render(['raster'])['raster']['rgb']).copy()
 
@@ -533,7 +533,7 @@ def test_raster_survives_refused_madrona_rebuild():
         with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
             pipe.render(['batch'])
         np.testing.assert_array_equal(raster(), before)
-        assert world._cameras._batch_rebuilds == 0
+        assert world._cameras.rebuild_count == 0
         pipe.set_light('key', illuminance=1200.)
         np.testing.assert_array_equal(host(pipe.render(['batch'])['batch']['rgb']), original)
     finally:
@@ -562,7 +562,7 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild():
         baseline = rgb(batch)
         batch.render_pipeline.set_light('key', illuminance=50.)
         assert np.any(rgb(batch) != baseline)
-        assert batch._cameras._batch_rebuilds == 1
+        assert batch._cameras.rebuild_count == 1
     finally:
         batch.close()
     # An already-live raster context is unsafe; a fresh context works.

@@ -15,7 +15,7 @@ from unienv_sim.scene.sample import SceneSampler
 
 def test_nyx_rejects_per_env_splat_placement(tmp_path):
     pytest.importorskip("genesis")
-    from unienv_sim_genesis._render import _splat_placements
+    from unienv_sim_genesis._render.nyx import _splat_placements
 
     spec = SceneSpec(.02, splats=[SplatSpec("cloud", str(tmp_path / "cloud.ply"),
                      Uniform(Pose(), Pose((1., 0., 0.))))])
