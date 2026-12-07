@@ -129,14 +129,22 @@ class Part:
         name = actuator.name
         aid = native_id(m, "actuator", self.prefix + name)
         jid = self.index.native_joint_ids[self.index.joint_names.index(actuator.joint)]
-        if (m.actuator_trntype[aid] not in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT))
-                or m.actuator_trnid[aid, 0] != jid
-                or m.jnt_type[jid] not in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
-                or m.actuator_gaintype[aid] != int(mj.mjtGain.mjGAIN_FIXED)
+        trn, target = m.actuator_trntype[aid], m.actuator_trnid[aid, 0]
+        scalar = m.jnt_type[jid] in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
+        if (not scalar or m.actuator_gaintype[aid] != int(mj.mjtGain.mjGAIN_FIXED)
                 or m.actuator_dyntype[aid] != int(mj.mjtDyn.mjDYN_NONE)
                 or m.actuator_biastype[aid] not in (int(mj.mjtBias.mjBIAS_NONE), int(mj.mjtBias.mjBIAS_AFFINE))):
-            raise ValueError(f"mujoco: unsupported transmission for {self.key}/{name}; expected stateless scalar joint drive")
-        gear, gain = m.actuator_gear[aid, 0], m.actuator_gainprm[aid, 0]
+            raise ValueError(f"mujoco: unsupported transmission for {self.key}/{name}; expected a stateless scalar drive")
+        if trn == int(mj.mjtTrn.mjTRN_TENDON):
+            slope = _fixed_tendon_slope(m, target, jid)
+            if slope is None:
+                raise ValueError(f"mujoco: {self.key}/{name} needs a fixed tendon reducible to its canonical joint "
+                                 "directly or through an active linear joint equality")
+        elif trn in (int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT)) and target == jid:
+            slope = 1.
+        else:
+            raise ValueError(f"mujoco: unsupported transmission for {self.key}/{name}; expected a stateless scalar drive")
+        gear, gain = m.actuator_gear[aid, 0] * slope, m.actuator_gainprm[aid, 0]
         _, kp, kd = (-m.actuator_biasprm[aid, :3] if m.actuator_biastype[aid] == int(mj.mjtBias.mjBIAS_AFFINE)
                      else (0., 0., 0.))
         if gear == 0 or gain == 0:
@@ -150,6 +158,39 @@ class Part:
         if scale == 0:
             raise ValueError(f"mujoco: actuator kind differs from the MJCF drive for {self.key}/{name}")
         return aid, scale
+
+
+def _fixed_tendon_slope(m, tendon, joint):
+    # For a native fixed tendon, L(q) is a weighted sum of scalar coordinates.
+    # Verify the equality in the compiled native model, not just the IR, so an
+    # explicit source variant cannot accidentally bind a different actuator.
+    if tendon < 0:
+        return None
+    terms = {}
+    start = m.tendon_adr[tendon]
+    for i in range(start, start + m.tendon_num[tendon]):
+        jid = m.wrap_objid[i]
+        if (m.wrap_type[i] != int(mj.mjtWrap.mjWRAP_JOINT)
+                or m.jnt_type[jid] not in (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))):
+            return None
+        terms[jid] = terms.get(jid, 0.) + m.wrap_prm[i]
+    terms = {jid: coef for jid, coef in terms.items() if coef}
+    if joint not in terms:
+        return None
+    if len(terms) == 1:
+        return terms[joint]
+    if len(terms) != 2 or m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_EQUALITY):
+        return None
+    follower = next(jid for jid in terms if jid != joint)
+    for i in range(m.neq):
+        if (m.eq_type[i] == int(mj.mjtEq.mjEQ_JOINT) and m.eq_active0[i]
+                and (m.eq_obj1id[i], m.eq_obj2id[i]) == (follower, joint)):
+            _, multiplier, *higher = m.eq_data[i, :5]
+            # The offset contributes to the authored constant force, not the
+            # command scale. Keep native gains and biases untouched.
+            if not any(higher):
+                return (terms[joint] + terms[follower] * multiplier) or None
+    return None
 
 
 def attach_physics(parent, path, part, pose, handle):
@@ -183,12 +224,13 @@ def attach_physics(parent, path, part, pose, handle):
                 if any(child.joint(label) is not None for label in labels):
                     raise ValueError(f"mujoco: reserved floating-joint name collision on {part.key}/{name}")
                 child.delete(j)
+                # Unlike <freejoint/>, these replacement joints would inherit
+                # the asset's defaults (e.g. limited=true with no range).
+                params = dict(limited=False, damping=canonical.damping,
+                              armature=canonical.armature, frictionloss=canonical.friction)
                 for label, axis in zip(labels, np.eye(3)):
-                    body.add_joint(name=label, type=mj.mjtJoint.mjJNT_SLIDE, axis=axis,
-                                   damping=canonical.damping, armature=canonical.armature,
-                                   frictionloss=canonical.friction)
-                body.add_joint(name=name, type=mj.mjtJoint.mjJNT_BALL, damping=canonical.damping,
-                               armature=canonical.armature, frictionloss=canonical.friction)
+                    body.add_joint(name=label, type=mj.mjtJoint.mjJNT_SLIDE, axis=axis, **params)
+                body.add_joint(name=name, type=mj.mjtJoint.mjJNT_BALL, **params)
                 part.floating[canonical.name] = labels
             else:
                 raise ValueError(f"mujoco: unmapped free joint {j.name!r} in {part.key!r}")

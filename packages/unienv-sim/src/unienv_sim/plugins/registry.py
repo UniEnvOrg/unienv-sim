@@ -91,9 +91,9 @@ def backends() -> Mapping[str, BackendStatus]:
     return result
 
 
-def get_backend(name: str) -> BackendSpec:
+def get_backend(name: str, *, _installed=None) -> BackendSpec:
     """The enabled backend ``name``; raises with reason or lists installed names."""
-    installed = backends()
+    installed = backends() if _installed is None else _installed
     if name not in installed:
         raise ValueError(f"Unknown backend {name!r}; installed: {', '.join(installed) or '(none)'}")
     status = installed[name]

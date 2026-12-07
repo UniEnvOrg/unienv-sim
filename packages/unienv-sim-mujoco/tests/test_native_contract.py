@@ -129,3 +129,27 @@ def test_private_properties_scale_inertia_without_copying_other_models():
         assert before[1] == after[1] and before[0] != after[0] and before[2] != after[2]
     finally:
         other.close()
+
+
+def test_native_fixed_tendon_actuator_uses_canonical_position_target(tmp_path):
+    from unienv_sim import Asset
+
+    path = tmp_path / "gripper.xml"
+    path.write_text('''<mujoco><worldbody>
+      <body name="leader"><joint name="lead" type="slide"/><geom size=".05" mass=".1"/></body>
+      <body name="follower"><joint name="follow" type="slide"/><geom size=".05" mass=".1"/></body>
+      </worldbody><tendon><fixed name="pair"><joint joint="lead" coef="2"/>
+      <joint joint="follow" coef="1"/></fixed></tendon>
+      <equality><joint joint1="follow" joint2="lead" polycoef=".1 .5 0 0 0"/></equality>
+      <actuator><general name="close" tendon="pair" gainprm=".25" biastype="affine"
+      biasprm="0 -10 -2"/></actuator></mujoco>''')
+    gripper = Asset.load({"*": path, "mujoco": path})
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("gripper", gripper, fixed=True)]), physics="mujoco")
+    try:
+        initialize(world)
+        model, data = world.native
+        assert model.actuator_trntype[0] == int(mj.mjtTrn.mjTRN_TENDON)
+        world.set_actuator_targets("gripper", "position", [[.02]])
+        assert data[0].ctrl[0] == pytest.approx(.02 * 2.5 * 10 / .25)
+    finally:
+        world.close()

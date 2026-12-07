@@ -49,6 +49,36 @@ def compare(expected, actual, joint_map=None, body_map=None, *, physics=True, sa
     return tuple(map(str, compare_structure(expected, actual, joint_map, body_map, physics=physics, samples=samples)))
 
 
+def compare_cached(expected, actual, joint_map=None, body_map=None, *, physics=True):
+    """Reuse a supplied-source structural check across loads of identical IRs.
+
+    ``compare_structure`` depends on IR values, not resource file contents; the
+    caller still imports each source with all its dependency checks. Include
+    source format (it changes tolerances), all authored locations and aliases.
+    Feature checks that read geometry or textures do not use this cache.
+    """
+    import json
+
+    from . import _stat_cache as cache
+
+    def compare_now():
+        return compare(expected, actual, joint_map, body_map, physics=physics)
+
+    try:
+        # Bump the schema when comparison rules or FK semantics change.
+        key = json.dumps((1, expected.to_dict(), actual.to_dict(), joint_map, body_map, physics),
+                         sort_keys=True, separators=(",", ":"), allow_nan=False)
+        file = cache.entry(cache.cache_dir("consistency"), key)
+        data = cache.read(file)
+    except (OSError, TypeError, ValueError, KeyError):
+        return compare_now()
+    if isinstance(data, list) and all(isinstance(item, str) for item in data):
+        return tuple(data)
+    result = compare_now()
+    cache.write(file, result)
+    return result
+
+
 def compare_structure(expected, actual, joint_map=None, body_map=None, *, physics=True, samples=5):
     joint_map, body_map = joint_map or {}, body_map or {}
     problems = []

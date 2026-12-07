@@ -155,3 +155,62 @@ assert result.path.read_bytes() == b"complete"
                 worker.kill()
                 worker.wait()
     assert count.read_bytes() == b"export\n"
+
+
+def test_consistency_cache_keeps_alias_and_authored_contents_in_key(tmp_path, monkeypatch):
+    from unienv_sim.assets import _consistency
+
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
+    source = '<robot name="part"><link name="base"/></robot>'
+    a, b = tmp_path / "first.urdf", tmp_path / "second.urdf"
+    a.write_text(source)
+    b.write_text(source)
+    calls = []
+    original = _consistency.compare_structure
+
+    def compare(*args, **kwargs):
+        calls.append(kwargs["physics"])
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(_consistency, "compare_structure", compare)
+    refs = {"*": a, "mujoco": b, "mujoco:render": b}
+    for _ in range(2):
+        assert all(report.ok for report in Asset.load(refs).consistency.values())
+    assert calls == [True, False]
+
+    # A native slot pointing to the exact canonical parse has no comparison
+    # work, but explicit aliases are still checked.
+    assert Asset.load({"*": a, "mujoco": a}).consistency["mujoco"].ok
+    assert calls == [True, False]
+    with pytest.raises(AssetError, match="inconsistent"):
+        Asset.load({"*": a, "mujoco": a}, body_map={"mujoco": {"base": "other"}})
+    assert calls == [True, False, True]
+    b.write_text(source.replace("base", "other"))
+    with pytest.raises(AssetError, match="inconsistent"):
+        Asset.load(refs)
+    assert calls == [True, False, True, True]
+
+
+def test_hosted_native_free_joint_does_not_inherit_limits(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim import ObjectSpec, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import initialize
+
+    native = tmp_path / "native.xml"
+    native.write_text('''<mujoco><default><joint limited="true"/></default>
+        <worldbody><geom type="plane" size="1 1 .05"/>
+          <body name="moving" pos="0 0 .4"><freejoint name="free"/>
+            <geom type="sphere" size=".1" mass="1"/>
+          </body>
+        </worldbody></mujoco>''')
+    (tmp_path / "manifest.json").write_text(json.dumps({"sources": {"*": "native.xml", "mujoco": "native.xml"}}))
+    asset = Asset.load(tmp_path)
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("part", asset, fixed=True)]), physics="mujoco")
+    try:
+        initialize(world)
+        model = world.native[0]
+        assert model.nq == 7 and model.nv == 6
+        assert not model.jnt_limited.any()
+        assert model.jnt_type[-1] == mj.mjtJoint.mjJNT_BALL
+    finally:
+        world.close()
