@@ -58,20 +58,31 @@ sibling `UniEnvPy` checkout is used automatically; override `--uni-env-source`
 if needed. The runner overlays current checkout code and entry points without
 writing into the environments.
 
-The nightly waits for a quiet GPU 0 and a low CPU-load window before each GPU
-job, then runs jobs serially. A global user-level lock prevents overlapping
-verification runs. Use `--dry-run` for a timed smoke run (selected conformance
-cases, drift, parity and pairings), `--backend` to select a subset, or
-`--no-publish` for a complete run without updating the docs inputs. Dry and
-partial runs never publish tiers. Use `--no-idle-wait` only on a dedicated idle
-host; by default a busy host is a reported failure after `--idle-timeout`.
+GPU jobs run serially under one user-level lock. A GPU can admit a job while
+other work is running if it has enough free VRAM and its utilization is at or
+below `--max-gpu-utilization` (default 50%). `--plan` shows the per-backend
+VRAM floors; split pairings require the sum of the two budgets. These are
+admission checks, not reservations. The runner prefers physical GPU 0, falls
+back to GPU 1 where supported, and pins Kit and its pairings to GPU 0 (Kit did
+not start reliably on this host's RTX 3080). Use `--preferred-gpu`, repeatable
+`--fallback-gpu`, or `--no-gpu-fallback` to change selection for other jobs.
+A job that cannot be admitted within `--gpu-wait` (default 60 seconds) is
+marked **deferred**, not failed; the runner moves on to the next job.
+
+Use `--dry-run` for a timed smoke run (selected conformance cases, drift,
+parity and pairings), `--backend` to select a subset, or `--no-publish` for a
+complete run without updating the docs inputs. Dry and partial runs never
+publish tiers.
 
 Every run writes `summary.json`, `summary.md`, raw reports and child logs in a
-UTC-dated directory. Stdout is one terse result line with regression names;
-the exit status is nonzero for a failed check or a drift regression. The
-full run refreshes `docs/backends/reports/<backend>.json` and
+UTC-dated directory, including the selected physical GPU and admission wait
+for each GPU job. Stdout is one result line with regression names and deferred
+jobs. The exit status is nonzero for a failed check or drift regression; a
+run with only deferrals shows `DEFERRED` and exits zero, not `PASSED`. A full
+run with no deferrals refreshes `docs/backends/reports/<backend>.json` and
 `nightly-pairings.json`, including failed results rather than retaining a stale
-passing tier. It does not commit or push them. A release maintainer reviews
+passing tier. A deferred run retains the previous support snapshot. The runner
+does not commit or push reports. A release maintainer reviews
 and commits the intended snapshot. See [`baselines/drift.json`](https://github.com/UniEnvOrg/unienv-sim/blob/main/baselines/drift.json)
 for the frozen pre-release inputs; pass `--baseline` for a reviewed release
 snapshot. An isolated conformance invocation remains report-only.

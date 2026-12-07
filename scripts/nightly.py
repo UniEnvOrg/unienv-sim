@@ -20,6 +20,8 @@ import sys
 import time
 import tomllib
 
+from nightly_gpu import NEEDS, Deferred, admit, need
+
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_ENVS = {
     "mujoco": "unienv-sim-mujoco", "mjwarp": "unienv-sim-mjwarp", "mjx": "unienv-sim-mjx",
@@ -137,32 +139,6 @@ def classify(suite, drift, followups):
     return "verified"
 
 
-def cpu_times():
-    cols = [int(x) for x in Path("/proc/stat").read_text().splitlines()[0].split()[1:9]]
-    return sum(cols), cols[3] + cols[4]
-
-
-def idle_window(timeout, interval, max_cpu):
-    """Like the Genesis supervisor: require both ends of a quiet CPU/GPU window."""
-    start = time.monotonic()
-    deadline = start + timeout
-
-    def gpu():
-        args = ["nvidia-smi", "-i", "0", "--format=csv,noheader,nounits"]
-        processes = subprocess.check_output([*args, "--query-compute-apps=pid"], text=True, timeout=10).strip()
-        util = subprocess.check_output([*args, "--query-gpu=utilization.gpu"], text=True, timeout=10).strip()
-        return not processes and int(util) <= 5
-
-    while time.monotonic() + interval <= deadline:
-        a, b = cpu_times()
-        quiet = gpu()
-        time.sleep(interval)
-        c, d = cpu_times()
-        if quiet and gpu() and c > a and 1. - (d - b) / (c - a) <= max_cpu:
-            return time.monotonic() - start
-    raise TimeoutError(f"no idle window on GPU 0 within {timeout:g}s")
-
-
 @contextmanager
 def exclusive_run(path):
     """One verifier on this host, regardless of the output directory."""
@@ -191,18 +167,24 @@ def terminate(proc):
         proc.wait()
 
 
-def execute(label, command, cwd, env, args, *, gpu=False):
+def execute(label, command, cwd, env, args, *, gpu=None):
     log = cwd / f"{label}.log"
     job = {"name": label, "status": "failed", "seconds": 0., "wait_seconds": 0., "log": log.name,
            "command": list(map(str, command))}
-    wait_start = time.monotonic()
-    try:
-        if gpu and not args.no_idle_wait:
-            job["wait_seconds"] = round(idle_window(args.idle_timeout, args.idle_window, args.max_cpu), 3)
-    except (OSError, ValueError, subprocess.SubprocessError) as exc:
-        job.update(reason=f"idle guard: {exc}", wait_seconds=round(time.monotonic() - wait_start, 3))
-        log.write_text(job["reason"] + "\n", encoding="utf-8")
-        return job
+    if gpu is not None:
+        wait_start = time.monotonic()
+        job["gpu_need_mib"] = gpu.free_mib
+        try:
+            card, waited = admit(gpu, preferred=args.preferred_gpu, fallbacks=args.fallback_gpu,
+                                 threshold=args.max_gpu_utilization, timeout=args.gpu_wait, poll=args.gpu_poll)
+            env = {**env, **card.environment()}
+            job.update(wait_seconds=round(waited, 3), gpu=card.index, gpu_name=card.name,
+                       admission={"free_mib": card.free_mib, "utilization": card.utilization})
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            job.update(status="deferred" if isinstance(exc, Deferred) else "failed",
+                       reason=f"GPU admission: {exc}", wait_seconds=round(time.monotonic() - wait_start, 3))
+            log.write_text(job["reason"] + "\n", encoding="utf-8")
+            return job
     start = time.monotonic()
     try:
         with log.open("w", encoding="utf-8") as f:
@@ -315,15 +297,16 @@ def archived_report(report, backend, job):
 def markdown(summary):
     lines = [f"# UniEnv Sim verification — {summary['started']}", "",
              f"**{summary['status'].upper()}** · {summary['mode']} · `{summary['source_commit']}` · baseline `{summary['baseline']}`", "",
-             "| Backend | Conformance | Pass / skip / fail | Drift | Support tier | Time (s) | Idle wait (s) |",
-             "|---|---|---:|---|---|---:|---:|"]
+             "| Backend | Conformance | Pass / skip / fail | Drift | Support tier | Time (s) | GPU | GPU wait (s) |",
+             "|---|---|---:|---|---|---:|---:|---:|"]
     for backend, row in summary["backends"].items():
         c = row.get("counts", {})
         lines.append(f"| {backend} | [{row['status']}]({row['log']}) | {c.get('passed', 0)} / {c.get('skipped', 0)} / "
-                     f"{c.get('failed', 0)} | {row['drift']['status']} | {row['tier']} | {row['seconds']:.1f} | {row['wait_seconds']:.1f} |")
+                     f"{c.get('failed', 0)} | {row['drift']['status']} | {row['tier']} | {row['seconds']:.1f} | {row.get('gpu', '—')} | {row['wait_seconds']:.1f} |")
     lines.extend(("", "## Asset parity and pairings", ""))
     for job in (*summary["assets"], *summary["pairings"]):
-        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s)")
+        gpu = f", GPU {job['gpu']}" if "gpu" in job else ""
+        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s{gpu})")
     lines.extend(("", "## Drift regressions", ""))
     lines.extend(f"- `{r['metric']}`: {r['baseline']:.6g} → {r['current']:.6g} (gate {r['threshold']:.6g})"
                  for r in summary["regressions"])
@@ -332,6 +315,8 @@ def markdown(summary):
     pending = [(name, len(row["drift"]["unbaselined"])) for name, row in summary["backends"].items() if row["drift"]["unbaselined"]]
     if pending:
         lines.extend(("", "## Unbaselined drift", "", *(f"- {name}: {count} statistics measured but not gated" for name, count in pending)))
+    if summary.get("deferred"):
+        lines.extend(("", "## Deferred (no support reports published)", "", *(f"- {text}" for text in summary["deferred"])))
     if summary["failures"]:
         lines.extend(("", "## Other failures", "", *(f"- {text}" for text in summary["failures"])))
     lines.append("")
@@ -363,16 +348,21 @@ def parse_args(argv=None):
     parser.add_argument("--dry-run", action="store_true", help="run selected smoke tests, gather timings, never publish")
     parser.add_argument("--plan", action="store_true", help="show resolved interpreters and pairings; start no simulators")
     parser.add_argument("--no-publish", action="store_true", help="keep reports in the dated output directory only")
-    parser.add_argument("--no-idle-wait", action="store_true", help="operator-only override for a dedicated idle host")
-    parser.add_argument("--idle-timeout", type=float, default=1800., help="maximum wait before each GPU job (seconds)")
-    parser.add_argument("--idle-window", type=float, default=5., help="quiet sampling window (seconds)")
-    parser.add_argument("--max-cpu", type=float, default=.035, help="idle-window host CPU usage fraction")
+    parser.add_argument("--preferred-gpu", type=int, default=0, help="preferred NVIDIA physical device index")
+    parser.add_argument("--fallback-gpu", action="append", type=int, help="additional physical device indexes, default: 1")
+    parser.add_argument("--no-gpu-fallback", action="store_true",
+                        help="only use the preferred GPU for jobs that are not pinned to GPU 0")
+    parser.add_argument("--gpu-wait", type=float, default=60., help="maximum admission wait per job (seconds)")
+    parser.add_argument("--gpu-poll", type=float, default=5., help="admission poll interval (seconds)")
+    parser.add_argument("--max-gpu-utilization", type=int, default=50, help="maximum admitted utilization percent")
     parser.add_argument("--job-timeout", type=float, default=2400., help="per-command cap (seconds)")
     parser.add_argument("--lock", type=Path, default=Path.home() / ".cache/unienv_sim/nightly-gpu0.lock")
     args = parser.parse_args(argv)
-    if not (0 < args.idle_window <= args.idle_timeout < math.inf and 0 <= args.max_cpu <= 1
-            and 0 < args.job_timeout < math.inf):
-        parser.error("invalid idle/CPU/job timeout configuration")
+    fallbacks = () if args.no_gpu_fallback else args.fallback_gpu if args.fallback_gpu is not None else (1,)
+    args.fallback_gpu = tuple(i for i in dict.fromkeys(fallbacks) if i != args.preferred_gpu)
+    if not (0 < args.gpu_wait < math.inf and 0 < args.gpu_poll < math.inf and 0 <= args.max_gpu_utilization <= 100
+            and 0 < args.job_timeout < math.inf and min(args.preferred_gpu, *args.fallback_gpu, 0) >= 0):
+        parser.error("invalid GPU admission/job timeout configuration")
     sources = dict(DEFAULT_ENVS)
     for spec in args.python:
         backend, sep, value = spec.partition("=")
@@ -396,7 +386,7 @@ def job_environment(directory, args):
     if (args.uni_env_source / "unienv_interface").is_dir():
         paths.insert(0, args.uni_env_source.absolute())
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
-               PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="0", CUDA_DEVICE_ORDER="PCI_BUS_ID",
+               PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
                PYOPENGL_PLATFORM="egl", MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
                UNIENV_BLENDER_THREADS="2",
@@ -488,11 +478,14 @@ def run(args, directory):
         if args.dry_run:
             command += ["-k", SMOKE_TESTS]
         runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
-        job = execute(name, command, directory, runtime_env, args, gpu=True)
+        job = execute(name, command, directory, runtime_env, args, gpu=need(name))
         job.update(timestamp=now(), source_commit=source, report=report.name)
-        raw[name] = conformance_report(name, report, job, require_gpu=name != "mujoco")
+        raw[name] = None if job["status"] == "deferred" else conformance_report(name, report, job, require_gpu=name != "mujoco")
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
-        if name in DRIFT_CANDIDATES:
+        if job["status"] == "deferred":
+            job["skips"] = []
+            drift["status"] = "deferred" if name in DRIFT_CANDIDATES else "not_applicable"
+        elif name in DRIFT_CANDIDATES:
             try:
                 drift = check_drift(name, (raw[name] or {}).get("drift", []), baseline, config["floors"])
             except (KeyError, TypeError, ValueError) as exc:
@@ -512,7 +505,7 @@ def run(args, directory):
         path = directory / f"{label}.json"
         job = execute(label, [interpreters[physics], ROOT / "scripts/nightly_pairing.py", physics, renderer,
                               "--renderer-python", interpreters[backend], "--report", path], directory,
-                      {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=True)
+                      {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=need(physics, backend))
         job.update(physics=physics, renderer=renderer, report=path.name)
         if job["status"] == "passed":
             try:
@@ -524,27 +517,40 @@ def run(args, directory):
                 job.update(status="failed", reason=str(exc))
         pairings.append(job)
 
-    failures, regressions = [], []
+    failures, regressions, deferred = [], [], []
     for name, job in suites.items():
         relationships = [p for p in pairings if p["physics"] == name or p["renderer"].partition(".")[0] == name]
         checks = [*assets, *relationships]
         job["checks"] = {p["name"]: p["status"] for p in checks}
-        job["tier"] = classify(job, job["drift"], checks) if full else "not evaluated (partial run)"
-        if job["status"] != "passed":
+        blocked = job["status"] == "deferred" or any(p["status"] == "deferred" for p in checks)
+        actual_failure = job["status"] == "failed" or job["drift"]["status"] in {"regressed", "failed"} or any(
+            p["status"] == "failed" for p in checks)
+        if not full:
+            job["tier"] = "not evaluated (partial run)"
+        elif blocked and not actual_failure:
+            job["tier"] = "not evaluated (deferred)"
+        else:
+            job["tier"] = classify(job, job["drift"], checks)
+        if job["status"] == "deferred":
+            deferred.append(f"{name}: {job['reason']}")
+        elif job["status"] != "passed":
             failures.append(f"{name}: {job.get('reason', job['status'])}")
         if job["drift"]["status"] == "failed":
             failures.append(f"{name} drift: {job['drift']['reason']}")
         regressions.extend(job["drift"]["regressions"])
     for job in (*assets, *pairings):
-        if job["status"] != "passed":
+        if job["status"] == "deferred":
+            deferred.append(f"{job['name']}: {job['reason']}")
+        elif job["status"] != "passed":
             failures.append(f"{job['name']}: {job.get('reason', job['status'])}")
     summary = {"schema_version": 1, "started": started, "finished": now(), "source_commit": source,
-               "status": "failed" if failures or regressions else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
+               "status": "failed" if failures or regressions else "deferred" if deferred else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
                "baseline": config["reference"], "backends": suites, "assets": assets, "pairings": pairings,
-               "regressions": regressions, "failures": failures}
+               "regressions": regressions, "failures": failures, "deferred": deferred}
     write_json(directory / "summary.json", summary)
     (directory / "summary.md").write_text(markdown(summary), encoding="utf-8")
-    if full and not args.no_publish:
+    # Publish a complete snapshot, or leave all the existing evidence alone.
+    if full and not args.no_publish and not deferred:
         args.reports_dir.mkdir(parents=True, exist_ok=True)
         for name, job in suites.items():
             write_json(args.reports_dir / f"{name}.json", archived_report(raw[name], name, job))
@@ -552,10 +558,11 @@ def run(args, directory):
             {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
     labels = [short_reason(r["metric"]) for r in regressions]
     problems = [short_reason(row.splitlines()[0]) for row in failures]
+    waiting = ", ".join(job["name"] for job in (*suites.values(), *pairings) if job["status"] == "deferred")
     print(f"{summary['status'].upper()} nightly ({summary['mode']}): {len(suites)} backends, "
           f"{len(pairings)} pairings; regressions: {', '.join(labels) or 'none'}; failures: {'; '.join(problems) or 'none'}; "
-          f"{directory / 'summary.md'}")
-    return int(summary["status"] != "passed")
+          f"deferred: {waiting or 'none'}; {directory / 'summary.md'}")
+    return int(summary["status"] == "failed")
 
 
 def short_reason(text):
@@ -566,7 +573,11 @@ def main(argv=None):
     args = parse_args(argv)
     if args.plan:
         print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
-                          "backends": args.backend or list(DEFAULT_ENVS), "pairings": args.pairs}, indent=2))
+                          "backends": args.backend or list(DEFAULT_ENVS), "pairings": args.pairs,
+                          "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
+                                  "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
+                                  "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},
+                                  "pinned_to_gpu0": [k for k, v in NEEDS.items() if v.primary_only]}}, indent=2))
         return 0
     directory = None
     try:
