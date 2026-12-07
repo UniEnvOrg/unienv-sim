@@ -282,28 +282,6 @@ class GenesisWorld(SimWorld, Renderer):
             self._cameras.finalize(self._scene)
             self._sync_state = {}
 
-    def build_report(self):
-        report = super().build_report()
-        fallbacks = []
-        for key, (_, ir, _) in self._loaded.items():
-            for link in ir.links:
-                for geom in link.collisions:
-                    if geom.contact.restitution:
-                        fallbacks.append(dict(feature="geom.restitution", subject=f"{key}/{link.name}/{geom.name}",
-                            action="convert to Genesis contact solver parameters", category="approximated",
-                            detail="MuJoCo damping-ratio mapping with a substep-dependent stability floor; "
-                                   "the effective rebound also depends on the opposing collider"))
-            if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
-                fallbacks.append(dict(feature="actuator.feedback", subject=key, action="hold adapter torque over substeps",
-                    category="approximated", detail=f"adapter feedback evaluated once per {self._substeps} substeps"))
-        for entity, link in self._wrench_sensors:
-            fallbacks.append(dict(feature="sensor.ForceTorque", subject=f"{entity}/{link}",
-                action="balance the rigid subtree using accelerations and contact forces", category="approximated",
-                detail="post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling"))
-        if fallbacks:
-            report["genesis_physics_fallbacks"] = fallbacks
-        return report
-
     def _iter_entities(self, sample):
         for spec in (*self.scene.robots, *self.scene.objects):
             yield spec.name, spec, sample.values[spec.name], None
@@ -620,6 +598,24 @@ class GenesisWorld(SimWorld, Renderer):
                 row["fallbacks"].append(dict(feature="deformable.material", subject=name,
                     action="PBD edge and bending compliance", category="approximated", changes_meaning=False,
                     detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler"))
+        fallbacks = []
+        for key, (_, ir, _) in self._loaded.items():
+            for link in ir.links:
+                for geom in link.collisions:
+                    if geom.contact.restitution:
+                        fallbacks.append(dict(feature="geom.restitution", subject=f"{key}/{link.name}/{geom.name}",
+                            action="convert to Genesis contact solver parameters", category="approximated",
+                            detail="MuJoCo damping-ratio mapping with a substep-dependent stability floor; "
+                                   "the effective rebound also depends on the opposing collider"))
+            if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
+                fallbacks.append(dict(feature="actuator.feedback", subject=key, action="hold adapter torque over substeps",
+                    category="approximated", detail=f"adapter feedback evaluated once per {self._substeps} substeps"))
+        for entity, link in self._wrench_sensors:
+            fallbacks.append(dict(feature="sensor.ForceTorque", subject=f"{entity}/{link}",
+                action="balance the rigid subtree using accelerations and contact forces", category="approximated",
+                detail="post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling"))
+        if fallbacks:
+            report["genesis_physics_fallbacks"] = fallbacks
         return report
 
     def bind_deformable_attachments(self, mask=None):

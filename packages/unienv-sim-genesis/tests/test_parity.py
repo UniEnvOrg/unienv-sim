@@ -344,3 +344,28 @@ def test_masked_geom_friction_only_updates_its_collision_source():
         assert .2 <= after[1, 0] <= .4 and after[1, 0] != before[1, 0]
     finally:
         w.close()
+
+
+@pytest.mark.parametrize('physics', ['genesis', 'reference'])
+def test_ranked_mesh_backdrop_has_visual_ids_but_no_collision(physics):
+    from unienv_sim import Alternative, Alternatives, MeshBackdrop, SplatBackdrop, SplatSpec
+
+    room = Asset(AssetIR('room', 'wall', (_link('wall'),)))
+    camera = CameraSpec('cam', (32, 32), Intrinsics(40, 40, 16, 16),
+                        outputs={'depth': 'genesis.raster', 'seg_visual': 'genesis.raster'})
+    scene = SceneSpec(.02, cameras=[camera], backdrop=Alternatives(
+        Alternative(10, SplatBackdrop(SplatSpec('not_loaded', 'unused.ply')), 'splat'),
+        Alternative(0, MeshBackdrop(room, Pose((0., 0., 1.))), 'room')))
+    w = make_world(scene, physics=physics, render='genesis', device=_device() if physics == 'genesis' else None)
+    try:
+        initialize(w)
+        assert '_backdrop' not in w.state() and '_backdrop' not in w.physics_assets
+        pipe = w.render_pipeline
+        out = pipe.render(['cam'])['cam']
+        assert host(out['depth'])[0, 16, 16] == pytest.approx(.94, abs=.002)
+        assert pipe.segmentation_labels('cam', 'visual')[host(out['seg_visual'])[0, 16, 16]] == '_backdrop/wall/surface'
+        assert pipe.output_metadata('cam', 'depth')['backdrop']['option'] == 'room'
+        renderer = pipe._renderer_for(('genesis', 'raster'))
+        assert len(renderer._scene.rigid_solver.geoms) == 0
+    finally:
+        w.close()
