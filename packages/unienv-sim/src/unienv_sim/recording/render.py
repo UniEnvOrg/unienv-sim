@@ -43,7 +43,7 @@ def _restore_values(template, stored):
 
 
 def _effective_irs(world):
-    from ..assets._scale import scale_ir
+    from ..assets.scaling import scale_ir
 
     for key, handle in world.physics_assets.items():
         name, _, choice = key.partition("/")

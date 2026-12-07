@@ -16,7 +16,7 @@ from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeo
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure,
                   PBRMaterial, Sphere, TriangleMesh, VisualGeom)
 from ..repair import inertia_from_collisions
-from ._common import Findings, Location, compose, inverse, name_for, rotation, tensor_components, vec
+from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
@@ -590,7 +590,7 @@ class _Reader:
                 typed = cls(prim)
                 coordinate = np.eye(3)["XYZ".index(str(typed.GetAxisAttr().Get()))]
                 axis = vec(rotation(pb.quat) @ coordinate)
-                deviation = compose(inverse(pa), compose(origin, pb))
+                deviation = compose_pose(inverse(pa), compose_pose(origin, pb))
                 if kind == "prismatic":
                     ref = float(np.dot(deviation.position, coordinate))
                 elif kind == "revolute":

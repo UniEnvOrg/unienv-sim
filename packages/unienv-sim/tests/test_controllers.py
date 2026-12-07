@@ -112,7 +112,7 @@ def test_native_override_dispatch_through_registry(monkeypatch):
                        physics=replace(original.physics, overrides={"EEFPoseController": "local:Native"}))
     monkeypatch.setitem(registry._RUNTIME, spec.name, spec)
     world = make_world(SceneSpec(.01), physics=spec.name)
-    monkeypatch.setattr(registry, "_load", lambda path: Native)
+    monkeypatch.setattr(registry, "load_symbol", lambda path: Native)
     assert type(EEFPoseController(world, "eef", "arm", "tcp")) is Native
     assert type(EEFPoseController(world, "eef", "arm", "tcp", solver="native")) is Native
     portable = EEFPoseController(world, "eef", "arm", "tcp", solver="portable")

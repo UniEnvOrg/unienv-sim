@@ -48,7 +48,7 @@ def _asset_record(handle):
 
 def _build_metadata(world):
     from .. import __version__
-    from ..assets._cache import simulator_versions
+    from ..assets.export_cache import simulator_versions
     from ..plugins import backends
 
     pipe = world.render_pipeline

@@ -44,7 +44,7 @@ def _disabled(*names):
     return any(canonicalize_name(name) in off for name in names)
 
 
-def _load(path):
+def load_symbol(path):
     module, sep, attr = path.partition(":")
     if not sep or not attr:
         raise ValueError(f"Expected 'module:attribute', got {path!r}")
@@ -125,11 +125,11 @@ def register(spec: BackendSpec) -> None:
     _RUNTIME[spec.name] = spec
 
 
-def _config_impl(key):
+def configured_implementation(key):
     return load_config().get("components", {}).get(key)
 
 
-def _pick(key, candidates, impl):
+def select_provider(key, candidates, impl):
     if impl is not None:
         candidates = [(dist, load) for dist, load in candidates
                       if canonicalize_name(dist) == canonicalize_name(impl)]
@@ -143,7 +143,7 @@ def _pick(key, candidates, impl):
     return candidates[0][1]()
 
 
-def _entries(group, key=None):
+def plugin_entries(group, key=None):
     result = []
     for ep in installed_entries(group, source=metadata.entry_points):
         if key is not None and ep.name != key:
@@ -176,20 +176,20 @@ def resolve_component(backend, kind: str, impl: str | None = None) -> Any:
     spec = get_backend(backend, _installed=available)
     status = available[backend]
     key = f"{backend}:{kind}"
-    candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
+    candidates = [(dist, load) for _, dist, load in plugin_entries(COMPONENTS_GROUP, key)]
     builtins = _component_providers(status, kind)
     use_builtin = kind not in _CONTRACTS or _supports(spec, kind)
     if use_builtin:
-        candidates.extend((status.distribution, lambda path=p: _load(path)) for p in builtins)
-    impl = impl if impl is not None else _config_impl(key)
+        candidates.extend((status.distribution, lambda path=p: load_symbol(path)) for p in builtins)
+    impl = impl if impl is not None else configured_implementation(key)
     if builtins and not use_builtin and (not candidates or impl == status.distribution):
         raise ValueError(f"Component {key!r} from {status.distribution!r} disabled: {kind} contract "
                          f"requires {_CONTRACTS[kind]}; plugin declares {spec.contracts.get(kind, '<missing>')}")
-    result = _pick(key, candidates, impl)
+    result = select_provider(key, candidates, impl)
     if result is None:
         others = {s.spec.name for s in available.values() if _component_providers(s, kind)
                   and (kind not in _CONTRACTS or _supports(s.spec, kind))}
-        others.update(name for entry, _, _ in _entries(COMPONENTS_GROUP)
+        others.update(name for entry, _, _ in plugin_entries(COMPONENTS_GROUP)
                       for name, _, k in [entry.partition(":")] if k == kind and name in available
                       and available[name].enabled)
         raise ValueError(f"Backend {backend!r} does not provide component {kind!r}; "
@@ -204,21 +204,21 @@ def resolve_component(backend, kind: str, impl: str | None = None) -> Any:
 
 def resolve_override(backend: str, kind: str, *, impl: str | None = None) -> Any | None:
     """Native replacement of generic node ``kind``, or None (also with impl='generic')."""
-    _, cls = _override_provider(backend, kind, impl=impl)
+    _, cls = node_override_provider(backend, kind, impl=impl)
     return cls
 
 
-def _override_provider(backend, kind, *, impl=None):
+def node_override_provider(backend, kind, *, impl=None):
     available = backends()
     spec = get_backend(backend, _installed=available)
     key = f"{backend}:{kind}"
-    impl = impl if impl is not None else _config_impl(key)
+    impl = impl if impl is not None else configured_implementation(key)
     if impl == "generic":
         return "generic", None
-    candidates = [(dist, load) for _, dist, load in _entries(COMPONENTS_GROUP, key)]
+    candidates = [(dist, load) for _, dist, load in plugin_entries(COMPONENTS_GROUP, key)]
     if spec.physics and kind in spec.physics.overrides:
-        candidates.append((available[backend].distribution, lambda: _load(spec.physics.overrides[kind])))
-    cls = _pick(key, candidates, impl)
+        candidates.append((available[backend].distribution, lambda: load_symbol(spec.physics.overrides[kind])))
+    cls = select_provider(key, candidates, impl)
     if cls is None:
         return "generic", None
     provider = next(dist for dist, _ in candidates if impl is None or canonicalize_name(dist) == canonicalize_name(impl))

@@ -8,7 +8,7 @@ import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
 from ..state.kinematics import joint_motion, compose_pose
-from ._ik_model import SCALAR, IKModel
+from .ik_model import SCALAR, IKModel
 
 
 def _residual(actual, target, xp, rotation_weight):

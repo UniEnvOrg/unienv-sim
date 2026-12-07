@@ -5,7 +5,7 @@ import json
 
 import numpy as np
 
-from ._cache_store import derived_file
+from .cache_store import derived_file
 from .convert import AssetError, Diagnostic, native_exception
 from .ir import _file_hash
 

@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import numpy as np
 from unienv_interface.space.space_utils import batch_utils
 
-from ..assets._cache_store import lock
+from ..assets.cache_store import lock
 
 _PREFIX = ".unienv-recording-"
 _STORAGE = "storage.hdf5"

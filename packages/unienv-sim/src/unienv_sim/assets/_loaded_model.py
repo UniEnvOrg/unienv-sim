@@ -3,7 +3,7 @@ from itertools import combinations
 
 import numpy as np
 
-from .importers._common import rotation
+from .importers.primitives import rotation
 
 
 def array(value):

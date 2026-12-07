@@ -8,7 +8,7 @@ import re
 from ..convert import AssetError, Diagnostic, ExportResult, LossEntry, LossReport, native_exception
 
 
-def token(name):
+def usd_identifier(name):
     return re.sub(r"[^a-zA-Z0-9_]", "_", name)[:60] or "asset"
 
 
@@ -87,5 +87,5 @@ def groups_for(filt, link, geom):
     return frozenset(geom.groups) | frozenset(g for g, members in filt.groups.items() if link in members)
 
 
-def group_excluded(exclusions, a, b):
+def collision_groups_exclude(exclusions, a, b):
     return any((x in a and y in b) or (y in a and x in b) for x, y in exclusions)

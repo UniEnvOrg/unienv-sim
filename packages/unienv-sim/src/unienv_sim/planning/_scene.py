@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from ..assets._scale import scale_ir
+from ..assets.scaling import scale_ir
 from ..assets.asset import Asset
 from ..assets.exporters._mesh import collision_mesh
 from ..assets.ir import Box, Capsule, Cylinder, Ellipsoid, Mesh, Plane, Sphere

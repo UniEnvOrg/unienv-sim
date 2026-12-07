@@ -56,7 +56,7 @@ from .build_report import (
 )
 from ._controller_state import ControllerState
 from ._initial_state import write_initial_state
-from ._native_elements import apply_native, bind_native
+from .native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
 from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes

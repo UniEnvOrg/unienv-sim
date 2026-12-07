@@ -36,7 +36,7 @@ def test_blender_rejects_clamps_before_render(bpy, bad, field):
 def test_authoritative_plan_and_runtime_reach_native_host_rig(bpy, key):
     # Drive the actual Blender endpoint with the same payloads the proxy sends.
     # A temporary family exercises precedence without requiring an extra installed plugin.
-    from unienv_sim.assets._source_selection import consumer_keys
+    from unienv_sim.assets.source_selection import consumer_keys
     from unienv_sim.remote.documents import pack_lighting, pack_sample, scene_document
     from unienv_sim.remote.endpoint import Endpoint, MainThread, _WIRE
     from unienv_sim.world.lighting import resolve

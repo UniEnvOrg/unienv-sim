@@ -5,10 +5,10 @@ from types import MappingProxyType
 import numpy as np
 
 from unienv_sim.assets import get_exporter
-from unienv_sim.assets._cache import export_cached
-from unienv_sim.assets._loss_policy import transport_rules
-from unienv_sim.assets._scale import scale_ir
-from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets.export_cache import export_cached
+from unienv_sim.assets.loss_policy import transport_rules
+from unienv_sim.assets.scaling import scale_ir
+from unienv_sim.assets.source_selection import loss_fallbacks
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.state.layout import slot_asset_key

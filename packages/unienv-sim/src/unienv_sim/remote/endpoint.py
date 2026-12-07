@@ -15,11 +15,11 @@ from unienv_interface.transformations.transformation import DataTransformation
 from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
 from ..errors import SelectionError, UnsupportedError
-from ..plugins.registry import _load
+from ..plugins.registry import load_symbol
 from ..scene.spec import SceneSpec
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
-from ..world._native_elements import plan_native
+from ..world.native_elements import plan_native
 from ..world.plans import NativePlan, PhysicsPlan
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
@@ -241,20 +241,20 @@ class Endpoint(LeasedEndpoint):
             if unknown := set(variants) - set(caps.renderers):
                 raise ValueError(f"Unknown renderer variants: {sorted(unknown)}")
             active = {v: caps.for_variant(v) for v in variants}
-            setup = _load(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
+            setup = load_symbol(spec.render.graphics_setup) if active and spec.render.graphics_setup else configure_graphics
             graphics = setup(spec.name, active, render_options or {})
         self.scene = scene = SceneSpec.from_dict(scene)
         if "physics" in roles:
             from ..world._compose import _check_world_class
 
-            cls = _load(spec.physics.world)
+            cls = load_symbol(spec.physics.world)
             if "render" in roles and spec.render.renderer != spec.physics.world:
                 raise ValueError("Fused roles must use one implementation")
             modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
             _check_world_class(cls, spec, modes)
             factory = partial(cls, scene, seed=seed, options=options)
         else:
-            cls = _load(spec.render.standalone_renderer or spec.render.renderer)
+            cls = load_symbol(spec.render.standalone_renderer or spec.render.renderer)
             if not issubclass(cls, Renderer):
                 raise TypeError(f"{spec.render.renderer} must implement Renderer")
             factory = cls
@@ -271,7 +271,7 @@ class Endpoint(LeasedEndpoint):
                               options=render_options or {}, requested_options=requested))
         self.sensor_choices = sensor_choices or {}
         self.lease = uuid4().hex
-        from ..assets._cache import simulator_versions
+        from ..assets.export_cache import simulator_versions
 
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
                 getattr(obj, "_remote_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))

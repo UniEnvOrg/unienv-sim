@@ -10,7 +10,7 @@ from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices
 from ._loaded_model import array, contact_evidence, link_poses, snapshot
-from .importers._common import rotation
+from .importers.primitives import rotation
 from .ir import Plane
 
 

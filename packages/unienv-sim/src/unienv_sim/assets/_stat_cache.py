@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from ._cache_store import cache_home, mark_used, start_expiry
+from .cache_store import cache_home, mark_used, start_expiry
 
 
 def cache_dir(name):

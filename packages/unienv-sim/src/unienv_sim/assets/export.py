@@ -19,11 +19,11 @@ from ..scene.spec import DiskLight, DistantLight, Intrinsics, ObjectSpec, PointL
 from ..state.kinematics import joint_motion_pose, link_pose_map
 from ._kinematics import compose, rotation
 from ._resources import replace_ir
-from ._scale import scale_ir
+from .scaling import scale_ir
 from ._scene_sample import OneEnv
 from .asset import Asset
 from .convert import AssetError, ExportResult, get_exporter
-from .exporters._common import Output, token
+from .exporters.primitives import Output, token
 from .ir import AssetIR, CollisionFilter, Inertial
 
 SceneTarget = Literal["mjcf", "usd", "urdf+glb", "ir-json"]

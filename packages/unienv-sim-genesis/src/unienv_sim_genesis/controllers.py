@@ -5,7 +5,7 @@ from dataclasses import replace
 import torch
 
 from unienv_sim.controllers import EEFPoseController
-from unienv_sim.controllers._ik_model import IKModel, link_paths
+from unienv_sim.controllers.ik_model import IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 

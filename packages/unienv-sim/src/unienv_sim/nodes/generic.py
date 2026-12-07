@@ -31,15 +31,15 @@ from .bindings import ActuatorTargetBinding, JointColumns, JointStateBinding, Li
 
 class _NodeKind(ABCMeta):
     def _provider(cls, world, impl, kwargs, *, automatic_fallback=True):
-        from ..plugins.registry import _config_impl, _override_provider
+        from ..plugins.registry import configured_implementation, node_override_provider
 
         kind = cls.__dict__.get("_override_kind")
         backend = getattr(world, "backend_name", None)
         if not kind or not backend or impl == "generic":
             return "generic", cls
-        distribution, override = _override_provider(backend, kind, impl=impl)
+        distribution, override = node_override_provider(backend, kind, impl=impl)
         selected = override or cls
-        if (automatic_fallback and selected is not cls and impl is None and _config_impl(f"{backend}:{kind}") is None
+        if (automatic_fallback and selected is not cls and impl is None and configured_implementation(f"{backend}:{kind}") is None
                 and hasattr(selected, "_automatic_fallback") and selected._automatic_fallback(world, **kwargs)):
             return "generic", cls
         return distribution, selected

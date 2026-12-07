@@ -2,7 +2,7 @@
 from ...state.kinematics import link_pose_map
 from .._kinematics import compose, matrix
 from ..convert import AssetError
-from ._common import Output
+from .primitives import Output
 from ._mesh import Y_TO_Z, glb_bytes, visuals
 
 

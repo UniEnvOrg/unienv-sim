@@ -10,7 +10,7 @@ _GROUP = "unienv_sim.host_nodes"
 
 
 def _factory(spec, declaration):
-    from ..plugins.registry import _entries, _load, _pick
+    from ..plugins.registry import plugin_entries, load_symbol, select_provider
 
     provider, role = declaration.provider, declaration.role
     generic = {
@@ -19,12 +19,12 @@ def _factory(spec, declaration):
         "point_cloud": "unienv_sim.nodes:PointCloudNode", "deformable_keypoints": "unienv_sim.nodes:DeformableKeypointsNode",
     }
     if role == "physics" and provider in generic:
-        return _load(generic[provider]), True
+        return load_symbol(generic[provider]), True
     key = f"{spec.name}.{role}.{provider}"
-    providers = [(dist, load) for _, dist, load in _entries(_GROUP, key)]
+    providers = [(dist, load) for _, dist, load in plugin_entries(_GROUP, key)]
     if path := getattr(getattr(spec, role), "host_nodes", {}).get(provider):
-        providers.append((spec.name, lambda: _load(path)))
-    factory = _pick(key, providers, None)
+        providers.append((spec.name, lambda: load_symbol(path)))
+    factory = select_provider(key, providers, None)
     if factory is None:
         raise ValueError(f"No installed host node provider {key!r}")
     return factory, False

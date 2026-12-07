@@ -10,8 +10,8 @@ import re
 from tempfile import TemporaryDirectory
 
 from ..plugins._metadata import installed_version
-from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
-from ._loss_policy import LOSS_POLICY_VERSION
+from .cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from .loss_policy import LOSS_POLICY_VERSION
 from ._resources import fingerprint
 from .convert import Diagnostic, ExportResult, LossEntry, LossReport
 

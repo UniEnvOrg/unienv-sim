@@ -4,7 +4,7 @@ import numpy as np
 from unienv_interface.backends import NumpyComputeBackend as NP
 
 from ..state.kinematics import joint_motion, rotate, compose_pose
-from ._ik_model import IDENTITY
+from .ik_model import IDENTITY
 
 
 class NumpyIKKinematics:

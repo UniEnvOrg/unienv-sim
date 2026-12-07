@@ -37,10 +37,10 @@ from ..ir import (
     Tendon,
     VisualGeom,
 )
-from ._common import (
+from .primitives import (
     Findings,
     Location,
-    compose,
+    compose_pose,
     inverse,
     name_for,
     read_xml,
@@ -399,7 +399,7 @@ class _Reader:
                 return
             # Compilation recenters and rotates mesh vertex data, and bakes the inverse
             # adjustment into geom_pos/quat. Remove it when keeping the authored mesh file.
-            pose = compose(pose, inverse(Pose(vec(m.mesh_pos[meshid]), vec(m.mesh_quat[meshid]))))
+            pose = compose_pose(pose, inverse(Pose(vec(m.mesh_pos[meshid]), vec(m.mesh_quat[meshid]))))
         elif typ == G.mjGEOM_BOX:
             shape = Box((2*x, 2*y, 2*z))
         elif typ == G.mjGEOM_SPHERE:

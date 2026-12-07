@@ -2,7 +2,7 @@
 from dataclasses import replace
 
 from unienv_sim.assets import OverridePath as P
-from unienv_sim.assets._loss_policy import register_transport_rules
+from unienv_sim.assets.loss_policy import register_transport_rules
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS

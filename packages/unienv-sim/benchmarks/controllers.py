@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 
-from unienv_sim.assets._cache_store import cache_home
+from unienv_sim.assets.cache_store import cache_home
 from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.conformance.controllers import benchmark_solver, track_reference_trajectories
 from unienv_sim.controllers import NumpyDampedLeastSquaresIK, PyRokiIK

@@ -7,7 +7,7 @@ import subprocess
 import sys
 import warnings
 
-from ._cache_store import prune
+from .cache_store import prune
 from .manifest import package_manifests
 
 

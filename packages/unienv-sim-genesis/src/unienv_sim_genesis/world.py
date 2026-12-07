@@ -12,7 +12,7 @@ import numpy as np
 import torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
-from unienv_sim.assets._scale import scale_ir
+from unienv_sim.assets.scaling import scale_ir
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed

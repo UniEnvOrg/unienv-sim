@@ -155,11 +155,11 @@ def native(path, backend, device, row):
 def world(path, backend, device, row, robot, hosted=False, defer_step_graph=False):
     with measure(row, "python_import"):
         from unienv_sim import Asset, ObjectSpec, RobotSpec, SceneSpec, make_world
-        from unienv_sim.assets import _cache
+        from unienv_sim.assets import export_cache
         from unienv_sim.assets.validate import validate_ir
         import_module(f"unienv_sim_{backend}.world")
-    instrument(_cache, "export_cached", row, "export_cache_access")
-    instrument(_cache, "fingerprint", row, "export_fingerprint")
+    instrument(export_cache, "export_cached", row, "export_cache_access")
+    instrument(export_cache, "fingerprint", row, "export_fingerprint")
     if backend in ("mujoco", "mjwarp"):
         import mujoco
 
@@ -213,7 +213,7 @@ def world(path, backend, device, row, robot, hosted=False, defer_step_graph=Fals
 def conversions(path, row, targets):
     with measure(row, "python_import"):
         from unienv_sim import Asset
-        from unienv_sim.assets import get_exporter, _cache
+        from unienv_sim.assets import get_exporter, export_cache
     with measure(row, "asset_load"):
         ir = Asset.load(canonical_path(path)).ir
     row["exports"] = {}
@@ -225,7 +225,7 @@ def conversions(path, row, targets):
             exporter = get_exporter(target)
             for run in ("cold", "warm"):
                 with measure(phase, run):
-                    _cache.export_cached(ir, exporter, None, False)
+                    export_cache.export_cached(ir, exporter, None, False)
         except Exception as exc:
             phase["error"] = str(exc)
 

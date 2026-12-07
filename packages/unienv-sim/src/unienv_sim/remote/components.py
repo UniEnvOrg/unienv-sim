@@ -54,9 +54,9 @@ def resolve_hosted_component(spec, kind, provider):
     if kind in _PORTABLE and spec.physics and kind in spec.physics.components and provider is None:
         return _PORTABLE[kind]
     _check(spec, kind)
-    from ..plugins.registry import _config_impl
+    from ..plugins.registry import configured_implementation
 
-    return partial(_ADAPTERS[kind], provider=provider or _config_impl(f"{spec.name}:{kind}"))
+    return partial(_ADAPTERS[kind], provider=provider or configured_implementation(f"{spec.name}:{kind}"))
 
 
 class HostComponents:

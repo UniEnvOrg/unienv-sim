@@ -9,7 +9,7 @@ from urllib.parse import unquote, urlsplit
 
 from ..convert import AssetError, native_exception
 from ..ir import AssetIR, CollisionGeom, Link, Mesh, PBRMaterial, VisualGeom
-from ._common import Findings, Location
+from .primitives import Findings, Location
 
 
 class GLTFImporter:

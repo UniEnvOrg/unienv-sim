@@ -6,7 +6,7 @@ import pytest
 from unienv_sim import Alternative, Alternatives, Asset
 from unienv_sim.assets import AssetIR, Box, Link, LossEntry, LossReport, PBRMaterial, VisualGeom
 from unienv_sim.assets import _material_bake as bake
-from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.assets.source_selection import loss_fallbacks
 from unienv_sim.assets.materials import MaterialResolver
 from unienv_sim.scene.alternatives import FallbackItem, choose
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS

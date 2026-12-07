@@ -378,7 +378,7 @@ class RemoteSimWorld(_Remote, SimWorld):
     def _refresh_contract(self):
         # Describing spaces/layout only invalidates state readback.
         self._host_caches.drop(sensors=False, nodes=False)
-        from ..assets._scale import scale_ir
+        from ..assets.scaling import scale_ir
 
         self._state_space, index, self._built_asset_scales = self._call("describe")
         self._built_asset_irs = {key: scale_ir(self.physics_assets[key].ir, factor, preserve_density=True)

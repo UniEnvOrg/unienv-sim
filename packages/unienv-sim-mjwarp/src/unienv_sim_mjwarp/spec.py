@@ -1,6 +1,6 @@
 """Lightweight declarations for plugin discovery."""
 
-from unienv_sim.assets._loss_policy import register_verbatim_asset
+from unienv_sim.assets.loss_policy import register_verbatim_asset
 from unienv_sim.plugins import (
     BackendSpec,
     Graphics,

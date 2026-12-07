@@ -148,7 +148,7 @@ def test_unrelated_cwd_and_script_directory_churn_keeps_cached_discovery(tmp_pat
 
 
 def test_project_config_edits_are_shared_by_placement_and_components(monkeypatch, tmp_path):
-    from unienv_sim.plugins.registry import _config_impl
+    from unienv_sim.plugins.registry import configured_implementation
     from unienv_sim.remote.launch import by_backend
 
     monkeypatch.chdir(tmp_path)
@@ -157,4 +157,4 @@ def test_project_config_edits_are_shared_by_placement_and_components(monkeypatch
         cfg.write_text(f'[hosting.reference]\naddress = "tcp://127.0.0.1:{port}"\n'
                        f'[components]\n"reference:Contact" = "{component}"\n')
         assert by_backend('reference', None).address.endswith(f':{port}')
-        assert _config_impl('reference:Contact') == component
+        assert configured_implementation('reference:Contact') == component

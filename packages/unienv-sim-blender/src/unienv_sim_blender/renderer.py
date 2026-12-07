@@ -26,7 +26,7 @@ from unienv_sim.state.kinematics import (
 from unienv_sim.state.layout import slot_entity
 from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer
-from unienv_sim.world._native_elements import apply_native, bind_native
+from unienv_sim.world.native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import BACKDROP

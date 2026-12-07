@@ -6,7 +6,7 @@ from pathlib import Path, PurePath
 
 import numpy as np
 
-from ..assets._cache import export_cached
+from ..assets.export_cache import export_cached
 from ..assets.asset import _FORMATS, Assets, _format
 from ..assets.convert import LossEntry, LossReport, get_exporter
 from ..assets.exporters.ir_json import read

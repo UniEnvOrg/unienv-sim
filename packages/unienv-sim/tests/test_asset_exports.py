@@ -12,7 +12,7 @@ from unienv_sim.assets import (
     ContactParams, Frame, Inertial, Joint, JointCoupling, JointLimits, Link, LinkOverride,
     LoopClosure, Mesh, PBRMaterial, Provenance, Tendon, VisualGeom, get_exporter, export_scene,
 )
-from unienv_sim.assets._cache import export_cached
+from unienv_sim.assets.export_cache import export_cached
 from unienv_sim.assets._kinematics import rotation
 from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim.assets._rename import rename_ir
@@ -686,7 +686,7 @@ def test_cached_usd_is_binary_without_changing_explicit_text_export(arm, tmp_pat
     pytest.importorskip("pxr")
     from pxr import Usd
 
-    from unienv_sim.assets._cache import export_cached
+    from unienv_sim.assets.export_cache import export_cached
 
     asset = Asset(arm)
     authored = asset.export("usd", tmp_path / "text")

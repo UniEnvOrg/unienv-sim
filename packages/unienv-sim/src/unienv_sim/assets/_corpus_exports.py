@@ -5,7 +5,7 @@ from time import monotonic
 from ._consistency import Difference, compare_structure, compare_feature_values, value_text
 from .asset import _read
 from .convert import AssetError, Diagnostic, available_exporters, native_exception
-from .exporters._common import token
+from .exporters.primitives import token
 
 
 def run_export(path, ir, *, scratch, combined_only=False):

@@ -200,7 +200,7 @@ class BuildReport:
 
 
 def _appearance_only(item):
-    from ..assets._loss_policy import APPEARANCE
+    from ..assets.loss_policy import APPEARANCE
 
     domain, _, feature = item.feature.partition(".")
     return domain in {"material", "light", "lighting", "dome", "background", "per_env"} or (

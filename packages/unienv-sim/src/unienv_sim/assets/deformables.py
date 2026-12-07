@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 import numpy as np
 
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
-from ._cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
+from .cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 from ._resources import _resource_hashes, bind, fingerprint, resolve
 
 

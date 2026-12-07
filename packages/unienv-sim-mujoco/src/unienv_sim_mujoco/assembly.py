@@ -7,7 +7,7 @@ CPU stepping, collision masking and GPU render paths out of scene assembly.
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
-from unienv_sim.assets._scale import scale_ir
+from unienv_sim.assets.scaling import scale_ir
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_asset_key

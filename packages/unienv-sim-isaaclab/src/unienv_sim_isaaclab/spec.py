@@ -1,7 +1,7 @@
 """Simulator-free registration, including on an orchestration host."""
 from functools import partial
 
-from unienv_sim.assets._loss_policy import register_transport_rules
+from unienv_sim.assets.loss_policy import register_transport_rules
 from unienv_sim.assets.runtime_overrides import OverridePath
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS

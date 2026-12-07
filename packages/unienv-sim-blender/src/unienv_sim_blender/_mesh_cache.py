@@ -14,7 +14,7 @@ from typing import NamedTuple
 import warnings
 from weakref import finalize
 
-from unienv_sim.assets._cache_store import cache_home, lock
+from unienv_sim.assets.cache_store import cache_home, lock
 
 
 def _integer_limit(name, default):

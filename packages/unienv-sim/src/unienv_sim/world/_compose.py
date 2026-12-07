@@ -7,9 +7,9 @@ from typing import get_args
 
 import numpy as np
 
-from ..assets._source_selection import consumer_keys, installed_keys
+from ..assets.source_selection import consumer_keys, installed_keys
 from ..errors import UnsupportedError, unsupported
-from ..plugins.registry import _load, get_backend
+from ..plugins.registry import load_symbol, get_backend
 from ..plugins.spec import BackendSpec
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig
@@ -26,7 +26,7 @@ from .build_report import (
     BuildReport,
     output_id,
 )
-from ._native_elements import plan_native
+from .native_elements import plan_native
 from .plans import NativePlan, PhysicsPlan, _configure_render
 from ._routes import plan_routes
 from .backdrop import instance_backdrop
@@ -316,7 +316,7 @@ def _plan_instances(physics, render, assets, hosts, render_options):
                              for k, value in settings.items()}
             instance_options[name, i], group_variants[name, i] = local_options, tuple(selected)
             if host is None:
-                setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
+                setup = load_symbol(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
                 paths[name, i] = setup(name, selected, local_options)
     return _RenderInstances(paths, instance_options, group_variants)
 
@@ -330,12 +330,12 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
     render_asset_variants, render_groups = assets.variants, assets.groups
     native_plan, native_report, split_native = native.fused, native.report, native.split
     paths, instance_options, group_variants = instances.paths, instances.options, instances.variants
-    report_providers = tuple(_load(provider) for provider in dict.fromkeys(
+    report_providers = tuple(load_symbol(provider) for provider in dict.fromkeys(
         backend.report_sections for backend in (spec, *render_specs.values())) if provider is not None)
     roles = frozenset() if not simulate else frozenset(
         {"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
-        world_class = _load(spec.physics.world)
+        world_class = load_symbol(spec.physics.world)
         if simulate:
             _check_world_class(world_class, spec, modes)
         world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=options.physics)
@@ -366,7 +366,7 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                 if name == physics and not i:
                     renderer = world
                 elif host is None:
-                    factory = _load(r.render.standalone_renderer or r.render.renderer)
+                    factory = load_symbol(r.render.standalone_renderer or r.render.renderer)
                     renderer = factory(num_envs=num_envs, device=output_device)
                 else:
                     from ..remote.proxy import RemoteRenderer

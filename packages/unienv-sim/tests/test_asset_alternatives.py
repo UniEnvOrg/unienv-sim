@@ -5,7 +5,7 @@ import pytest
 
 from unienv_sim import Alternative, Alternatives, Asset, CameraSpec, HostConfig, Intrinsics, ObjectSpec, SceneSpec, make_world
 from unienv_sim.assets import asset as asset_module
-from unienv_sim.assets._source_selection import AssetSelection, loss_fallbacks
+from unienv_sim.assets.source_selection import AssetSelection, loss_fallbacks
 from unienv_sim.assets.convert import LossEntry, LossReport
 from unienv_sim.scene.alternatives import Selection, SelectionError
 from unienv_sim.scene.parity import FallbackItem

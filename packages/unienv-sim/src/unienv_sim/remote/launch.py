@@ -16,7 +16,7 @@ from threading import Event, Thread
 from typing import Mapping
 from uuid import uuid4
 
-from ..assets._cache import root as cache_root
+from ..assets.export_cache import root as cache_root
 from ..errors import UnienvSimError
 from ..plugins._config import load_config
 

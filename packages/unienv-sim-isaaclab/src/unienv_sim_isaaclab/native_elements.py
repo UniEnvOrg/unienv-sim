@@ -49,7 +49,7 @@ def _resolve_mount(context, data, kind):
     elif kind in {"imu", "range"}:
         # A completely welded fixed object has a single kinematic body.
         # Its other link frames still define valid rigid sensor offsets.
-        from unienv_sim.assets.importers._common import compose
+        from unienv_sim.assets.importers.primitives import compose_pose
         from unienv_sim.state.kinematics import link_pose_map
 
         ir = world.native_entry(entity).ir
@@ -57,7 +57,7 @@ def _resolve_mount(context, data, kind):
         if link not in frames:
             raise ValueError(f"Unknown link {entity!r}/{link!r}")
         path = paths[ir.root]
-        pose = compose(frames[link], pose)
+        pose = compose_pose(frames[link], pose)
     else:
         raise ValueError(f"No independent native body for {entity!r}/{link!r}")
     return entity, link, path, pose

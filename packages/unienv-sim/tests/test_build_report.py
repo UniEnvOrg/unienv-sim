@@ -80,16 +80,16 @@ def test_flat_hdri_has_no_applied_key_or_capacity_drop(tmp_path, monkeypatch):
 
 
 def test_derived_lighting_cache_content_recipe_and_pruning(tmp_path, monkeypatch):
-    from unienv_sim.assets import _cache_store
+    from unienv_sim.assets import cache_store
 
     writes = []
-    original = _cache_store.derived_file
+    original = cache_store.derived_file
 
     def tracked(*args, **kwargs):
         writes.append(args[1])
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(_cache_store, 'derived_file', tracked)
+    monkeypatch.setattr(cache_store, 'derived_file', tracked)
     monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path))
     gradient = Gradient()
     a = Path(bake_gradient(gradient, profile=('a',)))
@@ -104,7 +104,7 @@ def test_derived_lighting_cache_content_recipe_and_pruning(tmp_path, monkeypatch
         tint_texture(a, 'latlong', (1., .5, .25), profile=('a',))
         reduce_texture(a, profile=('a',))
     assert len(writes) == 6  # one disk lock/touch per distinct recipe, not per row
-    assert _cache_store.prune(max_size=0, root=tmp_path)['removed'] == 6
+    assert cache_store.prune(max_size=0, root=tmp_path)['removed'] == 6
     assert not a.exists() and Path(bake_gradient(gradient, profile=('a',))).is_file()
     assert len(writes) == 7
 

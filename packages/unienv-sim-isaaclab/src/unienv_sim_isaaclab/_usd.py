@@ -7,7 +7,7 @@ import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 
 from unienv_sim import Pose
-from unienv_sim.assets.exporters._common import group_excluded, token
+from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
 from unienv_sim.assets.ir import Plane
 
 from ._drives import SCALAR_DOF, bound, drive_plan, physical_speed_cap, physx_drive_damping
@@ -197,7 +197,7 @@ def _couplings(ir, prims):
 
 def _newton_planar(prim, joint):
     from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint
-    from unienv_sim.assets.importers._common import compose
+    from unienv_sim.assets.importers.primitives import compose_pose
     from unienv_sim.state.kinematics import planar_axes
 
     # Newton's USD parser only creates axes with authored limits. Express the
@@ -206,7 +206,7 @@ def _newton_planar(prim, joint):
     local = Pose(joint.pivot, basis)
     native = UsdPhysics.Joint(prim)
     set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
-              compose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
+              compose_pose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
     for axis in ("transX", "transY", "transZ", "rotX", "rotY", "rotZ"):
         limit = UsdPhysics.LimitAPI.Apply(prim, axis)
         free = axis in {"transX", "transY", "rotZ"}
@@ -270,7 +270,7 @@ def _newton_collision_groups(stage, links, prims, ir):
         records = []
         for link in ir.links:
             for i, geom in enumerate(link.collisions):
-                path = links[link.name].GetPath().AppendChild(f"C{i}_{token(geom.name)}")
+                path = links[link.name].GetPath().AppendChild(f"C{i}_{usd_identifier(geom.name)}")
                 prim = stage.GetPrimAtPath(path)
                 if not prim or not prim.HasAPI(UsdPhysics.CollisionAPI):
                     raise ValueError(f"Expected a generated Newton collider at {path}")
@@ -280,7 +280,7 @@ def _newton_collision_groups(stage, links, prims, ir):
                 records.append((link.name, prim, groups))
         targets = {}
         for (link, a, groups_a), (other, b, groups_b) in combinations(records, 2):
-            if link != other and group_excluded(filt.group_exclusions, groups_a, groups_b):
+            if link != other and collision_groups_exclude(filt.group_exclusions, groups_a, groups_b):
                 targets.setdefault(a, []).append(b.GetPath())
         for prim, excluded in targets.items():
             rel = UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel()
@@ -419,7 +419,7 @@ def _restore_plane_geometry(stage, links, handle):
         for i, g in enumerate(link.collisions):
             if not isinstance(g.geometry, Plane):
                 continue
-            collider = stage.GetPrimAtPath(links[link.name].GetPath().AppendChild(f"C{i}_{token(g.name)}"))
+            collider = stage.GetPrimAtPath(links[link.name].GetPath().AppendChild(f"C{i}_{usd_identifier(g.name)}"))
             if collider and collider.IsA(UsdGeom.Mesh) and collider.HasAPI(UsdPhysics.CollisionAPI):
                 collider.SetTypeName("Plane")
                 plane = UsdGeom.Plane(collider)

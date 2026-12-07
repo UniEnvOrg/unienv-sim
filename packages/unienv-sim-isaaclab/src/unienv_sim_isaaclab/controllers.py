@@ -2,7 +2,7 @@
 import torch
 
 from unienv_sim.controllers import EEFPoseController
-from unienv_sim.controllers._ik_model import IDENTITY, IKModel, link_paths
+from unienv_sim.controllers.ik_model import IDENTITY, IKModel, link_paths
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate, body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import joint_slices
