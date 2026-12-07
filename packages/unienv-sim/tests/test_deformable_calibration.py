@@ -97,6 +97,7 @@ def test_flex_contact_override_maps_independently_of_bulk_damping():
 
 
 def test_calibrate_reports_held_out_conditions_and_gates_application(monkeypatch, tmp_path):
+    pytest.importorskip("mujoco")
     from unienv_sim.conformance import deformable_cases as cases
 
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path))
@@ -118,4 +119,14 @@ def test_calibrate_reports_held_out_conditions_and_gates_application(monkeypatch
     assert cases.calibrate(*args, device="cpu", reference_device="cpu") == result
     with pytest.raises(ValueError, match="held out"):
         result.apply(args[2])
-    assert result.apply(args[2], max_relative_rmse=None).calibration["mujoco"]
+    calibrated = result.apply(args[2], max_relative_rmse=None)
+    assert calibrated.calibration["mujoco"]
+    scene, _ = cases.calibration_scene("volume_compression", calibrated)
+    world = make_world(scene, physics="mujoco", num_envs=1)
+    try:
+        world.freeze_scene()
+        row = world.build_report()["deformables"]["sample"]
+        assert row["fallbacks"][0]["category"] == "approximated"
+        assert "held-out per-channel" in row["fallbacks"][0]["detail"]
+    finally:
+        world.close()
