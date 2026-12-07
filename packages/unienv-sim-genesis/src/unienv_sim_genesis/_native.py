@@ -140,32 +140,6 @@ def _plane_info(geom, scale):
                 pos=np.asarray(geom.origin.position) * scale, quat=np.asarray(geom.origin.quat))
 
 
-def _collision_sources(morph, ir, alias, needed, name):
-    """Bind the named URDF sources to the collision entries from the same MuJoCo parse.
-
-    Resolve only links needing contact settings, before Genesis splits/fuses
-    collision meshes. Missing or ambiguous source IDs are an error, not a
-    license to apply a coefficient to every collider on the link.
-    """
-    from genesis.utils.mjcf import build_model
-
-    mj = build_model(morph.file, discard_visual=True, merge_fixed_links=False)
-    result = {}
-    for link in ir.links:
-        if link.name not in needed:
-            continue
-        native_name = alias if link.name == ir.root and alias is not None else link.name
-        body = mj.body(native_name)
-        names = [mj.geom(i).name for i in range(mj.ngeom)
-                 if mj.geom_bodyid[i] == body.id and (mj.geom_contype[i] or mj.geom_conaffinity[i])]
-        by_name = {geom.name: geom for geom in link.collisions}
-        if len(names) != len(by_name) or set(names) != by_name.keys():
-            raise ValueError(f"Genesis {name}/{link.name}: cannot map named URDF collision sources "
-                             f"{names!r} to {list(by_name)!r}")
-        result[link.name] = [by_name[key] for key in names]
-    return result
-
-
 def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
     """Use native infinite collision for a standalone floor, not a URDF mesh proxy."""
     from genesis.utils.mesh import create_plane
@@ -276,10 +250,6 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
     planes = [(link, geom) for link, geoms in settings.items() for geom in geoms if isinstance(geom.geometry, Plane)]
     if planes and (not morph.fixed or len(ir.links) != 1 or ir.joints):
         raise ValueError(f"Genesis {name}: an analytic plane requires a standalone fixed link")
-    # Canonical collision names are unique within each link. The simple
-    # one-source link does not need to load the extra name index.
-    indexed = {link for link, geoms in settings.items() if len(geoms) > 1}
-    sources = _collision_sources(morph, ir, alias, indexed, name) if indexed else {}
 
     class Description(RigidEntityDescription):
         def _parse_scene(self, morph, resolution):
@@ -290,15 +260,27 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
                 link_name = link["name"]
                 if link_name in settings:
                     cols = [g for g in geoms[i] if g["contype"] or g["conaffinity"]]
-                    from_assets = sources.get(link_name, settings[link_name])
+                    from_assets = settings[link_name]
                     if len(from_assets) == 1 and isinstance(from_assets[0].geometry, Plane):
                         # Keep the authored visual (including textures) from the
                         # URDF parser, replacing only its meshed plane collider.
                         cols = [_plane_info(from_assets[0], morph.scale)]
                         geoms[i] = [g for g in geoms[i] if not (g["contype"] or g["conaffinity"])] + cols
-                    if not cols or (link_name in indexed and len(cols) != len(from_assets)):
+                    # Genesis's unified parser retains the compiled source
+                    # name on each collision mesh. A legacy parse can split
+                    # one source into several pieces but carries no such name;
+                    # safely broadcast only on a single-source link.
+                    if len(from_assets) == 1:
+                        ordered = from_assets * len(cols)
+                    else:
+                        by_name = {g.name: g for g in from_assets}
+                        names = [info["mesh"].metadata.get("name") for info in cols]
+                        if set(names) != by_name.keys():
+                            raise ValueError(f"Genesis {name}/{link_name}: cannot map named collision sources "
+                                             f"{names!r} to {list(by_name)!r}")
+                        ordered = [by_name[n] for n in names]
+                    if not cols:
                         raise ValueError(f"Genesis {name}/{link_name}: cannot map contact settings to native collisions")
-                    ordered = from_assets if link_name in indexed else from_assets * len(cols)
                     for info, geom in zip(cols, ordered, strict=True):
                         if isinstance(geom.geometry, Plane) and info["type"] != gs.GEOM_TYPE.PLANE:
                             analytic = _plane_info(geom, morph.scale)
@@ -328,11 +310,15 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
             # still coalesce. Ordinary links keep native cooking unchanged.
             groups = defaultdict(list)
             for info in geoms:
+                key = None
                 if "mesh" in info:
                     key = info["mesh"].metadata.get("unienv_collision")
-                else:
-                    key = None
-                groups[key if key in sampled_friction else None].append(info)
+                    if key is not None and key not in sampled_friction:
+                        # Do not let the native allclose comparator fuse
+                        # distinct authored coefficients with one another.
+                        params = tuple(info["sol_params"]) if "sol_params" in info else None
+                        key = (info.get("friction"), info.get("friction_torsional"), info.get("friction_rolling"), params)
+                groups[key].append(info)
             collisions, visuals = [], []
             for group in groups.values():
                 cs, vs = super()._resolve_geoms(morph, group, is_robot)
