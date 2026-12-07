@@ -13,9 +13,11 @@ from ._parity_triage import classify_build
 
 
 def _error(path, backend, detail, *, stage="native_build", cause=None):
-    return {'source': str(path), 'backend': backend, 'status': 'failed', 'items': [
-        {'check': stage, 'subject': str(path), 'category': 'refused', 'status': 'failed',
-         'cause': cause or classify_build(backend, detail, imported=stage != 'import'), 'detail': detail}]}
+    cause = cause or classify_build(backend, detail, imported=stage != 'import')
+    excluded = stage == 'import' and cause in ('non_standalone_candidate', 'asset_defect')
+    return {'source': str(path), 'backend': backend, 'status': 'excluded' if excluded else 'failed', 'items': [
+        {'check': stage, 'subject': str(path), 'category': 'refused', 'status': 'excluded' if excluded else 'failed',
+         'cause': cause, 'detail': detail}]}
 
 
 def _not_run(path, backend, detail):
@@ -46,8 +48,11 @@ def _publish(out, reports):
     failed = sum(r['status'] == 'failed' for r in reports)
     incomplete = sum(r['status'] == 'incomplete' for r in reports)
     causes = Counter(i.get('cause', 'unexplained') for r in reports for i in r['items'] if i['status'] == 'failed')
+    exclusions = Counter(i['cause'] for r in reports for i in r['items'] if i['status'] == 'excluded')
+    approximations = Counter(i['cause'] for r in reports for i in r['items'] if i['status'] == 'approximated')
     payload = {'schema': 1, 'reports': reports, 'failed': failed, 'incomplete': incomplete,
-               'failure_causes': dict(causes)}
+               'excluded': sum(r['status'] == 'excluded' for r in reports), 'exclusion_causes': dict(exclusions),
+               'failure_causes': dict(causes), 'approximation_causes': dict(approximations)}
     with NamedTemporaryFile('w', dir=out.parent, delete=False, encoding='utf-8') as f:
         stage = Path(f.name)
         try:
@@ -129,8 +134,10 @@ def run(args):
                     reports.append(_not_run(path, backend, detail))
             _publish(args.out, reports)
     failed, incomplete = _publish(args.out, reports)
-    print(f'Loaded parity: {len(reports)} checks ({failed} failed, {incomplete} incomplete) → {args.out}', flush=True)
-    return int(bool(failed or interrupted or (args.require_coverage and incomplete)))
+    excluded = sum(r['status'] == 'excluded' for r in reports)
+    print(f'Loaded parity: {len(reports)} inputs ({failed} failed, {incomplete} incomplete, {excluded} excluded) '
+          f'→ {args.out}', flush=True)
+    return int(bool(failed or interrupted or (args.require_coverage and (incomplete or excluded))))
 
 
 def _worker(config, journal):

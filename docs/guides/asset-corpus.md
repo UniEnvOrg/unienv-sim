@@ -111,12 +111,13 @@ pair. Each has a status, counts by check and outcome, tolerances, and mismatch
 or unavailable items with a parity-ladder `category`, a `cause`, and detail.
 `failure_causes` summarizes failed items, not assets. An explicit adapter refusal
 is distinct from a demonstrated upstream limitation. Discovery can also find
-non-standalone MJCF fragments; those are retained as failed inputs with a
-`non_standalone_candidate` cause. A missing dependency is an `asset_defect`;
-checks without an established explanation remain `unexplained`. The exit
+non-standalone MJCF fragments; those are retained as `excluded` inputs with a
+`non_standalone_candidate` cause. A missing dependency is excluded as an
+`asset_defect`. These are corpus input problems, not simulator mismatches.
+Checks without an established explanation remain `unexplained`. The exit
 status is nonzero on a mismatch, failed load, or worker interruption. After an
 interruption, unrun inputs are marked incomplete, not failed. Use
-`--require-coverage` to also require that all requested observations were available.
+`--require-coverage` to also fail on exclusions or unavailable observations.
 A skipped operation, such as a motor response for a rigid box without actuators,
 is not a missing observation.
 
@@ -134,10 +135,14 @@ is not a missing observation.
   screen, not evidence that two narrowphase implementations produce identical
   contacts. If no screened pose is suitable, or a command has insufficient
   predicted signal with dry friction, the probe reports missing coverage.
-  Native constraint regularization can also affect a measured response even
-  without contact. For example, on MuJoCo Talos, making just the friction
-  constraints nearly rigid in an isolated diagnostic reproduces the canonical
-  prediction; the standard audit leaves the native settings untouched.
+  On MuJoCo and MJWarp, the audit can also test whether native equality or
+  friction impedance explains a contact-free discrepancy. It first verifies
+  the constraint manifold and friction bounds against the IR, then predicts
+  a second transient with the observed diagonal impedance but the same
+  canonical inertia, damping, and commanded force. Only a substantially
+  better match at a tighter tolerance earns an `approximated` item rather than
+  a failure. The report preserves the ideal prediction and measured response;
+  no native parameters are modified.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two

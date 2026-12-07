@@ -63,8 +63,17 @@ def snapshot(world, entity):
 
 
 def contact_evidence(world, entity):
-    """Same-q contact probe on the assembled MJCF model, without advancing it."""
-    if world.backend_name not in ('mujoco', 'mjwarp', 'mjx') or entity not in world.index:
+    """Same-q contact probe on the assembled native model, without advancing it."""
+    if entity not in world.index:
+        return None
+    if world.backend_name == 'genesis':
+        native = world._rigids[entity].native
+        geoms = {int(g.idx): g for link in world._rigids[entity].links for g in link.geoms}
+        pairs = sorted({tuple(sorted((int(i), int(j)))) for i, j in native.detect_collision()
+                        if i in geoms and j in geoms})
+        return {'engine': 'genesis', 'penetrating_pairs': len(pairs),
+                'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
+    if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
         return None
     import mujoco as mj
     from ..state import fields as f
@@ -88,9 +97,38 @@ def contact_evidence(world, entity):
             pair = tuple(sorted((int(c.geom1), int(c.geom2))))
             pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
     deepest = sorted(pairs, key=pairs.__getitem__)[:4]
-    return {'engine': 'mujoco', 'penetrating_pairs': len(pairs),
-            'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
-                        for pair in deepest]}
+    result = {'engine': 'mujoco', 'penetrating_pairs': len(pairs),
+              'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
+                          for pair in deepest]}
+    if not data.ncon and world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv:
+        # A diagnostic for the zero-velocity scalar audit, not a second native
+        # integration. Only forward-position data enter the diagnosis.
+        result['regularization'] = _constraint_rows(mj, model, data, part.v)
+    return result
+
+
+def _constraint_rows(mj, model, data, dofs):
+    if not data.nefc or model.opt.integrator not in (mj.mjtIntegrator.mjINT_EULER,
+                                                     mj.mjtIntegrator.mjINT_IMPLICITFAST,
+                                                     mj.mjtIntegrator.mjINT_IMPLICIT):
+        return None
+    kind = data.efc_type
+    equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
+    friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
+    if np.any((kind != equality) & (kind != friction)) or np.any(np.abs(data.efc_pos) > 1e-6):
+        return None
+    if mj.mj_isSparse(model):
+        jacobian = np.zeros((data.nefc, model.nv))
+        for i, (adr, count) in enumerate(zip(data.efc_J_rowadr, data.efc_J_rownnz)):
+            span = slice(adr, adr + count)
+            jacobian[i, data.efc_J_colind[span]] = data.efc_J[span]
+    else:
+        jacobian = data.efc_J.reshape(data.nefc, model.nv)
+    jacobian = jacobian[:, dofs]
+    live = np.linalg.norm(jacobian, axis=1) > 1e-10
+    return {'jacobian': jacobian[live].tolist(), 'resistance': data.efc_R[live].tolist(),
+            'friction_bounds': [None if t == equality else float(b) for t, b in
+                                zip(kind[live], data.efc_frictionloss[live])]}
 
 
 def link_poses(world, entity):

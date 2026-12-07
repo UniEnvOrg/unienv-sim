@@ -41,7 +41,7 @@ class Audit:
         if status != 'passed':
             self.items.append(dict(check=check, subject=subject, status=status, cause=cause or
                                    ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
-                                   category=category or ('approximated' if status == 'failed' and check != 'native_build' else 'refused'),
+                                   category=category or ('approximated' if status in ('failed', 'approximated') and check != 'native_build' else 'refused'),
                                    detail=detail, expected=expected, actual=actual, tolerance=tolerance,
                                    source=self.source.get(subject)))
 
@@ -355,6 +355,44 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
+def _regularized_response(rows, mass, damping, friction, projection):
+    """Try the native diagonal-impedance law without borrowing native M or drive gains."""
+    if not rows or not rows['jacobian']:
+        return None
+    jac = np.asarray(rows['jacobian'])
+    resistance = np.asarray(rows['resistance'])
+    equality = np.asarray([v is None for v in rows['friction_bounds']])
+    box = np.asarray([np.inf if v is None else v for v in rows['friction_bounds']])
+    if (np.any(resistance <= 0.) or not np.isfinite(resistance).all()
+            or not np.allclose(jac[equality] @ projection, 0., atol=1e-7, rtol=0)
+            or np.linalg.matrix_rank(jac[equality], tol=1e-7) != mass.shape[0] - projection.shape[1]):
+        return None
+    # Compare every observed friction row to the canonical DOF and bound.
+    # Otherwise a dropped or changed friction setting could explain itself.
+    drag_jac = np.eye(len(friction))[friction > 0.]
+    if (jac[~equality].shape != drag_jac.shape or not np.allclose(jac[~equality], drag_jac, atol=1e-7, rtol=0)
+            or not np.allclose(box[~equality], friction[friction > 0.], atol=1e-9, rtol=1e-7)):
+        return None
+    inverse = np.linalg.solve(mass, jac.T)
+    hessian = jac @ inverse + np.diag(resistance)
+
+    def predict(force, dt):
+        free = np.linalg.solve(mass, force)
+        linear = jac @ free
+        forces = np.zeros(len(jac))
+        for _ in range(256):
+            previous = forces.copy()
+            for j in range(len(forces)):
+                forces[j] = np.clip(forces[j] - (hessian[j] @ forces + linear[j]) / hessian[j, j], -box[j], box[j])
+            if np.max(np.abs(forces - previous)) < 1e-10:
+                break
+        else:
+            return None
+        return dt * np.linalg.solve(mass + dt * np.diag(damping), force + jac.T @ forces)
+
+    return predict
+
+
 def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
@@ -389,7 +427,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
     # Try the midpoint first; if it intersects, search other interior poses
     # before declaring missing coverage. Do not choose a pose by its response.
     rng = np.random.default_rng(seed)
-    trials = []
+    trials, regularization = [], None
     for attempt in range(9):
         if attempt:
             for j in joints:
@@ -406,6 +444,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
         evidence = contacts()
         if evidence is None:
             break
+        regularization = evidence.pop('regularization', None)
         trials.append({'attempt': attempt, **evidence})
         if not evidence['penetrating_pairs']:
             break
@@ -413,7 +452,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
         a.evidence['actuator_probe_contacts'] = trials
         if trials[-1]['penetrating_pairs']:
             a.item('actuator_response', entity, 'unavailable',
-                   detail='native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian')
+                   detail='native collision probe found contact at every sampled interior pose; the linear oracle has no contact Jacobian')
             return
         a.evidence['actuator_probe_q'] = q[0].tolist()
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
@@ -431,6 +470,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
             for _, d in entries:
                 damping[col[d.joint]] += d.kd
 
+    explain = _regularized_response(regularization, matrix, damping, friction, projection)
     def step(kind=None, column=0, delta=0.):
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
         for k, entries in by_kind.items():
@@ -484,9 +524,26 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
             if not np.isclose(dt, elapsed, rtol=1e-6):
                 a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
                 continue
-            a.compare('actuator_response', d.name, float(dv[i]), float(observed[i]-rest[i]),
-                      atol=a.tol.response_velocity, rtol=a.tol.response_rtol,
-                      detail=f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction')
+            ideal, measured = float(dv[i]), float(observed[i] - rest[i])
+            detail = f'{kind}, one native step ({dt:g} s), command step {delta:g}; canonical M(q), gains and dry friction'
+            atol, rtol = a.tol.response_velocity, a.tol.response_rtol
+            # Keep the same argument order as Audit.compare: relative
+            # tolerance is measured against the observation, not the oracle.
+            if explain and not np.isclose(ideal, measured, atol=atol, rtol=rtol):
+                force = np.zeros(len(joints))
+                force[i] = gain * delta
+                predicted = explain(force, dt)
+                if predicted is not None:
+                    relaxed = float(predicted[i])
+                    # Certification must be tighter than the gate it explains,
+                    # and improve on the ideal law, not just hit a broad band.
+                    if (np.isclose(measured, relaxed, atol=atol / 4, rtol=rtol / 4)
+                            and abs(measured - relaxed) <= .25 * abs(measured - ideal)):
+                        a.item('actuator_response', d.name, 'approximated', cause='native_constraint_regularization',
+                               expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
+                               detail=f'{detail}; regularized prediction {relaxed:.9g} from native constraint impedance')
+                        continue
+            a.compare('actuator_response', d.name, ideal, measured, atol=atol, rtol=rtol, detail=detail)
 
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):

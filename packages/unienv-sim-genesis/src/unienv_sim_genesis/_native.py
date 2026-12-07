@@ -14,7 +14,7 @@ import numpy as np
 from genesis.engine.entities.rigid_entity.description import RigidEntityDescription, RigidEqualityDescription
 from genesis.utils import geom as gu
 from unienv_sim.assets import JointCoupling
-from unienv_sim.assets.ir import Plane
+from unienv_sim.assets.ir import Mesh, Plane
 from unienv_sim.state.kinematics import planar_axes
 
 from ._assets import restore_glb_materials
@@ -244,9 +244,17 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
     excluded = _exclusions(ir)
     sampled_links = {target.rsplit("/", 1)[0] for target in sampled_friction}
     authored = {link.name: link.collisions for link in ir.links}
+    mjcf_source = ir.provenance is not None and ir.provenance.source_format == "mjcf"
+
+    def use_hull(geom):
+        # MJCF's collision mesh represents a convex hull. A different native
+        # cooker must not silently decompose/decimate that hull instead.
+        return isinstance(geom.geometry, Mesh) and (
+            geom.mesh_approximation == "convex_hull" or (mjcf_source and geom.mesh_approximation is None))
+
     settings = {link: geoms for link, geoms in authored.items() if link in sampled_links or any(
         geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends.get("genesis")
-        or isinstance(geom.geometry, Plane) for geom in geoms)}
+        or isinstance(geom.geometry, Plane) or use_hull(geom) for geom in geoms)}
     planes = [(link, geom) for link, geoms in settings.items() for geom in geoms if isinstance(geom.geometry, Plane)]
     if planes and (not morph.fixed or len(ir.links) != 1 or ir.joints):
         raise ValueError(f"Genesis {name}: an analytic plane requires a standalone fixed link")

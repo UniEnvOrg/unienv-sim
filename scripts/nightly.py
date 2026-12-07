@@ -526,12 +526,15 @@ def loaded_asset_job(directory, cpu_python, env, args, backend, spec, packages):
         counts = Counter(row["status"] for row in rows)
         if (data["schema"] != 1 or not expected <= sources or len(rows) != len(sources)
                 or any(row["backend"] != backend for row in rows)
-                or counts.keys() - {"passed", "failed", "incomplete"}
-                or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]):
+                or counts.keys() - {"passed", "failed", "incomplete", "excluded"}
+                or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]
+                or counts["excluded"] != data.get("excluded", 0)):
             raise ValueError("missing or inconsistent loaded asset parity evidence")
-        job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}))
-        if counts["failed"] or counts["incomplete"]:
-            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete of {len(rows)} assets")
+        job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}),
+                   exclusion_causes=data.get("exclusion_causes", {}), approximation_causes=data.get("approximation_causes", {}))
+        if counts["failed"] or counts["incomplete"] or counts["excluded"]:
+            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete, "
+                       f"{counts['excluded']} excluded of {len(rows)} assets")
     except (KeyError, OSError, TypeError, ValueError) as exc:
         job.update(status="failed", reason=str(exc))
     return job
