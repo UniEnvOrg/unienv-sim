@@ -148,7 +148,7 @@ def test_shape_shadow_and_count_fallbacks():
     plan = resolve(rig, caps, consumer="test")
     feats = [f.feature for f in plan.selection.fallbacks]
     assert set(feats) == {"light.rect", "light.disk", "light.spot", "light.radius", "light.angle", "light.count",
-                          "light.shadows"}
+                          "light.shadows", "light.temperature"}
     assert feats.count("light.spot") == 3
     native = {l.name: l for l in plan.lighting.lights}
     assert set(native) == {"rect", "disk", "spot", "sun"}
@@ -205,9 +205,10 @@ def test_gradient_and_per_env_items():
     rig = replace(LOOK, background=Background(gradient=gradient))
     caps = LightingCapabilities(background=frozenset({"texture"}))
     plan = resolve(rig, caps, consumer="test")
-    assert not plan.selection.fallbacks
+    assert [(item.feature, item.category) for item in plan.selection.fallbacks] == [("background.gradient", "exact")]
     bg = plan.lighting.background
-    assert bg.gradient is None and bg.texture == bake_gradient(gradient)
+    assert bg.gradient is None
+    np.testing.assert_array_equal(linear_texture(bg.texture), linear_texture(bake_gradient(gradient)))
     pixels = linear_texture(bg.texture)
     assert pixels[0, 0, 0] > .998 and pixels[-1, 0, 2] > .998
     varied = replace(rig, background=Background(texture=Choice(["a", "b"])),

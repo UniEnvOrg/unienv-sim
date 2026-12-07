@@ -3,20 +3,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
+import json
 from hashlib import sha256
 from pathlib import Path
-from tempfile import TemporaryDirectory
-from threading import Lock
 
 import numpy as np
 from PIL import Image
+
+from ..assets import _cache_store
 
 LUMA = np.array((.2126, .7152, .0722))
 # Horizontal cubemap cross: top +Y; middle -X,+Z,+X,-Z; bottom -Y.
 # Faces use the standard OpenGL orientation, in order +X,-X,+Y,-Y,+Z,-Z.
 _CROSS = ((2, 1), (0, 1), (1, 0), (1, 2), (1, 1), (3, 1))
-_CACHE_LOCK = Lock()
-_REDUCTION_LOCK = Lock()
 
 
 def srgb_to_linear(rgb):
@@ -118,7 +117,7 @@ def _read(path):
 def _file_key(path):
     file = Path(path).expanduser().resolve(strict=True)
     stat = file.stat()
-    return str(file), stat.st_mtime_ns, stat.st_size
+    return str(file), stat.st_mtime_ns, stat.st_ctime_ns, stat.st_size
 
 
 @lru_cache(maxsize=4)
@@ -219,7 +218,6 @@ def _latlong_at(ij, h, w):
     return np.stack((np.sin(theta)*np.cos(phi), np.sin(theta)*np.sin(phi), np.cos(theta)), axis=-1)
 
 
-@lru_cache(maxsize=64)
 def _reduce(key, layout):
     rgb = _image(key, layout)
     regions = list(_regions(rgb, layout))
@@ -250,43 +248,79 @@ def _reduce(key, layout):
     return TextureReduction(tuple(average), tuple(direction), tuple(key_lux))
 
 
-def reduce_texture(path, layout="latlong"):
+def _digest(recipe):
+    return sha256(json.dumps(recipe, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
+
+
+@lru_cache(maxsize=64)
+def _source_digest(key):
+    digest = sha256()
+    with Path(key[0]).open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def reduce_texture(path, layout="latlong", *, profile=()):
     """Solid-angle RGB mean and projected integral of the brightest region's excess radiance."""
     key = _file_key(path)
-    with _REDUCTION_LOCK:
-        return _reduce(key, layout)
+    recipe = ("lighting-reduce-v1", Path(key[0]).suffix.lower(), _source_digest(key), layout, profile)
+
+    def write(destination):
+        result = _reduce(key, layout)
+        destination.write_text(json.dumps([list(map(float, result.average)),
+                                           None if result.key_direction is None else list(map(float, result.key_direction)),
+                                           list(map(float, result.key_lux))], allow_nan=False), encoding="utf-8")
+
+    file = _cache_store.derived_file("lighting", _digest(recipe), ".json", write)
+    return _read_reduction(_file_key(file))
 
 
-@lru_cache(maxsize=1)
-def _texture_directory():
-    return TemporaryDirectory(prefix="unienv-lighting-")
+@lru_cache(maxsize=64)
+def _read_reduction(key):
+    average, direction, power = json.loads(Path(key[0]).read_text(encoding="utf-8"))
+    return TextureReduction(tuple(average), None if direction is None else tuple(direction), tuple(power))
 
 
-def bake_gradient(gradient):
+def bake_gradient(gradient, *, profile=()):
     """Bake piecewise-linear sky colors at lat-long texel centers (no tone mapping)."""
-    return _bake_gradient(tuple(gradient.zenith), tuple(gradient.horizon), tuple(gradient.ground))
-
-
-@lru_cache(maxsize=32)
-def _bake_gradient(zenith, horizon, ground):
+    zenith, horizon, ground = (tuple(map(float, color)) for color in (gradient.zenith, gradient.horizon, gradient.ground))
     h, w = 512, 1024
-    a = 1 - 2*(np.arange(h) + .5)/h
-    horizon = np.asarray(horizon)
-    rows = horizon + np.maximum(a, 0)[:, None] * (np.asarray(zenith) - horizon)
-    rows += np.maximum(-a, 0)[:, None] * (np.asarray(ground) - horizon)
-    return generated_texture(np.broadcast_to(rows[:, None, :], (h, w, 3)), exr=False)
+    recipe = ("lighting-gradient-v1", h, w, zenith, horizon, ground, profile)
+
+    def write(path):
+        a = 1 - 2*(np.arange(h) + .5)/h
+        middle = np.asarray(horizon)
+        rows = middle + np.maximum(a, 0)[:, None] * (np.asarray(zenith) - middle)
+        rows += np.maximum(-a, 0)[:, None] * (np.asarray(ground) - middle)
+        np.save(path, np.broadcast_to(rows[:, None, :], (h, w, 3)).astype(np.float32), allow_pickle=False)
+
+    return str(_cache_store.derived_file("lighting", _digest(recipe), ".npy", write))
+
+
+def tint_texture(path, layout, color, *, profile=()):
+    """Multiply scene-linear texels by a fixed tint in a persistent artifact."""
+    key = _file_key(path)
+    color = tuple(map(float, color))
+    recipe = ("lighting-tint-v1", Path(key[0]).suffix.lower(), _source_digest(key), layout, color, profile)
+
+    def write(path):
+        rgb = (_image(key, layout) * color).astype(np.float32)
+        np.save(path, rgb, allow_pickle=False)
+
+    return str(_cache_store.derived_file("lighting", _digest(recipe), ".npy", write))
 
 
 def generated_texture(rgb, *, exr=True):
-    """Content-addressed, process-local native input; no files written to the scene directory."""
+    """Content-addressed native input; no files written to the scene directory."""
     rgb = np.ascontiguousarray(rgb, dtype=np.float32)
-    digest = sha256(str(rgb.shape).encode())
+    digest = sha256(f"lighting-image-v1:{rgb.shape}".encode())
     digest.update(memoryview(rgb).cast("B"))
-    with _CACHE_LOCK:
-        path = Path(_texture_directory().name) / (digest.hexdigest() + (".exr" if exr else ".npy"))
-        if not path.exists():
-            if exr:
-                _exr_module().File({}, {"RGB": rgb}).write(str(path))
-            else:
-                np.save(path, rgb, allow_pickle=False)
-    return str(path)
+
+    def write(path):
+        if exr:
+            _exr_module().File({}, {"RGB": rgb}).write(str(path))
+        else:
+            np.save(path, rgb, allow_pickle=False)
+
+    return str(_cache_store.derived_file("lighting", digest.hexdigest(), ".exr" if exr else ".npy", write))
