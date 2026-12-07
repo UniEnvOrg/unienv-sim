@@ -39,6 +39,8 @@ DRIFT_CANDIDATES = set(DEFAULT_ENVS) - {"mujoco", "blender"}
 DRIFT_SCENES = {"two_link_arm", "box_drop"}
 FLOORS = {"m": 1e-6, "rad": 1e-6, "m_s": 1e-5, "rad_s": 1e-5}
 SMOKE_TESTS = "test_ranked_sources or test_projection_metric_depth_and_labels or test_report_only_drift"
+CORPUS_FIXTURE = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures"
+CORPUS_SUBSET = ("box.urdf", "arm.xml", "free_base.xml")
 
 
 def load_json(path):
@@ -275,6 +277,7 @@ import json
 from unienv_sim.plugins import backends
 print(json.dumps({name: {"physics": bool(s.spec.physics),
                         "renderers": list(s.spec.render.capabilities.renderers) if s.spec.render else [],
+                        "physics_devices": list(s.spec.physics.capabilities.devices) if s.spec.physics else [],
                         "verified_with": dict(s.spec.verified_with)}
                   for name, s in backends().items() if s.enabled and s.spec.purpose == "simulator"}))
 """], cwd=directory, env=env, text=True, timeout=30)
@@ -395,7 +398,11 @@ def parse_args(argv=None):
         if not sep or backend not in sources or not value:
             parser.error(f"invalid --python {spec!r}; expected BACKEND=PATH_OR_ENV")
         sources[backend] = value
-    args.interpreters = {k: interpreter(v, args.mamba_root.expanduser().absolute()) for k, v in sources.items()}
+    args.mamba_root = args.mamba_root.expanduser().absolute()
+    args.interpreters = {k: interpreter(v, args.mamba_root) for k, v in sources.items()}
+    # The parity CLI accepts Micromamba names. An explicit interpreter path
+    # still works, using the selected interpreter as the per-backend CLI worker.
+    args.host_envs = {k: v for k, v in sources.items() if not Path(v).is_absolute() and "/" not in v}
     pairs = list(DEFAULT_PAIRS)
     for spec in args.pair or ():
         physics, sep, renderer = spec.partition("=")
@@ -412,6 +419,7 @@ def job_environment(directory, args):
     if (args.uni_env_source / "unienv_interface").is_dir():
         paths.insert(0, args.uni_env_source.absolute())
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(map(str, paths)), PYTEST_DISABLE_PLUGIN_AUTOLOAD="1",
+               MAMBA_ROOT_PREFIX=str(args.mamba_root),
                PYTHONNOUSERSITE="1", CUDA_VISIBLE_DEVICES="", CUDA_DEVICE_ORDER="PCI_BUS_ID",
                XLA_PYTHON_CLIENT_PREALLOCATE="false", OPENBLAS_NUM_THREADS="1", PXR_WORK_THREAD_LIMIT="2",
                PYOPENGL_PLATFORM="egl", MUJOCO_GL="egl", MUJOCO_EGL_DEVICE_ID="0",
@@ -434,7 +442,7 @@ def make_hosted_fixture(directory):
     return fixture
 
 
-def run_assets(directory, python, env, args):
+def run_assets(directory, python, env, args, selected, specs):
     packages = [make_hosted_fixture(directory)]
     if any((ROOT / "assets").rglob("manifest.json")):
         packages.append(ROOT / "assets")
@@ -451,10 +459,10 @@ def run_assets(directory, python, env, args):
     # MJCF and USD with their native readers in the CPU interpreter.
     name = "asset-corpus"
     output = directory / (name + ".json")
-    fixture = ROOT / "packages/unienv-sim/src/unienv_sim/conformance/fixtures"
     command = [python, "-m", "unienv_sim.assets.corpus", "--out", output, "--workers", "1", "--through", "load",
-               "--backend", "mujoco", "--backend", "usd", "--combined-only", "--source", f"bundled={fixture}",
-               "--pattern", "bundled=box.urdf", "--pattern", "bundled=arm.xml", "--pattern", "bundled=free_base.xml"]
+               "--backend", "mujoco", "--backend", "usd", "--combined-only", "--source", f"bundled={CORPUS_FIXTURE}"]
+    for filename in CORPUS_SUBSET:
+        command.extend(("--pattern", f"bundled={filename}"))
     for i, path in enumerate(args.corpus_source):
         command.extend(("--source", f"extra{i}={path.absolute()}"))
     job = execute(name, command, directory, env, args)
@@ -470,7 +478,53 @@ def run_assets(directory, python, env, args):
             job["assets"] = len(rows)
         except (KeyError, OSError, ValueError, TypeError) as exc:
             job.update(status="failed", reason=str(exc))
+    for backend in selected:
+        if specs[backend]["physics"]:
+            jobs.append(loaded_asset_job(directory, python, env, args, backend, specs[backend], packages))
     return jobs
+
+
+def loaded_asset_job(directory, cpu_python, env, args, backend, spec, packages):
+    """Run one native audit per physics backend with its own admission and report."""
+    label = f"asset-loaded-{backend}"
+    path = directory / f"{label}.json"
+    hosted = args.host_envs.get(backend)
+    python = cpu_python if hosted else args.interpreters[backend]
+    command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
+               "--backends", backend, "--out", path, "--require-coverage", "--timeout", "300"]
+    # Exact fixture inputs keep unrelated files (including geometry under a
+    # corpus root) out of the default gate; explicit extra roots are opt-in.
+    for source in (*(CORPUS_FIXTURE / filename for filename in CORPUS_SUBSET), *args.corpus_source):
+        command.extend(("--source", source.absolute()))
+    if hosted:
+        command.extend(("--host-env", f"{backend}={hosted}"))
+    gpu = "cuda" in spec["physics_devices"]
+    command.extend(("--device", "cuda:0" if gpu else "cpu"))
+    runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if backend == "mjx" and gpu else env
+    job = execute(label, command, directory, runtime_env, args, gpu=need(backend) if gpu else None)
+    job.update(report=path.name, backend=backend)
+    if job["status"] == "deferred" or (job["status"] == "failed" and not path.is_file()):
+        return job
+    try:
+        data = load_json(path)
+        rows = data["reports"]
+        sources = {Path(row["source"]).resolve() for row in rows}
+        expected = {(CORPUS_FIXTURE / filename).resolve() for filename in CORPUS_SUBSET}
+        # Require the bundled fixture and the hosted control manifest to appear,
+        # not merely a successful exit or a seemingly green empty report.
+        expected.add((packages[0] / "manifest.json").resolve())
+        counts = Counter(row["status"] for row in rows)
+        if (data["schema"] != 1 or not expected <= sources or len(rows) != len(sources)
+                or any(row["backend"] != backend for row in rows)
+                or counts.keys() - {"passed", "failed", "incomplete"}
+                or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]):
+            raise ValueError("missing or inconsistent loaded asset parity evidence")
+        job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}))
+        if counts["failed"] or counts["incomplete"]:
+            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete of {len(rows)} assets")
+    except (KeyError, OSError, TypeError, ValueError) as exc:
+        job.update(status="failed", reason=str(exc))
+    return job
 
 
 def run(args, directory):
@@ -519,7 +573,7 @@ def run(args, directory):
         job["drift"] = drift
         suites[name] = job
 
-    assets = run_assets(directory, cpu_python, env, args)
+    assets = run_assets(directory, cpu_python, env, args, selected, specs)
     pairings = []
     for physics, renderer in args.pairs:
         backend, _, variant = renderer.partition(".")
@@ -546,7 +600,7 @@ def run(args, directory):
     failures, regressions, deferred = [], [], []
     for name, job in suites.items():
         relationships = [p for p in pairings if p["physics"] == name or p["renderer"].partition(".")[0] == name]
-        checks = [*assets, *relationships]
+        checks = [*(job for job in assets if job.get("backend", name) == name), *relationships]
         job["checks"] = {p["name"]: p["status"] for p in checks}
         blocked = job["status"] == "deferred" or any(p["status"] == "deferred" for p in checks)
         actual_failure = job["status"] == "failed" or job["drift"]["status"] in {"regressed", "failed"} or any(

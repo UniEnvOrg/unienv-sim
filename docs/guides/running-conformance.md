@@ -91,11 +91,15 @@ The summaries also compare each backend's `verified_with` versions against
 stable upstream releases. New versions and unavailable lookups are advisory:
 they do not change the nightly result, the support tier, or installed packages.
 
-The default parity jobs use the checked-in conformance fixtures and a
-sources-only hosted fixture, plus checked-in asset manifests when present.
-The bundled corpus also opens the generated MJCF and USD in their native
-readers. Use `--asset-package` and `--corpus-source` to include other local
-assets.
+The default asset jobs run portable package parity and open the bundled
+corpus's generated MJCF and USD in their native readers. Each selected
+physics backend also runs loaded parity against the canonical IR for the
+bundled box, arm and free base, the hosted fixture, and any checked-in asset
+manifests. Loaded parity requires coverage: a mismatch, failed load, or
+unavailable requested observation fails that backend's check. Named Micromamba
+environments run through `--host-env`; an explicit `--python` path runs the
+parity worker in that interpreter. Use `--asset-package` and `--corpus-source`
+to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
 rendering is checked by conformance. Where both roles advertise cloth surfaces, the
