@@ -193,6 +193,36 @@ def _fixed_tendon_slope(m, tendon, joint):
     return None
 
 
+def _materialize_parent_excludes(spec):
+    """Make source weld-parent pruning invariant under adding a scene wrapper."""
+    from collections import defaultdict
+    from itertools import product
+
+    if spec.option.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
+        return
+    # World weld islands are exempt from MuJoCo's implicit parent rule.
+    # Before attaching, compute the remaining native weld-parent pairs.
+    static = spec.worldbody.name
+    welded, parent_island, colliders = {static: static}, {}, defaultdict(list)
+    for body in spec.bodies:
+        if body.name == static:
+            continue
+        parent = welded[body.parent.name]
+        island = body.name if body.joints else parent
+        welded[body.name] = island
+        if body.joints:
+            parent_island[island] = parent
+        if any(geom.contype or geom.conaffinity for geom in body.geoms):
+            colliders[island].append(body.name)
+    excludes = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
+    for island, parent in parent_island.items():
+        if parent == static:
+            continue
+        for first, second in product(colliders[island], colliders[parent]):
+            if frozenset((first, second)) not in excludes:
+                spec.add_exclude(bodyname1=first, bodyname2=second)
+
+
 def attach_physics(parent, path, part, pose, handle):
     from ._scale import scale_spec
 
@@ -200,6 +230,8 @@ def attach_physics(parent, path, part, pose, handle):
     part.generated_geom_names = path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
+    if parent.option.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
+        _materialize_parent_excludes(child)
     scale_spec(child, part.scale, part.key)
     part.body_map = {canonical: source for source, canonical in handle.body_map.items()
                      if child.body(source) is not None and child.body(canonical) is None}
