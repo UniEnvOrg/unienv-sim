@@ -75,13 +75,11 @@ class RuntimeRenderControl:
             raise KeyError(f"Unknown camera {name!r}")
         return self.world._scene_values[name]["pose"][self.world._ids(mask)].copy()
 
-    def _has_direct(self, name, plan, sample):
-        if not any(l.name == name for l in plan.selection.value.lights):
-            return False
-        if plan.capabilities.max_lights is None:
-            source = next(l for l in plan.selection.value.lights if l.name == name)
-            return _convert_light(source, plan.capabilities, lambda _item: None) is not None
-        return any(any(l.name == name for l in rig.lights) for rig in plan.batch(sample))
+    def _has_direct(self, name, plan):
+        # A light currently below the row's capacity cut can still be edited;
+        # changing its brightness or pose can make it a winner next frame.
+        source = next((l for l in plan.selection.value.lights if l.name == name), None)
+        return source is not None and _convert_light(source, plan.capabilities, lambda _item: None) is not None
 
     def _lighting_sample(self):
         rows = np.arange(self.world.batch_size)
@@ -89,10 +87,9 @@ class RuntimeRenderControl:
         return SceneSample("build", rows, {"_lighting": self.world._scene_values["_lighting"]})
 
     def _light_options(self, name):
-        sample = self._lighting_sample()
         options = [index for index in self._plans_by_option
                    if any(l.name == name for l in self._authored_options[index].lights)]
-        if not any(self._has_direct(name, plan, sample) for i in options for _, _, plan in self._plans_by_option[i]):
+        if not any(self._has_direct(name, plan) for i in options for _, _, plan in self._plans_by_option[i]):
             raise ValueError(f"No renderer draws light {name!r}")
         return options
 

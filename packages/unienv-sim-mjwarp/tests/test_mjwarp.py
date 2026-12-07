@@ -167,7 +167,7 @@ def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
         result = w.render_pipeline.render(["camera"], [True, False])["camera"]
         metadata = w.render_pipeline.output_metadata("camera", "rgb")
         item, = metadata["fallbacks"]
-        assert item["category"] == "approximated" and item["subject"] == ("backdrop" if as_backdrop else "cloud")
+        assert item["category"] == "approximated" and item["subject"] == ("_backdrop" if as_backdrop else "cloud")
         assert w.build_report()["render_fallbacks"]["mjwarp.raytrace"] == [item]
         assert result["rgb"][0, 12, 16, 0].item() > 200
         assert result["rgb"][0, 12, 16, 1].item() < 10

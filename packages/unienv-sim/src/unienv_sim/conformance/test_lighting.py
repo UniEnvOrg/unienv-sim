@@ -194,3 +194,70 @@ def test_per_env_sampled_light_reaches_native_rows(sim_backend, variants, tmp_pa
             world.close()
     if not tested:
         pytest.skip("renderer lights are shared or absent")
+
+
+def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
+    if sim_backend not in {"mujoco", "mjwarp"}:
+        pytest.skip("MuJoCo-family shadow paths")
+    card = grey_card(tmp_path / "shadow-card.urdf")
+    from .scenes import asset
+
+    block = ObjectSpec("occluder", asset("box.urdf"), fixed=True, pose=Pose((.20, 0., .21)))
+    for variant, caps in variants.items():
+        if not caps.shadows or (caps.shadow_lights is not None and "distant" not in caps.shadow_lights):
+            continue
+        measurements = []
+        for enabled in (False, True):
+            sun = DistantLight("sun", pose=Pose((.8, 0., .8), (np.cos(np.pi/8), 0., np.sin(np.pi/8), 0.)),
+                               illuminance=2000., angle=0., cast_shadows=enabled)
+            scene = SceneSpec(.02, objects=[card, block], cameras=[_camera(f"{sim_backend}.{variant}")],
+                              lighting=Lighting(dome=None, lights=[sun]))
+            world = initialize(_make_world(scene, sim_backend))
+            try:
+                rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+                measurements.append(float(rgb[0, 30:35, 30:35].mean()))
+                report, = world.render_pipeline.output_metadata("camera", "rgb")["lighting"]["dispositions"]
+                assert report["applied"]["lights"][0]["cast_shadows"] is enabled
+            finally:
+                world.close()
+        unshadowed, shadowed = measurements
+        assert shadowed < .8*unshadowed, (variant, measurements)
+
+
+def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants):
+    if sim_backend not in {"mujoco", "mjwarp"}:
+        pytest.skip("MuJoCo-family HDR fallback")
+    from unienv_sim.world.light_texture import generated_texture
+    from unienv_sim.world.lighting import direction
+
+    h, w, y, x = 16, 32, 3, 17
+    rgb = np.ones((h, w, 3), np.float32)
+    rgb[y, x] = (500., 200., 75.)
+    tex = generated_texture(rgb, exr=False)
+    omega = (2*np.pi/w)*(np.cos(y*np.pi/h) - np.cos((y+1)*np.pi/h))
+    mean = 1 + (rgb[y, x] - 1)*omega/(4*np.pi)
+    lum = np.array([.2126, .7152, .0722])
+    direct = rgb[y, x]*omega*(1 - (mean @ lum)/(rgb[y, x] @ lum))
+    phi, theta = ((x+.5)/w-.5)*2*np.pi, (y+.5)*np.pi/h
+    for variant, caps in variants.items():
+        if "texture" in caps.dome:
+            continue
+        dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False)
+        scene = SceneSpec(.02, cameras=[_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
+        world = initialize(_make_world(scene, sim_backend, num_envs=2))
+        try:
+            pipe = world.render_pipeline
+            pipe.set_dome(mask=[False, True], rotation=np.pi/2, intensity=20.)
+            pipe.render(["camera"])
+            first, second = pipe.output_metadata("camera", "rgb")["lighting"]["dispositions"]
+            for row, rotation, level in ((first, 0., 12.), (second, np.pi/2, 20.)):
+                item, = (x for x in row["fallbacks"] if x["feature"] == "dome.texture")
+                assert item["category"] == "baked" and item["action"] == "ambient+key"
+                rig = row["applied"]
+                np.testing.assert_allclose(rig["dome"]["color"], mean, rtol=2e-6)
+                key, = rig["lights"]
+                np.testing.assert_allclose(np.asarray(key["color"])*key["illuminance"], direct*level, rtol=2e-6)
+                np.testing.assert_allclose(-direction(Pose(**key["pose"])),
+                    [np.sin(theta)*np.cos(phi+rotation), np.sin(theta)*np.sin(phi+rotation), np.cos(theta)], atol=2e-6)
+        finally:
+            world.close()

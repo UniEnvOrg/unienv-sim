@@ -175,3 +175,60 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
             assert blue[2] > blue[0] + 20, (v, blue)
     finally:
         world.close()
+
+
+def test_runtime_material_base_color_is_row_local(sim_backend, render_role):
+    from unienv_sim.plugins import resolve_component
+    from .scenes import assert_equal
+
+    if "VisualMaterials" not in render_role.components:
+        pytest.skip("VisualMaterials not claimed")
+    box = ObjectSpec("marker", asset("box.urdf"), fixed=True, pose=Pose((0, 0, 1.)))
+    for variant in _cameras(sim_backend):
+        cam = CameraSpec("cam", (32, 32), Intrinsics(32, 32, 15.5, 15.5),
+                         outputs={"rgb": f"{sim_backend}.{variant}"})
+        scene = SceneSpec(.02, objects=[box], cameras=[cam], lighting=Lighting(dome=None, lights=[
+            DistantLight("front", illuminance=2500., pose=Pose(quat=(0, 1, 0, 0)), angle=0., cast_shadows=False)]))
+        world = initialize(make_world(scene, physics=sim_backend, num_envs=2))
+        try:
+            mats = resolve_component(sim_backend, "VisualMaterials")(world, "materials", variant=variant)
+            pipeline = world.render_pipeline
+            before = host(pipeline.render(["cam"])["cam"]["rgb"]).copy()
+            mats.set_material("marker", None, {"base_color": (0., 1., 0., 1.)}, mask=[False, True])
+            after = host(pipeline.render(["cam"])["cam"]["rgb"])
+            assert_equal(after[0], before[0], err_msg=variant)
+            sample = after[1, 15:17, 15:17].astype(float).mean(axis=(0, 1))
+            assert sample[1] > max(sample[0], sample[2]) + 25, (variant, sample)
+            with pytest.raises(ValueError, match="base_color only"):
+                mats.set_material("marker", None, {"roughness": 0.})
+        finally:
+            world.close()
+
+
+def test_runtime_lighting_reports_applied_rows(sim_backend, render_role):
+    if sim_backend not in {"mujoco", "mjwarp"}:
+        pytest.skip("MuJoCo-family lighting limits")
+    for variant, caps in _cameras(sim_backend).items():
+        cap = caps.lighting.max_lights
+        n = (cap or 1) + 1
+        cam = CameraSpec("cam", (20, 16), Intrinsics(20, 20, 9.5, 7.5), outputs={"rgb": f"{sim_backend}.{variant}"})
+        lights = [DistantLight(f"l{i}", illuminance=100*(i + 1), angle=0.) for i in range(n)]
+        scene = SceneSpec(.02, cameras=[cam], lighting=Lighting(dome=None, lights=lights))
+        world = initialize(make_world(scene, physics=sim_backend, num_envs=2))
+        try:
+            pipe = world.render_pipeline
+            pipe.set_light("l0", mask=[False, True], illuminance=1e4, angle=30)
+            pipe.render(["cam"], mask=[False, True])
+            unedited, edited = pipe.output_metadata("cam", "rgb")["lighting"]["dispositions"]
+            assert unedited["env_ids"] == [0] and edited["env_ids"] == [1]
+            first = next(light for light in edited["applied"]["lights"] if light["name"] == "l0")
+            assert (first["illuminance"], first["angle"]) == (1e4, 0.)
+            assert any(item["feature"] == "light.angle" and item["category"] == "dropped" for item in edited["fallbacks"])
+            if cap is not None:
+                assert len(edited["applied"]["lights"]) == cap
+                for row, name in ((unedited, "l0"), (edited, "l1")):
+                    item, = (item for item in row["fallbacks"] if item["feature"] == "light.count")
+                    assert item["subject"] == f"light {name!r}" and item["category"] == "dropped"
+            assert pipe.output_metadata("cam", "rgb", mask=[False, True])["lighting"]["dispositions"] == [edited]
+        finally:
+            world.close()

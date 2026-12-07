@@ -10,7 +10,7 @@ from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 BACKEND = BackendSpec(
-    "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},
+    "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
@@ -37,7 +37,8 @@ BACKEND = BackendSpec(
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
                                per_env=frozenset({"lights", "dome"})), splats=True, backdrop_mesh=True,
                            backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True),
-        ("mjcf",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
+        ("mjcf",), components={"VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"},
+        graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
     ),
     families=("mujoco",),
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",

@@ -9,6 +9,7 @@ import torch
 import warp as wp
 from mujoco_warp import ObjType
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+from unienv_sim_mujoco.visual_materials import explicit_rgba
 from unienv_sim_mujoco._scene import bind_backdrop_ids
 from unienv_sim_mujoco._segmentation import bind_geom_ids, palettes
 from unienv_sim_mujoco.lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
@@ -114,6 +115,7 @@ class RayRenderer:
         m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
         visual_by_key = {v.part.key: v for v in self._visuals}
         self._host_render_geoms = []
+        self._material_geoms = {}
         self._geom_labels_host = palettes(self, m.ngeom)
         bind_backdrop_ids(self, m, self._geom_labels_host)
         for p in self._parts.values():
@@ -146,6 +148,7 @@ class RayRenderer:
                 bind_geom_ids(self.segmentation, self._geom_labels_host, m, p, link.name, gids, visual)
                 if visual is not None and len(gids):
                     self._host_render_geoms.append((p, i, gids))
+            self._material_geoms[p.key] = visual or p, np.asarray(all_gids, dtype=np.intp)
             p.draw_gids = np.asarray(all_gids, dtype=np.intp)
         for p in self._parts.values():
             if not p.present or not p.slot:
@@ -404,6 +407,13 @@ class RayRenderer:
         if output == "rgb" and self._splat_fallbacks:
             metadata["fallbacks"] = [dict(item) for item in self._splat_fallbacks]
         return metadata
+
+    def _set_visual_base_color(self, variant, ids, gids, color):
+        if variant != "raytrace":
+            raise ValueError(f"mjwarp: unknown material renderer {variant!r}")
+        rows = self._tensor(ids, torch.long)
+        cols = self._tensor(gids, torch.long)
+        self._put(self._render_views["geom_rgba"], rows, cols, self._tensor(explicit_rgba(color))[:, None, :])
 
     def render_fallbacks(self):
         return getattr(self, "_splat_fallbacks", ())

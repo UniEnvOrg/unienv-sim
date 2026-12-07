@@ -23,7 +23,7 @@ _RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu"
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 BACKEND = BackendSpec(
-    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},
+    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         _WORLD,
         PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
@@ -46,7 +46,8 @@ BACKEND = BackendSpec(
                                    "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
                                                        material_channels=SCALAR_CHANNELS | {"normal_texture", "metallic_roughness_texture",
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),
-        ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
+        ("mjcf",), components={"VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"},
+        graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
 )

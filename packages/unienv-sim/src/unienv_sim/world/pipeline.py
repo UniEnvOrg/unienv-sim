@@ -263,11 +263,11 @@ class RenderPipeline(RuntimeRenderControl):
                 sources.update(dict.fromkeys(keys, f"seg_{source}"))
         return plans
 
-    def output_metadata(self, camera: str, output: str):
+    def output_metadata(self, camera: str, output: str, mask=None):
         """Describe the output, including which global rows its route renders."""
         route = self._routes[camera][output]
         if route is None:
-            rgb = self.output_metadata(camera, "rgb")
+            rgb = self.output_metadata(camera, "rgb", mask=mask)
             data = {k: v for k, v in rgb.items() if k in {"lighting", "backdrop"} or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
@@ -287,7 +287,15 @@ class RenderPipeline(RuntimeRenderControl):
                 if data["backdrop"]["kind"] == "splat":
                     data["includes_splats"] = True
             if output in {"rgb", "rgb_debug"}:
-                data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
+                plan = self._lighting[backend][variant]
+                data["lighting"] = plan.selection.to_metadata()
+                if self.world._compiled:
+                    rows = self.world._ids(mask)
+                    if instance is not self.world:
+                        rows = np.intersect1d(rows, self.world._ids(self.render_mask), assume_unique=True)
+                    selected_mask = np.zeros(self.world.batch_size, bool)
+                    selected_mask[rows] = True
+                    data["lighting"]["dispositions"] = plan.dispositions(self.world.sampled_scene(selected_mask))
         asset_route = route if route is not None else self._routes[camera]["rgb"]
         assets = self.asset_report().get(".".join(asset_route))
         if assets:
@@ -297,7 +305,10 @@ class RenderPipeline(RuntimeRenderControl):
             data["materials"] = materials
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
         split = any(self.renderers[key[0]] is not self.world for key in routes)
-        data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
+        rows = self.world._ids(mask)
+        if split:
+            rows = np.intersect1d(rows, self.world._ids(self.render_mask), assume_unique=True)
+        data["render_env_ids"] = rows.tolist()
         if route is None and "includes_splats" in rgb:
             data["includes_splats"] = rgb["includes_splats"]
         if self.world.scene.splats and route is not None:

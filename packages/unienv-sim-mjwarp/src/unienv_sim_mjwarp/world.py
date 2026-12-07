@@ -253,10 +253,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             fields.add("eq_data")
         self._checkpoint_fields = sorted(fields)
         self._checkpoint = Checkpoint("mjwarp")
-        if "render" in self.roles and self._slots:
-            fields.update(("geom_rgba", "mat_rgba"))
         if "render" in self.roles:
-            fields.update(_BATCH_LIGHTS)
+            fields.update(("geom_rgba", *_BATCH_LIGHTS))
+            if self._slots:
+                fields.add("mat_rgba")
         with self._cuda():
             self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
             self._data = mjw.put_data(m, d, nworld=self.batch_size,

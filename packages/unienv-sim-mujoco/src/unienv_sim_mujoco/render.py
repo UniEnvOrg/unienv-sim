@@ -16,6 +16,7 @@ from .gpu import make_classic, validate_gpu
 from .image_passes import classic_geometry, normals_from_depth
 from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
 from .model import mj, native_id
+from .visual_materials import explicit_rgba
 
 
 _SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
@@ -99,6 +100,8 @@ class ClassicGL:
         bind_backdrop_ids(self, m, self._geom_labels)
         self._normal_geom_ids = np.arange(1, m.ngeom + m.nflex + 1, dtype=np.int32)
         self._visual_only = []
+        self._material_geoms = {}
+        self._material_colors = {}
         visual_by_key = {v.part.key: v for v in self._visuals}
         for part in self._parts.values():
             if not part.present:
@@ -115,14 +118,17 @@ class ClassicGL:
                         body_ids.append(native_id(m, "body", name))
             else:
                 body_ids = part.index.native_body_ids
+            selected_geoms = []
             for i, (bid, link) in enumerate(zip(body_ids, part.ir.links)):
                 gids = np.flatnonzero(m.geom_bodyid == bid)
                 # Collision-only geoms (groups 3+) are not displayed. With a
                 # role-specific visual model, the physics geoms stay hidden.
                 visible = gids[m.geom_group[gids] < 3]
+                selected_geoms.extend(visible)
                 bind_geom_ids(self.segmentation, self._geom_labels, m, part, link.name, visible, visual)
                 if visual:
                     self._visual_only.append((part, i, gids))
+            self._material_geoms[part.key] = visual or part, np.asarray(selected_geoms, dtype=np.intp)
             if visual:
                 visual.ids = (np.flatnonzero(np.isin(m.geom_bodyid, body_ids)), body_ids)
         for level, palette in self._geom_labels.items():
@@ -283,6 +289,9 @@ class ClassicGL:
         m = self._model
         result = {}
         groups = m.geom_group.copy()
+        gl_edits = self._material_colors.get("gl", {})
+        gl_color_ids = sorted({gid for edits in gl_edits.values() for gid in edits})
+        original_rgba = m.geom_rgba[gl_color_ids].copy() if gl_color_ids else None
         clip = (m.vis.map.znear, m.vis.map.zfar)
         diffuse, ambient, active = m.light_diffuse.copy(), m.light_ambient.copy(), m.light_active.copy()
         try:
@@ -327,13 +336,21 @@ class ClassicGL:
                             native |= {"depth", "seg"}
                         rig = self._activate_lights(d, "filament", row)
                         self._filament.prepare(m, d, self._light_ids["filament"], rig)
+                        self._filament.set_base_colors(self._material_colors.get("filament", {}).get(row, {}))
                         results = self._filament.render(d, c, pose, cid, native, labels, self._append_debug, row)
                         for key in filament:
                             frames[key][i] = self._geometry_output(key, seg, results, c, filament)
                     if not classic:
                         continue
                     rig = self._activate_lights(d, "gl", row)
-                    renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
+                    row_edits = gl_edits.get(row, {})
+                    if row_edits:
+                        m.geom_rgba[list(row_edits)] = list(row_edits.values())
+                    try:
+                        renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
+                    finally:
+                        if row_edits:
+                            m.geom_rgba[gl_color_ids] = original_rgba
                     # Classic mjv_updateScene in 4.0.1 doesn't propagate the
                     # deprecated attenuation/exponent fields from MjModel.
                     lights = {self._light_ids["gl"][light.name]: light for light in rig.lights}
@@ -375,6 +392,13 @@ class ClassicGL:
                 renderer.disable_depth_rendering()
                 renderer.disable_segmentation_rendering()
         return result
+
+    def _set_visual_base_color(self, variant, ids, gids, color):
+        if variant not in self._rigs:
+            raise ValueError(f"mujoco: variant {variant!r} is not built")
+        edits = self._material_colors.setdefault(variant, {})
+        for row, rgba in zip(ids, explicit_rgba(color)):
+            edits.setdefault(int(row), {}).update(dict.fromkeys(gids, rgba))
 
     def draw_debug(self, primitives, mask=None):
         """Replace the pending native pass, respecting each drawing's global env mask."""
