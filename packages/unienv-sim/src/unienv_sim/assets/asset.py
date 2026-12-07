@@ -17,6 +17,7 @@ from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
+from ..scene.parity import FallbackItem
 from ..scene.spec import AssetSourceValue
 from . import _cache
 from ._consistency import compare_cached, compare_features
@@ -610,9 +611,13 @@ class AssetHandle:
         values = self._asset._sources[self._key]
         evaluated = {}
         consumer = self._keys[0] if self._keys else self._backend
+        resolver = self._material_resolver
 
         def evaluate(value):
             path = value
+            previous = resolver.report.copy() if resolver is not None else None
+            if resolver is not None:
+                resolver.report.clear()
             try:
                 path = value.resolve()
                 source = self._asset._alternative_imports.get(path)
@@ -628,6 +633,9 @@ class AssetHandle:
                 # still a real fallback; MDL is not inferred from a USD suffix.
                 if native or target is None:
                     result = ExportResult(path, (path,))
+                    if not native and resolver is not None:
+                        _, diagnostics = self._converted_ir(source, path)
+                        result = replace(result, diagnostics=diagnostics)
                 else:
                     exporter = get_exporter(target)
                     ir, diagnostics = self._converted_ir(source, path)
@@ -635,11 +643,20 @@ class AssetHandle:
                                                   target_versions=self._target_versions)
                     result = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
                 items = self._decisions(source, result, native, target, proxy=proxy)
+                if resolver is not None:
+                    items += tuple(FallbackItem(**item) for row in resolver.report.values()
+                                   for item in row["fallback_items"])
                 evaluated[value] = _merge_source(result, source), source, path, native
                 return items
+            except SelectionError as exc:
+                return exc.items or (self._refusal("source_unavailable", str(exc), path),)
             except (AssetError, OSError) as exc:
                 detail = "\n".join(map(str, exc.diagnostics)) if isinstance(exc, AssetError) and exc.diagnostics else str(exc)
                 return (self._refusal("source_unavailable", detail, path),)
+            finally:
+                if resolver is not None:
+                    resolver.report.clear()
+                    resolver.report.update(previous)
 
         selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
         result, source, path, native = evaluated[selection.value]
@@ -651,7 +668,7 @@ class AssetHandle:
         if not proxy:
             self._reports[target or "ir"] = self._choice = report
         render_ir = self._render_representation(source, path, native=native) if self.role == "render" and not proxy else None
-        return result, native, report, render_ir
+        return result, native, report, render_ir, dict(self.material_report) if not proxy else {}
 
     def prepare(self):
         """Prepare the consumer's preferred target before simulator construction."""
@@ -690,9 +707,12 @@ class AssetHandle:
             key = (native, proxy)
             if key not in self._results:
                 self._results[key] = self._select(native, proxy)
-            result, verbatim, report, render_ir = self._results[key]
+            result, verbatim, report, render_ir, materials = self._results[key]
             if not proxy:
                 self._used_native, self._choice, self._render_ir = verbatim, report, render_ir
+                if self._material_resolver is not None:
+                    self._material_resolver.report.clear()
+                    self._material_resolver.report.update(materials)
             return result
         supplied = self._asset._sources.get(self._key)
         source = self._asset._imports.get(self._key if supplied is not None else self._asset._canonical)

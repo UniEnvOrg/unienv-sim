@@ -234,3 +234,20 @@ def test_explicit_variant_without_ranked_list_prepares_render_ir(tmp_path):
     assert selected.ir.links[0].visuals[0].material.base_color == (0., 1., 0., 1.)
     report = selected.provenance.to_metadata()
     assert report["consumer"] == "reference-camera.flat" and report["path"] == str(explicit)
+
+
+def test_ranked_asset_prefers_exact_material_representation(tmp_path):
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
+
+    def card(name, material):
+        ir = AssetIR(name, 'base', (Link('base', visuals=(VisualGeom('face', Box((1., 1., 1.)), material=material),)),))
+        return Asset(ir).export('ir-json', tmp_path / name).path
+
+    rich = card('rich', PBRMaterial(roughness=.23))
+    simple = card('simple', PBRMaterial())
+    asset = Asset.load(Alternatives(Alternative(2, rich, 'rich'), Alternative(1, simple, 'simple'), fallback='strict'))
+    handle = asset.handle('mujoco', 'render', variant='gl')
+    handle.prepare()
+    assert handle.provenance.selection.option.name == 'simple'
+    assert {row['category'] for row in handle.provenance.considered[0]['fallback_items']} == {'mapped'}
+    assert {item['category'] for row in handle.material_report.values() for item in row['fallback_items']} == set()
