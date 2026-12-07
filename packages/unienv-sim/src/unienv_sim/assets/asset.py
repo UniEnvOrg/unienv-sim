@@ -560,7 +560,7 @@ class AssetHandle:
                     source = self._asset._alternative_imports[path] = _read(path, cached=True, mesh=self._asset._mesh)
                 report = self._asset._ranked_consistency(source, path, self._key, self.role)
                 if not report.ok:
-                    return tuple(FallbackItem("asset.canonical_mismatch", str(path), "reject", detail, True)
+                    return tuple(FallbackItem("asset.canonical_mismatch", str(path), "reject", detail, True, "refused")
                                  for detail in report.problems)
                 native = (self._is_native(path, target, proxy) and self._asset._repair is None
                           and not _missing_native_texture(source))
@@ -581,7 +581,7 @@ class AssetHandle:
                 return tuple(dict.fromkeys(loss_fallbacks(result.loss, self.role, proxy=proxy, native_features=native_features)))
             except (AssetError, OSError) as exc:
                 detail = "\n".join(map(str, exc.diagnostics)) if isinstance(exc, AssetError) and exc.diagnostics else str(exc)
-                return (FallbackItem("asset.source_unavailable", str(path), "reject", detail, True),)
+                return (FallbackItem("asset.source_unavailable", str(path), "reject", detail, True, "refused"),)
 
         selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
         result, source, path, native = evaluated[selection.value]

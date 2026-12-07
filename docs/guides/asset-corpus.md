@@ -63,6 +63,23 @@ The second run prints counts by stage and diagnostic code, then the comparison. 
 
 For example, plain URDF puts each hinge pivot at the child-frame origin. The Robotiq 2F-85's follower pivots are offset from those frames, so the exporter writes `left_follower__pivot` and `right_follower__pivot` with fixed offset joints. It names these additions in the loss report. All three URDF+GLB roles (`both`, `physics`, `render`) report the changed topology as `CORPUS_PARITY_LOSS`, not `CORPUS_PARITY_MISMATCH`. The audit still checks sampled FK after contracting the declared helper links; a wrong offset fails parity. The per-asset diagnostics point to the original MJCF follower joints.
 
+## Loose scanned objects
+
+Use explicit patterns so robot mesh dependencies are not mistaken for
+standalone assets. For example, this runs a textured YCB object and a GSO mesh
+through the same strict-feature checks as robot assets:
+
+```bash
+python -m unienv_sim.assets.corpus \
+  --source "gso-mesh=$GSO_DIR" --pattern 'gso-mesh=models/Vtech_Roll_Learn_Turtle/model.obj' \
+  --source "ycb-mesh=$YCB_DIR" --pattern 'ycb-mesh=cracker_box/textured.obj' \
+  --through reimport --ir-json --combined-only --strict-features --out scanned.json
+```
+
+`$YCB_DIR` here is the directory containing `cracker_box/`. `MESH_MTL_NOT_FOUND`
+warns when a corpus OBJ refers to an MTL not distributed with it; the OBJ is
+still checked as geometry, without borrowing textures from a separate MJCF file.
+
 ## The report
 
 `report.json` has `outcomes` (per asset: passed and failed stages, timing per stage, every diagnostic with the stage that produced it), `summary` (the counts printed above), `targets` (outcomes per export target and role) and a `version`. `CorpusReport.from_json(path)`, `.summary()` and `.compare(previous)` (in `unienv_sim.assets.corpus`) give the same from Python, and `run_corpus(sources, stages=...)` runs a corpus programmatically.

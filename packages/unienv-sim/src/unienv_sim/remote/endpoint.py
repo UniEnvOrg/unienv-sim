@@ -26,7 +26,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Physics opens with sensor provider declarations and steps may carry batched observations.
-_WIRE = 7
+_WIRE = 8
 
 
 class MainThread:
