@@ -152,9 +152,10 @@ JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 56 skipped**,
 including two report-only drift comparisons against MuJoCo. Its real split CameraNode
 case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
 The CUDA figures above are historical, not the hardware used for this run.
-The current CPU package run passed 12 tests with the CUDA-only split test
-skipped. A separate RTX 3080 run passed all three selected cases: masked split
-projection through GL and `mjwarp.raytrace`, and the staged-controller scan.
+The current CPU package run passed 13 tests, including native option readback,
+with the CUDA-only split test skipped. A separate RTX 3080 run passed all three
+selected cases: masked split projection through GL and `mjwarp.raytrace`, and
+the staged-controller scan.
 
 | Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
 | --- | --- | --- |
