@@ -260,3 +260,17 @@ def test_fallback_logged_once_per_variant_across_reloads(caplog):
         assert "reference.flat" in records[0].getMessage() and "light.distant" in records[0].getMessage()
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("mode, explicit", [("never", True), ("always", False)])
+def test_textured_dome_shadow_policy(mode, explicit):
+    caps = LightingCapabilities(dome=frozenset({"texture"}), texture_dome_shadows=mode)
+    rig = replace(LOOK, dome=DomeLight(texture="unused.exr", visible=False))
+    plan = resolve(Alternatives(Alternative(100, rig), Alternative(0, LOOK)), caps, consumer="test")
+    assert plan.selection.option.priority == 100 and not plan.selection.fallbacks
+    assert plan.lighting.dome.cast_shadows is (mode == "always")
+
+    required = replace(rig, dome=replace(rig.dome, cast_shadows=explicit))
+    plan = resolve(Alternatives(Alternative(100, required), Alternative(0, LOOK)), caps, consumer="test")
+    assert plan.selection.option.priority == 0
+    assert [item.feature for item in evaluate(required, caps)] == ["dome.shadows"]

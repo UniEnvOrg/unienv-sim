@@ -131,6 +131,10 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
                 want = (0 if i == 0 else 2) if pinned else min(range(3), key=lambda j: (len(items[j]), j))
                 assert by_consumer[consumer].index == want
                 assert list(by_consumer[consumer].fallbacks) == items[want]
+                if not pinned and consumer == "mujoco.filament":
+                    # Leaving dome shadows unspecified must not reject native IBL.
+                    assert by_consumer[consumer].option.name == "hdri"
+                    assert not by_consumer[consumer].fallbacks
                 if pinned:
                     assert by_consumer[consumer].reason.startswith("override ")
                 record.setdefault(consumer, {})["pinned" if pinned else "standard"] = by_consumer[consumer].to_metadata()
