@@ -100,7 +100,11 @@ def _mjx_constraint_rows(mj, world, dofs):
 
     model = world.func_world.model
     state = world.world_state
-    if not 0 < data_field(state.data, 'efc_J').shape[-2] <= 4096:
+    # JAX reserves rows for every potential collision even when the actual
+    # pose is empty. Bound the allocated element count (4 MiB at f32), not
+    # the static row count; the active solve below is separately bounded.
+    jacobian_shape = data_field(state.data, 'efc_J').shape
+    if not 0 < jacobian_shape[-2] * jacobian_shape[-1] <= 1024**2:
         return None
     integrator = model.opt.integrator
     if integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST):
@@ -113,7 +117,7 @@ def _mjx_constraint_rows(mj, world, dofs):
     kind, J, D, pos, loss = (a[live] for a in (kind, J, D, pos, loss))
     equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
     friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
-    if (not len(kind) or np.any((kind != equality) & (kind != friction))
+    if (not 0 < len(kind) <= 4096 or np.any((kind != equality) & (kind != friction))
             or np.any(np.abs(pos) > 1e-6) or np.any(D <= 0.) or not np.isfinite(D).all()):
         return None
     drag = np.flatnonzero(kind == friction)
