@@ -1,5 +1,7 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
 
+from contextlib import ExitStack
+
 import numpy as np
 
 from unienv_sim.scene.spec import PointLight, SpotLight
@@ -307,100 +309,105 @@ class ClassicGL:
         original_rgba = m.geom_rgba[gl_color_ids].copy() if gl_color_ids else None
         clip = (m.vis.map.znear, m.vis.map.zfar)
         diffuse, ambient, active = m.light_diffuse.copy(), m.light_ambient.copy(), m.light_active.copy()
-        try:
-            for name, outputs in requests.items():
-                c = self._cameras[name]
-                w, h = c.resolution
-                frames = result[name] = {}
-                for key, variant in outputs.items():
-                    if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
-                        raise ValueError(f"mujoco.gl: unsupported request {variant}.{key}")
-                    channels, dtype = (((), np.int32) if key in SEG_OUTPUTS else
-                                       {"depth": ((), np.float32), "normals": ((3,), np.float32)}.get(key, ((3,), np.uint8)))
-                    frames[key] = np.empty((len(rows), h, w, *channels), dtype)
-                if not len(rows) or not outputs:
-                    continue
-                classic = {key for key, variant in outputs.items() if variant == "gl"}
-                filament = {key for key, variant in outputs.items() if variant == "filament"}
-                renderer = self._renderer("gl", c) if classic else None
-                if filament:
-                    self._renderer("filament", c)
-                m.vis.map.znear, m.vis.map.zfar = c.near / m.stat.extent, c.far / m.stat.extent
-                for i, row in enumerate(rows):
-                    d = self._render_data(row)
-                    m.geom_group[:] = groups
-                    for part in self._parts.values():
-                        if part.present and not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
-                            m.geom_group[part.gids] = 5
-                    for visual in self._visuals:
-                        if self._hidden(visual.part, row):
-                            m.geom_group[visual.ids[0]] = 5
-                    self._update_visuals(row, d)
-                    pose = self._camera_pose(name, row, d)
-                    cid = self._camera_ids[name]
-                    d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
+        egl_bound = False
+        with ExitStack() as binding:
+            try:
+                for name, outputs in requests.items():
+                    c = self._cameras[name]
+                    w, h = c.resolution
+                    frames = result[name] = {}
+                    for key, variant in outputs.items():
+                        if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
+                            raise ValueError(f"mujoco.gl: unsupported request {variant}.{key}")
+                        channels, dtype = (((), np.int32) if key in SEG_OUTPUTS else
+                                           {"depth": ((), np.float32), "normals": ((3,), np.float32)}.get(key, ((3,), np.uint8)))
+                        frames[key] = np.empty((len(rows), h, w, *channels), dtype)
+                    if not len(rows) or not outputs:
+                        continue
+                    classic = {key for key, variant in outputs.items() if variant == "gl"}
+                    filament = {key for key, variant in outputs.items() if variant == "filament"}
+                    renderer = self._renderer("gl", c) if classic else None
+                    if not egl_bound and classic and self._egl_surface is not None:
+                        binding.enter_context(self._egl_surface.as_current())
+                        egl_bound = True
                     if filament:
-                        seg = next(iter(filament & SEG_OUTPUTS), None)
-                        labels = self._geometry_labels(seg, filament)
-                        native = filament - SEG_OUTPUTS - {"normals"}
+                        self._renderer("filament", c)
+                    m.vis.map.znear, m.vis.map.zfar = c.near / m.stat.extent, c.far / m.stat.extent
+                    for i, row in enumerate(rows):
+                        d = self._render_data(row)
+                        m.geom_group[:] = groups
+                        for part in self._parts.values():
+                            if part.present and not self._render_only and (part.has_separate_visuals or self._hidden(part, row)):
+                                m.geom_group[part.gids] = 5
+                        for visual in self._visuals:
+                            if self._hidden(visual.part, row):
+                                m.geom_group[visual.ids[0]] = 5
+                        self._update_visuals(row, d)
+                        pose = self._camera_pose(name, row, d)
+                        cid = self._camera_ids[name]
+                        d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
+                        if filament:
+                            seg = next(iter(filament & SEG_OUTPUTS), None)
+                            labels = self._geometry_labels(seg, filament)
+                            native = filament - SEG_OUTPUTS - {"normals"}
+                            if seg:
+                                native.add("seg")
+                            if "normals" in filament:
+                                native |= {"depth", "seg"}
+                            rig = self._activate_lights(d, "filament", row)
+                            self._filament.prepare(m, d, self._light_ids["filament"], rig)
+                            self._filament.set_base_colors(self._material_colors.get("filament", {}).get(row, {}))
+                            results = self._filament.render(d, c, pose, cid, native, labels, self._append_debug, row)
+                            for key in filament:
+                                frames[key][i] = self._geometry_output(key, seg, results, c, filament)
+                        if not classic:
+                            continue
+                        rig = self._activate_lights(d, "gl", row)
+                        row_edits = gl_edits.get(row, {})
+                        if row_edits:
+                            m.geom_rgba[list(row_edits)] = list(row_edits.values())
+                        try:
+                            renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
+                        finally:
+                            if row_edits:
+                                m.geom_rgba[gl_color_ids] = original_rgba
+                        # Classic mjv_updateScene in 4.0.1 doesn't propagate the
+                        # deprecated attenuation/exponent fields from MjModel.
+                        lights = {self._light_ids["gl"][light.name]: light for light in rig.lights}
+                        for native in renderer.scene.lights[:renderer.scene.nlight]:
+                            if native.id >= 0:
+                                native.attenuation[:] = m.light_attenuation[native.id]
+                                native.exponent = m.light_exponent[native.id]
+                                light = lights.get(native.id)
+                                if type(light) is PointLight:
+                                    native.cutoff = 180.
+                                elif isinstance(light, SpotLight):
+                                    native.cutoff = light.cone_angle
+                                    native.exponent = spot_exponent(light.cone_angle, light.cone_softness)
+                        if classic & {"rgb", "rgb_debug"}:
+                            self._set_gl_skybox(renderer, rig)
+                        if "rgb" in classic:
+                            renderer.render(out=frames["rgb"][i])
+                            frames["rgb"][i] = _SRGB8[frames["rgb"][i]]
+                        seg = next(iter(classic & SEG_OUTPUTS), None)
+                        labels = self._geometry_labels(seg, classic)
+                        native = classic & {"depth"}
                         if seg:
                             native.add("seg")
-                        if "normals" in filament:
+                        if "normals" in classic:
                             native |= {"depth", "seg"}
-                        rig = self._activate_lights(d, "filament", row)
-                        self._filament.prepare(m, d, self._light_ids["filament"], rig)
-                        self._filament.set_base_colors(self._material_colors.get("filament", {}).get(row, {}))
-                        results = self._filament.render(d, c, pose, cid, native, labels, self._append_debug, row)
-                        for key in filament:
-                            frames[key][i] = self._geometry_output(key, seg, results, c, filament)
-                    if not classic:
-                        continue
-                    rig = self._activate_lights(d, "gl", row)
-                    row_edits = gl_edits.get(row, {})
-                    if row_edits:
-                        m.geom_rgba[list(row_edits)] = list(row_edits.values())
-                    try:
-                        renderer.update_scene(d, camera=cid, scene_option=self._vis_option)
-                    finally:
-                        if row_edits:
-                            m.geom_rgba[gl_color_ids] = original_rgba
-                    # Classic mjv_updateScene in 4.0.1 doesn't propagate the
-                    # deprecated attenuation/exponent fields from MjModel.
-                    lights = {self._light_ids["gl"][light.name]: light for light in rig.lights}
-                    for native in renderer.scene.lights[:renderer.scene.nlight]:
-                        if native.id >= 0:
-                            native.attenuation[:] = m.light_attenuation[native.id]
-                            native.exponent = m.light_exponent[native.id]
-                            light = lights.get(native.id)
-                            if type(light) is PointLight:
-                                native.cutoff = 180.
-                            elif isinstance(light, SpotLight):
-                                native.cutoff = light.cone_angle
-                                native.exponent = spot_exponent(light.cone_angle, light.cone_softness)
-                    if classic & {"rgb", "rgb_debug"}:
-                        self._set_gl_skybox(renderer, rig)
-                    if "rgb" in classic:
-                        renderer.render(out=frames["rgb"][i])
-                        frames["rgb"][i] = _SRGB8[frames["rgb"][i]]
-                    seg = next(iter(classic & SEG_OUTPUTS), None)
-                    labels = self._geometry_labels(seg, classic)
-                    native = classic & {"depth"}
-                    if seg:
-                        native.add("seg")
-                    if "normals" in classic:
-                        native |= {"depth", "seg"}
-                    if native:
-                        results = classic_geometry(renderer, native, m, labels)
-                        for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
-                            frames[key][i] = self._geometry_output(key, seg, results, c, classic)
-                    if "rgb_debug" in classic:
-                        self._append_debug(renderer.scene, row, renderer.geoms if hasattr(renderer, "geoms") else renderer._unienv_geoms)
-                        renderer.render(out=frames["rgb_debug"][i])
-                        frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
-        finally:
-            m.geom_group[:] = groups
-            m.light_diffuse[:], m.light_ambient[:], m.light_active[:] = diffuse, ambient, active
-            m.vis.map.znear, m.vis.map.zfar = clip
+                        if native:
+                            results = classic_geometry(renderer, native, m, labels)
+                            for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
+                                frames[key][i] = self._geometry_output(key, seg, results, c, classic)
+                        if "rgb_debug" in classic:
+                            self._append_debug(renderer.scene, row, renderer.geoms if hasattr(renderer, "geoms") else renderer._unienv_geoms)
+                            renderer.render(out=frames["rgb_debug"][i])
+                            frames["rgb_debug"][i] = _SRGB8[frames["rgb_debug"][i]]
+            finally:
+                m.geom_group[:] = groups
+                m.light_diffuse[:], m.light_ambient[:], m.light_active[:] = diffuse, ambient, active
+                m.vis.map.znear, m.vis.map.zfar = clip
         return result
 
     def _set_visual_base_color(self, variant, ids, gids, color):

@@ -86,8 +86,11 @@ class BodyProperties(BodyPropertiesContract):
         _edit(world, prop, groups)
 
 
-def _geoms(m, bid):
-    return np.flatnonzero((m.geom_bodyid == bid) & ((m.geom_contype != 0) | (m.geom_conaffinity != 0) |
+def _geoms(m, bid, collision=None):
+    # Parked variants remain property targets even when their native masks are zero.
+    contype, affinity = (m.geom_contype, m.geom_conaffinity) if collision is None else (
+        collision["geom_contype"], collision["geom_conaffinity"])
+    return np.flatnonzero((m.geom_bodyid == bid) & ((contype != 0) | (affinity != 0) |
         np.isin(np.arange(m.ngeom), np.r_[m.pair_geom1, m.pair_geom2])))
 
 
@@ -95,10 +98,8 @@ def _surface(world, rows, bid, prop):
     if prop not in ("friction", "restitution"):
         raise ValueError(f"mujoco: unknown BodyProperties property {prop!r}")
     base, sim = world._model, world._sim
-    typen, affinity = (world._base_collision[k] for k in ("geom_contype", "geom_conaffinity"))
     pairs = np.r_[base.pair_geom1, base.pair_geom2]
-    gids = np.flatnonzero((base.geom_bodyid == bid) & ((typen != 0) | (affinity != 0) |
-                          np.isin(np.arange(base.ngeom), pairs)))
+    gids = _geoms(base, bid, world._base_collision)
     if not len(gids):
         raise ValueError(f"mujoco: {prop} requires contact geoms on body {bid}")
     if np.isin(pairs, gids).any():
@@ -173,7 +174,7 @@ def object_property(world, part, prop, values, rows):
             raise ValueError(f"mujoco: positive mass and existing inertia required for {part.key!r}")
         values = masses * (values / total)[:, None]
     else:
-        bids = tuple(bid for bid in bids if len(_geoms(world._model, bid)))
+        bids = tuple(bid for bid in bids if len(_geoms(world._model, bid, world._base_collision)))
         if not bids:
             raise ValueError(f"mujoco: no contact geoms on {part.key!r} for {prop}")
         values = np.broadcast_to(values[:, None], (len(rows), len(bids)))

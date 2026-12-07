@@ -16,7 +16,8 @@ def classic_geometry(renderer, outputs, model, labels):
     """
     scene = renderer.scene
     flags = scene.flags.copy()
-    if hasattr(renderer, "surface"):
+    egl_bound = hasattr(renderer, "surface")
+    if egl_bound:
         gl, rect, context, geoms = renderer.surface, renderer.rect, renderer.context, renderer.geoms
     else:
         gl, rect, context, geoms = renderer._gl_context, renderer._rect, renderer._mjr_context, renderer._unienv_geoms
@@ -25,7 +26,7 @@ def classic_geometry(renderer, outputs, model, labels):
     try:
         scene.flags[mj.mjtRndFlag.mjRND_SEGMENT] = True
         scene.flags[mj.mjtRndFlag.mjRND_IDCOLOR] = True
-        with gl.as_current() if gl is not None else nullcontext():
+        with gl.as_current() if gl is not None and not egl_bound else nullcontext():
             mj.mjr_render(rect, scene, context)
             mj.mjr_readPixels(color, depth, rect, context)
     finally:

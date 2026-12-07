@@ -29,15 +29,14 @@ class EglRenderer:
         mj.mjv_updateScene(self.model, data, scene_option, None, self._camera, mj.mjtCatBit.mjCAT_ALL, self.scene)
 
     def render(self, *, out):
-        with self.surface.as_current():
-            mj.mjr_render(self.rect, self.scene, self.context)
-            mj.mjr_readPixels(out, None, self.rect, self.context)
+        # ClassicGL holds this world's public EGL context for the render batch.
+        mj.mjr_render(self.rect, self.scene, self.context)
+        mj.mjr_readPixels(out, None, self.rect, self.context)
         out[:] = out[::-1]
         return out
 
     def upload_texture(self, model, index):
-        with self.surface.as_current():
-            mj.mjr_uploadTexture(model, self.context, index)
+        mj.mjr_uploadTexture(model, self.context, index)
 
     def close(self):
         if self.context is not None:

@@ -24,6 +24,9 @@ class SimulationBatch:
     def __init__(self, model, rows, workers):
         self.model, self.workers, self.rows = model, workers, rows
         self.models = [model] * rows
+        self._shared_models = {}
+        # The GIL-bound compatibility path has a different dispatch sweet spot.
+        self._legacy_workers = min(workers, 16, (rows + 15) // 16)
         self.batch = Batch(model, rows, nthread=workers, persistent=True) if rows > 1 else None
         self._live = None if self.batch is not None else (mj.MjData(model),)
         self._scratch = None
@@ -64,8 +67,14 @@ class SimulationBatch:
         else:
             shape = np.shape(getattr(self.model, name)[index])
             for row, value in zip(rows, np.broadcast_to(values, (len(rows), *shape))):
-                if self.rows > 1 and self.models[row] is self.model:
-                    self.models[row] = copy(self.model)
+                model = self.models[row]
+                count = self._shared_models.get(id(model), 1)
+                if self.rows > 1 and (model is self.model or count > 1):
+                    self.models[row] = copy(model)
+                    if count > 2:
+                        self._shared_models[id(model)] = count - 1
+                    else:
+                        self._shared_models.pop(id(model), None)
                 getattr(self.models[row], name)[index] = value
 
     def set_const(self, rows):
@@ -165,10 +174,11 @@ class SimulationBatch:
                     model, data = self.models[row], self._live[row]
                     mj.mj_step(model, data, substeps)
                     mj.mj_kinematics(model, data)
-            if self.workers > 1:
+            workers = self._legacy_workers
+            if workers > 1:
                 if self._pool is None:
-                    self._pool = ThreadPoolExecutor(max_workers=self.workers)
-                chunk = (self.rows + self.workers - 1) // self.workers
+                    self._pool = ThreadPoolExecutor(max_workers=workers)
+                chunk = (self.rows + workers - 1) // workers
                 jobs = [self._pool.submit(advance, i, min(i + chunk, self.rows)) for i in range(0, self.rows, chunk)]
                 for job in jobs:
                     job.result()
@@ -194,13 +204,44 @@ class SimulationBatch:
             mj.mj_camlight(model, self._scratch)
         return self._scratch
 
+    @staticmethod
+    def _refresh_native_pose(model, data):
+        mj.mj_kinematics(model, data)
+        mj.mj_comPos(model, data)
+        mj.mj_camlight(model, data)
+
     def native_snapshot(self, row):
         if self.batch is not None:
             model, data = self.model_at(row), self.batch.get_data(row)
         else:
             model, data = copy(self.models[row]), copy(self._live[row])
         mj.mj_setState(model, data, self.integration_state([row])[0], _INTEGRATION)
+        # Contact consumers deliberately retain the last solver solution. Only
+        # refresh derived poses; don't forward or replace the saved warm start.
+        self._refresh_native_pose(model, data)
         return model, data
+
+    def _legacy_models(self):
+        """Materialize one effective model per distinct expanded parameter row."""
+        expanded = []
+        for name in sorted(MODEL_FIELDS):
+            values = self.batch.expanded(name)
+            if values is None:
+                continue
+            obj, field = (self.model.opt, name[4:]) if name.startswith("opt.") else (self.model, name)
+            base = np.asarray(getattr(obj, field), dtype=values.dtype)
+            expanded.append((values, base.tobytes()))
+        if not expanded:
+            return [self.model] * self.rows
+        original = tuple(base for _, base in expanded)
+        groups, models = {original: self.model}, []
+        for row in range(self.rows):
+            key = tuple(values[row].tobytes() for values, _ in expanded)
+            model = groups.get(key)
+            if model is None:
+                model = groups[key] = self.batch.get_model(row)
+            models.append(model)
+        return models
 
     def native_data(self):
         if self.batch is not None:
@@ -209,20 +250,16 @@ class SimulationBatch:
                 "and increases memory use. Use world.native_batch or world.native_snapshot(row) to retain batching.",
                 RuntimeWarning, stacklevel=3,
             )
-            models, live = [], []
-            shared = all(self.batch.expanded(name) is None for name in MODEL_FIELDS)
-            for row in range(self.rows):
-                if shared:
-                    model, data = self.model, self.batch.get_data(row)
-                    mj.mj_setState(model, data, self.batch.state[row], _INTEGRATION)
-                else:
-                    model, data = self.native_snapshot(row)
-                models.append(model)
-                mj.mj_kinematics(model, data)
-                mj.mj_comPos(model, data)
-                mj.mj_camlight(model, data)
+            models, live = self._legacy_models(), []
+            counts = {}
+            for row, model in enumerate(models):
+                data = self.batch.get_data(row)
+                mj.mj_setState(model, data, self.batch.state[row], _INTEGRATION)
+                self._refresh_native_pose(model, data)
                 live.append(data)
+                counts[id(model)] = counts.get(id(model), 0) + 1
             self.models, self._live = models, tuple(live)
+            self._shared_models = {key: count for key, count in counts.items() if count > 1}
             self._fields.clear()
             self.batch = None
             self.poses_current = True

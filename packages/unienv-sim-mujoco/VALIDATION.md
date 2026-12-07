@@ -65,8 +65,8 @@ separately from the CPU memory measurements.
 
 On RTX 3080 at 320×240, two warm full reload + render timings on the same
 FR3 scene improved from 502/695 to 389/312 ms. The steady RGB-only frame was
-1.13 → 1.55 ms in this probe; using scoped EGL bindings is not a steady-state
-speedup. A 256×6×256 RGB skybox's Python texture input path fell from 63.3
+1.13 → 1.55 ms in the initial probe. The follow-up holds the EGL context
+for the entire render call, removing the per-frame rebind. A 256×6×256 RGB skybox's Python texture input path fell from 63.3
 to 1.58 ms using the public bytes setter. The 640×480 CPU normals stencil
 (synthetic sloped depth with a segmentation boundary) took 74.8 → 17.6 ms.
 
