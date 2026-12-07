@@ -21,3 +21,4 @@ genesis = "unienv_sim_genesis.spec:BACKEND"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+namespaces = false
