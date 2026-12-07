@@ -43,7 +43,6 @@ def _validate_device_checks(checks):
 
 class IsaacWorld(SimWorld, Renderer):
     """One live Isaac Lab simulation per process; all environments share it."""
-    backend = PyTorchComputeBackend
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         self.backend_name = self.spec.name
@@ -203,8 +202,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._did_step = False
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
-        if not physx:
-            physics.load_visual_shapes = not self.uses_kit and bool(self._cameras and self._cameras.configs)
+        if not self.uses_kit:
+            physics.load_visual_shapes = bool(self._cameras and self._cameras.configs)
         self._sim = SimulationContext(SimulationCfg(
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
             create_stage_in_memory=True, save_logs_to_file=False,
@@ -261,9 +260,6 @@ class IsaacWorld(SimWorld, Renderer):
         from ._usd import attach_visuals, set_pose, spawn_physics
 
         ir = handle.ir
-        for joint in ir.movable_joints:
-            if joint.type in self.capabilities.unsupported_internal_joints:
-                raise NotImplementedError(f"{self.backend_name} does not bind internal {joint.type} joint {joint.name!r}")
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
@@ -272,7 +268,6 @@ class IsaacWorld(SimWorld, Renderer):
             overrides=self._override_plans.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
-            owner = name.split("/", 1)[0]
             destinations = links
             if fixed and not articulated:
                 prim = links[ir.root]

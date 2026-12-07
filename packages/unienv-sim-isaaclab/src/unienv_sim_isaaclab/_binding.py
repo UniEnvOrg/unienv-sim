@@ -115,12 +115,9 @@ class Binding:
     def read(self, rows):
         full = rows is self.w._all_rows
         selected = slice(None) if full else rows
-        if self.native is None:
-            pose = self.pose.clone() if full else self.pose[rows]
-        else:
-            physical = self.native.data.root_link_pose_w.torch[selected]
-            pose = torch.cat((physical[:, :3] - self.w._origins[selected], wxyz(physical[:, 3:])), dim=1)
-        velocity = self.w._zeros(len(rows), 6) if self.fixed or self.native is None else (
+        physical = self.native.data.root_link_pose_w.torch[selected]
+        pose = torch.cat((physical[:, :3] - self.w._origins[selected], wxyz(physical[:, 3:])), dim=1)
+        velocity = self.w._zeros(len(rows), 6) if self.fixed else (
             self.native.data.root_link_vel_w.torch.clone() if full else self.native.data.root_link_vel_w.torch[rows])
         out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity,
                **{k: a.clone() if full else a[rows] for k, a in self.targets.items()}}
@@ -141,9 +138,8 @@ class Binding:
         if f.ROOT_POSE in patch:
             pose = patch[f.ROOT_POSE]
             self.pose[rows] = pose
-            if self.native is not None:
-                native = torch.cat((pose[:, :3] + self.w._origins[rows], xyzw(pose[:, 3:])), dim=1)
-                self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
+            native = torch.cat((pose[:, :3] + self.w._origins[rows], xyzw(pose[:, 3:])), dim=1)
+            self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
         if not self.fixed and f.ROOT_TWIST in patch:
             self.native.write_root_link_velocity_to_sim_index(root_velocity=patch[f.ROOT_TWIST].contiguous(), env_ids=rows)
         if f.JOINT_POS in patch:
@@ -193,8 +189,6 @@ class Binding:
                 value=value, joint_ids=dofs, env_ids=rows)
 
     def step(self):
-        if self.native is None:
-            return
         if self.explicit:
             q, v = self.native.data.joint_pos.torch, self.native.data.joint_vel.torch
             efforts = torch.zeros_like(v)

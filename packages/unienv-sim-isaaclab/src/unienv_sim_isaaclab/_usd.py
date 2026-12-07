@@ -162,27 +162,17 @@ def _joint_dynamics(prim, joint, *, newton):
 def _couplings(ir, prims):
     # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
-        if c.leader is None:
-            raise NotImplementedError(f"Isaac Lab: constant joint coupling for {c.follower!r} is not supported")
         follower, leader = prims[c.follower], prims[c.leader]
         axis = joint_axis(follower)
-        joint_axis(leader)
-        if not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
-            # Standalone readers can start before the schema plugin registers
-            # its preferred mimic API; retain the legacy authored fallback.
-            prefix = f"physxMimicJoint:{axis}"
-            follower.AddAppliedSchema(f"PhysxMimicJointAPI:{axis}")
-            follower.CreateRelationship(f"{prefix}:referenceJoint").SetTargets([leader.GetPath()])
-            follower.CreateAttribute(f"{prefix}:offset", Sdf.ValueTypeNames.Float).Set(-c.offset)
-            follower.CreateAttribute(f"{prefix}:gearing", Sdf.ValueTypeNames.Float).Set(-c.multiplier)
-        else:
-            follower.AddAppliedSchema("NewtonMimicAPI")
-            if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
-                raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
-            follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
-            offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
-            follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
-            follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
+        # Both verified runtimes consume this schema. The old PhysX-only
+        # fallback authored a follower that stayed still in Kit 6.2.
+        follower.AddAppliedSchema("NewtonMimicAPI")
+        if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
+            raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
+        follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
+        offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
+        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
+        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
 
 
 def _newton_planar(prim, joint):
