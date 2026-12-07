@@ -134,8 +134,8 @@ def decode(value, annotation):
 
             if Asset in args:
                 return Asset.from_dict({k: v for k, v in value.items() if k != "_type"})
-        if origin in _UNIONS and value.get("_type") == "Alternatives" and "Alternatives" in _alternatives(annotation):
-            return decode({k: v for k, v in value.items() if k != "_type"}, _alternatives(annotation)["Alternatives"])
+        if origin in _UNIONS and (record := _alternatives(annotation).get(value.get("_type"))) is not None:
+            return decode({k: v for k, v in value.items() if k != "_type"}, record)
         if value.keys() == {"_mapping"}:
             params = get_args(_container(annotation, (Mapping, dict)))
             inner = params[1] if params else Any

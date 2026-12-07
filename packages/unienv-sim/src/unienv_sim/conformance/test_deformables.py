@@ -1,0 +1,81 @@
+"""Portable L0 state, reset isolation, and rigid link attachments."""
+import numpy as np
+import pytest
+
+from unienv_sim import (Attachment, ClothGrid, DeformableMaterial, DeformableSpec, ObjectSpec,
+                        ParticleBlock, PhysicsSpec, Pose, Rod, SceneSpec, VolumeGrid)
+from unienv_sim.assets import initial_deformable_state
+from unienv_sim.state import fields as f
+
+from .scenes import asset, assert_close, assert_equal, host, initialize
+
+
+MESHES = {"rod": Rod(.22, 5), "cloth": ClothGrid((.22, .19), (4, 3)),
+          "volume": VolumeGrid((.22, .19, .17), (2, 2, 2))}
+
+
+@pytest.mark.parametrize("kind", tuple(MESHES) + ("liquid", "granular", "snow", "elastoplastic"))
+def test_deformable_l0_round_trip(create_world, physics, kind):
+    caps = physics.capabilities
+    mesh = kind in MESHES
+    if kind not in (caps.deformables if mesh else caps.particles):
+        pytest.skip(f"{kind} not declared")
+    shape = MESHES[kind] if mesh else ParticleBlock((.20, .18, .16))
+    d = DeformableSpec("soft", kind if mesh else "particles", shape, pose=Pose((.3, -.4, 1.)),
+                       material=DeformableMaterial(radius=.007, thickness=.004, youngs_modulus=1e4),
+                       **({} if mesh else dict(particle_kind=kind, max_particles=12, initial_particles=8)))
+    world = create_world(SceneSpec(.01, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[d]), num_envs=2)
+    initialize(world)
+    expected = initial_deformable_state(d, world.rest_geometry("soft"), host(world.sampled_scene().values["soft"]["pose"]))
+    key = f.VERTEX_POS if mesh else f.PARTICLE_POS
+    vel = f.VERTEX_VEL if mesh else f.PARTICLE_VEL
+    orig = world.state()["soft"]
+    assert orig.keys() == expected.keys() == world.state_space["soft"].keys()
+    for field, value in orig.items():
+        assert host(value).shape == world.state_space["soft"][field].shape
+        assert_close(value, expected[field], rtol=0, atol=2e-5)
+    mask = np.array([False, True])
+    moved = {key: expected[key][1:].copy(), vel: expected[vel][1:].copy()}
+    active = slice(None) if mesh else np.flatnonzero(expected[f.PARTICLE_ACTIVE][1])
+    moved[key][:, active] += [.1, -.05, .09]
+    moved[vel][:, active] = [.03, .02, -.01]
+    if not mesh:
+        moved[f.PARTICLE_ACTIVE] = expected[f.PARTICLE_ACTIVE][1:].copy()
+        moved[f.PARTICLE_ACTIVE][0, 1] = False
+        moved[f.PARTICLE_ACTIVE][0, -1] = True
+        moved[key][0, -1] = [.4, -.5, 1.1]
+        moved[vel][0, -1] = [.03, .02, -.01]
+    world.write_state({"soft": moved}, mask=mask)
+    got = world.state()["soft"]
+    for field, value in moved.items():
+        assert_close(host(got[field])[:1], expected[field][:1], atol=2e-5, rtol=0)
+        if mesh or field == f.PARTICLE_ACTIVE:
+            assert_close(host(got[field])[1:], value, atol=2e-5, rtol=0)
+        else:
+            assert_close(host(got[field])[1:][moved[f.PARTICLE_ACTIVE]], value[moved[f.PARTICLE_ACTIVE]], atol=2e-5, rtol=0)
+    world.reset(mask=~mask)
+    for field in moved:
+        assert_equal(host(world.state()["soft"][field])[1:], host(got[field])[1:])
+    world.reset(mask=mask)
+    for field, value in expected.items():
+        assert_close(world.state()["soft"][field], value, atol=2e-5, rtol=0)
+
+
+@pytest.mark.parametrize("kind", tuple(MESHES))
+def test_deformable_attachment_follows_link(create_world, physics, kind):
+    if kind not in physics.capabilities.deformable_attachments:
+        pytest.skip(f"{kind} attachments not declared")
+    mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((-.3, 0, 1.)))
+    d = DeformableSpec("soft", kind, MESHES[kind], pose=Pose((0, 0, 1.)),
+                       attachments=[Attachment([0], "mount", "box")],
+                       material=DeformableMaterial(radius=.006, thickness=.004, youngs_modulus=1e4))
+    world = create_world(SceneSpec(.01, objects=[mount], deformables=[d]), num_envs=2)
+    initialize(world)
+    before = host(world.state()["soft"][f.VERTEX_POS]).copy()
+    mask = np.array([False, True])
+    world.write_state({"mount": {f.ROOT_POSE: [[-.3, .03, 1., 1., 0., 0., 0.]]}}, mask=mask)
+    for _ in range(12):
+        world.step()
+    after = host(world.state()["soft"][f.VERTEX_POS])
+    assert np.isfinite(after).all()
+    assert_close(after[:, 0] - before[:, 0], [[0., 0., 0.], [0., .03, 0.]], rtol=0, atol=.006)

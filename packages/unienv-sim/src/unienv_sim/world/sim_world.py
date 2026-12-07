@@ -370,6 +370,11 @@ class SimWorld(World, ABC):
                 else:
                     q[selected] = joint_defaults(key, variant, ids[selected], choice_values)
             initial(slot.name, compose_pose(values["pose"][ids], local), representative, q, choices=indices)
+        for spec in self.scene.deformables:
+            from ..assets.deformables import initial_deformable_state
+
+            fields[spec.name] = initial_deformable_state(spec, self.rest_geometry(spec.name),
+                                                         self._scene_values[spec.name]["pose"][ids])
         if fields:
             self.write_state(fields, mask=mask)
 
@@ -404,6 +409,15 @@ class SimWorld(World, ABC):
             entity = slot_asset_key(entity, self._slots_by_name[entity].choices[0].name)
         key = self._variant_assets.get(entity, entity)
         return self._built_asset_irs[key] if key in self._built_asset_irs else self.physics_assets[key].ir
+
+    def rest_geometry(self, entity: str):
+        """Immutable canonical vertices and elements of a deformable or particle entity."""
+        from ..assets.deformables import rest_geometry
+
+        spec = next((spec for spec in self.scene.deformables if spec.name == entity), None)
+        if spec is None:
+            raise KeyError(f"No deformable entity {entity!r}")
+        return rest_geometry(self.asset_ir(entity), spec.representation)
 
     def body_poses(self, entity: str, state: Optional[StateDict] = None):
         """Link poses from an existing snapshot, falling back to batched FK when absent."""

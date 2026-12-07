@@ -16,3 +16,5 @@ from .validate import validate_ir
 from .repair import repair_inertia
 
 from .runtime_overrides import OverridePath, OVERRIDE_PATHS
+
+from .deformables import RestGeometry, rest_geometry, initial_deformable_state

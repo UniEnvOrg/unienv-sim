@@ -35,7 +35,7 @@ def archive_assets(spec, physics, visual, roles):
             # target. Probing a different target can pick a different option.
             report = getattr(handle, "provenance", None)
             selected = next((t for t in targets if _FORMATS.get(t, t) == report.target), None) if report else None
-            if selected is None and targets:
+            if selected is None and targets and handle.ir.deformable_rest is None:
                 native = _format(handle.source_path) if handle.source_path is not None else None
                 selected = next((t for t in targets if _FORMATS.get(t, t) == native), targets[0])
             files = {} if selected is None else {selected: str(handle.file(selected).absolute())}

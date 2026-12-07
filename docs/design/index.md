@@ -486,6 +486,22 @@ The simulators model deformable materials in very different ways: MuJoCo flex, G
 | Coupling | Attachments (`vertex_ids → link`, e.g. a cloth corner pinned to a gripper), self-collision on or off, friction against rigid bodies, two-way or one-way coupling. |
 | State | Meshes: `vertex_pos`, `vertex_vel` (N, V, 3). Particles: `pos`, `vel` (N, P, 3) and `active` (N, P), a mask so the particle count can vary across envs within a fixed capacity. Solver internals (MPM grids, deformation gradients, plastic strain) go to `_native`. |
 
+The rest asset is a versioned NPZ: `vertices` in asset-local metres, `elements` (zero-based segments,
+triangles or tetrahedra), and `faces` (oriented surface triangles). `Rod`, `ClothGrid`, `VolumeGrid`, and
+`ParticleBlock` are serializable procedural sources. A source may instead be an authored NPZ or OBJ/GLB/USD
+surface. Surface-to-volume conversion preserves the boundary for a closed star-shaped surface; for other
+volumes supply explicit tets. The cache is keyed by source content, representation and generation settings.
+`rest_geometry(handle.ir, spec.representation)` (or `world.rest_geometry(entity)`) returns immutable arrays;
+backends must not regenerate or compact the canonical state axis.
+
+The core writes posed rest positions and zero velocities on build and reset through `write_state`. For
+particles `particle_kind` selects the solver material family; slots `[0, initial_particles)` are active at
+reset (default: the source sample count), and `max_particles` is the fixed capacity. `active` writes must not
+renumber slots. Attachments preserve the initial vertex offset in a named rigid object's or robot's link
+frame; those positions are constrained while the attachment is active. Backends separately declare which
+representations support attachments, self-collision or one-way coupling. No backend may silently substitute
+a different particle family or ignore an unavailable coupling mode.
+
 ### Calibration: the same material won't behave the same
 
 Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex parameters, so a shared material needs a calibration step. A small suite of standard tests runs on a reference backend; each other backend's native parameters are fitted to match, stored as that material's **calibrated override**, and the remaining error is reported with it:
