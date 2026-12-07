@@ -932,4 +932,58 @@ def test_physx_cooking_reads_usd_without_physics_tick(tmp_path, isaac_backend, i
     result, hulls = query(shapes['Cube'])
     assert result.endswith('RESULT_ERROR_UNSUPPORTED_APPROXIMATION') and not hulls
     observed = snapshot(world, 'asset')
-    assert set(observed['documented_unavailable']) == {'collision_geometry', 'collision_filter'}
+    assert set(observed['documented_unavailable']) == {'collision_filter'}
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_physx_disposable_repx_reads_geometry_and_filter_membership(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import Asset, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, CollisionFilter, CollisionGeom, Inertial, Joint, JointLimits, Link, Mesh
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+    mesh = tmp_path / 'tet.obj'
+    mesh.write_text('v 0 0 0\nv .1 0 0\nv 0 .1 0\nv 0 0 .1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n')
+    inertia = Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.))
+    box = CollisionGeom('box', Box((.12, .1, .08)))
+    links = (Link('root', inertia, collisions=(CollisionGeom('hull', Mesh(str(mesh)), mesh_approximation='convex_hull'),)),
+             Link('isolated', inertia, collisions=(box,)), Link('filtered', inertia, collisions=(box,)))
+    joints = tuple(Joint(name, 'revolute', 'root', link, Pose((x, 0., 0.)), limits=JointLimits(-1., 1.))
+                   for (name, link, x) in [('a', 'isolated', .3), ('b', 'filtered', .6)])
+    ir = AssetIR('probe', 'root', links, joints, collision_filter=CollisionFilter(
+        exclude_pairs=(('root', 'filtered'),), parent_child_collisions=True))
+    world = initialize(isaac_world(SceneSpec(.01, robots=[RobotSpec('asset', Asset(ir))]),
+                                  physics=isaac_backend, render=False, device='cuda:0'))
+    # Terminal: Isaac Sim documented and reproduced invalidating tensor
+    # views when it writes the live scene. The fixture will only close it.
+    readback = snapshot_disposable_kit_world(world._composed_world, 'asset')
+    assert readback['collision_source'] == 'PhysX RepX'
+    cooked, = readback['geoms']['root']
+    assert sorted(map(tuple, np.round(cooked['hull'], 6))) == sorted([(0., 0., 0.), (.1, 0., 0.),
+                                                                    (0., .1, 0.), (0., 0., .1)])
+    assert readback['geoms']['isolated'][0]['size'] == pytest.approx([.06, .05, .04])
+    assert {item['link'] for item in readback['filter_words'] if item['words'][1]} == {'root', 'filtered'}
+    assert 'filters' not in readback  # No eligible-pair table.
+
+
+def test_repx_plane_and_mesh_scale_use_the_native_local_axes(tmp_path):
+    from unienv_sim.assets.importers._common import rotation
+    from unienv_sim_isaaclab._repx import read_shapes
+
+    path = tmp_path / 'native.repx'
+    path.write_text('''<PhysXCollection version="5.9.2"><PxConvexMesh><Id>1</Id>
+      <points>0 0 0 1 0 0 0 1 0 0 0 1</points></PxConvexMesh>
+      <PxRigidDynamic><Name>/asset/base</Name><Shapes>
+      <PxShape><Name>/asset/base/shape</Name><LocalPose>0 0 0 1 1 2 3</LocalPose>
+        <SimulationFilterData>0 100 2 0</SimulationFilterData><Flags>eSIMULATION_SHAPE</Flags>
+        <Geometry><PxConvexMeshGeometry><Scale><Scale>2 3 4</Scale><Rotation>0 0 0 1</Rotation></Scale>
+          <ConvexMesh>1</ConvexMesh></PxConvexMeshGeometry></Geometry></PxShape>
+      <PxShape><Name>/asset/base/floor</Name><LocalPose>0.707107 0 0.707107 0 0 0 0</LocalPose>
+        <SimulationFilterData>0 0 2 0</SimulationFilterData><Flags>eSIMULATION_SHAPE</Flags>
+        <Geometry><PxPlaneGeometry/></Geometry></PxShape>
+      </Shapes></PxRigidDynamic></PhysXCollection>''')
+    mesh, plane = read_shapes(path, {'/asset/base': 'base'})['geoms']['base']
+    assert mesh['position'] == [1., 2., 3.] and mesh['filter_words'] == [0, 100, 2, 0]
+    assert np.ptp(mesh['hull'], axis=0) == pytest.approx([2., 3., 4.])
+    assert rotation(plane['quaternion'])[:, 2] == pytest.approx([0., 0., 1.])

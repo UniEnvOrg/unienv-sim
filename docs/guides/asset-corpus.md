@@ -108,8 +108,9 @@ Each asset/backend pair runs serially in a fresh subprocess, so native
 allocators and asset caches cannot accumulate across a sweep. An explicitly
 hosted backend starts a separate host for each pair. The worker and host must
 be able to read the source packages and shared derivative cache. `--timeout`
-limits the worker's runtime. Only set `OMNI_KIT_ACCEPT_EULA=YES` if you
-accept NVIDIA's EULA; otherwise the PhysX check records a refused native build.
+limits the worker's runtime. Set `OMNI_KIT_ACCEPT_EULA=YES` where NVIDIA's EULA has been accepted;
+otherwise the generic parity CLI reports that Kit could not start. The serial
+verification launcher sets this for its approved Kit runs.
 
 The JSON report (`schema: 1`) contains one `reports` row per source/backend
 pair. Each has a status, counts by check and outcome, tolerances, and mismatch
@@ -133,13 +134,13 @@ worker and its host. With MJX, disable XLA GPU preallocation if you share the
 device (`XLA_PYTHON_CLIENT_PREALLOCATE=false`). The report
 is published periodically, after each backend, and at completion. On SIGTERM
 it saves every completed pair before exiting. Use `--require-coverage` to
-also fail on exclusions or unexplained/unapproved gaps in coverage. The PhysX
-cooked-hull and per-pair filter readback limits remain `unavailable` items with
-`coverage: documented_limitation` and a named upstream reference, but do not
-make the asset incomplete. `documented_unavailable` counts such observations
-separately. Assets with only documented gaps are `passed_with_documented_gaps`,
-not `passed`; verified numerical approximations are counted as
-`passed_with_approximation` when the asset has no other missing coverage.
+also fail on exclusions or unapproved gaps in coverage. Kit compares cooked
+shapes and whether each shape carries a pair-filter identity using a terminal
+RepX capture on an owned, disposable load. The eligible pair table is absent
+from RepX. It remains `unavailable` with `coverage: documented_limitation`
+and a named upstream reference. An asset with only documented gaps is
+`passed_with_documented_gaps`, not `passed`; verified numerical approximations
+are counted as `passed_with_approximation` when no other gaps apply.
 
 For a revision-pinned Linux/NVIDIA sweep, use `scripts/asset_parity_sweep.py`
 from a clean checkout under a dedicated cgroup with `MemoryMax=23500000000`
@@ -163,8 +164,9 @@ OMNI_KIT_ACCEPT_EULA=YES "$ISAAC_PYTHON" -m unienv_sim assets parity \
   --require-coverage --out /tmp/physx-cooked-box.json
 ```
 
-Expect both readbacks to appear as `unavailable` and the asset to be
-`passed_with_documented_gaps`, not a measured collision pass. A separate missing observation still fails strict coverage.
+Expect the cooked geometry check to run and only the eligible collision-pair
+table to be `unavailable`. A measured shape/filter-membership mismatch is still
+a failure. A separate missing observation still fails strict coverage.
 
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;

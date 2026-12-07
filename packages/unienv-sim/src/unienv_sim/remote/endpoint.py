@@ -122,8 +122,10 @@ class _Op(NamedTuple):
 
 
 class Endpoint(LeasedEndpoint):
-    def __init__(self, spec, executor):
+    def __init__(self, spec, executor, *, disposable_asset_audit=False):
         super().__init__(spec, executor)
+        self._disposable_asset_audit = disposable_asset_audit
+        self._audit_terminal = False
         self.roles = frozenset()
         self.sensors = self.components = self.nodes = None
         self.sensor_choices = {}
@@ -139,6 +141,8 @@ class Endpoint(LeasedEndpoint):
             return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
 
     def _dispatch(self, op, args, kw):
+        if self._audit_terminal and op != "close":
+            raise RuntimeError("The disposable RepX audit has consumed this host")
         entry = _OPS.get(op)
         if (entry is None
                 or (entry.role == "render_only" and self.roles != {"render"})
@@ -209,6 +213,13 @@ class Endpoint(LeasedEndpoint):
         return self.obj.draw_debug(primitives, *args, **kw)
 
     def _loaded_parity(self, entity, view):
+        if isinstance(view, str) and view == "terminal_repx":
+            if not self._disposable_asset_audit or self.spec.name != "isaaclab":
+                raise ValueError("RepX is forbidden on non-disposable simulator hosts")
+            from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+            self._audit_terminal = True
+            return snapshot_disposable_kit_world(self.obj, entity)
         from ..assets._loaded_model import (contact_evidence, link_poses, neutralize_unprobed_drives,
                                             snapshot, stepped_contact_evidence)
 

@@ -5,6 +5,7 @@ import argparse
 import signal
 import sys
 from contextlib import suppress
+from functools import partial
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from queue import Empty
@@ -28,6 +29,10 @@ def host(args):
         spec, endpoint = SPEC, PlanningEndpoint
     else:
         spec, endpoint = get_backend(args.backend), Endpoint
+        if args.disposable_asset_audit:
+            if args.backend != "isaaclab" or not args.kill_on_parent_stdin:
+                raise ValueError("Disposable asset audit requires an owned Kit host")
+            endpoint = partial(endpoint, disposable_asset_audit=True)
     python_version = '.'.join(map(str, sys.version_info[:3]))
     if python_version not in SpecifierSet(spec.hosting.python):
         raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {python_version}. "
@@ -94,6 +99,7 @@ def main():
     p.add_argument('backend')
     p.add_argument('--address', default='tcp://127.0.0.1:0')
     p.add_argument('--ready-file', help=argparse.SUPPRESS)
+    p.add_argument('--disposable-asset-audit', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--kill-on-parent-stdin', action='store_true', help=argparse.SUPPRESS)
     p.add_argument('--parent-stdin', action='store_true', help=argparse.SUPPRESS)
     from .assets.commands import install_parser

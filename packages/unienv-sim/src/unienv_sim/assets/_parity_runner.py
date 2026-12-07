@@ -192,6 +192,7 @@ def _run_asset(tmp, config, host_env):
     path, backend, timeout = config['path'], config['backend'], config['timeout']
     host_python = config.get('host_python')
     config = {k: v for k, v in config.items() if k != 'host_python'}
+    config["disposable"] = True
     request, result = tmp / 'request.json', tmp / 'result.json'
     result.unlink(missing_ok=True)
     try:
@@ -205,7 +206,7 @@ def _run_asset(tmp, config, host_env):
 
                 host = Session(get_backend(backend), HostConfig(env=host_env, interpreter=host_python,
                                                                 startup_timeout=timeout, call_timeout=timeout),
-                               kill_on_owner_exit=True)
+                               kill_on_owner_exit=True, disposable_asset_audit=backend == "isaaclab")
                 stack.callback(host.close)
                 config = {**config, 'address': host.address}
             request.write_text(json.dumps(config))
@@ -276,7 +277,7 @@ def _worker(config, result):
         host = HostConfig(address=address, startup_timeout=timeout, call_timeout=timeout) if address else None
         try:
             report = run_loaded(asset, backend, device=config['device'], host=host, samples=config['samples'],
-                                seed=config['seed'], visual=config['visual'])
+                                seed=config['seed'], visual=config['visual'], disposable=config['disposable'])
             report['source'] = path
         except HostCallUncertain as exc:
             # A timed-out or disconnected call can have committed. Report the

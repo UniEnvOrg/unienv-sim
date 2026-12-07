@@ -446,11 +446,9 @@ def _isaac(world, entity):
             fixed_links.update(added)
         result['fixed_links'] = sorted(fixed_links)
     if world.uses_kit:
-        unavailable.update(collision_geometry='PhysX has no live cooked hull readback; public cooking reads the USD request',
-                           collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
+        unavailable['collision_filter'] = 'RepX contains per-shape filter data, not the eligible pair table'
         result['documented_unavailable'] = {
-            check: 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_readback'
-            for check in ('collision_geometry', 'collision_filter')
+            'collision_filter': 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_pair_table'
         }
     else:
         from newton import __version__

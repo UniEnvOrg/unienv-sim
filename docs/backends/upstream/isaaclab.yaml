@@ -33,18 +33,18 @@
   checked_with: {isaacsim: '6.2.0.0'}
   recheck_when: Replicator exposes geometric, non-normal-map surface normals.
   probe: test_render.py::test_geometric_normals
-- feature: asset_parity.cooked_collision_readback
+- feature: asset_parity.cooked_collision_pair_table
   rung: refused
-  fallback: Report collision geometry and filters as unavailable, not as measured parity.
+  fallback: Compare cooked geometry and per-shape filter membership from a disposable RepX load; do not infer eligible pairs.
   reason: >-
-    Kit 6.2's public request_convex_collision_representation query returned a tetrahedron of extent 0.10 m,
-    then returned a hull of extent 0.20 m immediately after editing USD points, without advancing or flushing
-    the loaded simulation. The same query returned RESULT_ERROR_UNSUPPORTED_APPROXIMATION on its analytic cube.
-    The cooking response describes a USD request, not live solver geometry. The tensor view exposes no cooked
-    vertices or eligible per-pair filter table; overlap and sweep queries do not expose that full pair table.
+    Kit 6.2 save_scene_to_repx serializes cooked PxConvexMesh vertices and per-shape SimulationFilterData.
+    A 300-point input reduced to 28 cooked vertices in the audit; word1 was nonzero on shapes in the
+    excluded-pair fixture, but neither the pair identities nor the filter shader's decisions are serialized.
+    Export can invalidate tensor views, so it must be the last native operation on an owned, disposable
+    loaded audit world. The cooking-request API is not equivalent because it reads USD, not solver geometry.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: The public API exposes live cooked geometry and per-pair filter state.
-  probe: test_isaaclab.py::test_physx_cooking_reads_usd_without_physics_tick
+  recheck_when: PhysX exposes a non-destructive cooked scene and collision-pair query.
+  probe: test_isaaclab.py::test_physx_disposable_repx_reads_geometry_and_filter_membership
 - feature: performance.usd_frame_view_pose_writes
   rung: exact
   fallback: Avoid redundant camera pose writes; cache authored split-renderer Xform ops and pack link transforms in one transfer.

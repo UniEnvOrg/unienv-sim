@@ -616,6 +616,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     session = launch.Session.__new__(launch.Session)
     session.config = HostConfig(docker="smoke:local", gpus="device=0")
     session.client = None
+    session._disposable_asset_audit = False
     try:
         session._launch(SimpleNamespace(name="blender"))
         cmd = commands[0]
@@ -984,3 +985,15 @@ def test_hosted_and_local_procedural_deformable_evidence_matches(representation)
     local, hosted = entries
     assert hosted == local
     assert any(row['rule_id'] == 'deformable.rest.procedural' for row in hosted['fallbacks'])
+
+
+def test_terminal_repx_is_not_allowed_on_regular_hosts():
+    from types import SimpleNamespace
+    from unienv_sim.remote.endpoint import Endpoint
+
+    endpoint = Endpoint(SimpleNamespace(name='isaaclab'), None)
+    with pytest.raises(ValueError, match='non-disposable'):
+        endpoint._loaded_parity('asset', 'terminal_repx')
+    endpoint._audit_terminal = True
+    with pytest.raises(RuntimeError, match='has consumed this host'):
+        endpoint._dispatch('step', (), {})

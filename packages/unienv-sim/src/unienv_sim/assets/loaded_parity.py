@@ -848,7 +848,47 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             a.compare('actuator_response', d.name, ideal, measured, atol=atol, rtol=rtol, detail=detail)
 
 
-def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):
+def _audit_kit_repx(a, adapter, host, seed):
+    """Final observation of a world owned by the one-pair audit process."""
+    from ..remote.launch import HostCallUncertain
+
+    try:
+        if host is not None:
+            observed = adapter._loaded_parity('asset', 'terminal_repx')
+        else:
+            from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+            observed = snapshot_disposable_kit_world(adapter, 'asset')
+        for feature, detail in observed.get('unavailable', {}).items():
+            a.item(feature, a.ir.name, 'unavailable', detail=detail,
+                   cause=observed.get('unavailable_cause', {}).get(feature, 'native_observation_unavailable'))
+        a.evidence['physx_repx'] = {k: v for k, v in observed.items() if k != 'geoms'}
+        # Keep the observed vertex counts even when the shape comparison
+        # passes (its detailed numeric rows are otherwise reduced to counts).
+        if 'geoms' in observed:
+            a.evidence['physx_repx']['shapes'] = {
+                link: [{'type': g['type'], 'cooked_vertex_count': len(g['hull']) if 'hull' in g else None}
+                       for g in shapes]
+                for link, shapes in observed['geoms'].items()
+            }
+        _collisions(a, observed, seed)
+        # Only word1's nonzero incidence is comparable. The value itself is
+        # an opaque runtime identity, not the serialized pair table.
+        exclusions = {link for pair in a.ir.collision_filter.exclude_pairs for link in pair}
+        if 'geoms' in observed:
+            for link in a.ir.links:
+                expected = len(link.collisions) if link.name in exclusions else 0
+                native = observed['geoms'].get(link.name, ())
+                count = sum(shape['filter_words'][1] != 0 for shape in native)
+                a.compare('collision_filter.shape_pair_membership', link.name, expected, count,
+                          detail='number of solver shapes carrying a per-shape pair-filter identity, not the pair table')
+    except HostCallUncertain:
+        raise
+    except Exception as exc:
+        a.item('collision_geometry', a.ir.name, 'unavailable', detail=f'RepX: {type(exc).__name__}: {exc}')
+
+
+def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None, disposable=False):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import NativeElement, ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
@@ -938,6 +978,12 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 a.item('visual', asset.name, 'unavailable', cause='visual_oracle_unsupported', detail=str(exc))
             except Exception as exc:
                 a.item('visual', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
+        if backend == 'isaaclab':
+            if not disposable:
+                a.item('collision_geometry', asset.name, 'unavailable', cause='native_observation_unavailable',
+                       detail='RepX capture is destructive and requires an isolated audit process')
+            else:
+                _audit_kit_repx(a, adapter, host, seed)
     except HostCallUncertain:
         raise
     except Exception as exc:

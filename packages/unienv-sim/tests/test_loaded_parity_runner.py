@@ -52,7 +52,7 @@ def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     from unienv_sim.assets.loaded_parity import Audit, ParityTolerances
 
     monkeypatch.setattr(runner, '_files', lambda args: ['unavailable.xml'])
-    limitation = 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_readback'
+    limitation = 'docs/backends/upstream/isaaclab.yaml:asset_parity.cooked_collision_pair_table'
     missing = True
 
     def audit(_, config, __):
@@ -281,9 +281,9 @@ def test_physx_report_link_resolves_to_registered_probe():
     root = next(p for p in Path(__file__).resolve().parents if (p / 'docs/backends/upstream').is_dir())
     path = 'docs/backends/upstream/isaaclab.yaml'
     rows = yaml.safe_load((root / path).read_text())
-    row, = [r for r in rows if r['feature'] == 'asset_parity.cooked_collision_readback']
+    row, = [r for r in rows if r['feature'] == 'asset_parity.cooked_collision_pair_table']
     assert f'{path}:{row["feature"]}' in inspect.getsource(_loaded_model._isaac)
-    assert row['rung'] == 'refused' and row['probe'] == 'test_isaaclab.py::test_physx_cooking_reads_usd_without_physics_tick'
+    assert row['rung'] == 'refused' and row['probe'] == 'test_isaaclab.py::test_physx_disposable_repx_reads_geometry_and_filter_membership'
 
 
 def test_resume_keeps_completed_rows_and_runs_only_remaining_pairs(tmp_path, monkeypatch):
