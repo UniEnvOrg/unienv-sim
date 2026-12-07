@@ -122,7 +122,10 @@ class HostNodes:
             if role == "render" and roles != {"render"}:
                 raise ValueError("Hosted render nodes require a split renderer")
             factory, generic = _factory(spec, declaration)
-            node = factory(world, name, **({**declaration.config, "impl": "generic"} if generic else declaration.config))
+            config = declaration.config
+            if generic and "impl" in config:
+                raise ValueError(f"{name!r}: use a registered native provider instead of an impl override")
+            node = factory(world, name, **({**config, "impl": "generic"} if generic else config))
             if role == "physics" and (not isinstance(node, WorldNode) or node.world is not world or node.name != name):
                 raise TypeError(f"Hosted physics provider {declaration.provider!r} did not return its WorldNode")
             if role == "render" and not callable(getattr(node, "after_build", None)):
@@ -173,6 +176,8 @@ class HostNodes:
                 node.after_build()
 
     def before_render(self, requests, mask):
-        for node in self.nodes.values():
-            if callback := getattr(node, 'before_render', None):
-                callback(requests, mask=mask)
+        hooks = [node.before_render for node in self.nodes.values() if callable(getattr(node, 'before_render', None))]
+        if hooks:
+            with getattr(self.world, "_own_native_changes", nullcontext)():
+                for callback in hooks:
+                    callback(requests, mask=mask)

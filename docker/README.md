@@ -17,3 +17,14 @@ Blender GPU rendering needs NVIDIA Container Toolkit on Linux. `HostConfig`
 passes `--gpus` and enables the NVIDIA graphics libraries for EEVEE. MuJoCo's
 physics here runs on CPU. Outside the built-in conformance fixtures, mount
 verbatim assets and textures with `HostConfig.mounts` at the same absolute paths.
+
+## Smoke tests
+
+Run from the task environment using the same UniEnv Sim checkout as the images:
+
+```sh
+BLENDER_DOCKER_IMAGE=unienv-sim-blender:local BLENDER_DOCKER_GPUS=device=0 \
+  python -m pytest packages/unienv-sim-blender/tests/test_remote_usd.py -k docker_blender_gpu_smoke
+MUJOCO_DOCKER_IMAGE=unienv-sim-mujoco:local \
+  python -m pytest packages/unienv-sim/tests/test_host_nodes.py -k docker_mujoco_host
+```

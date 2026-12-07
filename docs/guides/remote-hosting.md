@@ -133,7 +133,7 @@ restored by L1 checkpoint or physics-free episode replay.
 
 ### Measured control-step overhead
 
-One MuJoCo 4.0.1 CPU world in a local host process, four solver workers (one
+One MuJoCo 4.0.1 CPU world in a local host process on an Intel Xeon Gold 6154, four solver workers (one
 for the single row), one 20 ms physics tick per control step. The same delta
 actuator action, joint-state and link-pose nodes ran either in the task process
 or in the host. Median wall time over three warmed trials of 80 steps:

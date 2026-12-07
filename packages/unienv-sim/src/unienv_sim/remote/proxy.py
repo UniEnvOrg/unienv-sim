@@ -238,11 +238,12 @@ class RemoteSimWorld(_Remote, SimWorld):
             for name, args in self._bound_contacts.items():
                 self._call("contact_bind", name, *args, None)
             self.write_record_state(checkpoint)
-            if self._host_nodes:
-                self._host_node_spaces = self._call("node_phase", "after_reload", mask=None)
-                self._host_node_cache = None
             if self._has_host_sensors:
                 self._host_sensor_spaces = self._call("sensor_bind", None)
+            if self._host_nodes:
+                self._host_node_actions.clear()
+                self._host_node_spaces = self._node_phase("after_reload", mask=None)
+            if self._has_host_sensors or self._host_nodes:
                 self.after_reset()
             self._compiled = True
         except BaseException:
@@ -389,7 +390,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("bind_deformable_attachments", mask=mask)
 
     def reset_envs(self, mask=None):
-        self._state_cache = self._sensor_cache = None
+        self._state_cache = self._sensor_cache = self._host_node_cache = None
         self._call("reset_envs", mask=mask)
 
     def apply_reset_sample(self, sample, mask=None):
