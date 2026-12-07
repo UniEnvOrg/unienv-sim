@@ -251,9 +251,11 @@ class SimWorld(World, ABC):
                         "category": "approximated"})
                 if result := spec.material.calibration.get(self.backend_name):
                     row["calibration"] = result
+                    detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"
+                    if held_out := result.get("validation_channel_relative_rmse"):
+                        detail += f"; held-out per-channel relative RMSE: {held_out}"
                     row["fallbacks"].append({**asdict(FallbackItem("deformable.calibration", spec.name,
-                        "approximate native parameters", f"{result.get('reference')} reference; relative RMSE: "
-                        f"{result.get('relative_rmse')}")), "category": "approximated"})
+                        "approximate native parameters", detail)), "category": "approximated"})
                 report["deformables"][spec.name] = row
         return deepcopy(report)
 
