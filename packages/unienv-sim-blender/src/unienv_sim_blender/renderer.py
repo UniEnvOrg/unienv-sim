@@ -4,10 +4,10 @@ from __future__ import annotations
 from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
+from typing import NamedTuple
 from tempfile import TemporaryDirectory
 from threading import current_thread, main_thread
 import os
-import re
 
 import numpy as np
 
@@ -22,12 +22,13 @@ from unienv_sim.state.layout import slot_entity
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world import Renderer
 from unienv_sim.world._native_elements import apply_native, bind_native
-from unienv_sim.world.light_texture import linear_texture, linear_to_srgb, sample_texture
-from unienv_sim.world.lighting import light_kind, radiance_gain
+from unienv_sim.world.lighting import light_kind
 
 from . import _native_options
-from ._mesh_cache import CACHE as _MESH_CACHE, Part as _MeshPart
-from .cryptomatte import object_hash
+from ._mesh_cache import CACHE as _MESH_CACHE
+from ._import import import_splat, mesh_parts
+from ._color import _display_rgb, _rgb
+from ._passes import _ENGINE, _passes, add_rgb_compositor, decode_frame
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .particles import make_particle_surface
 from .spec import BACKEND
@@ -46,7 +47,6 @@ _BLENDER_SURFACE_RULES = ParityRules("output", (
     ParityRule("output.blender.particles.discrete", "render.particle_surface", "approximated", "icospheres at active slots"),
 ))
 
-_ENGINE = {'cycles': 'CYCLES', 'eevee': 'BLENDER_EEVEE'}
 _LIGHT_KIND = {'distant': 'SUN', 'point': 'POINT', 'spot': 'SPOT', 'rect': 'AREA', 'disk': 'AREA'}
 _DATA = ('objects', 'collections', 'meshes', 'materials', 'textures', 'images', 'lights', 'cameras',
          'worlds', 'node_groups', 'scenes', 'armatures', 'curves', 'actions', 'pointclouds', 'libraries')
@@ -59,7 +59,30 @@ def _positive_int(name, default):
     return n
 
 
+class _Asset(NamedTuple):
+    slot: str
+    choice: int | None
+    links: tuple
+    nodes: list
+
+
+class _Deformable(NamedTuple):
+    mesh: object
+    rest: object
+    radius: float
+
+
+class _ParticleFallback(NamedTuple):
+    name: str
+    liquid: bool
+    radius: float
+
+
 class BlenderRenderer(Renderer):
+    _passes = _passes
+    _rgb = _rgb
+    _display_rgb = _display_rgb
+    add_rgb_compositor = add_rgb_compositor
     capabilities = BACKEND.render.capabilities
     _independent_render_outputs = True
     _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
@@ -88,6 +111,14 @@ class BlenderRenderer(Renderer):
         self._material_fallbacks = []
         self._view_image = self._view_rgba = None
         self._splats = {}
+        self._scratch = self._tree = self._sample = self._splat_backdrop = self._previous_rig = self._pass_key = None
+        self._rig_cache, self._images, self._light_objects = {}, {}, {}
+        self._ir, self._cameras, self._slots = {}, {}, {}
+        self._poses, self._sync_rows, self._fk = {}, {}, {}
+        self._assets, self._deformables, self._particles = {}, {}, {}
+        self._particle_fallbacks = []
+        self._ids_by_object, self._luts = {}, {}
+        self._rgb_compositors = defaultdict(list)
         self._native_plan, self._native_report, self._native_objects = (), {}, {}
 
     @property
@@ -152,6 +183,13 @@ class BlenderRenderer(Renderer):
                 self.close()
 
     def _build(self, scene, sample, physics_assets, visual_assets):
+        self._build_scene_settings()
+        self._init_scene_state(scene, sample, physics_assets)
+        self._build_deformables(scene, visual_assets)
+        self._build_assets(visual_assets)
+        self._build_splats(scene)
+
+    def _build_scene_settings(self):
         bpy = self._bpy
         scratch = '/dev/shm' if os.access('/dev/shm', os.W_OK) else None
         self._tmp = TemporaryDirectory(prefix='unienv-blender-', dir=scratch)
@@ -183,11 +221,13 @@ class BlenderRenderer(Renderer):
             s.cycles.denoiser = 'OPENIMAGEDENOISE'
         s.eevee.taa_render_samples = self._eevee_samples
         _native_options.apply(self, s)
+
+    def _init_scene_state(self, scene, sample, physics_assets):
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
         self._previous_rig = None
         self._ir = {key: h.ir for key, h in physics_assets.items()}
         self._cameras = {c.name: c for c in scene.cameras}
-        self._slots = {s.name: s for s in scene.slots}
+        self._slots = {slot.name: slot for slot in scene.slots}
         self._poses = {}
         self._assets = {}
         self._deformables = {}
@@ -204,8 +244,11 @@ class BlenderRenderer(Renderer):
         self._validate_lights(sample)
         self._pass_key = None
         self._rgb_compositors = defaultdict(list)
-        self._tree = bpy.data.node_groups.new('UniEnv Passes', 'CompositorNodeTree')
-        s.compositing_node_group = self._tree
+        self._tree = self._bpy.data.node_groups.new('UniEnv Passes', 'CompositorNodeTree')
+        self._scene.compositing_node_group = self._tree
+
+    def _build_deformables(self, scene, visual_assets):
+        bpy = self._bpy
         for spec in scene.deformables:
             rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
             radius = spec.material.radius or .005
@@ -216,7 +259,7 @@ class BlenderRenderer(Renderer):
                 mesh.from_pydata(vertices.tolist(), [], faces.tolist())
                 mesh.update()
             obj = bpy.data.objects.new(f'UniEnvVisual{len(self._ids_by_object):08d}', mesh)
-            s.collection.objects.link(obj)
+            self._scene.collection.objects.link(obj)
             material = bpy.data.materials.new('UniEnv Deformable Material')
             material.diffuse_color = spec.color
             material.use_nodes = True
@@ -227,9 +270,11 @@ class BlenderRenderer(Renderer):
             if particle:
                 liquid = spec.particle_kind == 'liquid'
                 self._particles[spec.name] = make_particle_surface(bpy, obj, material, spec.max_particles, radius, liquid)
-                self._particle_fallbacks.append((spec.name, liquid, radius))
+                self._particle_fallbacks.append(_ParticleFallback(spec.name, liquid, radius))
             else:
-                self._deformables[spec.name] = mesh, rest, radius
+                self._deformables[spec.name] = _Deformable(mesh, rest, radius)
+
+    def _build_assets(self, visual_assets):
         fingerprints = {}
         for key, h in visual_assets.items():
             if key == BACKDROP:
@@ -258,7 +303,7 @@ class BlenderRenderer(Renderer):
                 if path not in fingerprints:
                     fingerprints[path] = _MESH_CACHE.key(path)
                 fingerprint = fingerprints[path]
-            parts = self._mesh_parts(key, ir, path, target, h, authored, visual_names, fingerprint)
+            parts = mesh_parts(self, key, ir, path, target, h, authored, visual_names, fingerprint, _MESH_CACHE)
             asset_nodes = []
             for obj, original, link, visual in parts:
                 if link not in nodes or visual not in visual_names[link]:
@@ -286,77 +331,14 @@ class BlenderRenderer(Renderer):
                         obj.matrix_world = self._matrix(root) @ local
                 continue  # no canonical physics state or per-frame sync
             choice_id = next((i for i, c in enumerate(self._slots[slot].choices) if c.name == choice), None) if choice else None
-            self._assets[key] = (slot, choice_id, tuple(nodes.get(link.name, ()) for link in self._ir[key].links), asset_nodes)
+            self._assets[key] = _Asset(slot, choice_id, tuple(nodes.get(link.name, ()) for link in self._ir[key].links), asset_nodes)
+
+    def _build_splats(self, scene):
         for spec in scene.splats:
-            self._splats[spec.name] = self._import_splat(spec)
+            self._splats[spec.name] = import_splat(self, spec)
         self._splat_backdrop = getattr(self, '_backdrop_geometry', {}).get('splat')
         if self._splat_backdrop is not None:
-            self._splats[BACKDROP] = self._import_splat(self._splat_backdrop)
-
-    def _mesh_parts(self, key, ir, path, target, handle, authored, visual_names, fingerprint):
-        bpy, scene = self._bpy, self._scene
-        if fingerprint is not None and (hit := _MESH_CACHE.restore(bpy, fingerprint)) is not None:
-            meshes, parts = hit
-            result = []
-            for part in parts:
-                obj = bpy.data.objects.new('UniEnv Mesh', meshes[part.mesh])
-                obj.rotation_mode = 'QUATERNION'
-                scene.collection.objects.link(obj)
-                obj['unienv_link'], obj['unienv_visual'] = part.link, part.visual
-                original = self._Matrix(part.matrix)
-                obj.matrix_world = original
-                result.append((obj, original, part.link, part.visual))
-            return result
-        before = {o.as_pointer() for o in scene.objects}
-        usd = target == 'usd'
-        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
-            if usd:
-                status = bpy.ops.wm.usd_import(filepath=str(path), import_cameras=False, import_lights=False,
-                                               import_curves=False, import_skeletons=False, import_proxy=False,
-                                               import_guide=False, merge_parent_xform=False, set_frame_range=False)
-            else:
-                status = bpy.ops.import_scene.gltf(filepath=str(path), import_pack_images=True)
-            if 'FINISHED' not in status:
-                raise RuntimeError(f'{key}: Blender did not import {path}')
-            scene.view_layers[0].update()
-        consistency = getattr(handle, 'consistency', None)
-        checked = getattr(handle, 'consistency_passed', False) or (consistency is not None and consistency.ok)
-        result = []
-        for obj in scene.objects:
-            if obj.as_pointer() in before:
-                continue
-            if obj.type == 'LIGHT':
-                # A render-role asset may not override the scene's lighting plan.
-                obj.hide_render = True
-            if obj.type != 'MESH':
-                continue
-            link, visual = self._usd_labels(obj, ir) if usd else (obj.get('unienv_link'), obj.get('unienv_visual'))
-            if link is None and visual is None and authored:
-                link, visual = self._authored_labels(obj, visual_names, handle.body_map, checked)
-            result.append((obj, obj.matrix_world.copy(), link, visual))
-        if (fingerprint is not None and result
-                and all(link in visual_names and visual in visual_names[link] for _, _, link, visual in result)):
-            _MESH_CACHE.remember(bpy, fingerprint, (_MeshPart(obj.data.name, tuple(map(tuple, matrix)), link, visual)
-                                  for obj, matrix, link, visual in result), (obj.data for obj, *_ in result))
-        return result
-
-    def _import_splat(self, spec):
-        bpy, scene = self._bpy, self._scene
-        path = Path(spec.file).expanduser()
-        before = {obj.as_pointer() for obj in scene.objects}
-        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
-            if path.suffix.lower() == '.ply':
-                status = bpy.ops.wm.ply_import(filepath=str(path), forward_axis='Y', up_axis='Z')
-            elif path.suffix.lower() == '.spz':
-                status = bpy.ops.wm.spz_import(filepath=str(path))
-            else:
-                raise ValueError(f'{spec.name}: Blender splats require a 3DGS .ply or .spz file')
-            scene.view_layers[0].update()
-        imported = [obj for obj in scene.objects if obj.as_pointer() not in before]
-        if ('FINISHED' not in status or not imported or
-                any(obj.type != 'POINTCLOUD' or obj.data.type != 'GAUSSIAN_SPLAT' for obj in imported)):
-            raise ValueError(f'{spec.name}: {path} did not import as native Blender Gaussian splats')
-        return [(obj, obj.matrix_world.copy()) for obj in imported]
+            self._splats[BACKDROP] = import_splat(self, self._splat_backdrop)
 
     def _place_splats(self, env, visible):
         for name, objects in self._splats.items():
@@ -367,44 +349,6 @@ class BlenderRenderer(Renderer):
                 obj.hide_render = not visible
                 if visible:
                     obj.matrix_world = transform @ rest
-
-    @staticmethod
-    def _usd_labels(obj, ir):
-        # Render-role USD exports use L<link>_name/V<visual>_<part>_name.
-        # Numeric canonical indexes survive Blender's shortening and suffixing.
-        link = re.match(r'L(\d+)_', obj.parent.name) if obj.parent else None
-        vis = re.match(r'V(\d+)_\d+_', obj.name)
-        if link and vis:
-            try:
-                link_ir = ir.links[int(link.group(1))]
-                return link_ir.name, link_ir.visuals[int(vis.group(1))].name
-            except IndexError:
-                pass
-        return None, None
-
-    @staticmethod
-    def _authored_labels(obj, visuals, aliases, checked):
-        def names(node):
-            # Blender resolves data-block name collisions across assets with a .NNN suffix.
-            return (node.name, re.sub(r'\.\d{3,}$', '', node.name))
-
-        ancestor = obj
-        link = None
-        while ancestor is not None and link is None:
-            link = next((aliases.get(name, name) for name in names(ancestor)
-                         if aliases.get(name, name) in visuals), None)
-            ancestor = ancestor.parent
-        if link is None and checked and len(visuals) == 1:
-            # The stock glTF importer represents a named, checked rigid scene as
-            # one link; any number of mesh parts can implement its one visual.
-            link = next(iter(visuals))
-        if link is None:
-            return None, None
-        matches = visuals[link]
-        visual = next((name for name in names(obj) if name in matches), None)
-        if visual is None and len(matches) == 1:
-            visual = next(iter(matches))
-        return link, visual
 
     def update_scene(self, sample, mask=None):
         # Mostly camera poses; lighting changing topology goes through build.
@@ -559,7 +503,7 @@ class BlenderRenderer(Renderer):
                 if obj is None:
                     native = bpy.data.lights.new(light.name, kind)
                     obj = self._light_objects[name] = bpy.data.objects.new(light.name, native)
-                    s.collection.objects.link(obj)
+                    self._scene.collection.objects.link(obj)
                     self._owned.extend((obj, native))
                 obj.hide_render = False
                 set_light(obj.data, light, rig.exposure_ev100)
@@ -569,138 +513,6 @@ class BlenderRenderer(Renderer):
                 self._light_objects[name].hide_render = True
             self._previous_rig = signature
         return rig
-
-    def add_rgb_compositor(self, variant, name, stops):
-        # Persistent subgroups are isolated from the per-pass routing tree.
-        group = self._bpy.data.node_groups.new(name, 'CompositorNodeTree')
-        group.interface.new_socket(name='Image', in_out='INPUT', socket_type='NodeSocketColor')
-        group.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
-        start = group.nodes.new('NodeGroupInput')
-        end = group.nodes.new('NodeGroupOutput')
-        exposure = group.nodes.new('CompositorNodeExposure')
-        set_rna(exposure.inputs['Exposure'], name, default_value=stops)
-        group.links.new(start.outputs['Image'], exposure.inputs['Image'])
-        group.links.new(exposure.outputs['Image'], end.inputs['Image'])
-        self._rgb_compositors[variant].append(group)
-        return group
-
-    def _passes(self, variant, outputs):
-        s = self._scene
-        _native_options.bind_view(self, s, variant)
-        if s.render.engine != _ENGINE[variant]:
-            s.render.engine = _ENGINE[variant]
-        key = variant, frozenset(outputs)
-        if self._pass_key == key:
-            return
-        q = s.view_layers[0]
-        seg = any(k.startswith('seg_') for k in outputs)
-        q.use_pass_z = 'depth' in outputs
-        q.use_pass_normal = 'normals' in outputs
-        q.use_pass_cryptomatte_object = seg
-        q.pass_cryptomatte_depth = 2
-        tree = self._tree
-        tree.nodes.clear()
-        r = tree.nodes.new('CompositorNodeRLayers')
-        r.scene, r.layer = s, q.name
-        q.update_render_passes()
-        out = tree.nodes.new('CompositorNodeOutputFile')
-        out.format.file_format = 'OPEN_EXR_MULTILAYER'
-        out.format.color_depth = '32'
-        out.format.exr_codec = 'NONE'
-        out.directory = str(self._scratch)
-        out.file_name = 'frame'
-        out.save_as_render = False
-        out.file_output_items.clear()
-        passes = [('rgb', 'Image', 'RGBA'), ('depth', 'Depth', 'FLOAT'), ('normals', 'Normal', 'VECTOR')]
-        for output, name, typ in passes + ([('seg', 'CryptoObject00', 'RGBA')] if seg else []):
-            if output in outputs or output == 'seg':
-                out.file_output_items.new(socket_type=typ, name=output)
-                socket = r.outputs[name]
-                if output == 'rgb':
-                    for subgroup in self._rgb_compositors[variant]:
-                        node = tree.nodes.new('CompositorNodeGroup')
-                        node.node_tree = subgroup
-                        tree.links.new(socket, node.inputs['Image'])
-                        socket = node.outputs['Image']
-                tree.links.new(socket, out.inputs[-2])
-        self._pass_key = key
-
-    @staticmethod
-    def _rays(camera):
-        k = camera.intrinsics
-        w, h = camera.resolution
-        y, x = np.ogrid[:h, :w]
-        X, Y = np.broadcast_arrays((x-k.cx)/k.fx, (y-k.cy)/k.fy)
-        return np.stack((X, Y, np.ones_like(X)), axis=-1).astype(np.float32)
-
-    def _rgb(self, channels, camera, rotation, rig, out, variant):
-        rgb = np.stack([channels[f'rgb.{c}'].pixels for c in 'RGB'], axis=-1)
-        b = rig.background
-        if b is not None:
-            alpha = channels['rgb.A'].pixels
-            intensity = radiance_gain(b.intensity, rig.exposure_ev100)
-            if b.texture is None:
-                color = np.asarray(b.color, dtype=np.float32)
-            else:
-                rays = self._rays(camera) @ rotation.T
-                color = sample_texture(linear_texture(b.texture, b.layout), rays, b.rotation, b.layout)
-            rgb += (1 - alpha[..., None]) * (intensity * color)
-        if getattr(self, '_requested_render_options', {}).get(variant, {}).get('view'):
-            # Multilayer OpenEXR is scene-linear regardless of Blender's view
-            # settings. Apply them with Blender's own OCIO transform after
-            # compositing the portable background, then return display RGB.
-            self._display_rgb(rgb, camera.resolution, out)
-        else:
-            out[:] = np.rint(linear_to_srgb(np.clip(rgb, 0., 1.)) * 255.)
-
-    def _display_rgb(self, linear, resolution, out):
-        from PIL import Image
-
-        bpy, scene = self._bpy, self._scene
-        width, height = resolution
-        if self._view_image is None:
-            self._view_image = bpy.data.images.new('UniEnv View Transform', width, height, alpha=True, float_buffer=True)
-            self._owned.append(self._view_image)
-        elif tuple(self._view_image.size) != resolution:
-            self._view_image.scale(width, height)
-        if self._view_rgba is None or self._view_rgba.shape[:2] != (height, width):
-            # One scratch image per renderer, not one per camera or batch row.
-            self._view_rgba = np.ones((height, width, 4), dtype=np.float32)
-        image = self._view_image
-        settings = scene.render.image_settings
-        old_format, old_depth, old_mode = settings.file_format, settings.color_depth, settings.color_mode
-        path = self._scratch / 'view-transform.png'
-        try:
-            self._view_rgba[..., :3] = linear[::-1]
-            image.pixels.foreach_set(self._view_rgba.ravel())
-            settings.file_format, settings.color_depth, settings.color_mode = 'PNG', '8', 'RGB'
-            image.save_render(str(path), scene=scene)
-            with Image.open(path) as rendered:
-                out[:] = np.asarray(rendered.convert('RGB'))
-        finally:
-            settings.file_format, settings.color_depth, settings.color_mode = old_format, old_depth, old_mode
-            path.unlink(missing_ok=True)
-
-    def _segmentation(self, part, output, dest):
-        raw = part.channels['seg.r'].pixels.view(np.uint32)
-        if output not in self._luts:
-            level = output[4:]
-            mapping = {0: 0}
-            for name, values in self._ids_by_object.items():
-                key = object_hash(name)
-                if level == 'class':
-                    label = self.segmentation.lookups['link', 'class'][values['link']] if self.segmentation is not None else 0
-                else:
-                    label = values[level]
-                if key in mapping and mapping[key] != label:
-                    raise RuntimeError(f'Cryptomatte object hash collision for {name!r}')
-                mapping[key] = label
-            keys = np.asarray(sorted(mapping), dtype=np.uint32)
-            self._luts[output] = keys, np.array([mapping[k] for k in keys], dtype=np.int32)
-        keys, lookup = self._luts[output]
-        idx = keys.searchsorted(raw).clip(0, len(keys)-1)
-        coverage = part.channels['seg.g'].pixels
-        dest[:] = np.where((keys[idx] == raw) & (coverage >= .5), lookup[idx], 0)
 
     def _frame(self, camera, variant, outputs, env, row, buffers, i):
         pose = self._camera_pose(camera, env, row)
@@ -721,24 +533,7 @@ class BlenderRenderer(Renderer):
             if actual != selected or kind == 'software':
                 raise RuntimeError(f'EEVEE requested {selected}, but drew on {kind}/{api}: {gpu.platform.renderer_get()}')
             self._paths[variant].update(render_hardware=gpu.platform.renderer_get(), render_vendor=gpu.platform.vendor_get())
-        with self._exr.File(str(file), separate_channels=True) as ex:
-            for part in ex.parts:
-                name = part.header['name']
-                channels = part.channels
-                if name == 'rgb':
-                    self._rgb(channels, camera, rotation, rig, buffers['rgb'][i], variant)
-                elif name == 'depth':
-                    z = channels['depth.V'].pixels
-                    buffers['depth'][i] = np.where((z >= camera.near) & (z <= camera.far), z, np.inf)
-                elif name == 'normals':
-                    n = np.stack([channels[f'normals.{c}'].pixels for c in 'XYZ'], axis=-1)
-                    n = n @ rotation
-                    n[~np.any(n, axis=-1)] = np.nan
-                    buffers['normals'][i] = n
-                elif name == 'seg':
-                    for output in outputs:
-                        if output.startswith('seg_'):
-                            self._segmentation(part, output, buffers[output][i])
+        decode_frame(self, file, camera, variant, outputs, buffers, i, rotation, rig)
         file.unlink()
 
     def render(self, requests, mask=None):

@@ -103,17 +103,16 @@ def test_compositor_group_survives_pass_reconfiguration(bpy):
 
 def test_direct_segmentation_populates_each_level():
     from unienv_sim_blender.cryptomatte import object_hash
-    from unienv_sim_blender.renderer import BlenderRenderer
+    from unienv_sim_blender._passes import segmentation_pass
 
-    renderer = BlenderRenderer.__new__(BlenderRenderer)
-    renderer._luts = {}
-    renderer._ids_by_object = {'mesh': {'visual': 3, 'link': 2, 'entity': 1}}
-    renderer.segmentation = SimpleNamespace(lookups={('link', 'class'): [0, 0, 4]})
+    luts = {}
+    ids = {'mesh': {'visual': 3, 'link': 2, 'entity': 1}}
+    segmentation = SimpleNamespace(lookups={('link', 'class'): [0, 0, 4]})
     part = SimpleNamespace(channels={'seg.r': SimpleNamespace(pixels=np.array([object_hash('mesh'), 0], np.uint32).view(np.float32)),
                                      'seg.g': SimpleNamespace(pixels=np.array([1., .5], np.float32))})
     for name, expected in [('visual', 3), ('link', 2), ('entity', 1), ('class', 4)]:
         labels = np.empty(2, np.int32)
-        renderer._segmentation(part, 'seg_' + name, labels)
+        segmentation_pass(part, 'seg_' + name, labels, luts, ids, segmentation)
         np.testing.assert_array_equal(labels, [expected, 0])
 
 
@@ -153,7 +152,7 @@ def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, mo
     try:
         initialize(a)
         r = a.render_pipeline.renderers['blender']
-        obj, local = r._assets['cube0'][-1][0]
+        obj, local = r._assets['cube0'].nodes[0]
         assert obj.rotation_mode == 'QUATERNION'
         cold_depth = a.render_pipeline.render(['c'])['c']['depth']
         assert np.isfinite(cold_depth).any()
@@ -168,7 +167,7 @@ def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, mo
     warm = cpu_world(scene(1))
     try:
         initialize(warm)
-        obj, _ = warm.render_pipeline.renderers['blender']._assets['cube0'][-1][0]
+        obj, _ = warm.render_pipeline.renderers['blender']._assets['cube0'].nodes[0]
         assert obj.rotation_mode == 'QUATERNION'
         np.testing.assert_array_equal(warm.render_pipeline.render(['c'])['c']['depth'], cold_depth)
     finally:
@@ -178,8 +177,8 @@ def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, mo
     try:
         initialize(b)
         r = b.render_pipeline.renderers['blender']
-        o, pose = r._assets['cube0'][-1][0]
-        other, _ = r._assets['cube1'][-1][0]
+        o, pose = r._assets['cube0'].nodes[0]
+        other, _ = r._assets['cube1'].nodes[0]
         assert cache.stores == 1 and cache.hits == 3
         assert o.data != other.data
         np.testing.assert_allclose([tuple(v.co) for v in o.data.vertices], first_mesh)
