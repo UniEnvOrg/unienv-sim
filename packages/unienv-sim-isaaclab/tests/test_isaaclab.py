@@ -842,3 +842,37 @@ def test_static_camera_upload_once_but_scene_depth_refreshes(monkeypatch):
         assert len(calls) == 2
     finally:
         world.close()
+
+
+def test_native_imu_orientation_after_masked_write_without_solver_tick():
+    backend = os.getenv("UNIENV_ISAAC_BACKEND")
+    if not backend:
+        pytest.skip("requires Isaac Lab GPU runtime")
+    from unienv_sim import Pose, make_env, make_world
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.conformance.test_sensors import sensor_case
+    from unienv_sim.nodes import IMUNode
+    from unienv_sim.state import fields as f
+    from unienv_sim.state.kinematics import compose_pose
+
+    scene, params = sensor_case("IMU", backend)
+    world = make_world(scene, physics=backend, num_envs=2)
+    local = Pose(quat=(np.sqrt(.5), np.sqrt(.5), 0., 0.))
+    imu = IMUNode(world, "sensor", pose=local, **params)
+    env = make_env(world, [imu])
+    try:
+        env.reset()
+        env.step(None)
+        before = host(imu.get_observation()["orientation"]).copy()
+        world.write_state({"rig": {f.JOINT_POS: np.array([[.4]], dtype=np.float32),
+                                   f.JOINT_VEL: np.array([[.8]], dtype=np.float32)}}, mask=[False, True])
+        result = imu.get_observation()
+        pose = host(world.body_poses("rig"))[:, world.index["rig"].body_names.index("load")]
+        expected = compose_pose(pose, np.array((*local.position, *local.quat)))[:, 3:]
+        observed = host(result["orientation"])
+        np.testing.assert_allclose(np.abs(np.sum(observed * expected, axis=1)), 1., atol=1e-5)
+        np.testing.assert_allclose(observed[0], before[0], atol=1e-6)
+        np.testing.assert_allclose(host(result["angular_velocity"])[1], [0, .8, 0], atol=1e-5)
+        assert np.isnan(host(result["specific_force"])[1]).all()
+    finally:
+        env.close()
