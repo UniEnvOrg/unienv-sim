@@ -152,3 +152,13 @@ def configure_flex_integrator(spec, flexes, requested):
     spec.option.integrator = mj.mjtIntegrator.mjINT_DISCRETE
     if any(flex.anchors or flex.spec.representation == "rod" for flex in flexes.values()):
         spec.option.solver = mj.mjtSolver.mjSOL_CG
+
+
+
+def configure_flex(spec, flexes, *, integrator, solver_requested):
+    if not flexes:
+        return
+    solver = spec.option.solver
+    configure_flex_integrator(spec, flexes, integrator)
+    if solver_requested and solver != spec.option.solver:
+        raise ValueError("option.solver: native anchored flexes and rods require CG")

@@ -67,12 +67,3 @@ def observe(world, mj, opt, backend, runtime=None):
                      next((name for name, code in names.items() if code == int(value)), int(value)))
         result[field] = json_value(value)
     publish(world, 'physics', {'option': result})
-
-
-def configure_flex(spec, flexes, values, legacy, configure):
-    if not flexes:
-        return
-    solver = spec.option.solver
-    configure(spec, flexes, values.get('integrator', legacy.get('integrator', 'discrete')))
-    if 'solver' in values and solver != spec.option.solver:
-        raise ValueError('option.solver: native anchored flexes and rods require CG')

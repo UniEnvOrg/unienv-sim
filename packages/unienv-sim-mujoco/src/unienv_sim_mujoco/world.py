@@ -17,7 +17,7 @@ from . import _native_options
 from . import family
 from ._checkpoint import Checkpoint
 from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
-from ._flex import attach_flexes, configure_flex_integrator
+from ._flex import attach_flexes, configure_flex
 from .batched import simulation_rows, worker_count
 from .model import Part, mj
 from .render import ClassicGL, rotation
@@ -96,7 +96,10 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             backdrop_geometry=getattr(self, "_backdrop_geometry", None))
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
         if self._flexes and not self._render_only:
-            _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)
+            values = self.options.get("option", {})
+            configure_flex(self._spec, self._flexes,
+                           integrator=values.get("integrator", self.options.get("integrator", "discrete")),
+                           solver_requested="solver" in values)
         self._record_built_assets()
         if self._render_only:
             self.compile()

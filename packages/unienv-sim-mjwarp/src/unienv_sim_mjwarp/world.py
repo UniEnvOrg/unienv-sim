@@ -11,7 +11,7 @@ from unienv_interface.space import DictSpace
 from unienv_sim_mujoco import _native_options
 from unienv_sim_mujoco import family
 from unienv_sim_mujoco._checkpoint import Checkpoint
-from unienv_sim_mujoco._flex import attach_flexes, configure_flex_integrator
+from unienv_sim_mujoco._flex import attach_flexes, configure_flex
 from unienv_sim_mujoco._scene import attach_entities
 from unienv_sim_mujoco._scale import validate_scene_scales
 from unienv_sim_mujoco.model import mj
@@ -89,7 +89,10 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only,
                                      flex_factory=WarpFlex)
         if self._flexes and not self._render_only:
-            _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)
+            values = self.options.get("option", {})
+            configure_flex(self._spec, self._flexes,
+                           integrator=values.get("integrator", self.options.get("integrator", "discrete")),
+                           solver_requested="solver" in values)
         self._record_built_assets()
         if "render" in roles:
             self._build_render(sample)
