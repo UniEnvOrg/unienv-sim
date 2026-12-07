@@ -379,10 +379,9 @@ def update_nyx_recon(renderer, slot, env_index):
     mesh = particles_to_mesh(np.ascontiguousarray(points), slot.solver.particle_radius, entity.surface.recon_backend)
     count = min(len(mesh.vertices), slot.max_vertices)
     faces = np.asarray(mesh.faces)
-    if len(mesh.vertices) > count or len(faces) > slot.max_triangles:
-        if slot.entity.uid not in renderer._unienv_recon_warned:
-            renderer._unienv_recon_warned.add(slot.entity.uid)
-            gs.logger.warning(f"genesis.nyx: clipped reconstructed mesh for {entity.name!r}: native capacity exceeded")
+    if (len(mesh.vertices) > count or len(faces) > slot.max_triangles) and slot.entity.uid not in renderer._unienv_recon_warned:
+        renderer._unienv_recon_warned.add(slot.entity.uid)
+        gs.logger.warning(f"genesis.nyx: clipped reconstructed mesh for {entity.name!r}: native capacity exceeded")
     faces = faces[(faces < count).all(axis=1)][:slot.max_triangles]
     verts = renderer._deformable_verts_backend[env_index, slot.vert_start:slot.vert_start + count]
     verts.copy_(torch.as_tensor(mesh.vertices[:count], dtype=verts.dtype, device=verts.device))

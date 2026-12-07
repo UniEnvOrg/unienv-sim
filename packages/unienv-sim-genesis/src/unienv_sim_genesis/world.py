@@ -22,8 +22,6 @@ from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.world import Renderer, SimWorld
 
-from typing import FrozenSet
-
 from unienv_interface.space import DictSpace
 from unienv_sim.assets.asset import Assets
 from unienv_sim.scene.sample import SceneSample
@@ -31,8 +29,6 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.world.index import IndexMaps
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.sim_world import Role
-
-Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 from . import _native_options
 from ._assets import physics_file
@@ -52,6 +48,8 @@ from ._soft import SoftScene
 from .components import apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 
 def _default_timestep(control_dt):
@@ -220,7 +218,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._compiled = False
 
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
-              visual_assets: Assets, roles: FrozenSet[Role]) -> None:
+              visual_assets: Assets, roles: frozenset[Role]) -> None:
         """Create native entities; compile the batched solver after node preparation."""
         self._build_rng = None
         with preserve_rng():

@@ -20,11 +20,11 @@ from collections.abc import Sequence
 from unienv_sim.state.fields import StateDict
 from unienv_sim.world.sim_world import ActuatorTargetKind
 
-Mask = torch.Tensor | np.ndarray | list[bool] | None
-
 from ._park import _PARK_ENVELOPE
 from ._rigid import TARGETS
 from ._soft import read_mpm_native, stage_mpm_native
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 
 def _actuator_ids(ir, entity, kind, actuator_ids):
@@ -124,8 +124,8 @@ class StatePacking:
             bind = self._rigids.get(key)
             if bind is not None:
                 fields = bind.read(None)
-                for field in alias:
-                    alias[field][active] = fields[field][active]
+                for field, value in alias.items():
+                    value[active] = fields[field][active]
             elif split:
                 sub = slot_entity(name, choice.name)
                 fields = {key: value.clone() for key, value in self._unloaded[sub].items()}

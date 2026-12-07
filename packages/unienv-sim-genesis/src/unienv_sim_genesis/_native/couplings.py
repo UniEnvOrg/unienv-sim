@@ -55,5 +55,3 @@ def tendon_couplings(ir, entity):
         if not exists:
             rows.append((f"tendon_{tendon.name}", constraint))
     return rows
-
-

@@ -17,9 +17,9 @@ from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 
 from collections.abc import Sequence
 
-Mask = torch.Tensor | np.ndarray | list[bool] | None
-
 from ._rigid import rotate
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 
 class Contact(ContactContract):
