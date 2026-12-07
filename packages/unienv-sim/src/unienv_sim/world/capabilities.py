@@ -171,6 +171,11 @@ class RenderCapabilities:
     material_channels: Optional[FrozenSet[MaterialChannel]] = None
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
+    #: Outputs composited with splats; None keeps the legacy all-output declaration.
+    splat_outputs: Optional[FrozenSet[str]] = None
+
+    def sees_splats(self, output: str) -> bool:
+        return self.splats and (self.splat_outputs is None or output in self.splat_outputs)
 
     def __post_init__(self):
         if len({g.api for g in self.graphics}) != len(self.graphics):

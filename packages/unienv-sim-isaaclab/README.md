@@ -224,5 +224,11 @@ See the project's remote hosting guide for transport and asset-sharing requireme
   uses native albedo, depth and normal rays with a calibrated Lambertian RGB
   pass; it does not claim cast shadows, local lights, or environment-texture
   illumination. The core reports substitutions when selecting a lighting rig.
+- Newton Warp renders degree-zero Gaussian splats from a 3DGS PLY or a
+  metres/Z-up USD Gaussian field, with build-time per-row placement. High-order
+  harmonics are refused rather than silently discarded. Only RGB is exposed for
+  that render path: route depth, normals, or segmentation to a separate
+  rigid-only renderer. The PLY conversion is stored in the shared asset cache.
+  RTX/NuRec is not exposed.
 - See [VALIDATION.md](VALIDATION.md) for known conformance failures. The tested
   outputs and rates are not a claim that every Isaac Lab asset or feature works.

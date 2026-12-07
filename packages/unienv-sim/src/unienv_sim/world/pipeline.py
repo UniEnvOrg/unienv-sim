@@ -74,20 +74,24 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")
-            rgb_has_splats = rgb_route is not None and _variant_caps(capabilities, rgb_route).splats
+            rgb_has_splats = rgb_route is not None and _variant_caps(capabilities, rgb_route).sees_splats("rgb")
             for output, route in selected.items():
-                if route is None or _variant_caps(capabilities, route).splats:
+                if route is None or _variant_caps(capabilities, route).sees_splats(output):
                     continue
-                # Allow explicit geometry passes alongside an RGB route that
-                # sees the splats. Metadata identifies these as rigid-only.
-                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
-                    continue
+                # Geometry passes from an independent rigid-only renderer
+                # remain useful. Do not silently use undefined geometry AOVs
+                # from a renderer that sees Gaussians in RGB only.
                 backend, variant = route
+                if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
+                    if not _variant_caps(capabilities, route).splats:
+                        continue
+                    raise ValueError(f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
+                                     "route it to a rigid-only renderer")
                 raise ValueError(f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
-            if scene.splats and not _variant_caps(capabilities, selected["depth"]).splats:
+            if scene.splats and not _variant_caps(capabilities, selected["depth"]).sees_splats("depth"):
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
@@ -254,7 +258,7 @@ class RenderPipeline(RuntimeRenderControl):
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
         if self.world.scene.splats:
             if route is not None:
-                data.setdefault("includes_splats", _variant_caps(self.capabilities, route).splats)
+                data.setdefault("includes_splats", _variant_caps(self.capabilities, route).sees_splats(output))
             else:
                 data["includes_splats"] = self.output_metadata(camera, "rgb")["includes_splats"]
         if output in SEG_OUTPUTS:

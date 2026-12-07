@@ -93,7 +93,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit, seg_level):
+def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -127,7 +127,10 @@ def camera_config(spec, path, outputs, kit, seg_level):
                                      apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
     if not kit and "rgb" in outputs:
-        types = [key for key in types if key != "rgb"]
+        if splats and _SEG not in types:
+            types.append(_SEG)  # Allocate a native shape-index image for Gaussian hits.
+        if not splats:
+            types.remove("rgb")
         types.append("albedo")
         if "normals" not in outputs:
             types.append("normals")
@@ -156,6 +159,7 @@ class Cameras:
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner._render_routes.items()}
+        self.splats = bool(not owner.kit and scene.splats and any("rgb" in keys for keys in routes.values()))
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
@@ -167,7 +171,7 @@ class Cameras:
             if not outputs:
                 continue
             level = self.rtx_level if owner.kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level, splats=self.splats)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
 
@@ -285,6 +289,12 @@ class Cameras:
                 w._sim.forward()
             w._sim.render()
         result = {}
+        if self.splats and len(rows):
+            from newton import GeoType
+            import warp as wp
+
+            model = w.native.physics_manager.get_model()
+            gaussian_shapes = wp.to_torch(model.shape_type) == int(GeoType.GAUSSIAN)
         for name, spec in chosen.items():
             camera = self.cameras[name]
             cam = result[name] = {}
@@ -297,12 +307,22 @@ class Cameras:
                 continue
             camera.update(w._sim.get_physics_dt(), force_recompute=True)
             data = camera.data
+            gaussian_hit = None
+            if self.splats and "rgb" in requests[name]:
+                import warp as wp
+
+                index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[rows, 0].long()
+                gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
+                gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
             for key in requests[name]:
                 native = _OUTPUTS[key]
                 if key == "rgb":
                     depth = data.output[_OUTPUTS["depth"]].torch[rows, :, :, 0]
                     valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
                     image = self._color(data, rows, valid)
+                    if gaussian_hit is not None:
+                        native_rgb = data.output["rgb"].torch[rows, ..., :3]
+                        image = torch.where((gaussian_hit & valid)[..., None], native_rgb, image)
                 else:
                     image = data.output[native].torch[rows]
                 if key.startswith("seg_"):

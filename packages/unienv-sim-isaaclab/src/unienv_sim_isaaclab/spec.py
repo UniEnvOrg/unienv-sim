@@ -46,6 +46,7 @@ def _backend(name, world, extra, renderer, lighting):
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
+                          splats=not rtx, splat_outputs=frozenset({"rgb"}) if not rtx else None,
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
                                            | ({"normals"} if renderer == "warp" else set())),

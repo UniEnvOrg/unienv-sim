@@ -652,3 +652,41 @@ def test_rtx_ranked_mdl_and_preview_emissive_reach_pixels(tmp_path):
         assert centers["control"].max() <= 3., centers
     finally:
         world.close()
+
+
+def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path):
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab-newton":
+        pytest.skip("requires Newton/Warp")
+    from unienv_sim import CameraSpec, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, SplatSpec, Uniform, make_world
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim_isaaclab._splats import _export_ply
+
+    ply = tmp_path / "emission.ply"
+    columns = "x y z nx ny nz f_dc_0 f_dc_1 f_dc_2 opacity scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3".split()
+    with ply.open("wb") as stream:
+        stream.write(("ply\nformat binary_little_endian 1.0\nelement vertex 1\n"
+                      + "".join(f"property float {key}\n" for key in columns) + "end_header\n").encode())
+        np.asarray([[0., 0., 0., 0., 0., 0., 1.77, -1.77, -1.77, 8., -1.8, -1.8, -2.5, 1., 0., 0., 0.]],
+                   dtype="<f4").tofile(stream)
+    card = tmp_path / "occ.urdf"
+    card.write_text('''<robot name="occluder"><link name="base"><visual><geometry><box size=".16 .16 .05"/>
+        </geometry></visual><collision><geometry><box size=".16 .16 .05"/></geometry></collision></link></robot>''')
+    camera = CameraSpec("camera", (64, 64), Intrinsics(80., 80., 32., 32.), outputs={"rgb": None})
+    spec = SceneSpec(.02, objects=[ObjectSpec("block", card, pose=Pose((0., 0., 1.5)), fixed=True)],
+                     cameras=[camera], lighting=Lighting(dome=None),
+                     splats=[SplatSpec("cloud", str(ply), Uniform(Pose((-.06, 0., 2.)), Pose((.06, 0., 2.))))])
+    world = make_world(spec, physics="isaaclab-newton", num_envs=2, seed=11)
+    try:
+        initialize(world)
+        path = _export_ply(ply)
+        assert path.stat().st_mtime_ns == _export_ply(ply).stat().st_mtime_ns
+        rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+        assert (rgb[:, 31:33, 31:33] == 0).all()  # The nearer unlit card is not classified as a splat.
+        assert (rgb[..., 0].max(axis=(1, 2)) > 140).all()
+        assert any(item["feature"] == "splat.rgb" and item["category"] == "mapped"
+                   for item in world.build_report()["isaac_parity"])
+    finally:
+        world.close()
+    camera.outputs["depth"] = None
+    with pytest.raises(ValueError, match="'depth' is not available with Gaussian splats"):
+        make_world(spec, physics="isaaclab-newton", num_envs=2).freeze_scene()
