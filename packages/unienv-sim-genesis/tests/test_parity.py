@@ -202,6 +202,7 @@ def test_explicit_unsupported_contact_and_unsafe_park_refused():
     floor = ObjectSpec('floor', _floor(), fixed=True)
     box = ObjectSpec('box', Asset(AssetIR('box', 'cube', (_link('cube'),))), fixed=True)
     fail(SceneSpec(.02, slots=[ObjectSlot('slot', [box, floor], mode='park')]), 'infinite plane.*cannot be parked')
+    fail(SceneSpec(.02, objects=[replace(floor, restitution=Uniform(.2, .4))]), 'per-environment restitution')
     contact = ContactParams(backends={'genesis': {'unknown': 1}})
     fail(SceneSpec(.02, objects=[replace(floor, asset=_floor(contact=contact))]), 'unsupported Genesis-specific contact')
 
@@ -213,7 +214,7 @@ def test_static_restitution_changes_drop_rebound(restitution, expected_peak):
     contact = ContactParams(restitution=restitution)
     ball = Asset(AssetIR('ball', 'ball', (Link('ball', inertial=Inertial(.18, inertia=(.0002, .0002, .0002, 0., 0., 0.)),
                                              collisions=(CollisionGeom('sphere', Sphere(.05), contact=contact),)),)))
-    scene = SceneSpec(.002, objects=[ObjectSpec('floor', _floor(contact=contact), fixed=True),
+    scene = SceneSpec(.002, objects=[ObjectSpec('floor', _floor(), fixed=True, restitution=restitution),
                                      ObjectSpec('ball', ball, pose=Pose((0., 0., .4)))])
     w = make_world(scene, physics='genesis', device=_device())
     try:

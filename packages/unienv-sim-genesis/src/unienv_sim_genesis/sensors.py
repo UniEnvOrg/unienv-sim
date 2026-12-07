@@ -122,6 +122,8 @@ def wrench(world, entity, link):
     import torch
     from ._rigid import rotate
 
+    if (existing := world._wrench_sensors.get((entity, link))) is not None:
+        return existing[1]
     bind = world._rigids[entity]
     rigid, ir = bind.native, bind.ir
     if ir.loop_closures or ir.couplings or ir.tendons:
@@ -175,5 +177,5 @@ def wrench(world, entity, link):
         valid = world._valid_contacts[:, None]
         return pose, origin, torch.where(valid, force, float("nan")), torch.where(valid, torque, float("nan"))
 
-    world._wrench_sensors[entity, link] = capture
+    world._wrench_sensors[entity, link] = capture, read
     return read

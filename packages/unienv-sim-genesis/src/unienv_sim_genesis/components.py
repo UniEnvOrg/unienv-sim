@@ -185,8 +185,6 @@ def apply_sampled_properties(world, sample, rows):
             continue
         if "scale" in data and world._scale(name, data) != world._built_asset_scales[name]:
             raise ValueError(f"Genesis object {name!r} needs a full reload to change scale")
-        if "restitution" in data and (world._array(data["restitution"]) != 0).any():
-            raise ValueError(f"{name!r}: {_RIGID_RESTITUTION}")
         if "mass" in data:
             bind.native.set_mass(world._array(data["mass"]), rows)
         if "friction" in data:

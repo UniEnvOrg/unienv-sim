@@ -1,5 +1,6 @@
 """Genesis scene lifecycle and UniEnv state routing."""
 from contextlib import nullcontext
+from dataclasses import replace
 from operator import index as integer_index
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -32,10 +33,11 @@ from ._rigid import Rigid, TARGETS
 from .spec import BACKEND, PHYSICS
 
 
-def _validate_scales(scene):
+def _validate_structural_properties(scene):
     objects = [(obj.name, obj) for obj in scene.objects]
     objects.extend((slot_asset_key(slot.name, obj.name), obj) for slot in scene.slots for obj in slot.choices)
     for key, obj in objects:
+        _restitution(key, obj)
         value = obj.scale.value if isinstance(obj.scale, Fixed) else obj.scale
         if isinstance(value, Dist):
             raise ValueError(f"Genesis ObjectSpec.scale on {key!r} is structural; use one uniform scale per build")
@@ -43,6 +45,26 @@ def _validate_scales(scene):
         if (value.shape not in ((), (3,)) or value.dtype.kind not in "iuf" or not np.isfinite(value).all()
                 or np.any(value <= 0) or not np.all(value == value.flat[0])):
             raise ValueError(f"Genesis ObjectSpec.scale on {key!r} requires a positive uniform scalar or Vec3")
+
+
+def _restitution(key, obj):
+    value = getattr(obj, "restitution", None)
+    value = value.value if isinstance(value, Fixed) else value
+    if value is None:
+        return None
+    if isinstance(value, Dist):
+        raise ValueError(f"Genesis {key!r}: ObjectSpec.restitution is set at build; per-environment restitution is unsupported")
+    value = np.asarray(value)
+    if value.shape != () or value.dtype.kind not in "iuf" or not 0. <= value < 1.:
+        raise ValueError(f"Genesis {key!r}: mapped restitution must be a scalar in [0, 1)")
+    return float(value)
+
+
+def _apply_object_restitution(ir, value):
+    if value is None:
+        return ir
+    return replace(ir, links=tuple(replace(link, collisions=tuple(
+        replace(geom, contact=replace(geom.contact, restitution=value)) for geom in link.collisions)) for link in ir.links))
 
 
 class GenesisWorld(SimWorld, Renderer):
@@ -55,7 +77,7 @@ class GenesisWorld(SimWorld, Renderer):
             self.options = {}
             self.render_pipeline = None
         else:
-            _validate_scales(scene)
+            _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
         self.device = torch.device(device or (gs.device if gs._initialized else "cuda" if torch.cuda.is_available() else "cpu"))
@@ -156,7 +178,7 @@ class GenesisWorld(SimWorld, Renderer):
         self._compiled = False
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        _validate_scales(scene)
+        _validate_structural_properties(scene)
         if "physics" in roles:
             for slot in scene.slots:
                 if self.slot_modes[slot.name] != "park":
@@ -215,7 +237,10 @@ class GenesisWorld(SimWorld, Renderer):
 
             for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
                 handle = physics_assets[key]
-                ir = handle.ir
+                restitution = _restitution(key, spec)
+                ir = _apply_object_restitution(handle.ir, restitution)
+                if restitution is not None:
+                    self._built_asset_irs[key] = _apply_object_restitution(self._built_asset_irs[key], restitution)
                 visual = visual_assets[key] if self._cameras and self._cameras.variants else None
                 scale = self._built_asset_scales[key]
                 pose = values.get("base_pose", values.get("pose"))[0]
@@ -271,6 +296,10 @@ class GenesisWorld(SimWorld, Renderer):
             if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
                 fallbacks.append(dict(feature="actuator.feedback", subject=key, action="hold adapter torque over substeps",
                     category="approximated", detail=f"adapter feedback evaluated once per {self._substeps} substeps"))
+        for entity, link in self._wrench_sensors:
+            fallbacks.append(dict(feature="sensor.ForceTorque", subject=f"{entity}/{link}",
+                action="balance the rigid subtree using accelerations and contact forces", category="approximated",
+                detail="post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling"))
         if fallbacks:
             report["genesis_physics_fallbacks"] = fallbacks
         return report
@@ -642,7 +671,7 @@ class GenesisWorld(SimWorld, Renderer):
             self._contact_points_snapshot.update({key: contacts[key].masked_fill(~valid, -1) for key in ("link_a", "link_b")})
             self._contact_points_poses = {bind: torch.cat((bind.native.get_links_pos(bind.body_ids),
                 bind.native.get_links_quat(bind.body_ids)), dim=-1) for bind in self._rigids.values()}
-        for capture in self._wrench_sensors.values():
+        for capture, _ in self._wrench_sensors.values():
             capture()
         if "park" in self.slot_modes.values():
             # Genesis invalidates the native contact buffer for an environment
