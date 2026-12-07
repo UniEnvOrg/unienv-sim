@@ -1,15 +1,14 @@
 """Classic GL camera and visual attachment path. No OpenGL context until the first render."""
 
-from dataclasses import dataclass
-
 import numpy as np
 
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
+from unienv_sim.viz.api import _numpy
 
 from .gpu import make_classic, validate_gpu
 from .image_passes import classic_geometry, normals_from_depth
-from .model import mj, native_id, native_spec
+from .model import mj, native_id
 
 
 _GL_AXES = np.diag([1., -1., -1.])  # OpenCV right/down/forward -> GL right/up/back
@@ -19,35 +18,6 @@ def rotation(quat):
     mat = np.empty(9)
     mj.mju_quat2Mat(mat, quat)
     return mat.reshape(3, 3)
-
-
-@dataclass
-class Visual:
-    part: object
-    prefix: str
-    root_name: str
-    # (geom ids, canonical body ids), bound after compile
-    ids: tuple = ()
-    body_map: dict = None
-
-
-def attach_visual(parent, path, part, handle):
-    spec = native_spec(path)
-    if spec.flexes or spec.skins:
-        raise ValueError(f"mujoco.gl: flex/skin visuals are unsupported for {part.key!r}")
-    prefix = part.prefix + "vis:"
-    for attr in ("keys", "sensors", "actuators", "equalities", "tendons", "excludes", "pairs", "joints", "cameras", "lights", "sites"):
-        for element in list(getattr(spec, attr)):
-            spec.delete(element)
-    for body in spec.bodies:
-        body.mocap = False
-    for geom in spec.geoms:
-        geom.contype = geom.conaffinity = 0
-    wrapper = parent.worldbody.add_body(name=prefix + "root")
-    parent.attach(spec, prefix=prefix, frame=wrapper.add_frame())
-    body_map = {canonical: source for source, canonical in handle.body_map.items()
-                if spec.body(source) is not None and spec.body(canonical) is None}
-    return Visual(part, prefix, spec.worldbody.name, body_map=body_map)
 
 
 class ClassicGL:
@@ -156,7 +126,7 @@ class ClassicGL:
             current = self._synced.setdefault(name, {})
             for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE):
                 if key in fields:
-                    val = np.asarray(fields[key])
+                    val = _numpy(fields[key])
                     if key not in current:
                         current[key] = np.zeros((self.batch_size, *val.shape[1:]), val.dtype)
                     current[key][ids] = val
