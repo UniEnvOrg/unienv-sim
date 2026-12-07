@@ -5,8 +5,15 @@ path order. API pages are generated for every public module of the packages in P
 """
 
 from pathlib import Path
+import sys
 
 import mkdocs_gen_files
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+try:
+    from _repo import native_option_snapshots
+finally:
+    sys.path.pop(0)
 
 
 #: (source root, package) pairs; modules are rendered from their docstrings by mkdocstrings.
@@ -68,7 +75,7 @@ DOC_ORDER = {
 GENERATED_DOCS = (
     "backends/support-matrix.md",
     *(f"backends/native-options/{path.stem.removeprefix('native_options_')}.md"
-      for path in sorted(Path("packages").glob("*/src/*/native_options_*.json"))),
+      for path in native_option_snapshots()),
 )
 
 

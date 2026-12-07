@@ -1,6 +1,6 @@
 # Isaac Lab 3 validation
 
-See [the support matrix](../../docs/backends/support-matrix.md) for published
+See [the support matrix](https://unienvorg.github.io/unienv-sim/dev/backends/support-matrix/) for published
 conformance coverage and [README.md](README.md) for runtime setup. Do not
 install the MuJoCo 4.x anchor into either Isaac interpreter.
 

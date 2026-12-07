@@ -158,6 +158,21 @@ _FALLBACKS = {"exact", "mapped", "baked", "approximated", "dropped", "refused"}
 _CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
 
 
+def validate_probe(probe, where):
+    """Resolve a registry test node ID without importing or collecting tests."""
+    if probe is not None:
+        if not isinstance(probe, str):
+            raise ValueError(f"{where}: probe must be a test node id or null")
+        file, _, test = probe.partition("::")
+        # Shared conformance tests first, then backend package tests (backend-specific limitations).
+        candidates = [_CONFORMANCE / file, *sorted(Path("packages").glob(f"*/tests/{file}"))]
+        if Path(file).name != file or not file.startswith("test_") or not any(
+                fixture.is_file() and any(isinstance(node, ast.FunctionDef) and node.name == test
+                                          for node in ast.parse(fixture.read_text(encoding="utf-8")).body)
+                for fixture in candidates):
+            raise ValueError(f"{where}: unknown conformance probe {probe!r}")
+
+
 def limitation_rows(path, spec):
     """Check registry structure, tracked packages and concrete probe references at docs build time."""
     entries = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -183,17 +198,7 @@ def limitation_rows(path, spec):
         for value in versions.values():
             Version(value)
         probe = row["probe"]
-        if probe is not None:
-            if not isinstance(probe, str):
-                raise ValueError(f"{where}: probe must be a test node id or null")
-            file, _, test = probe.partition("::")
-            # Shared conformance tests first, then backend package tests (backend-specific limitations).
-            candidates = [_CONFORMANCE / file, *sorted(Path("packages").glob(f"*/tests/{file}"))]
-            if Path(file).name != file or not file.startswith("test_") or not any(
-                    fixture.is_file() and any(isinstance(node, ast.FunctionDef) and node.name == test
-                                              for node in ast.parse(fixture.read_text(encoding="utf-8")).body)
-                    for fixture in candidates):
-                raise ValueError(f"{where}: unknown conformance probe {probe!r}")
+        validate_probe(probe, where)
         cells = (f"`{feature}`", f"**{row['rung']}**: {row['fallback']}", row["reason"],
                  ", ".join(f"`{name} {v}`" for name, v in versions.items()), row["recheck_when"],
                  f"`{probe}`" if probe else "—")
@@ -548,8 +553,9 @@ def section_testing(w, specs, reports, testing, current):
                   f"**{status(n, specs[n][1], reports.get(n), current)}**"] for n in testing]))
 
 
-def build_page(specs, reports, drift, pairings, *, checkout=Path.cwd()):
+def build_page(specs, reports, drift, pairings, *, checkout=None):
     """Build Markdown from declared capability and published report inputs."""
+    checkout = Path.cwd() if checkout is None else checkout
     fingerprints = checkout_fingerprints(checkout, (dist for dist, _ in specs.values()))
     current = {name for name, report in reports.items() if name in specs and current_report(
         report, name, specs[name][0], fingerprints, dependencies=checkout_dependencies(checkout, (specs[name][0],)))}
