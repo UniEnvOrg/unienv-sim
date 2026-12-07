@@ -98,6 +98,11 @@ def test_codec_round_trip_all_types_and_distributions():
         samples = SceneSampler(restored, 15, seed=3).sample("build").values["_lighting"]["options"]["0"]["lights"]
         for sample in samples.values():
             np.testing.assert_allclose(np.linalg.norm(sample["pose"][:, 3:], axis=1), 1.)
+        # Don't open the test document's placeholder textures to check poses.
+        plain = replace(option, dome=None, background=None)
+        native = resolve(plain, LightingCapabilities(), consumer="test", num_envs=1).lighting
+        assert all(np.linalg.norm(light.pose.quat) == pytest.approx(1.) for light in native.lights)
+
     doc = SceneSpec(.02, lighting=l).to_dict()
     doc["lighting"].pop("_type", None)
     assert isinstance(SceneSpec.from_dict(doc).lighting, Lighting)

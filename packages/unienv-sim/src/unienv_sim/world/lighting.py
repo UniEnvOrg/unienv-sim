@@ -17,7 +17,7 @@ import numpy as np
 
 from ..scene.alternatives import Alternatives, FallbackItem, Selection, choose
 from ..scene.dist import Choice, Dist, Fixed, Normal, Uniform
-from ..scene.sample import SceneSample
+from ..scene.sample import SceneSample, _plain
 from ..scene.spec import (AnyLight, Background, DiskLight, DistantLight, DomeLight, Lighting, PointLight, Pose,
                           RectLight, SpotLight)
 from .capabilities import LightingCapabilities
@@ -251,9 +251,11 @@ def _representative(value):
     if isinstance(value, Choice):
         return value.options[0 if value.p is None else int(np.argmax(value.p))]
     if isinstance(value, Uniform):
-        return (np.asarray(value.low) + value.high) * .5
+        return (np.asarray(_plain(value.low)) + _plain(value.high)) * .5
     if isinstance(value, Normal):
-        return value._clip(value.mean)
+        low = -np.inf if value.low is None else _plain(value.low)
+        high = np.inf if value.high is None else _plain(value.high)
+        return np.clip(_plain(value.mean), low, high)
     if isinstance(value, Dist):
         return value.sample(np.random.default_rng(0), 1)[0]
     return value
@@ -267,8 +269,13 @@ def _concrete(spec, values, row, keys):
         if (source := getattr(spec, k)) is None:
             continue
         v = values[k][row] if k in values else _representative(source)
-        if k == "pose" and not isinstance(v, Pose):
-            v = Pose(tuple(v[:3]), tuple(v[3:]))
+        if k == "pose" and (not isinstance(v, Pose) or isinstance(source, Dist)):
+            pose = np.asarray(_plain(v), dtype=float)
+            q = pose[3:]
+            n = np.linalg.norm(q)
+            if not np.isfinite(pose).all() or not np.isfinite(n) or n == 0.:
+                raise ValueError(f"Light {spec.name!r} needs a finite pose and nonzero quaternion")
+            v = Pose(tuple(pose[:3]), tuple(q / n))
         fields[k] = v.item() if isinstance(v, np.generic) else v
     return replace(spec, **fields)
 
