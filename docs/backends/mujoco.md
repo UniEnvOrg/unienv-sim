@@ -80,7 +80,10 @@ rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
 Rebound still depends on contact geometry, mixing and solver tolerances.
 
 MJX-JAX 4.0.1 did not reproduce the direct-law one-step reversal, so the MJX
-adapter has not adopted this law for portable inputs. Newton's
+adapter has not adopted this law for portable inputs. The new MJX-Warp
+option does reproduce the law with native direct `solref` (batched sphere
+probe); its portable `BodyProperties` and sampled values still share MJX’s
+positive-format adapter mapping. Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
 distinguish authored raw `solref` from the ordinary `ke`/`kd` mapping. In
 [Newton 1.6.1](https://github.com/newton-physics/newton/releases/tag/v1.6.1),

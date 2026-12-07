@@ -4,8 +4,10 @@ import numpy as np
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.state.layout import joint_slices
 
-from .contacts import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
-                       body_contact_geoms, direct_restitution_damping, direct_restitution_mask, restitution_to_ratio)
+from unienv_sim.assets.exporters.mjcf import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
+                                              direct_restitution_damping)
+
+from .contacts import body_contact_geoms, direct_restitution_mask, restitution_to_ratio
 from .model import mj
 from .segmentation import canonical_geom_name
 

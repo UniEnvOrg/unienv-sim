@@ -17,7 +17,6 @@ from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
-from ..scene.parity import FallbackItem
 from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features

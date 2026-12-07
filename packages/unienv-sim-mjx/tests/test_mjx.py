@@ -474,3 +474,30 @@ def test_mjx_warp_native_renderer_produces_rgb_and_metric_depth():
     rgb, depth = (np.asarray(x) for x in draw(initial, ctx.pytree()))
     assert (rgb[:, 8, 12, 0] > rgb[:, 8, 12, 2] + .1).all()
     np.testing.assert_allclose(depth[:, 8, 12], 1.75, atol=.01)
+
+
+def test_mjx_warp_native_direct_solref_reverses_impact():
+    _require_mjx_warp()
+    import mujoco
+    from mujoco import mjx
+
+    host_model = mujoco.MjModel.from_xml_string('''<mujoco>
+      <option timestep=".002" gravity="0 0 0"/>
+      <default><geom friction=".01 .005 .0001" solref="-100 -750" solimp=".995 .995 .001"/></default>
+      <worldbody><geom type="plane" size="0 0 .1"/>
+        <body pos="0 0 .101"><freejoint/><geom size=".1" mass="1"/></body>
+      </worldbody></mujoco>''')
+    model = mjx.put_model(host_model, impl='warp')
+    coefficient = jnp.array([.1, .5, .95, .99])
+    rows = jnp.arange(len(coefficient))
+    data = jax.vmap(lambda _: mjx.make_data(host_model, impl='warp', naconmax=32, njmax=64))(rows)
+    data = data.replace(qvel=data.qvel.at[:, 2].set(-1.))
+
+    def substep(_, state):
+        def advance(d, e):
+            mapped = model.geom_solref.at[:, 1].set(-(1 + e) / host_model.opt.timestep)
+            return mjx.step(model.replace(geom_solref=mapped), d)
+        return jax.vmap(advance)(state, coefficient)
+
+    result = jax.jit(lambda d: jax.lax.fori_loop(0, 4, substep, d))(data)
+    np.testing.assert_allclose(result.qvel[:, 2], coefficient, atol=.02, rtol=0)

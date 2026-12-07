@@ -6,8 +6,7 @@ import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
 from unienv_sim.state.restitution import damping_ratio, restitution_coefficient
-from unienv_sim.assets.exporters.mjcf import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
-                                                direct_restitution_damping)
+from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_STIFFNESS
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:

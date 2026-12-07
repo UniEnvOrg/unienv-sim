@@ -3,6 +3,11 @@
 import numpy as np
 import torch
 import warp as wp
+from unienv_sim.assets.exporters.mjcf import (
+    DIRECT_RESTITUTION_IMPEDANCE,
+    DIRECT_RESTITUTION_STIFFNESS,
+    direct_restitution_damping,
+)
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim_mujoco.assembly import iter_sampled_properties
@@ -11,9 +16,6 @@ from unienv_sim_mujoco.contacts import (
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    DIRECT_RESTITUTION_IMPEDANCE,
-    DIRECT_RESTITUTION_STIFFNESS,
-    direct_restitution_damping,
     read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
