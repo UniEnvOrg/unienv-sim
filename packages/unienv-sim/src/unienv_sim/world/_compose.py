@@ -467,10 +467,10 @@ def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, rend
                               sensor_nodes=sensor_nodes, ledger=ledger, modes=modes, simulate=True)
 
 
-def _compose_playback(scene, *, spec, discovered, placement, slot_modes, device, seed, render_options):
+def _compose_playback(scene, *, spec, discovered, placement, slot_modes, device, seed, render_options, num_envs=1):
     """Reuse renderer planning, but keep the recording's slot modes and no physics role."""
     _validate_scene(scene)
-    return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=1,
+    return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=num_envs,
                               device=device, seed=seed, render_mask=None, options={}, render_options=render_options,
                               checks=(), sensor_choices={}, sensor_nodes={}, ledger=BuildReport(),
                               modes=slot_modes, simulate=False)
