@@ -200,6 +200,7 @@ class Cameras:
         if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
+        self._pending_rigs = {}
         self.splat_placements = (_splat_placements(scene, sample, getattr(world, "_backdrop_geometry", {}).get("splat"))
                                  if "nyx" in self.variants else ())
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
@@ -429,18 +430,29 @@ class Cameras:
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
             self._uploaded_poses.difference_update((name, variant) for variant in self.variants)
 
-    def update_lighting(self, scene, sample):
-        for variant, old in self.rigs.items():
+    def update_lighting(self, sample):
+        # A renderer instance can serve multiple variants. Defer applying a
+        # rig until that variant is actually requested; a raster read should
+        # not pay for rebuilding idle Madrona or Nyx buffers.
+        for variant, current in self.rigs.items():
             rig = self.world.lighting(variant).at(sample)
-            if rig == old:
-                continue
-            if variant == "raster":
-                self._update_raster(scene, rig)
-            elif variant == "batch":
-                self._update_batch(scene, rig)
+            if rig == current:
+                self._pending_rigs.pop(variant, None)
             else:
-                self._update_nyx(rig)
-            self.rigs[variant] = rig
+                self._pending_rigs[variant] = rig
+
+    def _apply_lighting(self, variant):
+        if variant not in self._pending_rigs:
+            return
+        rig = self._pending_rigs[variant]
+        if variant == "raster":
+            self._update_raster(self.world.native, rig)
+        elif variant == "batch":
+            self._update_batch(self.world.native, rig)
+        else:
+            self._update_nyx(rig)
+        self.rigs[variant] = rig
+        del self._pending_rigs[variant]
 
     def _update_raster(self, scene, rig):
         context = scene.visualizer.context
@@ -543,6 +555,9 @@ class Cameras:
                 for variant in set(keys.values()):
                     pending[variant].append((name, {key for key, val in keys.items() if val == variant}))
         for variant, group in pending.items():
+            if not group:
+                continue
+            self._apply_lighting(variant)
             by_name = {name: self._native[name, variant] for name, _ in group}
             for name, camera in by_name.items():
                 static = variant != "nyx" and self.cameras[name].mount is None
@@ -563,8 +578,6 @@ class Cameras:
                     camera.set_pose(transform=transform.cpu().numpy(), envs_idx=None if static else rows.cpu().numpy())
                 if static:
                     self._uploaded_poses.add((name, variant))
-            if not group:
-                continue
             if variant == "nyx" and self._geometry_dirty:
                 # Portable writes may change poses without advancing the
                 # simulation tick. Refresh the visual buffers before read().

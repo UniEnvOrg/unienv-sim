@@ -500,3 +500,29 @@ def test_render_same_tick_object_write_and_masked_reset(variant, pairing):
         assert np.mean(frame(mask) != initial[1:]) > .001
     finally:
         world.close()
+
+
+def test_lighting_edits_defer_idle_batch_rebuild():
+    _device('batch')
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.conformance.scenes import asset
+
+    scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose(quat=(0., 1., 0., 0.)))]),
+                      cameras=[CameraSpec(variant, (64, 48), Intrinsics(50., 50., 32., 24.),
+                                          outputs={'rgb': f'genesis.{variant}'}) for variant in ('raster', 'batch')])
+    world = make_world(scene, physics='genesis', num_envs=2)
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        original = host(pipe.render(['batch'])['batch']['rgb']).copy()
+        initial_rig = world._cameras.rigs['batch']
+        for illuminance in (400., 200., 50.):
+            pipe.set_light('key', illuminance=illuminance)
+            pipe.render(['raster'])
+            assert world._cameras.rigs['batch'] == initial_rig
+        updated = host(pipe.render(['batch'])['batch']['rgb'])
+        assert world._cameras.rigs['batch'] != initial_rig
+        assert np.mean(updated != original) > .001
+    finally:
+        world.close()

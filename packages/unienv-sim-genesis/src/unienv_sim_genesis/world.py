@@ -403,6 +403,7 @@ class GenesisWorld(SimWorld, Renderer):
         entries = [item for plan in self._park_plan.values() for item in plan]
         self._park_batch = None
         if (self.device.type != "cuda" or self._scene.options.rigid.use_hibernation
+                or self._scene.options.sim.requires_grad
                 or not entries or not all(len(bind.root_dofs) for _, bind, _, _ in entries)
                 or not any(sum(len(item[2]) for item in plan) >= self.batch_size for plan in self._park_plan.values())):
             return
@@ -965,7 +966,7 @@ class GenesisWorld(SimWorld, Renderer):
 
     def update_render_lighting(self, sample):
         if self._cameras:
-            self._cameras.update_lighting(self._scene, sample)
+            self._cameras.update_lighting(sample)
 
     def render(self, requests, mask=None):
         rows = self._rows(mask)

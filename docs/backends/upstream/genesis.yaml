@@ -68,3 +68,38 @@
   checked_with: {genesis-world: '1.4.6'}
   recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
   probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: render.raster.segmentation_decode
+  rung: mapped
+  fallback: Use Genesis's decoded IDs and map them into the canonical label table on the output device.
+  reason: The public raster API expands RGB segmentation to int64 on the CPU and does not return the raw ID buffer. This dominates some large raster batches.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Genesis ships a faster decode or offers a public raw ID buffer.
+  probe: test_render.py::test_segmentation_native_and_derived
+- feature: render.raster.sparse_batch_draw
+  rung: exact
+  fallback: Slice the rendered batch and preserve portable sparse-mask semantics.
+  reason: The public raster camera call does not take an arbitrary environment subset; a single requested row can still render the whole batch.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Raster can draw an arbitrary selected set of environments without rendering or reading back the other rows.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: render.nyx.sparse_batch_draw_and_particle_surfaces
+  rung: exact
+  fallback: Slice Nyx's batched RGB result; use the existing active-particle surface adapter.
+  reason: Nyx updates and renders every camera/environment and reconstructs particle surfaces on the CPU. No supported per-row dirty or reconstruction-cache API was found.
+  checked_with: {gs-nyx-plugin: '0.1.10', gs-nyx: '0.1.9'}
+  recheck_when: The plugin accepts a draw mask and exposes active-particle surface reconstruction with dirty tracking.
+  probe: null
+- feature: lighting.madrona_runtime_rebuild
+  rung: exact
+  fallback: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.
+  reason: The native renderer only accepts lights at initialization. Each changed rig requires a synchronous rebuild; repeated rebuilds also increase observed process GPU memory.
+  checked_with: {genesis-world: '1.4.6', gs-madrona: '0.0.10'}
+  recheck_when: Madrona supports in-place light updates or bounded reuse of renderer allocations.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: sensor.contact_field_selection
+  rung: exact
+  fallback: Fetch the padded native contact batch once for joint cuts and point observers, and retain only selected results.
+  reason: Genesis's padded collider getter avoids a count-related host synchronization but does not accept field or link selection; it can still gather unused columns.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: The collider getter can select contact fields and relevant links on-device.
+  probe: test_sensors.py::test_sensor_analytics
