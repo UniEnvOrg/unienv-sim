@@ -7386,7 +7386,7 @@ matching UniEnv Sim revision, bpy and host graphics dependencies. To smoke-test 
 set <code>BLENDER_DOCKER_IMAGE</code> to that locally available image and run
 <code>packages/unienv-sim-blender/tests/test_remote_usd.py -k docker_blender_gpu_smoke</code> with pytest.</p>
 <p>Owned hosts have a 120-second default RPC response timeout and a 15-second stalled-send timeout.
-Set <code>call_timeout</code> explicitly to suit an offline workload (or <code>None</code> to wait indefinitely for a response).
+Set <code>call_timeout</code> explicitly to suit an offline workload (or <code>None</code> to wait indefinitely for a response). A hosted environment's control RPC can carry all solver ticks in one update interval. The deadline is for that whole RPC (including host hooks and returned observations), not a separate allowance for each solver tick.
 A lost reply raises <code>HostCallUncertain</code>: the native operation might have committed. A failed lease is
 not reused and writes are never retried automatically. To replace an <strong>owned</strong> physics lease, use a
 known full-batch <code>world.record_state(level="L1")</code> from the same build and call

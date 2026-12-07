@@ -7452,6 +7452,14 @@ checks, drift against CPU MuJoCo, and measured rollout and camera rates.</p>
 <td>The tensor API exposes cooked geometry and per-pair filter state.</td>
 <td>—</td>
 </tr>
+<tr>
+<td><code>performance.usd_frame_view_pose_writes</code></td>
+<td><strong>exact</strong>: Avoid redundant camera pose writes; cache authored split-renderer Xform ops and pack link transforms in one transfer.</td>
+<td>The USD world-space view re-resolves translate/orient attribute handles for every selected prim on each write. A standalone 1,024-prim CPU benchmark with four siblings per parent measured 29.34 to 24.74 ms with validated attribute reuse; unvalidated views must still discover late-authored ops.</td>
+<td><code>isaaclab 3.0.0</code></td>
+<td>The optimization in https://github.com/realquantumcookie/IsaacLab/tree/perf/reuse-validated-usd-xform-attributes is integrated or the USD pose writer changes.</td>
+<td><code>test_visual_xform_cache.py::test_split_visual_pose_writes_match_cpu_reference_and_repair_order</code></td>
+</tr>
 </tbody>
 </table>
 <h3 id="isaaclab-newton"><code>isaaclab-newton</code><a class="headerlink" href="#isaaclab-newton" title="Permanent link">&para;</a></h3>
@@ -7515,6 +7523,14 @@ checks, drift against CPU MuJoCo, and measured rollout and camera rates.</p>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
 <td>The USD importer preserves the filtered-groups graph directly.</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>performance.warp_camera_pose_transfers</code></td>
+<td><strong>exact</strong>: Install static camera extrinsics once at build or after an edit; keep scene and image invalidation independent.</td>
+<td>Warp camera rendering is device-side, but the USD frame view used by the camera writes extrinsics through host USD and reads back world poses. An unchanged write is unnecessary; a moved or mounted camera must still update.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
+<td>Isaac Lab exposes a native GPU-batched camera extrinsics path that also keeps the portable camera data current.</td>
+<td><code>test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes</code></td>
 </tr>
 </tbody>
 </table>
