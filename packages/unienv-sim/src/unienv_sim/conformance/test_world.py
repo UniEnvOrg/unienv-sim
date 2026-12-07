@@ -225,6 +225,8 @@ def test_masked_seed_and_determinism(create_world, physics):
 
 
 def test_planar_initial_coordinates(create_world, physics):
+    if "planar" in physics.capabilities.unsupported_internal_joints:
+        pytest.skip("backend does not implement internal planar joint coordinates")
     from unienv_sim import Asset
     from unienv_sim.assets import AssetIR, Inertial, Joint, Link
 
@@ -245,19 +247,30 @@ def test_planar_initial_coordinates(create_world, physics):
         env.close()
 
 
-def test_floating_root_and_internal_coordinates(create_world, physics):
+def test_floating_root_coordinates(create_world):
     floating = asset("free_base.xml")
     assert floating.ir.root == "moving" and not floating.ir.movable_joints
-    internal = asset("free_joint.xml")
-    assert joint_slices(internal.ir) == {"free": (0, 7, 0, 6)}
     # A non-identity orientation distinguishes world root angular velocities
     # from MuJoCo's child-frame native free angular velocity.
     q = np.sqrt(.5)
-    scene = SceneSpec(.02, objects=[ObjectSpec("base", floating, pose=Pose((1, 2, 3), (q, 0, 0, q))),
-        ObjectSpec("internal", internal, fixed=True, pose=Pose((2, 1, 3)))])
+    scene = SceneSpec(.02, objects=[ObjectSpec("base", floating, pose=Pose((1, 2, 3), (q, 0, 0, q)))])
     w = initialize(create_world(scene, num_envs=2))
     mask = np.array([False, True])
-    update = {"base": {f.ROOT_TWIST: [[.2, -.3, .4, .5, -.6, .7]]}, "internal": {
+    update = {"base": {f.ROOT_TWIST: [[.2, -.3, .4, .5, -.6, .7]]}}
+    w.write_state(update, mask=mask)
+    assert_state(w.state(mask=mask), update)
+
+
+def test_floating_internal_coordinates(create_world, physics):
+    if "floating" in physics.capabilities.unsupported_internal_joints:
+        pytest.skip("backend does not implement internal floating joint coordinates")
+    internal = asset("free_joint.xml")
+    assert joint_slices(internal.ir) == {"free": (0, 7, 0, 6)}
+    q = np.sqrt(.5)
+    scene = SceneSpec(.02, objects=[ObjectSpec("internal", internal, fixed=True, pose=Pose((2, 1, 3)))])
+    w = initialize(create_world(scene, num_envs=2))
+    mask = np.array([False, True])
+    update = {"internal": {
         f.JOINT_POS: [[.05, -.03, .11, q, 0, q, 0]], f.JOINT_VEL: [[.1, -.2, .3, .4, .5, -.6]]}}
     w.write_state(update, mask=mask)
     assert_state(w.state(mask=mask), update)
