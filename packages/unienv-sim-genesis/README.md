@@ -49,6 +49,10 @@ Lighting is shared across Genesis environments. Use ranked `Alternatives` for
 different looks and inspect `world.render_pipeline.lighting_report()` for the
 chosen option and any approximations.
 
+Camera poses are mutable per environment. Runtime lighting edits are broadcast
+only; Madrona rebuilds its render buffers, and Nyx reloads its render scene,
+without rebuilding or stepping physics.
+
 **Gaussian splats.** Add `SplatSpec("cloud", "scene.ply", pose=Pose(...))` to
 `SceneSpec.splats` and route RGB to `genesis.nyx`. Nyx reads standard 3DGS PLY
 (ASCII or binary little-endian) and SPZ (v2 verified); raw `.splat` and USD
