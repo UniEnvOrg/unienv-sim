@@ -13,10 +13,6 @@ register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_tr
 
 
 PYTHON_VERSION = (3, 12)
-# Older core builds add the compatibility section via IsaacWorld.build_report.
-REPORT_SECTIONS = ({"report_sections": "unienv_sim_isaaclab._report:report_sections"}
-                   if hasattr(BackendSpec, "report_sections") else {})
-
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                             soft_shadows=True, dome=frozenset({"uniform", "texture"}),
@@ -75,7 +71,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
         prepare_assets=f"unienv_sim_isaaclab._runtime:{prepare}",
-        **REPORT_SECTIONS,
+        report_sections="unienv_sim_isaaclab._report:report_sections",
     )
 
 

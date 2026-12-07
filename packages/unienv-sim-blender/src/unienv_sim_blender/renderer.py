@@ -33,7 +33,6 @@ from unienv_sim.world.segmentation import BACKDROP
 from unienv_sim.world.sim_world import Role
 
 from . import _native_options
-from ._asset_handle import render_selection
 from ._color import _display_rgb, _rgb
 from ._import import import_splat, mesh_parts
 from ._mesh_cache import CACHE as _MESH_CACHE
@@ -279,7 +278,10 @@ class BlenderRenderer(Renderer):
             if key == BACKDROP:
                 self._ir[key] = h.ir
             slot, _, choice = key.partition('/')
-            selected, target = render_selection(h)
+            selected, target = h.has_selection, h.selected_target
+            if target is None:
+                path = h.source_path
+                target = 'usd' if path and path.suffix.lower() in {'.usd', '.usda', '.usdc', '.usdz'} else 'gltf'
             ir = h.ir if selected else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue

@@ -793,6 +793,20 @@ class AssetHandle:
         return self._result(target, False).loss
 
     @property
+    def has_selection(self) -> bool:
+        return self.provenance is not None
+
+    @property
+    def selected_target(self) -> str | None:
+        selected = self.provenance
+        return selected.target if selected is not None else None
+
+    @property
+    def consistency_passed(self) -> bool:
+        result = self.consistency
+        return result is not None and result.ok
+
+    @property
     def native(self) -> bool:
         """Whether a resolved target consumes the selected file verbatim."""
         return self._used_native is True

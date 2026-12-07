@@ -77,6 +77,21 @@ class FileHandle:
         self.joint_map, self.body_map = doc["joint_map"], doc["body_map"]
         self.overrides = AssetOverrides.from_dict(doc["overrides"])
 
+    @property
+    def has_selection(self) -> bool:
+        return self.selection is not None
+
+    @property
+    def selected_target(self) -> str | None:
+        return self.target
+
+    @property
+    def native(self) -> bool:
+        if (self.selection or {}).get("native", False):
+            return True
+        selected = self._doc["files"].get(self.target)
+        return self.source_path is not None and selected == str(self.source_path)
+
     @cached_property
     def ir(self):
         return self._load_ir(self._doc["ir"])
