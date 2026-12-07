@@ -368,7 +368,7 @@ from unienv_sim.assets.materials import MaterialResolver
 from unienv_sim.assets.ir import PBRMaterial
 from unienv_sim.world.lighting import evaluate
 from unienv_sim.world.segmentation import segmentation_sources
-from unienv_sim.world._build_report import deformable_adapter_decisions
+from unienv_sim.world._build_report import deformable_adapter_decisions, slot_decision
 from unienv_sim.world.capabilities import resolve_slot_modes
 from unienv_sim.scene.spec import ObjectSlot, SceneSpec
 
@@ -440,7 +440,7 @@ for representation in ("rod", "cloth", "volume"):
             category = "refused"
         cells.append(rung(consumer, f"deformable.{representation}", category))
     rows.append([f"Deformable: {representation}", *cells])
-for mode, usable in (("native", "native"), ("reload", "exact"), ("park", "approximated")):
+for mode in ("native", "reload", "park"):
     cells = []
     fixture = SceneSpec(.02, slots=[ObjectSlot("sample", (), mode=mode)])
     for name in present:
@@ -449,7 +449,7 @@ for mode, usable in (("native", "native"), ("reload", "exact"), ("park", "approx
         except ValueError:
             category = "refused"
         else:
-            category = usable
+            category = slot_decision(name, "sample", mode).category
         cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
     rows.append([f"Slot: {mode}", *cells])
 w("\n### Deformable and slot policies\n\n")

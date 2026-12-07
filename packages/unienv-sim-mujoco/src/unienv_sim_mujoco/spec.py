@@ -3,7 +3,7 @@
 from dataclasses import replace
 
 from unienv_sim.assets._loss_policy import register_native_asset_rules
-from unienv_sim.world._build_report import register_deformable_rule
+from unienv_sim.world._build_report import register_deformable_rule, register_slot_rule
 from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
@@ -31,15 +31,18 @@ register_deformable_rule("mujoco", "rod", "deformable.rod.axial",
                          "native point flex bending with near-inextensible axial constraints")
 
 register_native_asset_rules("mujoco", "physics", "mjcf", ("inline_mesh", "joint_passive_force", "explicit_contact_pair"))
+register_slot_rule("mujoco", "park", "slot.park.filtered", "Freeze inactive choices with row-local collision filtering.")
 
 BACKEND = BackendSpec(
-    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},
+    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         _WORLD,
-        PhysicsCapabilities(derived_sensors=frozenset((*_SENSORS, "Tactile")),
+        PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
+                            tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
+                            native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile")),
                             deformables=frozenset({"rod", "cloth", "volume"}),
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),
-                            deformable_self_collision=frozenset({"rod", "cloth", "volume"}), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
+                            deformable_self_collision=frozenset({"cloth"}), slot_modes=frozenset({"park", "reload"}), devices=("cpu",), parallel_envs="batched", seeding="none",
                             deterministic="bitwise", body_pose_in_state=True,
                             per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES, loop_closures=True, tendons=True),
         ("mjcf",),
@@ -56,7 +59,8 @@ BACKEND = BackendSpec(
                                    "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
                                                        material_channels=SCALAR_CHANNELS | {"normal_texture", "metallic_roughness_texture",
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),
-        ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
+        ("mjcf",), components={"VisualMaterials": "unienv_sim_mujoco.visual_materials:VisualMaterials"},
+        graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
     native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",

@@ -1,5 +1,21 @@
 # MuJoCo Warp validation
 
+## Current parity evidence (MuJoCo Warp 4.0.1, RTX 3080)
+
+See the [machine-readable report](../../docs/backends/reports/mjwarp.json) for the
+current kit and skip reasons. The benchmark and corpus snapshots below retain
+historical measurements from the RTX PRO 6000. The parity kit now includes
+live-model checkpoint branching with activations, warm starts and one-row mass
+restore; masked same-topology reload; all L1 actuator kinds and all 15 declared
+override paths; flex labels and masked BVH refits in fused and split rendering;
+and depth-derived camera normals. Core hosted tests exercise fused and split
+`raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
+
+**Latest run:** 107 passed, 18 skipped; package tests: 22 passed, including
+effective options read from the translated Warp model.
+
+## Historical benchmark setup
+
 Verified on GPU 0, an RTX PRO 6000 Blackwell Max-Q Workstation Edition (95 GiB
 listed by Warp), NVIDIA driver 595.99.02, Python 3.12.16, PyTorch 2.14.1+cu130,
 NumPy 2.3.5, UniEnv 0.0.1b16, MuJoCo / MuJoCo Warp 4.0.1, and Warp 1.19.0.
@@ -139,15 +155,15 @@ so its backend and effective `raytrace` capability tables are identical.
   therefore rejects `seg_*` requests with a camera-specific diagnostic rather
   than returning misleading rigid IDs. RGB/depth in splat scenes and rigid
   segmentation in ordinary scenes continue to work.
-- **Native heterogeneous slots / masked reload:** a live `put_model` probe
+- **Native heterogeneous slots / structural reload:** a live `put_model` probe
   accepted per-world `geom_rgba` and `body_mass`, but rejected batching
   `geom_contype`, `geom_conaffinity`, `body_contype`, `body_conaffinity`,
   `geom_type` and `body_parentid`. Alpha affects ray visibility, not contact.
   Rigid geometry types, body topology and collision filters are shared by
   the whole native batch. Replacing a subset's native asset topology would
   require separate native batches and graph/address remapping, not a masked
-  `reset_data` call. Neither capability is declared; park and full reload
-  remain available.
+  `reset_data` call. Same-topology masked reload is supported; replacing a
+  compiled reload-mode choice is batch-wide. Park leaves residual contact risk.
 
 ### CPU throughput spot check
 

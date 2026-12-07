@@ -37,7 +37,7 @@ from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
-from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, SLOT_RULES, deformable_adapter_decisions, sensor_decision
+from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, deformable_adapter_decisions, sensor_decision, slot_decision
 from ._controller_state import ControllerState
 from ._native_elements import apply_native, bind_native
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
@@ -304,8 +304,7 @@ class SimWorld(World, ABC):
             self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
                              outputs=(f"sensor/{name}",))
         for name, mode in self.slot_modes.items():
-            self._parity.add(SLOT_RULES.decide(f"slot.{mode}", f"slot/{name}", subject=name, detail=mode,
-                                              consumer=consumer, role="physics"))
+            self._parity.add(slot_decision(self.backend_name, name, mode))
         for entity, bindings in self._override_plans.items():
             for binding in bindings:
                 target = f"{binding.scope}/{binding.target}/{binding.field}"
@@ -339,7 +338,11 @@ class SimWorld(World, ABC):
             native_elements=self._native_report, sensors=self._sensor_choices, native_options=options,
             native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
             upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),
-            deformables=self._deformable_report(), slots=self.slot_modes,
+            deformables=self._deformable_report(),
+            slots={name: {"mode": mode, "fallbacks": [item for item in self._parity.records()
+                    if item["subject_id"] == f"slot/{name}" and item["category"] != "native"]}
+                   for name, mode in self.slot_modes.items()},
+            render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
             lighting={consumer: selected.to_metadata() for consumer, selected in pipeline.lighting_report().items()}
             if pipeline is not None else {},
             assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}

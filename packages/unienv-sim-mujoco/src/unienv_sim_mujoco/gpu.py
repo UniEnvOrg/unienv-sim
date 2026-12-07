@@ -53,15 +53,34 @@ def _selection(value, variant):
         possible = _VK.exists()
     if not explicit and (value == "system" or configured or not possible):
         return {}, None
+    # MuJoCo's EGL loader orders devices by CUDA_VISIBLE_DEVICES and interprets
+    # MUJOCO_EGL_DEVICE_ID in that visible order. Never use a host nvidia-smi
+    # index as the EGL ordinal under remapping. Let EGL choose for nonnumeric
+    # UUID/MIG lists that the loader alone can interpret.
+    visible = os.environ.get("CUDA_VISIBLE_DEVICES") if variant == "gl" else None
+    order = None
+    if visible is not None:
+        try:
+            order = [int(token.strip()) for token in visible.split(",")]
+            if any(i < 0 for i in order):
+                order = None
+        except ValueError:
+            order = None
+        if order is None:
+            if explicit:
+                raise ValueError("mujoco.gl: explicit render_gpu needs numeric CUDA_VISIBLE_DEVICES; use 'system' otherwise")
+            return {}, None
+        if explicit and value not in order:
+            raise ValueError(f"mujoco.gl: NVIDIA render_gpu={value} is not in CUDA_VISIBLE_DEVICES")
     devices = _nvidia()
-    if not explicit and 0 not in devices:
+    requested = value if explicit else order[0] if order else 0
+    if not explicit and requested not in devices:
         return {}, None
-    requested = value if explicit else 0
     if not possible or requested not in devices:
         raise ValueError(f"mujoco.{variant}: NVIDIA render_gpu={requested} needs the Linux NVIDIA graphics driver")
     name, pci = devices[requested]
     if variant == "gl":
-        environ = {"__EGL_VENDOR_LIBRARY_FILENAMES": str(_EGL), "MUJOCO_EGL_DEVICE_ID": str(requested)}
+        environ = {"__EGL_VENDOR_LIBRARY_FILENAMES": str(_EGL), "MUJOCO_EGL_DEVICE_ID": str(requested if order is None else order.index(requested))}
     else:
         vendor, device = pci.split(":")
         environ = {"VK_DRIVER_FILES": str(_VK), "VK_ICD_FILENAMES": str(_VK),

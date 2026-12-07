@@ -14,6 +14,7 @@ SENSOR_RULES = ParityRules("sensor", (
 SLOT_RULES = ParityRules("slot", (
     ParityRule("slot.native", "slot.mode", "native", "select native scene variants"),
     ParityRule("slot.park", "slot.mode", "approximated", "park inactive variants"),
+    ParityRule("slot.park.filtered", "slot.mode", "mapped", "park with per-row collision filtering"),
     ParityRule("slot.reload", "slot.mode", "exact", "rebuild for the selected batch-wide variant"),
     ParityRule("slot.unsupported", "slot.mode", "refused", "reject slot mode"),
 ))
@@ -22,6 +23,7 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.segmentation.unsupported", "segmentation.level", "refused", "reject segmentation level"),
     ParityRule("output.splats.rigid_only", "splats.coverage", "dropped", "omit splat in mixed geometry pass"),
     ParityRule("output.splats.unsupported", "splats.coverage", "refused", "reject missing splat coverage"),
+    ParityRule("output.normals.depth", "output.normals", "approximated", "reconstruct normals from optical depth"),
     ParityRule("output.debug.overlay", "debug.overlay", "approximated", "draw depth-tested core overlay"),
     ParityRule("output.deformables.unsupported", "deformable.surface", "refused", "reject missing deformable surfaces"),
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
@@ -63,6 +65,21 @@ def deformable_adapter_decisions(backend, representation, subject_id, **scope):
 def sensor_decision(name, kind, computed, consumer):
     return SENSOR_RULES.decide(f"sensor.{computed}", f"sensor/{name}", subject=name, detail=kind,
                                consumer=consumer, role="physics")
+
+
+_SLOT_ADAPTER_RULES = {}
+
+
+def register_slot_rule(backend, mode, rule_id, detail):
+    if rule_id not in SLOT_RULES.rules:
+        raise ValueError(f"Unknown slot adapter rule {rule_id!r}")
+    _SLOT_ADAPTER_RULES[backend, mode] = rule_id, detail
+
+
+def slot_decision(backend, name, mode):
+    rule_id, detail = _SLOT_ADAPTER_RULES.get((backend, mode), (f"slot.{mode}", mode))
+    return SLOT_RULES.decide(rule_id, f"slot/{name}", subject=name, detail=detail,
+                             consumer=f"{backend}:physics", role="physics")
 
 
 def output_id(camera, output):

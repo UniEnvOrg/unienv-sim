@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import math
 from functools import cached_property, lru_cache
-from dataclasses import dataclass, fields, replace
+from dataclasses import asdict, dataclass, fields, replace
 from typing import Sequence
 
 import numpy as np
@@ -459,6 +459,8 @@ def _apply(lighting, caps, *, report=None, consumer=""):
             shadow = mode == "always"
         else:
             shadow = dome.cast_shadows is not False  # None: occlusion on where the renderer can toggle it
+        if report is not None and dome.cast_shadows is not None and dome.cast_shadows != shadow:
+            report.append(_item("dome.shadows.on" if shadow else "dome.shadows.off", "dome"))
         dome = replace(dome, visible=native_coupled, cast_shadows=shadow)
     if caps.max_lights is not None and len(lights) > caps.max_lights:
         keep = set(sorted(range(len(lights)), key=lambda i: -_brightness(lights[i]))[:caps.max_lights])
@@ -498,11 +500,11 @@ class ResolvedLighting:
         """
         return self._materialize({}, 0, self.capabilities)
 
-    def _materialize(self, values, row, caps):
+    def _materialize(self, values, row, caps, report=None):
         lighting = sampled_lighting(self.selection.value, values, row)
         if self.backdrop_background is not None:
             lighting = replace(lighting, background=self.backdrop_background)
-        return _apply(lighting, caps)
+        return _apply(lighting, caps, report=report, consumer=self.selection.consumer)
 
     @cached_property
     def resamples(self) -> bool:
@@ -533,6 +535,28 @@ class ResolvedLighting:
                 traced.setdefault((item.rule_id, item.subject_id), replace(item, consumer=self.selection.consumer))
         return tuple(traced.values())
 
+    def dispositions(self, sample):
+        """Rows actually materialized, with their applied values and per-subject fallbacks."""
+        values = sample.values["_lighting"]["options"][str(self.selection.index)]
+        groups = []
+        # Avoid copying a list of lights for every environment when the rig is shared.
+        inputs = tuple(_leaves(values))
+        by_input = {}
+        for row, env in enumerate(sample.env_ids):
+            key = tuple(repr(np.asarray(v[row]).tolist()) if v.dtype.hasobject else v[row].tobytes() for v in inputs)
+            entry = by_input.get(key)
+            if entry is None:
+                fallback = []
+                rig = self._materialize(values, row, self.capabilities, fallback)
+                applied = asdict(rig)
+                applied["lights"] = [{**row, "kind": light_kind(light)} for row, light in zip(applied["lights"], rig.lights)]
+                entry = {"env_ids": [], "applied": applied, "fallbacks": [replace(item, consumer=self.selection.consumer).to_metadata() for item in fallback]}
+                groups.append(entry)
+                by_input[key] = entry
+            entry["env_ids"].append(int(env))
+        return groups
+
+
     def batch(self, sample: SceneSample, *, uncapped: bool = False) -> tuple[Lighting, ...]:
         """Materialize all rows, sharing one immutable-by-convention rig for fixed values."""
         n = len(sample.env_ids)
@@ -550,6 +574,12 @@ def _materialization_rows(values, n):
         return any(varies(v) if isinstance(v, dict) else np.any(v != v[0]) for v in tree.values())
 
     return range(n if n > 1 and varies(values) else min(1, n))
+def _leaves(tree):
+    for value in tree.values():
+        if isinstance(value, dict):
+            yield from _leaves(value)
+        else:
+            yield value
 
 
 def resolve(value: Lighting | Alternatives[Lighting], caps: LightingCapabilities, *, consumer: str,

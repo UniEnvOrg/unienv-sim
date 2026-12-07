@@ -63,6 +63,11 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             caps = caps.variants.get(variant, caps)
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
+            if output in SEG_OUTPUTS:
+                if scene.splats and not caps.rigid_segmentation_with_splats:
+                    raise ValueError(f"Renderer {backend}.{variant}: camera {camera.name!r} requests segmentation "
+                                     "in a scene with Gaussian splats; this variant cannot label splats. "
+                                     "Select a separate rigid-only segmentation renderer or remove the output.")
             if output in SEG_OUTPUTS and segmentation_sources((output,), caps.seg_levels) is None:
                 consumer = f"{backend}.{variant}"
                 refuse("output.segmentation.unsupported", camera, output, consumer,
@@ -173,7 +178,7 @@ class RenderPipeline(RuntimeRenderControl):
                                             if self._renderer_for((name, variant)) is instance}
                 instance.segmentation = self._segmentation
                 instance._render_routes = {
-                    cam: frozenset((self._seg_sources[cam].get(output, output), route[1])
+                    cam: frozenset((self._native_output(cam, output), route[1])
                                    for output, route in outputs.items()
                                    if route is not None and route[0] == name and self._renderer_for(route) is instance)
                     for cam, outputs in self._routes.items()}
@@ -187,6 +192,14 @@ class RenderPipeline(RuntimeRenderControl):
             if renderer is not self.world:
                 yield renderer, self._assets[name]
         yield from self._extra_render_assets.items()
+
+    def render_fallback_report(self):
+        """Applied output and renderer fallbacks, keyed by routed variant."""
+        report = {}
+        for item in self.world._parity.records():
+            if item["rule_id"].startswith(("output.normals.", "output.mjwarp.splat.")):
+                report.setdefault(item["consumer"], []).append(item)
+        return report
 
     def lighting_report(self):
         """Capability-only selections for the renderer variants used by this world."""
@@ -236,6 +249,14 @@ class RenderPipeline(RuntimeRenderControl):
                                fused=fused, split_count=len(self.world._ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
+    def _depth_normals(self, camera, output):
+        return output == "normals" and _variant_caps(self.capabilities, self._routes[camera][output]).depth_normals
+
+    def _native_output(self, camera, output):
+        if self._depth_normals(camera, output):
+            return "depth"
+        return self._seg_sources[camera].get(output, output)
+
     def _plan_segmentation(self):
         # One geometric output per camera AND producing renderer. Different explicitly
         # selected routes must still run on their own devices and honor their own masks.
@@ -280,7 +301,14 @@ class RenderPipeline(RuntimeRenderControl):
                 trace = getattr(instance, "_parity_render_decisions", None)
                 entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
                 for metadata in entries:
-                    ledger.add(FallbackItem(**metadata))
+                    item = FallbackItem(**metadata)
+                    if item.rule_id.startswith("output.mjwarp.splat."):
+                        affected = [output_id(cam, out) for cam, outputs in self._routes.items() for out, route in outputs.items()
+                                    if out in {"rgb", "rgb_debug"} and route and ".".join(route) == item.consumer]
+                        if affected:
+                            ledger.add(item, outputs=affected)
+                    else:
+                        ledger.add(item)
         for variants in self._backdrops.values():
             for plan in variants.values():
                 for item in plan.selection.fallbacks:
@@ -292,6 +320,9 @@ class RenderPipeline(RuntimeRenderControl):
                 args = dict(consumer=consumer, role="render")
                 if route is None:
                     ledger.add(OUTPUT_RULES.decide("output.debug.overlay", subject, **args), outputs=(subject,))
+                if self._depth_normals(camera, output):
+                    item = OUTPUT_RULES.decide("output.normals.depth", subject, subject=camera, **args)
+                    ledger.add(item, outputs=(subject,))
                 if output in SEG_OUTPUTS and (source := self._seg_sources[camera][output]) != output:
                     ledger.add(OUTPUT_RULES.decide("output.segmentation.derive", subject, detail=f"{source} → {output}",
                                                    **args), outputs=(subject,))
@@ -302,12 +333,16 @@ class RenderPipeline(RuntimeRenderControl):
                                                    subject=splat.name, **args)
                         ledger.add(item, outputs=(subject,))
 
-    def output_metadata(self, camera: str, output: str):
+    def output_metadata(self, camera: str, output: str, mask=None, *, include_runtime=True):
         """Describe the output, including which global rows its route renders."""
         route = self._routes[camera][output]
+        routes = (route,) if route is not None else tuple(self._routes[camera][key] for key in ("rgb", "depth"))
+        rows = self._metadata_rows(routes, mask)
         if route is None:
-            rgb = self.output_metadata(camera, "rgb")
-            data = {k: v for k, v in rgb.items() if k in {"lighting", "backdrop"} or k.startswith("render_")}
+            overlay_mask = np.zeros(self.world.batch_size, dtype=bool)
+            overlay_mask[rows] = True
+            rgb = self.output_metadata(camera, "rgb", mask=overlay_mask, include_runtime=include_runtime)
+            data = {k: v for k, v in rgb.items() if k in {"lighting", "lighting_dispositions", "backdrop"} or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
             backend, variant = route
@@ -318,12 +353,21 @@ class RenderPipeline(RuntimeRenderControl):
                 data.update(metadata(camera, output, variant))
             data.pop("fallback_items", None)  # adapter decisions are in the shared ledger
             data["renderer"] = f"{backend}.{variant}"
+            if self._depth_normals(camera, output):
+                data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
             if plan := self._backdrops.get(backend, {}).get(variant):
                 data["backdrop"] = plan.to_metadata()
                 if data["backdrop"]["kind"] == "splat":
-                    data["includes_splats"] = True
+                    data.setdefault("includes_splats", _variant_caps(self.capabilities, route).draws_splats(output))
             if output in {"rgb", "rgb_debug"}:
-                data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
+                plan = self._lighting[backend][variant]
+                data.setdefault("lighting", plan.selection.to_metadata())
+                if not include_runtime:
+                    data.pop("lighting_dispositions", None)
+                elif "lighting_dispositions" not in data:
+                    dispositions = self._lighting_dispositions(plan, rows)
+                    if dispositions is not None:
+                        data["lighting_dispositions"] = dispositions
         asset_route = route if route is not None else self._routes[camera]["rgb"]
         assets = self.asset_report().get(".".join(asset_route))
         if assets:
@@ -331,9 +375,7 @@ class RenderPipeline(RuntimeRenderControl):
         materials = self.material_report().get(".".join(asset_route))
         if materials:
             data["materials"] = materials
-        routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
-        split = any(self.renderers[key[0]] is not self.world for key in routes)
-        data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
+        data["render_env_ids"] = rows.tolist()
         if route is None and "includes_splats" in rgb:
             data["includes_splats"] = rgb["includes_splats"]
         if self.world.scene.splats and route is not None:
@@ -353,6 +395,31 @@ class RenderPipeline(RuntimeRenderControl):
                 records = self.world._parity.output_fallbacks(output_id(camera, dependency))
                 data["fallbacks"].extend(item for item in records if item not in data["fallbacks"])
         return data
+
+    def _metadata_rows(self, routes, mask):
+        rows = self.world._ids(mask)
+        if any(self.renderers[backend] is not self.world for backend, _ in routes):
+            rows = np.intersect1d(rows, self.world._ids(self.render_mask), assume_unique=True)
+        return rows
+
+    def _lighting_dispositions(self, plan, rows):
+        # Routing metadata is available independently of a sampled rig. The
+        # compiled flag alone does not guarantee the caller has a lighting sample
+        # (e.g. a render-only client with external snapshots).
+        if not self.world._compiled:
+            return None
+        key = str(plan.selection.index)
+        values = self.world._scene_values.get("_lighting", {}).get("options", {}).get(key)
+        if values is None:
+            return None
+        if not len(rows):
+            return []
+        from ..scene.sample import SceneSample
+
+        def pack(tree):
+            return {k: pack(v) if isinstance(v, Mapping) else v[rows] for k, v in tree.items()}
+
+        return plan.dispositions(SceneSample("build", rows, {"_lighting": {"options": {key: pack(values)}}}))
 
     def segmentation_labels(self, camera: str, level: str) -> Mapping[int, str]:
         """Return a copy of the core ID-to-label table for a requested level after build."""
@@ -484,7 +551,7 @@ class RenderPipeline(RuntimeRenderControl):
             batches = [{}]
             for camera, keys in requests.items():
                 for out, variant in keys.items():
-                    source = self._seg_sources[camera].get(out, out)
+                    source = self._native_output(camera, out)
                     for batch in batches:
                         native = batch.setdefault(camera, {})
                         if native.get(source, variant) == variant:
@@ -498,13 +565,17 @@ class RenderPipeline(RuntimeRenderControl):
                     frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
             for camera, keys in requests.items():
                 for output in keys:
-                    source = self._seg_sources[camera].get(output, output)
+                    source = self._native_output(camera, output)
                     frame = frames[camera, source, keys[output]]
                     shape, _ = _output_spec(self._cameras[camera], output, world.backend)
+                    if self._depth_normals(camera, output):
+                        from .image_passes import normals_from_depth
+
+                        frame = normals_from_depth(frame, self._cameras[camera])
                     if frame.shape != (len(rows), *shape):
                         raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
                                          f"{camera}.{output}; expected {(len(rows), *shape)}")
-                    if source != output:
+                    if source != output and output in SEG_OUTPUTS:
                         frame = self._derive_segmentation(source, output, frame)
                     result[camera][output] = frame
                     selected[camera, output] = rows

@@ -539,6 +539,14 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         missing = sorted({joint.type for joint in ir.movable_joints} & unsupported) if unsupported else []
         if missing:
             raise ValueError(f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
+        caps = spec.physics.capabilities
+        for feature, have, wanted in (
+            ("actuator", caps.actuator_kinds, {a.kind for a in ir.actuators}),
+            ("loop closure", caps.loop_closure_kinds, {c.kind for c in ir.loop_closures}),
+            ("tendon", caps.tendon_kinds, {"fixed"} if ir.tendons else set()),
+        ):
+            if have is not None and (missing_kinds := wanted - have):
+                raise ValueError(f"Backend {physics!r}: unsupported {feature} kinds {sorted(missing_kinds)} in {entity!r}")
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")

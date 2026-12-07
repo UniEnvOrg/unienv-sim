@@ -32,7 +32,10 @@ separate renderer plugin and its native dependencies.
 - **Stateful:** `make_world(scene, physics="mjx", num_envs=N)` and `make_env` with
   the regular nodes. `write_state`, `set_actuator_targets`, `reset(mask=...)` and
   `env.reset(reload=True, mask=...)` take boolean environment masks; stateful
-  values for a mask have only the selected rows, in env order.
+  values for a mask have only the selected rows, in env order. Opt into a native
+  checkpoint with `state(mask=..., include_native=True)` and restore it with
+  `write_state` on the same compiled world and selection. Full reloads invalidate
+  these checkpoints.
 - **Functional:** build the same world once, then use `world.func_world` and
   `initial()`, `step(s) -> (s, dt)`, `state(s)`, `write_state(s, fields)`,
   `set_actuator_targets(s, ...)`, `reset(s, mask=...)` and `reload(s, mask=...)`.
@@ -44,6 +47,10 @@ separate renderer plugin and its native dependencies.
   operations, not JAX PRNG operations. Rebind functional nodes on a new topology.
 - **Functional nodes:** `FuncJointStateNode`, `FuncRootPoseNode`,
   `FuncLinkPoseNode`, `FuncActuatorTargetNode` in `unienv_sim_mjx.nodes`. Targets
+  support a fixed-shape staged `ActuatorCommand` for `jit`/`scan`, including
+  masked staging and reset. `FuncSensorNode(native_node)` binds the native IMU,
+  force/torque, joint effort or range channels from an already built stateful
+  scene and reads them from the supplied functional state. Targets
   use the same selection, units, clamping, absolute/delta and normalization
   rules as the generic stateful node. `FuncContact` and `FuncBodyProperties` are
   in `unienv_sim_mjx.components`. The nodes can also be used with UniEnv's
@@ -74,8 +81,8 @@ JAX transformation support is inherited from MJX: `jit`, `vmap`, and `scan`
 work on the functional path, but reverse-mode differentiation through MJX's
 iterative constraint solver is limited (a one-iteration probe is tested). Contact
 transitions are not smooth. This plugin does not implement MJX-Warp, fluids,
-deformables, native IK, sensor plugins, heterogeneous geometry within the
-batch, or portable serialization of native solver memory. Retain the immutable
+deformables, native IK, arbitrary engine sensor plugins, heterogeneous geometry
+within the batch, or portable serialization of native solver memory. Retain the immutable
 JAX state value to branch or restore exactly in-process.
 
 See [VALIDATION.md](VALIDATION.md) for conformance, drift, real assets and
