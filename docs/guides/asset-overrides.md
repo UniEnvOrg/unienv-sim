@@ -60,16 +60,16 @@ constants (e.g. `OverridePath.LINK_MASS` is `"link.mass"`). Regexes are applied 
 exact names; geometry rules take precedence over link-wide contact rules. The effective distributions
 are also visible in `world.sampled_scene().values[entity]["overrides"]`.
 
-| Runtime override path | MuJoCo | MJWarp | Genesis | Reference (testing) |
-| --- | --- | --- | --- | --- |
-| `link.mass`, `link.com`, `link.inertia` | Yes | Yes | Yes | — |
-| `link.friction` | Yes | Yes | Yes | — |
-| `link.restitution`, `geom.friction`, `geom.restitution` | Yes | Yes | — | — |
-| `joint.damping`, `joint.armature`, `joint.friction` | Yes | Yes | Yes | — |
-| `joint.default_position` | Yes | Yes | Yes | Yes |
-| `actuator.kp`, `actuator.kd` (servos) | Yes | Yes | Yes | — |
-| `actuator.effort_limit`, `actuator.ctrl_range` | Yes | Yes | Yes | — |
-| `actuator.velocity_limit` (velocity command clamp) | — | — | Yes | — |
+| Runtime override path | MuJoCo / MJWarp / MJX | Genesis | Reference (testing) |
+| --- | --- | --- | --- |
+| `link.mass`, `link.com`, `link.inertia` | Yes | Yes | — |
+| `link.friction` | Yes | Yes | — |
+| `link.restitution`, `geom.friction`, `geom.restitution` | Yes | — | — |
+| `joint.damping`, `joint.armature`, `joint.friction` | Yes | Yes | — |
+| `joint.default_position` | Yes | Yes | Yes |
+| `actuator.kp`, `actuator.kd` (servos) | Yes | Yes | — |
+| `actuator.effort_limit`, `actuator.ctrl_range` | Yes | Yes | — |
+| `actuator.velocity_limit` (velocity command clamp) | — | Yes | — |
 
 Inertial edits require a native link with inertia. The MuJoCo-family adapters cannot edit contact
 coefficients overridden by explicit native contact pairs; restitution uses the solver's positive

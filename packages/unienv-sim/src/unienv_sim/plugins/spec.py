@@ -29,7 +29,8 @@ class PhysicsRole:
     components: Mapping[str, str] = field(default_factory=dict)
     #: Generic node kind -> native replacement held to the same contract (e.g. {"LinkPose": ...}).
     overrides: Mapping[str, str] = field(default_factory=dict)
-    #: "world" or "funcworld" (used statefully through UniEnv's FuncWorldBasedWorld).
+    #: "world" or "funcworld". For the latter, ``world`` names a SimWorld facade
+    #: that also subclasses UniEnv's FuncWorldBasedWorld.
     world_type: str = "world"
 
 
