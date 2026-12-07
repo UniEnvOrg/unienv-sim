@@ -63,9 +63,6 @@ class BlenderRenderer(Renderer):
             raise ValueError('UNIENV_BLENDER_CYCLES_DEVICE must be AUTO, CPU, CUDA or OPTIX')
         if str(device).startswith('cuda:') and str(device) != 'cuda:0':
             raise ValueError('Select the Blender GPU with CUDA_VISIBLE_DEVICES and use cuda:0')
-        self._eevee_api = os.environ.get('UNIENV_BLENDER_EEVEE_API', 'VULKAN').upper()
-        if self._eevee_api not in {'VULKAN', 'OPENGL'}:
-            raise ValueError('UNIENV_BLENDER_EEVEE_API must be VULKAN or OPENGL')
         self._tmp = self._scene = None
         self._owned = []
         self._paths = {}
@@ -145,8 +142,9 @@ class BlenderRenderer(Renderer):
         s.collection.objects.link(s.camera)
         self._paths = {}
         if 'eevee' in self._lighting_plans:
-            bpy.context.preferences.system.gpu_backend = self._eevee_api
-            self._paths['eevee'] = dict(render_api='eevee', render_device='gpu:' + self._eevee_api.lower())
+            # bpy fixes the graphics API at process startup. Report the actual
+            # backend after the first frame, not the mutable UI preference.
+            self._paths['eevee'] = dict(render_api='eevee')
         if 'cycles' in self._lighting_plans:
             s.render.engine = _ENGINE['cycles']
             self._cycles()
