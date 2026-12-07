@@ -31,16 +31,23 @@ def archive_assets(spec, physics, visual, roles):
         targets = available.asset_targets if available is not None and role in roles else ()
         docs = archive[role] = {}
         for name, handle in assets.items():
-            key = id(handle.ir)
-            if key not in bundles:
-                bundles[key] = str(export_cached(handle.ir, get_exporter("ir-json"), None, False).path.absolute())
-            # Role targets are preferences. Preserve a matching authored native
-            # source; otherwise export the preferred target, not unused fallbacks.
-            native = _format(handle.source_path) if handle.source_path is not None else None
-            selected = next((t for t in targets if _FORMATS.get(t, t) == native), targets[0] if targets else None)
+            # A prepared ranked handle is already bound to this consumer and
+            # target. Probing a different target can pick a different option.
+            report = getattr(handle, "provenance", None)
+            selected = next((t for t in targets if _FORMATS.get(t, t) == report.target), None) if report else None
+            if selected is None and targets:
+                native = _format(handle.source_path) if handle.source_path is not None else None
+                selected = next((t for t in targets if _FORMATS.get(t, t) == native), targets[0])
             files = {} if selected is None else {selected: str(handle.file(selected).absolute())}
             losses = {} if selected is None else {selected: [asdict(e) for e in handle.loss(selected).entries]}
-            docs[name] = dict(ir=bundles[key], role=role, files=files, losses=losses,
+            # Materializing the target can update the render IR and aliases.
+            ir = handle.ir
+            key = id(ir)
+            if key not in bundles:
+                bundles[key] = str(export_cached(ir, get_exporter("ir-json"), None, False).path.absolute())
+            report = getattr(handle, "provenance", None)
+            docs[name] = dict(ir=bundles[key], role=role, files=files, losses=losses, target=selected,
+                              selection=report.to_metadata() if report is not None else None,
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
     return archive
@@ -51,6 +58,8 @@ class FileHandle:
         self._doc = doc
         self._load_ir = load_ir
         self.role = doc["role"]
+        self.target = doc["target"]
+        self.selection = doc["selection"]
         self.source_key = doc["source_key"]
         self.source_path = Path(doc["source_path"]) if doc["source_path"] else None
         self.supplied = self.source_key is not None
@@ -84,6 +93,30 @@ def open_assets(archive):
 
     return tuple(Assets({name: FileHandle(doc, load) for name, doc in archive[role].items()}, role)
                  for role in ("physics", "render"))
+
+
+def pack_segmentation(table):
+    if table is None:
+        return None
+    return ({level: list(values.items()) for level, values in table.labels.items()}, table.entities, [(list(key), value) for key, value in table.links.items()],
+            [(list(key), value) for key, value in table.visuals.items()],
+            [(list(key), value) for key, value in table.lookups.items()])
+
+
+def open_segmentation(doc):
+    from ..world.segmentation import SegmentationTable
+
+    if doc is None:
+        return None
+    # IDs must agree across every renderer instance, even if its source
+    # variant introduces visuals that another instance doesn't draw.
+    table = SegmentationTable.__new__(SegmentationTable)
+    labels, table.entities, links, visuals, lookups = doc
+    table.labels = {level: dict(values) for level, values in labels.items()}
+    table.links = {tuple(key): value for key, value in links}
+    table.visuals = {tuple(key): value for key, value in visuals}
+    table.lookups = {tuple(key): value for key, value in lookups}
+    return table
 
 
 def pack_sample(sample):
