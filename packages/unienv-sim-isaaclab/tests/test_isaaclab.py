@@ -326,7 +326,7 @@ def test_newton_restitution_refuses_without_a_simulator(source):
     if source == "runtime":
         # No initialized world, indexing or conversion is needed for refusal.
         with pytest.raises(NotImplementedError, match="isaaclab-newton.*restitution"):
-            BodyProperties(SimpleNamespace(physx=False)).set("box", "restitution", [[.8]])
+            BodyProperties(SimpleNamespace(uses_kit=False)).set("box", "restitution", [[.8]])
         return
     box = asset("box.urdf")
     if source == "geometry":

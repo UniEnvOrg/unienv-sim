@@ -22,7 +22,7 @@ def sensor(context, element):
     if kind == "contact_group":
         return _contact_group(context, data)
     if kind == "joint_effort":
-        if context.role != "physics" or world.physx or set(data) != {"type", "entity"}:
+        if context.role != "physics" or world.uses_kit or set(data) != {"type", "entity"}:
             raise ValueError("Joint effort element requires the Newton physics role and an entity")
         entry = world._entries.get(data["entity"])
         if entry is None or not entry[4]:
@@ -35,7 +35,7 @@ def sensor(context, element):
         optional |= {"position", "quat"}
     if kind == "range":
         required |= {"directions", "max_range"}
-        if world.kit:
+        if world.uses_kit:
             required.add("mesh_prim_path")
     if kind not in {"imu", "range", "contact_force", "joint_wrench"}:
         raise ValueError(f"Unsupported Isaac Lab sensor type {kind!r}")
@@ -69,7 +69,7 @@ def sensor(context, element):
     if kind == "imu":
         cfg = ImuCfg(prim_path=path, offset=ImuCfg.OffsetCfg(pos=pose.position, rot=(x, y, z, w)))
     elif kind == "contact_force":
-        if world.physx:
+        if world.uses_kit:
             world._activate_contact(path)
         cfg = ContactSensorCfg(prim_path=path)
     elif kind == "joint_wrench":
@@ -96,7 +96,7 @@ def sensor(context, element):
             set_pose(prim, (*pose.position, *pose.quat))
         args = dict(prim_path=frame, spawn=None, max_distance=far,
                     pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
-        if world.kit:
+        if world.uses_kit:
             target = data["mesh_prim_path"]
             if not isinstance(target, str) or not UsdGeom.Mesh.Get(world.native.stage, target):
                 raise ValueError("Kit RayCaster needs an explicit static USD Mesh path")
@@ -133,7 +133,7 @@ def _contact_group(context, data):
     result = {}
     for name, path in paths.items():
         if name in selected:
-            if world.physx:
+            if world.uses_kit:
                 world._activate_contact(path)
             result[name] = world._track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
     return result

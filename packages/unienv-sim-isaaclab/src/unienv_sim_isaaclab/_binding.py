@@ -94,7 +94,7 @@ class Binding:
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         self.servo = drive_plan(ir, overrides)
-        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.physx else set()
+        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.uses_kit else set()
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])

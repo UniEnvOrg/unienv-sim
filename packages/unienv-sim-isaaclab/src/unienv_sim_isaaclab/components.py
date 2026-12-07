@@ -42,7 +42,7 @@ class BodyProperties(BodyPropertiesContract):
         self.world, self.name = world, name
 
     def _binding(self, entity, prop):
-        if prop == "restitution" and not self.world.physx:
+        if prop == "restitution" and not self.world.uses_kit:
             from ._validate import NEWTON_RESTITUTION
 
             raise NotImplementedError(NEWTON_RESTITUTION)
@@ -58,7 +58,7 @@ class BodyProperties(BodyPropertiesContract):
         import warp as wp
 
         view = native.root_view
-        if self.world.physx:
+        if self.world.uses_kit:
             if hasattr(view, "link_paths"):
                 counts = [self.world.native.physics_sim_view.create_rigid_body_view(path).max_shapes
                           for path in view.link_paths[0]]
@@ -103,7 +103,7 @@ class BodyProperties(BodyPropertiesContract):
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
-        if prop == "restitution" and not w.physx:
+        if prop == "restitution" and not w.uses_kit:
             from ._validate import NEWTON_RESTITUTION
 
             raise NotImplementedError(NEWTON_RESTITUTION)
@@ -142,13 +142,13 @@ class BodyProperties(BodyPropertiesContract):
                 raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
             indices = rows.to(data.device)
             values = values.to(data.device)
-            if w.physx and prop == "restitution" and (data[indices, :, 2] < 0).any():
+            if w.uses_kit and prop == "restitution" and (data[indices, :, 2] < 0).any():
                 raise NotImplementedError(f"{w.backend_name}: cannot overwrite compliant material with restitution")
             for column, group in enumerate(groups):
                 idx = torch.as_tensor(list(group), dtype=torch.long, device=data.device)
                 for channel in channels:
                     data[indices[:, None], idx, channel] = values[:, column, None]
-            if w.physx:
+            if w.uses_kit:
                 native.root_view.set_material_properties(wp.from_torch(data.contiguous()),
                                                          wp.from_torch(indices.int().contiguous()))
             else:

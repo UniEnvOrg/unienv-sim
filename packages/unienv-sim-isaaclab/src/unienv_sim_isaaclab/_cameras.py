@@ -160,19 +160,19 @@ class Cameras:
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner._render_routes.items()}
-        self.splats = bool(not owner.kit and scene.splats and any("rgb" in keys for keys in routes.values()))
+        self.splats = bool(not owner.uses_kit and scene.splats and any("rgb" in keys for keys in routes.values()))
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
         self.rtx_level = next((level for level in reversed(GEOMETRIC_LEVELS) if level in self.levels), None)
-        if owner.kit:
+        if owner.uses_kit:
             self.levels = {self.rtx_level} if self.rtx_level is not None else set()
         for i, spec in enumerate(scene.cameras):
             outputs = sorted(routes.get(spec.name, ()))
             if not outputs:
                 continue
-            level = self.rtx_level if owner.kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.kit, level, splats=self.splats)
+            level = self.rtx_level if owner.uses_kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level, splats=self.splats)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -186,7 +186,7 @@ class Cameras:
                 add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
-        if self.world.kit and self._rig is not None:
+        if self.world.uses_kit and self._rig is not None:
             author_lights(self.world._sim.stage, self._rig)
 
     def _set_rig(self, sample):
@@ -194,7 +194,7 @@ class Cameras:
         if not w._lighting_plans:
             return
         plan = w.lighting(w.render_capabilities.renderers[0])
-        if w.kit:
+        if w.uses_kit:
             self._rig = plan.at(sample)
             return
         rigs = plan.batch(sample)
@@ -241,7 +241,7 @@ class Cameras:
 
     def _seg(self, name, level, image, info):
         entries = info.get("idToLabels", {})
-        source = self.rtx_level if self.world.kit else level
+        source = self.rtx_level if self.world.uses_kit else level
         table = self.world.segmentation
         cached = self.seg_luts.get((name, level))
         if cached is None or cached[0] != entries:
@@ -295,7 +295,7 @@ class Cameras:
                     self.cameras[name].set_world_poses(full[:, :3] + w._origins, xyzw(full[:, 3:]), convention="ros")
                     self._dirty_poses.discard(name)
                 rotations[name] = pose[:, 3:]
-            if w.kit:
+            if w.uses_kit:
                 w._sim.forward()
             w._sim.render()
         result = {}
@@ -339,7 +339,7 @@ class Cameras:
                     image = data.output[native].torch[rows]
                 if key.startswith("seg_"):
                     image = self._seg(name, key[4:], image, data.info[native] or {})
-                if key == "normals" and not w.kit:
+                if key == "normals" and not w.uses_kit:
                     inverse = rotations[name].clone()
                     inverse[:, 1:] *= -1
                     image = _rotate(inverse[:, None, None], image, w.backend)
@@ -351,7 +351,7 @@ class Cameras:
 
     def _color(self, data, rows, valid):
         w, rig = self.world, self._rig
-        if w.kit:
+        if w.uses_kit:
             rgb = data.output["rgb"].torch[rows]
         else:
             # Warp returns native albedo and geometric normals. Its packaged

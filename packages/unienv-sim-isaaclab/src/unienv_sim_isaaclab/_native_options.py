@@ -24,8 +24,8 @@ def _configure(cls, values, name, group):
         raise ValueError(f'{name}: {group}: {exc}') from exc
 
 
-def configure(*, physx, options=None):
-    if physx:
+def configure(*, uses_kit, options=None):
+    if uses_kit:
         from isaaclab_physx.physics import PhysxCfg
 
         return PhysxCfg() if options is None else _configure(PhysxCfg, options.get('physx', {}), 'isaaclab', 'physx')
@@ -49,7 +49,7 @@ def validate_newton_sensors(options, native_plan):
 def observe(world, cfg):
     name = world.backend_name
     check_versions(get_backend(name))
-    group = 'physx' if world.physx else 'solver'
-    target = cfg if world.physx else cfg.solver_cfg
+    group = 'physx' if world.uses_kit else 'solver'
+    target = cfg if world.uses_kit else cfg.solver_cfg
     _, groups = schema_fields(get_backend(name), 'physics')
     publish(world, 'physics', {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}})

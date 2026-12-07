@@ -60,7 +60,7 @@ class IsaacWorld(SimWorld, Renderer):
             scene_scales(scene, self.backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
-        unknown = self.options.keys() - {"timestep", "env_spacing", "physx" if self.physx else "solver"}
+        unknown = self.options.keys() - {"timestep", "env_spacing", "physx" if self.uses_kit else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = float(self.options.get("timestep", scene.control_dt / math.ceil(scene.control_dt / .005) if scene else .005))
@@ -170,13 +170,10 @@ class IsaacWorld(SimWorld, Renderer):
                 yield slot_asset_key(slot.name, spec.name), spec, options
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
-        if not self.kit and "physics" in roles:
+        if not self.uses_kit and "physics" in roles:
             _native_options.validate_newton_sensors(self.options, self._native_plan)
         self._drop()
-        # A split RTX renderer is USD-only. MJWarp cannot initialize an
-        # empty physics model, so the render-only context uses Kit's manager.
-        physx = self.physx or (self.kit and "physics" not in roles)
-        physics = launch(kit=self.kit, physx=physx, device=self.device,
+        physics = launch(uses_kit=self.uses_kit, device=self.device,
                          options=self.options if "physics" in roles else None)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
@@ -207,7 +204,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
         if not physx:
-            physics.load_visual_shapes = not self.kit and bool(self._cameras and self._cameras.configs)
+            physics.load_visual_shapes = not self.uses_kit and bool(self._cameras and self._cameras.configs)
         self._sim = SimulationContext(SimulationCfg(
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
             create_stage_in_memory=True, save_logs_to_file=False,
@@ -221,7 +218,7 @@ class IsaacWorld(SimWorld, Renderer):
             UsdGeom.Xform.Define(stage, _ENV0)
             if self._cameras and self._cameras.configs:
                 self._cameras.author_lights()
-            if not self.kit and self._cameras and self._cameras.splats:
+            if not self.uses_kit and self._cameras and self._cameras.splats:
                 from isaaclab.assets import RigidObjectCfg
                 from ._splats import author
 
@@ -271,7 +268,7 @@ class IsaacWorld(SimWorld, Renderer):
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
         _, links, joints = spawn_physics(
-            self._sim.stage, path, handle, poses[0], fixed, newton=not self.physx,
+            self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
             overrides=self._override_plans.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
@@ -279,7 +276,7 @@ class IsaacWorld(SimWorld, Renderer):
             destinations = links
             if fixed and not articulated:
                 prim = links[ir.root]
-                if self.kit:
+                if self.uses_kit:
                     # Kit's renderer does not see a kinematic teleport until
                     # a physics step, so update its render proxy explicitly.
                     suffix = f"/FixedVisual{index}"
@@ -308,7 +305,7 @@ class IsaacWorld(SimWorld, Renderer):
         armature = {joints[j.name]: j.armature for j in scalar if j.armature}
         # Newton consumes the actuator-config field directly. PhysX uses
         # the absolute tensor friction channels when the simulation binds.
-        friction = {joints[j.name]: j.friction for j in scalar if j.friction} if not self.physx else {}
+        friction = {joints[j.name]: j.friction for j in scalar if j.friction} if not self.uses_kit else {}
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
                                init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
                    "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None,
@@ -358,12 +355,12 @@ class IsaacWorld(SimWorld, Renderer):
                 suffix = f"/VisualEntity{i}_{j}"
                 prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
                 set_pose(prim, (0., 0., 0., 1., 0., 0., 0.))
-                if not self.kit:
+                if not self.uses_kit:
                     UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
                     UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(1.)
                 attach_visuals(self._sim.stage, handle, {link.name: prim}, label=label)
                 self._visual_paths[name, j] = suffix
-                self._visuals[name, j] = (AssetBaseCfg if self.kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
+                self._visuals[name, j] = (AssetBaseCfg if self.uses_kit else RigidObjectCfg)(prim_path=_REGEX + suffix, spawn=None)
 
     def prepare(self, mask=None):
         from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
@@ -378,7 +375,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._origins = self._array(positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
         self._native_assets = {k: instantiate(e[0]) for k, e in self._entries.items()}
-        self._visuals = {} if self.kit else {key: instantiate(cfg) for key, cfg in self._visuals.items()}
+        self._visuals = {} if self.uses_kit else {key: instantiate(cfg) for key, cfg in self._visuals.items()}
         self._splats = {key: instantiate(cfg) for key, cfg in self._splats.items()}
         if self._cameras:
             self._cameras.instantiate()
@@ -386,7 +383,7 @@ class IsaacWorld(SimWorld, Renderer):
         # The Newton cloner imports only the prototype, then replicates native bodies.
         usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
         self._clone_plan = plan
-        if self.physx and self.batch_size > 1 and self._entries:
+        if self.uses_kit and self.batch_size > 1 and self._entries:
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
@@ -434,7 +431,7 @@ class IsaacWorld(SimWorld, Renderer):
                 damping = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
                 bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                     joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
-            if self.physx:
+            if self.uses_kit:
                 dofs = [(bind.joints[j.name][0], j.friction) for j in ir.movable_joints if j.friction]
                 if dofs:
                     # PhysX's legacy scalar USD friction input is dimensionless.
@@ -778,7 +775,7 @@ class IsaacWorld(SimWorld, Renderer):
                 and all(torch.equal(previous_state[name], poses) for name, poses in self._sync_state.items())):
             return  # Keep the exact same sampled sensor frame for equivalent snapshots.
         self._cameras.invalidate()
-        if self.kit:
+        if self.uses_kit:
             self._write_visual_xforms(rows, [(suffix, rendered[name][:, i])
                                              for (name, i), suffix in self._visual_paths.items()])
         else:
@@ -859,7 +856,7 @@ class IsaacWorld(SimWorld, Renderer):
             else:
                 fields = sample.values.get(name, {})
             for prop in ("mass", "friction", "restitution"):
-                if prop not in fields or (prop == "restitution" and not self.physx):
+                if prop not in fields or (prop == "restitution" and not self.uses_kit):
                     continue
                 value = self._array(fields[prop])[:, None]
                 if prop == "mass":
@@ -882,7 +879,7 @@ class IsaacWorld(SimWorld, Renderer):
                         continue
                     if override.field == "com":
                         coms = self._array(values * scale)[:, None, :]
-                        if self.physx:
+                        if self.uses_kit:
                             pose = bind.native.data.body_com_pose_b.torch[rows[:, None], ids].clone()
                             pose[..., :3] = coms
                             coms = pose
@@ -915,7 +912,7 @@ class IsaacWorld(SimWorld, Renderer):
                             bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                                 joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
                     else:
-                        extra = {"joint_dynamic_friction_coeff": draws} if self.physx else {}
+                        extra = {"joint_dynamic_friction_coeff": draws} if self.uses_kit else {}
                         bind.native.write_joint_friction_coefficient_to_sim_index(
                             joint_friction_coeff=draws, joint_ids=ids, env_ids=rows, **extra)
                     continue
@@ -970,7 +967,7 @@ class IsaacWorld(SimWorld, Renderer):
                             yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                         else:
                             yield item(field, subject)
-                if (self.physx and joint.limits is not None and joint.limits.velocity is not None
+                if (self.uses_kit and joint.limits is not None and joint.limits.velocity is not None
                         and math.isfinite(joint.limits.velocity)):
                     yield item("speed", subject)
             for draw in self._override_plans.get(name, ()):
@@ -1007,7 +1004,7 @@ class IsaacWorld(SimWorld, Renderer):
     def output_metadata(self, camera, output, renderer):
         from unienv_sim.world.graphics import cuda_metadata
 
-        if self.kit:
+        if self.uses_kit:
             # Kit's Vulkan ordinal space need not be CUDA's ordinal space.
             # Do not report the physics tensor's ordinal as an RTX selection.
             data = {"render_api": "rtx", "render_device": "nvidia:rtx", "render_gpu": None, "render_vendor": "NVIDIA"}
@@ -1019,10 +1016,10 @@ class IsaacWorld(SimWorld, Renderer):
 
 
 class KitWorld(IsaacWorld):
-    kit = physx = True
+    uses_kit = True
     spec = KIT
 
 
 class NewtonWorld(IsaacWorld):
-    kit = physx = False
+    uses_kit = False
     spec = NEWTON
