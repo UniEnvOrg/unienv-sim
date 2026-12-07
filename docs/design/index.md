@@ -405,6 +405,31 @@ A backend receives a lazy `Assets` handle per role rather than finished files. A
 
 A physics-only backend that wants visuals for its own debug viewer asks for `proxy()`: decimated, untextured meshes, cheap to load. The cache key includes what was asked for, so each export of an asset is cached separately and built at most once.
 
+### Loose meshes as assets
+
+A single mesh file is an asset too: `Asset.load("mug.obj")` builds a one-link rigid object from it.
+
+| Format | Handling |
+| --- | --- |
+| OBJ (+ MTL) | MTL diffuse color and texture → base color (exact); Phong specular exponent → roughness (mapped); the PBR extension keys some exporters write (roughness, metallic and their maps) read exactly; groups and objects become visuals of one link |
+| STL (ASCII / binary) | geometry only; color from options or default |
+| PLY | triangle meshes with vertex colors; a PLY holding Gaussian splats is refused here with a pointer to `SplatSpec` |
+| DAE (COLLADA), OFF | through the same mesh library the other importers use |
+| FBX and other closed formats | not natively (no permissively licensed parser); optionally converted through the hosted Blender backend |
+
+What a loose mesh lacks comes from options, which are part of the asset (serialized, and part of the cache key):
+
+```python
+Asset.load("mug.obj", mesh=MeshImport(
+    up="z",                      # OBJ / STL have no up-axis convention (glTF is Y-up by spec)
+    unit=0.001,                  # files are unitless; e.g. millimetres
+    collision="convex_hull",     # or "convex_decomposition" (CoACD), "primitive_fit", "mesh" (static only), "none"
+    density=800.0,               # or mass=0.3; inertia from the mesh volume
+))
+```
+
+Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks.
+
 ### Hosted assets: sources only, everything derived is cached locally
 
 The assets we host (the library ported from `unienv-genesis`, the conformance assets) are stored as **their source files plus a small manifest**, never as IR or per-simulator exports. Parsing to IR is cheap (about 55 ms warm with the IR cache, well under a second cold for most robots), and derived files go stale whenever a converter or simulator version changes.
