@@ -10,13 +10,13 @@
       
       
       
-        <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/backends/genesis-deformables-results/">
+        <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/design/caches/">
       
       
-        <link rel="prev" href="../blender/">
+        <link rel="prev" href="../core-performance/">
       
       
-        <link rel="next" href="../native-options/blender/">
+        <link rel="next" href="../genesis-deformables/">
       
       
         
@@ -27,7 +27,7 @@
     
     
       
-        <title>Genesis Deformables Results - UniEnv Sim</title>
+        <title>Cache Ownership - UniEnv Sim</title>
       
     
     
@@ -82,7 +82,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#genesis-phase-5-measurements" class="md-skip">
+        <a href="#core-runtime-cache-ownership" class="md-skip">
           Skip to content
         </a>
       
@@ -138,7 +138,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Genesis Deformables Results
+              Cache Ownership
             
           </span>
         </div>
@@ -326,11 +326,9 @@
   
   
   
-    
   
-  
-    <li class="md-tabs__item md-tabs__item--active">
-      <a href="../" class="md-tabs__link">
+    <li class="md-tabs__item">
+      <a href="../../backends/" class="md-tabs__link">
         
   
   
@@ -347,9 +345,11 @@
   
   
   
+    
   
-    <li class="md-tabs__item">
-      <a href="../../design/" class="md-tabs__link">
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="../" class="md-tabs__link">
         
   
   
@@ -1497,14 +1497,10 @@
       
   
   
-    
   
   
-  
     
     
-      
-        
       
         
       
@@ -1528,23 +1524,20 @@
     
     
       
-        
-        
-      
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../" class="md-nav__link ">
+            <a href="../../backends/" class="md-nav__link ">
               
   
   
@@ -1562,13 +1555,13 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
@@ -1586,7 +1579,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../support-matrix/" class="md-nav__link">
+      <a href="../../backends/support-matrix/" class="md-nav__link">
         
   
   
@@ -1614,7 +1607,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../reference/" class="md-nav__link">
+      <a href="../../backends/reference/" class="md-nav__link">
         
   
   
@@ -1642,7 +1635,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../mujoco/" class="md-nav__link">
+      <a href="../../backends/mujoco/" class="md-nav__link">
         
   
   
@@ -1670,7 +1663,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../mujoco-warp/" class="md-nav__link">
+      <a href="../../backends/mujoco-warp/" class="md-nav__link">
         
   
   
@@ -1698,7 +1691,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../mjx/" class="md-nav__link">
+      <a href="../../backends/mjx/" class="md-nav__link">
         
   
   
@@ -1726,7 +1719,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../genesis/" class="md-nav__link">
+      <a href="../../backends/genesis/" class="md-nav__link">
         
   
   
@@ -1754,7 +1747,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../isaac-lab/" class="md-nav__link">
+      <a href="../../backends/isaac-lab/" class="md-nav__link">
         
   
   
@@ -1782,7 +1775,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../blender/" class="md-nav__link">
+      <a href="../../backends/blender/" class="md-nav__link">
         
   
   
@@ -1807,142 +1800,6 @@
                 
   
   
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Genesis Deformables Results
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Genesis Deformables Results
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#volume-calibration-v2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Volume calibration v2
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Volume calibration v2">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#compression-a-single-load-is-not-a-constitutive-fit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Compression: a single load is not a constitutive fit
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#bounce-independent-contact-fits-transfer-to-nearby-drop-heights" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bounce: independent contact fits transfer to nearby drop heights
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#particle-references-and-earlier-measurements" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Particle references and earlier measurements
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#batched-throughput" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Batched throughput
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
   
   
     
@@ -1967,21 +1824,18 @@
     
       
       
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9" >
         
           
-          
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10" >
-        
-          
-          <label class="md-nav__link" for="__nav_5_10" id="__nav_5_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="0">
             
   
   
@@ -1999,8 +1853,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2017,7 +1871,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/blender/" class="md-nav__link">
+      <a href="../../backends/native-options/blender/" class="md-nav__link">
         
   
   
@@ -2045,7 +1899,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/genesis/" class="md-nav__link">
+      <a href="../../backends/native-options/genesis/" class="md-nav__link">
         
   
   
@@ -2073,7 +1927,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/isaaclab-newton/" class="md-nav__link">
+      <a href="../../backends/native-options/isaaclab-newton/" class="md-nav__link">
         
   
   
@@ -2101,7 +1955,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/isaaclab/" class="md-nav__link">
+      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
         
   
   
@@ -2129,7 +1983,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/mjwarp/" class="md-nav__link">
+      <a href="../../backends/native-options/mjwarp/" class="md-nav__link">
         
   
   
@@ -2157,7 +2011,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/mjx/" class="md-nav__link">
+      <a href="../../backends/native-options/mjx/" class="md-nav__link">
         
   
   
@@ -2185,7 +2039,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../native-options/mujoco/" class="md-nav__link">
+      <a href="../../backends/native-options/mujoco/" class="md-nav__link">
         
   
   
@@ -2225,10 +2079,16 @@
       
   
   
+    
   
   
+  
     
     
+      
+        
+      
+        
       
         
       
@@ -2238,20 +2098,23 @@
     
     
       
+        
+        
+      
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../design/" class="md-nav__link ">
+            <a href="../" class="md-nav__link ">
               
   
   
@@ -2269,13 +2132,13 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
@@ -2293,7 +2156,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../design/control-validation/" class="md-nav__link">
+      <a href="../control-validation/" class="md-nav__link">
         
   
   
@@ -2321,7 +2184,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../design/core-performance/" class="md-nav__link">
+      <a href="../core-performance/" class="md-nav__link">
         
   
   
@@ -2329,6 +2192,72 @@
     
   
     Core Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache Ownership
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../genesis-deformables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Genesis Deformable Measurements
   
 
     
@@ -5196,6 +5125,8 @@
       
         
       
+        
+      
     
     
     
@@ -5247,6 +5178,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/plugins/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -5805,6 +5764,8 @@
       
         
       
+        
+      
     
     
     
@@ -5956,6 +5917,34 @@
     
   
     intrinsics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/scene/lighting_math/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    lighting_math
   
 
     
@@ -6560,6 +6549,8 @@
       
         
       
+        
+      
     
     
     
@@ -6655,6 +6646,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/env/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    env
   
 
     
@@ -7033,6 +7052,20 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -7092,14 +7125,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/unienv_sim_mujoco/batched/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/assembly/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    batched
+    assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bindings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    checkpoint
   
 
     
@@ -7148,14 +7237,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/unienv_sim_mujoco/egl/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/contacts/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    egl
+    contacts
   
 
     
@@ -7176,14 +7265,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/unienv_sim_mujoco/filament/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/family/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    filament
+    family
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/family_spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    family_spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/flex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    flex
   
 
     
@@ -7240,62 +7385,6 @@
     
   
     host_nodes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/unienv_sim_mujoco/ibl/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ibl
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../api/unienv_sim_mujoco/image_passes/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    image_passes
   
 
     
@@ -7400,14 +7489,126 @@
   
   
     <li class="md-nav__item">
-      <a href="../../api/unienv_sim_mujoco/render/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/options/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    render
+    options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/overrides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    overrides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/render_bind/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    render_bind
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/scaling/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/segmentation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    segmentation
   
 
     
@@ -7533,6 +7734,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/world_hooks/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    world_hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7568,75 +7797,6 @@
     
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#volume-calibration-v2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Volume calibration v2
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Volume calibration v2">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#compression-a-single-load-is-not-a-constitutive-fit" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Compression: a single load is not a constitutive fit
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#bounce-independent-contact-fits-transfer-to-nearby-drop-heights" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Bounce: independent contact fits transfer to nearby drop heights
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#particle-references-and-earlier-measurements" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Particle references and earlier measurements
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#batched-throughput" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Batched throughput
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
 </nav>
                   </div>
                 </div>
@@ -7655,220 +7815,64 @@
   
 
 
-<h1 id="genesis-phase-5-measurements">Genesis Phase 5 measurements<a class="headerlink" href="#genesis-phase-5-measurements" title="Permanent link">&para;</a></h1>
-<p>Genesis 1.4.6, Quadrants 1.4.0, CPU reference traces unless stated otherwise.
-These are fixed laboratory fixtures, not claims of cross-solver equivalence.
-Volume v2 uses the same canonical tetrahedra and 0.5 ms solver step on
-Genesis FEM, MuJoCo 4.0.1 CPU and MJWarp 4.0.1 CUDA (RTX PRO 6000). Each
-observable is scored by RMSE divided by the RMS of its reference trace.</p>
-<h2 id="volume-calibration-v2">Volume calibration v2<a class="headerlink" href="#volume-calibration-v2" title="Permanent link">&para;</a></h2>
-<h3 id="compression-a-single-load-is-not-a-constitutive-fit">Compression: a single load is not a constitutive fit<a class="headerlink" href="#compression-a-single-load-is-not-a-constitutive-fit" title="Permanent link">&para;</a></h3>
-<p>The original fixture dropped an unconstrained six-DOF platen and treated the
-specimen's vertical peak-to-peak extent as thickness. At 0.5 ms, during
-0.55–0.75 s the Genesis platen averaged 14.6° of tilt and 96.5 mm of lateral
-motion (MuJoCo: 0.55°, 0.64 mm). Its reported extent was 122.51 mm even though
-its mean end-face spacing contracted from 120 to 108.23 mm. Halving the timestep
-did not remove the discrepancy. The old 113–133% errors are not a useful measure
-of uniaxial elasticity.</p>
-<p>The new platen moves only along a vertical slide, loads by its weight, and is
-damped at the guide. We now measure the mean spacing between the authored end
-faces over 0.90–1.20 s, rather than the most extreme vertices. An elastic
-no-contact probe at 0.1% prescribed strain agrees to 0.35% in nodal force norm
-(hydrostatic 0.79649 vs 0.79921 N, deviatoric 0.23181 vs 0.23181 N, axial
-0.34772 vs 0.34766 N). The hydrostatic difference grows to 3.44% at 1% strain
-and 18.0% at 5%; matching linearized moduli isn't a match of finite-strain laws.</p>
-<p>Genesis's legacy FEM/rigid coupler applies an SDF-based correction to closing
-vertex velocities with a 2 mm exponential influence length and a reaction on
-the platen. MuJoCo places a collision shell around the flex and solves a
-compliant normal contact constraint (<code>solref</code> / <code>solimp</code>, mixed with the rigid
-geom). A bulk stiffness change cannot remove the force-dependent discrepancy
-at both contact interfaces. This is also why assigning a flex contact
-coefficient is separate from setting Young's modulus or Rayleigh damping.</p>
+<h1 id="core-runtime-cache-ownership">Core runtime cache ownership<a class="headerlink" href="#core-runtime-cache-ownership" title="Permanent link">&para;</a></h1>
+<p>The caches below deliberately do not share one invalidation strategy. Some retain immutable metadata, while others participate in device-buffer ownership or in a single simulator tick.</p>
 <table>
 <thead>
 <tr>
-<th>Platen (kg)</th>
-<th style="text-align: right;">Genesis mean compression</th>
-<th style="text-align: right;">MuJoCo error: authored → fit</th>
-<th style="text-align: right;">MJWarp error: authored → transferred fit</th>
+<th>Owner</th>
+<th>Key and lifetime</th>
+<th>Why this bound / invalidation</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>0.25 (held out)</td>
-<td style="text-align: right;">5.03 mm</td>
-<td style="text-align: right;">27.46% → 38.86%</td>
-<td style="text-align: right;">27.07% → 39.40%</td>
+<td>Render pipeline <code>_DenseImageCache</code></td>
+<td>Camera/output in the current pipeline; NumPy publication weakly tracks a separate array-interface owner</td>
+<td>At most the routed outputs of the scene. Full rebuild and renderer restart clear it. Sparse writes reuse storage only when no published view can still read the old contents.</td>
 </tr>
 <tr>
-<td>0.75 (fit)</td>
-<td style="text-align: right;">9.04 mm</td>
-<td style="text-align: right;">47.49% → 0.23%</td>
-<td style="text-align: right;">47.21% → 0.44%</td>
+<td><code>RemoteSimWorld._HostCaches</code></td>
+<td>One unmasked state, one sensor snapshot, and one node snapshot</td>
+<td>The operation that changes a value drops its corresponding entries. Transport health is checked before returning a cached value. Masked reads don't populate the full-state cache.</td>
 </tr>
 <tr>
-<td>1.50 (held out)</td>
-<td style="text-align: right;">15.09 mm</td>
-<td style="text-align: right;">57.80% → 20.19%</td>
-<td style="text-align: right;">57.62% → 19.97%</td>
+<td>Plugin metadata</td>
+<td>Import directory plus filesystem identity, and provider/group/name plus a <code>sys.path</code> fingerprint</td>
+<td>Bounded LRUs (128 directory scans, 64 group lookups, 256 distribution versions) cover a typical environment without retaining old environments indefinitely. Standard installs change the fingerprint, and <code>refresh_plugins()</code> handles unusual in-place changes.</td>
+</tr>
+<tr>
+<td>Project TOML</td>
+<td>Absolute file path and stat identity, bounded to 16 files</td>
+<td>Edits and replacements invalidate by stat. A composed world snapshots placement independently of this cache.</td>
+</tr>
+<tr>
+<td>Scene sampler and codec</td>
+<td>Stable field path hashes (4096), type/encoded field tables (512 per table) and evaluated dataclass type hints</td>
+<td>The bounded key sets span authored scenes; the unbounded hints cache is keyed by the small set of schema classes used by the codec. Per-row sampler draws are not shared across scenes.</td>
+</tr>
+<tr>
+<td>Lighting and textures</td>
+<td>Capabilities to processing profile (64); source file identity to pixels (4) / reductions (64); generated textures keyed by recipe (128)</td>
+<td>Keep the expensive image set small. Generated textures have a 60-second refresh window, recheck the artifact on disk, and fall through to the content-addressed cache.</td>
+</tr>
+<tr>
+<td>Native option schema</td>
+<td>Static package resource key (unbounded <code>read_schema</code>)</td>
+<td>One key per installed backend schema; contents are stable for the life of a process.</td>
+</tr>
+<tr>
+<td>GL probe</td>
+<td>Requested platform, driver, device selector and probe command (8)</td>
+<td>A cached result never changes which already-loaded GL platform may be used in the process.</td>
+</tr>
+<tr>
+<td>Viz geometry and overlay</td>
+<td>Geometry kind (finite shape vocabulary), rasterized glyph runs keyed by text (128), and one lazily selected implementation</td>
+<td>Immutable helpers for repeated draws; runtime debug primitives and camera leases remain separately owned.</td>
 </tr>
 </tbody>
 </table>
-<p>Only Young's modulus (20 kPa → 10.28 kPa) was fitted to the nominal load.
-<a href="../data/genesis-deformables/compression-mujoco-v2.json">MuJoCo traces</a> ·
-<a href="../data/genesis-deformables/compression-mjwarp-v2.json">MJWarp traces</a>.
-A separate modulus sweep with the authored contact parameters found disjoint
-MuJoCo Young's-modulus windows for ±10% of <strong>mean compression</strong>: 13.07–16.06,
-9.29–11.48, and 7.24–9.02 kPa, respectively. A material-only E override thus
-cannot pass all three loads even if transient errors are ignored. A bounded
-<a href="../data/genesis-deformables/compression-mujoco-multi-v2.json">MuJoCo fit to all three loads</a>,
-allowing E, Poisson ratio, shell radius, and both contact coefficients to vary,
-still left <strong>23.36%, 10.18%, 26.76%</strong> error. This is evidence about this fixture
-and parameterization, not a proof that no contact model could match it.
-Compression remains a measured <strong>approximation</strong>, not a transferable material
-override.</p>
-<h3 id="bounce-independent-contact-fits-transfer-to-nearby-drop-heights">Bounce: independent contact fits transfer to nearby drop heights<a class="headerlink" href="#bounce-independent-contact-fits-transfer-to-nearby-drop-heights" title="Permanent link">&para;</a></h3>
-<p>The new observable window uses 145 samples from 15 ms before ballistic impact
-through 345 ms afterward, at 400 Hz. Optimizing the mean vertex height
-(centroid) and vertical extent independently prevents the common free fall or
-one large-scale channel from dominating the fit. Only the 0.35 m release was
-fitted. Both backends fit E, shell radius, Rayleigh damping, and the flex's
-contact time constant and damping ratio; the opposing floor is unchanged.</p>
-<table>
-<thead>
-<tr>
-<th>Candidate</th>
-<th style="text-align: right;">Release height</th>
-<th style="text-align: right;">Centroid error: authored → fit</th>
-<th style="text-align: right;">Extent error: authored → fit</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>MuJoCo</td>
-<td style="text-align: right;">0.25 m (held out)</td>
-<td style="text-align: right;">26.68% → 2.32%</td>
-<td style="text-align: right;">6.50% → 3.73%</td>
-</tr>
-<tr>
-<td>MuJoCo</td>
-<td style="text-align: right;">0.35 m (fit)</td>
-<td style="text-align: right;">27.01% → 1.30%</td>
-<td style="text-align: right;">8.20% → 4.78%</td>
-</tr>
-<tr>
-<td>MuJoCo</td>
-<td style="text-align: right;">0.45 m (held out)</td>
-<td style="text-align: right;">27.70% → 3.07%</td>
-<td style="text-align: right;">10.17% → 6.32%</td>
-</tr>
-<tr>
-<td>MJWarp</td>
-<td style="text-align: right;">0.25 m (held out)</td>
-<td style="text-align: right;">38.37% → 2.31%</td>
-<td style="text-align: right;">8.19% → 3.27%</td>
-</tr>
-<tr>
-<td>MJWarp</td>
-<td style="text-align: right;">0.35 m (fit)</td>
-<td style="text-align: right;">39.56% → 1.14%</td>
-<td style="text-align: right;">8.39% → 4.15%</td>
-</tr>
-<tr>
-<td>MJWarp</td>
-<td style="text-align: right;">0.45 m (held out)</td>
-<td style="text-align: right;">41.87% → 1.16%</td>
-<td style="text-align: right;">10.25% → 5.53%</td>
-</tr>
-</tbody>
-</table>
-<p><a href="../data/genesis-deformables/bounce-mujoco-v2.json">MuJoCo traces and parameters</a> ·
-<a href="../data/genesis-deformables/bounce-mjwarp-v2.json">MJWarp traces, parameters and three replays per height</a>.
-Worst channel over the MJWarp replays was 5.55%. Directly reusing the CPU fit
-on MJWarp gave 12.04–19.11% centroid error, so do not share the coefficients
-across the two backends. These fits cover one ball, floor, and timestep;
-report them on the <strong>approximated</strong> rung even within the 10% gate.</p>
-<p>The CLI accepts native devices and computes both held-out conditions after
-fitting. Its baseline is the optimizer's <em>initial</em> parameter vector; the
-laboratory tables above use the <em>authored</em> material with no overrides. The
-JSON reports include the optimizer bounds and start used in these runs.
-<code>CalibrationResult.apply()</code> checks each fitted and held-out channel against
-10% by default. Reproduce the bounce fit in the environment where you installed MuJoCo:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>mujoco<span class="w"> </span>volume_bounce<span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span>--reference-device<span class="w"> </span>cpu<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">young</span><span class="o">=</span><span class="m">20470</span>,15000,26000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">radius</span><span class="o">=</span>.0072,.001,.016<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">damping</span><span class="o">=</span>.00017,0,.004<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">contact_time_constant</span><span class="o">=</span>.014,.001,.04<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">contact_damping_ratio</span><span class="o">=</span><span class="m">1</span>.30,.4,2.4<span class="w"> </span>--evaluations<span class="w"> </span><span class="m">25</span><span class="w"> </span>--report<span class="w"> </span>/tmp/bounce-fit.json
-</code></pre></div>
-<h3 id="particle-references-and-earlier-measurements">Particle references and earlier measurements<a class="headerlink" href="#particle-references-and-earlier-measurements" title="Permanent link">&para;</a></h3>
-<p>The <a href="../data/genesis-deformables/dam-break-sph-v2.json">authored SPH dam-break fixture</a>
-now uses a 30 mm particle radius. Its 256 stratified particles are spaced
-roughly 50–60 mm apart; the old 9 mm radius left them outside useful SPH
-neighbour support. Keeping those exact positions, the 95th-percentile front
-advance at 1.2 s is <strong>0.820 m</strong> (old case: −0.0025 m).
-The dense-radius <a href="../data/genesis-deformables/dam-break-dense-pbd.json">PBD</a> and
-<a href="../data/genesis-deformables/dam-break-dense-mpm.json">MPM</a> sweeps gave 0.796 m and
-1.514 m. MPM in those sweeps used a 1.67 ms substep, above the native 0.83 ms
-advisory at 24 cells/m; those are smoke traces, not converged liquid references.
-No other backend advertises particles, so there is no cross-backend fit.</p>
-<ul>
-<li>MPM Sand: <a href="../data/genesis-deformables/angle_of_repose.json">angle of repose</a>
-  0.054 rad (3.1°); the <a href="../data/genesis-deformables/granular-refined.json">refined trace</a>
-  (20 mm radius, 0.56 ms substep) gave 0.062 rad (3.6°). Neither establishes a
-  material angle of repose.</li>
-<li><a href="../data/genesis-deformables/fit-genesis.json">Genesis PBD → MuJoCo cloth</a>: sag
-  28.50% → 28.49%, drape 26.60% → 26.39%; not a usable fit at the 10% threshold.</li>
-<li>The v1 <a href="../data/genesis-deformables/fit-mujoco.json">MuJoCo volume fit</a> and
-  <a href="../data/genesis-deformables/fit-mjwarp.json">MJWarp volume fit</a> are retained for
-  provenance only; their tests, timestep and observables differ from v2.</li>
-</ul>
-<h2 id="batched-throughput">Batched throughput<a class="headerlink" href="#batched-throughput" title="Permanent link">&para;</a></h2>
-<p>RTX 3080; zero gravity, no rigid bodies, renderer or CPU copies. Times are
-medians of three synchronized runs, 150 steps for cloth and 75 for each other
-fixture. Each cell is <strong>step / step plus fresh canonical state</strong>, in ms.</p>
-<table>
-<thead>
-<tr>
-<th>Fixture</th>
-<th style="text-align: right;">1 env</th>
-<th style="text-align: right;">64 envs</th>
-<th style="text-align: right;">1024 envs</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><a href="../data/genesis-deformables/perf.json">PBD cloth (25 vertices)</a></td>
-<td style="text-align: right;">0.322 / 1.143</td>
-<td style="text-align: right;">1.350 / 2.347</td>
-<td style="text-align: right;">33.636 / 35.037</td>
-</tr>
-<tr>
-<td><a href="../data/genesis-deformables/perf-volume.json">FEM volume (8 vertices)</a></td>
-<td style="text-align: right;">0.272 / 0.462</td>
-<td style="text-align: right;">0.279 / 0.570</td>
-<td style="text-align: right;">0.270 / 0.461</td>
-</tr>
-<tr>
-<td><a href="../data/genesis-deformables/perf-liquid.json">SPH liquid (64 slots)</a></td>
-<td style="text-align: right;">0.234 / 1.453</td>
-<td style="text-align: right;">0.232 / 1.614</td>
-<td style="text-align: right;">0.590 / 1.648</td>
-</tr>
-<tr>
-<td><a href="../data/genesis-deformables/perf-granular.json">MPM sand (64 slots, 11³ grid)</a></td>
-<td style="text-align: right;">0.383 / 1.558</td>
-<td style="text-align: right;">0.389 / 1.657</td>
-<td style="text-align: right;">0.391 / 1.687</td>
-</tr>
-</tbody>
-</table>
-<p>These tiny free-motion scenes measure batching overhead, not throughput for
-contact-rich cloth, fluids, or a large MPM domain. Run this in the environment
-where you installed Genesis.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>scripts/benchmark_deformables.py<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="w">  </span>--backend<span class="w"> </span>genesis<span class="w"> </span>--fixture<span class="w"> </span>cloth<span class="w"> </span>--batch<span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">64</span><span class="w"> </span><span class="m">1024</span><span class="w"> </span>--steps<span class="w"> </span><span class="m">150</span><span class="w"> </span>--repetitions<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">  </span>--report<span class="w"> </span>/tmp/genesis-soft-perf.json
-</code></pre></div>
 
 
 
@@ -7904,7 +7908,7 @@ where you installed Genesis.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../blender/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Blender">
+          <a href="../core-performance/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Core Performance">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -7914,20 +7918,20 @@ where you installed Genesis.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Blender
+                Core Performance
               </div>
             </div>
           </a>
         
         
           
-          <a href="../native-options/blender/" class="md-footer__link md-footer__link--next" aria-label="Next: Blender">
+          <a href="../genesis-deformables/" class="md-footer__link md-footer__link--next" aria-label="Next: Genesis Deformable Measurements">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Blender
+                Genesis Deformable Measurements
               </div>
             </div>
             <div class="md-footer__button md-icon">

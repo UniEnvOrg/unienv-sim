@@ -47,3 +47,10 @@
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: Upstream improves articulated collision compilation time or supports reuse across compatible loaded models.
   probe: null
+- feature: sensor.jax_contact_fields
+  rung: exact
+  fallback: Keep JAX-specific contact enumeration and derived Data field access in the MJX compatibility module.
+  reason: Public contact_force decodes one contact; the tactile reducer needs the static-dimension batch and corresponding contact IDs. Several derived fields only have deprecated public forwarding.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.
+  probe: test_sensors.py::test_sensor_analytics

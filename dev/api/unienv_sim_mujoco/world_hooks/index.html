@@ -10,13 +10,11 @@
       
       
       
-        <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim_mujoco/render/">
+        <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim_mujoco/world_hooks/">
       
       
-        <link rel="prev" href="../native_elements/">
+        <link rel="prev" href="../world/">
       
-      
-        <link rel="next" href="../sensors/">
       
       
         
@@ -27,7 +25,7 @@
     
     
       
-        <title>render - UniEnv Sim</title>
+        <title>world_hooks - UniEnv Sim</title>
       
     
     
@@ -82,7 +80,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#unienv_sim_mujocorender" class="md-skip">
+        <a href="#unienv_sim_mujocoworld_hooks" class="md-skip">
           Skip to content
         </a>
       
@@ -138,7 +136,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              render
+              world_hooks
             
           </span>
         </div>
@@ -1520,8 +1518,6 @@
       
         
       
-        
-      
     
     
     
@@ -1804,34 +1800,6 @@
   
   
   
-    <li class="md-nav__item">
-      <a href="../../../backends/genesis-deformables-results/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Genesis Deformables Results
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
     
     
       
@@ -1862,10 +1830,10 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_10" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_9" >
         
           
-          <label class="md-nav__link" for="__nav_5_10" id="__nav_5_10_label" tabindex="0">
+          <label class="md-nav__link" for="__nav_5_9" id="__nav_5_9_label" tabindex="0">
             
   
   
@@ -1883,8 +1851,8 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_10_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_10">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2118,6 +2086,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -2213,6 +2185,62 @@
     
   
     Core Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../design/caches/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cache Ownership
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../design/genesis-deformables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Genesis Deformable Measurements
   
 
     
@@ -5088,6 +5116,8 @@
       
         
       
+        
+      
     
     
     
@@ -5139,6 +5169,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/plugins/capabilities/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -5697,6 +5755,8 @@
       
         
       
+        
+      
     
     
     
@@ -5848,6 +5908,34 @@
     
   
     intrinsics
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/scene/lighting_math/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    lighting_math
   
 
     
@@ -6452,6 +6540,8 @@
       
         
       
+        
+      
     
     
     
@@ -6547,6 +6637,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/world/env/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    env
   
 
     
@@ -6927,6 +7045,20 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -6989,14 +7121,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../batched/" class="md-nav__link">
+      <a href="../assembly/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    batched
+    assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../bindings/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    bindings
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    checkpoint
   
 
     
@@ -7045,14 +7233,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../egl/" class="md-nav__link">
+      <a href="../contacts/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    egl
+    contacts
   
 
     
@@ -7073,14 +7261,70 @@
   
   
     <li class="md-nav__item">
-      <a href="../filament/" class="md-nav__link">
+      <a href="../family/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    filament
+    family
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../family_spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    family_spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../flex/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    flex
   
 
     
@@ -7137,62 +7381,6 @@
     
   
     host_nodes
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../ibl/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    ibl
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../image_passes/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    image_passes
   
 
     
@@ -7294,44 +7482,17 @@
                 
   
   
-    
   
   
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    render
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
+    <li class="md-nav__item">
+      <a href="../options/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    render
+    options
   
 
     
@@ -7340,131 +7501,118 @@
   
 
       </a>
-      
-        
+    </li>
+  
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+              
+            
+              
+                
   
   
   
+  
+    <li class="md-nav__item">
+      <a href="../overrides/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
   
+    overrides
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;render
-      
-    </span>
-  </a>
+
+    
+  </span>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;ClassicGL
-      
-    </span>
-  </a>
   
-    <nav class="md-nav" aria-label=" ClassicGL">
-      <ul class="md-nav__list">
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../render_bind/" class="md-nav__link">
         
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.update_scene" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;update_scene
-      
-    </span>
-  </a>
   
-</li>
+  
+  <span class="md-ellipsis">
+    
+  
+    render_bind
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../scaling/" class="md-nav__link">
         
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.update_render_lighting" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;update_render_lighting
-      
-    </span>
-  </a>
   
-</li>
+  
+  <span class="md-ellipsis">
+    
+  
+    scaling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../segmentation/" class="md-nav__link">
         
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.sync" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;sync
-      
-    </span>
-  </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.output_metadata" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;output_metadata
-      
-    </span>
-  </a>
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.render" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;render
-      
-    </span>
-  </a>
+  <span class="md-ellipsis">
+    
   
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.draw_debug" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;draw_debug
-      
-    </span>
-  </a>
+    segmentation
   
-</li>
-        
-      </ul>
-    </nav>
+
+    
+  </span>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.rotation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;rotation
-      
-    </span>
-  </a>
   
-</li>
-      
-    </ul>
-  
-</nav>
-      
+
+      </a>
     </li>
   
 
@@ -7582,6 +7730,131 @@
 
               
             
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    world_hooks
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    world_hooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world_hooks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;world_hooks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;FamilyWorldMixin
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" FamilyWorldMixin">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.host_model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;host_model
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.reload_envs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;reload_envs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -7624,10 +7897,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render" class="md-nav__link">
+  <a href="#unienv_sim_mujoco.world_hooks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;render
+        <code class="doc-symbol doc-symbol-toc doc-symbol-module"></code>&nbsp;world_hooks
       
     </span>
   </a>
@@ -7635,22 +7908,22 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL" class="md-nav__link">
+  <a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin" class="md-nav__link">
     <span class="md-ellipsis">
       
-        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;ClassicGL
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;FamilyWorldMixin
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label=" ClassicGL">
+    <nav class="md-nav" aria-label=" FamilyWorldMixin">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.update_scene" class="md-nav__link">
+  <a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.host_model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;update_scene
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;host_model
       
     </span>
   </a>
@@ -7658,54 +7931,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.update_render_lighting" class="md-nav__link">
+  <a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.reload_envs" class="md-nav__link">
     <span class="md-ellipsis">
       
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;update_render_lighting
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.sync" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;sync
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.output_metadata" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;output_metadata
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.render" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;render
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.ClassicGL.draw_debug" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;draw_debug
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;reload_envs
       
     </span>
   </a>
@@ -7714,17 +7943,6 @@
         
       </ul>
     </nav>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.render.rotation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;rotation
-      
-    </span>
-  </a>
   
 </li>
       
@@ -7745,17 +7963,17 @@
 
 
 
-<h1 id="unienv_sim_mujocorender"><code>unienv_sim_mujoco.render</code><a class="headerlink" href="#unienv_sim_mujocorender" title="Permanent link">&para;</a></h1>
+<h1 id="unienv_sim_mujocoworld_hooks"><code>unienv_sim_mujoco.world_hooks</code><a class="headerlink" href="#unienv_sim_mujocoworld_hooks" title="Permanent link">&para;</a></h1>
 
 
 <div class="doc doc-object doc-module">
 
 
 
-<a id="unienv_sim_mujoco.render"></a>
+<a id="unienv_sim_mujoco.world_hooks"></a>
     <div class="doc doc-contents first">
 
-        <p>Classic GL camera and visual attachment path. No OpenGL context until the first render.</p>
+        <p>Lifecycle, entity lookup and sensor hooks shared by the family worlds.</p>
 
 
 
@@ -7776,10 +7994,10 @@
       </thead>
       <tbody>
           <tr class="doc-section-item">
-            <td><code><a class="autorefs autorefs-internal" title="            ClassicGL (unienv_sim_mujoco.render.ClassicGL)" href="#unienv_sim_mujoco.render.ClassicGL">ClassicGL</a></code></td>
+            <td><code><a class="autorefs autorefs-internal" title="            FamilyWorldMixin (unienv_sim_mujoco.world_hooks.FamilyWorldMixin)" href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin">FamilyWorldMixin</a></code></td>
             <td>
               <div class="doc-md-description">
-                
+                <p>Backend-side hooks shared by the MuJoCo family worlds.</p>
               </div>
             </td>
           </tr>
@@ -7787,27 +8005,6 @@
     </table>
 
 
-
-
-<p><span class="doc-section-title">Functions:</span></p>
-    <table>
-      <thead>
-        <tr>
-          <th>Name</th>
-          <th>Description</th>
-        </tr>
-      </thead>
-      <tbody>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            rotation (unienv_sim_mujoco.render.rotation)" href="#unienv_sim_mujoco.render.rotation">rotation</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-      </tbody>
-    </table>
 
 
 
@@ -7827,16 +8024,18 @@
 
 
 
-<h2 id="unienv_sim_mujoco.render.ClassicGL" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">ClassicGL</span>
+<h2 id="unienv_sim_mujoco.world_hooks.FamilyWorldMixin" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">FamilyWorldMixin</span>
 
 
-<a href="#unienv_sim_mujoco.render.ClassicGL" class="headerlink" title="Permanent link">&para;</a></h2>
+<a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin" class="headerlink" title="Permanent link">&para;</a></h2>
 
 
     <div class="doc doc-contents ">
 
 
+
+        <p>Backend-side hooks shared by the MuJoCo family worlds.</p>
 
 
 
@@ -7859,50 +8058,10 @@
       </thead>
       <tbody>
             <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            update_scene (unienv_sim_mujoco.render.ClassicGL.update_scene)" href="#unienv_sim_mujoco.render.ClassicGL.update_scene">update_scene</a></code></td>
+              <td><code><a class="autorefs autorefs-internal" title="            reload_envs (unienv_sim_mujoco.world_hooks.FamilyWorldMixin.reload_envs)" href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.reload_envs">reload_envs</a></code></td>
               <td>
                 <div class="doc-md-description">
                   
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            update_render_lighting (unienv_sim_mujoco.render.ClassicGL.update_render_lighting)" href="#unienv_sim_mujoco.render.ClassicGL.update_render_lighting">update_render_lighting</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            sync (unienv_sim_mujoco.render.ClassicGL.sync)" href="#unienv_sim_mujoco.render.ClassicGL.sync">sync</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            output_metadata (unienv_sim_mujoco.render.ClassicGL.output_metadata)" href="#unienv_sim_mujoco.render.ClassicGL.output_metadata">output_metadata</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            render (unienv_sim_mujoco.render.ClassicGL.render)" href="#unienv_sim_mujoco.render.ClassicGL.render">render</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            draw_debug (unienv_sim_mujoco.render.ClassicGL.draw_debug)" href="#unienv_sim_mujoco.render.ClassicGL.draw_debug">draw_debug</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  <p>Replace the pending native pass, respecting each drawing's global env mask.</p>
                 </div>
               </td>
             </tr>
@@ -7910,6 +8069,36 @@
     </table>
 
 
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            host_model
+
+
+  
+      property
+   (unienv_sim_mujoco.world_hooks.FamilyWorldMixin.host_model)" href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.host_model">host_model</a></code></td>
+            <td>
+                  <code><span title="unienv_sim_mujoco.model.mj.MjModel">MjModel</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>The compiled host template, not a row's mutable runtime model.</p>
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
 
 
 
@@ -7922,113 +8111,50 @@
 
 
 
+<div class="doc doc-object doc-attribute">
 
 
 
-<div class="doc doc-object doc-function">
+<h3 id="unienv_sim_mujoco.world_hooks.FamilyWorldMixin.host_model" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">host_model</span>
 
 
-<h3 id="unienv_sim_mujoco.render.ClassicGL.update_scene" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">update_scene</span>
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-property"><code>property</code></small>
+  </span>
 
-
-<a href="#unienv_sim_mujoco.render.ClassicGL.update_scene" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">update_scene</span><span class="p">(</span><span class="n">sample</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.host_model" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">host_model</span><span class="p">:</span> <span class="n"><span title="unienv_sim_mujoco.model.mj.MjModel">MjModel</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
+        <p>The compiled host template, not a row's mutable runtime model.</p>
 
     </div>
 
 </div>
 
-<div class="doc doc-object doc-function">
 
 
-<h3 id="unienv_sim_mujoco.render.ClassicGL.update_render_lighting" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">update_render_lighting</span>
-
-
-<a href="#unienv_sim_mujoco.render.ClassicGL.update_render_lighting" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">update_render_lighting</span><span class="p">(</span><span class="n">sample</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
 
 <div class="doc doc-object doc-function">
 
 
-<h3 id="unienv_sim_mujoco.render.ClassicGL.sync" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">sync</span>
+<h3 id="unienv_sim_mujoco.world_hooks.FamilyWorldMixin.reload_envs" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">reload_envs</span>
 
 
-<a href="#unienv_sim_mujoco.render.ClassicGL.sync" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">sync</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<a href="#unienv_sim_mujoco.world_hooks.FamilyWorldMixin.reload_envs" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">reload_envs</span><span class="p">(</span><span class="n">sample</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            SceneSample
+
+
+  
+      dataclass
+   (unienv_sim.scene.sample.SceneSample)" href="../../unienv_sim/scene/sample/#unienv_sim.scene.sample.SceneSample">SceneSample</a></span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim_mujoco.render.ClassicGL.output_metadata" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">output_metadata</span>
-
-
-<a href="#unienv_sim_mujoco.render.ClassicGL.output_metadata" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">output_metadata</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">output</span><span class="p">,</span> <span class="n">renderer</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim_mujoco.render.ClassicGL.render" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">render</span>
-
-
-<a href="#unienv_sim_mujoco.render.ClassicGL.render" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">render</span><span class="p">(</span><span class="n">requests</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim_mujoco.render.ClassicGL.draw_debug" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">draw_debug</span>
-
-
-<a href="#unienv_sim_mujoco.render.ClassicGL.draw_debug" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">draw_debug</span><span class="p">(</span><span class="n">primitives</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-        <p>Replace the pending native pass, respecting each drawing's global env mask.</p>
 
 
     </div>
@@ -8043,24 +8169,6 @@
 
 </div>
 
-
-<div class="doc doc-object doc-function">
-
-
-<h2 id="unienv_sim_mujoco.render.rotation" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">rotation</span>
-
-
-<a href="#unienv_sim_mujoco.render.rotation" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">rotation</span><span class="p">(</span><span class="n">quat</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
 
 
 
@@ -8104,7 +8212,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../native_elements/" class="md-footer__link md-footer__link--prev" aria-label="Previous: native_elements">
+          <a href="../world/" class="md-footer__link md-footer__link--prev" aria-label="Previous: world">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -8114,27 +8222,11 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                native_elements
+                world
               </div>
             </div>
           </a>
         
-        
-          
-          <a href="../sensors/" class="md-footer__link md-footer__link--next" aria-label="Next: sensors">
-            <div class="md-footer__title">
-              <span class="md-footer__direction">
-                Next
-              </span>
-              <div class="md-ellipsis">
-                sensors
-              </div>
-            </div>
-            <div class="md-footer__button md-icon">
-              
-              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
-            </div>
-          </a>
         
       </nav>
     
