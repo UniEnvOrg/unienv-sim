@@ -19,7 +19,7 @@ def setup(backend, variants, options):
             return cuda_unavailable()
         # Genesis's EGL device index is independent of CUDA_VISIBLE_DEVICES.
         return gl_unavailable(api, RASTER_GL_PROBE, egl_device=os.environ.get("EGL_DEVICE_ID"),
-                                  environment=(("MUJOCO_GL", api.removeprefix("opengl-")),))
+                              environment=(("MUJOCO_GL", api.removeprefix("opengl-")),))
 
     if "nyx_spp" in options and (type(options["nyx_spp"]) is not int or options["nyx_spp"] <= 0):
         raise ValueError("Genesis nyx_spp must be a positive integer")

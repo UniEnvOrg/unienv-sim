@@ -41,7 +41,7 @@ class Renderer(RenderInputs, ABC):
     def native_element(self, name):
         """Return a built local renderer contribution, not the raw scene handle."""
         try:
-            return self._native_objects[name]
+            return self.native_objects[name]
         except (AttributeError, KeyError):
             raise KeyError(f"No built render native element {name!r}") from None
 

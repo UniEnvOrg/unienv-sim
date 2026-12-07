@@ -871,3 +871,29 @@ def test_host_state_validation_and_mutable_host_mask(isaac_backend, isaac_world)
     expected[2] -= .04
     np.testing.assert_allclose(host(world.state()["arm"][f.JOINT_POS]), expected, atol=1e-6)
     np.testing.assert_allclose(held, expected[:1], atol=1e-6)
+
+
+
+def test_scaled_asset_retains_value_hash_and_empty_overrides():
+    from unienv_sim.assets import AssetOverrides
+    from unienv_sim_isaaclab._scale import ScaledAsset
+
+    a = ScaledAsset("ir", "physics", "isaaclab:physics", "box")
+    b = ScaledAsset("ir", "physics", "isaaclab:physics", "box", decisions={"usd": "cached"})
+    assert a.overrides == AssetOverrides()
+    assert a == b and hash(a) == hash(b)
+
+
+def test_native_isaac_solver_rejects_missing_gripper_command_without_loading_kit():
+    from types import SimpleNamespace
+
+    pytest.importorskip("torch")
+    from unienv_sim_isaaclab.controllers import IsaacDifferentialIK, IsaacEEFPoseController
+
+    controller = SimpleNamespace(gripper_joints=("finger",))
+    world = SimpleNamespace(_rows=lambda mask: [0] if mask is None else [])
+    solver = IsaacEEFPoseController.native_solver_factory(world, controller)
+    assert isinstance(solver, IsaacDifferentialIK) and solver.uses_gripper_command
+    with pytest.raises(TypeError, match="require a packed gripper_command"):
+        solver.solve(None, None)
+    assert solver.solve(None, np.zeros((1, 2)), mask=[False]).shape == (0, 2)

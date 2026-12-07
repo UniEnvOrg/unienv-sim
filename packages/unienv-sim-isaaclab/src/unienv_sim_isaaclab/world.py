@@ -1,6 +1,5 @@
 """Isaac Lab 3 World and Renderer on the shared USD scene pipeline."""
 
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 import math
 from functools import lru_cache, partial
 from types import MappingProxyType
@@ -8,8 +7,9 @@ from types import MappingProxyType
 import numpy as np
 import torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space import DictSpace
 
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.scene import RobotSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
@@ -55,7 +55,8 @@ class IsaacWorld(SimWorld, Renderer):
         unknown = self.options.keys() - {*_native_options.ADAPTER_KEYS, "physx" if self.uses_kit else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
-        self._dt = float(self.options.get("timestep", physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005))
+        self._dt = (float(self.options["timestep"]) if "timestep" in self.options else
+                    physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005)
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")

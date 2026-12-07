@@ -106,7 +106,7 @@ def physics_options(scene: SceneSpec, options: Mapping, backend: BackendSpec, *,
     allowed = set(read_schema(backend.native_options_schema)["physics_adapter_keys"])
     if unknown := options.keys() - allowed - {"option"}:
         raise ValueError(f"{backend.name}: unknown physics options {sorted(unknown)}")
-    step = float(options.get("timestep", default_substep(scene)))
+    step = float(options["timestep"]) if "timestep" in options else default_substep(scene)
     if not math.isfinite(step) or step <= 0:
         raise ValueError(f"{backend.name}: timestep must be positive and finite")
     for key in ("substeps", "iterations", "ls_iterations", "threads", "nconmax", "nccdmax", "njmax", "njmax_nnz"):

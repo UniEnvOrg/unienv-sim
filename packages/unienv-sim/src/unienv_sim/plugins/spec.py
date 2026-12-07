@@ -67,7 +67,7 @@ class Hosting:
     extras: Optional[str] = "sim"
     docker: Optional[str] = None
     #: Extra container environment when the caller requests a GPU.
-    docker_gpu_env: Mapping[str, str] = field(default_factory=dict)
+    docker_gpu_env: Mapping[str, str] = field(default_factory=dict, hash=False)
 
 
 @dataclass(frozen=True)

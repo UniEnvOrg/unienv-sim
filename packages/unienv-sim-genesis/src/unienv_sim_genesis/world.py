@@ -136,7 +136,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._substeps = 1
         _native_options.validate_world_keys(self.options)
         if scene is not None:
-            self.world_timestep = float(self.options.get("timestep", physics_substep(scene.control_dt, .002, rounding="ceil")))
+            self.world_timestep = (float(self.options["timestep"]) if "timestep" in self.options else
+                                   physics_substep(scene.control_dt, .002, rounding="ceil"))
             self._substeps = self.options.get("substeps", 1)
             if type(self._substeps) is not int or self._substeps < 1:
                 raise ValueError("Genesis substeps must be a positive integer")

@@ -1,8 +1,8 @@
 """Isaac physics preflight; only supplied native USD needs a USD reader."""
 
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 import math
 
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.scene.dist import Choice, Dist, Fixed, Uniform
 
 from ._drives import physical_speed_cap

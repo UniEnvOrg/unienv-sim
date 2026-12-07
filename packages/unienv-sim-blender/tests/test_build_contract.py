@@ -38,7 +38,7 @@ def test_authoritative_plan_and_runtime_reach_native_host_rig(bpy, key):
     # A temporary family exercises precedence without requiring an extra installed plugin.
     from unienv_sim.assets.source_selection import consumer_keys
     from unienv_sim.remote.documents import pack_lighting, pack_sample, scene_document
-    from unienv_sim.remote.endpoint import Endpoint, MainThread, _WIRE
+    from unienv_sim.remote.endpoint import Endpoint, MainThread, WIRE_VERSION
     from unienv_sim.world.lighting import resolve
     from unienv_sim_blender.spec import BACKEND
     from unienv_sim import __version__
@@ -58,7 +58,7 @@ def test_authoritative_plan_and_runtime_reach_native_host_rig(bpy, key):
     ep = Endpoint(spec, MainThread())
     try:
         initialize(world)
-        lease, *_ = ep.dispatch('open', (_WIRE, __version__, ['render'], scene_document(scene),
+        lease, *_ = ep.dispatch('open', (WIRE_VERSION, __version__, ['render'], scene_document(scene),
                                           2, None, None, {}, {'device': 'cpu'}, ['cycles']), {})
         plan = resolve(alt, spec.render.capabilities.variants['cycles'].lighting,
                        consumer='blender.cycles', override_keys=keys, num_envs=2)

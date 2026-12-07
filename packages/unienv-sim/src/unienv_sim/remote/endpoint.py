@@ -29,7 +29,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-_WIRE = 18
+WIRE_VERSION = 18
 
 
 class MainThread:
@@ -228,8 +228,8 @@ class Endpoint(LeasedEndpoint):
 
         if self.lease is not None:
             raise RuntimeError("Host already owns a simulator; use a separate host for another world")
-        if wire != _WIRE or version != __version__:
-            raise RuntimeError(f"Incompatible unienv-sim client ({version}, wire {wire}); host is {__version__}, wire {_WIRE}")
+        if wire != WIRE_VERSION or version != __version__:
+            raise RuntimeError(f"Incompatible unienv-sim client ({version}, wire {wire}); host is {__version__}, wire {WIRE_VERSION}")
         roles = frozenset(roles)
         spec = self.spec
         if not roles or not roles <= {role for role in ("physics", "render") if getattr(spec, role)}:

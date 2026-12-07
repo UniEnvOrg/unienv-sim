@@ -12,7 +12,7 @@ from unienv_sim.remote.documents import (
     pack_segmentation,
     scene_document,
 )
-from unienv_sim.remote.endpoint import _WIRE, Endpoint, MainThread
+from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
 
 
 def test_local_and_hosted_fused_plans_match():
@@ -26,7 +26,7 @@ def test_local_and_hosted_fused_plans_match():
     try:
         world.reload()
         local_physics, local_render = world.physics_plan, world.render_plan
-        lease, *_ = endpoint.dispatch("open", (_WIRE, __version__, sorted(local_physics.roles),
+        lease, *_ = endpoint.dispatch("open", (WIRE_VERSION, __version__, sorted(local_physics.roles),
                                                scene_document(world.scene.snapshot()), 2, None, 1, {}, {}, ["points"]), {})
         archive = archive_assets(spec, world.physics_assets, world.visual_assets, local_physics.roles)
         endpoint.dispatch("build", (lease, pack_sample(world.sampler.sample("build")), archive,

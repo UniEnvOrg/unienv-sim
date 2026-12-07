@@ -1,8 +1,8 @@
 """Isaac Lab differential IK over the canonical link tree and masked batch."""
 
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 import torch
 
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import IDENTITY, IKModel, link_paths
 from unienv_sim.state import fields as f
@@ -86,16 +86,19 @@ class IsaacDifferentialIK:
         return tip, jac.transpose(-2, -1)
 
     def solve(self, target_poses, q_init, mask=None, *, gripper_command=None):
-        from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
-
         w = self.world
         rows = w._rows(mask)
         if not len(rows):
             return q_init[rows]
+        if self.node.gripper_joints and gripper_command is None:
+            raise TypeError("Gripper joints require a packed gripper_command for Isaac differential IK")
+
+        from isaaclab.controllers import DifferentialIKController, DifferentialIKControllerCfg
+
         q = w._array(q_init)[rows].clamp(self._lo, self._hi)
         target = w._array(target_poses)[rows]
         live = w.state(mask=mask)[self.node.entity][f.JOINT_POS].clone()
-        if self.node.gripper_joints and gripper_command is not None:
+        if self.node.gripper_joints:
             live[:, [joint_slices(w.asset_ir(self.node.entity))[j][0] for j in self.node.gripper_joints]] = gripper_command[rows]
         fixed = live.index_select(1, self._full_ids)
         n, goals = target.shape[:2]

@@ -1,9 +1,9 @@
 """Torch-free drive decisions shared by USD authoring and native binding."""
 
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from collections import Counter
 import math
 
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 
 
 def drive_plan(ir, overrides=()):

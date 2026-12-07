@@ -25,7 +25,7 @@ from .documents import (
     pack_segmentation,
     scene_document,
 )
-from .endpoint import _WIRE, wraps_refusal
+from .endpoint import WIRE_VERSION, wraps_refusal
 from .launch import Session
 
 
@@ -51,7 +51,7 @@ class _Remote:
             self._host_nodes = []
         self._session = Session(spec, config)
         try:
-            response = self._session.call("open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
+            response = self._session.call("open", WIRE_VERSION, __version__, sorted(roles), scene_document(scene), self.batch_size,
                                           None if self.device is None else str(self.device), seed, options or {}, render_options or {},
                                           list(graphics_variants), sensor_choices or {})
             self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = _parity_result("open", response)

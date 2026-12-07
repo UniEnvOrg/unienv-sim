@@ -8,6 +8,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from contextlib import nullcontext
 from dataclasses import dataclass, field, replace
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Literal
 
 from ..assets.asset import Assets
@@ -57,7 +58,7 @@ class RenderPlan:
     requested_options: Mapping[str, Mapping] = field(default_factory=dict)
     backdrop_geometry: Mapping[str, Any] = field(default_factory=dict)
     lighting: Mapping[str, ResolvedLighting] = field(default_factory=dict)
-    #: None means unrouted (draw every requested output); {} routes none.
+    #: The composer always supplies a mapping ({} routes none). Blender direct draws accept None.
     routes: Mapping[str, frozenset[tuple[str, str]]] | None = field(default_factory=dict)
     segmentation: SegmentationTable | None = None
     native: NativePlan | None = None
@@ -72,6 +73,7 @@ class RenderInputs:
     def _init_render_plan(self, backend_name: str, roles: frozenset[Role]):
         self._render_plan = RenderPlan(backend_name=backend_name, roles=roles)
         self._empty_native = NativePlan()
+        self._native_objects: dict[str, Any] = {}
 
     @property
     def render_plan(self) -> RenderPlan:
@@ -107,6 +109,15 @@ class RenderInputs:
     def configure(self, plan: RenderPlan) -> None:
         """Accept the resolved render inputs without building native resources."""
         self._render_plan = plan
+
+    @property
+    def native_objects(self) -> Mapping[str, Any]:
+        """Read-only view of the objects bound by the current local build."""
+        return MappingProxyType(self._native_objects)
+
+    def publish_native_objects(self, objects: dict[str, Any]) -> None:
+        """Replace the local build's handle table after binding native elements."""
+        self._native_objects = objects
 
     def native_changes(self):
         """Scope native edits made by hosted renderer nodes (default: no extra ownership)."""

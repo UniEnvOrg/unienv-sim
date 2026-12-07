@@ -1,12 +1,11 @@
 """Translate canonical tendon coordinates without importing the simulator."""
 
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from collections import defaultdict
 
 import numpy as np
 
 from unienv_sim.assets import JointCoupling
-
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 
 
 def tendon_couplings(ir, entity):

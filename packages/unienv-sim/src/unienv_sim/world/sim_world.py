@@ -110,7 +110,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
-        self._native_objects, self._sensor_choices = {}, {}
+        self._sensor_choices = {}
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)

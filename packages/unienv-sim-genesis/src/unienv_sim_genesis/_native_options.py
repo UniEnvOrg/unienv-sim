@@ -19,7 +19,7 @@ def validate_world_keys(values):
 
 def nyx_settings(world):
     # Keep legacy physics options as fallbacks; new scenes use render_options.
-    return {**world.options, **getattr(world, "render_options", {})}
+    return {**world.options, **world.render_options}
 
 
 def option(cls, values, name):

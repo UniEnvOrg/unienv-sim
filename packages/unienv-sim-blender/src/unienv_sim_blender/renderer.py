@@ -30,7 +30,7 @@ from unienv_sim.world.native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import BACKDROP
-from unienv_sim.world.sim_world import Role
+from unienv_sim.world import Role
 
 from . import _native_options
 from ._color import _display_rgb, _rgb
@@ -116,7 +116,6 @@ class BlenderRenderer(Renderer):
         # Core supplies routing inputs after construction; keep direct instances valid.
         self.configure(replace(self.render_plan, routes=None))
         self._native_view_defaults, self._native_view_variant = {}, None
-        self._native_objects = {}
 
     @property
     def native(self):
@@ -172,7 +171,7 @@ class BlenderRenderer(Renderer):
         built = False
         try:
             self._build(scene, sample, physics_assets, visual_assets)
-            self._native_objects = bind_native(self, apply_native(self))
+            self.publish_native_objects(bind_native(self, apply_native(self)))
             built = True
         finally:
             self._owned = [block for name, ids in before.items() for block in getattr(self._bpy.data, name)
