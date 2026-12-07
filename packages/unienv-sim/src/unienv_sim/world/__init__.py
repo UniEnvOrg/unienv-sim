@@ -13,8 +13,9 @@ if _TYPE_CHECKING:
         PhysicsCapabilities,
         RenderCapabilities,
     )
+    from .env import make_env
     from .index import EntityIndex, IndexMaps
-    from .make import make_env, make_world
+    from .make import make_world
     from .pipeline import RenderPipeline
     from .renderer import Renderer, RenderOutputs, RenderRequests
     from .sim_world import ActuatorTargetKind, Role, SimWorld
@@ -27,7 +28,8 @@ _exports = {
         ".sim_world": "SimWorld Role ActuatorTargetKind",
         ".renderer": "Renderer RenderRequests RenderOutputs",
         ".pipeline": "RenderPipeline",
-        ".make": "make_world make_env",
+        ".make": "make_world",
+        ".env": "make_env",
     }.items()
     for name in names.split()
 }

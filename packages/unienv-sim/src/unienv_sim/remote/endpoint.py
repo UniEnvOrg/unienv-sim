@@ -250,7 +250,7 @@ class Endpoint(LeasedEndpoint):
             cls = _load(spec.physics.world)
             if "render" in roles and spec.render.renderer != spec.physics.world:
                 raise ValueError("Fused roles must use one implementation")
-            from ..world.make import _check_world_class
+            from ..world._compose import _check_world_class
 
             modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
             _check_world_class(cls, spec, modes)

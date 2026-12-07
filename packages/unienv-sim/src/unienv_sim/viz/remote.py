@@ -26,7 +26,7 @@ class _VisualScene:
     _compiled = False
 
     def __init__(self, scene, num_envs):
-        from ..world.make import _sources
+        from ..world._asset_plan import _sources
 
         self.scene, self.batch_size = scene, num_envs
         self.visual_assets = Assets({name: asset.handle("reference", "render") for name, asset in _sources(scene).items()},
