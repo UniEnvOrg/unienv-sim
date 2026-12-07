@@ -1,4 +1,4 @@
-"""Build and sync the kinematic visual links for split rendering."""
+"""Build render assets and sync kinematic visual links for split rendering."""
 import genesis as gs
 import torch
 
@@ -13,7 +13,15 @@ from ._native.plane import add_plane
 from ._segmentation import source_visuals
 
 
-class RenderOnly:
+class RenderScene:
+    """Build shared backdrop visuals and handle split renderer sync.
+
+    The host supplies the native scene, camera router, chosen visual assets
+    and backdrop, soft bindings, array/device and slot layout helpers, and
+    ``_build_native_scene``. The visual bindings and sync snapshot live on
+    the host so its close/rebuild path can clear them alongside physics.
+    """
+
     def _add_backdrop(self, folder):
         handle = self.visual_assets.get(BACKDROP)
         if handle is None:

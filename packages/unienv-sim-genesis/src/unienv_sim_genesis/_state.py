@@ -36,6 +36,15 @@ def _actuator_ids(ir, entity, kind, actuator_ids):
 
 
 class StatePacking:
+    """Pack portable state using a Genesis world as the host.
+
+    The host supplies the scene, device/array helpers, built rigid and soft
+    bindings, choices, park plan and unloaded choice state. This mixin owns
+    state/index schemas, cached target columns and the assembled snapshot;
+    mutation goes through the host's ``_park`` and ``_state_changed`` hooks.
+    Slot layouts, staged writes and controller layers come from ``SimWorld``.
+    """
+
     def _schemas(self):
         xp = self.backend
 

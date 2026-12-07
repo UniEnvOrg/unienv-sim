@@ -7,6 +7,12 @@ from ._asset_parity import PHYSICS_ADAPTER_RULES
 
 
 class WorldReports:
+    """Extend SimWorld/Renderer reports with the host's compiled observations.
+
+    Requires the native scene, soft/rigid bindings and loaded IRs, native
+    substep count, sensor choices, and the camera router and render routes.
+    """
+
     def build_report(self):
         report = super().build_report()
         if self._soft:

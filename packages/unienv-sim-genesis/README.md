@@ -42,8 +42,8 @@ Genesis pins its CPU/CUDA device on first initialization.
 From the repository root in a Genesis environment:
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 pytest packages/unienv-sim-genesis/tests
-CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance \
+PYOPENGL_PLATFORM=egl CUDA_VISIBLE_DEVICES=0 pytest packages/unienv-sim-genesis/tests
+PYOPENGL_PLATFORM=egl CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance \
   --backend genesis --drift-anchor mujoco --report genesis-conformance.json
 ```
 
@@ -52,3 +52,7 @@ compiled world among tests in `test_genesis.py` that use it; the other tests
 build their own scenes as needed. Set `UNIENV_GENESIS_TEST_DEVICE=cpu` to run
 on CPU. `gpu`, `madrona`, `nyx`, `hosting` and `slow` are available as pytest
 markers.
+
+For headless EGL runs, set `PYOPENGL_PLATFORM=egl` before Python starts.
+If Genesis imports PyOpenGL with GLX first, a later raster test cannot
+switch that process to EGL.

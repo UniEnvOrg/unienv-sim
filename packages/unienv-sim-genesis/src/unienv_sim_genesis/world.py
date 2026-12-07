@@ -43,7 +43,7 @@ from ._rigid import RigidBinding, TARGETS
 from ._state import StatePacking
 from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
 from ._report import WorldReports
-from ._render_only import RenderOnly
+from ._render_only import RenderScene
 from ._soft import SoftScene
 from .components import apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
@@ -92,7 +92,7 @@ def _apply_object_restitution(ir, value):
         replace(geom, contact=replace(geom.contact, restitution=value)) for geom in link.collisions)) for link in ir.links))
 
 
-class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
+class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     """Genesis lifecycle and the fused physics/render facade.
 
     Binding and role helpers share the package-internal row/array conversions,
@@ -107,6 +107,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
             self.options = {}
             self.render_pipeline = None
+            self._slots_by_name = {}
+            self._built_asset_scales = {}
+            self._built_asset_irs = {}
         else:
             _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
@@ -133,11 +136,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._index = {}
         self._loaded = {}
         self._unloaded = {}
-        self._slots_by_name = {}
         self._choices = {}
         self._owner = {}
-        self._built_asset_scales = {}
-        self._built_asset_irs = {}
         self._sync_state = {}
         self._sync_rows = None
         self._combined_drives = ()
