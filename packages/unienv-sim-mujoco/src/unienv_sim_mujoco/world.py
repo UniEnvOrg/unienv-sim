@@ -15,7 +15,7 @@ from . import _native_options
 from . import family
 from ._checkpoint import Checkpoint
 from ._flex import attach_flexes, configure_flex_integrator
-from .batched import SimulationBatch, worker_count
+from .batched import simulation_rows, worker_count
 from .model import mj
 from .render import ClassicGL, rotation
 from ._scene import attach_entities
@@ -113,7 +113,7 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         else:
             # Set clamp/bias flags on the template before Batch takes its model copy.
             fields = bind_native_overrides(self, m)
-            self._sim = SimulationBatch(m, self.batch_size, self._threads)
+            self._sim = simulation_rows(m, self.batch_size, self._threads)
             self._parked = [()] * self.batch_size
             self._base_collision = {key: getattr(self._model, key).copy()
                                     for key in ("geom_contype", "geom_conaffinity")}
@@ -186,7 +186,8 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             return self._spec
         if self._render_only:
             return self._model, (self._render_scratch,)
-        return self._model, self._sim.native_data()
+        self._sim = self._sim.as_live()
+        return self._model, self._sim.data
 
     @property
     def native_batch(self):
