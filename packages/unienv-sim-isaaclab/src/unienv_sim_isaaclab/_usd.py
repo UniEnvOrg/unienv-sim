@@ -14,6 +14,7 @@ from unienv_sim.state.kinematics import planar_axes
 
 from ._drives import SCALAR_DOF, bound, drive_plan, physical_speed_cap, physx_drive_damping
 from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
+from ._asset_source import is_authored
 from ._tendons import author_tendons
 from ._usd_joints import joint_axis
 
@@ -324,14 +325,6 @@ def _prepare_asset_prim(stage, base, handle, pose, newton):
     return source, root, links
 
 
-def _is_authored(handle, source):
-    selection = getattr(handle, "selection", None) or {}
-    authored = getattr(getattr(handle, "provenance", None), "native", False) or selection.get("native", False)
-    source_path = getattr(handle, "source_path", None)
-    authored |= source_path is not None and str(source_path) == source
-    return authored
-
-
 def _tune_newton_colliders(stage, links, prims, ir):
     _newton_collision_groups(stage, links, prims, ir)
     for p in prims:
@@ -445,7 +438,7 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
-    if newton and not _is_authored(handle, source):
+    if newton and not is_authored(handle, source):
         _tune_newton_colliders(stage, links, prims, handle.ir)
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:

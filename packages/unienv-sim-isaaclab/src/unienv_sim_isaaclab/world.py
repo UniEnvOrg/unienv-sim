@@ -9,6 +9,7 @@ from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 
+from unienv_sim.scene import RobotSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import compose_pose
@@ -255,7 +256,7 @@ class IsaacWorld(SimWorld, Renderer):
         ir = handle.ir
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
-        fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
+        fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         _, links, joints = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
             overrides=self._override_plans.get(name, ()))

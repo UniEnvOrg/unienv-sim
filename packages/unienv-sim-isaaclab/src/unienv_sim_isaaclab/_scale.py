@@ -1,5 +1,6 @@
 """Uniform scene-instance scaling, before the native USD parser sees the asset."""
 from dataclasses import dataclass, field
+from types import MappingProxyType
 
 import numpy as np
 
@@ -46,8 +47,8 @@ class ScaledAsset:
     consumer: str
     key: str
     decisions: dict = field(default_factory=dict, repr=False, compare=False)
-    body_map = joint_map = {}
-    supplied = False
+    body_map = joint_map = MappingProxyType({})
+    supplied = native = False
 
     def file(self, target):
         if target not in self.decisions:
