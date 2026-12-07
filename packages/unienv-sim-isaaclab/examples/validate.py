@@ -15,6 +15,7 @@ from time import perf_counter
 import numpy as np
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, Pose, RobotSpec, make_world
+from unienv_sim.conformance.resources import process_gpu_mib
 from unienv_sim.conformance.scenes import arm_scene, contact_scene, host, initialize
 
 
@@ -34,12 +35,7 @@ def vram():
     report_gpu = subprocess.run(
         ["nvidia-smi", "-i", "0", "--query-gpu=memory.used", "--format=csv,noheader,nounits"],
         check=True, text=True, capture_output=True)
-    report_process = subprocess.run(
-        ["nvidia-smi", "-i", "0", "--query-compute-apps=pid,used_gpu_memory", "--format=csv,noheader,nounits"],
-        check=True, text=True, capture_output=True)
-    own = [int(used.strip()) for pid, used in (line.split(",") for line in report_process.stdout.splitlines()
-           if "," in line) if pid.strip() == str(os.getpid()) and used.strip().isdigit()]
-    return int(report_gpu.stdout.strip()), sum(own) if own else None
+    return int(report_gpu.stdout.strip()), process_gpu_mib(device=0)
 
 
 def benchmark(backend, envs, resolution=None):

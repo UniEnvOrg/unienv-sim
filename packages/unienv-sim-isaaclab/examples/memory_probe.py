@@ -3,12 +3,12 @@ import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
 from time import sleep
 
 import numpy as np
 
 from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, make_world
+from unienv_sim.conformance.resources import process_gpu_mib
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.state import fields as f
 
@@ -29,10 +29,7 @@ def memory(phase):
     import torch
 
     torch.cuda.synchronize()
-    rows = subprocess.check_output(["nvidia-smi", "--query-compute-apps=pid,used_gpu_memory",
-                                    "--format=csv,noheader,nounits"], text=True)
-    vram = sum(int(mib) for line in rows.splitlines() for pid, mib in [line.split(",")]
-               if pid.strip() == str(os.getpid()) and mib.strip().isdigit())
+    vram = process_gpu_mib() or 0
     stats = dict(line.split(":", 1) for line in Path("/proc/self/status").read_text().splitlines() if ":" in line)
     print("RESULT", json.dumps(dict(phase=phase, pid=os.getpid(), rss_kib=int(stats["VmRSS"].split()[0]),
                                     peak_rss_kib=int(stats["VmHWM"].split()[0]), gpu_mib=vram,

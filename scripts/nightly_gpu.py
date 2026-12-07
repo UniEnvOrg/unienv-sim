@@ -3,12 +3,20 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
-from pathlib import Path
 import subprocess
+import sys
 import time
 import tomllib
 
 from _repo import ROOT
+
+
+# The scheduler runs under system Python. gpu.py's selector helpers are stdlib-only.
+sys.path.insert(0, str(ROOT / "packages/unienv-sim-mujoco/src"))
+try:
+    from unienv_sim_mujoco.gpu import nvidia_pci_selector, nvidia_vulkan_available, nvidia_vulkan_environment
+finally:
+    sys.path.pop(0)
 
 
 @dataclass(frozen=True)
@@ -44,13 +52,8 @@ class GPU:
         # devices, which match NVML indices on the verification host.
         env = {"CUDA_VISIBLE_DEVICES": self.uuid, "CUDA_DEVICE_ORDER": "PCI_BUS_ID",
                "MUJOCO_EGL_DEVICE_ID": "0", "EGL_DEVICE_ID": str(self.index)}
-        driver = Path("/usr/share/vulkan/icd.d/nvidia_icd.json")
-        if driver.is_file():
-            code = int(self.pci_id, 16)
-            vendor, device = code & 0xFFFF, code >> 16
-            env.update(VK_DRIVER_FILES=str(driver), VK_ICD_FILENAMES=str(driver),
-                       VK_LOADER_DEVICE_SELECT=f"0x{vendor:04x}:0x{device:04x}",
-                       MESA_VK_DEVICE_SELECT=f"{vendor:04x}:{device:04x}!")
+        if nvidia_vulkan_available():
+            env.update(nvidia_vulkan_environment(nvidia_pci_selector(self.pci_id)))
         return env
 
 
