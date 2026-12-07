@@ -12,6 +12,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import joint_slices, split_slot_assets
 from unienv_sim.state.spaces import entity_state_space
+from unienv_sim.viz.api import _numpy
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
 from .model import attach_entities, mj, validate_scale
@@ -47,7 +48,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         self._choices = {}
 
     def _ids(self, mask):
-        return _mask_ids(mask, self.batch_size)
+        return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._close_gl()
@@ -243,7 +244,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             space = self._space[name]
             writes = patches[name] = {}
             for k, value in update.items():
-                arr = np.asarray(value)
+                arr = _numpy(value)
                 leaf = space[k]
                 if arr.shape != (len(ids), *leaf.shape[1:]):
                     raise ValueError(f"mujoco: wrong shape for {name}.{k}: {arr.shape}")
@@ -388,7 +389,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
         if any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or ir.actuators[i].kind != kind
                for i in targets) or len(set(targets)) != len(targets):
             raise ValueError(f"mujoco: invalid {kind} actuator IDs for {entity!r}")
-        values = np.asarray(values, np.float32)
+        values = _numpy(values).astype(np.float32, copy=False)
         if values.shape != (len(ids), len(targets)) or not np.isfinite(values).all():
             raise ValueError("mujoco: target shape must match selected environments and actuators, with finite values")
         if targets:
