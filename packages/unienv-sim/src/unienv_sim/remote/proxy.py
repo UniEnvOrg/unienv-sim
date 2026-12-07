@@ -29,6 +29,7 @@ class _Remote:
             self._lease, dt, subdt, self._sync_fields = self._session.call(
                 "open", _WIRE, __version__, sorted(roles), scene_document(scene), self.batch_size,
                 None if self.device is None else str(self.device), seed, options or {})
+            self._session.client.timeout = config.call_timeout
             return dt, subdt
         except BaseException:
             self._session.close()
@@ -47,6 +48,9 @@ class _Remote:
                 # An owned process is also closed by EOF on its parent pipe. In
                 # particular don't wait on an RPC when the child is unresponsive.
                 if self._session.process is None:
+                    # Bound close even if an attached listener stopped responding.
+                    timeout = self._session.client.timeout
+                    self._session.client.timeout = 5. if timeout is None else min(timeout, 5.)
                     self._call("close")
             except (ConnectionError, TimeoutError):
                 pass

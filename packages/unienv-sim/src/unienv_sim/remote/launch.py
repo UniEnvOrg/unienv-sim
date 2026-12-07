@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Mapping
 import logging
+from math import isfinite
 import os
 import signal
 import subprocess
@@ -33,7 +34,7 @@ class HostConfig:
             raise ValueError("Select only one of address, env, interpreter or docker")
         if self.docker is False:
             raise ValueError("Use docker=True for the image declared in Hosting")
-        if self.startup_timeout <= 0 or (self.call_timeout is not None and self.call_timeout <= 0):
+        if any(not isfinite(t) or t <= 0 for t in (self.startup_timeout, self.call_timeout) if t is not None):
             raise ValueError("Host timeouts must be positive")
         if not self.docker and (self.mounts or self.docker_args):
             raise ValueError("mounts and docker_args are only for Docker hosts")
@@ -68,7 +69,7 @@ class Session:
         try:
             address = config.address or self._launch(spec)
             self.client = RemoteClient.connect(address, connect_timeout=config.startup_timeout,
-                                               timeout=config.call_timeout)
+                                               timeout=config.startup_timeout)
             self.proxy = self.client.transformation(spec.name)
         except BaseException:
             self.close()
@@ -92,7 +93,7 @@ class Session:
             self.cid = run / "cid"
             cmd = ["docker", "run", "--rm", "-i", "--cidfile", str(self.cid),
                    "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{run}:{run}",
-                   "-v", f"{root}:{root}:ro"]
+                   "-v", f"{root}:{root}:ro", "-e", f"XDG_CACHE_HOME={run}/cache"]
             for path in cfg.mounts:
                 p = Path(path).resolve(strict=True)
                 cmd.extend(("-v", f"{p}:{p}:ro"))

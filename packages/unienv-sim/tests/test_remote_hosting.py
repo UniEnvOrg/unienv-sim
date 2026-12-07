@@ -103,3 +103,25 @@ def test_remote_world_returns_effective_asset_scale():
             2 * v for v in unit.ir.links[0].visuals[0].geometry.size)
     finally:
         world.close()
+
+
+def test_host_functional_mjx_as_stateful_world():
+    from unienv_sim.plugins import backends
+
+    if "mjx" not in backends():
+        pytest.skip("MJX plugin not installed")
+    pytest.importorskip("mujoco.mjx")
+    w = make_world(arm_scene(), physics="mjx", num_envs=2, device="cpu",
+                   physics_host=HostConfig(call_timeout=120.))
+    try:
+        initialize(w)
+        mask = np.array([True, False])
+        initial = w.state()["arm"]["joint_pos"].copy()
+        w.write_state({"arm": {"joint_pos": [[.1, .2]]}}, mask=mask)
+        np.testing.assert_allclose(w.state(mask)["arm"]["joint_pos"], [[.1, .2]])
+        w.step()
+        assert np.isfinite(w.state()["arm"]["joint_pos"]).all()
+        w.reset(mask=mask)
+        np.testing.assert_allclose(w.state(mask)["arm"]["joint_pos"], initial[:1])
+    finally:
+        w.close()
