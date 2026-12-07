@@ -94,11 +94,50 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
             clean = pipeline.render(["camera"])["camera"]
             np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
             mask = np.arange(world.batch_size) == world.batch_size - 1
-            pipeline.renderers[sim_backend].draw_debug([{"kind": "sphere", "center": (.03, -.02, 1.),
-                                                          "radius": .08, "color": (1, 0, 0, 1)}], mask)
+            assert world.viz.enabled
+            assert pipeline.output_metadata("camera", "rgb_debug")["renderer"] == f"{sim_backend}.{variant}"
+            world.viz.sphere((.03, -.02, 1.), .08, color=(1, 0, 0, 1), mask=mask)
             drawn = pipeline.render(["camera"])["camera"]
             np.testing.assert_array_equal(clean["rgb"], drawn["rgb"])
             np.testing.assert_array_equal(clean["rgb"][~mask], drawn["rgb_debug"][~mask])
             assert np.any(drawn["rgb_debug"][mask] != clean["rgb"][mask])
+            world.viz.end_frame()
+            np.testing.assert_array_equal(pipeline.render(["camera"])["camera"]["rgb_debug"], clean["rgb"])
+        finally:
+            world.close()
+
+
+def test_depth_tested_debug_overlay(sim_backend, render_role):
+    caps = render_role.capabilities
+    if not {"rgb", "depth"} <= caps.outputs:
+        pytest.skip("overlay requires RGB and optical-axis depth")
+    for variant in caps.renderers:
+        route = f"{sim_backend}.{variant}"
+        camera = CameraSpec("camera", (96, 72), Intrinsics(80, 80, 48, 36), near=.04, far=5,
+                            outputs={"rgb": route, "depth": route, "rgb_debug": "overlay"})
+        scene = SceneSpec(.02, cameras=[camera], objects=[
+            ObjectSpec("block", asset("box.urdf"), fixed=True, pose=Pose((0, 0, 1.4)))])
+        physics = sim_backend if get_backend(sim_backend).physics else "reference"
+        world = initialize(make_world(scene, physics=physics, render=sim_backend, num_envs=2 if caps.batched else 1))
+        try:
+            pipeline = world.render_pipeline
+            clean = pipeline.render(["camera"])["camera"]
+            n = world.batch_size
+            mask = np.arange(n) == n - 1
+            assert world.viz.enabled
+            assert pipeline.output_metadata("camera", "rgb_debug")["renderer"] == "overlay"
+            assert 1.2 < clean["depth"][-1, 36, 48] < 1.5
+            np.testing.assert_array_equal(clean["rgb"], clean["rgb_debug"])
+            world.viz.arrow((-.6, 0, 2), (.6, 0, 2), width=.045, mask=mask, name="behind")
+            behind = pipeline.render(["camera"])["camera"]
+            np.testing.assert_array_equal(behind["rgb"], clean["rgb"])
+            np.testing.assert_array_equal(behind["rgb_debug"][~mask], clean["rgb"][~mask])
+            np.testing.assert_array_equal(behind["rgb_debug"][-1, 36, 48], clean["rgb"][-1, 36, 48])
+            assert np.any(behind["rgb_debug"][-1] != clean["rgb"][-1])
+            world.viz.clear("behind")
+            world.viz.arrow((-.25, 0, 1), (.25, 0, 1), width=.045, mask=mask, color=(0, 1, 0, 1))
+            front = pipeline.render(["camera"])["camera"]
+            np.testing.assert_array_equal(front["rgb"], clean["rgb"])
+            np.testing.assert_array_equal(front["rgb_debug"][-1, 36, 48], [0, 255, 0])
         finally:
             world.close()
