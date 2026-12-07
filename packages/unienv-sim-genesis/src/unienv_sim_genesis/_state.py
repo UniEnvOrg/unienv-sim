@@ -1,4 +1,7 @@
 """Genesis slot/state packing, kept local until the core packing API is shared."""
+
+from __future__ import annotations
+
 from operator import index as integer_index
 
 import genesis as gs
@@ -11,6 +14,13 @@ from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex
+
+import numpy as np
+from collections.abc import Sequence
+from unienv_sim.state.fields import StateDict
+from unienv_sim.world.sim_world import ActuatorTargetKind
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 from ._park import _PARK_ENVELOPE
 from ._rigid import TARGETS
@@ -87,7 +97,7 @@ class StatePacking:
                 raise ValueError(f"Genesis entity {entity!r} is not loaded")
             yield bind, torch.ones(len(rows), dtype=torch.bool, device=self.device)
 
-    def state(self, mask=None, *, include_native=False):
+    def state(self, mask: Mask = None, *, include_native: bool = False) -> StateDict:
         if self._cache is None:
             rows = self._rows(None)
             state = {name: bind.read(None) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
@@ -149,7 +159,7 @@ class StatePacking:
                 out[key] = value.to(leaf.dtype)
         return checked
 
-    def write_state(self, fields, mask=None):
+    def write_state(self, fields: StateDict, mask: Mask = None) -> None:
         write_native = None
         if f.NATIVE in fields:
             native = fields[f.NATIVE]
@@ -252,7 +262,9 @@ class StatePacking:
                 if self.slot_modes[name] == "park":
                     self._park(bind, name, i, rows[~active], capture=True)
 
-    def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind,
+                             values: torch.Tensor | np.ndarray | Sequence[Sequence[float]],
+                             actuator_ids: Sequence[int] | None = None, mask: Mask = None) -> None:
         key = TARGETS[kind]
         rows = self._rows(mask)
         ir = self.asset_ir(entity)

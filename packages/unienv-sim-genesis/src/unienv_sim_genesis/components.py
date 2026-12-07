@@ -1,4 +1,7 @@
 """Portable rigid contact and body properties backed by the Genesis solver."""
+
+from __future__ import annotations
+
 import re
 
 import genesis as gs
@@ -12,10 +15,16 @@ from unienv_sim.components.contracts import Contact as ContactContract, BodyProp
 from unienv_sim.state.layout import slot_asset_key
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 
+from collections.abc import Sequence
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
+
 from ._rigid import rotate
 
 
 class Contact(ContactContract):
+    """Expose per-link net contact forces and optional body-local points."""
+
     after_reload_priorities = frozenset({0})
 
     def __init__(self, world, name, entity, bodies=None, *, points=0):
@@ -24,7 +33,7 @@ class Contact(ContactContract):
             raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
         self.max_points = points
 
-    def after_reload(self, *, priority=0, mask=None):
+    def after_reload(self, *, priority: int = 0, mask: Mask = None) -> None:
         names = self.world.index[self.entity].body_names
         select = set()
         selectors = self.bodies if self.bodies is not None else names
@@ -52,7 +61,7 @@ class Contact(ContactContract):
                     order=["x", "y", "z", "nx", "ny", "nz"], normal="towards body", padding="nan"))
         self.observation_space = DictSpace(self.backend, spaces, device=self.device)
 
-    def get_observation(self, mask=None):
+    def get_observation(self, mask: Mask = None) -> dict[str, torch.Tensor]:
         rows = self.world._rows(mask)
         forces = self.world._zeros((len(rows), len(self._ids), 3))
         for bind, selector in self.world._bindings(self.entity, rows):
@@ -111,6 +120,8 @@ _RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid rest
 
 
 class BodyProperties(BodyPropertiesContract):
+    """Read and write masked rigid mass and friction properties."""
+
     def __init__(self, world, name="body_properties"):
         self.world, self.name = world, name
 
@@ -121,7 +132,7 @@ class BodyProperties(BodyPropertiesContract):
         if prop not in {"mass", "friction"}:
             raise ValueError(f"genesis BodyProperties does not support {prop!r}")
 
-    def get(self, entity, prop, mask=None):
+    def get(self, entity: str, prop: str, mask: Mask = None) -> torch.Tensor:
         self._check(prop)
         rows = self.world._rows(mask)
         if entity in self.world.split_slots:
@@ -134,7 +145,7 @@ class BodyProperties(BodyPropertiesContract):
                 result[select] = _get(bind, prop, chosen)
         return result
 
-    def set(self, entity, prop, values, mask=None):
+    def set(self, entity: str, prop: str, values: torch.Tensor | np.ndarray | Sequence, mask: Mask = None) -> None:
         self._check(prop)
         rows = self.world._rows(mask)
         values = self.world._array(values)

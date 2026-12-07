@@ -1,4 +1,7 @@
 """Genesis scene lifecycle and UniEnv state routing."""
+
+from __future__ import annotations
+
 from contextlib import nullcontext
 from dataclasses import replace
 from pathlib import Path
@@ -18,6 +21,18 @@ from unienv_sim.scene.spec import RobotSpec
 from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.world import Renderer, SimWorld
+
+from typing import FrozenSet
+
+from unienv_interface.space import DictSpace
+from unienv_sim.assets.asset import Assets
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.scene.spec import SceneSpec
+from unienv_sim.world.index import IndexMaps
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
+from unienv_sim.world.sim_world import Role
+
+Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 from . import _native_options
 from ._assets import physics_file
@@ -147,15 +162,15 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
                                "Use separate simulator processes for different Genesis devices.")
 
     @property
-    def native(self):
+    def native(self) -> gs.Scene | None:
         return self._scene
 
     @property
-    def state_space(self):
+    def state_space(self) -> DictSpace:
         return self._with_controller_space(self._space)
 
     @property
-    def index(self):
+    def index(self) -> IndexMaps:
         return self._index
 
     def _rows(self, mask):
@@ -175,7 +190,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
     def _zeros(self, shape):
         return torch.zeros(shape, dtype=gs.tc_float, device=self.device)
 
-    def seed_rng(self, seeds, mask=None):
+    def seed_rng(self, seeds: int, mask: Mask = None) -> None:
         if mask is not None:
             raise ValueError("Genesis RNG is process-global and cannot be seeded with a mask")
         self._rng_seed = int(seeds) % (2**31)
@@ -199,12 +214,13 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
             self._files.cleanup()
             self._files = None
 
-    def close(self):
+    def close(self) -> None:
         super().close()
         self._drop_scene()
         self._compiled = False
 
-    def build(self, scene, sample, physics_assets, visual_assets, roles):
+    def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
+              visual_assets: Assets, roles: FrozenSet[Role]) -> None:
         """Create native entities; compile the batched solver after node preparation."""
         self._build_rng = None
         with preserve_rng():
@@ -347,7 +363,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         else:
             self._scene.build(n_envs=self.batch_size)
 
-    def compile(self):
+    def compile(self) -> None:
         rng, self._build_rng = self._build_rng, None
         with preserve_rng(rng):
             self._compile()
@@ -389,7 +405,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         if self._cameras and (updates is None or any(data.keys() - TARGETS.values() for data in updates.values())):
             self._cameras.geometry_changed()
 
-    def reset_envs(self, mask=None):
+    def reset_envs(self, mask: Mask = None) -> None:
         rows = self._rows(mask)
         if len(rows):
             if self._soft and len(rows) < self.batch_size:
@@ -429,7 +445,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
     def _sensor_wrench(self, entity, link):
         return wrench(self, entity, link)
 
-    def step(self):
+    def step(self) -> float:
         # Validate external writes before integration, then validate the new
         # poses before repinning can hide a body that escaped its envelope.
         self._parking.check(self)
@@ -459,7 +475,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
                                    slots=self._slots_by_name, split_slots=self.split_slots,
                                    backend=self.backend, device=self.device)
 
-    def update_scene(self, sample, mask=None):
+    def update_scene(self, sample: SceneSample, mask: Mask = None) -> None:
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
 
@@ -469,11 +485,11 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
             data.update(invalid="nan", frame="camera")
         return data
 
-    def update_render_lighting(self, sample):
+    def update_render_lighting(self, sample: SceneSample) -> None:
         if self._cameras:
             self._cameras.update_lighting(sample)
 
-    def render(self, requests, mask=None):
+    def render(self, requests: RenderRequests, mask: Mask = None) -> RenderOutputs:
         rows = self._rows(mask)
         if self._parking.bounds is not None and len(rows):
             self._parking.check(self)

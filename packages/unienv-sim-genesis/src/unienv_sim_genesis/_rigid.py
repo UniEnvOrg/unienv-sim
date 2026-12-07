@@ -1,9 +1,14 @@
 """Genesis rigid-entity bindings: generalized coordinates and per-actuator drives."""
+
+from __future__ import annotations
+
 from collections import Counter
 from math import inf
 
 import genesis as gs
 import torch
+
+from collections.abc import Sequence
 
 from unienv_sim.state import fields as f
 from unienv_sim.world import EntityIndex
@@ -130,7 +135,7 @@ class RigidBinding:
                 dofs = self.ids(dofs) + native.dof_start
                 self._native_commands[kind] = (self.ids(acts), dofs, world._array(low), world._array(high))
 
-    def ids(self, ids):
+    def ids(self, ids: Sequence[int] | torch.Tensor) -> torch.Tensor:
         return torch.as_tensor(ids, dtype=torch.long, device=self.world.device)
 
     @staticmethod
@@ -269,7 +274,7 @@ class RigidBinding:
         return (solver.get_links_pos(indices, rows, relative=True),
                 solver.get_links_quat(indices, rows, relative=True))
 
-    def read(self, rows, *, physical=False):
+    def read(self, rows: torch.Tensor | None, *, physical: bool = False) -> dict[str, torch.Tensor]:
         solver = self.world.native.rigid_solver
         pos, quat = self.link_pose_columns(self._body_indices, rows)
         body_pose = torch.cat((pos, quat), dim=-1)
@@ -295,7 +300,7 @@ class RigidBinding:
                     data[key] = torch.where(parked.reshape(shape), val[native_rows], data[key])
         return data
 
-    def write(self, rows, data):
+    def write(self, rows: torch.Tensor | None, data: dict[str, torch.Tensor]) -> None:
         if rows is not None and not len(rows):
             return
         n = self.native
@@ -338,7 +343,7 @@ class RigidBinding:
         if target_keys:
             self.apply_targets(rows)
 
-    def repin(self, rows, pose):
+    def repin(self, rows: torch.Tensor, pose: torch.Tensor) -> None:
         """Reassert an existing park without re-reading L0 or doing FK twice."""
         if not len(self.root_dofs):
             self.freeze(rows, pose, capture=False)

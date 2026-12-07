@@ -1,5 +1,7 @@
 """Routing, calibration and portable camera outputs for both Genesis roles."""
 
+from __future__ import annotations
+
 import math
 
 import genesis as gs
@@ -10,6 +12,9 @@ from genesis.utils.geom import quat_to_R
 from unienv_sim.world.graphics import cuda_metadata
 from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from unienv_sim.scene.sample import SceneSample
+from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 
 from .._segmentation import Segmentation
 from ..spec import BACKEND
@@ -123,7 +128,7 @@ class Cameras:
         rx, ry = torch.broadcast_tensors(x[None, :], y[:, None])
         return torch.stack((rx, ry, torch.ones_like(rx)), dim=-1)
 
-    def finalize(self, scene):
+    def finalize(self, scene: gs.Scene) -> None:
         """Bind native resources after ``Scene.build`` in either render role."""
         for variant in self.variants - {"raster"}:
             self.metadata[variant] = cuda_metadata(self.world.graphics_paths[variant][0], self.world.device)
@@ -135,7 +140,7 @@ class Cameras:
         if self.metadata.get("raster", {}).get("render_api") == "opengl-egl":
             LIVE_EGL_RASTERS.add(self)
 
-    def release(self):
+    def release(self) -> None:
         LIVE_EGL_RASTERS.discard(self)
 
     def rig(self, variant):
@@ -145,10 +150,10 @@ class Cameras:
     def rebuild_count(self):
         return self._adapters["batch"].rebuild_count if "batch" in self._adapters else 0
 
-    def resampled(self, name, variant):
+    def resampled(self, name: str, variant: str) -> bool:
         return (name, variant) in self._pixel_maps
 
-    def far(self, name):
+    def far(self, name: str) -> float:
         return self.cameras[name].far
 
     def geometry_changed(self):
@@ -156,7 +161,7 @@ class Cameras:
         if nyx is not None:
             nyx.geometry_changed()
 
-    def update(self, sample, rows):
+    def update(self, sample: SceneSample, rows: torch.Tensor) -> None:
         for name in self.cameras.keys() & sample.values.keys():
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
             for adapter in self._adapters.values():
@@ -180,7 +185,7 @@ class Cameras:
             self._rigs[variant] = rig
             del self._pending_rigs[variant]
 
-    def transform(self, name, rows):
+    def transform(self, name: str, rows: torch.Tensor) -> torch.Tensor:
         spec = self.cameras[name]
         pose = self.pose[name][rows]
         if spec.mount is not None:
@@ -221,7 +226,7 @@ class Cameras:
             value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
         return value.to(dtype)
 
-    def render(self, requests, rows):
+    def render(self, requests: RenderRequests, rows: torch.Tensor) -> RenderOutputs:
         data = {name: {} for name in requests}
         pending = {"raster": [], "batch": [], "nyx": []}
         for name, keys in requests.items():
