@@ -60,13 +60,8 @@ class RayRenderer:
     def _build_render(self, sample):
         self._cameras = {c.name: c for c in self.scene.cameras}
         for i, c in enumerate(self._cameras.values()):
-            for key in c.outputs.keys() & SEG_OUTPUTS:
-                route = c.outputs[key]
-                pipeline = self.render_pipeline
-                if route in {"mjwarp", "mjwarp.raytrace"} or (
-                    route is None and pipeline is not None and pipeline.default == "mjwarp"
-                ):
-                    self._check_splat_segmentation(c.name)
+            if any(key in SEG_OUTPUTS for key, _ in self._render_routes.get(c.name, ())):
+                self._check_splat_segmentation(c.name)
             k = c.intrinsics
             w, h = c.resolution
             if isinstance(k, str) or not np.all(np.isfinite([k.fx, k.fy, k.cx, k.cy, c.near, c.far])) or not (

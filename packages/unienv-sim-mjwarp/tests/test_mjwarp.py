@@ -15,6 +15,7 @@ from unienv_sim.scene.spec import SplatSpec
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.nodes import JointStateNode, LinkPoseNode
 from unienv_sim.plugins import resolve_component
+from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 needs_gpu = pytest.mark.skipif(not torch.cuda.is_available() or importlib.util.find_spec("mujoco_warp") is None,
                                 reason="requires CUDA and the mjwarp[sim] dependencies")
@@ -243,10 +244,12 @@ def test_parked_choices_are_frozen_across_substeps():
 
 
 @needs_gpu
-def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids():
-    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg_link"})],
+@pytest.mark.parametrize("physics", ["mjwarp", "reference"])
+@pytest.mark.parametrize("output", sorted(SEG_OUTPUTS))
+def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, output):
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", output})],
                       splats=[SplatSpec("cloud", "unused.ply")])
-    world = make_world(scene, physics="mjwarp")
+    world = make_world(scene, physics=physics, render="mjwarp")
     try:
         with pytest.raises(ValueError, match="mjwarp.*segmentation.*Gaussian splats.*rigid geom IDs"):
             world.reload()
