@@ -319,7 +319,7 @@ def _pairs(before, after):
 def _reference_pose(joint, q):
     import numpy as np
 
-    from .importers.primitives import compose, rotation, vec
+    from .importers.primitives import compose_pose, rotation, vec
 
     axis = np.asarray(joint.axis)
     length = np.linalg.norm(axis)
@@ -328,11 +328,11 @@ def _reference_pose(joint, q):
     axis = axis / length
     delta = q - joint.default_position
     if joint.type == "prismatic":
-        return compose(joint.origin, Pose(vec(axis * delta)))
+        return compose_pose(joint.origin, Pose(vec(axis * delta)))
     if joint.type in ("revolute", "continuous"):
         quat = (cos(delta/2), *vec(axis * sin(delta/2)))
         move = vec(joint.pivot - rotation(quat) @ joint.pivot)
-        return compose(joint.origin, Pose(move, quat))
+        return compose_pose(joint.origin, Pose(move, quat))
     return joint.origin
 
 
