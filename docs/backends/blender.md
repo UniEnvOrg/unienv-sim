@@ -25,3 +25,17 @@ depth: (1, 72, 96) float32
 seg_link: (1, 72, 96) int32
 Rendered rows: [0]
 ```
+
+## Measured performance
+
+Warm end-to-end time per rendered row in ms (batch wall time divided by rows), including transport, on an RTX PRO 6000 Blackwell Max-Q, CUDA Cycles (4 samples, OpenImageDenoise) and Vulkan EEVEE (4 samples). One moving rigid asset, RGB + depth + link IDs, two timed batches per cell. These are workload-specific measurements, not throughput guarantees.
+
+| Env rows | Cycles 320×240 | Cycles 640×480 | EEVEE 320×240 | EEVEE 640×480 |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 229 | 879 | 57 | 137 |
+| 8 | 244 | 777 | 49 | 102 |
+| 64 | 221 | 800 | 55 | 104 |
+
+The pose-sync RPC alone took 0.36–0.59 ms median across those masks. Fused rendering has no `sync()` call or state transfer. Reproduce with `scripts/benchmark_remote_blender.py`.
+
+The separate `scripts/benchmark_blender_placement.py` microbenchmark used 32 linked objects. At 8 and 64 rows, one re-posed set took 0.23 and 0.41 ms per placement/dependency-graph update, versus 1.96 and 4.13 ms for switching between per-env collections. Re-posing kept 32 object blocks instead of 256 or 2,048. The timed placement stage excludes rasterization and serialization, which dominate the end-to-end numbers.

@@ -39,6 +39,8 @@ One host serves one simulator lease at a time. Call `world.close()` (or close it
 
 Split renderers receive only rows selected by the intersection of `render_mask` and the request mask, when a camera is due. Returned arrays follow mask order. UniEnv's socket wire sends large contiguous arrays as binary buffers, not pickle or per-pixel JSON. GPU data crosses via host memory; there is no cross-process CUDA IPC in this transport. Asset IR is loaded from a core-exported bundle in the cache, never passed as a Python object.
 
+Runtime camera, light, and dome edits use the same pipeline API as local rendering. The pipeline sends dirty edits before the next relevant render; `render_state()` and `write_render_state()` read and restore the task process’s canonical render state.
+
 For conformance on a backend with a one-world-per-process restriction, add `--drift-anchor mujoco --anchor-subprocess` to the normal pytest invocation. This hosts only the anchor, using the interpreter of the test process unless you configure hosting for your own task separately.
 
 See the [runnable Blender example](../backends/blender.md#example) for an end-to-end pairing.

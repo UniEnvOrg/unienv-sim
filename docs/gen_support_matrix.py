@@ -23,7 +23,7 @@ import mkdocs_gen_files
 REPORTS = Path("docs/backends/reports")
 OUT = Path("backends/support-matrix.md")
 PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
-         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md"}
+         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "blender": "blender.md"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
