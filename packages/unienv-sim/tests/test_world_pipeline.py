@@ -712,3 +712,23 @@ def test_sparse_camera_cache_tracks_lifetime_of_indirect_views(hold):
     assert latest.ctypes.data != allocation
     np.testing.assert_array_equal(np.asarray(held), expected)
     np.testing.assert_array_equal(latest, 0)
+
+
+def test_read_only_owned_frame_is_copied_before_sparse_reuse():
+    class ReadOnlyRenderer(Recorder):
+        _independent_render_outputs = True
+
+        def render(self, requests, mask=None):
+            frames = super().render(requests, mask)
+            frames['a']['rgb'].flags.writeable = False
+            return frames
+
+    scene = SceneSpec(.1, cameras=[CameraSpec('a', (6, 4), Intrinsics(3, 3, 2, 2), outputs={'rgb': None})])
+    pipeline = RenderPipeline(EmptyWorld(scene), {'stub': ReadOnlyRenderer()}, default='stub')
+    pipeline.schedule('a', ['rgb'])
+    published = pipeline.observation('a', ['rgb'])['rgb']
+    assert published.flags.writeable
+    allocation = published.ctypes.data
+    del published
+    pipeline.schedule('a', ['rgb'], [True, False, False])
+    assert pipeline.observation('a', ['rgb'])['rgb'].ctypes.data == allocation
