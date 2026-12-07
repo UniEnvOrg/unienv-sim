@@ -241,3 +241,46 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 | PhysX volume | `youngs_modulus=20000,3000,80000`, `elasticity_damping=.003,0,.15` |
 | Newton volume | `k_mu=8000,1200,32000`, `k_lambda=8000,1200,32000` |
 | Newton rod | `stretch_stiffness=20000,1000,1000000`, `bend_stiffness=20000,100,1000000`; [MuJoCo cantilever report](../design/data/isaac-deformables/isaaclab-newton-rod.json) |
+
+## Kit / PhysX parity
+
+- **Lighting (mapped):** the RTX camera partition token also isolates direct
+  lights. Distant and sphere lights were tested with a masked edit to one
+  clone. The dome and visible sky are shared.
+- **Materials (mapped):** `UsdPreviewSurface` opacity textures work with
+  `alpha_mode="mask"`. Authored tangent-space normal maps perturb shading
+  where the mesh has valid UVs. Geometric camera normals are independent of
+  the normal map: we derive them from depth and mark them **approximated**.
+- **Fixed tendons:** both length limits use the PhysX penalty spring (limit
+  stiffness 500), **approximated**, not a hard bound. A slack `rest_interval`
+  is refused: the [Isaac Lab 3.0.0 PhysX Articulation API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.assets.html#isaaclab_physx.assets.Articulation.set_fixed_tendon_rest_length_index)
+  and installed `articulation.py` expose one rest length, independently of
+  the position limits. The [3.0.0 release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
+  do not announce a spring interval. Use Newton for that feature.
+
+## Newton / Warp parity
+
+- **Rigid restitution (approximated):** per-collider and sampled or masked
+  restitution are mapped to positive-format MuJoCo contact `solref` (time
+  constant 0.01 s, damping ratio from the requested coefficient). An explicit
+  native `mjc:solref` takes precedence over the USD physics material's
+  restitution; an explicit portable body override edits the live version.
+  Reading back restitution decodes the positive-format parameter, not the
+  ratio of impact and rebound velocities. Near 1, the damping ratio is
+  floored at 0.01 (the encoded coefficient saturates at approximately 0.969). Actual rebound depends on the
+  contacting pair, impedance and timestep. Time-varying USD restitution is
+  refused: the [3.0.0 Newton schema API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html)
+  and installed `apply_mujoco_collision` write constant `mjc:solref` values;
+  the v3.0.0 release notes do not expose a USD restitution animation path.
+- **Internal floating joints (approximated):** exposed as a translation,
+  quaternion and twist, backed by a six-axis D6. Newton's intrinsic XYZ
+  rotation has gimbal lock; writes of angular velocities outside its span
+  at the singular pose are rejected. A floating root still uses root state,
+  not these coordinates.
+- **Lighting:** upstream hard shadows for a single directional light are
+  available in the [Isaac Lab 3.0.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.renderers.html)
+  and installed `NewtonWarpRendererCfg`. The 3.0.0 release notes and the
+  installed Newton 1.6.1 sensor do not expose per-light visibility for
+  independent per-clone light rigs. The portable Warp compositor keeps
+  sampled and masked per-clone lighting and drops cast shadows rather than
+  drawing a shadow in the wrong direction. Choose RTX if you need occlusion.

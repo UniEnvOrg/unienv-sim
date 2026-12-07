@@ -77,3 +77,44 @@ def cable_attachment(stage, path, curve, target, indices, offsets):
         and prim.CreateAttribute("physics:indices0", Sdf.ValueTypeNames.IntArray).Set(list(indices))
         and prim.CreateAttribute("physics:coords1", Sdf.ValueTypeNames.Vector3fArray).Set(Vt.Vec3fArray.FromNumpy(offsets))
         and prim.CreateAttribute("physics:attachmentEnabled", Sdf.ValueTypeNames.Bool).Set(True))
+
+
+
+def partition_light(prim, row):
+    """Match the plain RTX camera partition token, not geometry's primvar."""
+    from pxr import Sdf
+
+    attr = prim.CreateAttribute("omni:scenePartition", Sdf.ValueTypeNames.Token)
+    if not attr or not attr.Set(f"env_{row}"):
+        raise RuntimeError(f"Could not set RTX scene partition on {prim.GetPath()}")
+
+
+# Newton 1.6.1 SolverMuJoCo custom shape attributes. RAW is the mode generated
+# by the public MujocoCollisionCfg fragment for an explicitly authored solref.
+SOLREF = "mujoco.solref"
+SOLREF_MODE = "mujoco.solref_mode"
+SOLREF_RAW = 1
+
+
+def newton_solref(view, model):
+    """Native per-shape contact references in this asset's batched shape order."""
+    import warp as wp
+
+    from ._refusals import refuse
+
+    try:
+        solref = wp.to_torch(view.get_attribute(SOLREF, model)[:, 0])
+        mode = wp.to_torch(view.get_attribute(SOLREF_MODE, model)[:, 0])
+        if solref.shape != (*mode.shape, 2):
+            raise ValueError("unexpected shape for MuJoCo contact parameters")
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", "geom/restitution",
+               f"isaaclab-newton: runtime restitution needs batched Newton MuJoCo shape attributes: {exc}")
+    return solref, mode
+
+
+def write_newton_solref(view, model, solref, mode):
+    import warp as wp
+
+    view.set_attribute(SOLREF, model, wp.from_torch(solref[:, None].contiguous(), dtype=wp.vec2))
+    view.set_attribute(SOLREF_MODE, model, wp.from_torch(mode[:, None].contiguous(), dtype=wp.int32))

@@ -1,10 +1,24 @@
 - feature: contact.rigid_restitution
+  rung: approximated
+  fallback: Translate per-shape restitution to MuJoCo `solref` damping; use PhysX if the native coefficient is required.
+  reason: SolverMuJoCo ignores Newton's restitution scalar. Isaac Lab 3.0.0 `MujocoCollisionCfg` authors explicit `mjc:solref`; masked runtime edits use Newton 1.6.1 custom shape attributes through the public ArticulationView in `_upstream.py`. A drop probe tests resulting rebound, not just scalar readback.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: The explicit-solref RAW mode or ModelFlags notification changes, or SolverMuJoCo consumes the native restitution scalar and passes a drop probe.
+  probe: test_isaaclab.py::test_newton_solref_restitution_rebound
+- feature: contact.rigid_restitution.time_varying_usd
   rung: refused
-  fallback: Do not use the stored restitution value as a bounce control; use the PhysX backend if physical restitution is required.
-  reason: Newton's selected MuJoCo Warp solver does not consume its shape restitution coefficient. The audited version could read back the value without changing rebound.
-  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
-  recheck_when: Newton's SolverMuJoCo maps restitution to a solver setting and a drop probe shows a changed rebound.
-  probe: test_components.py::test_body_restitution_changes_bounce
+  fallback: Author constant USD restitution or change the value with portable masked runtime edits.
+  reason: The Isaac Lab v3.0.0 Newton schema reference, v3.0.0 release notes and installed apply_mujoco_collision expose constant per-shape contact references. Newton 1.6.1 reads material parameters into the solver model, not as a time-sampled USD animation source.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The Newton USD importer or Isaac Lab exposes live time-sampled contact parameters.
+  probe: test_isaaclab.py::test_newton_native_usd_restitution_is_mapped
+- feature: joint.internal_floating
+  rung: approximated
+  fallback: Use a six-axis D6 internally and expose canonical translation, quaternion and twist.
+  reason: Native FREE joints are top-level only. Intrinsic XYZ Euler coordinates under a parent reproduce floating forward kinematics, but lose one independent angular-velocity direction at gimbal lock.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: SolverMuJoCo supports an internal quaternion-based joint with all six independent velocities.
+  probe: test_isaaclab.py::test_newton_internal_floating_d6
 - feature: joint.velocity_limit
   rung: refused
   fallback: Controller-side limits can bound a command but not enforce a physical joint velocity cap.
@@ -120,9 +134,9 @@
 - feature: performance.warp_camera_pose_transfers
   rung: exact
   fallback: Install static camera extrinsics once at build or after an edit; keep scene and image invalidation independent.
-  reason: Warp camera rendering is device-side, but the USD frame view used by the camera writes extrinsics through host USD and reads back world poses. An unchanged write is unnecessary; a moved or mounted camera must still update.
+  reason: NewtonSiteFrameView uses Warp kernels to write site-local poses from world poses, not a USD round trip. The adapter skips redundant static writes without suppressing image refresh or mounted-camera motion.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: Isaac Lab exposes a native GPU-batched camera extrinsics path that also keeps the portable camera data current.
+  recheck_when: The Newton device site view or the camera invalidation policy changes.
   probe: test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes
 - feature: physics.native_state
   rung: approximated
@@ -163,3 +177,10 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: This adapter builds VBD deformables and validates a public solver snapshot.
   probe: null
+- feature: lighting.warp.shadows
+  rung: dropped
+  fallback: Use RTX for portable cast shadows; Warp retains the per-env Lambertian lighting without occlusion.
+  reason: The Isaac Lab v3.0.0 renderer API and installed NewtonWarpRendererCfg expose enable_shadows for the one native default directional light. The v3.0.0 release notes do not document per-clone light sets, and the installed Newton 1.6.1 sensor exposes no public per-light/per-clone visibility pass for the adapter's independent sampled and masked light rigs.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The Warp camera exposes a light visibility pass for independent clone light directions or a public per-clone multi-light scene.
+  probe: test_isaaclab.py::test_warp_masked_light_edit_keeps_neighbor_pixels

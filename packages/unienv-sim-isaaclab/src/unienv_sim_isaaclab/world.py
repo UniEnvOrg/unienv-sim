@@ -79,6 +79,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths, self._splats, self._splat_poses = {}, {}, {}
         self._scales = {}
         self._scaled_handles = []
+        self._restitution = {}
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
@@ -235,8 +236,6 @@ class IsaacWorld(SimWorld, Renderer):
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
             UsdGeom.SetStageMetersPerUnit(stage, 1.)
             UsdGeom.Xform.Define(stage, _ENV0)
-            if self._cameras and self._cameras.configs:
-                self._cameras.author_lights()
             if not self.uses_kit and self._cameras and self._cameras.splats:
                 from isaaclab.assets import RigidObjectCfg
                 from ._splats import author
@@ -287,6 +286,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._scaled_handles = []
+        self._restitution = {}
         self._splats = {}
         self._splat_poses = {}
         self._did_step = False
@@ -314,10 +314,11 @@ class IsaacWorld(SimWorld, Renderer):
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
-        _, links, joints = spawn_physics(
+        links, joints, mapped_restitution = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
             isolate_clones=bool(self.uses_kit and self.scene.deformables and self.batch_size > 1),
             overrides=self.physics_plan.override_bindings.get(name, ()))
+        self._restitution[name] = mapped_restitution, "restitution" in values
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             destinations = links
@@ -463,6 +464,8 @@ class IsaacWorld(SimWorld, Renderer):
                 for attachment in spec.attachments:
                     if spec.representation == "rod":
                         self._attachment_mounts[attachment.entity] = spec
+        if self._cameras:
+            self._cameras.author_lights()
         try:
             self._sim.reset()
         except RuntimeError as exc:
@@ -504,6 +507,10 @@ class IsaacWorld(SimWorld, Renderer):
                 bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                     joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
             if self.uses_kit:
+                if any(t.range is not None for t in ir.tendons):
+                    from ._tendons import write_physx_limits
+
+                    write_physx_limits(self, name, bind)
                 dofs = [(bind.joints[j.name][0], j.friction) for j in ir.movable_joints if j.friction]
                 if dofs:
                     # PhysX's legacy scalar USD friction input is dimensionless.

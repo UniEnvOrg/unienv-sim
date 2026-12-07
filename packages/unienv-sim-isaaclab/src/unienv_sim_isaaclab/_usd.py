@@ -12,7 +12,7 @@ from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd
 from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
 
 from ._drives import bound, drive_plan, physical_speed_cap, physx_drive_damping
-from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
+from ._refusals import NEWTON_SPEED_CAP, refuse
 from ._tendons import author_tendons
 from ._usd_joints import joint_axis
 
@@ -195,21 +195,26 @@ def _couplings(ir, prims):
         follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
 
 
-def _newton_planar(prim, joint):
+def _newton_d6(prim, joint):
     from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint
     from unienv_sim.assets.importers.primitives import compose_pose
     from unienv_sim.state.kinematics import planar_axes
 
     # Newton's USD parser only creates axes with authored limits. Express the
     # unbounded coordinates explicitly, using the canonical (x,y,normal) basis.
-    basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
-    local = Pose(joint.pivot, basis)
     native = UsdPhysics.Joint(prim)
-    set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
-              compose_pose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
-    for axis in ("transX", "transY", "transZ", "rotX", "rotY", "rotZ"):
+    native.CreateExcludeFromArticulationAttr(False)
+    axes = ("transX", "transY", "transZ", "rotX", "rotY", "rotZ")
+    free_axes = axes
+    if joint.type == "planar":
+        basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
+        local = Pose(joint.pivot, basis)
+        set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
+                  compose_pose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
+        free_axes = ("transX", "transY", "rotZ")
+    for axis in axes:
         limit = UsdPhysics.LimitAPI.Apply(prim, axis)
-        free = axis in {"transX", "transY", "rotZ"}
+        free = axis in free_axes
         limit.CreateLowAttr(-float("inf") if free else 1.)
         limit.CreateHighAttr(float("inf") if free else -1.)
 
@@ -289,8 +294,8 @@ def _lower_collision_groups(stage, links, prims, ir):
 
 
 def validate_newton_usd(source, asset):
-    # A verbatim USD can carry native material opinions absent from the
-    # canonical IR. Inspect the source before authoring anything on stage.
+    # Native speed caps may not be present in the canonical IR. Check the
+    # selected USD before authoring anything on the stage.
     for p in Usd.PrimRange(asset.GetDefaultPrim()):
         if p.IsA(UsdPhysics.Joint):
             for attr in p.GetAuthoredAttributes():
@@ -299,14 +304,6 @@ def validate_newton_usd(source, asset):
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
                         refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
-        if not p.HasAPI(UsdPhysics.CollisionAPI):
-            continue
-        material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
-        api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
-        if api:
-            attr = api.GetRestitutionAttr()
-            if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
 def _prepare_asset_prim(stage, base, handle, pose, newton):
@@ -323,6 +320,24 @@ def _prepare_asset_prim(stage, base, handle, pose, newton):
     root.GetReferences().AddReference(source)
     links = find_links(stage, root, handle)
     return source, root, links
+
+
+def _newton_restitution(prims):
+    from ._contact import author_restitution
+
+    for prim in prims:
+        if not prim.HasAPI(UsdPhysics.CollisionAPI) or prim.GetAttribute("mjc:solref").HasAuthoredValue():
+            continue  # An explicit native contact reference takes precedence.
+        material, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial(materialPurpose="physics")
+        api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
+        if api:
+            attr = api.GetRestitutionAttr()
+            if attr.ValueMightBeTimeVarying():
+                refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", str(prim.GetPath()),
+                       f"isaaclab-newton: time-varying USD restitution is not supported: {attr.GetPath()}")
+            if attr.HasAuthoredValue():
+                author_restitution(prim, attr.Get())
+                yield str(prim.GetPath())
 
 
 def _tune_newton_colliders(stage, links, prims, ir):
@@ -372,8 +387,8 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
                 joints[j.name] = p.GetName()
                 joint_prims[j.name] = p
                 _joint_dynamics(p, j, newton=newton)
-                if newton and j.type == "planar":
-                    _newton_planar(p, j)
+                if newton and j.type in {"planar", "floating"}:
+                    _newton_d6(p, j)
         # The plugin owns drive dispatch, including multiple actuators per joint.
         # Remove authored drives so they cannot apply an extra/pseudo target.
         for axis in ("angular", "linear"):
@@ -460,13 +475,14 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     else:
         _finalize_rigid(canonical_root, links, roots, fixed)
         joints = {}
+    mapped = tuple(_newton_restitution(prims)) if newton else ()
     _restore_plane_geometry(stage, links, handle)
     if fixed and not articulated:
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)
     _hide_physics_visuals(prims)
-    return root, links, joints
+    return links, joints, mapped
 
 
 def _copy_material_binding(stage, file, source, target):

@@ -102,9 +102,24 @@ def physics_decisions(world):
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
+            if not world.uses_kit and joint.type == "floating":
+                yield item("floating.d6", subject, "quaternion and child-frame angular velocity use a singular XYZ Euler chart")
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
+        if not world.uses_kit:
+            mapped, sampled = world._restitution.get(name, ((), False))
+            if sampled:
+                yield item("restitution.solref", entity, "sampled restitution sets per-shape solref; contact mixing and timestep affect actual rebound")
+            elif mapped:
+                yield item("restitution.solref", entity, f"authored per-shape solref on {', '.join(mapped)}; actual rebound is solver-dependent")
+        if world.uses_kit:
+            from ._tendons import PHYSX_LIMIT_STIFFNESS
+
+            for tendon in bind.ir.tendons:
+                if tendon.range is not None:
+                    yield item("tendon.soft_limit", f"{entity}/{tendon.name}",
+                               f"bounds={tendon.range}; limitStiffness={PHYSX_LIMIT_STIFFNESS:g}")
         for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",

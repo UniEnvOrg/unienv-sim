@@ -406,7 +406,7 @@ Asset.load({
 | --- | --- | --- | --- |
 | MuJoCo CPU / MJX / MJWarp | MJCF via `mjSpec` (OBJ / STL meshes + PNG texture layers) | ✅ Filament: full layers | MJWarp's batch renderer uses base color plus one texture (Phong shading), so it ignores the other layers. |
 | Genesis | **URDF + GLB visuals** (or USD PreviewSurface) | ✅ full (rasterizer) | Genesis's MJCF importer keeps base color only, so never hand Genesis an MJCF when looks matter. Nyx still uses only scalar roughness / metallic. |
-| Isaac Lab (PhysX / Newton) | USD (UsdPhysics + UsdPreviewSurface; native MDL on RTX) | RTX: base color, metallic/roughness scalars and emissive; Warp: base color | Scalar joint dynamics map to the native DOFs. Newton/MJWarp refuses nonzero restitution and physical joint speed caps; PhysX refuses fixed-tendon limits/rest intervals. |
+| Isaac Lab (PhysX / Newton) | USD (UsdPhysics + UsdPreviewSurface; native MDL on RTX) | RTX: base color, metallic/roughness scalars, emissive, tangent normals and opacity mask; Warp: base color | Scalar joint dynamics map to native DOFs. Newton/MJWarp approximates restitution and internal floating joints but refuses physical joint speed caps. PhysX approximates fixed-tendon limits but refuses a slack rest interval. |
 | Blender | glTF / GLB, or USD import | 🟡 Principled BSDF; AO not shaded by the stock importers | Kinematic only: driven by poses from a physics world. |
 | PyRoki / cuRobo | URDF (+ sphere YAML for cuRobo) | ❌ not needed | Generated from the same IR, so kinematics match the simulator by construction. |
 

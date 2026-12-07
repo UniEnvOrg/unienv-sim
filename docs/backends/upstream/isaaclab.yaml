@@ -13,12 +13,40 @@
   recheck_when: PhysX supports a six-DOF internal articulation joint with accessible state.
   probe: test_world.py::test_floating_internal_coordinates
 - feature: lighting.rtx.per_clone
+  rung: mapped
+  fallback: Partition direct lights by clone using the plain RTX `omni:scenePartition` token. The dome and visible sky stay shared.
+  reason: The token used by tiled cameras also isolates distant and spherical lights. Checked by editing only one clone, with the sphere physically above the other clone.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The Kit RTX camera partition token or USD light partition inheritance changes.
+  probe: test_isaaclab.py::test_rtx_lights_isolate_clones
+- feature: joint.fixed_tendon.limits
+  rung: approximated
+  fallback: Map the range to PhysX position limits with a limit stiffness of 500, not a hard projection.
+  reason: The public Articulation position-limit and limit-stiffness setters, followed by the fixed-tendon property write, produce a penalty force outside both bounds.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The native fixed-tendon tensor writers change or PhysX exposes hard length constraints.
+  probe: test_isaaclab.py::test_physx_fixed_tendon_soft_limit
+- feature: joint.fixed_tendon.rest_interval
   rung: refused
-  fallback: Share a single rig and dome across the RTX clones.
-  reason: The clone cameras share a stage and its illumination; adding more ordinary light prims by clone would light across clone boundaries.
-  checked_with: {isaacsim: '6.2.0.0'}
-  recheck_when: RTX or Isaac Lab exposes per-camera/clone light visibility or isolating light links supported by the batched camera path.
-  probe: test_lighting.py::test_per_env_sampled_light_reaches_native_rows
+  fallback: Use a scalar rest point in PhysX or use the Newton backend for a slack rest interval.
+  reason: The Isaac Lab v3.0.0 PhysX Articulation API reference, the v3.0.0 release notes and the installed `articulation.py` expose one scalar rest length. Native position bounds are separate and are not a spring dead zone.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX and Isaac Lab expose an independent spring interval or a two-sided slack law for fixed tendons.
+  probe: test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze
+- feature: render.rtx.material.opacity_mask
+  rung: mapped
+  fallback: Export a Preview Surface threshold and opacity texture for `alpha_mode=mask`.
+  reason: An opaque UV-mapped card read 166 RGB counts while the zero-opacity card read 0 in the same native render.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Preview Surface alpha-test behavior changes in the packaged delegate.
+  probe: test_isaaclab.py::test_rtx_textured_card_channels
+- feature: render.rtx.material.normal_texture
+  rung: mapped
+  fallback: Use the authored tangent-space normal texture and face-corner UVs.
+  reason: Reversing the grazing light swapped the bright and dark cards, from approximately 148 vs 16 to 17 vs 148 RGB counts.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Preview Surface normal-map decoding or tangent-space construction changes.
+  probe: test_isaaclab.py::test_rtx_textured_card_channels
 - feature: render.rtx.material.occlusion
   rung: dropped
   fallback: Do not count the Preview Surface AO input as a shaded channel; use a baked alternative if needed.
@@ -27,10 +55,10 @@
   recheck_when: The Preview Surface implementation evaluates authored occlusion textures in rendered lighting.
   probe: null
 - feature: render.rtx.geometric_normals
-  rung: refused
-  fallback: Use depth-derived normals or another geometric normal route, not the RTX shading-normal annotator.
-  reason: The available Replicator normals annotator exposes shading normals, not the geometric camera-frame normal contract.
-  checked_with: {isaacsim: '6.2.0.0'}
+  rung: approximated
+  fallback: Reconstruct camera-space normals from the native batched depth buffer.
+  reason: Replicator's normals annotator returns shading normals (which can include normal maps), not the portable geometric output. Depth differentiation is less reliable at discontinuities.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Replicator exposes geometric, non-normal-map surface normals.
   probe: test_render.py::test_geometric_normals
 - feature: asset_parity.cooked_collision_readback

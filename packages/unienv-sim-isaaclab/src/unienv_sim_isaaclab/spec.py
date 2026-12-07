@@ -28,7 +28,7 @@ def _deformable_rules(rtx):
 PYTHON_VERSION = (3, 12)
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
-                            soft_shadows=True, dome=frozenset({"uniform", "texture"}),
+                            soft_shadows=True, per_env=frozenset({"lights"}), dome=frozenset({"uniform", "texture"}),
                             dome_background_coupled=True, texture_dome_shadows="always")
 _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
                              per_env=frozenset({"lights", "dome", "background"}),
@@ -39,7 +39,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     factory = f"unienv_sim_isaaclab.world:{world}"
     rtx = renderer == "rtx"
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
-    channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
+    channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture", "alpha_mode", "opacity_texture", "normal_texture"} if rtx else set())
     kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
     surface_passes = {"rgb", "depth"}
     seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
@@ -58,11 +58,11 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, native_checkpoint=world == "NewtonWorld", tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
-            fixed_tendon_features=frozenset({"spring", "damping", "rest_point"}
-                                           | ({"limits", "rest_interval"} if renderer == "warp" else set())),
+            fixed_tendon_features=frozenset({"spring", "damping", "rest_point", "limits"}
+                                           | ({"rest_interval"} if renderer == "warp" else set())),
             mimic_forms=frozenset({"affine_scalar"}),
             derived_sensors=frozenset({"IMU", "Range"}),
-            unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else {"floating"}),
+            unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else ()),
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.LINK_COM, OverridePath.LINK_INERTIA,
                                          OverridePath.JOINT_DEFAULT_POSITION, OverridePath.JOINT_ARMATURE,
                                          OverridePath.JOINT_FRICTION, OverridePath.JOINT_DAMPING,
@@ -86,9 +86,10 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                                               for kind in sorted(kinds)},
                           split_deformable_surfaces=rtx, lighting=lighting,
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
+                          depth_normals=rtx, material_alpha_test=rtx,
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
-                                           | ({"normals"} if renderer == "warp" else set())),
+                                           | {"normals"}),
                           seg_levels=frozenset({"entity", "link", "visual"})),
                           ("usd",), graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),

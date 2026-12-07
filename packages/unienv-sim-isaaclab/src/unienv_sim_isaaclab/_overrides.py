@@ -20,7 +20,7 @@ def apply_sampled_overrides(world, sample, mask=None):
         else:
             fields = sample.values.get(name, {})
         for prop in ("mass", "friction", "restitution"):
-            if prop not in fields or (prop == "restitution" and not world.uses_kit):
+            if prop not in fields:
                 continue
             value = world._array(fields[prop])[:, None]
             if prop == "mass":

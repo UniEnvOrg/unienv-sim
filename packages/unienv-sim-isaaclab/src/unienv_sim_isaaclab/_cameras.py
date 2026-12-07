@@ -25,12 +25,14 @@ def _label_type(level):
     return f"unienv_{level}"
 
 
-def author_lights(stage, rig):
+def author_dome(stage, rig):
     """Shared native Kit rig. Scene EV sets the gain relative to the default EV9."""
     # Match the camera's linear EV9 grey-card response; only the scene EV
     # changes this reference gain. Use the same exposure for native UsdLux types.
     exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
-    if rig.dome is not None:
+    if rig.dome is None:
+        stage.RemovePrim("/World/UniEnvDome")
+    else:
         dome_cfg = rig.dome
         dome = UsdLux.DomeLight.Define(stage, "/World/UniEnvDome")
         dome.CreateIntensityAttr(float(dome_cfg.intensity) * exposure)
@@ -41,12 +43,20 @@ def author_lights(stage, rig):
             authored = UsdGeom.Xformable(dome.GetPrim())
             rotation = authored.GetRotateZOp() or authored.AddRotateZOp()
             rotation.Set(math.degrees(float(dome_cfg.rotation)))
-    root = UsdGeom.Scope.Define(stage, "/World/UniEnvLights")
+
+
+def author_direct_lights(stage, rig, row):
+    from ._upstream import partition_light
+    from ._visual_mirror import ENV
+
+    exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
+    root_path = ENV.format(row) + "/UniEnvLights"
+    root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
     for spec in rig.lights:
         # Stable per-source names prevent a generated fallback light becoming
         # a different native light if another light's intensity crosses zero.
-        path = f"/World/UniEnvLights/light_{spec.name.encode().hex()}"
+        path = f"{root_path}/light_{spec.name.encode().hex()}"
         previous.discard(Sdf.Path(path))
         if isinstance(spec, DistantLight):
             light = UsdLux.DistantLight.Define(stage, path)
@@ -80,6 +90,7 @@ def author_lights(stage, rig):
         light.CreateIntensityAttr(float(intensity) * exposure)
         light.CreateColorAttr(Gf.Vec3f(*spec.color))
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(spec.cast_shadows)
+        partition_light(light.GetPrim(), row)
         set_pose(light.GetPrim(), (*spec.pose.position, *spec.pose.quat))
     for path in previous:
         stage.RemovePrim(path)
@@ -106,7 +117,7 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
         # Temporal AA blends the previous camera pose into the next sensor
         # frame. A linear tone curve also preserves light ratios before sRGB.
         renderer = IsaacRtxRendererCfg(
-            colorize_semantic_segmentation=True, semantic_filter=predicate,
+            colorize_semantic_segmentation=True, semantic_filter=predicate, enable_scene_partitioning=True,
             global_settings=IsaacRtxRendererGlobalSettingsCfg(
                 ambient_light_intensity=0., antialiasing_mode="Off", subpixel_mode=0,
                 carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
@@ -158,6 +169,8 @@ class Cameras:
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
+        self._kit_rigs = ()
+        self._authored_kit_rigs = ()
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
@@ -187,8 +200,16 @@ class Cameras:
                 add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
-        if self.world.uses_kit and self._rig is not None:
-            author_lights(self.world._sim.stage, self._rig)
+        if not self.world.uses_kit or not self._kit_rigs or not self.configs:
+            return
+        stage = self.world._sim.stage
+        previous = self._authored_kit_rigs
+        if not previous or self._rig.dome != previous[0].dome or self._rig.exposure_ev100 != previous[0].exposure_ev100:
+            author_dome(stage, self._rig)
+        for row, rig in enumerate(self._kit_rigs):
+            if not previous or (rig.lights, rig.exposure_ev100) != (previous[row].lights, previous[row].exposure_ev100):
+                author_direct_lights(stage, rig, row)
+        self._authored_kit_rigs = self._kit_rigs
 
     def _set_rig(self, sample):
         w = self.world
@@ -196,7 +217,8 @@ class Cameras:
             return
         plan = w.lighting(w.render_capabilities.renderers[0])
         if w.uses_kit:
-            self._rig = plan.at(sample)
+            self._kit_rigs = plan.batch(sample)
+            self._rig = self._kit_rigs[0] if self._kit_rigs else None
             return
         rigs = plan.batch(sample)
         count = len(rigs)

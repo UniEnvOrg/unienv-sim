@@ -6,7 +6,8 @@ from unienv_sim import NativeElement
 from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
-from ._refusals import NEWTON_RESTITUTION
+from ._contact import TIME_CONSTANT, damping_ratio, restitution
+from ._upstream import SOLREF_RAW, newton_solref, write_newton_solref
 
 
 class Contact(ContactContract):
@@ -52,8 +53,6 @@ class BodyProperties(BodyPropertiesContract):
         self.world, self.name = world, name
 
     def _binding(self, entity, prop):
-        if prop == "restitution" and not self.world.uses_kit:
-            raise NotImplementedError(NEWTON_RESTITUTION)
         key = self.world._variant_names.get(entity, entity)
         bind = self.world._rigids.get(key)
         if prop not in {"mass", "friction", "restitution"} or bind is None:
@@ -103,7 +102,14 @@ class BodyProperties(BodyPropertiesContract):
         native, cols = self._binding(entity, prop)
         if prop == "mass":
             return native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
-        data, groups, channels = self._materials(native, cols, prop)
+        if prop == "restitution" and not self.world.uses_kit:
+            view = native.root_view
+            ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
+            valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
+            data = torch.where(valid, restitution(ref[..., 1], torch), 0.)[..., None]
+            groups, channels = [view.body_shapes[i] for i in cols], (0,)
+        else:
+            data, groups, channels = self._materials(native, cols, prop)
         selected = data[rows.to(data.device), :, channels[0]]
         values = torch.stack([selected[:, list(group)].mean(dim=1) if len(group) else selected.new_zeros(len(rows))
                               for group in groups], dim=-1)
@@ -111,8 +117,6 @@ class BodyProperties(BodyPropertiesContract):
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
-        if prop == "restitution" and not w.uses_kit:
-            raise NotImplementedError(NEWTON_RESTITUTION)
         rows = w._rows(mask)
         values = w._array(values).contiguous()
         if entity in w._choices:
@@ -141,6 +145,9 @@ class BodyProperties(BodyPropertiesContract):
         if prop != "mass":
             if prop == "restitution" and (values > 1).any():
                 raise ValueError("Restitution must lie in [0, 1]")
+            if prop == "restitution" and not w.uses_kit:
+                self._set_newton_restitution(native.root_view, cols, values, rows)
+                return
             import warp as wp
 
             data, groups, channels = self._materials(native, cols, prop)
@@ -163,6 +170,29 @@ class BodyProperties(BodyPropertiesContract):
                 w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
         self.set_mass(native, cols, rows, values)
+
+    def _set_newton_restitution(self, view, cols, values, rows):
+        from newton import ModelFlags
+
+        w = self.world
+        manager = w.native.physics_manager
+        model = manager.get_model()
+        refs, modes = newton_solref(view, model)
+        # Stage both edits before writing, and use set_attribute so even a
+        # gathered ArticulationView scatters back into the live model.
+        refs, modes = refs.clone(), modes.clone()
+        indices = rows.to(refs.device)
+        ratios = damping_ratio(values.to(refs.device), torch)
+        for column, body in enumerate(cols):
+            group = view.body_shapes[body]
+            if not len(group):
+                raise NotImplementedError(f"{w.backend_name}: restitution needs colliders on every selected body")
+            idx = torch.as_tensor(list(group), dtype=torch.long, device=refs.device)
+            refs[indices[:, None], idx, 0] = TIME_CONSTANT
+            refs[indices[:, None], idx, 1] = ratios[:, column, None]
+            modes[indices[:, None], idx] = SOLREF_RAW
+        write_newton_solref(view, model, refs, modes)
+        manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
 
     def set_mass(self, native, cols, rows, values, *, scale_inertia=True):
         if (values <= 0).any():

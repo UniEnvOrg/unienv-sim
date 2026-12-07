@@ -15,9 +15,12 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.kd", "actuator.kd", "mapped", "apply per-row explicit portable servo"),
     ParityRule("physics.isaac.joint_dynamics.unsupported", "joint.dynamics", "refused", "reject joint dynamics"),
     ParityRule("physics.isaac.coupling.unsupported", "joint.coupling", "refused", "reject joint coupling"),
+    ParityRule("physics.isaac.tendon.soft_limit", "joint.tendon.limits", "approximated", "set PhysX penalty-spring limits"),
     ParityRule("physics.isaac.tendon.unsupported", "joint.tendon", "refused", "reject tendon"),
     ParityRule("physics.isaac.override_target.unsupported", "override.field", "refused", "reject sampled field on target"),
+    ParityRule("physics.isaac.restitution.solref", "geom.restitution", "approximated", "map restitution to elastic contact damping"),
     ParityRule("physics.isaac.restitution.unsupported", "geom.restitution", "refused", "reject unsupported restitution"),
+    ParityRule("physics.isaac.floating.d6", "joint.internal_floating", "approximated", "use six-axis D6 with intrinsic XYZ rotation"),
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (
@@ -34,7 +37,7 @@ def physics_transport(ir, *, newton):
     actuators = {a.name for a in ir.actuators if a.joint in scalar}
     effort_caps = {a.joint for a in ir.actuators if a.joint in scalar}
     unbounded = {j.name for j in ir.movable_joints if j.limits and j.limits.velocity == float("inf")}
-    planar = {j.name for j in ir.movable_joints if j.type == "planar"}
+    d6 = {j.name: j.type for j in ir.movable_joints if j.type in {"planar", "floating"}}
 
     def restored(loss):
         feature, item = loss.feature, loss.item
@@ -48,6 +51,7 @@ def physics_transport(ir, *, newton):
             return item in effort_caps
         if feature == "joint_velocity_limit":
             return item in scalar and (not newton or item in unbounded)
-        return newton and feature == "joint_type" and item in planar
+        return newton and ((feature == "joint_type" and d6.get(item) == "planar")
+                           or (feature == "articulation_membership" and d6.get(item) == "floating"))
 
     return restored

@@ -9,6 +9,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world.index import EntityIndex
 
+from . import _d6
 from ._drives import bound, drive_plan, physx_drive_damping
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
@@ -93,16 +94,40 @@ class Binding:
         self._actuator_draws = {}
         self.saved = None
         self.parked = None
+        self.has_floating = any(nq == 7 for _, nq, _, _ in self.slices.values())
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
 
+    def _native_positions(self, rows):
+        q = self.native.data.joint_pos.torch
+        return q[:, self.dof_read] if rows is self.world._all_rows else q[rows][:, self.dof_read]
+
     def positions(self, rows):
-        full = rows is self.world._all_rows
-        q = self.native.data.joint_pos.torch if full else self.native.data.joint_pos.torch[rows]
-        q = q[:, self.dof_read]
+        q = self._native_positions(rows)
         if self.scalar:
-            return q.clone() if full and isinstance(self.dof_read, slice) else q
-        return torch.cat([quaternion(q[:, v:v+nv]) if nq == 4 else q[:, v:v+nv]
-                          for _, nq, v, nv in self.slices.values()], dim=1)
+            return q.clone() if rows is self.world._all_rows and isinstance(self.dof_read, slice) else q
+        chunks = []
+        for _, nq, v, nv in self.slices.values():
+            native = q[:, v:v+nv]
+            if nq == 4:
+                native = quaternion(native)
+            elif nq == 7:
+                native = torch.cat((native[:, :3], _d6.from_angles(native[:, 3:])), dim=1)
+            chunks.append(native)
+        return torch.cat(chunks, dim=1)
+
+    def _native_velocities(self, rows):
+        velocity = self.native.data.joint_vel.torch
+        return velocity[:, self.dof_read] if rows is self.world._all_rows else velocity[rows][:, self.dof_read]
+
+    def _velocities(self, native_q, velocity, *, writing):
+        chunks = []
+        for _, nq, v, nv in self.slices.values():
+            chunk = velocity[:, v:v+nv]
+            if nq == 7:
+                convert = _d6.rates if writing else _d6.local_velocity
+                chunk = torch.cat((chunk[:, :3], convert(native_q[:, v+3:v+6], chunk[:, 3:])), dim=1)
+            chunks.append(chunk)
+        return torch.cat(chunks, dim=1)
 
     def freeze(self, rows, pose):
         if not len(rows):
@@ -135,9 +160,11 @@ class Binding:
                **{k: a.clone() if full else a[rows] for k, a in self.targets.items()}}
         if self.joints:
             q = self.positions(rows)
-            vel = self.native.data.joint_vel.torch[selected][:, self.dof_read]
+            vel = self._native_velocities(rows)
             if full and isinstance(self.dof_read, slice):
                 vel = vel.clone()
+            if self.has_floating:
+                vel = self._velocities(self._native_positions(rows), vel, writing=False)
             # Joint frames authored by the USD exporter align X to the IR axis. See _usd.py.
             out[f.JOINT_POS], out[f.JOINT_VEL] = q, vel
         if self.parked is not None:
@@ -147,6 +174,24 @@ class Binding:
         return out
 
     def write(self, rows, patch):
+        q = patch.get(f.JOINT_POS)
+        vel = patch.get(f.JOINT_VEL)
+        if q is not None and not self.scalar:
+            chunks = []
+            for start, nq, _, _ in self.slices.values():
+                chunk = q[:, start:start+nq]
+                if nq == 4:
+                    chunk = rotation_vector(chunk)
+                elif nq == 7:
+                    chunk = torch.cat((chunk[:, :3], _d6.to_angles(chunk[:, 3:])), dim=1)
+                chunks.append(chunk)
+            q = torch.cat(chunks, dim=1)
+        if self.has_floating and (q is not None or vel is not None):
+            if vel is None:
+                # Position-only state writes keep canonical twist, not the
+                # old Euler rates, which describe a different local frame.
+                vel = self._velocities(self._native_positions(rows), self._native_velocities(rows), writing=False)
+            vel = self._velocities(q if q is not None else self._native_positions(rows), vel, writing=True)
         if f.ROOT_POSE in patch:
             pose = patch[f.ROOT_POSE]
             self.pose[rows] = pose
@@ -154,14 +199,10 @@ class Binding:
             self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
         if not self.fixed and f.ROOT_TWIST in patch:
             self.native.write_root_link_velocity_to_sim_index(root_velocity=patch[f.ROOT_TWIST].contiguous(), env_ids=rows)
-        if f.JOINT_POS in patch:
-            q = patch[f.JOINT_POS]
-            if not self.scalar:
-                q = torch.cat([rotation_vector(q[:, start:start+nq]) if nq == 4 else q[:, start:start+nq]
-                               for start, nq, _, _ in self.slices.values()], dim=1)
+        if q is not None:
             self.native.write_joint_position_to_sim_index(position=q.contiguous(), joint_ids=self.dofs, env_ids=rows)
-        if f.JOINT_VEL in patch:
-            self.native.write_joint_velocity_to_sim_index(velocity=patch[f.JOINT_VEL].contiguous(), joint_ids=self.dofs, env_ids=rows)
+        if vel is not None:
+            self.native.write_joint_velocity_to_sim_index(velocity=vel.contiguous(), joint_ids=self.dofs, env_ids=rows)
         for key in self.targets.keys() & patch.keys():
             self.targets[key][rows] = patch[key]
         if self.targets.keys() & patch.keys():
