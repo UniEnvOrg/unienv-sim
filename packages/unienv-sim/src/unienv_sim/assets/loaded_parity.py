@@ -36,14 +36,20 @@ class Audit:
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
-    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None, cause=None):
+    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None,
+             cause=None, decision=None):
         self.counts[check, status] += 1
         if status != 'passed':
-            self.items.append(dict(check=check, subject=subject, status=status, cause=cause or
-                                   ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
-                                   category=category or ('approximated' if status in ('failed', 'approximated') and check != 'native_build' else 'refused'),
-                                   detail=detail, expected=expected, actual=actual, tolerance=tolerance,
-                                   source=self.source.get(subject)))
+            physical_structure = check.startswith(('kinematics', 'joint_state', 'joint_limits', 'collision_filter'))
+            default_category = ('refused' if status == 'unavailable' or check == 'native_build' or physical_structure
+                                else 'approximated')
+            row = dict(check=check, subject=subject, status=status, cause=cause or
+                       ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
+                       category=category or default_category, detail=detail, expected=expected, actual=actual,
+                       tolerance=tolerance, source=self.source.get(subject))
+            if decision is not None:
+                row['decision'] = decision.to_metadata()
+            self.items.append(row)
 
     def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None, category=None, cause=None):
         if expected is None or actual is None or (isinstance(expected, str) or isinstance(actual, str)):
@@ -666,12 +672,21 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     except HostCallUncertain:
         raise
     except Exception as exc:
+        from ..scene.alternatives import SelectionError
         from ._parity_triage import classify_build
 
         detail = f'{type(exc).__name__}: {exc}'
         cause = classify_build(backend, detail)
-        a.item('native_build', asset.name, 'unavailable' if cause == 'resource_budget' else 'failed',
-               detail=detail, cause=cause)
+        refusals = (tuple(item for item in exc.items if item.category == 'refused')
+                    if isinstance(exc, SelectionError) else ())
+        if refusals:
+            for decision in refusals:
+                a.item('native_build', decision.subject, 'failed', detail=decision.detail or detail,
+                       category=decision.category, cause='adapter_refusal' if cause == 'unexplained' else cause,
+                       decision=decision)
+        else:
+            a.item('native_build', asset.name, 'unavailable' if cause == 'resource_budget' else 'failed',
+                   detail=detail, cause=cause)
     finally:
         if world is not None:
             world.close()

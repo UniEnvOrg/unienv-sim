@@ -113,7 +113,9 @@ The JSON report (`schema: 1`) contains one `reports` row per source/backend
 pair. Each has a status, counts by check and outcome, tolerances, and mismatch
 or unavailable items with a parity-ladder `category`, a `cause`, and detail.
 `failure_causes` summarizes failed items, not assets. An explicit adapter refusal
-is distinct from a demonstrated upstream limitation. Discovery can also find
+is distinct from a demonstrated upstream limitation. When a typed build refusal
+is available, the item retains its rule ID, consumer and refusal code in
+`decision`. Discovery can also find
 non-standalone MJCF fragments, including include sections which compile into
 an empty world. They are retained as `excluded` inputs with a
 `non_standalone_candidate` cause. A missing dependency is excluded as an
