@@ -1,0 +1,242 @@
+"""Backend-specific CUDA tests; the shared suite owns simulator-independent checks."""
+
+from dataclasses import replace
+import importlib.util
+import sys
+import subprocess
+
+import numpy as np
+from PIL import Image
+import pytest
+import torch
+
+from unienv_sim import CameraSpec, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+from unienv_sim.scene.spec import SplatSpec
+from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
+from unienv_sim.nodes import JointStateNode, LinkPoseNode
+from unienv_sim.plugins import resolve_component
+
+needs_gpu = pytest.mark.skipif(not torch.cuda.is_available() or importlib.util.find_spec("mujoco_warp") is None,
+                                reason="requires CUDA and the mjwarp[sim] dependencies")
+
+
+def test_spec_discovery_does_not_import_simulator():
+    subprocess.run([sys.executable, "-c", "import sys; from unienv_sim_mjwarp.spec import BACKEND; "
+                    "assert BACKEND.families == ('mujoco',); "
+                    "assert not {'mujoco', 'mujoco_warp', 'warp'} & sys.modules.keys()"], check=True)
+
+
+@needs_gpu
+def test_graphs_and_native_views_on_nondefault_torch_stream():
+    import warp as wp
+
+    stream = torch.cuda.Stream()
+    with torch.cuda.stream(stream):
+        world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=3, options={"substeps": 2}))
+        try:
+            _, data = world.native
+            assert world.tensor("qpos").data_ptr() == data.qpos.ptr
+            assert all(isinstance(world._graphs[name], wp.Graph) for name in ("step", "reset", "pose"))
+            world.step()
+            world.step()
+            world.reset(mask=torch.tensor([True, False, True], device=world.device))
+            torch.testing.assert_close(world.tensor("time"), torch.tensor([0., .008, 0.], device=world.device))
+            assert world.state()["arm"]["joint_pos"].is_cuda
+        finally:
+            world.close()
+
+
+@needs_gpu
+def test_per_world_mass_updates_inertia_and_changes_dynamics():
+    scene = contact_scene()
+    scene.objects = [scene.objects[0], replace(scene.objects[1], mass=Uniform(1., 3.))]
+    world = initialize(make_world(scene, physics="mjwarp", num_envs=4, seed=4))
+    try:
+        prop = resolve_component("mjwarp", "BodyProperties")(world, "props")
+        before = prop.get("box", "mass").clone()
+        bid = world.index["box"].native_body_ids[0]
+        model, _ = world.native
+        import warp as wp
+        inertia = wp.to_torch(model.body_inertia)[:, bid].clone()
+        assert before.unique().numel() == 4
+        mask = torch.tensor([False, True, False, True], device=world.device)
+        prop.set("box", "mass", [[2.], [4.]], mask)
+        after = prop.get("box", "mass")
+        torch.testing.assert_close(after[~mask], before[~mask])
+        torch.testing.assert_close(wp.to_torch(model.body_inertia)[:, bid], inertia * (after / before))
+        prop.set("box", "friction", [[.22], [.8]], mask)
+        prop.set("box", "restitution", [[.15], [.4]], mask)
+        torch.testing.assert_close(prop.get("box", "friction", mask), torch.tensor([[.22], [.8]], device=world.device))
+        torch.testing.assert_close(prop.get("box", "restitution", mask), torch.tensor([[.15], [.4]], device=world.device))
+        world.tensor("xfrc_applied")[:, bid, 0] = 12.
+        world.step()
+        v = world.state()["box"]["root_twist"][:, 0]
+        torch.testing.assert_close(v, 12 * world.world_timestep / after[:, 0], rtol=5e-4, atol=1e-6)
+        world.reset(mask=mask)
+        torch.testing.assert_close(prop.get("box", "mass")[~mask], before[~mask])
+    finally:
+        world.close()
+
+
+@needs_gpu
+def test_overrides_match_generic_without_snapshot(monkeypatch):
+    world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=8))
+    try:
+        pairs = [(JointStateNode(world, "j", "arm", joints="elbow"),
+                  JointStateNode(world, "j", "arm", joints="elbow", impl="generic")),
+                 (LinkPoseNode(world, "p", "arm", "tcp", frame="base"),
+                  LinkPoseNode(world, "p", "arm", "tcp", frame="base", impl="generic"))]
+        world.set_actuator_targets("arm", "position", [[.3, -.4]]*8)
+        for _ in range(7):
+            world.step()
+        for native, generic in pairs:
+            assert type(native) is not type(generic)
+            native.after_reload()
+            generic.after_reload()
+            expected = generic.get_observation()
+            with monkeypatch.context() as patch:
+                def forbidden(*args, **kwargs):
+                    pytest.fail("native observations must not read the full world state")
+                patch.setattr(world, "state", forbidden)
+                torch.testing.assert_close(native.get_observation(), expected)
+        assert world._cached is not None
+    finally:
+        world.close()
+
+
+def camera(outputs):
+    return CameraSpec("camera", (32, 24), Intrinsics(24., 24., 15.5, 11.5), outputs=dict.fromkeys(outputs))
+
+
+@needs_gpu
+def test_skybox_is_visible_in_an_empty_scene(tmp_path):
+    path = tmp_path / "sky.png"
+    Image.new("RGB", (16, 8), (38, 116, 201)).save(path)
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg"})], lighting=Lighting(env_map=str(path)))
+    w = initialize(make_world(scene, physics="mjwarp", num_envs=2))
+    try:
+        frame = w.render_pipeline.render(["camera"], [False, True])["camera"]
+        np.testing.assert_allclose(frame["rgb"].cpu().numpy()[0, 12, 16], [38, 116, 201], atol=1.)
+        assert torch.all(frame["depth"] == scene.cameras[0].far)
+        assert not frame["seg"].any()
+    finally:
+        w.close()
+
+
+@needs_gpu
+def test_native_splats_rgb_and_optical_depth(tmp_path):
+    columns = "x y z scale_0 scale_1 scale_2 rot_0 rot_1 rot_2 rot_3 f_dc_0 f_dc_1 f_dc_2 opacity".split()
+    path = tmp_path / "cloud.ply"
+    path.write_text("ply\nformat ascii 1.0\nelement vertex 3\n" + "".join(f"property float {c}\n" for c in columns)
+                    + "end_header\n" + "".join(
+                        f"0 0 {z} -1.8 -1.8 -3 1 0 0 0 1.77245 -1.77245 -1.77245 8\n"
+                        for z in (0., .01, .02)))
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth"})],
+                      splats=[SplatSpec("cloud", str(path), pose=Pose((0, 0, 1.8)))])
+    w = initialize(make_world(scene, physics="mjwarp", num_envs=2))
+    try:
+        result = w.render_pipeline.render(["camera"], [True, False])["camera"]
+        assert result["rgb"][0, 12, 16, 0].item() > 200
+        assert result["rgb"][0, 12, 16, 1].item() < 10
+        assert result["depth"][0, 12, 16].item() == pytest.approx(1.8, abs=.16)
+    finally:
+        w.close()
+
+
+@needs_gpu
+def test_camera_clip_planes_change_visibility_per_camera():
+    # A foreground box lies entirely in front of one camera's near plane;
+    # it must not hide the target behind it. The third camera clips both.
+    cams = [replace(camera({"rgb", "depth", "seg"}), name=name, near=near, far=far)
+            for name, near, far in (("a", .01, 2.), ("b", .5, 2.), ("c", .5, .7))]
+    scene = SceneSpec(.02, cameras=cams,
+        objects=[ObjectSpec(name, asset("box.urdf"), fixed=True, pose=Pose((0, 0, z)))
+                 for name, z in (("front", .28), ("target", 1.3))])
+    w = initialize(make_world(scene, physics="mjwarp", num_envs=3))
+    try:
+        frames = w.render_pipeline.render(["c", "a", "b"], [True, False, True])
+        labels = w.segmentation_labels()
+        assert labels[frames["a"]["seg"][0, 12, 16].item()] == "front/box"
+        assert labels[frames["b"]["seg"][0, 12, 16].item()] == "target/box"
+        assert frames["b"]["depth"][1, 12, 16].item() == pytest.approx(1.21, abs=2e-5)
+        assert not frames["c"]["seg"].any()
+        assert torch.all(frames["c"]["depth"] == .7)
+    finally:
+        w.close()
+
+
+@needs_gpu
+def test_cpu_gpu_state_transfer_and_split_renderer():
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.state import check_compatible, select
+
+    try:
+        get_backend("mujoco")
+    except KeyError:
+        pytest.skip("CPU MuJoCo plugin not installed")
+    scene = arm_scene()
+    scene.cameras = [camera({"rgb", "depth"})]
+    cpu = initialize(make_world(scene, physics="mujoco", num_envs=2))
+    gpu = initialize(make_world(scene, physics="mjwarp", render="mujoco", num_envs=2))
+    try:
+        assert check_compatible(gpu.state_space, cpu.state_space).ok
+        assert check_compatible(cpu.state_space, gpu.state_space).ok
+        gpu.write_state({"arm": {"joint_pos": [[.5, -.7]]}}, [False, True])
+        mask = torch.tensor([False, True], device=gpu.device)
+        cpu.write_state(select(gpu.state(mask=mask)), mask=mask)
+        np.testing.assert_allclose(cpu.state()["arm"]["joint_pos"][1], [.5, -.7])
+        np.testing.assert_array_equal(cpu.state()["arm"]["joint_pos"][0], [0, np.float32(.15)])
+        assert gpu.render_pipeline.render(["camera"], mask)["camera"]["rgb"].shape == (1, 24, 32, 3)
+    finally:
+        gpu.close()
+        cpu.close()
+
+
+@needs_gpu
+@pytest.mark.parametrize("role", ["rgb", "rgba"])
+def test_native_material_samples_authored_texture(tmp_path, role):
+    from unienv_sim import Asset
+
+    path = tmp_path / "textured.xml"
+    path.write_text(f'''<mujoco model="textured cube">
+      <asset>
+        <texture name="check" type="2d" builtin="checker" rgb1="1 0 0" rgb2="0 1 0" width="32" height="32"/>
+        <material name="mat" texrepeat="2 2"><layer texture="check" role="{role}"/></material>
+      </asset>
+      <worldbody><body name="box"><geom type="box" size=".5 .5 .1" material="mat"/></body></worldbody>
+    </mujoco>''')
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "seg"})],
+                      objects=[ObjectSpec("cube", Asset.load({"*": path}), fixed=True, pose=Pose((0, 0, 1.)))])
+    w = initialize(make_world(scene, physics="mjwarp"))
+    try:
+        frame = w.render_pipeline.render(["camera"])["camera"]
+        pixels = frame["rgb"][frame["seg"] != 0].to(torch.int16)
+        # Distinguish genuine red/green texels from any single base color.
+        assert (pixels[:, 0] - pixels[:, 1]).amax() > 60
+        assert (pixels[:, 1] - pixels[:, 0]).amax() > 60
+    finally:
+        w.close()
+
+
+@needs_gpu
+def test_parked_choices_are_frozen_across_substeps():
+    from unienv_sim import ObjectSlot
+
+    box = asset("box.urdf")
+    scene = SceneSpec(.02, objects=[ObjectSpec("floor", asset("floor.xml"), fixed=True)],
+                      slots=[ObjectSlot("slot", [ObjectSpec("a", box, Pose((0, 0, .8))),
+                                                 ObjectSpec("b", box, Pose((0, 0, .6)))], mode="park", p=[1, 0])])
+    w = initialize(make_world(scene, physics="mjwarp", num_envs=3, options={"substeps": 2}))
+    try:
+        w.write_state({"slot": {"choice": [1]}}, mask=[False, True, False])
+        for part in w._slots["slot"]:
+            inactive = ~part.active
+            before = w.tensor("qpos")[inactive, part.qroot:part.qroot+7].clone()
+            for _ in range(5):
+                w.step()
+            torch.testing.assert_close(w.tensor("qpos")[inactive, part.qroot:part.qroot+7], before, rtol=0, atol=0)
+            assert not w.tensor("qvel")[inactive, part.vroot:part.vroot+6].any()
+        assert w.state()["slot"]["choice"].tolist() == [0, 1, 0]
+        assert (w.state()["slot"]["root_pose"][:, 2] < 1).all()
+    finally:
+        w.close()

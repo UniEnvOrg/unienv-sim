@@ -42,7 +42,10 @@ world.close()
   on a miss), and `int32` entity/link labels (zero for background). Ray batches
   compact masked rows for rigid scenes. Pinhole cameras may be mounted on asset
   links/sites. Native Phong shading uses base color plus one texture, not PBR;
-  skyboxes give background only (no IBL). Author an MJCF skybox or provide a
+  texture opacity is not used. Native procedural textures require a verbatim
+  source such as `Asset.load({"mujoco": path}, canonical="mujoco")`: the current
+  asset IR cannot round-trip them. Skyboxes give background only (no IBL).
+  Author an MJCF skybox or provide a
   shared 2:1 RGB image through `Lighting.env_map`. Use the core overlay for
   debug drawings. Area lights are not supported.
 - **Splats:** `SplatSpec` accepts standard 3DGS PLY (positions, log-scales, wxyz

@@ -132,6 +132,11 @@ class RayRenderer:
             mats = m.geom_matid[gids]
             if np.isin(mats[mats >= 0], m.geom_matid[outside]).any():
                 raise ValueError(f"mjwarp: slot {p.key!r} cannot share a visible material with other entities")
+        # MJWarp only reads the RGB slot. Keep the color of an RGBA base layer
+        # when it is the only one authored, without claiming texture alpha support.
+        rgb, rgba = mj.mjtTextureRole.mjTEXROLE_RGB, mj.mjtTextureRole.mjTEXROLE_RGBA
+        use_rgba = (m.mat_texid[:, rgb] < 0) & (m.mat_texid[:, rgba] >= 0)
+        m.mat_texid[use_rgba, rgb] = m.mat_texid[use_rgba, rgba]
         self._has_skybox = bool(np.any(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX))
 
     def _bind_render(self):
