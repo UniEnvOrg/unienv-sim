@@ -162,7 +162,8 @@ def add_rigid(scene, morph, name, ir):
             kind = gs.EQUALITY_TYPE.CONNECT
         else:
             data[:6] = np.asarray((*c.anchor_b.position, *c.anchor_a.position)) * morph.scale
-            data[6:10] = gu.transform_quat_by_quat(np.array(c.anchor_a.quat), gu.inv_quat(np.array(c.anchor_b.quat)))
+            # The coincident anchors require q_b = q_a * anchor_a * inv(anchor_b).
+            data[6:10] = gu.transform_quat_by_quat(gu.inv_quat(np.array(c.anchor_b.quat)), np.array(c.anchor_a.quat))
             data[10] = 1.0
             kind = gs.EQUALITY_TYPE.WELD
         desc.equalities.append(RigidEqualityDescription(name=c.name, type=kind, objs_name=(c.link_a, c.link_b),

@@ -8,10 +8,11 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, PBRMaterial, VisualGeom
+from unienv_sim.assets import (Actuator, AssetIR, Box, CollisionGeom, Inertial, Joint, JointCoupling,
+                              JointLimits, Link, LoopClosure, PBRMaterial, VisualGeom)
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import select
-from unienv_sim.state.kinematics import body_poses_from_joints
+from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
 
 def test_spec_is_lazy():
@@ -172,3 +173,38 @@ def test_glb_material_channels_survive_urdf_path(built):
         assert getattr(material, channel) is not None, channel
     assert material.metallicFactor == pytest.approx(.7)
     assert material.roughnessFactor == pytest.approx(.4)
+
+
+def test_welded_anchor_frames_and_affine_coupling():
+    pytest.importorskip("genesis")
+    torch = pytest.importorskip("torch")
+    device = os.getenv("UNIENV_GENESIS_TEST_DEVICE", "cuda" if torch.cuda.is_available() else "cpu")
+    a = Pose(quat=(np.cos(.3), np.sin(.3), 0, 0))
+    b = Pose(quat=(np.cos(.4), 0, np.sin(.4), 0))
+    slide = {"axis": (1, 0, 0), "limits": JointLimits(-1, 1)}
+    links = tuple(_link(name, collision=False) for name in ("root", "lever", "slider_a", "slider_b"))
+    joints = (Joint("ball", "spherical", "root", "lever"),
+              Joint("leader", "prismatic", "root", "slider_a", **slide),
+              Joint("follower", "prismatic", "root", "slider_b", **slide))
+    arm = Asset(AssetIR("constraints", "root", links, joints,
+                       actuators=(Actuator("drive", "leader", "position", kp=150., kd=8.),),
+                       couplings=(JointCoupling("follower", "leader", multiplier=-.5, offset=.03),),
+                       loop_closures=(LoopClosure("weld", "root", "lever", a, b, "weld"),)))
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", arm)])
+    w = make_world(scene, physics="genesis", num_envs=2, device=device)
+    env = make_env(w, [])
+    try:
+        env.reset()
+        w.set_actuator_targets("arm", "position", [[.05], [.10]])
+        for _ in range(round(.6 / w.world_timestep)):
+            w.step()
+        result = w.state()["arm"]
+        q = as_np(result["joint_pos"])
+        np.testing.assert_allclose(q[:, -2], [.05, .10], atol=.002)
+        np.testing.assert_allclose(q[:, -1], -.5 * q[:, -2] + .03, atol=.001)
+        poses = as_np(result["body_pose"])
+        left = compose_pose(poses[:, 0], np.array((*a.position, *a.quat)))
+        right = compose_pose(poses[:, 1], np.array((*b.position, *b.quat)))
+        np.testing.assert_allclose(np.abs(np.sum(left[:, 3:] * right[:, 3:], axis=-1)), 1., atol=1e-5)
+    finally:
+        env.close()
