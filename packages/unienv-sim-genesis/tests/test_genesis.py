@@ -61,10 +61,11 @@ def built(tmp_path_factory):
     scene = SceneSpec(.02, robots=[RobotSpec("arm", arm, base_pose=Pose((1., 0., .8)))],
         objects=[ObjectSpec("floor", floor, fixed=True, pose=Pose((0., 0., -.05))),
                  ObjectSpec("box", box, pose=Pose((0., 0., .1), (2**-.5, 0., 2**-.5, 0.)))],
-        slots=[ObjectSlot("slot", [ObjectSpec("a", box), ObjectSpec("b", box2)], p=[1., 0.],
+        slots=[ObjectSlot("slot", [ObjectSpec("a", box, semantic="small"),
+                                  ObjectSpec("b", box2, semantic="large")], p=[1., 0.],
                           mode="park", pose=Pose((-.6, 0., .1)))],
         cameras=[CameraSpec("top", (96, 96), Intrinsics(80, 84, 45, 47), pose=Pose((0., 0., 2.), (0., 1., 0., 0.)),
-                            outputs={"rgb": None, "depth": None, "seg_link": None})])
+                            outputs=dict.fromkeys(("rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class")))])
     world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=4)
     contact = resolve_component("genesis", "Contact")(world, "contact", "box", ["cube"])
     props = resolve_component("genesis", "BodyProperties")(world)
@@ -134,12 +135,24 @@ def test_parking_switch_and_segmentation(reset):
     np.testing.assert_array_equal(as_np(w.state()["slot"]["choice"]), [0, 1, 0])
     assert as_np(a.get_pos())[1, 2] < -1e5 and (as_np(b.get_pos())[[0, 2], 2] < -1e5).all()
     np.testing.assert_array_equal(as_np(a.get_vel())[1], [0, 0, 0])
-    out = w.render({"top": {"depth": "raster", "seg_link": "raster"}}, mask)["top"]
-    assert out["seg_link"].shape == (1, 96, 96)
-    labels = w.render_pipeline.segmentation_labels("top", "link")
-    actual = {labels[i] for i in np.unique(as_np(out["seg_link"]))}
-    assert {"slot.b/cuboid", "box/cube", "floor/slab"} <= actual
-    assert as_np(out["depth"])[0, 47, 45] == pytest.approx(1.8, abs=.03)
+    pipe = w.render_pipeline
+    out = pipe.render(["top"], [True, True, False])["top"]
+    assert out["seg_link"].shape == (2, 96, 96)
+    labels = {level: pipe.segmentation_labels("top", level) for level in ("entity", "link", "visual", "class")}
+    # The active choice has a different link, visual and class ID in the two
+    # rows, but the very same entity ID. Parked choices remain invisible.
+    slot_id = next(i for i, label in labels["entity"].items() if label == "slot")
+    for row, (link, other, semantic) in enumerate((("slot.a/cube", "slot.b/cuboid", "small"),
+                                                   ("slot.b/cuboid", "slot.a/cube", "large"))):
+        pixels = as_np(out["seg_entity"])[row] == slot_id
+        assert pixels.any()
+        links = {labels["link"][i] for i in np.unique(as_np(out["seg_link"])[row])}
+        assert {link, "box/cube", "floor/slab"} <= links
+        assert other not in links
+        visuals = {labels["visual"][i] for i in np.unique(as_np(out["seg_visual"])[row][pixels])}
+        assert len(visuals) == 1 and next(iter(visuals)).startswith(link + "/")
+        assert {labels["class"][i] for i in np.unique(as_np(out["seg_class"])[row][pixels])} == {semantic}
+    assert as_np(out["depth"])[1, 47, 45] == pytest.approx(1.8, abs=.03)
 
 
 def test_contact_world_frame_and_mass_scaling(reset):
