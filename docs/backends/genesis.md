@@ -243,5 +243,5 @@ same-model replay.
 
 Raster renders cloth, volume and reconstructed particle surfaces with depth and
 semantic IDs. Nyx renders RGB for cloth, volume and SPH/MPM reconstructions;
-Madrona remains rigid-only. See the [calibration and performance measurements](genesis-deformables-results.md)
+Madrona remains rigid-only. See the [calibration and performance measurements](../design/genesis-deformables.md)
 and `packages/unienv-sim-genesis/DEFORMABLES.md` for solver options and limitations.
