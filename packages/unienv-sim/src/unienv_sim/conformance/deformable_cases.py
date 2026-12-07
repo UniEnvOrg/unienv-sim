@@ -1,0 +1,153 @@
+"""Standard fixtures and SI measurements for deformable material calibration."""
+from dataclasses import replace
+import math
+
+import numpy as np
+
+from unienv_sim import (Asset, Attachment, ClothGrid, DeformableMaterial, DeformableSpec, ObjectSpec,
+                        ParticleBlock, PhysicsSpec, Pose, Rod, SceneSpec, VolumeGrid, make_world)
+from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, Sphere
+from unienv_sim.assets.calibration import REFERENCES, cache_calibration, calibration_inputs, fit_calibration
+
+from .scenes import host, initialize
+
+
+CATEGORIES = {"cloth_sag": "cloth", "cloth_drape": "cloth", "rod_cantilever": "rod", "volume_compression": "volume",
+              "volume_bounce": "volume", "dam_break": "liquid", "angle_of_repose": "granular"}
+
+
+def _body(name, geometry, at, *, mass=None):
+    inertia = Inertial(mass or 1., inertia=(.002, .002, .002, 0, 0, 0))
+    return ObjectSpec(name, Asset(AssetIR(name, "body", (Link("body", inertia, collisions=(CollisionGeom("solid", geometry),)),))),
+                      fixed=mass is None, pose=Pose(at))
+
+
+def _floor():
+    return _body("floor", Box((3., 3., .1)), (0., 0., -.05))
+
+
+def _particle_box():
+    return [_floor(), _body("sideA", Box((2.8, .05, .75)), (0., .32, .35)),
+            _body("sideB", Box((2.8, .05, .75)), (0., -.32, .35)),
+            _body("endA", Box((.05, .65, .75)), (1.35, 0., .35)),
+            _body("endB", Box((.05, .65, .75)), (-1.35, 0., .35))]
+
+
+def calibration_scene(case, material):
+    """Return a fixed fixture and its sampling times (seconds)."""
+    kind = CATEGORIES[case]
+    if kind == "cloth":
+        source = ClothGrid((.28, .28), (5, 5))
+        if case == "cloth_sag":
+            objects = [_body("mount", Box((.02, .02, .02)), (-.25, 0., 1.))]
+            d = DeformableSpec("sample", kind, source, material, Pose((0., 0., 1.)),
+                               attachments=[Attachment([0, 4], "mount", "body")])
+        else:
+            objects = [_body("sphere", Sphere(.085), (0., 0., .50))]
+            d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .61)), friction=.45)
+    elif kind == "rod":
+        objects = [_body("mount", Box((.02, .02, .02)), (-.12, 0., .65))]
+        d = DeformableSpec("sample", kind, Rod(.24, 7), material, Pose((0., 0., .65)),
+                           attachments=[Attachment([0, 1], "mount", "body")])
+    elif kind == "volume":
+        objects = [_floor()]
+        if case == "volume_compression":
+            source = VolumeGrid((.16, .16, .12), (3, 3, 3))
+            d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .065)))
+            objects.append(_body("load", Box((.27, .27, .03)), (0., 0., .16), mass=.75))
+        else:
+            # Canonical low-resolution solid ball, not a backend-generated FEM grid.
+            import trimesh
+            from unienv_sim.assets import TriangleMesh, VisualGeom
+
+            mesh = trimesh.creation.icosphere(subdivisions=1, radius=.075)
+            geom = TriangleMesh(tuple(map(tuple, mesh.vertices)), tuple(map(tuple, mesh.faces)))
+            source = Asset(AssetIR("soft_ball", "surface", (Link("surface", visuals=(VisualGeom("surface", geom),)),)))
+            d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .35)))
+    else:
+        objects = _particle_box()
+        # Dam break is the instantaneous release of an initially confined column.
+        # The granular case deposits a narrow column onto the floor and measures
+        # the settled slope relative to its centre instead of a peak particle.
+        size, at = ((.27, .43, .39), (-.95, 0., .205)) if kind == "liquid" else ((.18, .18, .47), (0., 0., .27))
+        d = DeformableSpec("sample", "particles", ParticleBlock(size), material, Pose(at),
+                           particle_kind=kind, max_particles=256, topology_seed=17)
+    return SceneSpec(.005, objects=objects, deformables=[d], physics=PhysicsSpec()), np.linspace(.05, 1.2, 24)
+
+
+def _measure(case, points, rest):
+    z = points[:, 2]
+    if case == "cloth_sag":
+        return [rest[:, 2].mean()-z.mean(), rest[:, 2].max()-z.min()]
+    if case == "cloth_drape":
+        return [np.ptp(z), np.quantile(z, .25)]
+    if case == "rod_cantilever":
+        return [rest[-1, 2]-z[-1]]
+    if case == "volume_compression":
+        return [np.ptp(rest[:, 2])-np.ptp(z)]
+    if case == "volume_bounce":
+        return [z.mean(), np.ptp(z)]
+    if case == "dam_break":
+        return [np.quantile(points[:, 0], .95) - np.quantile(rest[:, 0], .95)]
+    xy = points[:, :2] - np.median(points[:, :2], axis=0)
+    r = np.linalg.norm(xy, axis=1)
+    inner, outer = r < np.quantile(r, .35), r > np.quantile(r, .7)
+    return [math.atan2(max(0., np.quantile(z[inner], .8)-np.quantile(z[outer], .8)),
+                       np.median(r[outer])-np.median(r[inner]))]
+
+
+def trace(backend, case, material, *, device=None):
+    """Step a native world and record the specified observable at fixed physical times."""
+    scene, times = calibration_scene(case, material)
+    world = make_world(scene, physics=backend, num_envs=1, seed=73, device=device)
+    try:
+        initialize(world, seed=73)
+        particles = scene.deformables[0].representation == "particles"
+        position_key = "pos" if particles else "vertex_pos"
+
+        def points():
+            state = world.state()["sample"]
+            p = host(state[position_key])[0]
+            if particles:
+                p = p[host(state["active"])[0]]
+            if len(p) < 2 or not np.isfinite(p).all():
+                raise ValueError(f"{backend}: {case} lost the material or produced nonfinite state")
+            return p
+
+        initial = points().copy()
+        samples = []
+        advanced = 0.
+        for t in times:
+            while advanced + world.world_timestep/2 < t:
+                advanced += world.step()
+            samples.append(_measure(case, points(), initial))
+        return np.asarray(samples, dtype=np.float64)
+    finally:
+        world.close()
+
+
+def calibrate(backend, cases, material, parameters, *, reference=None, max_evaluations=16):
+    cases = tuple(cases)
+    refs = {REFERENCES[k] for k in cases}
+    if not cases or (reference is None and len(refs) != 1):
+        raise ValueError("Fit a nonempty suite with one reference backend")
+    reference = reference or refs.pop()
+    document = {**calibration_inputs(backend, reference, cases, material, parameters), "max_evaluations": max_evaluations}
+
+    def generate():
+        targets = {case: trace(reference, case, material) for case in cases}
+
+        def measure(values):
+            patched = replace(material, overrides={**material.overrides,
+                              backend: {**material.overrides.get(backend, {}), **values}})
+            return {case: trace(backend, case, patched) for case in cases}
+
+        return fit_calibration(measure, targets, parameters, backend=backend, reference=reference,
+                               max_evaluations=max_evaluations)
+
+    return cache_calibration(document, generate)
+
+
+def material_for(case):
+    return DeformableMaterial(density=900., youngs_modulus=2e4, poisson_ratio=.25, radius=.009,
+                              thickness=.004 if case.startswith("cloth") else None, damping=.003)

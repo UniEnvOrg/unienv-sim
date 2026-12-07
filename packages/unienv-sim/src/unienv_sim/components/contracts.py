@@ -44,27 +44,39 @@ class BodyProperties(Component):
     def set(self, entity: str, prop: Literal["mass", "friction", "restitution"], values: Any, mask: Any = None) -> None: ...
 
 
-class Deformables(Component):
-    """Physics. Material parameters of deformable entities at run time (vertex state is in the world's
-    state). Representations follow the ``deformables`` capability."""
+class _DeformableState(Component):
+    _state_fields: tuple[str, ...]
+
+    def __init__(self, world, name):
+        self.world, self.name = world, name
+
+    def get(self, entity: str, mask: Any = None) -> Mapping[str, Any]:
+        values = self.world.state(mask=mask)[entity]
+        return {key: values[key] for key in self._state_fields}
+
+    def set(self, entity: str, fields: Mapping[str, Any], mask: Any = None) -> None:
+        if unknown := fields.keys() - set(self._state_fields):
+            raise ValueError(f"Unknown {self.kind} state fields: {sorted(unknown)}")
+        self.world.write_state({entity: fields}, mask=mask)
+
+
+class Deformables(_DeformableState):
+    """Read and write canonical vertices in world coordinates without accessing the solver."""
     kind: ClassVar[str] = "Deformables"
     contract_version: ClassVar[str] = "1.0"
     role = "physics"
+    _state_fields = ("vertex_pos", "vertex_vel")
 
-    @abstractmethod
-    def set_material(self, entity: str, params: Mapping[str, Any], mask: Any = None) -> None: ...
+    def rest_geometry(self, entity: str):
+        return self.world.rest_geometry(entity)
 
 
-class Particles(Component):
-    """Physics. Emitting / removing particles of a particle entity within its fixed capacity
-    (positions, velocities and the active mask are in the world's state)."""
+class Particles(_DeformableState):
+    """Read and write fixed-capacity slots. ``active`` changes count without renumbering slots."""
     kind: ClassVar[str] = "Particles"
     contract_version: ClassVar[str] = "1.0"
     role = "physics"
-
-    @abstractmethod
-    def emit(self, entity: str, positions: Any, velocities: Any, mask: Any = None) -> None: ...
-
+    _state_fields = ("pos", "vel", "active")
 
 class VisualMaterials(Component):
     """Render. Changing materials and textures per environment (visual randomization). Publishes its

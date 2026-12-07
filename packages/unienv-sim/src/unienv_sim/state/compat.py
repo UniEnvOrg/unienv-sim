@@ -32,13 +32,13 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
 
     The rule: ignoring ``_native`` and optional fields, every key the source carries must exist in
     the target with the same shape, dtype and semantic metadata (names, units,
-    frame, rotation, link and slot-choice labels). Descriptive provenance may
+    frame, rotation, link and slot-choice labels, deformable rest geometry). Descriptive provenance may
     differ. Mismatches are reported key by key, never guessed.
     """
     mismatches = []
     semantics = ("names", "units", "frame", "rotation", "body_names", "choices", "joint_names",
                  "joint_slices", "joint_rotation", "joint_frames", "actuator_names", "actuator_joints",
-                 "actuator_kinds")
+                 "actuator_kinds", "rest_geometry", "representation", "particle_kind")
 
     def compare(src, dst, path=()):
         for name in semantics:

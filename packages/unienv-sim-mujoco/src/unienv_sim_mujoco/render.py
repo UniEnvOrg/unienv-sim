@@ -36,6 +36,8 @@ class ClassicGL:
         self._filament = None
         self._vis_option = mj.MjvOption()
         self._vis_option.sitegroup[:] = 0
+        self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXFACE] = True
+        self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXEDGE] = True
         self._debug = {}
         self._cameras = {c.name: c for c in scene.cameras}
         self._rigs, self._light_names = {}, {}
@@ -93,9 +95,7 @@ class ClassicGL:
             m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
                 mj.mjtTexture.mjTEXTURE_CUBE)
         self._geom_labels = palettes(self, m.ngeom)
-        self._normal_geom_ids = np.arange(1, m.ngeom + 1, dtype=np.int32)
-        self._geom_ids_with_background = {level: np.r_[np.int32(0), palette]
-                                          for level, palette in self._geom_labels.items()}
+        self._normal_geom_ids = np.arange(1, m.ngeom + m.nflex + 1, dtype=np.int32)
         self._visual_only = []
         visual_by_key = {v.part.key: v for v in self._visuals}
         for part in self._parts.values():
@@ -123,6 +123,12 @@ class ClassicGL:
                     self._visual_only.append((part, i, gids))
             if visual:
                 visual.ids = (np.flatnonzero(np.isin(m.geom_bodyid, body_ids)), body_ids)
+        for level, palette in self._geom_labels.items():
+            self._geom_labels[level] = np.r_[palette, np.zeros(m.nflex, np.int32)]
+            for name, flex in self._flexes.items():
+                self._geom_labels[level][m.ngeom + flex.id] = self.segmentation.geom_id(level, name, "surface", "surface")
+        self._geom_ids_with_background = {level: np.r_[np.int32(0), palette]
+                                          for level, palette in self._geom_labels.items()}
         self._mounts = {}
         for name, camera in self._cameras.items():
             if camera.mount is None:
@@ -151,7 +157,7 @@ class ClassicGL:
         ids = self._ids(mask)
         for name, fields in state.items():
             current = self._synced.setdefault(name, {})
-            for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE):
+            for key in (f.BODY_POSE, f.ACTIVE, f.SLOT_CHOICE, f.VERTEX_POS):
                 if key in fields:
                     val = _numpy(fields[key])
                     if key not in current:
@@ -172,6 +178,14 @@ class ClassicGL:
 
     def _update_visuals(self, row, data):
         m = self._model
+        if self._render_only:
+            for name, flex in self._flexes.items():
+                data.qpos[flex.q] = self._synced[name][f.VERTEX_POS][row] - flex.origin
+            if self._flexes:
+                mj.mj_kinematics(m, data)
+                mj.mj_comPos(m, data)
+        if self._flexes:
+            mj.mj_flex(m, data)
         for part, i, gids in self._visual_only:
             if len(gids) and not self._hidden(part, row):
                 pose = self._part_poses(part, row, data)[i]
@@ -197,7 +211,7 @@ class ClassicGL:
         if variant == "filament":
             if self._filament is None:
                 from .filament import Filament
-                self._filament = Filament(self._model, self._vis_option, self._gpu, self.graphics_paths[variant][1])
+                self._filament = Filament(self._model, self._vis_option, self._gpu, self.graphics_paths[variant][1], self._flexes.values())
                 self._render_metadata[variant] = self._filament.metadata
             return self._filament
         w, h = camera.resolution

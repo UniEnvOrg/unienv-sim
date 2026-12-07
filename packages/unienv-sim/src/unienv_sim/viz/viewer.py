@@ -15,7 +15,8 @@ import numpy as np
 from ..state import fields as f
 from ..state.layout import slot_asset_key, slot_entity
 from ._geometry import surfaces
-from ._viewer_assets import gaussian_splats, link_glbs, rest_topology
+from ..assets.deformables import rest_geometry, surface_mesh
+from ._viewer_assets import gaussian_splats, link_glbs
 from .api import _numpy
 
 
@@ -67,6 +68,7 @@ class Viewer:
         self._folders = []
         self._root = "/unienv"
         self._links, self._debug, self._surfaces, self._splats = [], {}, {}, {}
+        self._rod_surfaces = {}
         self._last_panel = -float("inf")
         self._camera_dt = 1 / camera_hz
         self._epoch = 0
@@ -118,7 +120,12 @@ class Viewer:
         for key, asset in self.world.visual_assets.items():
             if key in deformables:
                 spec = deformables[key]
-                faces = None if spec.representation == "particles" else rest_topology(asset)
+                rest = None if spec.representation == "particles" else rest_geometry(asset.ir, spec.representation)
+                faces = rest.faces if rest is not None else None
+                if spec.representation == "rod":
+                    radius = spec.material.radius or .005
+                    self._rod_surfaces[key] = rest, radius
+                    _, faces = surface_mesh(rest, rest.vertices, radius)
                 self._surfaces[key] = spec.representation, faces, {}
                 continue
             slot, choice, entity = slots.get(key, (None, None, key))
@@ -309,10 +316,13 @@ class Viewer:
                 continue
             positions = _numpy(values[key])
             active = _numpy(values[f.PARTICLE_ACTIVE]) if kind == "particles" and f.PARTICLE_ACTIVE in values else None
-            if faces is not None and faces.size and int(faces.max()) >= positions.shape[1]:
+            if kind != "rod" and faces is not None and faces.size and int(faces.max()) >= positions.shape[1]:
                 raise ValueError(f"Deformable {name!r}: vertex_pos does not match the rest topology")
             for i, (env_id, root) in enumerate(self._envs.items()):
                 points = positions[i] if active is None else positions[i, active[i]]
+                if kind == "rod":
+                    rest, radius = self._rod_surfaces[name]
+                    points, _ = surface_mesh(rest, points, radius)
                 points = np.array(points, dtype=np.float32, copy=True)
                 mesh = faces is not None and len(faces)
                 if env_id in live:

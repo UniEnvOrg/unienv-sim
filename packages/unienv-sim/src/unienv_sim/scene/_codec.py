@@ -26,6 +26,14 @@ def _hints(cls):
 
     return get_type_hints(cls, localns={"Asset": Asset, "AssetOverrides": AssetOverrides})
 
+
+@lru_cache(maxsize=1)
+def _hints_for_deformable_source():
+    from .spec import DeformableSpec
+
+    return _hints(DeformableSpec)["asset"]
+
+
 @lru_cache(maxsize=512)
 def _alternatives(annotation):
     if get_origin(annotation) in _UNIONS:
@@ -91,7 +99,7 @@ def _encode(value, annotation, Asset):
             raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
         return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": _encode(value.data, Any, Asset)}
     if isinstance(value, Asset):
-        if value.has_alternatives:
+        if value.has_alternatives or annotation == _hints_for_deformable_source():
             # A plain source map would lose canonical_option and alias maps.
             return {"_type": "Asset", **value.to_dict()}
         return _encode(value.sources, annotation, Asset)
@@ -156,8 +164,8 @@ def decode(value, annotation):
 
             if Asset in args:
                 return Asset.from_dict({k: v for k, v in value.items() if k != "_type"})
-        if origin in _UNIONS and value.get("_type") == "Alternatives" and "Alternatives" in _alternatives(annotation):
-            return decode({k: v for k, v in value.items() if k != "_type"}, _alternatives(annotation)["Alternatives"])
+        if origin in _UNIONS and (record := _alternatives(annotation).get(value.get("_type"))) is not None:
+            return decode({k: v for k, v in value.items() if k != "_type"}, record)
         if value.keys() == {"_mapping"}:
             params = get_args(_container(annotation, (Mapping, dict)))
             inner = params[1] if params else Any
@@ -179,6 +187,9 @@ def decode(value, annotation):
         return value
     if origin in _UNIONS:
         alternatives = _alternatives(annotation)
+        plain_mapping = _container(annotation, (Mapping, dict))
+        if isinstance(value, Mapping) and "_type" not in value and "_geometry" not in value and plain_mapping is not Any:
+            return decode(value, plain_mapping)
         if len(alternatives) > 1 and isinstance(value, Mapping):
             from .spec import Lighting
 

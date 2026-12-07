@@ -78,6 +78,8 @@ def _entries(root):
     yield from (p.parent for p in (root / "exports").glob("*/*/.export.json") if not p.is_symlink())
     for scope in ("imports", "consistency"):
         yield from (root / scope).glob("*/*.json")
+    yield from (root / "deformables").glob("*.npz")
+    yield from (root / "calibration").glob("*.json")
     yield from (root / "exports/.resources").glob("*/*.json")
 
 

@@ -1,0 +1,157 @@
+"""Topology is backend-independent and generated once for both roles."""
+from dataclasses import replace
+import json
+
+import numpy as np
+import pytest
+
+from unienv_sim import (Asset, Attachment, ClothGrid, DeformableSpec, ParticleBlock, PhysicsCapabilities,
+                        Rod, SceneSpec, VolumeGrid, rest_geometry)
+from unienv_sim.assets import initial_deformable_state
+from unienv_sim.assets.deformables import prepare_deformable_asset, validate_deformable
+from unienv_sim.assets._resources import resolve
+from unienv_sim.state import deformable_state_space
+
+
+@pytest.fixture(autouse=True)
+def cache(monkeypatch, tmp_path):
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+
+
+@pytest.mark.parametrize("kind, source, shape", [
+    ("rod", Rod(.3, 4), (4, 3)), ("cloth", ClothGrid((.3, .2), (4, 3)), (12, 3)),
+    ("volume", VolumeGrid((.3, .2, .5), (4, 3, 4)), (48, 3)),
+    ("particles", ParticleBlock((.3, .2, .5)), (7, 3)),
+])
+def test_scene_codec_and_cached_topology(kind, source, shape):
+    d = DeformableSpec("soft", kind, source, max_particles=7 if kind == "particles" else None)
+    doc = json.loads(json.dumps(SceneSpec(.01, deformables=[d]).to_dict()))
+    restored = SceneSpec.from_dict(doc).deformables[0]
+    assert restored.asset == source
+    first, second = [prepare_deformable_asset(x).ir for x in (d, restored)]
+    assert resolve(first, first.deformable_rest) == resolve(second, second.deformable_rest)
+    r = rest_geometry(first, kind)
+    assert r.vertices.shape == shape
+    assert not r.vertices.flags.writeable and not r.elements.flags.writeable
+    assert rest_geometry(second, kind) is r
+    if kind == "volume":
+        tetra = r.vertices[r.elements]
+        determinants = np.linalg.det(tetra[:, 1:] - tetra[:, :1])
+        assert np.all(determinants > 0)
+        assert sum(determinants) / 6 == pytest.approx(.3*.2*.5)
+        assert np.all(np.einsum('ij,ij->i', np.cross(r.vertices[r.faces[:,1]]-r.vertices[r.faces[:,0]],
+                                                    r.vertices[r.faces[:,2]]-r.vertices[r.faces[:,0]]),
+                                r.vertices[r.faces].mean(axis=1)) > 0)
+
+
+def test_particle_state_uses_capacity_and_world_frame():
+    s = DeformableSpec("pool", "particles", ParticleBlock((1., 1., 1.)), max_particles=9,
+                       initial_particles=5, particle_kind="granular", topology_seed=19)
+    r = rest_geometry(prepare_deformable_asset(s).ir, "particles")
+    other = rest_geometry(prepare_deformable_asset(replace(s, topology_seed=20)).ir, "particles")
+    assert not np.array_equal(r.vertices, other.vertices)
+    a = np.sqrt(.5)
+    state = initial_deformable_state(s, r, np.array([[2., 3., 4., a, 0., 0., a], [0., 0., 0., 1., 0., 0., 0.]]))
+    space = deformable_state_space(s, r, 2)
+    assert state.keys() == space.keys()
+    assert state['pos'].shape == space['pos'].shape == (2, 9, 3)
+    assert np.dtype(space['active'].dtype) == np.dtype(bool)
+    np.testing.assert_array_equal(state['active'][0], [True]*5 + [False]*4)
+    np.testing.assert_array_equal(state['pos'][:, 5:], 0)
+    np.testing.assert_allclose(state['pos'][0, :5] - (2., 3., 4.), r.vertices[:, [1, 0, 2]] * (-1, 1, 1))
+
+
+def test_npz_validation_and_content_invalidation(tmp_path):
+    path = tmp_path / "wire.npz"
+    s = DeformableSpec("wire", "rod", path)
+    np.savez(path, vertices=[[0, 0, 0], [1, 0, 0]], edges=[[0, 1]])
+    a = prepare_deformable_asset(s)
+    np.savez(path, vertices=[[0, 0, 0], [2, 0, 0]], edges=[[0, 1]])
+    b = prepare_deformable_asset(s)
+    assert a.ir.deformable_rest != b.ir.deformable_rest
+    assert rest_geometry(b.ir, "rod").vertices[1, 0] == 2.
+    np.savez(path, vertices=[[0, 0, 0], [1, 0, 0]], edges=[[0, 0]])
+    with pytest.raises(ValueError, match="repeats"):
+        prepare_deformable_asset(s)
+
+
+def test_obj_surface_and_tetrahedralization(tmp_path):
+    import trimesh
+
+    p = tmp_path / "solid.obj"
+    trimesh.creation.box((.1, .2, .3)).export(p)
+    s = DeformableSpec("body", "volume", p)
+    r = rest_geometry(prepare_deformable_asset(s).ir, "volume")
+    assert r.faces.shape == (12, 3)
+    assert r.elements.shape == (12, 4)
+    assert np.linalg.det(r.vertices[r.elements[:, 1:]] - r.vertices[r.elements[:, :1]]).sum()/6 == pytest.approx(.006)
+    p.write_text("v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n")
+    with pytest.raises(ValueError, match="closed"):
+        prepare_deformable_asset(s)
+    assert rest_geometry(prepare_deformable_asset(replace(s, representation="cloth")).ir, "cloth").faces.shape == (1, 3)
+
+
+def test_attachments_and_capabilities_validate_before_native_import(tmp_path):
+    from unienv_sim.assets import AssetIR, Link
+
+    r = Asset(AssetIR("mount", "tip", (Link("tip"),)))
+    s = DeformableSpec("wire", "rod", Rod(.2, 4), attachments=[Attachment([0, 3], "fixture", "tip")])
+    a = prepare_deformable_asset(s)
+    validate_deformable(s, a.ir, {"fixture": r}, {"fixture"})
+    with pytest.raises(ValueError, match="unknown attachment link"):
+        validate_deformable(replace(s, attachments=[Attachment([0], "fixture", "missing")]), a.ir,
+                            {"fixture": r}, {"fixture"})
+    with pytest.raises(ValueError, match="invalid or repeated"):
+        validate_deformable(replace(s, attachments=[Attachment([4], "fixture", "tip")]), a.ir,
+                            {"fixture": r}, {"fixture"})
+    with pytest.raises(ValueError, match="requires a supported representation"):
+        PhysicsCapabilities(deformable_attachments=frozenset({"volume"}))
+
+
+@pytest.mark.parametrize("extension", ["glb", "usda"])
+def test_transformed_surface_file_is_canonical(tmp_path, extension):
+    filename = tmp_path / f"surface.{extension}"
+    if extension == "usda":
+        pytest.importorskip("pxr.Usd")
+        filename.write_text('''#usda 1.0
+(
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+def Xform "part"
+{
+    double3 xformOp:translate = (1, 2, 3)
+    uniform token[] xformOpOrder = ["xformOp:translate"]
+    def Mesh "tri"
+    {
+        point3f[] points = [(0,0,0),(1,0,0),(0,1,0)]
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0,1,2]
+    }
+}
+''')
+    else:
+        import trimesh
+
+        scene = trimesh.Scene()
+        mesh = trimesh.Trimesh(vertices=[[0, 0, 0], [1, 0, 0], [0, 0, -1]], faces=[[0, 1, 2]], process=False)
+        transform = trimesh.transformations.translation_matrix([1, 3, -2])
+        scene.add_geometry(mesh, transform=transform)
+        scene.export(filename)
+    d = DeformableSpec("sheet", "cloth", filename)
+    rest = rest_geometry(prepare_deformable_asset(d).ir, "cloth")
+    np.testing.assert_allclose(rest.vertices.min(axis=0), [1, 2, 3])
+    np.testing.assert_allclose(rest.vertices.max(axis=0), [2, 3, 3])
+    assert rest.elements.shape == (1, 3)
+
+
+def test_state_transfer_refuses_same_size_different_rest_geometry():
+    from unienv_sim.state import check_compatible
+
+    rod = DeformableSpec("soft", "rod", Rod(.2, 4))
+    larger = replace(rod, asset=Rod(.4, 4))
+    a, b = [deformable_state_space(spec, rest_geometry(prepare_deformable_asset(spec).ir, "rod"), 1)
+            for spec in (rod, larger)]
+    assert check_compatible(a, a).ok
+    report = check_compatible(a, b)
+    assert not report.ok and any("rest_geometry" in m.detail for m in report.mismatches)
