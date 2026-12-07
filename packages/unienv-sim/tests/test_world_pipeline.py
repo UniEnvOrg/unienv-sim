@@ -123,6 +123,62 @@ def test_render_requests_group_by_backend_and_select_renderer_per_output():
                                                          "render_device": None, "render_gpu": None, "fallbacks": []}
 
 
+def test_camera_observations_preserve_due_masks_and_batch_identical_rows():
+    class Rows(Recorder):
+        def render(self, requests, mask=None):
+            self.calls.append((requests, mask.tolist()))
+            return {name: {key: np.full((mask.sum(), 4, 6, 3) if key == "rgb" else (mask.sum(), 4, 6),
+                                        len(self.calls), np.uint8 if key == "rgb" else np.float32)
+                           for key in outputs} for name, outputs in requests.items()}
+
+    world = EmptyWorld(SceneSpec(.1, cameras=[
+        CameraSpec("front", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": "split.near", "depth": "split.near"}),
+        CameraSpec("side", (6, 4), Intrinsics(3, 3, 2, 2), outputs={"rgb": "split.near"}),
+    ]))
+    r = Rows()
+    pipe = RenderPipeline(world, {"split": r}, render_mask=np.array([True, False, True]))
+    first, second = (np.array(mask) for mask in ([True, False, False], [False, True, True]))
+    pipe.schedule("front", ["rgb"], first)
+    pipe.schedule("front", ["depth"], second)
+    pipe.schedule("side", ["rgb"], first)
+    frame = pipe.observation("front", ["rgb", "depth"])
+    assert r.calls == [({"front": {"rgb": "near", "depth": "near"}}, [True, False, True]),
+                       ({"side": {"rgb": "near"}}, [True, False, False])]
+    np.testing.assert_array_equal(frame["rgb"][:, 0, 0, 0], (1, 0, 0))
+    np.testing.assert_array_equal(frame["depth"][:, 0, 0], (np.nan, np.nan, 1))
+    pipe.schedule("front", ["rgb"], second)
+    np.testing.assert_array_equal(pipe.observation("front", ["rgb"])["rgb"][:, 0, 0, 0], (1, 0, 3))
+    np.testing.assert_array_equal(frame["rgb"][:, 0, 0, 0], (1, 0, 0))
+
+
+@pytest.mark.parametrize('rgb, depth', [([0, 1], [1, 2]), ([0, 1, 2], [0]), ([0, 1, 2], [0, 1, 2])])
+def test_camera_passes_share_draws_over_overlapping_masks(rgb, depth):
+    draws = []
+
+    class CountingRenderer(Recorder):
+        def render(self, requests, mask=None):
+            rows = np.arange(3) if mask is None else np.flatnonzero(mask)
+            for name, outputs in requests.items():
+                draws.extend((name, variant, row) for variant in set(outputs.values()) for row in rows)
+            return {name: {key: np.full((len(rows), 4, 6, 3) if key == 'rgb' else (len(rows), 4, 6),
+                                        1, np.uint8 if key == 'rgb' else np.float32)
+                           for key in outputs} for name, outputs in requests.items()}
+
+    def cam(name):
+        return CameraSpec(name, (6, 4), Intrinsics(3, 3, 2, 2), outputs={'rgb': 'split.near', 'depth': 'split.near'})
+
+    world = EmptyWorld(SceneSpec(.02, cameras=[cam('front'), cam('side')]))
+    r = CountingRenderer()
+    pipe = RenderPipeline(world, {'split': r})
+    pipe.schedule('front', ['rgb'], np.isin(np.arange(3), rgb))
+    pipe.schedule('front', ['depth'], np.isin(np.arange(3), depth))
+    pipe.schedule('side', ['rgb'], np.array([False, True, False]))
+    frame = pipe.observation('front', ['rgb', 'depth'])
+    assert sorted(draws) == [('front', 'near', i) for i in sorted(set(rgb + depth))] + [('side', 'near', 1)]
+    np.testing.assert_array_equal(frame['rgb'][:, 0, 0, 0], np.isin(np.arange(3), rgb))
+    np.testing.assert_array_equal(np.isfinite(frame['depth'][:, 0, 0]), np.isin(np.arange(3), depth))
+
+
 @pytest.mark.parametrize("mask", [[True, False, True], [False, False, False]])
 def test_dense_render_mask_rows_have_distinct_sentinels(mask):
     class MaskedRenderer(Recorder):
@@ -560,6 +616,64 @@ def test_routed_renderer_snapshots_are_shared_per_batch_mask():
     }
 
 
+def test_frozen_scene_parses_repeated_path_once_per_freeze(monkeypatch):
+    from pathlib import Path
+    from unienv_sim import Asset, ObjectSpec
+    from unienv_sim.world.make import _assets, _sources
+
+    filename = str(Path(__file__).resolve().parents[3] / 'examples/assets/cube.urdf')
+    first = Asset.load(filename)
+    count = []
+
+    def load(path):
+        count.append(path)
+        return first
+
+    monkeypatch.setattr(Asset, 'load', load)
+    scene = SceneSpec(.02, objects=[ObjectSpec(name, filename, fixed=True) for name in ('a', 'b')])
+    handles = _assets(_sources(scene), 'reference', 'physics')
+    assert count == [filename]
+    assert handles['a'] is handles['b']
+    _sources(scene)
+    assert count == [filename, filename]
+
+
+@pytest.mark.parametrize('independent', [False, True])
+def test_dense_output_adopts_only_independent_owned_results(independent):
+    class ResultRenderer(Recorder):
+        _independent_render_outputs = independent
+        frame = np.zeros((3, 4, 6, 3), np.uint8)
+        count = 0
+
+        def render(self, requests, mask=None):
+            self.count += 1
+            if independent:
+                self.frame = np.empty_like(self.frame)
+            self.frame.fill(self.count)
+            return {'camera': {'rgb': self.frame}}
+
+    camera = CameraSpec('camera', (6, 4), Intrinsics(3, 3, 2, 2), outputs={'rgb': 'split.near'})
+    world = EmptyWorld(SceneSpec(.02, cameras=[camera]))
+    r = ResultRenderer()
+    pipe = RenderPipeline(world, {'split': r})
+    pipe.schedule('camera', ['rgb'])
+    original = pipe.observation('camera', ['rgb'])['rgb']
+    assert np.shares_memory(original, r.frame) == independent
+    pipe.schedule('camera', ['rgb'])
+    assert np.all(pipe.observation('camera', ['rgb'])['rgb'] == 2)
+    assert np.all(original == 1)
+
+
+def test_exact_size_render_buffer_check_follows_ownership():
+    from unienv_sim.world.pipeline import _owns_render_buffer
+
+    attachment = np.empty(48, dtype=np.uint8)
+    assert _owns_render_buffer(np.frombuffer(attachment, dtype=np.float32).reshape(3, 4))
+    assert not _owns_render_buffer(np.frombuffer(attachment, dtype=np.float32, count=6))
+    shared_frame = bytearray(100)
+    assert not _owns_render_buffer(np.frombuffer(memoryview(shared_frame)[4:52], dtype=np.float32).reshape(3, 4))
+
+
 @pytest.mark.parametrize('key', ['fallback_items', 'fallbacks'])
 def test_legacy_renderer_fallback_metadata_warns(key):
     class Legacy(Recorder):
@@ -621,3 +735,23 @@ def test_sparse_camera_cache_tracks_lifetime_of_indirect_views(hold):
     assert latest.ctypes.data != allocation
     np.testing.assert_array_equal(np.asarray(held), expected)
     np.testing.assert_array_equal(latest, 0)
+
+
+def test_read_only_owned_frame_is_copied_before_sparse_reuse():
+    class ReadOnlyRenderer(Recorder):
+        _independent_render_outputs = True
+
+        def render(self, requests, mask=None):
+            frames = super().render(requests, mask)
+            frames['a']['rgb'].flags.writeable = False
+            return frames
+
+    scene = SceneSpec(.1, cameras=[CameraSpec('a', (6, 4), Intrinsics(3, 3, 2, 2), outputs={'rgb': None})])
+    pipeline = RenderPipeline(EmptyWorld(scene), {'stub': ReadOnlyRenderer()}, default='stub')
+    pipeline.schedule('a', ['rgb'])
+    published = pipeline.observation('a', ['rgb'])['rgb']
+    assert published.flags.writeable
+    allocation = published.ctypes.data
+    del published
+    pipeline.schedule('a', ['rgb'], [True, False, False])
+    assert pipeline.observation('a', ['rgb'])['rgb'].ctypes.data == allocation

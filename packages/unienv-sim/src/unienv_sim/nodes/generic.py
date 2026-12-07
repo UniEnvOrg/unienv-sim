@@ -121,10 +121,12 @@ class JointStateNode(_GenericNode):
             subset[name] = (len(q_ids), nq, len(v_ids), nv)
             q_ids.extend(range(q, q + nq))
             v_ids.extend(range(v, v + nv))
-        self._ids, spaces = {}, {}
+        self._ids, self._all, spaces = {}, set(), {}
         for (name, field), ids in zip(self._fields.items(), (q_ids, v_ids)):
             src = entity_space[field]
             self._ids[name] = take = self._array(ids, self.backend.default_index_dtype)
+            if ids == list(range(src.shape[-1])):
+                self._all.add(name)
             meta = _subset_metadata(src, ids)
             meta.update(joint_names=selected, joint_slices=subset)
             for key in ("joint_frames", "joint_rotation"):
@@ -135,8 +137,22 @@ class JointStateNode(_GenericNode):
         self.observation_space = self._dict(spaces)
 
     def get_observation(self):
-        state = self.world.state()[self.entity]
-        return {name: state[field][:, self._ids[name]] for name, field in self._fields.items()}
+        return self._observation_from_state(self.world.state())
+
+    def _observation_from_state(self, state, *, outbound=False):
+        fields = state[self.entity]
+        observations = {}
+        for name, key in self._fields.items():
+            field = fields[key]
+            # Restrict zero-copy to immutable, owning NumPy snapshots. A
+            # renderer/host may otherwise reuse a writable simulator buffer
+            # while the wire encoder is attaching it.
+            if (outbound and name in self._all and isinstance(field, np.ndarray)
+                    and field.flags.owndata and field.flags.c_contiguous and not field.flags.writeable):
+                observations[name] = field
+            else:
+                observations[name] = field[:, self._ids[name]]
+        return observations
 
 
 class LinkPoseNode(_GenericNode):
@@ -181,7 +197,9 @@ class LinkPoseNode(_GenericNode):
         })
 
     def get_observation(self):
-        state = self.world.state()
+        return self._observation_from_state(self.world.state())
+
+    def _observation_from_state(self, state):
         pose = self.world.body_poses(self.entity, state)[:, self._ids]
         pose = compose_pose(pose, self._local, self.backend)
         if self.frame == "base":
@@ -203,7 +221,10 @@ class RootPoseNode(_GenericNode):
         self.observation_space = self._dict({"pose": space[f.ROOT_POSE], "twist": space[f.ROOT_TWIST]})
 
     def get_observation(self):
-        fields = self.world.state()[self.entity]
+        return self._observation_from_state(self.world.state())
+
+    def _observation_from_state(self, state):
+        fields = state[self.entity]
         return {"pose": fields[f.ROOT_POSE], "twist": fields[f.ROOT_TWIST]}
 
 

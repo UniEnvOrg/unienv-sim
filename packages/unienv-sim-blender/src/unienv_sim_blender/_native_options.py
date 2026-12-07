@@ -1,10 +1,10 @@
 """Install requested RNA settings after portable defaults, before the first draw."""
-from unienv_sim.plugins import get_backend
+from .spec import BACKEND
 from unienv_sim.world.native_options import check_versions, json_value, publish, schema_fields, set_native
 
 
 def apply(renderer, scene):
-    spec = get_backend('blender')
+    spec = BACKEND
     check_versions(spec)
     _, groups = schema_fields(spec, 'render')
     effective = {}

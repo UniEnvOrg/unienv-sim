@@ -146,29 +146,41 @@ def _project(camera, poses, primitives, env_ids):
 def _cpu(rgb, depth, projected):
     tris, colors, bounds, rows = projected
     total = np.zeros(rgb.shape, dtype=np.uint16)
-    for dx, dy in ((-.25, -.25), (.25, -.25), (-.25, .25), (.25, .25)):
-        image = rgb.copy()
-        nearest = depth.copy()
-        for (a, b, c), color, (x0, y0, x1, y1), env in zip(tris, colors, bounds, rows):
-            # Interpolate reciprocal z so slanted surfaces compare correctly to
-            # optical-axis scene depth. Test all samples against the scene pixel.
-            ab, ac = b - a, c - a
-            det = ab[0] * ac[1] - ab[1] * ac[0]
-            if det == 0:
-                continue
-            px = np.arange(x0, x1 + 1, dtype=np.float32)[None, :] + dx - a[0]
-            py = np.arange(y0, y1 + 1, dtype=np.float32)[:, None] + dy - a[1]
-            u = (px * ac[1] - py * ac[0]) / det
-            v = (ab[0] * py - ab[1] * px) / det
-            inside = (u >= 0) & (v >= 0) & (u + v <= 1)
-            with np.errstate(divide="ignore", invalid="ignore"):
+    prepared = []
+    _, height, width, _ = rgb.shape
+    grid_x = np.arange(width, dtype=np.float32)[None, :]
+    grid_y = np.arange(height, dtype=np.float32)[:, None]
+    # Keep one set of pixel axes rather than allocating a grid per triangle.
+    # Prepare constant terms once, but keep the same operation order and
+    # float32 precision along edges as the per-sample implementation.
+    for (a, b, c), color, (x0, y0, x1, y1), env in zip(tris, colors, bounds, rows):
+        ab, ac = b - a, c - a
+        det = ab[0] * ac[1] - ab[1] * ac[0]
+        if det == 0:
+            continue
+        region = np.s_[env, y0:y1 + 1, x0:x1 + 1]
+        _, ys, xs = region
+        prepared.append((a, ab, ac, det, grid_x[:, xs], grid_y[ys], region, 1 - color[3], color[:3] * (255 * color[3])))
+    with np.errstate(divide="ignore", invalid="ignore"):
+        for dx, dy in ((-.25, -.25), (.25, -.25), (-.25, .25), (.25, .25)):
+            image = rgb.copy()
+            nearest = depth.copy()
+            for a, ab, ac, det, px, py, region, transparency, foreground in prepared:
+                x, y = px + dx - a[0], py + dy - a[1]
+                u = (x * ac[1] - y * ac[0]) / det
+                v = (ab[0] * y - ab[1] * x) / det
+                inside = (u >= 0) & (v >= 0) & (u + v <= 1)
+                if not inside.any():
+                    continue
+                # Reciprocal z interpolates optical axis depth for slanted surfaces.
                 z = 1 / (a[2] + u * ab[2] + v * ac[2])
-            region = np.s_[env, y0:y1 + 1, x0:x1 + 1]
-            write = inside & (z < nearest[region])
-            nearest[region][write] = z[write]
-            base = rgb[region][write].astype(np.float32)
-            image[region][write] = np.floor(base * (1 - color[3]) + color[:3] * (255 * color[3]) + .5)
-        total += image
+                write = inside & (z < nearest[region])
+                if not write.any():
+                    continue
+                nearest[region][write] = z[write]
+                base = rgb[region][write].astype(np.float32)
+                image[region][write] = np.floor(base * transparency + foreground + .5)
+            total += image
     return ((total + 2) // 4).astype(np.uint8)
 
 

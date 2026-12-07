@@ -29,10 +29,10 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
-# Includes loaded parity, fused sync/render, fused control-interval steps and typed build refusals.
-_WIRE = 16
+# Includes fused control, both split-render operations and typed parity refusals.
+_WIRE = 17
 _PARITY_OPS = frozenset({"open", "build", "prepare", "compile", "reload_envs", "render_parity",
-                         "apply_reset_sample", "update_scene", "update_render_lighting"})
+                         "apply_reset_sample", "update_scene", "update_render_lighting", "render_synced"})
 
 
 class MainThread:
@@ -170,6 +170,17 @@ class Endpoint(DataTransformation):
             pre, post, actions = args
             elapsed, snapshot, readings = self._step_interval(1, pre, post, actions, False)
             return elapsed[0], snapshot, readings
+        if op == "render_synced" and self.roles == {"render"}:
+            requests, render_mask, state, state_mask, lighting, cameras = args
+            lighting = open_sample(lighting) if lighting is not None else None
+            cameras = open_sample(cameras) if cameras is not None else None
+            if lighting is not None:
+                self.obj.update_render_lighting(lighting)
+            if cameras is not None:
+                self.obj.update_scene(cameras)
+            self.obj.sync(state, mask=state_mask)
+            # Share dispatch below with standalone renders and their hooks.
+            op, args, kw = "render", (requests,), dict(mask=render_mask)
         if op == "sync_render" and self.roles == {"render"}:
             state, sync_mask, requests = args
             self.obj.sync(state, mask=sync_mask)

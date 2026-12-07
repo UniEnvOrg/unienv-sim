@@ -155,6 +155,10 @@ class _Remote:
 
 
 class RemoteRenderer(_Remote, Renderer):
+    # Draws return stable buffers; the pipeline also checks actual ownership
+    # so a WS reply view does not pin unrelated image planes.
+    _independent_render_outputs = True
+
     def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
         super().__init__(num_envs=num_envs, device=device)
         self.capabilities = spec.render.capabilities
@@ -199,6 +203,22 @@ class RemoteRenderer(_Remote, Renderer):
                 pending = False
                 return self._call("sync_render", self._sync_state(state), mask, requests, mask=chunk_mask)
             return self._draw(requests, chunk_mask)
+
+        return self._render_chunks(requests, mask, draw)
+
+    def _render_synced(self, state, requests, *, mask, lighting, cameras):
+        # On an oversized image call, stage updates once and synchronize the
+        # whole selected state before the first chunk, as with standalone sync.
+        payload = (self._sync_state(state), mask, pack_sample(lighting) if lighting is not None else None,
+                   pack_sample(cameras) if cameras is not None else None)
+
+        def draw(requests, rows):
+            nonlocal payload
+            if payload is None:
+                return self._draw(requests, rows)
+            result = self._call("render_synced", requests, rows, *payload)
+            payload = None
+            return result
 
         return self._render_chunks(requests, mask, draw)
 
