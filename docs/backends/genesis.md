@@ -8,7 +8,17 @@ pip install -e "packages/unienv-sim-genesis[batch]"   # optional: the Madrona ba
 pip install -e "packages/unienv-sim-genesis[nyx]"     # optional: the Nyx path tracer
 ```
 
-Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. Select the GPU with `CUDA_VISIBLE_DEVICES` before starting the process: Genesis's CPU / CUDA initialization and its global seed are process-wide. The first build compiles Genesis kernels and can take minutes; later builds use the cache.
+Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. Select the GPU with `CUDA_VISIBLE_DEVICES` before starting the process: Genesis's CPU / CUDA initialization and its global seed are process-wide.
+
+## Kernel cache and startup
+
+The first build for a new kernel configuration can take minutes. Genesis's `Scene.build()` allocates the solver and resets it, executes a first simulation step to compile the solver kernels, then prepares the visualizer. Both the build/reset phase and the first step can trigger JIT work. This is separate from loading the asset and exporting or parsing its URDF.
+
+- Preserve the **Quadrants** offline cache (`$XDG_CACHE_HOME/quadrants/qdcache`, normally `~/.cache/quadrants/qdcache`). For short-lived containers, mount a writable persistent directory and set `QD_OFFLINE_CACHE_FILE_PATH` **before** Genesis starts. `GS_CACHE_FILE_PATH` controls Genesis's asset caches, not this compiler cache.
+- Let the warm-up process exit normally so Quadrants saves its compiled kernels. To warm a deployment, build, reset, and take a step in representative scenes using the same Genesis/Quadrants installation, GPU architecture, solver options, and batch regime. Include the actual renderer and controller if their first-call latency matters. Genesis does not expose a scene-independent compile-all operation. There is no implicit warm-up on plugin import.
+- Prefer Genesis's default dynamic array mode (`GS_ENABLE_NDARRAY=1`). Exact scene dimensions are often runtime values, but solver options and native dispatch thresholds (notably one vs multiple CUDA environments) can still select different kernels. UniEnv Sim preserves per-env property and fixed-root writes instead of disabling them to match native defaults. Changing the UniEnv Sim world seed does not change the Quadrants compile seed.
+- Keep different compiler configurations in separate cache directories if they evict one another. Genesis 1.4.6 caps its default compiled-kernel cache at about 2 GiB. Operators who can accommodate an unbounded-by-size cache may set `QD_OFFLINE_CACHE_CLEANING_POLICY=version` (version cleanup only); the backend leaves the eviction policy unchanged.
+- An interrupted process can leave `kernel_compilation_manager/qdcache.lock`, blocking subsequent disk cache use. Before it initializes Genesis, the backend recovers that empty lock if it is more than ten minutes old. It does not touch fresh locks or compiled files. Set `UNIENV_GENESIS_KEEP_KERNEL_CACHE_LOCKS=1` to opt out, for example on a slow or shared filesystem where an old lock could still be live.
 
 ## The Getting Started scene on Genesis
 
