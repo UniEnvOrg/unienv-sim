@@ -96,6 +96,34 @@ def test_gltf_rigid_mesh_and_pbr(tmp_path):
     assert link.collisions[0].mesh_approximation == "convex_decomposition"
 
 
+def test_gltf_large_multimaterial_metadata_matches_general_reader(tmp_path, monkeypatch):
+    pytest.importorskip("pygltflib")
+    from unienv_sim.assets.importers import gltf
+
+    path = tmp_path / "instances.gltf"
+    (tmp_path / "positions.bin").write_bytes(struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0))
+    path.write_text(json.dumps({"asset": {"version": "2.0"}, "scene": 0,
+        "scenes": [{"name": "instances", "nodes": list(range(512))}],
+        "nodes": [{"mesh": i % 2, "translation": [i, 0, 0]} for i in range(512)],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": i}]} for i in range(2)],
+        "materials": [{"name": "plain"}, {"name": "painted"}],
+        "buffers": [{"uri": "positions.bin", "byteLength": 36}],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}]}))
+    importer = gltf.GLTFImporter()
+    assert gltf._scene_metadata(path).scenes[0].name == "instances"  # Exercise the fast path.
+    fast = importer.load(path)
+
+    def use_general_reader(path):
+        raise gltf._MetadataFallback
+
+    monkeypatch.setattr(gltf, "_scene_metadata", use_general_reader)
+    general = importer.load(path)
+    assert fast.ir.to_dict() == general.ir.to_dict()
+    assert (fast.diagnostics, fast.loss) == (general.diagnostics, general.loss)
+    assert fast.ir.links[0].visuals[0].material is None
+
+
 def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
     pytest.importorskip("pxr")
     from pxr import Gf, Sdf, Usd, UsdGeom as G, UsdPhysics as P, UsdShade as S

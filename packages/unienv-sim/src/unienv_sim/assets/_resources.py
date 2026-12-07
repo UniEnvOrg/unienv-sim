@@ -6,6 +6,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import struct
 from time import time_ns
@@ -108,7 +109,10 @@ def _resource_hashes(path, root):
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
         try:
-            if data and all(cache.snapshot(Path(p)) == s for p, s, digest in data):
+            if any(p == str(path) for p, _, _ in data) and all(
+                (digest is None if s is None else re.fullmatch(r"[0-9a-f]{64}", digest) is not None)
+                and cache.snapshot(Path(p)) == s for p, s, digest in data
+            ):
                 return [(p, digest) for p, _, digest in data]
         except (OSError, ValueError, TypeError):
             pass

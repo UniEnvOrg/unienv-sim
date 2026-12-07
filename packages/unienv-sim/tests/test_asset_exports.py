@@ -493,6 +493,21 @@ def test_cache_tracks_resource_bytes(textured_box, tmp_path):
     assert Asset.load(first.path).ir == Asset.load(second.path).ir == textured_box
 
 
+def test_cache_recomputes_invalid_resource_manifest(textured_box, tmp_path):
+    from unienv_sim.assets._resources import fingerprint
+
+    cache = tmp_path / "digests"
+    expected = fingerprint(textured_box)
+    assert fingerprint(textured_box, resource_cache=cache) == expected
+    manifest = next(cache.rglob("*.json"))
+    original = json.loads(manifest.read_text())
+    for digest in ("not-a-digest", "00", None):
+        invalid = [[path, state, digest] for path, state, _ in original]
+        manifest.write_text(json.dumps(invalid))
+        assert fingerprint(textured_box, resource_cache=cache) == expected
+        assert json.loads(manifest.read_text()) == original
+
+
 def test_ir_json_preserves_native_contact_tuple(arm, tmp_path):
     from dataclasses import replace
 

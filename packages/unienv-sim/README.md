@@ -92,6 +92,19 @@ its backend must apply `handle.overrides`. Otherwise the handle generates the
 requested representation lazily. Generated handle files are cached under
 `$XDG_CACHE_HOME/unienv_sim/exports` (default `~/.cache/unienv_sim/exports`).
 `handle.proxy(target)` generates a separate untextured proxy variant.
+For local MJCF with a complete dependency list, `Asset.load` also caches the
+canonical IR under `$XDG_CACHE_HOME/unienv_sim/imports` (default
+`~/.cache/unienv_sim/imports`). Changes to the source, its includes, or native
+resources invalidate that entry. Set `UNIENV_SIM_DISABLE_IMPORT_CACHE=1` to
+force native parsing; this does not disable the export cache.
+
+From this package directory, use `python benchmarks/import_time.py model.xml
+--backend mujoco --out timings.jsonl` to measure a cold and warm startup and a
+native baseline. The benchmark starts fresh processes, isolates UniEnv Sim's
+caches while retaining native/JIT caches, and records import, world assembly,
+compile, and first reset separately. By default it also measures each export
+format; `--targets ''` skips those measurements, and `--profile-dir profiles`
+writes per-process `cProfile` data.
 
 | Target | Content and key limits |
 | --- | --- |
