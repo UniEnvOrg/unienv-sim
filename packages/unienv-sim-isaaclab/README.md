@@ -84,7 +84,12 @@ and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Supported options
 are `timestep` (seconds) and `env_spacing` (metres; default 4). Calibrated
 camera depth is along the optical axis; misses are `+inf`. Camera output and
-state are PyTorch CUDA tensors. Both renderers expose `rgb`, `depth`,
+state are PyTorch CUDA tensors. The verified graphics paths are `rtx` on
+`nvidia:rtx` and `warp` on `nvidia:cuda`; CPU Warp is not supported by this
+plugin. Pin the RTX path with
+`render_options={"isaaclab": {"graphics": "rtx", "device": "nvidia:rtx"}}`.
+Metadata reports the renderer's drawing path separately from tensor placement;
+Kit's Vulkan ordinal is not assumed to equal its CUDA ordinal. Both renderers expose `rgb`, `depth`,
 `seg_entity`, `seg_link`, `seg_visual`, and `seg_class`. IDs are assigned by the
 core and do not depend on renderer IDs. Kit's semantic predicate is global to
 its render pipeline, so RTX asks for the finest level used by any camera in the
