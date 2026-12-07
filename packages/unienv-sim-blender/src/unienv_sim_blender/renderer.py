@@ -242,7 +242,9 @@ class BlenderRenderer(Renderer):
         self._pass_key = None
         self._rgb_compositors = defaultdict(list)
         self._tree = self._bpy.data.node_groups.new('UniEnv Passes', 'CompositorNodeTree')
-        self._scene.compositing_node_group = self._tree
+        effect = self._scene.compositor_effects.new('UniEnv Passes')
+        effect.node_group = self._tree
+        effect.enable_for_render = True
 
     def _build_deformables(self, scene, visual_assets):
         bpy = self._bpy
@@ -467,7 +469,11 @@ class BlenderRenderer(Renderer):
         set_rna(s.render, label, resolution_x=w, resolution_y=h,
                 pixel_aspect_x=max(1., 1./pixel), pixel_aspect_y=max(1., pixel))
         native = s.camera.data
-        set_rna(native, label, sensor_fit='HORIZONTAL', lens=k.fx * native.sensor_width / w,
+        # Blender enforces a 1 mm lens minimum; only the lens/sensor ratio
+        # affects projection. Keep the original sensor for ordinary cameras.
+        sensor_width = max(36., w / k.fx)
+        set_rna(native, label, sensor_fit='HORIZONTAL', sensor_width=sensor_width,
+                lens=max(1., k.fx * sensor_width / w),
                 shift_x=(w*.5 - k.cx - .5) / w, shift_y=(k.cy + .5 - h*.5) * pixel / w,
                 clip_start=camera.near, clip_end=camera.far)
         # Blender looks down -Z with Y up; OpenCV looks down +Z with Y down.

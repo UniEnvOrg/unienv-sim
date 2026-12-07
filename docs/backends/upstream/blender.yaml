@@ -6,12 +6,18 @@
   recheck_when: The glTF importer wires the texture into shading, and it measurably affects rendered pixels.
   probe: null
 - feature: camera.horizontal_fov
-  rung: refused
-  fallback: Use intrinsics that fit Blender's supported focal-length range; do not treat a clamped lens as exact.
-  reason: Blender's perspective camera lens property is bounded; extreme focal lengths clamp rather than preserving the requested projection.
+  rung: mapped
+  fallback: Rescale lens and sensor width together to preserve the calibrated projection; reject any remaining RNA clamp.
+  reason: >-
+    The Blender 5.3 Camera RNA lens minimum is 1 mm, but sensor_width is writable and the adapter preserves their ratio.
+    Installed bpy 5.3.0 RenderSettings pixel_aspect_x/y still hard-clamp to [1, 200].
   checked_with: {bpy: '5.3.0'}
-  recheck_when: The camera API extends the lens range or accepts an explicit calibrated projection without clamping.
-  probe: null
+  upstream_docs:
+  - https://docs.blender.org/api/5.3/bpy.types.Camera.html
+  - https://docs.blender.org/api/5.3/bpy.types.RenderSettings.html
+  - https://developer.blender.org/docs/release_notes/5.3/eevee/
+  recheck_when: Blender broadens the RNA aspect limits or exposes a complete calibrated projection override.
+  probe: test_build_contract.py::test_camera_rescales_lens_without_changing_intrinsics
 - feature: lighting.eevee.textured_dome_occlusion
   rung: dropped
   fallback: Use Cycles when occluded HDR environment illumination is required.

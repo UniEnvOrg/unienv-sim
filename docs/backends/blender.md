@@ -10,7 +10,7 @@ Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CU
 
 For example, `make_world(..., render="blender", render_host=HostConfig(interpreter="/opt/blender-env/bin/python"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})` selects OptiX on the host. The default is the first available verified path; select `"cpu"` explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.
 
-CPU Cycles still needs a working Blender compositor graphics backend to write camera passes. On this Linux host, the CPU path passed with CUDA hidden and `VK_DRIVER_FILES` pointing to the installed Mesa lavapipe ICD in the Blender host environment. Hiding CUDA alone while using the default NVIDIA Vulkan configuration caused a native Blender crash.
+CPU Cycles uses Blender’s CPU compositor to write camera passes. The hosted RGB/depth test passes with CUDA hidden and no working Vulkan ICD. On Blender 5.3, the pass graph is installed through the [compositor effects stack](https://developer.blender.org/docs/release_notes/5.3/compositor/).
 
 
 Cycles and EEVEE render rods, cloth and volumes from the physics world's canonical `vertex_pos`. The hosted renderer receives updated vertices for each selected environment; `seg_visual` labels the surface as `entity/surface/surface`. Particle systems use canonical `pos` and `active` instead. Geometry Nodes reconstructs a liquid isosurface (points → density volume → mesh); granular, snow and elastoplastic particles draw as icospheres. These are visual approximations, not native solver surfaces or a physically calibrated liquid shader. Depth, normals and labels describe the visible reconstructed surface; only active slots contribute.

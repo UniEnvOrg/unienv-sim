@@ -28,6 +28,7 @@ def _passes(self, variant, outputs):
     _native_options.bind_view(self, s, variant)
     if s.render.engine != _ENGINE[variant]:
         s.render.engine = _ENGINE[variant]
+    s.render.compositor_device = ('CPU' if variant == 'cycles' and s.cycles.device == 'CPU' else 'GPU')
     key = variant, frozenset(outputs)
     if self._pass_key == key:
         return
