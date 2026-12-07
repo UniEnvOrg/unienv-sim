@@ -186,6 +186,10 @@ def make_world(
     handles = {name: _assets(assets, name) for name in {physics, *render_specs}}
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
+        unsupported = spec.physics.capabilities.unsupported_internal_joints
+        missing = sorted({joint.type for joint in ir.movable_joints} & unsupported) if unsupported else []
+        if missing:
+            raise ValueError(f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
         for feature in ("loop_closures", "tendons"):
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")

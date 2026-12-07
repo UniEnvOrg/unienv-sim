@@ -55,6 +55,8 @@ class PhysicsCapabilities:
     def __post_init__(self):
         if self.worlds_per_process is not None and (type(self.worlds_per_process) is not int or self.worlds_per_process < 1):
             raise ValueError("worlds_per_process must be a positive integer or None")
+        if unknown := self.unsupported_internal_joints - {"planar", "floating"}:
+            raise ValueError(f"Unknown unsupported_internal_joints: {sorted(unknown)}")
         if self.per_env_overrides:
             from ..assets.runtime_overrides import OVERRIDE_PATHS
 
