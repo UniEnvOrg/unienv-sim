@@ -79,13 +79,16 @@ class Part:
         return native_id(model, "body", self.wrapper if link == self.root_name else self.prefix + self.body_map.get(link, link))
 
     def bind(self, model):
+        joints = tuple(j.name for j in self.ir.movable_joints)
+        links = tuple(link.name for link in self.ir.links)
+        if not self.present:
+            self.index = EntityIndex(joints, links, (-1,) * len(joints), (-1,) * len(links))
+            return
         self.root = native_id(model, "body", self.wrapper)
         self.mocap = model.body_mocapid[self.root]
         if not self.fixed:
             j = native_id(model, "joint", self.wrapper + ":free")
             self.qroot, self.vroot = model.jnt_qposadr[j], model.jnt_dofadr[j]
-        joints = tuple(j.name for j in self.ir.movable_joints)
-        links = tuple(link.name for link in self.ir.links)
         jids = tuple(native_id(model, "joint", self.prefix + self.joint_map.get(j, j)) for j in joints)
         bids = []
         for link in links:

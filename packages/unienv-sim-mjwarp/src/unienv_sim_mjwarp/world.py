@@ -1,6 +1,5 @@
 """CUDA-resident MuJoCo Warp physics and fused/split rendering."""
 
-import math
 import time
 
 import mujoco_warp as mjw
@@ -8,9 +7,9 @@ import numpy as np
 import torch
 import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
-from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_interface.space import DictSpace
 from unienv_sim_mujoco import _native_options
+from unienv_sim_mujoco import family
 from unienv_sim_mujoco._checkpoint import Checkpoint
 from unienv_sim_mujoco._flex import attach_flexes, configure_flex_integrator
 from unienv_sim_mujoco._scene import attach_entities
@@ -18,23 +17,22 @@ from unienv_sim_mujoco._scale import validate_scene_scales
 from unienv_sim_mujoco.model import mj
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import _rotate, body_poses_from_joints
-from unienv_sim.state.layout import joint_slices, split_slot_assets
+from unienv_sim.state.layout import split_slot_assets
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
-from unienv_sim.world import EntityIndex, Renderer, SimWorld
+from unienv_sim.world import Renderer, SimWorld
 
 from . import kernels
 from .device import Cuda
 from .render import RayRenderer, _BATCH_LIGHTS
 from .spec import BACKEND
 
-TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 # Data fields that feed the next solve, not its recomputable work buffers.
 _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warmstart", "ctrl",
                 "qfrc_applied", "xfrc_applied", "eq_active", "mocap_pos", "mocap_quat", "userdata")
 _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
 
 
-class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
+class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     capabilities = BACKEND.physics.capabilities
     render_capabilities = BACKEND.render.capabilities
 
@@ -49,21 +47,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device)
         else:
             SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
-            unknown = self.options.keys() - {"option", "timestep", "substeps", "iterations", "integrator", "cone", "impratio",
-                                             "defer_step_graph"} - _CAPACITY
-            if unknown:
-                raise ValueError(f"mjwarp: unknown physics options {sorted(unknown)}")
             self._defer_step_graph = self.options.get("defer_step_graph", False)
             if type(self._defer_step_graph) is not bool:
                 raise ValueError("mjwarp: defer_step_graph must be a boolean")
-            self.world_subtimestep = float(self.options.get("timestep", scene.control_dt / max(1, round(scene.control_dt / .002))))
-            self._substeps = self.options.get("substeps", 1)
-            for key in {"substeps", "iterations"} | _CAPACITY:
-                val = self.options.get(key, 1)
-                if type(val) is not int or val < (0 if key in {"nconmax", "nccdmax"} else 1):
-                    raise ValueError(f"mjwarp: invalid integer {key}={val!r}")
-            if not math.isfinite(self.world_subtimestep) or self.world_subtimestep <= 0:
-                raise ValueError("mjwarp: timestep must be positive and finite")
+            self.world_subtimestep, self._substeps, self._physics_options = family.physics_options(scene, self.options, BACKEND)
             self.world_timestep = self.world_subtimestep * self._substeps
         self.backend = PyTorchComputeBackend
         self._init_cuda(device)
@@ -88,28 +75,12 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._dispose()
         self.scene, self.roles = scene, roles
-        self._spec = mj.MjSpec()
-        self._spec.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
-        self._spec.compiler.alignfree = False
-        self._spec.compiler.fusestatic = False
-        self._spec.copy_during_attach = True
+        self._spec = family.new_spec()
         if self._render_only:
             self.split_slots = split_slot_assets(scene, physics_assets)
         else:
-            opt = self._spec.option
-            opt.timestep, opt.gravity = self.world_subtimestep, scene.physics.gravity
-            opt.iterations = self.options.get("iterations", opt.iterations)
-            opt.impratio = self.options.get("impratio", opt.impratio)
-            if not math.isfinite(opt.impratio) or opt.impratio <= 0:
-                raise ValueError("mjwarp: impratio must be positive and finite")
-            for name, enum, prefix, default in (("cone", mj.mjtCone, "mjCONE_", "pyramidal"),
-                    ("integrator", mj.mjtIntegrator, "mjINT_", "implicitfast")):
-                value = str(self.options.get(name, default)).upper()
-                try:
-                    setattr(opt, name, enum.__members__[prefix + value])
-                except KeyError as exc:
-                    raise ValueError(f"mjwarp: unknown {name} {value!r}") from exc
-            _native_options.apply(mj, self._spec.option, self.options.get("option", {}), "mjwarp")
+            family.apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
+                                         self.options.get("option", {}), BACKEND.name)
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp",
@@ -117,8 +88,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only)
         if self._flexes and not self._render_only:
             _native_options.configure_flex(self._spec, self._flexes, self.options.get("option", {}), self.options, configure_flex_integrator)
-        self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
-        self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
+        self._record_built_assets()
         if "render" in roles:
             self._build_render(sample)
         if self._render_only:
@@ -140,42 +110,17 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
     def state_space(self):
         return self._with_controller_space(self._space)
 
-    def _entity_parts(self, name):
-        if name in self._parts:
-            return (self._parts[name],)
-        if name in self._slots:
-            return self._slots[name]
-        slot, i = self._split_owner[name]
-        return (self._slots[slot][i],)
-
     def _space_for(self, part):
         return entity_state_space(None if part is None else part.ir, self.batch_size, backend=self.backend,
                                   device=self.device, dtype=torch.float32, body_pose=part is not None)
 
     def _build_spaces(self):
-        spaces, self._index = {}, {}
-        for name, part in self._ordinary.items():
-            spaces[name], self._index[name] = self._space_for(part), part.index
-        for name, parts in self._slots.items():
-            split = name in self.split_slots
-            part = next(p for p in parts if p.present)
-            space = spaces[name] = self._space_for(None if split else part)
-            self._index[name] = EntityIndex((), (), (), ()) if split else part.index
-            space[f.SLOT_CHOICE] = BoxSpace(self.backend, low=0, high=len(parts)-1, shape=(self.batch_size,),
-                dtype=torch.int32, device=self.device,
-                metadata=metadata("slot_choice", choices=[obj.name for obj in self._slots_by_name[name].choices]))
-            for variant in parts:
-                self._index[variant.key] = variant.index
-                if split:
-                    v = spaces[variant.entity] = self._space_for(variant)
-                    v[f.ACTIVE] = BinarySpace(self.backend, (self.batch_size,), device=self.device, metadata=metadata("active"))
-                    self._index[variant.entity] = variant.index
-            if not split and f.JOINT_POS in space.keys() and len(parts) > 1:
-                bounds = [self._space_for(p)[f.JOINT_POS] for p in parts]
-                old = space[f.JOINT_POS]
-                space[f.JOINT_POS] = BoxSpace(self.backend, low=torch.stack([b.low for b in bounds]).amin(0),
-                    high=torch.stack([b.high for b in bounds]).amax(0), shape=old.shape, dtype=old.dtype,
-                    device=self.device, metadata=old.metadata)
+        def merge_bounds(parts):
+            bounds = [self._space_for(p)[f.JOINT_POS] for p in parts]
+            return torch.stack([b.low for b in bounds]).amin(0), torch.stack([b.high for b in bounds]).amax(0)
+
+        spaces, self._index, _ = family.build_state_spaces(self, self._space_for, int_dtype=torch.int32,
+                                                          device=self.device, merge_bounds=merge_bounds)
         for name, flex in self._flexes.items():
             spaces[name] = deformable_state_space(flex.spec, flex.rest, self.batch_size, backend=self.backend,
                                                   device=self.device, dtype=torch.float32)
@@ -187,11 +132,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         return self._tensor(a, torch.long)
 
     def _bind_part(self, part):
-        if part.present:
-            part.bind(self._host)
-        else:
-            j, b = tuple(j.name for j in part.ir.movable_joints), tuple(l.name for l in part.ir.links)
-            part.index = EntityIndex(j, b, (-1,) * len(j), (-1,) * len(b))
+        part.bind(self._host)
         part.qidx, part.vidx = self._indexer(part.q), self._indexer(part.v)
         bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
         part.bidx = self._indexer(np.maximum(bids, 0))
@@ -201,10 +142,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                        else torch.ones(self.batch_size, device=self.device, dtype=torch.bool))
         base = self._space_for(part)
         part.values = {key: torch.zeros(base[key].shape, device=self.device, dtype=base[key].dtype)
-                       for key in base.keys() if key in TARGET.values() or
+                       for key in base.keys() if key in family.TARGET_FIELD_BY_KIND.values() or
                        (part.slot and key not in f.OPTIONAL_FIELDS)}
         part.drives = {}
-        for kind in TARGET:
+        for kind in family.TARGET_FIELD_BY_KIND:
             ids = [i for i, a in enumerate(part.ir.actuators) if a.kind == kind and part.present]
             part.drives[kind] = (self._tensor(ids, torch.long),
                 self._tensor([part.control[i][0] for i in ids], torch.long),
@@ -212,9 +153,8 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         if part.slot:
             part.values[f.ROOT_POSE][:, 3] = 1
             if f.JOINT_POS in part.values:
-                for q, n, _, _ in joint_slices(part.ir).values():
-                    if n in (4, 7):
-                        part.values[f.JOINT_POS][:, q+n-4] = 1
+                for coords in family.quaternion_slices(part.ir):
+                    part.values[f.JOINT_POS][:, coords.start] = 1
         if part.slot and part.present and self.slot_modes[part.slot] == "park":
             m = self._host
             if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
@@ -362,21 +302,6 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 c.worldid, c.adhesion, c.geom, d.efc.force, d.njmax, d.nacon, m.geom_bodyid, self._wp_contact])
         self._refresh_poses()
 
-    def _sensor_motion(self, entity, link):
-        from unienv_sim_mujoco.sensors import motion
-
-        return motion(self, entity, link)
-
-    def _sensor_joint_effort(self, entity, names):
-        from unienv_sim_mujoco.sensors import joint_effort
-
-        return joint_effort(self, entity, names)
-
-    def _sensor_wrench(self, entity, link):
-        from unienv_sim_mujoco.sensors import wrench
-
-        return wrench(self, entity, link)
-
     def _sensor_tactile(self, entity, link, pose, size, shape, depth):
         from .tactile import tactile
 
@@ -512,7 +437,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             if key in values:
                 self._put(self._data_view(array), rows, idx, values[key])
         if p.control:
-            for kind, key in TARGET.items():
+            for kind, key in family.TARGET_FIELD_BY_KIND.items():
                 if key in values:
                     idx, aid, scale = p.drives[kind]
                     self._put(self._data_view("ctrl"), rows, aid, values[key][:, idx] * scale)
@@ -525,7 +450,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
             active = p.active[rows, None]
             values[f.ROOT_POSE] = torch.where(active, values[f.ROOT_POSE],
                                              p.parking if parking_pose is None else parking_pose)
-            for k in (f.ROOT_TWIST, f.JOINT_VEL, *TARGET.values()):
+            for k in (f.ROOT_TWIST, f.JOINT_VEL, *family.TARGET_FIELD_BY_KIND.values()):
                 if k in values:
                     values[k] = torch.where(active, values[k], 0.)
             q = ([values[f.ROOT_POSE]] if not p.fixed else []) + ([values[f.JOINT_POS]] if f.JOINT_POS in values else [])
@@ -553,7 +478,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 arr = arr.to(leaf.dtype).clone()
                 ranges = [slice(3, 7)] if key == f.ROOT_POSE else []
                 if key == f.JOINT_POS:
-                    ranges.extend(slice(q+n-4, q+n) for q, n, _, _ in joint_slices(self.asset_ir(name)).values() if n in (4, 7))
+                    ranges.extend(family.quaternion_slices(self.asset_ir(name)))
                 for coords in ranges:
                     arr[:, coords] = arr[:, coords] / torch.linalg.vector_norm(arr[:, coords], dim=1, keepdim=True)
                 patch[key] = arr
@@ -716,13 +641,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
         self._cached = None
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        if kind not in TARGET:
+        if kind not in family.TARGET_FIELD_BY_KIND:
             raise ValueError(f"mjwarp: unknown actuator kind {kind!r}")
         ir = self.asset_ir(entity)
-        targets = [i for i, a in enumerate(ir.actuators) if a.kind == kind] if actuator_ids is None else list(actuator_ids)
-        if (any(not isinstance(i, (int, np.integer)) or not 0 <= i < len(ir.actuators) or ir.actuators[i].kind != kind
-                for i in targets) or len(set(targets)) != len(targets)):
-            raise ValueError(f"mjwarp: invalid {kind} actuator IDs for {entity!r}")
+        targets = family.resolve_actuator_ids(ir, entity, kind, actuator_ids, BACKEND.name)
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
         value = self._tensor(values, torch.float32)
@@ -737,7 +659,7 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                 hit = p.active[rows]
                 subset = self._all_rows[hit] if mask is None else rows[hit]
                 val = value[hit]
-            self._put(p.values[TARGET[kind]], subset, idx, val)
+            self._put(p.values[family.TARGET_FIELD_BY_KIND[kind]], subset, idx, val)
             if p.present:
                 aid = self._tensor([p.control[i][0] for i in targets], torch.long)
                 scale = self._tensor([p.control[i][1] for i in targets], torch.float32)
@@ -745,12 +667,6 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                     val = torch.where(p.active[subset, None], val, 0.)
                 self._put(self._data_view("ctrl"), subset, aid, val * scale)
         self._cached = None
-
-    def reload_envs(self, sample, mask):
-        # The masked sampler retains reload-mode slot choices and compiled scales.
-        # Reset selected solver state, then apply newly sampled row-local values.
-        self.reset_envs(mask)
-        self.apply_reset_sample(sample, mask)
 
     def apply_reset_sample(self, sample, mask=None):
         self._apply_scene_properties(sample, mask)

@@ -7,7 +7,7 @@ import warp as wp
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.components import BodyProperties as BodyPropertiesContract, Contact as ContactContract
-from unienv_sim.state.layout import slot_asset_key
+from unienv_sim_mujoco.family import iter_sampled_properties
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
@@ -169,36 +169,21 @@ def _set(w, writes):
 
 
 def apply_scene_properties(w, sample, mask):
-    from unienv_sim_mujoco._scale import check_built_scale
-
     rows = w._rows(mask)
     writes = []
-    for name, values in sample.values.items():
-        if name in w._ordinary:
-            entities = ((w._ordinary[name], values),)
-        elif name in w._slots:
-            entities = ((w._parts[slot_asset_key(name, choice)], v) for choice, v in values.get("choices", {}).items())
+    for p, prop, sampled in iter_sampled_properties(w, sample, "mjwarp", sampled_choices_only=True):
+        bids = [bid for bid in p.index.native_body_ids if bid >= 0]
+        value = w._tensor(sampled, torch.float32)
+        if prop == "mass":
+            masses = w._host.body_mass[bids]
+            if masses.sum() <= 0:
+                raise ValueError(f"mjwarp: source asset {p.key!r} has no inertial body")
+            writes.extend((rows, bid, prop, value*float(frac)) for bid, frac in zip(bids, masses/masses.sum()) if frac > 0)
         else:
-            continue
-        for p, fields in entities:
-            check_built_scale(p, fields, "mjwarp")
-            if not p.present:
-                continue
-            bids = [bid for bid in p.index.native_body_ids if bid >= 0]
-            for prop in BodyProperties.per_env:
-                if prop not in fields or fields[prop][0] is None:
-                    continue
-                value = w._tensor(fields[prop], torch.float32)
-                if prop == "mass":
-                    masses = w._host.body_mass[bids]
-                    if masses.sum() <= 0:
-                        raise ValueError(f"mjwarp: source asset {p.key!r} has no inertial body")
-                    writes.extend((rows, bid, prop, value*float(frac)) for bid, frac in zip(bids, masses/masses.sum()) if frac > 0)
-                else:
-                    geoms = [(bid, _geoms(w._host, bid)) for bid in bids]
-                    if not any(len(ids) for _, ids in geoms):
-                        raise ValueError(f"mjwarp: no contact geometry for {p.key!r}.{prop}")
-                    writes.extend((rows, bid, prop, value) for bid, ids in geoms if len(ids))
+            geoms = [(bid, _geoms(w._host, bid)) for bid in bids]
+            if not any(len(ids) for _, ids in geoms):
+                raise ValueError(f"mjwarp: no contact geometry for {p.key!r}.{prop}")
+            writes.extend((rows, bid, prop, value) for bid, ids in geoms if len(ids))
     _set(w, writes)
 
 
