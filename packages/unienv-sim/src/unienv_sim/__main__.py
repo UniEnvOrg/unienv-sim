@@ -19,15 +19,11 @@ def host(args):
     from packaging.specifiers import SpecifierSet
     from unienv_interface.remote import RemoteServer
 
-    from .plugins import get_backend
-    from .remote.endpoint import Endpoint, MainThread
+    from .remote.endpoint import MainThread
+    from .remote.services import service_endpoint, service_spec
 
-    if args.backend == "curobo":
-        from .planning._remote import SPEC, PlanningEndpoint
-
-        spec, endpoint = SPEC, PlanningEndpoint
-    else:
-        spec, endpoint = get_backend(args.backend), Endpoint
+    spec = service_spec(args.backend)
+    endpoint = service_endpoint(spec)
     python_version = '.'.join(map(str, sys.version_info[:3]))
     if python_version not in SpecifierSet(spec.hosting.python):
         raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {python_version}. "
