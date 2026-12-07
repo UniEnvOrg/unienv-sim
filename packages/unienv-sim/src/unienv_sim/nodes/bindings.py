@@ -7,7 +7,10 @@ it intentionally never follows a live node or a replacement simulator.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Any, NamedTuple
+
+from unienv_interface.space import BoxSpace
 
 from ..errors import UnienvSimError
 from ..state import fields as f
@@ -46,6 +49,30 @@ class ActuatorTargetBinding:
     def physical_target(self, action, read_state):
         """Map an action to physical targets using this snapshot and the caller's state."""
         return self._map(action, read_state)
+
+
+@dataclass(frozen=True)
+class _ActuatorTargetLayout:
+    entity: str
+    kind: str
+    columns: tuple[int, ...]
+    space: BoxSpace
+    mapper: partial
+
+    def snapshot(self) -> ActuatorTargetBinding:
+        inputs = self.mapper.keywords.copy()
+        backend, device = inputs["backend"], inputs["device"]
+
+        def copy(value):
+            return backend.asarray(value, copy=True, device=device)
+
+        for field in ("scalar", "reference_ids", "command_ids", "act_low", "act_high", "low", "high"):
+            inputs[field] = copy(inputs[field])
+        space = self.space
+        inputs["space"] = BoxSpace(backend, low=copy(space.low), high=copy(space.high), shape=space.shape,
+                                   dtype=space.dtype, device=device)
+        return ActuatorTargetBinding(self.kind, self.columns, inputs["command_field"], inputs["reference"],
+                                     partial(_map_action, **inputs))
 
 
 def _map_action(action, read_state, *, backend, space, device, kind, mode, reference, command_field,

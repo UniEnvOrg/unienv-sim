@@ -26,7 +26,8 @@ from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
-from .bindings import ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError, _map_action
+from .bindings import (ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError,
+                       _ActuatorTargetLayout, _map_action)
 
 
 class _NodeKind(ABCMeta):
@@ -291,23 +292,30 @@ class ActuatorTargetNode(GenericNode):
         self.kind, self.mode, self.normalized = kind, mode, normalized
         self.control_timestep = world.scene.control_dt
         self._action = None
+        self._target_layout = None
+
+    @property
+    def action_space(self):
+        layout = self._target_layout
+        return None if layout is None else layout.space
 
     @property
     def reads_state_after_step(self):
         return self.mode == "delta"
 
     def after_reload(self, *, priority=0, mask=None):
-        ir = self.world.asset_ir(self.entity)
-        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == self.kind))
+        entity, kind, mode, normalized = self.entity, self.kind, self.mode, self.normalized
+        ir = self.world.asset_ir(entity)
+        matching = tuple(dict.fromkeys(a.joint for a in ir.actuators if a.kind == kind))
         joints = {matching[i] for i in resolve_names(matching, self.joints)}
-        self._actuator_ids = ids = tuple(i for i, a in enumerate(ir.actuators)
-                                         if a.kind == self.kind and a.joint in joints)
+        ids = tuple(i for i, a in enumerate(ir.actuators)
+                    if a.kind == kind and a.joint in joints)
         if not ids:
-            raise ValueError(f"Entity {self.entity!r} has no matching {self.kind} actuators")
-        self._command_field = f.ACTUATOR_TARGET_FIELDS[self.kind]
-        actuator_space = self.world.state_space[self.entity][self._command_field]
-        self._reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.ACTUATOR_EFFORT}[self.kind]
-        self._command_ids = self._array(ids, self.backend.default_index_dtype)
+            raise ValueError(f"Entity {entity!r} has no matching {kind} actuators")
+        command_field = f.ACTUATOR_TARGET_FIELDS[kind]
+        actuator_space = self.world.state_space[entity][command_field]
+        reference = {"position": f.JOINT_POS, "velocity": f.JOINT_VEL, "effort": f.ACTUATOR_EFFORT}[kind]
+        command_ids = self._array(ids, self.backend.default_index_dtype)
         layout = joint_slices(ir)
         by_name = {j.name: j for j in ir.movable_joints}
         low, high, reference_ids, scalar = [], [], [], []
@@ -316,18 +324,18 @@ class ActuatorTargetNode(GenericNode):
             joint = by_name[actuator.joint]
             q, nq, v, nv = layout[joint.name]
             scalar.append(nq == 1)
-            reference_ids.append({"position": q, "velocity": v, "effort": i}[self.kind])
+            reference_ids.append({"position": q, "velocity": v, "effort": i}[kind])
             limits = joint.limits
             lo, hi = -np.inf, np.inf
             if limits and nq == 1:
-                if self.kind == "position":
+                if kind == "position":
                     lo, hi = limits.lower, limits.upper
                 else:
-                    bound = limits.velocity if self.kind == "velocity" else limits.effort
+                    bound = limits.velocity if kind == "velocity" else limits.effort
                     if bound is not None:
                         lo, hi = -bound, bound
-            if self.kind != "position":
-                bound = actuator.velocity_limit if self.kind == "velocity" else actuator.effort_limit
+            if kind != "position":
+                bound = actuator.velocity_limit if kind == "velocity" else actuator.effort_limit
                 if bound is not None:
                     lo, hi = max(lo, -bound), min(hi, bound)
             if actuator.ctrl_range is not None:
@@ -336,28 +344,32 @@ class ActuatorTargetNode(GenericNode):
                 raise ValueError(f"Conflicting limits for actuator {actuator.name!r}")
             low.append(lo)
             high.append(hi)
-        if self.mode == "delta" and self.kind != "effort" and not all(scalar):
+        if mode == "delta" and kind != "effort" and not all(scalar):
             raise ValueError("Delta position/velocity targets need a scalar joint transmission")
-        self._reference_ids = self._array(reference_ids, self.backend.default_index_dtype)
-        self._scalar = self._array(scalar, self.backend.default_boolean_dtype)
+        reference_ids = self._array(reference_ids, self.backend.default_index_dtype)
+        scalar = self._array(scalar, self.backend.default_boolean_dtype)
         dtype = actuator_space.dtype
-        self._low, self._high = self._array(low, dtype), self._array(high, dtype)
-        if self.mode == "delta":
+        target_low, target_high = self._array(low, dtype), self._array(high, dtype)
+        if mode == "delta":
             span = [hi - lo for lo, hi in zip(low, high)]
             low, high = [-x for x in span], span
-        if self.normalized and not np.isfinite([low, high]).all():
-            raise ValueError(f"Normalized {self.kind} actions require finite limits for all selected actuators")
-        self._act_low, self._act_high = self._array(low, dtype), self._array(high, dtype)
+        if normalized and not np.isfinite([low, high]).all():
+            raise ValueError(f"Normalized {kind} actions require finite limits for all selected actuators")
+        act_low, act_high = self._array(low, dtype), self._array(high, dtype)
         semantic = _subset_metadata(actuator_space, ids)
-        self.action_space = self._box((len(ids),), dtype=dtype,
-                                      low=-1.0 if self.normalized else self._act_low,
-                                      high=1.0 if self.normalized else self._act_high,
-                                      meta=action_metadata(control="joint", mode=self.mode, target=self.kind,
-                                                           names=semantic.get("names"), normalized=self.normalized,
-                                                           units=semantic.get("units"),
-                                                           actuator_names=[ir.actuators[i].name for i in ids],
-                                                           actuator_joints=[ir.actuators[i].joint for i in ids],
-                                                           range=[low, high] if self.normalized else None))
+        space = self._box((len(ids),), dtype=dtype,
+                          low=-1.0 if normalized else act_low, high=1.0 if normalized else act_high,
+                          meta=action_metadata(control="joint", mode=mode, target=kind,
+                                               names=semantic.get("names"), normalized=normalized,
+                                               units=semantic.get("units"),
+                                               actuator_names=[ir.actuators[i].name for i in ids],
+                                               actuator_joints=[ir.actuators[i].joint for i in ids],
+                                               range=[low, high] if normalized else None))
+        mapper = partial(_map_action, backend=self.backend, device=self.device, space=space,
+                         kind=kind, mode=mode, reference=reference, command_field=command_field,
+                         normalized=normalized, scalar=scalar, reference_ids=reference_ids, command_ids=command_ids,
+                         act_low=act_low, act_high=act_high, low=target_low, high=target_high)
+        self._target_layout = _ActuatorTargetLayout(entity, kind, ids, space, mapper)
         self._action = None
 
     def reset(self, *, priority=0, seed=None, mask=None, **kwargs):
@@ -365,40 +377,30 @@ class ActuatorTargetNode(GenericNode):
 
     def set_next_action(self, action):
         if action is not None:
-            action = self._array(action, self.action_space.dtype)
-            if action.shape != self.action_space.shape:
-                raise ValueError(f"Expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
+            space = self.action_space
+            action = self._array(action, space.dtype)
+            if action.shape != space.shape:
+                raise ValueError(f"Expected {self.name!r} action shape {space.shape}, got {action.shape}")
         self._action = action
 
     def pre_environment_step(self, dt, *, priority=0):
         action, self._action = self._action, None
-        target = self._physical_target(action, lambda: self.world.state()[self.entity])
-        self.world.set_actuator_targets(self.entity, self.kind, target, self._actuator_ids)
+        layout = self._bound_target()
+        target = layout.mapper(action, lambda: self.world.state()[layout.entity])
+        self.world.set_actuator_targets(layout.entity, layout.kind, target, layout.columns)
+
+    def _bound_target(self):
+        layout = self._target_layout
+        if layout is None:
+            raise NotBoundError(f"Node {self.name!r} needs after_reload before retrieving a binding")
+        return layout
 
     def binding(self) -> ActuatorTargetBinding:
-        """Snapshot target columns and the pure mapper. Fetch again after a reload."""
-        self._require_binding("_actuator_ids")
-        xp = self.backend
-
-        def copy(value):
-            return xp.asarray(value, copy=True, device=self.device)
-
-        space = self.action_space
-        mapper = partial(_map_action, backend=xp, device=self.device, kind=self.kind, mode=self.mode,
-                         reference=self._reference, command_field=self._command_field, normalized=self.normalized,
-                         space=BoxSpace(xp, low=copy(space.low), high=copy(space.high), shape=space.shape,
-                                        dtype=space.dtype, device=self.device),
-                         scalar=copy(self._scalar), reference_ids=copy(self._reference_ids),
-                         command_ids=copy(self._command_ids), act_low=copy(self._act_low),
-                         act_high=copy(self._act_high), low=copy(self._low), high=copy(self._high))
-        return ActuatorTargetBinding(self.kind, self._actuator_ids, self._command_field, self._reference, mapper)
+        """Snapshot the last successful layout. Fetch again after a successful reload."""
+        return self._bound_target().snapshot()
 
     def _physical_target(self, action, read_state):
-        return _map_action(action, read_state, backend=self.backend, space=self.action_space, device=self.device,
-                           kind=self.kind, mode=self.mode, reference=self._reference, command_field=self._command_field,
-                           normalized=self.normalized, scalar=self._scalar, reference_ids=self._reference_ids,
-                           command_ids=self._command_ids, act_low=self._act_low, act_high=self._act_high,
-                           low=self._low, high=self._high)
+        return self._bound_target().mapper(action, read_state)
 
 
 class CameraNode(GenericNode):

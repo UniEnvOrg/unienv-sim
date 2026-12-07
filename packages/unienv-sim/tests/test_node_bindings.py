@@ -33,7 +33,8 @@ def test_portable_bindings_are_read_only_snapshots():
             command = np.zeros(action.action_space.shape, action.action_space.dtype)
             snapshot = action.binding()
             expected = snapshot.physical_target(command, lambda: state)
-            action._act_high[:] = 1234.
+            # Mutate the live mapper's range, not the snapshot's copied range.
+            action._target_layout.mapper.keywords["act_high"][:] = 1234.
             np.testing.assert_array_equal(snapshot.physical_target(command, lambda: state), expected)
     finally:
         world.close()
@@ -73,5 +74,37 @@ def test_native_readers_use_bound_joint_and_mount_layouts():
             poses = world.body_poses('arm', state)
             for name, actual in tip.observe_link_poses(poses, lambda: state['arm'][f.ROOT_POSE]).items():
                 np.testing.assert_array_equal(actual, tip.get_observation()[name])
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize("previous_load", [False, True])
+def test_failed_actuator_reload_cannot_publish_a_partial_binding(previous_load):
+    from unienv_sim.conformance.scenes import initialize
+
+    world = make_world(arm_scene(), physics="reference")
+    try:
+        initialize(world)
+        action = ActuatorTargetNode(world, "target", "arm", kind="position" if previous_load else "velocity")
+        if previous_load:
+            action.after_reload()
+            before = action.binding()
+            space = action.action_space
+            action.kind = "velocity"
+        with pytest.raises(ValueError, match="no matching velocity actuators"):
+            action.after_reload()
+        if previous_load:
+            actual = action.binding()
+            assert actual == before
+            assert action.action_space is space
+            assert (actual.kind, actual.command_field, actual.reference_field) == (
+                "position", f.ACTUATOR_TARGET_POS, f.JOINT_POS)
+            state = world.state()["arm"]
+            np.testing.assert_array_equal(actual.physical_target(None, lambda: state),
+                                          before.physical_target(None, lambda: state))
+        else:
+            assert action.action_space is None
+            with pytest.raises(NotBoundError, match="needs after_reload"):
+                action.binding()
     finally:
         world.close()
