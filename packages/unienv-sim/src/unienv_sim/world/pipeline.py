@@ -120,6 +120,18 @@ def _output_spec(camera, output, xp):
 _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **dict.fromkeys(SEG_OUTPUTS, -1)}
 
 
+def _owns_render_buffer(value):
+    """Do not retain a view that pins other planes of a wire reply."""
+    if not isinstance(value, np.ndarray) or not value.flags.c_contiguous:
+        return False
+    if value.flags.owndata:
+        return True
+    base = value.base
+    # Stream framing allocates one owning uint8 array per attachment; WS
+    # framing instead returns slices of one shared byte buffer.
+    return isinstance(base, np.ndarray) and base.flags.owndata and base.nbytes == value.nbytes
+
+
 class RenderPipeline(RuntimeRenderControl):
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
                  default: Optional[str] = None, capabilities=None, assets=None, lighting=None, asset_variants=None,
@@ -548,34 +560,43 @@ class RenderPipeline(RuntimeRenderControl):
         """Flush all due cameras together, then return dense observations for WorldEnv."""
         if self._pending:
             xp, device = self.world.backend, self.world.device
+            cameras = {}
+            for (cam, key), wanted in self._pending.items():
+                keys, union = cameras.setdefault(cam, ([], set()))
+                keys.append(key)
+                union.update(wanted)
             groups = {}
-            for item, wanted in self._pending.items():
-                # Preserve the rows due for each camera/output. Taking the union
-                # would make renderers draw outputs whose pixels are then discarded.
-                groups.setdefault(frozenset(wanted), []).append(item)
-            for wanted, items in groups.items():
+            for cam, (keys, union) in cameras.items():
+                # One draw can produce all of a camera's passes. Union its
+                # requested rows, but don't draw unrelated cameras on them.
+                groups.setdefault(frozenset(union), {})[cam] = keys
+            for union, requests in groups.items():
                 mask = None
-                if len(wanted) != self.world.batch_size:
+                if len(union) != self.world.batch_size:
                     npmask = np.zeros(self.world.batch_size, dtype=bool)
-                    npmask[sorted(wanted)] = True
+                    npmask[sorted(union)] = True
                     mask = xp.asarray(npmask, device=device)
-                requests = {}
-                for cam, key in items:
-                    requests.setdefault(cam, []).append(key)
                 frames, selected = self._render(requests, mask)
-                for item in items:
+                for item in ((cam, key) for cam, keys in requests.items() for key in keys):
                     cam, key = item
+                    wanted = self._pending[item]
                     value = frames[cam][key]
+                    rows = selected[item]
+                    if len(wanted) != len(union):
+                        take = np.array([i for i, row in enumerate(rows) if row in wanted], dtype=np.int64)
+                        rows = rows[take]
+                        source = get_backend_from_tensor(value)
+                        source_device = None if isinstance(value, np.ndarray) else value.device
+                        value = value[source.asarray(take, dtype=source.default_index_dtype, device=source_device)]
                     if not xp.is_backendarray(value):
                         # xbarray performs device-aware conversion (DLPack when possible).
                         value = xp.from_other_backend(get_backend_from_tensor(value), value)
                     _, dtype = _output_spec(self._cameras[cam], key, xp)
                     value = xp.asarray(value, dtype=dtype, device=device)
-                    rows = selected[item]
                     if len(rows) == self.world.batch_size:
                         route = self._routes[cam][key]
                         independent = route is not None and getattr(self._renderer_for(route), '_independent_render_outputs', False)
-                        cache = value if independent else xp.asarray(value, copy=True)
+                        cache = value if independent and _owns_render_buffer(value) else xp.asarray(value, copy=True)
                     else:
                         cache = self._cache.get(item)
                         if cache is None:
@@ -586,7 +607,6 @@ class RenderPipeline(RuntimeRenderControl):
                             # Never mutate an observation already returned to a caller.
                             cache = xp.asarray(cache, copy=True)
                         if len(rows):
-                            # _render can only narrow the mask (e.g. for split renderers).
                             dest = xp.asarray(rows, dtype=xp.default_index_dtype, device=device)
                             cache = xp.at(cache)[dest].set(value)
                     self._cache[item] = cache

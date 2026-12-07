@@ -545,3 +545,48 @@ def test_split_render_sync_camera_edit_and_draw_use_one_rpc(monkeypatch):
     finally:
         world.close()
         local.close()
+
+
+def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
+    import subprocess
+    import sys
+    from time import monotonic, sleep
+
+    pytest.importorskip('websockets.sync.server')
+    ready = tmp_path / 'ws-ready'
+    proc = subprocess.Popen([sys.executable, '-m', 'unienv_sim', 'host', 'reference-camera',
+                             '--address', 'ws://127.0.0.1:0', '--ready-file', str(ready), '--parent-stdin'],
+                            stdin=subprocess.PIPE)
+    deadline = monotonic() + 30
+    try:
+        while not ready.is_file():
+            assert proc.poll() is None and monotonic() < deadline, 'WebSocket test host failed to start'
+            sleep(.02)
+        cfg = HostConfig(address=ready.read_text().strip(), call_timeout=10.)
+        scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+        world = make_world(scene, physics='reference', render='reference-camera', render_host=cfg, num_envs=3)
+        try:
+            initialize(world)
+            pipe = world.render_pipeline
+            cam = scene.cameras[0].name
+            pipe.schedule(cam, ['depth', 'seg_link'])
+            result = pipe.observation(cam, ['depth', 'seg_link'])
+            assert result['depth'].flags.owndata
+            stale = result['seg_link']
+            assert stale.flags.owndata and stale.base is None
+            expected = stale.copy()
+            del result
+            pipe.schedule(cam, ['depth'])
+            assert pipe.observation(cam, ['depth', 'seg_link'])['seg_link'] is stale
+            np.testing.assert_array_equal(stale, expected)
+        finally:
+            world.close()
+    finally:
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=10.)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
+    assert proc.returncode == 0

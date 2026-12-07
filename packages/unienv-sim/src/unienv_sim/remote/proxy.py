@@ -133,7 +133,8 @@ class _Remote:
 
 
 class RemoteRenderer(_Remote, Renderer):
-    # A successful wire reply or assembled set of chunks owns fresh buffers.
+    # Draws return stable buffers; the pipeline also checks actual ownership
+    # so a WS reply view does not pin unrelated image planes.
     _independent_render_outputs = True
 
     def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
