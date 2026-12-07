@@ -93,10 +93,13 @@ def test_deformable_attachment_follows_link(create_world, physics, kind):
     assert_close(after[:, 0] - before[:, 0], [[0., 0., 0.], [0., .03, 0.]], rtol=0, atol=.006)
 
 
-def test_deformable_surface_follows_state_and_labels(sim_backend, physics):
+@pytest.mark.parametrize("pairing", ("fused", "split"))
+def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairing):
     from unienv_sim import CameraSpec, Intrinsics, make_world
     from unienv_sim.plugins import get_backend
 
+    if pairing == "split" and sim_backend != "mjwarp":
+        pytest.skip("split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer")
     role = get_backend(sim_backend).render
     if role is None or not role.capabilities.deformable_surfaces and not any(
             v.deformable_surfaces for v in role.capabilities.variants.values()):
@@ -114,7 +117,8 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics):
             for v in variants if {"seg_class", "seg_entity"} <= caps.variants.get(v, caps).outputs]
     if not cams:
         pytest.skip("needs visual and derived segmentation levels")
-    world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), physics=sim_backend, num_envs=2)
+    world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), render=sim_backend,
+                       physics=sim_backend if pairing == "fused" else "mujoco", num_envs=2)
     try:
         initialize(world)
         mask = np.array([False, True])
@@ -129,7 +133,12 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics):
                 assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == label
                 assert seg[1, 30, 32] == 0
             assert 0.97 < host(im["depth"])[1, 30, 55] < 1.03
-            assert np.isinf(host(im["depth"])[1, 30, 32])
+            camera = next(c for c in cams if c.name == name)
+            assert host(im["depth"])[1, 30, 32] >= camera.far
+        masked = world.render_pipeline.render([c.name for c in cams], mask=mask)
+        for name, im in masked.items():
+            for k in ("depth", "seg_visual", "seg_entity", "seg_class"):
+                assert_equal(im[k], frames[name][k][1:])
     finally:
         world.close()
 

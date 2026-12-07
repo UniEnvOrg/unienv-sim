@@ -12,7 +12,7 @@ and JAX kernel and compiler caches depend on the exact runtime.
 ```bash
 export CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false MUJOCO_GL=egl
 pytest --pyargs unienv_sim.conformance --backend mjx --drift-anchor mujoco \
-  --report conformance-mjx.json
+  --report /tmp/conformance-mjx.json
 pytest packages/unienv-sim-mjx/tests
 JAX_PLATFORMS=cpu pytest packages/unienv-sim-mjx/tests -k 'pure_rollout or reverse_mode'
 python packages/unienv-sim-mjx/tools/menagerie.py "$MENAGERIE_DIR"
@@ -27,14 +27,14 @@ scripts/fetch_docs_theme.sh  # one-time setup if the shared theme is not present
 mkdocs build --strict
 ```
 
-## Contracts
+## Historical CUDA contract run
 
 **34 passed, 26 skipped, 0 failures** (22 passes carry the `mjx` tag; the rest
 are shared checks including the two drift probes). The 26 skips are 23 render,
 lighting or cross-renderer checks (MJX does not supply a renderer), two
 park-mode cases, and one undeclared per-environment actuator velocity limit.
-The [conformance snapshot](../../docs/backends/reports/mjx.json) feeds the site
-support matrix. The backend probes cover fixed-root collisions after a
+The current conformance snapshot and its device are listed under
+[Stateful versus pure JAX parity](#stateful-versus-pure-jax-parity). The backend probes cover fixed-root collisions after a
 masked teleport, floating/planar coordinate layout, solver freshness, seed
 isolation, masked lifecycle, runtime properties and asset overrides, loop
 and tendon constraints, portable end-effector control and L1 controller replay.
@@ -136,10 +136,37 @@ rollout graph.
   `actuator.velocity_limit` clamp. Body friction/restitution are scalar contact
   coefficients, not edits to explicit contact pairs; `Contact` reports net
   forces, not a portable point list.
-- No fluid/flex, native sensor or IK integration, or renderer. Native MJCF
+- No fluid/flex, native high-level IK integration or renderer. Native MJCF
   support is bounded by the pinned JAX implementation and its contact and
   model features. CUDA and representative CPU paths were tested; ROCm was not.
 - Core scene sampling and topology creation are hosted Python operations.
   The functional mask changes leaves within a built topology; it does not draw
   from an implicit RNG. Reverse-mode support is limited by MJX's dynamic
   constraint-solver loop, and no cross-device determinism is promised.
+
+
+## Stateful versus pure JAX parity
+
+The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 57 skipped**,
+including two report-only drift comparisons against MuJoCo. Its real split CameraNode
+case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
+The CUDA figures above are historical, not the hardware used for this run.
+The current CPU package run passed 13 tests, including native option readback,
+with the CUDA-only split test skipped. A separate RTX 3080 run passed all three
+selected cases: masked split projection through GL and `mjwarp.raytrace`, and
+the staged-controller scan.
+
+| Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
+| --- | --- | --- |
+| Physics and row-local parameter edits | Host scene sampling and reset/reload; 15 independent override probes | `MjxState` contains immutable batched solver data, parameters and contact state; numeric update/reset templates fit `jit` and `scan` |
+| Checkpoint / branch | Opt-in `_native.mjx`, same live compilation, full or packed masked restore | Retain immutable `MjxState`; no conversion and no host copies |
+| Control | Portable position, velocity and effort, generic controller stack | Joint-target nodes with fixed-shape staged commands and boolean row mask |
+| Sensors | IMU, force/torque, joint torque, range; derived tactile | `FuncSensorNode` reads the four precompiled native sensor contracts under `jit`/`scan`; no portable functional sensor contribution or derived tactile node |
+| Camera, hosting, recording | Split rendering and hosted facade; portable L0/L1 recording | These services, structural rebuilds, and distribution sampling stay on the host |
+
+Full-batch shapes, static actuator indices and static native sensor channel
+addresses are required throughout a trace. Rebind after a structural compile;
+retain or supply a resolved reset/reload template for seeded variations. There
+is no cross-device bitwise promise or general reverse-mode guarantee through
+contact solves. `packages/unienv-sim-mjx/tests` exercises the functional cases.

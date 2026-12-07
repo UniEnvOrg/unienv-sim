@@ -193,6 +193,29 @@ def test_splat_routes_require_splat_rgb_and_annotate_geometry_fallback():
         build(replace(camera, outputs={**camera.outputs, "rgb_debug": "overlay"}))
 
 
+def test_splat_variants_can_route_rigid_segmentation_unless_explicitly_unsupported():
+    from unienv_sim import SplatSpec
+
+    cloud = RenderCapabilities(renderers=("cloud", "geometry"), outputs=frozenset({"rgb", "seg_link"}),
+                               seg_levels=frozenset({"link"}), splats=True, splat_outputs=frozenset({"rgb"}))
+    camera = CameraSpec("cam", (6, 4), Intrinsics(3, 3, 3, 2),
+                        outputs={"rgb": "render.cloud", "seg_link": "render.geometry"})
+
+    def build(cam, caps):
+        world = EmptyWorld(SceneSpec(.1, cameras=[cam], splats=[SplatSpec("cloud", "unused.ply")]))
+        world._compiled = True
+        return RenderPipeline(world, {"render": Recorder()}, capabilities={"render": caps})
+
+    pipeline = build(camera, cloud)
+    assert pipeline.output_metadata("cam", "rgb")["includes_splats"] is True
+    assert pipeline.output_metadata("cam", "seg_link")["includes_splats"] is False
+    with pytest.raises(ValueError, match="needs a separate rigid-only route"):
+        build(replace(camera, outputs={**camera.outputs, "seg_link": "render.cloud"}), cloud)
+    strict = replace(cloud, rigid_segmentation_with_splats=False)
+    with pytest.raises(ValueError, match="cannot label splats"):
+        build(camera, replace(cloud, variants={"geometry": strict}))
+
+
 def test_class_route_does_not_steal_link_output_of_another_variant():
     class SegmentationRecorder(Recorder):
         capabilities = RenderCapabilities(renderers=("near", "far"), outputs=SEG_OUTPUTS,
@@ -334,6 +357,44 @@ def test_runtime_render_sources_seeded_and_recorded(tmp_path):
     p.render(["cam"])
     np.testing.assert_allclose([rig.dome.intensity for rig in renderer.rigs], [3., 1., 3.])
     np.testing.assert_array_equal(p.light("panel")["power"], q.light("panel")["power"])
+
+
+def test_output_metadata_keeps_renderer_lighting_and_reports_only_rendered_rows():
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.world.capabilities import LightingCapabilities
+
+    class RendererWithProvenance(Recorder):
+        capabilities = replace(Recorder.capabilities, lighting=LightingCapabilities(per_env=frozenset({"lights"})))
+
+        def build(self, *args):
+            pass
+
+        def output_metadata(self, camera, output, renderer):
+            return {"lighting": {"consumer": "host.near"}, "fallback_items": [{"subject": "sun"}]}
+
+    camera = CameraSpec("cam", (6, 4), Intrinsics(4, 4, 3, 2),
+                        outputs={"rgb": "local.near", "depth": "split.near", "rgb_debug": "overlay"})
+    lighting = Lighting(dome=None, lights=[DistantLight("sun", illuminance=100., runtime_control=True)])
+    world = EmptyWorld(SceneSpec(.1, cameras=[camera], lighting=lighting))
+    world.output_metadata = RendererWithProvenance().output_metadata
+    caps = RendererWithProvenance.capabilities
+    world.render_pipeline = pipe = RenderPipeline(world, {"local": world, "split": RendererWithProvenance()},
+                                                  capabilities={"local": caps, "split": caps},
+                                                  render_mask=[False, True, True], assets={"split": ({}, {})})
+    world.reload()
+    world.after_reload()
+    pipe.set_light("sun", illuminance=300., mask=[False, False, True])
+    mask = [True, False, True]
+    rgb = pipe.output_metadata("cam", "rgb", mask=mask)
+    assert rgb["lighting"] == {"consumer": "host.near"}
+    assert rgb["fallback_items"] == [{"subject": "sun"}]
+    assert [entry["env_ids"] for entry in rgb["lighting_dispositions"]] == [[0], [2]]
+    overlay = pipe.output_metadata("cam", "rgb_debug", mask=mask)
+    assert overlay["render_env_ids"] == [2]
+    entry, = overlay["lighting_dispositions"]
+    assert entry["env_ids"] == [2] and entry["applied"]["lights"][0]["illuminance"] == 300.
+    assert pipe.output_metadata("cam", "rgb_debug", mask=[True, False, False])["lighting_dispositions"] == []
+    assert "lighting_dispositions" not in pipe.output_metadata("cam", "rgb", include_runtime=False)
 
 
 def test_runtime_light_addressed_in_every_selected_option():

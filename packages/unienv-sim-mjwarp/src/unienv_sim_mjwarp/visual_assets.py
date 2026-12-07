@@ -31,12 +31,14 @@ def load_3dgs(path):
         raise ValueError(f"mjwarp: invalid Gaussian scales in {path}")
     color = np.clip(.5 + np.sqrt(1/(4*np.pi))*columns([f"f_dc_{i}" for i in range(3)]), 0, 1)
     alpha = 1/(1+np.exp(-np.clip(columns(["opacity"]), -80, 80)))
-    return pos, quat/norm, scale, np.concatenate((color, alpha), axis=1)
+    higher = tuple(k for k in vertex.dtype.names if k.startswith("f_rest_"))
+    has_sh = any(np.any(vertex[k] != 0) for k in higher)
+    return (pos, quat/norm, scale, np.concatenate((color, alpha), axis=1)), has_sh
 
 
 def splat_groups(scene, sample, backdrop=None):
     if not scene.splats and backdrop is None:
-        return {}, None, {}
+        return {}, None, {}, []
     poses = {s.name: sample.values[s.name]["pose"].copy() for s in scene.splats}
     splats = tuple(scene.splats)
     if backdrop is not None:
@@ -44,7 +46,14 @@ def splat_groups(scene, sample, backdrop=None):
         pose = (*backdrop.pose.position, *backdrop.pose.quat)
         poses[backdrop.name] = np.broadcast_to(np.asarray(pose), (len(sample.env_ids), 7)).copy()
     unique, group_ids = np.unique(np.concatenate(list(poses.values()), axis=1), axis=0, return_inverse=True)
-    attrs = [load_3dgs(s.file) for s in splats]
+    attrs, fallbacks = [], []
+    for splat in splats:
+        data, has_sh = load_3dgs(splat.file)
+        attrs.append(data)
+        if has_sh:
+            fallbacks.append({"category": "approximated", "feature": "splats.spherical_harmonics",
+                              "subject": splat.name, "action": "render DC color only",
+                              "reason": "raytrace does not evaluate view-dependent higher-order SH coefficients"})
     pos, quat, scale, rgba = [], [], [], []
     for env in unique:
         for pose, (p, q, sc, co) in zip(env.reshape(-1, 7), attrs):
@@ -56,4 +65,4 @@ def splat_groups(scene, sample, backdrop=None):
     params = {f"splat_{key}": np.concatenate(data).astype(np.float32)
               for key, data in zip(("position", "rotation", "scale", "rgba"), (pos, quat, scale, rgba))}
     params["splat_adr"] = np.arange(len(unique)+1, dtype=np.int32)*n
-    return params, group_ids.astype(np.int32), poses
+    return params, group_ids.astype(np.int32), poses, fallbacks
