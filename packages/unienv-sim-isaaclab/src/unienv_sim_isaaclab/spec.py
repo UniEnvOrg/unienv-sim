@@ -1,6 +1,6 @@
 """Simulator-free registration, including on an orchestration host."""
 from unienv_sim.assets.runtime_overrides import OverridePath
-from unienv_sim.plugins import BackendSpec, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
+from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
@@ -12,6 +12,7 @@ _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
 
 def _backend(name, world, extra, renderer, pbr, lighting):
     factory = f"unienv_sim_isaaclab.world:{world}"
+    family = "nvidia:rtx" if renderer == "rtx" else "nvidia:cuda"
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python="==3.12.*", extras=extra),
@@ -29,10 +30,11 @@ def _backend(name, world, extra, renderer, pbr, lighting):
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
         render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), pbr=pbr, lighting=lighting,
+                          output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
                                            | ({"normals"} if renderer == "warp" else set())),
                           seg_levels=frozenset({"entity", "link", "visual"})),
-                          ("usd",)),
+                          ("usd",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics"),
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
     )

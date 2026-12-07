@@ -17,6 +17,10 @@ for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp')]:
     assert spec.families == ('isaac',)
     assert spec.hosting.python == '==3.12.*'
     assert spec.render.capabilities.renderers == (variant,)
+    assert spec.render.capabilities.output_devices == ('cuda',)
+    path, = spec.render.capabilities.graphics
+    assert path.api == variant
+    assert path.verified == (('nvidia:rtx',) if variant == 'rtx' else ('nvidia:cuda',))
     assert spec.physics.capabilities.slot_modes == frozenset({'park', 'reload'})
     assert spec.physics.capabilities.seeding == 'none'
     assert spec.physics.capabilities.worlds_per_process == 1

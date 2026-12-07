@@ -685,7 +685,14 @@ class IsaacWorld(SimWorld, Renderer):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
 
     def output_metadata(self, camera, output, renderer):
-        data = {"render_device": self.device}
+        from unienv_sim.world.graphics import cuda_metadata
+
+        if self.kit:
+            # Kit's Vulkan ordinal space need not be CUDA's ordinal space.
+            # Do not report the physics tensor's ordinal as an RTX selection.
+            data = {"render_api": "rtx", "render_device": "nvidia:rtx", "render_gpu": None, "render_vendor": "NVIDIA"}
+        else:
+            data = cuda_metadata(renderer, torch.device(self.device))
         if output == "normals":
             data.update(frame="camera", invalid="nan")
         return data
