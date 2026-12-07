@@ -245,3 +245,38 @@ def test_recorded_camera_and_labels_rerender_without_physics(tmp_path):
             assert player.world.render_pipeline.camera_pose('camera')[0, 0] == pytest.approx(.08)
             with pytest.raises(RuntimeError, match='no physics'):
                 player.world.step()
+
+
+@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
+def test_host_node_variant_builds_against_bpy_scene(tmp_path):
+    from unienv_sim import HostNode, NodeVariants, make_env
+    from unienv_sim.conformance.scenes import grey_card
+    from unienv_sim.conformance.test_lighting import _camera
+    from unienv_sim import DistantLight, Lighting, SceneSpec
+
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / 'grey.urdf')],
+                      cameras=[_camera('blender.cycles', 'c'), _camera('blender.eevee', 'e')],
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=300.)], dome=None))
+    selection = NodeVariants(name='grade', blender=HostNode('studio_exposure', role='render',
+                             config={'variant': 'cycles', 'exposure_ev': 1.}))
+
+    def render(nodes):
+        world = make_world(scene, physics='reference', render='blender',
+                           render_host=HostConfig(env=os.environ['BLENDER_ENV']),
+                           render_options={'blender': {'device': {'cycles': 'cpu'}}})
+        env = make_env(world, nodes)
+        try:
+            if nodes:
+                assert world.build_report()['native_nodes']['nodes'][0]['placement'] == 'host'
+            return world.render_pipeline.render(['c', 'e'])
+        finally:
+            env.close()
+
+    original, graded = render([]), render([selection])
+    for camera, delta in [('c', 15), ('e', 0)]:
+        a = original[camera]['rgb'][0, 31:35, 31:35].mean()
+        b = graded[camera]['rgb'][0, 31:35, 31:35].mean()
+        if delta:
+            assert b > a + delta
+        else:
+            assert b == pytest.approx(a, abs=2.)

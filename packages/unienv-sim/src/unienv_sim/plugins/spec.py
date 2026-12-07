@@ -34,6 +34,7 @@ class PhysicsRole:
     world_type: str = "world"
     #: Component contracts exercised through the typed simulator RPC adapters.
     hosted_components: FrozenSet[str] = frozenset()
+    host_nodes: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -53,6 +54,7 @@ class RenderRole:
     native_asset_features: FrozenSet[str] = frozenset()
     #: Native contribution kind -> host-local handler ("module:callable").
     native_elements: Mapping[str, str] = field(default_factory=dict)
+    host_nodes: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

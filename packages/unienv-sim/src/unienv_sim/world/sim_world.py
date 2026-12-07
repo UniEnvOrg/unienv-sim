@@ -266,6 +266,8 @@ class SimWorld(World, ABC):
         if self._upstream_versions:
             report["upstream_versions"] = self._upstream_versions
             report["warnings"] = version_warnings(self._upstream_versions)
+        if hosted_nodes := getattr(self, "_host_node_report", None):
+            report["host_nodes"] = hosted_nodes
         if native_nodes := getattr(self, "_native_node_report", None):
             report["native_nodes"] = native_nodes
         if self.scene.deformables:
