@@ -478,15 +478,30 @@ def _regularized_response(rows, mass, damping, friction, projection):
         hessian = jac @ inverse + np.diag(resistance)
         free = np.linalg.solve(constraint_mass, force)
         linear = jac @ free
-        forces = np.zeros(len(jac))
+        # Eliminate the unconstrained equality variables exactly before
+        # solving the box-constrained friction problem. A stiff equality
+        # block can otherwise stall coordinate descent even at rest.
+        eq = hessian[np.ix_(equality, equality)]
+        cross = hessian[np.ix_(equality, ~equality)]
+        drag = hessian[np.ix_(~equality, ~equality)]
+        relax = np.linalg.solve(eq, cross)
+        eq_force = np.linalg.solve(eq, -linear[equality])
+        drag -= cross.T @ relax
+        gradient = linear[~equality] + cross.T @ eq_force
+        bounds = box[~equality]
+        drag_force = np.zeros(len(bounds))
         for _ in range(256):
-            previous = forces.copy()
-            for j in range(len(forces)):
-                forces[j] = np.clip(forces[j] - (hessian[j] @ forces + linear[j]) / hessian[j, j], -box[j], box[j])
-            if np.max(np.abs(forces - previous)) < 1e-10:
+            previous = drag_force.copy()
+            for j in range(len(drag_force)):
+                drag_force[j] = np.clip(drag_force[j] - (drag[j] @ drag_force + gradient[j]) / drag[j, j],
+                                        -bounds[j], bounds[j])
+            if np.max(np.abs(drag_force - previous), initial=0.) < 1e-10:
                 break
         else:
             return None
+        forces = np.zeros(len(jac))
+        forces[~equality] = drag_force
+        forces[equality] = eq_force - relax @ drag_force
         return dt * np.linalg.solve(effective, force + jac.T @ forces)
 
     return predict
