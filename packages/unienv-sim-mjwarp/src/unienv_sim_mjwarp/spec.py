@@ -28,7 +28,7 @@ BACKEND = BackendSpec(
                            material_channels=BASE_COLOR_CHANNELS, outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
-                               per_env=frozenset({"lights", "dome"})), splats=True),
+                               per_env=frozenset({"lights", "dome"})), splats=True, backdrop_mesh=True, backdrop_splats=frozenset({".ply"})),
         ("mjcf",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
     ),
     families=("mujoco",),

@@ -19,7 +19,7 @@ _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
 _RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
-                             debug_draw_separate_pass=True, lighting=_GL_LIGHTING)
+                             debug_draw_separate_pass=True, backdrop_mesh=True, lighting=_GL_LIGHTING)
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 BACKEND = BackendSpec(

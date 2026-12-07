@@ -114,3 +114,31 @@ JSON round trip: park Uniform(low=0.8, high=1.2)
 `scene.to_dict()` returns a JSON-serializable form, and `SceneSpec.from_dict(data)` restores it. Distributions keep their type and parameters.
 
 Typed lights and ranked alternatives (including override pins) also round-trip. Assets loaded from files are stored by reference (their source paths and options), and assets authored as IR are embedded. [Asset overrides](../guides/asset-overrides.md) serialize with the scene, so a scene plus the files it references is one JSON document.
+
+### Ranked backdrops
+
+`SceneSpec.backdrop` is an `Alternatives` of `SplatBackdrop(SplatSpec(...))`,
+`MeshBackdrop(asset, pose=Pose(...))`, and `HDRIBackdrop(Background(texture=...))`.
+The highest supported option is selected separately for each routed renderer
+variant; `None` leaves the scene unchanged. Ordinary `SceneSpec.splats` are
+independent. A fixed room mesh can occlude foreground geometry and contributes
+rendered depth; it has no collisions, physics state, or mount frames. Its entity,
+link, visual and class segmentation labels use the reserved `_backdrop` namespace,
+separate from empty sky (0). An HDRI replaces the visible sky, not illumination.
+
+```python
+backdrop = Alternatives(
+    Alternative(100, SplatBackdrop(SplatSpec("room", "room.ply")), "splat"),
+    Alternative(50, MeshBackdrop("room.usd"), "mesh"),
+    Alternative(0, HDRIBackdrop(Background(texture="studio.exr", intensity=500.)), "sky"),
+    overrides={"mujoco.gl": "mesh"},
+)
+```
+
+MuJoCo GL/Filament, MJWarp and Blender accept mesh backdrops; MJWarp also
+accepts 3DGS PLY backdrops on routes without segmentation. Unsupported kinds,
+coupled dome/background rendering where a dome is active, and non-fixed
+backdrop poses are refused. A pinned but refused option is an error. Inspect
+`world.render_pipeline.backdrop_report()` or output metadata `backdrop` for
+the selected option and the parity rung and reason for any refused options.
+`includes_splats` identifies outputs that see a splat backdrop.

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any, Iterable, Mapping, Optional, get_args
+from dataclasses import replace
 
 from ..remote.launch import HostConfig, by_backend
 
@@ -23,13 +24,14 @@ from ..viz.api import Viz
 from ..state.layout import slot_entity, split_slot_assets
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
+from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
 from .lighting import resolve
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
 
 def _unique(names, what):
-    if any(not name or name in {"_lighting", "_physics", "_native"} for name in names):
+    if any(not name or name in {"_lighting", "_physics", "_native", BACKDROP} for name in names):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
@@ -63,7 +65,7 @@ def _assets(assets, backend, role, *, variant=None):
     return Assets(result, role)
 
 
-def _ranked_render_assets(assets, backend, variants, default):
+def _ranked_render_assets(assets, backend, variants, default, backdrops):
     """Resolve before simulator init, grouping variants that can share one visual build."""
     variants = tuple(variants) or (default,)
     if default in variants:
@@ -76,6 +78,15 @@ def _ranked_render_assets(assets, backend, variants, default):
             if assets[entity].needs_variant_resolution:
                 handle.prepare()
                 signature.append(handle._representation())
+        backdrop = backdrops.get(variant)
+        if backdrop is not None:
+            # An instance shares its static geometry across variants. HDRIs are
+            # already materialized separately by each variant's lighting plan.
+            geometry = instance_backdrop(backdrop)
+            signature.append(None if "background" in geometry else backdrop.selection.index)
+            if backdrop.handle is not None:
+                signature.append(backdrop.handle._representation())
+                handles = by_variant[variant] = Assets({**handles, BACKDROP: backdrop.handle}, "render")
         groups.setdefault(tuple(signature), []).append(variant)
     return tuple(tuple(group) for group in groups.values()), by_variant
 
@@ -316,6 +327,11 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
         check_override_keys(scene.lighting, installed_keys({name: status.spec for name, status in discovered.items()}),
                             what="lighting")
+    if scene.backdrop is not None:
+        if not isinstance(scene.backdrop, Alternatives):
+            raise TypeError("SceneSpec.backdrop must be Alternatives or None")
+        check_override_keys(scene.backdrop, installed_keys({name: status.spec for name, status in discovered.items()}),
+                            what="backdrop")
     plans = {}
     # Build the recipe for each routed variant before importing either simulator role.
     variants = {route for outputs in routes.values() for route in outputs.values() if route is not None}
@@ -365,12 +381,35 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     for entity, handle in handles[physics][0].items():
         if assets[entity].has_alternatives:
             handle.prepare()
+    backdrop_plans, backdrop_assets = {}, {}
+    if scene.backdrop is not None:
+        outputs_by_route = {}
+        for route_outputs in routes.values():
+            for output, route in route_outputs.items():
+                if route is not None:
+                    outputs_by_route.setdefault(route, set()).add(output)
+
+        def backdrop_asset(option):
+            if id(option) not in backdrop_assets:
+                backdrop_assets[id(option)] = option.asset if isinstance(option.asset, Asset) else Asset.load(option.asset)
+            return backdrop_assets[id(option)]
+
+        for (name, variant), outputs in sorted(outputs_by_route.items()):
+            spec_for = render_specs[name]
+            caps = capabilities[name]
+            plan = resolve_backdrop(scene.backdrop, caps.variants.get(variant, caps), plans[name][variant],
+                                    backend=name, variant=variant, keys=consumer_keys(name, "render", spec_for.families, variant),
+                                    outputs=outputs, asset_for=backdrop_asset)
+            backdrop_plans.setdefault(name, {})[variant] = plan
+            if background := instance_backdrop(plan).get("background"):
+
+                plans[name][variant] = replace(plans[name][variant], backdrop_background=background)
     render_asset_variants, render_groups = {}, {}
-    if any(asset.needs_variant_resolution for asset in assets.values()):
+    if backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values()):
         for name, caps in capabilities.items():
             if name != physics and name not in plans:
                 continue
-            groups, by_variant = _ranked_render_assets(assets, name, tuple(plans.get(name, {})), caps.renderers[0])
+            groups, by_variant = _ranked_render_assets(assets, name, tuple(plans.get(name, {})), caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
     for entity, handle in handles[physics][0].items():
@@ -408,7 +447,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     for name, groups in render_groups.items():
         host = p_host if name == physics else r_hosts[name]
         if len(groups) > 1 and host is not None and host.address is not None:
-            raise ValueError(f"Ranked sources for {name!r} require separate renderer instances; "
+            raise ValueError(f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
                              "use a launching HostConfig instead of one attached host address")
 
     # Validate backend-wide settings before narrowing them to the variants an
@@ -479,6 +518,8 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 if host is None:
                     renderer.graphics_paths = paths[name, i]
                 renderer.render_options = instance_options[name, i]
+                renderer._backdrop_geometry = {key: value for key, value in instance_backdrop(
+                    backdrop_plans.get(name, {}).get(group[0]) if group else None).items() if key != "background"}
                 if not i:
                     renderers[name] = renderer
                 else:
@@ -487,7 +528,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
                                                default=default, capabilities=capabilities, assets=handles, lighting=plans,
                                                asset_variants=render_asset_variants, routed_renderers=routed_renderers,
-                                               extra_render_assets=extra_render_assets)
+                                               extra_render_assets=extra_render_assets, backdrops=backdrop_plans)
     except BaseException:
         for renderer in (*renderers.values(), *extra_render_assets):
             if renderer is not world:

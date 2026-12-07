@@ -33,6 +33,7 @@ T = TypeVar("T")
 OptionRef = Union[int, str]
 SelectRule = Literal["fewest_fallbacks", "priority"]
 FallbackPolicy = Literal["approximate", "strict"]
+ParityCategory = Literal["native", "exact", "mapped", "baked", "approximated", "dropped", "refused"]
 
 
 class SelectionError(ValueError):
@@ -54,9 +55,13 @@ class FallbackItem:
     action: str
     detail: str = ""
     changes_meaning: bool = False
+    #: Existing users may omit the category until their rule tables are migrated.
+    category: Optional[ParityCategory] = None
 
     def __str__(self) -> str:
         text = f"{self.subject}: {self.feature} -> {self.action}"
+        if self.category:
+            text = f"[{self.category}] {text}"
         return f"{text} ({self.detail})" if self.detail else text
 
 
@@ -189,7 +194,7 @@ class Selection(Generic[T]):
 
 
 def _meaning(items: Sequence[FallbackItem]) -> Tuple[FallbackItem, ...]:
-    return tuple(item for item in items if item.changes_meaning)
+    return tuple(item for item in items if item.changes_meaning or item.category == "refused")
 
 
 def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[FallbackItem]], *,
@@ -205,6 +210,9 @@ def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[Fa
     def items_of(i):
         return tuple(evaluate(alts.options[i].value))
 
+    def fallbacks(items):
+        return tuple(item for item in items if item.category not in ("native", "exact"))
+
     for key in override_keys:
         if key in alts.overrides:
             i = alts.index(alts.overrides[key])
@@ -213,7 +221,7 @@ def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[Fa
             if _meaning(items):
                 raise SelectionError(f"{consumer}: option {label}, pinned by override {key!r}, cannot be used: "
                                      + "; ".join(map(str, _meaning(items))))
-            if items and alts.fallback == "strict":
+            if fallbacks(items) and alts.fallback == "strict":
                 raise SelectionError(f"{consumer}: option {label}, pinned by override {key!r}, needs fallbacks and "
                                      "fallback='strict': " + "; ".join(map(str, items)))
             return Selection(consumer, i, alts.options[i], items, f"override {key!r}", ((i, items),))
@@ -222,9 +230,9 @@ def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[Fa
     for i in alts.ranked():
         items = items_of(i)
         considered.append((i, items))
-        if not items:
+        if not fallbacks(items) and not _meaning(items):
             reason = "only option" if len(alts.options) == 1 else "highest priority without fallback"
-            return Selection(consumer, i, alts.options[i], (), reason, tuple(considered))
+            return Selection(consumer, i, alts.options[i], items, reason, tuple(considered))
 
     eligible = [(i, items) for i, items in considered if not _meaning(items)]
     if not eligible:
@@ -238,6 +246,6 @@ def choose(value: Union[T, Alternatives[T]], evaluate: Callable[[T], Iterable[Fa
         i, items = eligible[0]
         reason = "highest priority; every option needs fallbacks"
     else:
-        i, items = min(eligible, key=lambda entry: (len(entry[1]), -alts.options[entry[0]].priority))
+        i, items = min(eligible, key=lambda entry: (len(fallbacks(entry[1])), -alts.options[entry[0]].priority))
         reason = "fewest fallbacks; every option needs some"
     return Selection(consumer, i, alts.options[i], items, reason, tuple(considered))

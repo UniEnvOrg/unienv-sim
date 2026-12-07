@@ -10,6 +10,7 @@ from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from ._scene import bind_backdrop_ids
 from ._segmentation import bind_geom_ids, palettes
 from .gpu import make_classic, validate_gpu
 from .image_passes import classic_geometry, normals_from_depth
@@ -93,6 +94,7 @@ class ClassicGL:
             m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
                 mj.mjtTexture.mjTEXTURE_CUBE)
         self._geom_labels = palettes(self, m.ngeom)
+        bind_backdrop_ids(self, m, self._geom_labels)
         self._normal_geom_ids = np.arange(1, m.ngeom + 1, dtype=np.int32)
         self._geom_ids_with_background = {level: np.r_[np.int32(0), palette]
                                           for level, palette in self._geom_labels.items()}

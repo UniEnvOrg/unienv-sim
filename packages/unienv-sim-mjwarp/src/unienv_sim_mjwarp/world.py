@@ -102,9 +102,10 @@ class MjWarpWorld(Cuda, RayRenderer, SimWorld, Renderer):
                     setattr(opt, name, enum.__members__[prefix + value])
                 except KeyError as exc:
                     raise ValueError(f"mjwarp: unknown {name} {value!r}") from exc
-        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals = attach_entities(
+        self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
-            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp")
+            split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp",
+            backdrop_geometry=getattr(self, "_backdrop_geometry", None))
         self._built_asset_scales = {key: part.scale for key, part in self._parts.items() if part.scale != 1.}
         self._built_asset_irs = {key: self._parts[key].ir for key in self._built_asset_scales}
         if "render" in roles:

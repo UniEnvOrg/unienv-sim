@@ -155,6 +155,12 @@ class RenderCapabilities:
     material_channels: Optional[FrozenSet[MaterialChannel]] = None
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
+    #: Can attach a static render-only mesh with a dedicated core segmentation ID.
+    backdrop_mesh: bool = False
+    #: Splat files accepted for backdrops; ordinary scene splats retain their own contract.
+    backdrop_splats: FrozenSet[str] = frozenset()
+    #: Whether a splat backdrop and segmentation can be rendered by one variant.
+    splat_segmentation: bool = False
 
     def __post_init__(self):
         if len({g.api for g in self.graphics}) != len(self.graphics):

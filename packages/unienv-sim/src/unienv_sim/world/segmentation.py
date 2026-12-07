@@ -6,6 +6,7 @@ import numpy as np
 from ..assets.overrides import _patterns
 from ..state.layout import slot_asset_key, slot_entity
 
+BACKDROP = "_backdrop"
 GEOMETRIC_LEVELS = ("entity", "link", "visual")
 SEG_OUTPUTS = frozenset(f"seg_{level}" for level in (*GEOMETRIC_LEVELS, "class"))
 
@@ -17,7 +18,7 @@ class SegmentationTable:
     every choice, including choices missing from the current native model (reload mode).
     """
 
-    def __init__(self, scene, assets, visual_variants=()):
+    def __init__(self, scene, assets, visual_variants=(), *, backdrops=()):
         self.labels = {level: {0: "background"} for level in (*GEOMETRIC_LEVELS, "class")}
         self.entities = {}
         self.links = {}
@@ -61,6 +62,20 @@ class SegmentationTable:
                     for visual_name in visual_names:
                         self.visuals[key, link.name, visual_name] = add("visual", f"{link_label}/{visual_name}")
                         visual_links.append(link_id)
+        if backdrops:
+            entity_id = self.entities[BACKDROP] = add("entity", BACKDROP)
+            links = {}
+            for handle in backdrops:
+                for link in handle.ir.links:
+                    links.setdefault(link.name, {}).update((geom.name, None) for geom in link.visuals)
+            for name, visuals in links.items():
+                label = f"{BACKDROP}/{name}"
+                link_id = self.links[BACKDROP, name] = add("link", label)
+                link_entities.append(entity_id)
+                link_classes.append(BACKDROP)
+                for visual in visuals:
+                    self.visuals[BACKDROP, name, visual] = add("visual", f"{label}/{visual}")
+                    visual_links.append(link_id)
         classes = {name: add("class", name) for name in sorted(set(link_classes) - {None})}
         link_entities = np.asarray(link_entities, dtype=np.int32)
         link_classes = np.asarray([classes.get(name, 0) for name in link_classes], dtype=np.int32)

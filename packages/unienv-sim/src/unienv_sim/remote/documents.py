@@ -17,7 +17,7 @@ from ..scene.sample import SceneSample
 def scene_document(scene):
     def strip(e):
         return replace(e, asset=f"shared-cache:{e.name}")
-    return replace(scene, robots=tuple(map(strip, scene.robots)), objects=tuple(map(strip, scene.objects)),
+    return replace(scene, backdrop=None, robots=tuple(map(strip, scene.robots)), objects=tuple(map(strip, scene.objects)),
                    deformables=tuple(map(strip, scene.deformables)),
                    slots=tuple(replace(s, choices=tuple(map(strip, s.choices))) for s in scene.slots)).to_dict()
 

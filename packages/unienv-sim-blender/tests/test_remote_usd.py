@@ -66,3 +66,27 @@ def test_ranked_sources_use_same_target_and_segmentation_over_rpc(tmp_path):
             assert all(report['option'] == option and report['target'] == 'gltf' for report in assets.values())
     finally:
         world.close()
+
+
+@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
+def test_render_only_backdrop_and_segmentation_over_rpc(tmp_path):
+    from unienv_sim import Alternative, Alternatives, CameraSpec, Intrinsics, MeshBackdrop, Pose, SceneSpec
+
+    room = tmp_path / 'room.urdf'
+    room.write_text('<robot name="room"><link name="wall"><visual name="panel"><geometry>'
+                    '<box size=".9 .9 .05"/></geometry></visual></link></robot>')
+    scene = SceneSpec(.02, cameras=[CameraSpec('cam', (32, 24), Intrinsics(27, 27, 16, 12),
+                                               outputs={'depth': None, 'seg_visual': None})],
+                      backdrop=Alternatives(Alternative(0, MeshBackdrop(str(room), Pose((0, 0, 2))), 'room')))
+    world = make_world(scene, physics='mujoco', render='blender',
+                       render_host=HostConfig(env=os.environ['BLENDER_ENV']),
+                       render_options={'blender': {'graphics': 'cycles', 'device': 'cpu'}})
+    try:
+        initialize(world)
+        frames = world.render_pipeline.render(['cam'])['cam']
+        labels = world.render_pipeline.segmentation_labels('cam', 'visual')
+        assert labels[frames['seg_visual'][0, 12, 16]] == '_backdrop/wall/panel'
+        assert frames['depth'][0, 12, 16] == pytest.approx(1.975, abs=.03)
+        assert '_backdrop' not in world.state()
+    finally:
+        world.close()
