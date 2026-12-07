@@ -720,3 +720,57 @@ def test_newton_refuses_native_usd_restitution_at_freeze(tmp_path):
     world = make_world(SceneSpec(.02, objects=[ObjectSpec("native", model)]), physics="isaaclab-newton")
     with pytest.raises(ValueError, match="MuJoCo Warp solver does not consume rigid restitution.*PhysMaterial"):
         world.freeze_scene()
+
+
+def test_physx_passive_damping_preserves_position_caps_and_velocity_feed_in():
+    if os.getenv("UNIENV_ISAAC_BACKEND") != "isaaclab":
+        pytest.skip("requires PhysX")
+    from dataclasses import replace
+
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+    from unienv_sim.assets.overrides import AssetOverrides, JointOverride
+    from unienv_sim.conformance.scenes import host, initialize
+
+    template = _scalar_joint_asset("damper", "prismatic").ir
+    joint = template.joints[0]
+    actuator = template.actuators[0]
+    unlimited = Asset(replace(template, joints=(replace(joint, damping=3.),),
+                              actuators=(replace(actuator, kind="position", kp=10., kd=2.),)))
+    capped = Asset(replace(unlimited.ir, actuators=(replace(unlimited.ir.actuators[0], effort_limit=.4),)))
+    velocity = Asset(replace(unlimited.ir, actuators=(replace(actuator, kind="velocity", kd=2.),)))
+    sampled = Asset(replace(unlimited.ir, joints=(replace(joint, damping=0.),)))
+    patch = AssetOverrides(joints={"joint": JointOverride(damping=Uniform(1., 5.))})
+    objects = [ObjectSpec(key, model, Pose((i, 0., .7)), fixed=True, overrides=patch if key == "sampled" else None)
+               for i, (key, model) in enumerate((("unlimited", unlimited), ("capped", capped),
+                                                 ("velocity", velocity), ("sampled", sampled)))]
+    world = make_world(SceneSpec(.005, objects=objects), physics="isaaclab", num_envs=2, seed=23)
+    try:
+        initialize(world)
+        dt = world.world_timestep
+        world.write_state({"unlimited": {"joint_vel": [[1.], [-1.]]},
+                           "capped": {"joint_pos": [[.5], [-.5]], "joint_vel": [[1.], [-1.]]},
+                           "sampled": {"joint_vel": [[1.], [-1.]]}})
+        world.set_actuator_targets("velocity", "velocity", [[1.], [-1.]])
+        world.step()
+        state = world.state()
+        sign = np.array([1., -1.])
+        np.testing.assert_allclose(host(state["unlimited"]["joint_vel"])[:, 0], sign/(1. + 5.*dt), atol=.002)
+        # Passive damping must act in addition to the saturated servo effort.
+        np.testing.assert_allclose(host(state["capped"]["joint_vel"])[:, 0], sign*(1. - 3.4*dt), atol=.002)
+        # At rest the damping coefficient cannot contribute to the requested target force.
+        np.testing.assert_allclose(host(state["velocity"]["joint_vel"])[:, 0], sign*2.*dt, atol=.001)
+
+        def draw():
+            return world.sampled_scene().values["sampled"]["overrides"]["joints"]["joint"]["damping"]
+
+        initial = draw().copy()
+        np.testing.assert_allclose(host(state["sampled"]["joint_vel"])[:, 0], sign/(1. + (2. + initial)*dt), atol=.002)
+        world.reset(mask=[True, False])
+        refreshed = draw()
+        assert refreshed[0] != initial[0] and refreshed[1] == initial[1]
+        world.write_state({"sampled": {"joint_vel": [[1.], [-1.]]}})
+        world.step()
+        np.testing.assert_allclose(host(world.state()["sampled"]["joint_vel"])[:, 0],
+                                   sign/(1. + (2. + refreshed)*dt), atol=.002)
+    finally:
+        world.close()

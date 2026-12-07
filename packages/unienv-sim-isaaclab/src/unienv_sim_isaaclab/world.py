@@ -359,6 +359,15 @@ class IsaacWorld(SimWorld, Renderer):
                 overrides=self._override_plans.get(name, ()))
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
+            handle = self.physics_assets.get(name)
+            if bind.drive_damped and handle is not None and handle.supplied:
+                # A supplied USD may already author native viscous friction.
+                # Clear that channel for a damping value owned by the drive.
+                authored = {j.name for j in ir.movable_joints if j.damping}
+                authored.update(d.target for d in self._override_plans.get(name, ())
+                                if d.scope == "joint" and d.field == "damping")
+                damping_dofs.extend((bind.joints[j.name][0], 0.) for j in ir.movable_joints
+                                    if j.name in bind.drive_damped and j.name in authored)
             if damping_dofs:
                 indices, values = zip(*damping_dofs, strict=True)
                 damping = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
@@ -811,13 +820,15 @@ class IsaacWorld(SimWorld, Renderer):
             scale = self._scales.get(name, 1.)
             if scale != 1.:
                 add("asset.uniform_scale", name, "bake scaled SI values into cached USD", "exact")
+            sampled_damping = {draw.target for draw in self._override_plans.get(name, ())
+                               if draw.scope == "joint" and draw.field == "damping"}
             for joint in bind.ir.movable_joints:
                 subject = f"{name}/{joint.name}"
                 if joint.armature:
                     add("joint.armature", subject, "native DOF armature")
                 if joint.friction:
                     add("joint.friction", subject, "native absolute DOF friction")
-                if joint.damping:
+                if joint.damping or joint.name in sampled_damping:
                     if joint.name in bind.drive_damped:
                         add("joint.damping", subject, "sum with uncapped zero-velocity position drive damping",
                             "exact", detail="equivalent SI force law, solved implicitly by PhysX")
