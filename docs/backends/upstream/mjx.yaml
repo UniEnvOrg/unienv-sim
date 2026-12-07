@@ -77,3 +77,10 @@
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: The JAX mesh cooker keeps a valid nondegenerate polygon after merging and resampling coplanar facets.
   probe: null
+- feature: asset_parity.affine_equality_transient
+  rung: approximated
+  fallback: Keep the canonical equality manifold and explain the loaded response using the JAX solver's measured constraint resistance.
+  reason: Across three Menagerie RBY1 models, the finger drives move at about 0.01118 m/s over a 2 ms step, rather than the 0.01731 m/s hard-equality prediction. Using the two active JAX equality rows with canonical inertia and drive gains explains all six measurements within 0.0000084 m/s. The audit does not change the solver.
+  checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
+  recheck_when: JAX offers exact affine constraints or the portable contract describes native regularization.
+  probe: null
