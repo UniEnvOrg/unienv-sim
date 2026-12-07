@@ -1,4 +1,4 @@
-"""Read-only inspection of loaded physics assets. Never substitute the IR for a native observation."""
+"""Inspect loaded physics assets and prepare bounded small-signal audit inputs."""
 from itertools import combinations
 
 import numpy as np
@@ -49,7 +49,7 @@ def geometry(kind, pos, quat, *, size=(), vertices=None):
 
 
 def snapshot(world, entity):
-    """This is the only inspection call dispatched on a simulator host."""
+    """Read back model properties from the backend, not the canonical IR."""
     if not world._compiled or entity not in world.index:
         raise ValueError(f'No compiled physics binding for {entity!r}')
     name = world.backend_name
@@ -77,7 +77,16 @@ def contact_evidence(world, entity):
         return _newton_contact_evidence(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
         return None
+    if world.batch_size != 1 or tuple(world.scene.entity_names()) != ('asset',) or entity != 'asset':
+        raise ValueError('Native drive neutralization requires a single-entity audit world')
     import mujoco as mj
+
+    model, data, part = _mujoco_probe_state(mj, world, entity)
+    dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
+    return _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+
+
+def _mujoco_probe_state(mj, world, entity):
     from ..state import fields as f
 
     model = world.native_model(0) if world.backend_name == 'mujoco' else world._host
@@ -91,8 +100,85 @@ def contact_evidence(world, entity):
         data.mocap_pos[part.mocap], data.mocap_quat[part.mocap] = root[:3], root[3:]
     elif part.qroot >= 0:
         data.qpos[part.qroot:part.qroot+7] = root
-    dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
-    return _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+    return model, data, part
+
+
+def neutralize_unprobed_drives(world, entity):
+    """Hold native-only affine servos at this pose, for this audit only.
+
+    They remain loaded and keep their damping; neither positions nor model
+    parameters are modified. They are not independently certified by the test.
+    """
+    if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
+        return None
+    if world.batch_size != 1 or tuple(world.scene.entity_names()) != ('asset',) or entity != 'asset':
+        raise ValueError('Native drive neutralization requires a single-entity audit world')
+    import mujoco as mj
+
+    model, data, part = _mujoco_probe_state(mj, world, entity)
+    represented = {i for i, _ in part.control}
+    unmatched = [i for i in range(model.nactuator) if model.actuator(i).name.startswith(part.prefix)
+                 and (i not in represented or model.actuator_plugin[i] >= 0)]
+    if not unmatched:
+        return None
+    mj.mj_kinematics(model, data)
+    mj.mj_comPos(model, data)
+    mj.mj_tendon(model, data)
+    mj.mj_transmission(model, data)
+    commands, damping, unresolved, neutralized = {}, [], [], []
+    joints = dict(zip(part.index.native_joint_ids, part.index.joint_names, strict=True))
+    for i in unmatched:
+        name = model.actuator(i).name.removeprefix(part.prefix)
+        adr = int(model.actuator_ctrladr[i])
+        if (model.actuator_plugin[i] >= 0 or model.actuator_ctrlnum[i] != 1 or adr < 0
+                or model.actuator_dyntype[i] != mj.mjtDyn.mjDYN_NONE
+                or model.actuator_gaintype[i] != mj.mjtGain.mjGAIN_FIXED
+                or model.actuator_biastype[i] != mj.mjtBias.mjBIAS_AFFINE
+                or model.actuator_trntype[i] != mj.mjtTrn.mjTRN_TENDON
+                or model.actuator_delay[i] or model.actuator_armature[i]
+                or model.actuator_damping[i] or np.any(model.actuator_dampingpoly[i])):
+            unresolved.append(name)
+            continue
+        gain = float(model.actuator_gainprm[i, 0])
+        force_at_zero = float(model.actuator_biasprm[i, 0] + model.actuator_biasprm[i, 1] * data.actuator_length[i])
+        value = -force_at_zero / gain if gain else np.inf
+        if (not np.isfinite(value) or (model.actuator_ctrllimited[adr]
+                and not model.actuator_ctrlrange[adr, 0] <= value <= model.actuator_ctrlrange[adr, 1])):
+            unresolved.append(name)
+            continue
+        # Native damping is retained in the actual solve. Represent its
+        # tangent in the oracle only from the authored tendon/joint geometry
+        # and bias law corroborated below, never from a fitted response.
+        kd = -float(model.actuator_biasprm[i, 2])
+        trn = int(model.actuator_trnid[i, 0])
+        pos = int(model.tendon_adr[trn]); stop = pos + int(model.tendon_num[trn])
+        terms = {}
+        for w in range(pos, stop):
+            jid = int(model.wrap_objid[w])
+            if model.wrap_type[w] != mj.mjtWrap.mjWRAP_JOINT or jid not in joints:
+                break
+            terms[joints[jid]] = terms.get(joints[jid], 0.) + float(model.wrap_prm[w]) * float(model.actuator_gear[i, 0])
+        else:
+            if kd >= 0 and terms:
+                commands[adr] = value
+                damping.append({'name': name, 'rate': kd, 'terms': terms})
+                neutralized.append({'name': name, 'initial_bias_force': force_at_zero, 'target': value})
+                continue
+        unresolved.append(name)
+    if commands and not unresolved:
+        ids, values = list(commands), list(commands.values())
+        if world.backend_name == 'mujoco':
+            world._sim.set_controls(np.array([0]), np.asarray(ids), np.asarray(values)[None, :])
+        elif world.backend_name == 'mjwarp':
+            import torch
+
+            ctrl = world.tensor('ctrl')
+            ctrl[0, ids] = torch.as_tensor(values, device=ctrl.device, dtype=ctrl.dtype)
+        else:
+            state = world.world_state
+            world.world_state = state._replace(data=state.data.replace(ctrl=state.data.ctrl.at[0, np.asarray(ids)].set(values)))
+        world._cached = None
+    return {'neutralized': neutralized, 'unresolved': unresolved, 'native_tendon_damping': damping}
 
 
 def _newton_contact_evidence(world, entity):

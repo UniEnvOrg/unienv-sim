@@ -7,6 +7,7 @@ os.environ.setdefault("MUJOCO_GL", "egl")  # before importing the renderer
 import mujoco as mj
 import numpy as np
 
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.state.kinematics import relative_pose
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world import EntityIndex
@@ -257,13 +258,25 @@ def _materialize_mesh_fits(child, parent):
         geom.pos, geom.quat, geom.size = pos, quat, native.size.copy()
 
 
-def attach_physics(parent, path, part, pose, handle):
+def attach_physics(parent, path, part, pose, handle, *, backend):
     from ._scale import scale_spec
 
     child = native_spec(path)
     part.generated_geom_names = path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
+    mocaps = [body.name for body in child.bodies if body.mocap]
+    if mocaps:
+        # Native MJCF requires mocap bodies immediately below the world.
+        # Composition would reparent them under the movable entity wrapper.
+        # Refuse rather than baking a potentially driven body as a fixed link.
+        from unienv_sim.assets._loss_policy import ASSET_RULES
+
+        consumer = f"{backend}:physics"
+        detail = f"{consumer}: embedded mocap bodies must remain direct children of the native world: {mocaps}"
+        raise SelectionError(detail, items=tuple(ASSET_RULES.decide(
+            "asset.mocap.unsupported", f"entity/{part.key}/{body}", subject=body, detail=detail,
+            role="physics", consumer=consumer) for body in mocaps))
     if parent.option.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
         _materialize_parent_excludes(child)
     scale_spec(child, part.scale, part.key)

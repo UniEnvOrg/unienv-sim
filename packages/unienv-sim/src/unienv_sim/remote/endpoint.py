@@ -191,11 +191,12 @@ class Endpoint(DataTransformation):
             sample, variants = args
             return self.obj._parity_render_decisions(open_sample(sample), variants)
         if op == "loaded_parity" and "physics" in self.roles:
-            from ..assets._loaded_model import contact_evidence, link_poses, snapshot
+            from ..assets._loaded_model import contact_evidence, link_poses, neutralize_unprobed_drives, snapshot
 
-            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts"):
+            if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in ("model", "poses", "contacts", "neutral_drives"):
                 raise ValueError("loaded_parity needs a bound entity and a supported observation")
-            return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence}[args[1]](self.obj, args[0])
+            return {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
+                    "neutral_drives": neutralize_unprobed_drives}[args[1]](self.obj, args[0])
         if op == "native_options":
             return getattr(self.obj, "_native_effective", {})
         if self.components is not None and op in _COMPONENTS:

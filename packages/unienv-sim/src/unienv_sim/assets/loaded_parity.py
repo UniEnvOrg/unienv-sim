@@ -9,7 +9,7 @@ import numpy as np
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices
-from ._loaded_model import array, contact_evidence, link_poses, snapshot
+from ._loaded_model import array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot
 from .importers._common import rotation
 from .ir import Plane
 
@@ -468,12 +468,12 @@ def _regularized_response(rows, mass, damping, friction, projection):
                 break
         else:
             return None
-        return dt * np.linalg.solve(mass + dt * np.diag(damping), force + jac.T @ forces)
+        return dt * np.linalg.solve(mass + dt * damping, force + jac.T @ forces)
 
     return predict
 
 
-def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
+def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, neutralize=lambda: None):
     ir = a.ir
     drives = list(enumerate(ir.actuators))
     if not drives:
@@ -536,6 +536,18 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
                    detail='native collision probe found contact at every sampled interior pose; the linear oracle has no contact Jacobian')
             return
         a.evidence['actuator_probe_q'] = q[0].tolist()
+    native_drives = neutralize()
+    if native_drives:
+        a.evidence['actuator_probe_native_baseline'] = native_drives
+        if native_drives['unresolved']:
+            a.item('actuator_response', entity, 'unavailable', cause='oracle_unrepresented_native_drive',
+                   actual=native_drives['unresolved'],
+                   detail='native-only drive law has no neutral small-signal baseline in the canonical oracle')
+            return
+        if native_drives['neutralized']:
+            a.item('actuator_response.native_only', entity, 'unavailable', cause='canonical_representation_gap',
+                   actual=[item['name'] for item in native_drives['neutralized']],
+                   detail='native-only tendon commands held at zero initial force; no canonical drive to compare')
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
@@ -552,6 +564,28 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
             for _, d in entries:
                 damping[col[d.joint]] += d.kd
 
+    damping = np.diag(damping)
+    if native_drives:
+        for term in native_drives['native_tendon_damping']:
+            # Verify the geometry before using this native-only damping as a
+            # boundary condition. It must be the direction of a canonical
+            # fixed tendon, though its unbound drive cannot be certified.
+            velocity = np.zeros(len(joints))
+            for joint, coeff in term['terms'].items():
+                velocity[col[joint]] = coeff
+            directions = []
+            for tendon in ir.tendons:
+                direction = np.zeros(len(joints))
+                for joint, coeff in tendon.joints:
+                    direction[col[joint]] += coeff
+                directions.append(direction)
+            if not any(np.linalg.norm(direction) and np.allclose(
+                    velocity, (velocity @ direction) / (direction @ direction) * direction,
+                    atol=1e-9, rtol=1e-7) for direction in directions):
+                a.item('actuator_response', term['name'], 'unavailable', cause='oracle_unrepresented_native_drive',
+                       detail='native-only tendon damping does not follow a canonical fixed tendon')
+                return
+            damping += term['rate'] * np.outer(velocity, velocity)
     explain = _regularized_response(regularization, matrix, damping, friction, projection)
     def step(kind=None, column=0, delta=0.):
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
@@ -603,7 +637,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0):
                 continue
             # First-order step with implicit linear damping on *all* DOFs;
             # preserve dynamic coupling and affine mimic constraints.
-            effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
+            effective = reduced + dt * (projection.T @ damping @ projection)
             dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
             if abs(dv[i]) <= a.tol.response_velocity and gain != 0.:
                 # Choose excitation from the *canonical* response, not from
@@ -707,7 +741,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                             ('collision_geometry', lambda: _collisions(a, model, seed)),
                             ('actuator_response', lambda: _step_response(a, world, 'asset', state,
                                 lambda: adapter._loaded_parity('asset', 'contacts') if host is not None
-                                else contact_evidence(adapter, 'asset'), seed=seed))]:
+                                else contact_evidence(adapter, 'asset'), seed=seed,
+                                neutralize=lambda: adapter._loaded_parity('asset', 'neutral_drives') if host is not None
+                                else neutralize_unprobed_drives(adapter, 'asset')))]:
             try:
                 check()
             except HostCallUncertain:

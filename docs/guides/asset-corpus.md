@@ -139,6 +139,7 @@ coverage causes are:
 | `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
 | `oracle_contact_at_all_poses` | There was native contact in every admissible probe pose; the oracle does not model contact impulses. |
 | `oracle_no_interior_command` / `oracle_signal_below_resolution` | No safe small-signal command exists, or its predicted response is too small. |
+| `oracle_unrepresented_native_drive` | An active native-only drive (such as a plugin) has no verifiable neutral command in the scalar oracle. |
 | `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |
 | `native_observation_unavailable` | The backend cannot expose the indicated native state, shape, limit or filter. |
 | `canonical_representation_gap` | The observed native feature has no canonical equivalent to compare. |
@@ -166,7 +167,12 @@ coverage causes are:
   the backend. It never exceeds four times the nominal local perturbation,
   half of the remaining travel to a stop, or 10% of the remaining force budget.
   If no screened pose or sufficiently strong bounded command exists, the probe
-  reports missing coverage.
+  reports missing coverage. A native-only fixed-tendon servo can load verbatim
+  even when it has no canonical command. The probe holds that servo at zero
+  initial force and preserves its verified fixed-tendon damping; it reports
+  the missing canonical drive separately instead of treating a biased
+  friction baseline as a mismatch of the portable drives. A native plugin
+  with no verifiable neutral command refuses the transient probe.
   On MuJoCo and MJWarp, the audit can also test whether native equality or
   friction impedance explains a contact-free discrepancy. It first verifies
   the constraint manifold and friction bounds against the IR, then predicts

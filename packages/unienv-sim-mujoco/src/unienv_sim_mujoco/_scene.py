@@ -66,7 +66,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
             return part
         if not render_only:
             path = handle.file("mjcf")
-            attach_physics(spec, path, part, pose, handle)
+            attach_physics(spec, path, part, pose, handle, backend=backend)
         if "render" in roles:
             visual = visual_assets[key].file("mjcf")
             if render_only or visual != path:
