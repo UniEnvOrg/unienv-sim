@@ -37,7 +37,7 @@ from ..state.fields import StateDict
 from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices, slot_asset_key, slot_entity
 from ..viz.api import Viz
-from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, SLOT_RULES, sensor_decision
+from ._build_report import BuildReport, DEFORMABLE_RULES, OVERRIDE_RULES, SLOT_RULES, deformable_adapter_decisions, sensor_decision
 from ._controller_state import ControllerState
 from ._native_elements import apply_native, bind_native
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
@@ -273,10 +273,8 @@ class SimWorld(World, ABC):
             args = dict(subject=spec.name, consumer=consumer, role="physics")
             if isinstance(spec.asset, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
                 items.append(DEFORMABLE_RULES.decide("deformable.rest.procedural", subject, **args).to_metadata())
-            if spec.representation == "rod" and self.backend_name in {"mujoco", "mjwarp"}:
-                item = DEFORMABLE_RULES.decide("deformable.rod.axial", subject, **args,
-                                              detail="native point flex bending with near-inextensible axial constraints")
-                items.append(item.to_metadata())
+            items.extend(item.to_metadata() for item in deformable_adapter_decisions(
+                self.backend_name, spec.representation, subject, **args))
             if result := spec.material.calibration.get(self.backend_name):
                 row["calibration"] = result
                 detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"

@@ -1,5 +1,7 @@
 """Lightweight declarations for plugin discovery."""
 
+from unienv_sim.world._build_report import register_deformable_rule
+from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, Graphics, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
@@ -8,6 +10,11 @@ from unienv_sim.world.segmentation import SEG_OUTPUTS
 from unienv_sim_mujoco._override_spec import PER_ENV_OVERRIDES
 
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
+
+
+register_exposure_mapping("mjwarp.raytrace")
+register_deformable_rule("mjwarp", "rod", "deformable.rod.axial",
+                         "native point flex bending with near-inextensible axial constraints")
 
 BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},

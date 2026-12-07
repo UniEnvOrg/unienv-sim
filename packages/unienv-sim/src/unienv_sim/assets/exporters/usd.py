@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "5"
+    version = "6"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -264,6 +264,8 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
         if a.kind == "position":
             drive.CreateStiffnessAttr(float(a.kp / angle_factor))
         drive.CreateDampingAttr(float(((a.kd or a.kp) if a.kind == "velocity" else a.kd) / angle_factor))
+        if angular and (a.kp or a.kd):
+            out.loss("angular_drive_gain", a.name, "mapped per-radian gains to USD per-degree gains", "approximated")
         # IR effort_bias is the drive's constant generalized force at q=0,
         # not at the startup coordinate. Encode it as a physical target offset.
         if a.effort_bias and a.kind == "position" and a.kp:

@@ -123,6 +123,9 @@ class _Remote:
     def _remote_native_options(self):
         return self._call("native_options")
 
+    def _parity_render_decisions(self, sample, variants):
+        return self._call("render_parity", pack_sample(sample), variants)
+
     def output_metadata(self, camera, output, renderer):
         return self._call("output_metadata", camera, output, renderer)
 

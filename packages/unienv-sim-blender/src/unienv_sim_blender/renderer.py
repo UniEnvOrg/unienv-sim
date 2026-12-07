@@ -12,6 +12,7 @@ import numpy as np
 
 from unienv_sim import Intrinsics, rest_geometry
 from unienv_sim.assets.deformables import surface_mesh
+from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, link_pose_map
@@ -27,6 +28,15 @@ from . import _native_options
 from .cryptomatte import object_hash
 from .lighting import load_environment, make_world_nodes, set_light, set_rna
 from .spec import BACKEND
+
+_BLENDER_LIGHTING_RULES = ParityRules("lighting", (
+    ParityRule("lighting.blender.spot", "light.spot_profile", "approximated", "match on-axis intensity"),
+    ParityRule("lighting.blender.uniform_shadows", "dome.uniform_shadows", "approximated", "preserve geometric occlusion"),
+    ParityRule("lighting.blender.cubemap", "dome.cubemap", "baked", "resample to lat-long"),
+))
+_BLENDER_MATERIAL_RULES = ParityRules("material", (
+    ParityRule("material.blender.ao", "material.occlusion_texture", "dropped", "omit unshaded AO map"),
+))
 
 _ENGINE = {'cycles': 'CYCLES', 'eevee': 'BLENDER_EEVEE'}
 _LIGHT_KIND = {'distant': 'SUN', 'point': 'POINT', 'spot': 'SPOT', 'rect': 'AREA', 'disk': 'AREA'}
@@ -200,8 +210,7 @@ class BlenderRenderer(Renderer):
             for link in ir.links:
                 for geom in link.visuals:
                     if geom.material is not None and geom.material.occlusion_texture is not None:
-                        self._material_fallbacks.append(dict(category='dropped', feature='material.occlusion_texture',
-                            subject=f'{key}/{link.name}/{geom.name}', action='Blender importer does not shade the AO map'))
+                        self._material_fallbacks.append(f'entity/{key}/{link.name}/{geom.name}')
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
@@ -684,33 +693,30 @@ class BlenderRenderer(Renderer):
                     self._frame(camera, variant, keys, env, row, images, i)
         return result
 
+    def _parity_render_decisions(self, sample, variants):
+        rows = super()._parity_render_decisions(sample, variants)
+        for variant in variants:
+            args = dict(consumer=f"blender.{variant}", role="render")
+            for subject in self._material_fallbacks:
+                rows.append(_BLENDER_MATERIAL_RULES.decide("material.blender.ao", subject, **args).to_metadata())
+            plan = self.lighting(variant)
+            for rig in plan.batch(sample):
+                for light in rig.lights:
+                    if light_kind(light) == 'spot':
+                        rows.append(_BLENDER_LIGHTING_RULES.decide("lighting.blender.spot", f"light/{light.name}",
+                            subject=light.name, detail="Blender spot falloff differs from the canonical profile", **args).to_metadata())
+                if rig.dome is not None and rig.dome.texture is not None and rig.dome.layout == 'cubemap':
+                    rows.append(_BLENDER_LIGHTING_RULES.decide("lighting.blender.cubemap", "dome", **args).to_metadata())
+            authored = plan.selection.value.dome
+            if variant == 'cycles' and authored is not None and authored.texture is None and authored.cast_shadows is False:
+                rows.append(_BLENDER_LIGHTING_RULES.decide("lighting.blender.uniform_shadows", "dome",
+                        detail="Cycles World always sees geometric occlusion", **args).to_metadata())
+        return rows
+
     def output_metadata(self, camera, output, renderer):
         result = dict(self._paths.get(renderer, {'render_api': renderer}),
                       render_bpy=self._bpy.app.version_string,
                       render_bpy_build=self._bpy.app.build_hash.decode(errors='replace'))
-        if output == 'rgb':
-            falls = list(self._material_fallbacks)
-            plans = getattr(self, '_lighting_plans', {})
-            if renderer in plans:
-                light_plan = plans[renderer].selection.value
-                for light in light_plan.lights:
-                    falls.append(dict(category='mapped', feature='light.photometry', subject=light.name,
-                                      action='map SI flux or illuminance through scene exposure'))
-                    if light_kind(light) == 'spot':
-                        falls.append(dict(category='approximated', feature='light.spot_profile', subject=light.name,
-                                          action='match on-axis intensity; use Blender spot falloff'))
-                if (renderer == 'cycles' and light_plan.dome is not None and light_plan.dome.texture is None
-                        and light_plan.dome.cast_shadows is False):
-                    falls.append(dict(category='approximated', feature='dome.uniform_shadows', subject='dome',
-                                      action='Cycles World always sees geometric occlusion'))
-                if light_plan.dome is not None and light_plan.dome.texture is not None and light_plan.dome.layout == 'cubemap':
-                    falls.append(dict(category='baked', feature='dome.cubemap', subject='dome',
-                                      action='resample to Blender lat-long texture'))
-            if falls:
-                result['fallback_items'] = falls
-        elif self._splats:
-            result['fallback_items'] = [dict(category='dropped', feature='render.splats', subject=name,
-                                             action='explicit rigid-only geometry pass') for name in self._splats]
         if output == 'depth':
             result.update(geometry='visual', units='m', invalid='inf')
         if output == 'normals':

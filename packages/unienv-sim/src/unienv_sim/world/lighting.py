@@ -53,6 +53,14 @@ LIGHTING_RULES = ParityRules("lighting", (
 ))
 
 
+_EXPOSURE_MAPPING = set()
+
+
+def register_exposure_mapping(*consumers):
+    """Declare which renderer adapters map photometric values through EV100."""
+    _EXPOSURE_MAPPING.update(consumers)
+
+
 def _item(rule, subject_id, subject=None, detail=""):
     return LIGHTING_RULES.decide("lighting." + rule, subject_id, subject=subject, detail=detail, role="render")
 
@@ -209,7 +217,7 @@ def _convert_light(light, caps, report):
     return light
 
 
-def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True) -> list[FallbackItem]:
+def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True, consumer: str = "") -> list[FallbackItem]:
     """Describe required fallbacks without opening textures or sampling distributions."""
     items: list[FallbackItem] = []
     def block(part, subject_id, fields, subject=None):
@@ -290,7 +298,16 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
                     block("background", "background", varied)
                 elif "rotation" in varied:
                     block("background", "background", ["rotation is lost when averaging the texture"])
+    if consumer in _EXPOSURE_MAPPING:
+        items.extend(_exposure_items(lights, key=key))
     return items
+
+
+def _exposure_items(lights, *, key=False):
+    for light in lights:
+        yield _item("exposure", f"light/{light.name}", f"light {light.name!r}")
+    if key:
+        yield _item("exposure", "dome", detail="extracted key illuminance")
 
 
 def _representative(value):
@@ -370,7 +387,7 @@ def _cache_profile(caps):
     return tuple((field.name, normalize(getattr(caps, field.name))) for field in fields(caps))
 
 
-def _apply(lighting, caps, *, report=None):
+def _apply(lighting, caps, *, report=None, consumer=""):
     profile = _cache_profile(caps)
     # Estimate capability-only rules in evaluate(); refine data-dependent ones
     # here from the actual retained row. Do not write to a live world ledger on reads.
@@ -450,6 +467,9 @@ def _apply(lighting, caps, *, report=None):
             report.append(_item(f"dome.{action}" if action else "dome.texture.drop", "dome"))
             if key_applied and lighting.dome.cast_shadows is True and not _shadows(caps, "distant"):
                 report.append(_item("shadows", "dome", "dome key"))
+    if report is not None and consumer in _EXPOSURE_MAPPING:
+        report.extend(_exposure_items((light for light in lights if light.name != extracted_key),
+                                     key=any(light.name == extracted_key for light in lights)))
     return Lighting(background, dome, tuple(lights), lighting.exposure_ev100)
 
 
@@ -496,7 +516,10 @@ class ResolvedLighting:
         traced = {}
         for row in _materialization_rows(values, len(sample.env_ids)):
             items = []
-            _apply(sampled_lighting(self.selection.value, values, row), self.capabilities, report=items)
+            lighting = sampled_lighting(self.selection.value, values, row)
+            if self.backdrop_background is not None:
+                lighting = replace(lighting, background=self.backdrop_background)
+            _apply(lighting, self.capabilities, report=items, consumer=self.selection.consumer)
             for item in items:
                 traced.setdefault((item.rule_id, item.subject_id), replace(item, consumer=self.selection.consumer))
         return tuple(traced.values())
@@ -523,6 +546,6 @@ def _materialization_rows(values, n):
 def resolve(value: Lighting | Alternatives[Lighting], caps: LightingCapabilities, *, consumer: str,
             override_keys: Sequence[str] = (), num_envs: int = 2) -> ResolvedLighting:
     """Choose a plan from specs alone; materialization is deferred until a build sample exists."""
-    selection = choose(value, lambda lighting: evaluate(lighting, caps, per_env=num_envs > 1),
+    selection = choose(value, lambda lighting: evaluate(lighting, caps, per_env=num_envs > 1, consumer=consumer),
                        consumer=consumer, override_keys=override_keys)
     return ResolvedLighting(selection, caps)

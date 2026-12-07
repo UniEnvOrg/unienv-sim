@@ -1,6 +1,7 @@
 """Simulator-free Genesis registration."""
 from dataclasses import replace
 
+from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.assets import OverridePath as P
 from unienv_sim.assets._loss_policy import register_transport_rules
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
@@ -40,6 +41,9 @@ NYX = RenderCapabilities(renderers=("nyx",), output_devices=("cuda",), material_
     deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always"))
+
+register_exposure_mapping("genesis.raster")
+
 BACKEND = BackendSpec(
     "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties", "Deformables", "Particles")},
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {

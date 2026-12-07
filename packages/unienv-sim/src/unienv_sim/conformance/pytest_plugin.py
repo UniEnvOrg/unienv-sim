@@ -129,7 +129,8 @@ def pytest_sessionfinish(session, exitstatus):
     report["verification"] = {
         "full_kit": (config.getoption("pyargs") and config.args == ["unienv_sim.conformance"]
                      and not config.getoption("keyword") and not config.getoption("markexpr")
-                     and not config.getoption("--deselect") and not config.getoption("--lf", False)
+                     and not config.getoption("--deselect") and not config.getoption("--ignore")
+                     and not config.getoption("--ignore-glob") and not config.getoption("--lf", False)
                      and not config.getoption("--ff", False) and not config.getoption("--sw", False)),
         "backend_names": list(requested_backends(config)), "collected": session.testscollected,
         "fingerprints": checkout_fingerprints(checkout, distributions),

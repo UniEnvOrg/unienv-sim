@@ -2,6 +2,8 @@
 
 from dataclasses import replace
 
+from unienv_sim.world._build_report import register_deformable_rule
+from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
@@ -21,6 +23,11 @@ _RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu"
                              seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, deformable_surfaces=True, backdrop_mesh=True, lighting=_GL_LIGHTING)
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
+
+
+register_exposure_mapping("mujoco.gl", "mujoco.filament")
+register_deformable_rule("mujoco", "rod", "deformable.rod.axial",
+                         "native point flex bending with near-inextensible axial constraints")
 
 BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "Contact", "BodyProperties", "Deformables")},

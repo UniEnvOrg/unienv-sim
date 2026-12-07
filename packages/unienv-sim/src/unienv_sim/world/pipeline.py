@@ -65,10 +65,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
                 raise ValueError(f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} for {camera.name!r}; offers {caps.output_devices}")
             if output in SEG_OUTPUTS:
-                level = output[4:]
-                supported = (bool(caps.seg_levels & {"link", "visual"}) if level == "class"
-                             else level in caps.seg_levels)
-                if not supported:
+                if segmentation_sources((output,), caps.seg_levels) is None:
                     consumer = f"{backend}.{variant}"
                     refuse("output.segmentation.unsupported", camera, output, consumer,
                            f"Renderer {consumer} does not support {output!r} for {camera.name!r}; "
@@ -265,14 +262,20 @@ class RenderPipeline(RuntimeRenderControl):
     def _record_output_decisions(self):
         ledger = self.world._parity
         ledger.discard_domain("lighting")
+        grouped = {}
         for backend, variants in self._lighting.items():
-            for variant, plan in variants.items():
+            for variant in variants:
                 instance = self._renderer_for((backend, variant))
-                sample = self.world.sampled_scene(self.render_mask if instance is not self.world else None)
-                if not len(sample.env_ids):
-                    continue
-                for item in plan.applied(sample):
-                    ledger.add(item)
+                grouped.setdefault(instance, []).append(variant)
+        for instance, variants in grouped.items():
+            sample = self.world.sampled_scene(self.render_mask if instance is not self.world else None)
+            if len(sample.env_ids):
+                from .renderer import Renderer
+
+                trace = getattr(instance, "_parity_render_decisions", None)
+                entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
+                for metadata in entries:
+                    ledger.add(FallbackItem(**metadata))
         for camera, outputs in self._routes.items():
             for output, route in outputs.items():
                 subject = output_id(camera, output)
@@ -283,7 +286,8 @@ class RenderPipeline(RuntimeRenderControl):
                 if output in SEG_OUTPUTS and (source := self._seg_sources[camera][output]) != output:
                     ledger.add(OUTPUT_RULES.decide("output.segmentation.derive", subject, detail=f"{source} → {output}",
                                                    **args), outputs=(subject,))
-                if route is not None and self.world.scene.splats and not _variant_caps(self.capabilities, route).splats:
+                if (route is not None and self.world.scene.splats
+                        and not _variant_caps(self.capabilities, route).draws_splats(output)):
                     for splat in self.world.scene.splats:
                         item = OUTPUT_RULES.decide("output.splats.rigid_only", f"splat/{splat.name}",
                                                    subject=splat.name, **args)
@@ -303,6 +307,7 @@ class RenderPipeline(RuntimeRenderControl):
             data = {"render_api": api, "render_device": device, "render_gpu": None}
             if metadata := getattr(instance, "output_metadata", None):
                 data.update(metadata(camera, output, variant))
+            data.pop("fallback_items", None)  # adapter decisions are in the shared ledger
             data["renderer"] = f"{backend}.{variant}"
             if plan := self._backdrops.get(backend, {}).get(variant):
                 data["backdrop"] = plan.to_metadata()

@@ -40,6 +40,20 @@ OVERRIDE_RULES = ParityRules("override", (
 ))
 
 
+_DEFORMABLE_ADAPTER_RULES = {}
+
+
+def register_deformable_rule(backend, representation, rule_id, detail):
+    if rule_id not in DEFORMABLE_RULES.rules:
+        raise ValueError(f"Unknown deformable adapter rule {rule_id!r}")
+    _DEFORMABLE_ADAPTER_RULES.setdefault((backend, representation), {})[rule_id] = detail
+
+
+def deformable_adapter_decisions(backend, representation, subject_id, **scope):
+    for rule_id, detail in _DEFORMABLE_ADAPTER_RULES.get((backend, representation), {}).items():
+        yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
+
+
 def sensor_decision(name, kind, computed, consumer):
     return SENSOR_RULES.decide(f"sensor.{computed}", f"sensor/{name}", subject=name, detail=kind,
                                consumer=consumer, role="physics")

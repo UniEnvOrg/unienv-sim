@@ -279,7 +279,7 @@ from unienv_sim.world.lighting import evaluate
 from unienv_sim.world.segmentation import segmentation_sources
 
 def light_rung(rig, caps, name, variant, feature):
-    items = evaluate(rig, caps, per_env=False)
+    items = evaluate(rig, caps, per_env=False, consumer=f"{name}.{variant}")
     category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
     return rung(f"{name}.{variant}", feature, category)
 

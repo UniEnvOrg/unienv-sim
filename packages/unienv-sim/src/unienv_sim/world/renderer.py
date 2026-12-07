@@ -83,6 +83,10 @@ class Renderer(ABC):
         ``seg_link`` or ``seg_visual``) per camera and variant. Return int32 core IDs for
         that output, including 0 for background. The pipeline handles coarser levels/classes."""
 
+    def _parity_render_decisions(self, sample, variants):
+        """Applied adapter decisions; resolved on the rendering process."""
+        return [item.to_metadata() for variant in variants for item in self._lighting_plans[variant].applied(sample)]
+
     def output_metadata(self, camera: str, output: str, renderer: str) -> Mapping[str, Any]:
         """Optional per-output provenance, e.g. the actual graphics device."""
         return {}

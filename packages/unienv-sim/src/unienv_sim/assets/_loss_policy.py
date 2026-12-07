@@ -10,7 +10,7 @@ APPEARANCE = frozenset({
 })
 PHYSICS_ONLY = frozenset({
     "actuator", "actuator_control_scale", "actuator_dynamics", "actuator_force_range", "actuator_gains",
-    "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "collision", "collision_filter",
+    "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "angular_drive_gain", "collision", "collision_filter",
     "collision_geometry", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
     "equality", "explicit_contact_pair", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
     "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force",
@@ -30,7 +30,7 @@ STRUCTURE = frozenset({
 AUTHORING = frozenset({"derived_collision", "derived_inertia", "inertia_inferred"})
 EXACT = frozenset({"root_link", "body", "joint_pivot", "joint_pivot_helper", "texture_alpha_unused", "texture_orm_packing",
                    "render_joint_projection", "render_frame_projection", "planar_dof_decomposition"})
-MAPPED = frozenset({"restitution"})
+MAPPED = frozenset({"restitution", "angular_drive_gain"})
 BAKED = frozenset({"texture_emissive_layer"})
 # Defined substitutes only. Actual omissions are not approximations. These
 # approximations may be selected only with consent, not by diagnostic severity.

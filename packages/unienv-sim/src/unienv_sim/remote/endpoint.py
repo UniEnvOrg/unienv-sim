@@ -27,7 +27,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Hosts support native option evidence alongside authoritative lighting and backdrop plans.
-_WIRE = 11
+_WIRE = 12
 
 
 class MainThread:
@@ -129,6 +129,9 @@ class Endpoint(DataTransformation):
                     return dt, None
                 self.sensors.phase("post", post)
                 return dt, self.sensors.snapshot()
+        if op == "render_parity" and "render" in self.roles:
+            sample, variants = args
+            return self.obj._parity_render_decisions(open_sample(sample), variants)
         if op == "native_options":
             return getattr(self.obj, "_native_effective", {})
         if self.components is not None and op in _COMPONENTS:

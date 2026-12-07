@@ -1,6 +1,7 @@
 """Blender render-role declaration, importable even in a different Python env."""
 from dataclasses import replace
 
+from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.plugins import BackendSpec, Hosting, RenderRole
 from unienv_sim.scene.material_channels import MATERIAL_CHANNELS
 from unienv_sim.world.capabilities import Graphics, LightingCapabilities, RenderCapabilities
@@ -22,6 +23,9 @@ _CYCLES = RenderCapabilities(
 )
 _EEVEE = replace(_CYCLES, renderers=("eevee",),
                  graphics=(Graphics("eevee", ("gpu:vulkan", "gpu:opengl"), ("gpu:vulkan",)),), lighting=replace(_CYCLES.lighting, texture_dome_shadows="never"))
+
+register_exposure_mapping("blender.cycles", "blender.eevee")
+
 BACKEND = BackendSpec(
     "blender", {"Renderer": ">=1,<2"},
     render=RenderRole("unienv_sim_blender.renderer:BlenderRenderer",
