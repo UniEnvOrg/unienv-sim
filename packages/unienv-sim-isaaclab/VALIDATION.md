@@ -52,6 +52,11 @@ done
 
 ### Conformance coverage
 
+| Backend | Shared pass | Shared fail | Shared skip | Plugin regressions |
+|---|---:|---:|---:|---|
+| `isaaclab` | 48 | 0 | 13 | 11 pass, 2 capability skips |
+| `isaaclab-newton` | 48 | 0 | 13 | 13 pass |
+
 The JSON reports contain each test's result and skip reason. The package's own
 regressions additionally check native fixed-plane/weld collision after masked
 teleport, segmentation and depth immediately after a masked slot switch,
@@ -59,10 +64,16 @@ cloned-environment collision isolation, camera mounts and native Newton planar
 link poses. The shared tests check the opt-in render-state persistence and
 pixel changes after runtime edits: camera extrinsics, distant-light photometry
 and dome tint. RTX uses linear tone mapping and disables temporal AA so an
-old camera frame is not blended into a new observation.
+old camera frame is not blended into a new observation. Doubling distant
+illuminance (450 to 900 lux) gave RTX linear brightness ratios of 1.997 and
+1.990 in the two clones, both for fused and split rendering.
 
-The single-backend runs skip cross-renderer ID comparison. Drift runs against
-the CPU MuJoCo process described below. Other declared gates include
+The single-backend runs skip cross-renderer ID comparison. Separate runs of
+`test_segmentation_agrees_across_renderers` with `--backend reference-camera`
+passed for both backends. RTX and Warp also agreed on every interior pixel of
+the shared scene when captured in separate processes (8,703 entity, link and
+visual pixels; 8,754 class pixels, with a one-pixel edge margin). Drift runs
+against the CPU MuJoCo process described below. Other declared gates include
 no native debug pass (the RGB/depth overlay is tested), no splats, no per-env
 lighting, no RTX geometric normals, no Warp spot light or textured dome, no
 PhysX internal planar and no internal free joints. Sampled COM/inertia,
