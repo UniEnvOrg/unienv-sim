@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from functools import lru_cache
-from importlib import resources
+from importlib import metadata, resources
 import json
 import math
 import warnings
@@ -92,7 +92,7 @@ def check_versions(spec):
     schema = read_schema(spec.native_options_schema)
     mismatches = []
     for distro, expected in schema["versions"].items():
-        actual = installed_version(distro) or "not installed"
+        actual = installed_version(distro, source=metadata.version) or "not installed"
         if actual != expected:
             mismatches.append(f"{distro}: schema {expected}, installed {actual}")
     if mismatches:
