@@ -112,11 +112,13 @@ def compare_structure(expected, actual, joint_map=None, body_map=None, *, physic
                 add("inertia", link.name, "inertial presence", a is not None, b is not None, obj=link)
             if a is None or b is None:
                 continue
-            # MJCF writes a rounded principal-axis frame; the resulting tensor
-            # error is relative to the complete tensor, not a tiny off-diagonal.
-            scale = max(max(map(abs, a.inertia)), max(map(abs, b.inertia))) if (
-                actual.provenance and actual.provenance.source_format == "mjcf") else 0.
-            for field, atol in (("mass", 1e-9), ("com", 1e-7), ("inertia", 1e-9 + 4e-6 * scale)):
+            # Native formats serialize principal moments and a principal-axis
+            # quaternion, and pose rounding couples every tensor component.
+            # USD uses float32; MuJoCo's native writer uses six decimal digits.
+            fmt = actual.provenance.source_format if actual.provenance else None
+            precision = {"mjcf": 4e-6, "usd": 4 * np.finfo(np.float32).eps}.get(fmt, 0.)
+            scale = max(max(map(abs, a.inertia)), max(map(abs, b.inertia)))
+            for field, atol in (("mass", 1e-9), ("com", 1e-7), ("inertia", 1e-9 + precision * scale)):
                 va, vb = getattr(a, field), getattr(b, field)
                 if not close(va, vb, atol):
                     add("inertia", link.name, f"inertial.{field}", va, vb, obj=link, tolerance=tolerance(atol))

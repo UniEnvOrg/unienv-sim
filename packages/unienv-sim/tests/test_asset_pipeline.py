@@ -190,3 +190,21 @@ def test_corpus_serializes_native_warning_and_stage(tmp_path):
     d, = report.outcomes[0].diagnostics
     assert d.stage == "import" and d.native[0].library == "Expat"
     assert CorpusReport.from_json(file) == report
+
+
+def test_usd_tensor_tolerance_tracks_float32_principal_axes_not_near_zero_entry():
+    from dataclasses import replace
+    from unienv_sim.assets import Provenance
+    from unienv_sim.assets._consistency import compare_structure
+
+    i = Inertial(10., inertia=(1., 2., 2.5, 0., 0., 0.))
+    ir = AssetIR("base", "base", (Link("base", i),))
+
+    def compare_offset(xy):
+        altered = replace(ir, links=(Link("base", replace(i, inertia=(1., 2., 2.5, xy, 0., 0.))),),
+                          provenance=Provenance("asset.usda", "usd", "test", "usd", "test"))
+        return compare_structure(ir, altered)
+
+    assert not compare_offset(5e-8)
+    mismatch, = compare_offset(.001)
+    assert mismatch.field == "inertial.inertia" and "atol=" in mismatch.tolerance
