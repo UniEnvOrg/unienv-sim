@@ -629,7 +629,8 @@ class SimWorld(World, ABC):
     @abstractmethod
     def state(self, mask: Any = None) -> StateDict:
         """L0 + L1 state, batched, cached until the next step or write. With ``mask``, only the
-        selected envs' rows, in env order."""
+        selected envs' rows, in env order. The returned mappings can be edited independently
+        of the world's cache. Array leaves can be shared; treat them as read-only."""
 
     @abstractmethod
     def write_state(self, fields: StateDict, mask: Any = None) -> None:

@@ -135,6 +135,17 @@ def test_canonical_order_fk_and_actuator_mask(create_world, physics):
     assert_state(world.state(), state, atol=0)
 
 
+def test_state_mapping_is_not_the_world_cache(create_world):
+    world = initialize(create_world(arm_scene(), num_envs=2))
+    state = world.state()
+    arm = state.pop("arm")
+    joint_pos = arm.pop(f.JOINT_POS)
+    assert_close(world.state()["arm"][f.JOINT_POS], host(joint_pos), atol=0)
+    arm_again = world.state()["arm"]
+    arm_again.clear()
+    assert_close(world.state()["arm"][f.JOINT_POS], host(joint_pos), atol=0)
+
+
 def test_state_transfer_and_reload_stages(create_world, physics, monkeypatch):
     scene = arm_scene()
     world = create_world(scene, num_envs=3)

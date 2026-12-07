@@ -29,16 +29,18 @@ class ControllerState:
         return DictSpace(xp, spaces, device=device, metadata=native.metadata)
 
     def state(self, native, mask):
+        # Backends may cache this tree for the whole tick. Detach its mapping
+        # shells, not the array leaves (which may be large or on a GPU).
+        result = {entity: dict(fields) for entity, fields in native.items()}
         if not self.values:
-            return native
+            return result
         ids = None if mask is None else self.world._ids(mask)
-        result = dict(native)
         for entity, controllers in self.values.items():
             values = {name: arr[:] if ids is None else arr[ids] for name, arr in controllers.items()}
             for arr in values.values():
                 if isinstance(arr, np.ndarray):
                     arr.flags.writeable = False
-            result[entity] = {**result[entity], CONTROLLER: values}
+            result[entity][CONTROLLER] = values
         return result
 
     def stage(self, fields, mask):
@@ -67,13 +69,12 @@ class ControllerState:
                 if not bool(xp.all(xp.isfinite(arr))):
                     raise ValueError(f"Non-finite state for {entity}.{CONTROLLER}.{name}")
                 if len(ids) == self.world.batch_size:
-                    updates[entity, name] = arr + xp.zeros_like(arr)
+                    updates[entity, name] = xp.asarray(arr, copy=True)
                 elif len(ids):
-                    # Functional scatter also works on immutable compute backends.
-                    gather = np.zeros(self.world.batch_size, dtype=int)
-                    gather[ids] = np.arange(len(ids)) + 1
-                    gather = xp.asarray(gather, dtype=xp.default_index_dtype, device=device)
-                    updates[entity, name] = xp.where((gather > 0)[:, None], arr[xp.maximum(gather - 1, 0)], old)
+                    # Stage an independent value; older state snapshots and failed
+                    # native writes must not see this scatter.
+                    rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=device)
+                    updates[entity, name] = xp.at(xp.asarray(old, copy=True))[rows].set(arr)
         return native, updates
 
     def commit(self, updates):
