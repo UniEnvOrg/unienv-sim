@@ -22,7 +22,7 @@ from .documents import open_assets, open_sample, open_segmentation
 
 # Do not expose generic method dispatch or native handles over the network.
 _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "prepare", "compile",
-                      "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs"})
+                      "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Compile returns native-element dispositions, and scene documents carry declarations and owners.
 _WIRE = 6

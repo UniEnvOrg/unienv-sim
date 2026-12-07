@@ -10,7 +10,8 @@ import re
 
 import numpy as np
 
-from unienv_sim import Intrinsics
+from unienv_sim import Intrinsics, rest_geometry
+from unienv_sim.assets.deformables import surface_mesh
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose, link_pose_map
@@ -40,7 +41,7 @@ def _positive_int(name, default):
 
 class BlenderRenderer(Renderer):
     capabilities = BACKEND.render.capabilities
-    _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE)
+    _remote_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS)
 
     def __init__(self, *, num_envs, device=None):
         super().__init__(num_envs=num_envs, device=device)
@@ -151,12 +152,30 @@ class BlenderRenderer(Renderer):
         self._slots = {s.name: s for s in scene.slots}
         self._poses = {}
         self._assets = {}
+        self._deformables = {}
         self._ids_by_object = {}
         self._luts = {}
         self._sample = sample
         self._pass_key = None
         self._tree = bpy.data.node_groups.new('UniEnv Passes', 'CompositorNodeTree')
         s.compositing_node_group = self._tree
+        for spec in scene.deformables:
+            rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
+            radius = spec.material.radius or .005
+            vertices, faces = surface_mesh(rest, rest.vertices, radius)
+            mesh = bpy.data.meshes.new('UniEnv Deformable')
+            mesh.from_pydata(vertices.tolist(), [], faces.tolist())
+            mesh.update()
+            obj = bpy.data.objects.new(f'UniEnvVisual{len(self._ids_by_object):08d}', mesh)
+            s.collection.objects.link(obj)
+            material = bpy.data.materials.new('UniEnv Deformable Material')
+            material.diffuse_color = spec.color
+            material.use_nodes = True
+            material.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = spec.color
+            mesh.materials.append(material)
+            self._ids_by_object[obj.name] = {level: self.segmentation.geom_id(level, spec.name, 'surface', 'surface')
+                                            if self.segmentation is not None else 0 for level in ('entity', 'link', 'visual')}
+            self._deformables[spec.name] = mesh, rest, radius
         for key, h in visual_assets.items():
             if key == BACKDROP:
                 self._ir[key] = h.ir
@@ -261,6 +280,10 @@ class BlenderRenderer(Renderer):
         return self._fk[key][row]
 
     def _place(self, env, row):
+        for name, (mesh, rest, radius) in self._deformables.items():
+            vertices, _ = surface_mesh(rest, self._poses[name][f.VERTEX_POS][row], radius)
+            mesh.vertices.foreach_set('co', np.ascontiguousarray(vertices, dtype=np.float32).ravel())
+            mesh.update()
         for key, (entity, choice, links, meshes) in self._assets.items():
             active = choice is None or int(self._poses[entity][f.SLOT_CHOICE][row]) == choice
             for obj, _ in meshes:

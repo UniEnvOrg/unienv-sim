@@ -56,7 +56,8 @@ class SegmentationTable:
                         raise ValueError(f"{link_label!r}: semantic must be a nonempty string or None")
                     link_entities.append(entity_id)
                     link_classes.append(semantic)
-                    visual_names = dict.fromkeys(visual.name for visual in link.visuals)
+                    visual_names = ({"surface": None} if handle.ir.deformable_rest else
+                                    dict.fromkeys(visual.name for visual in link.visuals))
                     for variant in variants:
                         visual_names.update((visual.name, None) for visual in variant.get(link.name, ()))
                     for visual_name in visual_names:

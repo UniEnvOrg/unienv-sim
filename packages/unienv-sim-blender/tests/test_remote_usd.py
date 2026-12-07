@@ -90,3 +90,31 @@ def test_render_only_backdrop_and_segmentation_over_rpc(tmp_path):
         assert '_backdrop' not in world.state()
     finally:
         world.close()
+
+
+@pytest.mark.skipif(not os.environ.get('BLENDER_ENV'), reason='set BLENDER_ENV to a bpy host environment')
+@pytest.mark.parametrize('variant', ['cycles', 'eevee'])
+def test_deformable_vertices_and_visual_ids_over_rpc(variant):
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec
+
+    pytest.importorskip('mujoco')
+    sheet = DeformableSpec('sheet', 'cloth', ClothGrid((.5, .5), (4, 4)), pose=Pose((0, 0, 1)))
+    camera = CameraSpec('camera', (64, 60), Intrinsics(60, 60, 32, 30),
+                        outputs=dict.fromkeys(('depth', 'seg_visual'), f'blender.{variant}'))
+    world = make_world(SceneSpec(.01, deformables=[sheet], cameras=[camera]), physics='mujoco', render='blender',
+                       num_envs=2, render_host=HostConfig(env=os.environ['BLENDER_ENV']))
+    try:
+        initialize(world)
+        mask = np.array([False, True])
+        positions = world.state(mask)['sheet']['vertex_pos'].copy()
+        positions[..., 0] += .40
+        world.write_state({'sheet': {'vertex_pos': positions}}, mask=mask)
+        pipe = world.render_pipeline
+        frames = pipe.render(['camera'])['camera']
+        seg = frames['seg_visual']
+        labels = pipe.segmentation_labels('camera', 'visual')
+        assert labels[seg[0, 30, 32]] == labels[seg[1, 30, 55]] == 'sheet/surface/surface'
+        assert seg[1, 30, 32] == 0
+        assert frames['depth'][1, 30, 55] == pytest.approx(1., abs=.025)
+    finally:
+        world.close()

@@ -104,6 +104,37 @@ class ObjectSlot:
 
 
 DeformableRepresentation = Literal["rod", "cloth", "volume", "particles"]
+ParticleKind = Literal["liquid", "granular", "snow", "elastoplastic"]
+
+
+@dataclass(frozen=True)
+class Rod:
+    """A straight rest centerline from the origin along +X (metres)."""
+    length: float
+    vertices: int
+
+
+@dataclass(frozen=True)
+class ClothGrid:
+    """A rectangular grid centred on the origin in XY, wound toward +Z."""
+    size: Tuple[float, float]
+    shape: Tuple[int, int]
+
+
+@dataclass(frozen=True)
+class VolumeGrid:
+    """A rectangular volume centred at the origin, divided into tetrahedra."""
+    size: Vec3
+    shape: Tuple[int, int, int]
+
+
+@dataclass(frozen=True)
+class ParticleBlock:
+    """A rectangular seed region centred on the origin (metres)."""
+    size: Vec3
+
+
+DeformableSource = Union[AssetSource, Rod, ClothGrid, VolumeGrid, ParticleBlock]
 
 
 @dataclass
@@ -121,16 +152,22 @@ class DeformableMaterial:
     shear_stiffness: Optional[float] = None      # cloth (N/m)
     bend_stiffness: Optional[float] = None       # cloth (N*m)
     thickness: Optional[float] = None            # cloth (m)
+    radius: Optional[float] = None               # rod cross section or particle radius (m)
     viscosity: Optional[float] = None            # liquids (Pa*s)
     surface_tension: Optional[float] = None      # liquids (N/m)
     friction_angle: Optional[float] = None       # granular (rad)
     cohesion: Optional[float] = None             # granular (Pa)
     overrides: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+    #: Reference cases, native fitted values and measured residuals, keyed by backend.
+    calibration: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
 @dataclass
 class Attachment:
-    """Pins deformable vertices (or particles) to a link of another entity."""
+    """Bind vertices (or particle indices) at their initial rest positions in the link frame.
+
+    The offset follows the link; an attachment does not snap vertices to its origin.
+    """
     vertex_ids: Sequence[int]
     entity: str
     link: str
@@ -142,7 +179,7 @@ class DeformableSpec:
     once by the asset pipeline and cached, so every backend uses the same topology."""
     name: str
     representation: DeformableRepresentation
-    asset: AssetSource
+    asset: DeformableSource
     material: DeformableMaterial = field(default_factory=DeformableMaterial)
     pose: Value[Pose] = field(default_factory=Pose)
     #: Particles: the fixed capacity (state arrays are ``(N, max_particles, 3)`` with an ``active`` mask).
@@ -152,6 +189,14 @@ class DeformableSpec:
     resample_on: ResampleOn = "reset"
     #: Default semantic class for rendered links. None leaves them unclassed.
     semantic: Optional[str] = None
+    particle_kind: ParticleKind = "liquid"
+    #: Number of initially active particles. Defaults to source count (authored NPZ)
+    #: or max_particles (generated). Inactive slots are zeroed on reset.
+    initial_particles: Optional[int] = None
+    topology_seed: int = 0
+    friction: Optional[float] = None
+    coupling: Literal["two_way", "one_way"] = "two_way"
+    color: Tuple[float, float, float, float] = (0.35, 0.55, 0.75, 1.0)
 
 
 SegmentationLevel = Literal["entity", "link", "visual"]

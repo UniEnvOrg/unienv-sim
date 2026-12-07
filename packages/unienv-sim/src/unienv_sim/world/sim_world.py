@@ -232,10 +232,28 @@ class SimWorld(World, ABC):
         raise KeyError(f"No native element {name!r}")
 
     def build_report(self):
-        """JSON-compatible native contribution dispositions and sensor selections."""
+        """JSON-compatible native element, sensor and deformable dispositions."""
         from copy import deepcopy
 
-        return deepcopy({"native_elements": self._native_report, "sensors": self._sensor_choices})
+        report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        if self.scene.deformables:
+            from dataclasses import asdict
+            from ..scene.alternatives import FallbackItem
+
+            report["deformables"] = {}
+            for spec in self.scene.deformables:
+                row = {"representation": spec.representation, "fallbacks": []}
+                if spec.representation == "rod" and self.backend_name in {"mujoco", "mjwarp"}:
+                    row["fallbacks"].append({**asdict(FallbackItem("deformable.axial_elasticity", spec.name,
+                        "preserve rest segment lengths", "native point flex bending with near-inextensible axial constraints")),
+                        "category": "approximated"})
+                if result := spec.material.calibration.get(self.backend_name):
+                    row["calibration"] = result
+                    row["fallbacks"].append({**asdict(FallbackItem("deformable.calibration", spec.name,
+                        "approximate native parameters", f"{result.get('reference')} reference; relative RMSE: "
+                        f"{result.get('relative_rmse')}")), "category": "approximated"})
+                report["deformables"][spec.name] = row
+        return deepcopy(report)
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:
         """A concrete snapshot of the current scene, including values retained from earlier phases.
@@ -397,8 +415,15 @@ class SimWorld(World, ABC):
                 else:
                     q[selected] = joint_defaults(key, variant, ids[selected], choice_values)
             initial(slot.name, compose_pose(values["pose"][ids], local), representative, q, choices=indices)
+        for spec in self.scene.deformables:
+            from ..assets.deformables import initial_deformable_state
+
+            fields[spec.name] = initial_deformable_state(spec, self.rest_geometry(spec.name),
+                                                         self._scene_values[spec.name]["pose"][ids])
         if fields:
             self.write_state(fields, mask=mask)
+        if any(spec.attachments for spec in self.scene.deformables):
+            self.bind_deformable_attachments(mask=mask)
 
         for slot in self.scene.slots:
             if self.slot_modes[slot.name] != "park":
@@ -431,6 +456,15 @@ class SimWorld(World, ABC):
             entity = slot_asset_key(entity, self._slots_by_name[entity].choices[0].name)
         key = self._variant_assets.get(entity, entity)
         return self._built_asset_irs[key] if key in self._built_asset_irs else self.physics_assets[key].ir
+
+    def rest_geometry(self, entity: str):
+        """Immutable canonical vertices and elements of a deformable or particle entity."""
+        from ..assets.deformables import rest_geometry
+
+        spec = next((spec for spec in self.scene.deformables if spec.name == entity), None)
+        if spec is None:
+            raise KeyError(f"No deformable entity {entity!r}")
+        return rest_geometry(self.asset_ir(entity), spec.representation)
 
     def body_poses(self, entity: str, state: Optional[StateDict] = None):
         """Link poses from an existing snapshot, falling back to batched FK when absent."""
@@ -493,6 +527,13 @@ class SimWorld(World, ABC):
         """Apply reset-time non-state overrides (mass, scale, actuator gains, deformable pose, etc.).
 
         Canonical rigid poses/joints/targets are restored separately by write_state.
+        """
+
+    def bind_deformable_attachments(self, mask: Any = None) -> None:
+        """Bind the initial vertex offsets after the core writes selected initial state.
+
+        Backends with fixed native bindings may do this at build instead if they
+        reject scene poses that cannot be represented by those bindings.
         """
 
     def park_slot_choice(self, slot: str, choice: int, pose: Any, mask: Any) -> None:

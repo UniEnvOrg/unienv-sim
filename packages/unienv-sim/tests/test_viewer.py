@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 
+from unienv_sim import ParticleBlock
 from unienv_sim import (Asset, AssetIR, CameraSpec, DeformableSpec, Intrinsics, ObjectSlot, ObjectSpec,
                         Pose, RobotSpec, SceneSpec, make_env, make_world)
 from unienv_sim.assets.ir import Box, Joint, Link, VisualGeom
@@ -70,7 +71,7 @@ def test_viewer_headless_fk_slots_cameras_and_controls():
 
 def test_viewer_deformable_updates_use_rest_topology(tmp_path):
     path = tmp_path / "rest.npz"
-    np.savez(path, faces=np.array([[0, 1, 2]]))
+    np.savez(path, vertices=np.array([[0., 0, 0], [.2, 0, 0], [0, .2, 0]]), faces=np.array([[0, 1, 2]]))
     cloth = Asset(AssetIR("cloth", "base", (Link("base"),), deformable_rest=str(path)))
     scene = SceneSpec(.1, deformables=[DeformableSpec("cloth", "cloth", cloth)])
     with Viewer.from_scene(scene, port=0) as viewer:
@@ -137,7 +138,7 @@ def test_viewer_splat_and_active_particles(tmp_path):
     ply.write_text("ply\nformat ascii 1.0\nelement vertex 1\n" +
                    "".join(f"property float {name}\n" for name in fields) +
                    "end_header\n0 0 0 -2 -2 -2 1 0 0 0 0 0 0 1\n")
-    scene = SceneSpec(.1, deformables=[DeformableSpec("liquid", "particles", _asset(), max_particles=4)],
+    scene = SceneSpec(.1, deformables=[DeformableSpec("liquid", "particles", ParticleBlock((1., 1., 1.)), max_particles=4)],
                       splats=[SplatSpec("splat", str(ply))])
     with Viewer.from_scene(scene, port=0) as viewer:
         values = {"liquid": {"pos": np.ones((1, 4, 3)), "active": np.array([[True, False, False, True]])}}

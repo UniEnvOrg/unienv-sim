@@ -10,11 +10,14 @@ For example, `make_world(..., render="blender", render_host=HostConfig(env="unie
 
 CPU Cycles still needs a working Blender compositor graphics backend to write camera passes. On this Linux host, the CPU path passed with CUDA hidden and `VK_DRIVER_FILES` pointing to the installed Mesa lavapipe ICD in the Blender host environment. Hiding CUDA alone while using the default NVIDIA Vulkan configuration caused a native Blender crash.
 
+
+Cycles and EEVEE render rods, cloth and volumes from the physics world's canonical `vertex_pos`. The hosted renderer receives updated vertices for each selected environment; `seg_visual` labels the surface as `entity/surface/surface`. Particle clouds are not rendered as surfaces.
+
 ## Camera outputs
 
 Calibrated cameras accept OpenCV intrinsics `(fx, fy, cx, cy)`, including off-center principal points and unequal focal lengths. RGB is `uint8` sRGB; visual depth is `float32` metres along the optical axis, with +∞ for misses. Normals are world-space Blender render-pass normals rotated into the OpenCV camera frame; smoothing and material normal maps can affect the pass. Segmentation uses Blender's Cryptomatte object IDs and the canonical link/visual identity stored in the asset export. It supplies `seg_visual`, `seg_link` and `seg_entity`; the core derives `seg_class`. Pixel labels use the leading Cryptomatte contributor at 50% coverage or greater, not a blended ID.
 
-Render poses follow the canonical synced bodies, falling back to FK on inputs without body poses. The backend shares one scene and mesh/material set, and re-poses it for each selected row. Masks skip unused rows entirely. This is not a tiled renderer: rendering more rows means more Blender frames. Gaussian splats and deformable surfaces are not supported. The plugin consumes core-exported GLB by default. A role-specific USD export is also supported; set it as the `blender:render` source to use the native USD importer. Its indexed link/visual prims must come from the core USD exporter. If the visual-only USD triggered a consistency diagnostic because it omits the physics topology, use `strict=False` only for a source whose canonical correspondence you have verified.
+Render poses follow the canonical synced bodies, falling back to FK on inputs without body poses. The backend shares one scene and mesh/material set, and re-poses it for each selected row. Masks skip unused rows entirely. This is not a tiled renderer: rendering more rows means more Blender frames. Gaussian splats and particle surfaces are not supported. The plugin consumes core-exported GLB by default. A role-specific USD export is also supported; set it as the `blender:render` source to use the native USD importer. Its indexed link/visual prims must come from the core USD exporter. If the visual-only USD triggered a consistency diagnostic because it omits the physics topology, use `strict=False` only for a source whose canonical correspondence you have verified.
 
 ## Lighting
 

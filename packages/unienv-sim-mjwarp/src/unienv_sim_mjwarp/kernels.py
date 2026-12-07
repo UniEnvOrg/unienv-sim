@@ -15,14 +15,16 @@ def contact_sum(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
     if i >= count[0]:
         return
     g = geom[i]
-    if g[0] < 0 or g[1] < 0 or address[i, 0] < 0:
+    if (g[0] < 0 and g[1] < 0) or address[i, 0] < 0:
         return
     row = world[i]
     f = contact_force_fn(cone, frame, friction, dim, address, adhesion, efc_force,
                          njmax, count, row, i, True)
     force = wp.vec3(f[0], f[1], f[2])
-    wp.atomic_sub(out, row, body[g[0]], force)
-    wp.atomic_add(out, row, body[g[1]], force)
+    if g[0] >= 0:
+        wp.atomic_sub(out, row, body[g[0]], force)
+    if g[1] >= 0:
+        wp.atomic_add(out, row, body[g[1]], force)
 
 
 @wp.kernel

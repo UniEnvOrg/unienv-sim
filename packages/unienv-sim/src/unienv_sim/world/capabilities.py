@@ -8,13 +8,12 @@ import re
 from typing import FrozenSet, Literal, Mapping, Optional, Tuple
 
 from ..scene.material_channels import BASE_COLOR_CHANNELS, MATERIAL_CHANNELS, SCALAR_CHANNELS, MaterialChannel
-from ..scene.spec import SegmentationLevel, SlotMode
+from ..scene.spec import ParticleKind, SegmentationLevel, SlotMode
 
 _SLOT_PRIORITY = ("native", "park", "reload")
 
 DeformableKind = Literal["rod", "cloth", "volume"]
 LightKind = Literal["distant", "point", "spot", "rect", "disk"]
-ParticleKind = Literal["liquid", "granular", "snow", "elastoplastic"]
 
 
 @dataclass(frozen=True)
@@ -41,6 +40,10 @@ class PhysicsCapabilities:
     tendons: bool = False
     deformables: FrozenSet[DeformableKind] = frozenset()
     particles: FrozenSet[ParticleKind] = frozenset()
+    #: Features are representation-specific, including the "particles" representation.
+    deformable_attachments: FrozenSet[str] = frozenset()
+    deformable_self_collision: FrozenSet[str] = frozenset()
+    deformable_one_way: FrozenSet[str] = frozenset()
     #: Runtime body-property edits may differ per environment.
     body_properties_per_env: bool = False
 
@@ -58,6 +61,14 @@ class PhysicsCapabilities:
     derived_sensors: FrozenSet[str] = frozenset()
 
     def __post_init__(self):
+        from typing import get_args
+
+        if (self.deformables - set(get_args(DeformableKind)) or self.particles - set(get_args(ParticleKind))):
+            raise ValueError("Unknown deformable representation or particle material family")
+        claimed = self.deformables | ({"particles"} if self.particles else set())
+        for name in ("deformable_attachments", "deformable_self_collision", "deformable_one_way"):
+            if unknown := getattr(self, name) - claimed:
+                raise ValueError(f"{name} requires a supported representation: {sorted(unknown)}")
         if self.worlds_per_process is not None and (type(self.worlds_per_process) is not int or self.worlds_per_process < 1):
             raise ValueError("worlds_per_process must be a positive integer or None")
         if unknown := self.unsupported_internal_joints - {"planar", "floating"}:
@@ -143,6 +154,7 @@ class RenderCapabilities:
     lighting: LightingCapabilities = LightingCapabilities()
     splats: bool = False
     deformable_surfaces: bool = False
+    particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
     #: Where the renderer returns its native image arrays; unrelated to drawing hardware.

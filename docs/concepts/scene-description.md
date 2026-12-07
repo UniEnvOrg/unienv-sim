@@ -115,6 +115,27 @@ JSON round trip: park Uniform(low=0.8, high=1.2)
 
 Typed lights and ranked alternatives (including override pins) also round-trip. Assets loaded from files are stored by reference (their source paths and options), and assets authored as IR are embedded. [Asset overrides](../guides/asset-overrides.md) serialize with the scene, so a scene plus the files it references is one JSON document.
 
+## Deformables
+
+Use `DeformableSpec` with a `Rod`, `ClothGrid`, `VolumeGrid`, or `ParticleBlock`, or supply an authored
+rest mesh. Geometry and canonical vertex IDs are fixed at build; `pose` can vary per environment.
+`Attachment([0, 3], "fixture", "body")` binds vertices to the named link at their initial offsets.
+For particles, declare a `particle_kind` and `max_particles` explicitly. Consult the
+[deformable contract](../design/index.md#deform) and [support matrix](../backends/support-matrix.md)
+before choosing a physics backend or renderer.
+
+```python
+--8<-- "examples/deformables.py"
+```
+
+Output:
+
+```text
+Rest mesh: 20 vertices, 24 triangles
+Both sheets sag: True
+Only env 1 reset: True
+```
+
 ### Ranked backdrops
 
 `SceneSpec.backdrop` is an `Alternatives` of `SplatBackdrop(SplatSpec(...))`,

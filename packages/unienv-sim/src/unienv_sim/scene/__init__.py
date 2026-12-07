@@ -1,7 +1,8 @@
 from .dist import Dist, Fixed, Uniform, Normal, Choice, Value, ResampleOn
 from .spec import (
     Pose, AssetSource, RobotSpec, ObjectSpec, ObjectSlot,
-    DeformableRepresentation, DeformableMaterial, Attachment, DeformableSpec,
+    DeformableRepresentation, ParticleKind, Rod, ClothGrid, VolumeGrid, ParticleBlock,
+    DeformableSource, DeformableMaterial, Attachment, DeformableSpec,
     CameraOutput, SegmentationLevel, Intrinsics, CameraSpec,
     Light, DistantLight, PointLight, SpotLight, RectLight, DiskLight, AnyLight,
     Gradient, Background, DomeLight, Lighting, SplatSpec, Backdrop, SplatBackdrop, MeshBackdrop, HDRIBackdrop, PhysicsSpec, SceneSpec,
