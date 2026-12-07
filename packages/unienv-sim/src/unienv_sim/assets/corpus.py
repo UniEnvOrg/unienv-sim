@@ -41,7 +41,7 @@ from .asset import _read
 from .convert import AssetError, Diagnostic
 from .validate import validate_ir
 
-Stage = Literal["import", "ir-json", "validate", "export", "reimport", "load"]
+Stage = str  # Built-in names are ordered by _STAGE_ORDER; callers can insert their own.
 StageRunner = Callable[[Path, Any], tuple[Any, Sequence[Diagnostic]]]
 
 
@@ -299,15 +299,17 @@ def run_corpus(sources: Sequence[CorpusSource], *, stages: Sequence[Stage] = ("i
     """Evaluate each file in a fresh process with a wall-clock timeout (seconds).
 
     Use the usual multiprocessing ``if __name__ == '__main__'`` guard in scripts.
-    ``stage_functions`` supplies picklable functions (or callable objects) for optional
-    stages. A stage receives the source path and the previous stage's state (None for
-    import), and returns the next state and its diagnostics. State stays in the worker.
+    ``stage_functions`` supplies picklable functions (or callable objects) for
+    overriding built-ins or inserting named stages. A stage receives the source path
+    and the previous stage's state (None for import), and returns the next state and its
+    diagnostics. State stays in the worker. Built-ins must retain their relative order.
     Backend-specific configuration belongs on the supplied stage functions.
     """
     stages = tuple(stages)
     ordered = tuple(s for s in _STAGE_ORDER if s in stages)
-    if not stages or stages != ordered or stages[0] != "import":
-        raise ValueError("stages must start with import and follow pipeline order")
+    if (not stages or stages[0] != "import" or len(set(stages)) != len(stages)
+        or tuple(s for s in stages if s in _STAGE_ORDER) != ordered):
+        raise ValueError("stages must be unique, start with import and preserve built-in pipeline order")
     if repair not in (None, "inertia"):
         raise ValueError(f"unknown repair option {repair!r}")
     runners = {**_STAGE_RUNNERS, **(stage_functions or {})}

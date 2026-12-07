@@ -90,6 +90,9 @@ def test_corpus_json_stage_and_custom_workers(tmp_path):
     output = tmp_path / "report.json"
     report.to_json(output)
     assert CorpusReport.from_json(output) == report
+    extension = run_corpus((CorpusSource("tiny", str(tmp_path / "good.urdf")),), workers=1,
+                           stages=("import", "ir-json", "custom"), stage_functions={"custom": _probe_export})
+    assert extension.summary()["custom"]["passed"] == 1
 
 
 def _failed_export(path, ir):
