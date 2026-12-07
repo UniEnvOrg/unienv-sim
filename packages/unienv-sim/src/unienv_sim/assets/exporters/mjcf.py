@@ -18,13 +18,17 @@ from ._mesh import geometry, image, material, material_color, visuals
 
 class MJCFExporter:
     target = "mjcf"
-    version = "4"
+    version = "5"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
         try:
             spec = new_spec(out)
             add_asset(spec, out)
+            # The original IR world/free edge has semantic meaning. Distinguish
+            # it from a standalone source's implicit scene-placement free base.
+            if ir.root == "world" and any(j.parent == ir.root and j.type == "floating" for j in ir.joints):
+                spec.add_text(name="unienv_sim_explicit_world_tree", data="1")
             finish(spec, out)
         except AssetError:
             raise
@@ -408,7 +412,11 @@ def add_material(spec, out, geom, embedded):
     pbr = geom.material
     key = ("mj_material", pbr) if pbr else None
     if key is not None and key in out.memo:
-        return out.memo[key]
+        name, entries = out.memo[key]
+        for feature, detail, action in entries:
+            out.loss(feature, geom.name, detail, action)
+        return name
+    prior_losses = len(out.losses)
     texture_names = [""] * int(mj.mjtTextureRole.mjNTEXROLE)
 
     def layer(role, img):
@@ -433,12 +441,16 @@ def add_material(spec, out, geom, embedded):
     elif mode == "mask":
         out.loss("alpha_mode", geom.name, "alpha cutoff is not encoded; using alpha blending", "approximated")
     base = tex("base_color_texture", "baseColorTexture")
+    if base and mode == "opaque" and base.convert("RGBA").getchannel("A").getextrema() != (255, 255):
+        out.loss("texture", geom.name, "opaque base-color texture drops the unused alpha channel", "approximated")
     layer("RGBA" if mode != "opaque" and base and "A" in base.getbands() else "RGB", base)
     packed = tex("metallic_roughness_texture", "metallicRoughnessTexture")
     ao = tex("occlusion_texture", "occlusionTexture")
     rough = tex("roughness_texture", "_missing")
     metal = tex("metallic_texture", "_missing")
     if packed or ao or rough or metal:
+        if pbr and (ao or rough or metal):
+            out.loss("texture", geom.name, "packed standalone occlusion/roughness/metallic maps into one MuJoCo ORM layer", "approximated")
         size = next(img.size for img in (packed, ao, rough, metal) if img is not None)
         white = Image.new("L", size, 255)
         if packed:
@@ -459,6 +471,8 @@ def add_material(spec, out, geom, embedded):
     emissive = tex("emissive_texture", "emissiveTexture")
     emissive_factor = pbr.emissive if pbr else embedded.emissiveFactor
     e = np.asarray(emissive_factor if emissive_factor is not None else (0.,)*3)
+    if pbr and (emissive is not None and not np.all(e == 1.) or emissive is None and np.any(e)):
+        out.loss("texture", geom.name, "baked glTF emissive factor into the MuJoCo emissive layer", "approximated")
     if emissive is not None:
         data = np.asarray(emissive.convert("RGB"), dtype=float) / 255
         linear = np.where(data <= .04045, data/12.92, ((data+.055)/1.055)**2.4) * e
@@ -475,5 +489,5 @@ def add_material(spec, out, geom, embedded):
                       roughness=roughness if roughness is not None else 1.,
                       emission=float(max(e)))
     if key is not None:
-        out.memo[key] = name
+        out.memo[key] = name, tuple((e.feature, e.detail, e.action) for e in out.losses[prior_losses:])
     return name

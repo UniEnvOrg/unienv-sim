@@ -112,7 +112,9 @@ class _Reader:
         # world geometry/sites, or constraints that refer to it.
         top = [joint for joint in joints if joint.parent == links[0].name]
         world = links[0]
-        if (len(top) == 1 and top[0].type == "floating" and not world.visuals and not world.collisions
+        world_tree = self.spec.text("unienv_sim_explicit_world_tree")
+        if (not (world_tree and world_tree.data == "1") and len(top) == 1 and top[0].type == "floating"
+                and not world.visuals and not world.collisions
                 and not any(frame.link == world.name for frame in frames)
                 and not any(world.name in (loop.link_a, loop.link_b) for loop in loops)
                 and not any(top[0].name == joint for tendon in tendons for joint, _ in tendon.joints)):
@@ -157,7 +159,10 @@ class _Reader:
                 if item.tag == "include" and item.get("file"):
                     candidate = path.parent / item.get("file")
                     todo.append(candidate if candidate.is_file() else self.f.path.parent / item.get("file"))
-                if item.tag in _XML_UNSUPPORTED and not (item.tag == "flex" and loc.element.endswith("/deformable/flex")):
+                known_custom = item.tag == "custom" and len(item) and all(
+                    field.tag == "text" and field.get("name") == "unienv_sim_explicit_world_tree" for field in item)
+                generated_flex = item.tag == "flex" and owner is not None and owner.tag == "deformable"
+                if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex):
                     self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
 
     def match_locations(self):

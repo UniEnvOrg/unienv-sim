@@ -141,7 +141,7 @@ class _Reader:
         self.frames = {self.world: np.eye(4)}
         self.native = {}
         self.geom_owners = {}
-        self.used_geo_names = defaultdict(set)
+        self.used_geo_names = defaultdict(set)  # keyed by (owner prim path, visual/collision role)
         self.visuals, self.collisions = defaultdict(list), defaultdict(list)
         self.geom_contacts = {}
         self.articulations = set()
@@ -295,12 +295,13 @@ class _Reader:
         shape = self.geometry(prim, residual)
         if shape is None:
             return
-        name = name_for(_name(prim), self.used_geo_names[owner])
         visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
                    and g.Imageable(prim).ComputePurpose() != g.Tokens.guide)
         if visible:
+            name = name_for(_name(prim), self.used_geo_names[owner, "visual"])
             self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))
         if prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
+            name = name_for(_name(prim), self.used_geo_names[owner, "collision"])
             approx = None
             if prim.HasAPI(p.MeshCollisionAPI):
                 token = str(p.MeshCollisionAPI(prim).GetApproximationAttr().Get())

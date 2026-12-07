@@ -2,7 +2,7 @@
 
 from time import monotonic
 
-from .convert import Diagnostic
+from .convert import Diagnostic, native_exception
 
 
 NATIVE_TARGETS = {"mjcf": "mujoco", "urdf+glb": "genesis", "usd": "usd"}
@@ -21,7 +21,8 @@ def run_load(path, state, *, backends=tuple(NATIVE_TARGETS.values())):
             _LOADERS[backend](result.path)
         except Exception as exc:
             diagnostics.append(Diagnostic("error", "CORPUS_NATIVE_LOAD_FAILED", f"{label}: {backend}: {type(exc).__name__}: {exc}",
-                                          str(path), element=label, hint="Load the generated file in the named native backend."))
+                                          str(path), element=label, target=target, role=role or "both", native=native_exception(backend, exc),
+                                          hint="Load the generated file in the named native backend."))
         else:
             diagnostics.append(Diagnostic("info", "CORPUS_NATIVE_LOAD_PASSED", f"{label}: {backend} loaded in {monotonic()-started:.6f}s",
                                           str(path), element=label, hint="This checks native loading, not simulation behavior."))

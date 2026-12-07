@@ -450,3 +450,31 @@ def test_usd_restores_passive_damping_not_an_extra_actuator_and_bias(tmp_path):
     assert reloaded.joints[0].damping == pytest.approx(1.23)
     actuator, = reloaded.actuators
     assert actuator.name == "motor" and actuator.effort_bias == pytest.approx(2.7)
+
+
+def test_usd_uses_separate_collision_and_visual_name_namespaces(tmp_path):
+    pytest.importorskip("pxr")
+    from unienv_sim.assets import get_importer
+    from unienv_sim.assets._corpus_exports import _normalize_world
+
+    shape = Box((1., 1., 1.))
+    ir = AssetIR("named", "base", (Link("base", visuals=(VisualGeom("cube", shape, material=PBRMaterial()),),
+                                       collisions=(CollisionGeom("cube", shape),)),))
+    result = get_exporter("usd").export(ir, tmp_path)
+    reloaded, _ = _normalize_world(ir, get_importer("usd").load(result.path).ir, "usd")
+    link, = reloaded.links
+    assert link.visuals[0].name == link.collisions[0].name == "cube"
+
+
+def test_mjcf_preserves_explicit_empty_world_and_free_base_edge(tmp_path):
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim.assets import get_importer
+
+    inertia = Inertial(1.0, inertia=(1., 1., 1., 0., 0., 0.))
+    ir = AssetIR("free", "world", (Link("world"), Link("base", inertia)),
+                 (Joint("root_dof", "floating", "world", "base"),))
+    result = get_exporter("mjcf").export(ir, tmp_path)
+    assert mj.MjModel.from_xml_path(str(result.path)).nq == 7
+    converted = get_importer("mjcf").load(result.path)
+    assert converted.ir.root == "world" and converted.ir.movable_joints[0].name == "root_dof"
+    assert "MJCF_FREE_BASE" not in {d.code for d in converted.diagnostics}
