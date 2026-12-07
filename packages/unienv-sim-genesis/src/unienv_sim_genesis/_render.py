@@ -14,7 +14,6 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import generated_texture, linear_texture, linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
@@ -137,6 +136,13 @@ def _nyx_splats(placements):
         field.tint = nps.float3(1., 1., 1.)
         fields.append(field)
     return tuple(fields)
+
+
+def _clear_depth(near, far):
+    # Genesis 1.4.6 linearizes the cleared depth-buffer sample (1) for
+    # both raster paths using float32, so the result need not equal far.
+    n, f = np.float32(near), np.float32(far)
+    return np.float32(2.) * (n * f) / (f + n - (f - n))
 
 
 class Cameras:
@@ -396,9 +402,7 @@ class Cameras:
         spec = self.cameras[name]
         pose = self.pose[name][rows]
         if spec.mount is not None:
-            entity, link = spec.mount
-            base = self.world._mount_pose(entity, link, rows)
-            pose = compose_pose(base, pose, self.world.backend)
+            pose = self.world._mounted_camera(spec.mount, pose, rows)
         # The contract is OpenCV (right, down, forward); Genesis uses OpenGL.
         matrix = torch.zeros((len(rows), 4, 4), dtype=pose.dtype, device=pose.device)
         matrix[:, :3, :3] = quat_to_R(pose[:, 3:]) * pose.new_tensor((1., -1., -1.))
@@ -419,6 +423,9 @@ class Cameras:
         if pixels is not None:
             y, x = pixels
             value = value[:, y[:, None], x]
+        if key == "depth":
+            spec = self.cameras[name]
+            value = value.masked_fill(value == float(_clear_depth(spec.near, spec.far)), float("inf"))
         if key in SEG_OUTPUTS:
             value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
         return value.to(dtype)

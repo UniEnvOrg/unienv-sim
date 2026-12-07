@@ -137,7 +137,7 @@ def apply_sampled_properties(world, sample, rows):
         bind = world._rigids.get(name)
         if bind is None:
             continue
-        if "scale" in data and world._scale(name, data) != world._build_scales[name]:
+        if "scale" in data and world._scale(name, data) != world._built_asset_scales[name]:
             raise ValueError(f"Genesis object {name!r} needs a full reload to change scale")
         if "restitution" in data and (world._array(data["restitution"]) != 0).any():
             raise ValueError(f"{name!r}: {_RIGID_RESTITUTION}")
@@ -180,7 +180,7 @@ def apply_sampled_overrides(world, sample, rows):
             ids = (link.idx,)
             if link.desc.mass <= 0:
                 raise ValueError(f"Genesis sampled link.{field} on {key!r}/{target} requires an inertial link")
-            scale = world._build_scales[key]
+            scale = world._built_asset_scales[key]
             if field == "mass":
                 solver.set_links_mass(world._array(value[:, None] * scale**3), bind.ids(ids), rows,
                                       scale_inertia=binding.scale_inertia)

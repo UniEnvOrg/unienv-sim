@@ -1,0 +1,231 @@
+"""Regression probes for Genesis's portable state and camera contracts."""
+import os
+from dataclasses import replace
+
+import numpy as np
+import pytest
+
+from unienv_sim import Asset, CameraSpec, HostConfig, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, VisualGeom
+from unienv_sim.assets.ir import Frame
+from unienv_sim.conformance.scenes import host, initialize
+from unienv_sim.state.kinematics import body_poses_from_joints
+
+
+def _device(variant='raster'):
+    torch = pytest.importorskip('torch')
+    if variant == 'batch':
+        pytest.importorskip('gs_madrona')
+        if not torch.cuda.is_available() or os.getenv('UNIENV_GENESIS_TEST_DEVICE') == 'cpu':
+            pytest.skip('Madrona requires CUDA')
+    return os.getenv('UNIENV_GENESIS_TEST_DEVICE', 'cuda' if torch.cuda.is_available() else 'cpu')
+
+
+def _link(name, *, visible=True, collision=True):
+    shape = Box((.12, .12, .12))
+    return Link(name, inertial=Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)),
+                visuals=(VisualGeom('surface', shape),) if visible else (),
+                collisions=(CollisionGeom('solid', shape),) if collision else ())
+
+
+@pytest.mark.parametrize('variant', ['raster', 'batch'])
+def test_depth_miss_and_sparse_mask_with_overlay(variant):
+    from unienv_sim.conformance.test_render import _projection_scene
+
+    scene = _projection_scene(f'genesis.{variant}', {'rgb', 'depth', 'seg_link'})
+    camera, = scene.cameras
+    camera = replace(camera, outputs={**camera.outputs, 'rgb_debug': 'overlay'})
+    mask = np.array([False, True, False])
+    w = make_world(replace(scene, cameras=[camera]), physics='reference', render='genesis',
+                   render_mask=mask, num_envs=3)
+    _device(variant)
+    try:
+        initialize(w)
+        pipe = w.render_pipeline
+        pipe.schedule(camera.name, camera.outputs)
+        out = {k: host(v) for k, v in pipe.observation(camera.name, camera.outputs).items()}
+        assert np.isnan(out['depth'][~mask]).all()
+        depth, seg = out['depth'][1], out['seg_link'][1]
+        assert (seg > 0).any() and (seg == 0).any()
+        # Raster RGB/depth is multisampled, the ID pass isn't. Compare mask
+        # interiors, not isolated silhouette pixels in different passes.
+        from scipy.ndimage import binary_erosion
+
+        assert np.isposinf(depth[binary_erosion(seg == 0)]).all()
+        assert np.isfinite(depth[binary_erosion(seg > 0)]).all()
+        assert not np.any(np.isfinite(depth) & (depth > 3.))
+        np.testing.assert_array_equal(out['rgb_debug'][1], out['rgb'][1])
+        assert not out['rgb_debug'][~mask].any()
+    finally:
+        w.close()
+
+
+def _camera(entity):
+    return CameraSpec('camera', (80, 64), Intrinsics(60., 60., 40., 32.), mount=(entity, 'optical'),
+                      outputs={'seg_link': 'genesis.raster'}, near=.02, far=6.)
+
+
+def _marker_center(world, mask=None):
+    pipe = world.render_pipeline
+    labels = pipe.segmentation_labels('camera', 'link')
+    marker = next(idx for idx, name in labels.items() if name == 'marker/cube')
+    seg = host(pipe.render(['camera'], mask)['camera']['seg_link'])
+    return np.array([np.nonzero(image == marker)[1].mean() for image in seg])
+
+
+@pytest.mark.parametrize('pairing', ['fused', 'split', 'hosted'])
+def test_scaled_prismatic_default_and_named_mount(pairing):
+    device = _device()
+    slide = Joint('slide', 'prismatic', 'base', 'carriage', axis=(1., 0., 0.),
+                  default_position=.13, origin=Pose((.11, 0., 0.)), limits=JointLimits(-.3, .6))
+    ir = AssetIR('gantry', 'base', (_link('base', visible=False), _link('carriage', visible=False)),
+                 joints=(slide,), frames=(Frame('optical', 'carriage', Pose((.17, 0., 0.))),))
+    marker = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    scene = SceneSpec(.02, objects=[ObjectSpec('gantry', Asset(ir), scale=2., fixed=True),
+                                    ObjectSpec('marker', marker, fixed=True, pose=Pose((.56, 0., 2.)))],
+                      cameras=[_camera('gantry')])
+    # The split case deliberately uses another physics solver. Hosted fused
+    # exercises both remote build-time scale propagation and native projection.
+    w = make_world(scene, physics='mujoco' if pairing == 'split' else 'genesis', render='genesis',
+                   device=None if pairing == 'split' else device, num_envs=2,
+                   physics_host=HostConfig() if pairing == 'hosted' else None)
+    try:
+        initialize(w)
+        state = w.state()['gantry']
+        np.testing.assert_allclose(host(state['joint_pos']), .26, atol=1e-6)
+        ir = w.asset_ir('gantry')
+        fk = body_poses_from_joints(ir, host(state['root_pose']), host(state['joint_pos']))
+        np.testing.assert_allclose(host(w.body_poses('gantry')), fk, atol=1e-6)
+        np.testing.assert_allclose(w.render_pipeline._camera_poses(scene.cameras[0], np.arange(2))[:, 0], .56, atol=1e-6)
+        np.testing.assert_allclose(_marker_center(w), 40., atol=1.)
+    finally:
+        w.close()
+
+
+@pytest.mark.parametrize('pairing', ['fused', 'split', 'hosted'])
+def test_masked_slot_switch_uses_selected_frame(pairing):
+    device = _device()
+    rigid = AssetIR('rig', 'base', (_link('base', visible=False),),
+                    frames=(Frame('optical', 'base', Pose((-.25, 0., 0.))),))
+    shifted = replace(rigid, frames=(Frame('optical', 'base', Pose((.25, 0., 0.))),))
+    marker = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    slot = ObjectSlot('rig', [ObjectSpec('left', Asset(rigid), fixed=True), ObjectSpec('right', Asset(shifted), fixed=True)],
+                      mode='park', p=(1., 0.))
+    scene = SceneSpec(.02, slots=[slot], cameras=[_camera('rig')],
+                      objects=[ObjectSpec('marker', marker, fixed=True, pose=Pose((0., 0., 2.)))])
+    w = make_world(scene, physics='mujoco' if pairing != 'fused' else 'genesis', render='genesis',
+                   device=None if pairing != 'fused' else device,
+                   render_host=HostConfig() if pairing == 'hosted' else None, num_envs=2)
+    try:
+        initialize(w)
+        np.testing.assert_allclose(_marker_center(w), 47.5, atol=1.)
+        w.write_state({'rig': {'choice': [1], 'root_pose': [[0., 0., 0., 1., 0., 0., 0.]]}}, [False, True])
+        np.testing.assert_allclose(w.render_pipeline._camera_poses(scene.cameras[0], np.arange(2))[:, 0], [-.25, .25])
+        np.testing.assert_allclose(_marker_center(w), [47.5, 32.5], atol=1.)
+        np.testing.assert_allclose(_marker_center(w, [False, True]), [32.5], atol=1.)
+    finally:
+        w.close()
+
+
+def test_scale_distribution_refused_before_build():
+    pytest.importorskip('genesis')
+    marker = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    scene = SceneSpec(.02, objects=[ObjectSpec('marker', marker, scale=Uniform(.5, 2.))])
+    with pytest.raises(ValueError, match='scale.*structural'):
+        make_world(scene, physics='genesis').freeze_scene()
+
+
+def _floor(visual=None, contact=None):
+    from unienv_sim.assets.ir import ContactParams, Plane
+
+    return Asset(AssetIR('floor', 'ground', (Link('ground',
+        visuals=(VisualGeom('surface', Plane((.8, .8)), material=visual),) if visual else (),
+        collisions=(CollisionGeom('plane', Plane(), contact=contact or ContactParams()),)),)))
+
+
+def test_textured_floor_keeps_analytic_collision(tmp_path):
+    from PIL import Image
+    from unienv_sim.assets import PBRMaterial
+    from genesis import GEOM_TYPE
+
+    path = tmp_path / 'floor.png'
+    Image.new('RGB', (4, 4), (255, 32, 16)).save(path)
+    floor = _floor(PBRMaterial(base_color_texture=str(path)))
+    box = Asset(AssetIR('box', 'cube', (_link('cube'),)))
+    scene = SceneSpec(.02, objects=[ObjectSpec('floor', floor, fixed=True),
+                                    ObjectSpec('box', box, pose=Pose((15., 0., .3)))],
+                      cameras=[CameraSpec('view', (32, 32), Intrinsics(30., 30., 16., 16.),
+                                          outputs={'seg_visual': 'genesis.raster'})])
+    w = make_world(scene, physics='genesis', device=_device())
+    try:
+        initialize(w)
+        link = w.native.entities[0].get_link('ground')
+        assert link.geoms[0].type == GEOM_TYPE.PLANE
+        assert len(link.vgeoms) == 1
+        assert link.vgeoms[0].desc.vmesh.trimesh.visual.material.baseColorTexture is not None
+        for _ in range(220):
+            w.step()
+        np.testing.assert_allclose(host(w.state()['box']['root_pose'])[0, 2], .06, atol=.015)
+    finally:
+        w.close()
+
+
+def test_named_colliders_keep_distinct_authored_friction():
+    from unienv_sim.assets.ir import ContactParams, Sphere
+
+    link = replace(_link('base'), collisions=(
+        CollisionGeom('left', Box((.12, .12, .12)), Pose((-.1, 0., 0.)), ContactParams(friction=.21)),
+        CollisionGeom('right', Sphere(.06), Pose((.1, 0., 0.)), ContactParams(friction=.83)),
+    ))
+    asset = Asset(AssetIR('multi', 'base', (link,)))
+    w = make_world(SceneSpec(.02, objects=[ObjectSpec('multi', asset, fixed=True)]), physics='genesis', device=_device())
+    try:
+        initialize(w)
+        geoms = w.native.entities[0].get_link('base').geoms
+        assert len(geoms) == 2
+        np.testing.assert_allclose([g.desc.friction for g in sorted(geoms, key=lambda g: g.desc.pos[0])], [.21, .83])
+    finally:
+        w.close()
+
+
+def test_explicit_unsupported_contact_and_unsafe_park_refused():
+    from unienv_sim.assets.ir import ContactParams
+
+    def fail(scene, error):
+        w = make_world(scene, physics='genesis', device=_device())
+        try:
+            with pytest.raises(ValueError, match=error):
+                initialize(w)
+        finally:
+            w.close()
+
+    floor = ObjectSpec('floor', _floor(), fixed=True)
+    box = ObjectSpec('box', Asset(AssetIR('box', 'cube', (_link('cube'),))), fixed=True)
+    fail(SceneSpec(.02, slots=[ObjectSlot('slot', [box, floor], mode='park')]), 'infinite plane.*cannot be parked')
+    contact = ContactParams(backends={'genesis': {'unknown': 1}})
+    fail(SceneSpec(.02, objects=[replace(floor, asset=_floor(contact=contact))]), 'unsupported Genesis-specific contact')
+
+
+@pytest.mark.parametrize(('restitution', 'expected_peak'), [(0., .05), (.5, .177), (.8, .294)])
+def test_static_restitution_changes_drop_rebound(restitution, expected_peak):
+    from unienv_sim.assets.ir import ContactParams, Sphere
+
+    contact = ContactParams(restitution=restitution)
+    ball = Asset(AssetIR('ball', 'ball', (Link('ball', inertial=Inertial(.18, inertia=(.0002, .0002, .0002, 0., 0., 0.)),
+                                             collisions=(CollisionGeom('sphere', Sphere(.05), contact=contact),)),)))
+    scene = SceneSpec(.002, objects=[ObjectSpec('floor', _floor(contact=contact), fixed=True),
+                                     ObjectSpec('ball', ball, pose=Pose((0., 0., .4)))])
+    w = make_world(scene, physics='genesis', device=_device())
+    try:
+        initialize(w)
+        z = []
+        for _ in range(235):
+            w.step()
+            z.append(host(w.state()['ball']['root_pose'])[0, 2])
+        # The first contact is at about .267 s. Compare the first rebound apex.
+        assert max(z[145:]) == pytest.approx(expected_peak, abs=.025)
+        assert max(z[135:]) < .4  # no numerical gain of rebound height
+        if restitution:
+            assert {row['category'] for row in w.build_report()['genesis_physics_fallbacks']} == {'approximated'}
+    finally:
+        w.close()

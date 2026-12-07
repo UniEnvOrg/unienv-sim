@@ -13,9 +13,12 @@ from genesis.utils.misc import qd_to_torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim.assets._scale import scale_ir
+from unienv_sim.assets.ir import Plane
+from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
+from unienv_sim.state.kinematics import body_poses_from_joints, mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
@@ -28,6 +31,19 @@ from ._rigid import Rigid, TARGETS
 from .spec import BACKEND, PHYSICS
 
 
+def _validate_scales(scene):
+    objects = [(obj.name, obj) for obj in scene.objects]
+    objects.extend((slot_asset_key(slot.name, obj.name), obj) for slot in scene.slots for obj in slot.choices)
+    for key, obj in objects:
+        value = obj.scale.value if isinstance(obj.scale, Fixed) else obj.scale
+        if isinstance(value, Dist):
+            raise ValueError(f"Genesis ObjectSpec.scale on {key!r} is structural; use one uniform scale per build")
+        value = np.asarray(value)
+        if (value.shape not in ((), (3,)) or value.dtype.kind not in "iuf" or not np.isfinite(value).all()
+                or np.any(value <= 0) or not np.all(value == value.flat[0])):
+            raise ValueError(f"Genesis ObjectSpec.scale on {key!r} requires a positive uniform scalar or Vec3")
+
+
 class GenesisWorld(SimWorld, Renderer):
     capabilities = PHYSICS
     render_capabilities = BACKEND.render.capabilities
@@ -38,6 +54,7 @@ class GenesisWorld(SimWorld, Renderer):
             self.options = {}
             self.render_pipeline = None
         else:
+            _validate_scales(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
         self.device = torch.device(device or (gs.device if gs._initialized else "cuda" if torch.cuda.is_available() else "cpu"))
@@ -127,6 +144,17 @@ class GenesisWorld(SimWorld, Renderer):
         self._compiled = False
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        _validate_scales(scene)
+        if "physics" in roles:
+            for slot in scene.slots:
+                if self.slot_modes[slot.name] != "park":
+                    continue
+                for obj in slot.choices:
+                    key = slot_asset_key(slot.name, obj.name)
+                    ir = physics_assets[key].ir
+                    if any(isinstance(g.geometry, Plane) for link in ir.links for g in link.collisions):
+                        raise ValueError(f"Genesis park slot {key!r}: infinite plane collision cannot be parked safely; "
+                                         "use reload or a bounded collider")
         self._drop_scene()
         self._initialize()
         self.roles = roles
@@ -139,10 +167,16 @@ class GenesisWorld(SimWorld, Renderer):
         self._unloaded = {}
         self._owner = {slot_entity(slot.name, obj.name): (slot.name, slot_asset_key(slot.name, obj.name))
                        for slot in scene.slots for obj in slot.choices}
-        self._build_scales = {}
-        # Render-only instances bypass SimWorld.__init__, but mounted cameras
-        # still look up canonical assets through SimWorld.asset_ir().
+        self._built_asset_scales = {}
+        # Also record choices not currently loaded by a reload slot: portable
+        # state and mount lookup use canonical geometry independent of selection.
         self._built_asset_irs = {}
+        for key, handle in physics_assets.items():
+            slot, sep, choice = key.partition("/")
+            values = sample.values[key] if not sep else sample.values[slot]["choices"][choice]
+            factor = self._scale(key, values)
+            self._built_asset_scales[key] = factor
+            self._built_asset_irs[key] = scale_ir(handle.ir, factor, preserve_density=True)
         self._files = TemporaryDirectory(prefix="unienv-genesis-")
         folder = Path(self._files.name)
         if "render" in roles:
@@ -165,8 +199,7 @@ class GenesisWorld(SimWorld, Renderer):
                 handle = physics_assets[key]
                 ir = handle.ir
                 visual = visual_assets[key] if self._cameras and self._cameras.variants else None
-                scale = self._scale(key, values)
-                self._build_scales[key] = scale
+                scale = self._built_asset_scales[key]
                 pose = values.get("base_pose", values.get("pose"))[0]
                 fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
                 name = slot_entity(owner, spec.name) if owner else key
@@ -185,7 +218,7 @@ class GenesisWorld(SimWorld, Renderer):
                                            visualization=visual is not None)
                     sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
                     native, joint_names = self._create_native(morph, name, ir)
-                self._loaded[key] = (native, ir, joint_names)
+                self._loaded[key] = (native, self._built_asset_irs[key], joint_names)
                 if visual is not None:
                     for link in ir.links:
                         source = None if path is None else sources.get(link.name, ())
@@ -198,6 +231,24 @@ class GenesisWorld(SimWorld, Renderer):
             self._scene.build(n_envs=self.batch_size)
             self._cameras.finalize(self._scene)
             self._sync_state = {}
+
+    def build_report(self):
+        report = super().build_report()
+        fallbacks = []
+        for key, (_, ir, _) in self._loaded.items():
+            for link in ir.links:
+                for geom in link.collisions:
+                    if geom.contact.restitution:
+                        fallbacks.append(dict(feature="geom.restitution", subject=f"{key}/{link.name}/{geom.name}",
+                            action="convert to Genesis contact solver parameters", category="approximated",
+                            detail="MuJoCo damping-ratio mapping with a substep-dependent stability floor; "
+                                   "the effective rebound also depends on the opposing collider"))
+            if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
+                fallbacks.append(dict(feature="actuator.feedback", subject=key, action="hold adapter torque over substeps",
+                    category="approximated", detail=f"adapter feedback evaluated once per {self._substeps} substeps"))
+        if fallbacks:
+            report["genesis_physics_fallbacks"] = fallbacks
+        return report
 
     def _iter_entities(self, sample):
         for spec in (*self.scene.robots, *self.scene.objects):
@@ -552,8 +603,9 @@ class GenesisWorld(SimWorld, Renderer):
         rows = self._rows(mask)
         if not len(rows):
             return
-        self._sync_state = {entity: {key: self._array(value) for key, value in data.items() if key in {f.BODY_POSE, f.ROOT_POSE}}
-                            for entity, data in state.items()}
+        self._sync_state = {entity: {key: self._array(value, torch.int32 if key == f.SLOT_CHOICE else None)
+                                     for key, value in data.items() if key in {f.BODY_POSE, f.ROOT_POSE, f.SLOT_CHOICE}}
+                            for entity, data in state.items() if f.ROOT_POSE in data}
         self._sync_rows = rows
         for key, (owner, parts, names) in self._visuals.items():
             entity = key
@@ -571,20 +623,27 @@ class GenesisWorld(SimWorld, Renderer):
                 link.set_pos(pos, rows, skip_forward=True)
                 link.set_quat(pose[:, 3:], rows)
 
-    def _mount_pose(self, entity, link, rows):
-        ir = self.asset_ir(entity)
-        frame = next((frame for frame in ir.frames if frame.name == link), None)
-        link = frame.link if frame else link
-        idx = next(i for i, item in enumerate(ir.links) if item.name == link)
+    def _mounted_camera(self, mount, local, rows):
+        entity = mount[0]
         if "physics" in self.roles:
-            pose = self.state()[entity][f.BODY_POSE][rows, idx]
+            mask = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
+            mask[rows] = True
+            state = self.state(mask=mask)
+
+            def bodies(name, snapshot):
+                return self.body_poses(name, snapshot)
         else:
-            data = self._sync_state[entity]
-            pose = data.get(f.BODY_POSE, data[f.ROOT_POSE][:, None, :])[torch.searchsorted(self._sync_rows, rows), idx]
-        if frame is not None:
-            local = self._array((*frame.origin.position, *frame.origin.quat)).expand_as(pose)
-            pose = compose_pose(pose, local, self.backend)
-        return pose
+            src = self._sync_state[entity]
+            pos = torch.searchsorted(self._sync_rows, rows)
+            state = {entity: {key: value[pos] for key, value in src.items()}}
+
+            def bodies(name, snapshot):
+                data = snapshot[name]
+                return data.get(f.BODY_POSE, data[f.ROOT_POSE][:, None, :])
+
+        return mounted_camera_pose(mount, local, state, asset_ir=self.asset_ir, body_poses=bodies,
+                                   slots=self._slots_by_name, split_slots=self.split_slots,
+                                   backend=self.backend, device=self.device)
 
     def update_scene(self, sample, mask=None):
         if self._cameras:
