@@ -17,7 +17,7 @@ import numpy as np
 
 from ..scene.alternatives import Alternatives, FallbackItem, Selection, choose
 from ..scene.dist import Choice, Dist, Fixed, Normal, Uniform
-from ..scene.sample import SceneSample, _plain
+from ..scene.sample import DOME_FIELDS, LIGHT_FIELDS, SceneSample, _plain
 from ..scene.spec import (AnyLight, Background, DiskLight, DistantLight, DomeLight, Lighting, PointLight, Pose,
                           RectLight, SpotLight)
 from .capabilities import LightingCapabilities
@@ -267,9 +267,14 @@ def _concrete(spec, values, row, keys):
         return None
     fields = {}
     for k in keys:
-        if (source := getattr(spec, k)) is None:
+        source = getattr(spec, k, None)
+        if source is None and k not in values:
             continue
         v = values[k][row] if k in values else _representative(source)
+        if k == "temperature_k" and v == 0.:
+            v = None
+        elif k in {"color", "size"}:
+            v = tuple(v)
         if k == "pose" and (not isinstance(v, Pose) or isinstance(source, Dist)):
             pose = np.asarray(_plain(v), dtype=float)
             q = pose[3:]
@@ -286,9 +291,9 @@ def sampled_lighting(lighting: Lighting, values, row: int = 0):
     return replace(lighting,
                    background=_concrete(lighting.background, values.get("background", {}), row,
                                         ("texture", "rotation", "intensity")),
-                   dome=_concrete(lighting.dome, values.get("dome", {}), row, ("texture", "rotation", "intensity")),
+                   dome=_concrete(lighting.dome, values.get("dome", {}), row, ("texture", *DOME_FIELDS)),
                    lights=tuple(_concrete(l, values.get("lights", {}).get(l.name, {}), row,
-                                          ("pose", "illuminance" if isinstance(l, DistantLight) else "power"))
+                                          LIGHT_FIELDS)
                                 for l in lighting.lights))
 
 
@@ -345,13 +350,12 @@ def _apply(lighting, caps):
                 c, s = math.cos(dome.rotation), math.sin(dome.rotation)
                 rgb = np.asarray(reduction.key_lux) * dome.color
                 peak = float(rgb.max())
-                if peak and dome.intensity:
-                    key = "__dome_key"
-                    while key in {l.name for l in lighting.lights}:
-                        key += "_"
-                    lights.append(DistantLight(key, _key_pose((c*x-s*y, s*x+c*y, z)), tuple(rgb/peak),
-                                               cast_shadows=dome.cast_shadows is not False and _shadows(caps, "distant"),
-                                               illuminance=peak*dome.intensity, angle=0.))
+                key = "__dome_key"
+                while key in {l.name for l in lighting.lights}:
+                    key += "_"
+                lights.append(DistantLight(key, _key_pose((c*x-s*y, s*x+c*y, z)), tuple(rgb/peak) if peak else (1., 1., 1.),
+                                           cast_shadows=dome.cast_shadows is not False and _shadows(caps, "distant"),
+                                           illuminance=peak*dome.intensity, angle=0.))
             rgb = np.asarray(reduction.average) * dome.color
             dome = DomeLight(color=tuple(rgb), intensity=dome.intensity, visible=False, cast_shadows=False) if (
                 "uniform" in caps.dome) else None
@@ -393,18 +397,26 @@ class ResolvedLighting:
                 or bool(_varying_fields(value.background, _image_fields(value.background)))
                 or bool(_varying_fields(value.dome, _image_fields(value.dome))))
 
-    def at(self, sample: SceneSample, row: int = 0) -> Lighting:
+    def at(self, sample: SceneSample, row: int = 0, *, uncapped: bool = False) -> Lighting:
         """Native rig for a packed sample row. Only the selected textures are opened."""
         values = sample.values["_lighting"]["options"][str(self.selection.index)]
-        return _apply(sampled_lighting(self.selection.value, values, row), self.capabilities)
+        caps = replace(self.capabilities, max_lights=None) if uncapped else self.capabilities
+        return _apply(sampled_lighting(self.selection.value, values, row), caps)
 
 
-    def batch(self, sample: SceneSample) -> tuple[Lighting, ...]:
+    def batch(self, sample: SceneSample, *, uncapped: bool = False) -> tuple[Lighting, ...]:
         """Materialize all rows, sharing one immutable-by-convention rig for fixed values."""
         n = len(sample.env_ids)
         if n == 0:
             return ()
-        return tuple(self.at(sample, i) for i in range(n)) if self.resamples else (self.at(sample),) * n
+        values = sample.values["_lighting"]["options"][str(self.selection.index)]
+
+        def varies(tree):
+            return any(varies(v) if isinstance(v, dict) else np.any(v != v[0]) for v in tree.values())
+
+        if n > 1 and varies(values):
+            return tuple(self.at(sample, i, uncapped=uncapped) for i in range(n))
+        return (self.at(sample, uncapped=uncapped),) * n
 
 
 def resolve(value: Lighting | Alternatives[Lighting], caps: LightingCapabilities, *, consumer: str,

@@ -42,6 +42,14 @@ class Renderer(ABC):
     def update_scene(self, sample: SceneSample, mask: Any = None) -> None:
         """Apply resampled scene settings (e.g. camera poses) without rebuilding a separate renderer."""
 
+    def update_render_lighting(self, sample: SceneSample) -> None:
+        """Apply the current authored lighting draws for all rows before rendering.
+
+        Use the variant's existing lighting plan to resolve substitutes. This
+        message carries only portable arrays, not a simulator or GPU handle.
+        """
+        raise NotImplementedError(f"{type(self).__name__} does not support runtime lighting updates")
+
     @abstractmethod
     def build(self, scene: SceneSpec, sample: SceneSample, physics_assets: Assets,
               visual_assets: Assets, roles: FrozenSet[Role]) -> None:

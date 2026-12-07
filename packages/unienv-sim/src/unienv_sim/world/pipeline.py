@@ -14,6 +14,7 @@ from ..state.fields import BODY_POSE, ROOT_POSE, SLOT_CHOICE
 from ..state.kinematics import compose_pose
 from ..state.layout import slot_asset_key
 from ..viz.api import _numpy
+from ._render_control import RuntimeRenderControl
 from .renderer import Renderer, RenderOutputs
 from .sim_world import SimWorld
 
@@ -101,7 +102,7 @@ def _output_spec(camera, output, xp):
 _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, "seg": -1}
 
 
-class RenderPipeline:
+class RenderPipeline(RuntimeRenderControl):
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
                  default: Optional[str] = None, capabilities=None, assets=None, lighting=None):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
@@ -134,6 +135,8 @@ class RenderPipeline:
             renderer._render_routes = {cam: {out: route[1] for out, route in outputs.items()
                                              if route is not None and route[0] == name}
                                        for cam, outputs in self._routes.items()}
+
+        self._configure_runtime_control()
 
     def lighting_report(self):
         """Capability-only selections for the renderer variants used by this world."""
@@ -190,6 +193,7 @@ class RenderPipeline:
         return dict(self.renderers[backend].segmentation_labels())
 
     def _build(self, sample):
+        self._runtime_dirty.clear()
         self._cache.clear()
         self._pending.clear()
         for name, renderer in self.renderers.items():
@@ -292,6 +296,7 @@ class RenderPipeline:
                 for entity, fields in snapshot.items():
                     if entity not in world.split_slots and ROOT_POSE in fields and BODY_POSE not in fields:
                         fields[BODY_POSE] = world.body_poses(entity, state)
+            self._flush_runtime(backend, renderer)
             if separate:
                 renderer.sync(snapshot, mask=call_mask)
             if any("rgb_debug" in keys for keys in requests.values()):
