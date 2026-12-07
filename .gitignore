@@ -4,3 +4,11 @@ __pycache__/
 build/
 dist/
 .pytest_cache/
+
+# mkdocs documentation
+/site
+# shared docs theme, fetched by scripts/fetch_docs_theme.sh
+/.org-site/
+
+# Conformance kit reports (written to the invocation directory by default)
+/conformance-*.json

@@ -1,0 +1,38 @@
+# Recording and Replay
+
+State is the source of truth for recordings: per step, the action and the [L0 / L1 state](../concepts/state.md); images only when you ask for them, since state plus scene can regenerate them. Recordings use UniEnv's replay buffers and storage, which already carry spaces and metadata.
+
+!!! note "No recording node yet"
+    A dedicated recording node (per-episode scene, asset hashes, seeds, backend versions and outcome, with LeRobot export through `unienv_data`) is designed but not on `main`. Today you record with the pieces below: `world.state()`, `select`, `world.write_state` and UniEnv's `ReplayBuffer`.
+
+## Two kinds of replay
+
+- **State replay** writes each recorded state back and renders it. It is exact on any backend, because nothing is re-simulated, so the same episode can be re-rendered with any renderer at any time.
+- **Action replay** starts from the first recorded state and re-simulates the recorded actions. It diverges across backends, as physics differs; on the same MuJoCo binary and settings, a clean reset replays bitwise.
+
+The [compatibility rule](../concepts/state.md#the-compatibility-rule) says when a state recorded on one backend can be written to another: `check_compatible(recorded_space, world.state_space)` before you start.
+
+## Example
+
+Record the L1 state of env 0 on MuJoCo into an HDF5-backed `ReplayBuffer`, then replay it by state on the reference backend and render segmentation frames:
+
+```python
+--8<-- "examples/recording.py"
+```
+
+Output:
+
+```text
+recorded steps: 40
+replayed: [-0.906  0.703] recorded: [-0.906  0.703]
+frames: 40 (64, 96)
+```
+
+Notes on the example:
+
+- The buffer's sample space is the **per-environment** schema: `next(iter(sbu.unbatch_spaces(world.state_space)))` from `unienv_interface.space.space_utils.batch_utils`. `buffer.extend` takes a batch of rows, here one row for env 0.
+- `select(state, "L1")` keeps joint targets and controller warm starts, so control can resume mid-episode; `"L0"` is enough for re-rendering.
+- `buffer[t:t + 1]` is a batch of one state, written to a one-env world as is.
+- The render pipeline's `schedule` and `observation` are what `CameraNode` calls after a step; calling them directly renders a written state without stepping.
+
+Recordings are ordinary UniEnv replay buffers, so everything in UniEnv's [replay buffer and storage guide](https://unienvorg.github.io/UniEnv/guides/replay-buffers-and-storage/) applies: other storages, episode records, samplers and dataset adapters.

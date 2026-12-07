@@ -184,7 +184,7 @@ without them can run the controller but cannot record/restore its warm start.
 
 Backend authors can use `check_controller_contract` and
 `track_reference_trajectories` from `unienv_sim.conformance.controllers`.
-See [control validation](../../docs/control-validation.md) for timings,
+See [control validation](../../docs/design/control-validation.md) for timings,
 tracking results, and commands to reproduce them.
 
 ## Backend conformance
