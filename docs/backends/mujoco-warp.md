@@ -127,9 +127,11 @@ Against MuJoCo 4.0.1, MJWarp 4.0.1 reached these normalized RMSEs on the shared 
 | Cloth sag | 2.99% | 0.0066% |
 | Cloth drape | 0.265% | 0.103% |
 | Rod cantilever | 3.14% | 3.01% |
+| Volume compression (CPU reference smoke) | 16.06% | 10.92% |
+| Volume bounce (CPU reference smoke) | 4.65% | 3.10% |
 
 The cloth fit used `young ≈ 19,999.63` Pa and native `damping ≈ 0.0029895`; the rod fit
-used `young ≈ 18,190.46` Pa. These fits apply to the measured fixtures only. The starting
+used `young ≈ 18,190.46` Pa; the volume smoke fit used `young ≈ 16,680.87` Pa. These fits apply to the measured fixtures only. The starting
 candidate used 18,000 Pa, not the backend's defaults. Example:
 
 ```bash

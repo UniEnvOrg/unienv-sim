@@ -199,3 +199,24 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
         finally:
             world.close()
     assert separation[1] > separation[0] + .001
+
+
+def test_deformable_volume_relaxes_after_compression(create_world, physics):
+    if "volume" not in physics.capabilities.deformables:
+        pytest.skip("volume not declared")
+    block = DeformableSpec("block", "volume", VolumeGrid((.12, .12, .12), (2, 2, 2)),
+                           material=DeformableMaterial(youngs_modulus=1e4, damping=.003))
+    scene = SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[block])
+    world = create_world(scene)
+    try:
+        initialize(world)
+        compressed = host(world.state()["block"][f.VERTEX_POS]).copy()
+        compressed[..., 2] *= .85
+        world.write_state({"block": {f.VERTEX_POS: compressed}})
+        for _ in range(round(.02/world.world_timestep)):
+            world.step()
+        points = host(world.state()["block"][f.VERTEX_POS])
+        assert np.isfinite(points).all()
+        assert np.all(np.ptp(points[..., 2], axis=1) > np.ptp(compressed[..., 2], axis=1) + .004)
+    finally:
+        world.close()
