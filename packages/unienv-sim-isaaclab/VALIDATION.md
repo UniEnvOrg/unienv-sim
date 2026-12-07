@@ -66,11 +66,7 @@ Both reports are from the clean, full suite after reconciling main through
 `f3e6693`. The recording portability fixture now uses a real articulation rather
 than an empty MJWarp model. Earlier Kit attempts encountered CUDA/Vulkan
 allocation errors and PhysX CPU fallback under GPU contention; the final full
-suite passed on GPU 0 after GPU memory became available. The
-[focused reconciliation run](../../docs/backends/reports/isaaclab-reconciliation-drift.json)
-also passed both new actuator tests and both drift scenes. The earlier
-[focused drift report](../../docs/backends/reports/isaaclab-drift.json) contains
-six passes, including four damping/joint-dynamics tests.
+suite passed on GPU 0 after GPU memory became available.
 
 The bounce test measures the maximum upward speed after impact, not a
 coefficient readback. With a requested restitution edit of 0.95, PhysX went from

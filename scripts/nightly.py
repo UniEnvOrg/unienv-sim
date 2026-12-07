@@ -322,6 +322,7 @@ def archived_report(report, backend, job):
     text = json.dumps(report, allow_nan=False).replace(str(ROOT) + "/", "")
     text = re.sub(r"/home/[^/\s\"']+", "~", text)
     clean = json.loads(text)
+    clean.update(kind="conformance-suite", backend=backend)
     clean["nightly"] = {"backend": backend, "timestamp": job["timestamp"], "source_commit": job["source_commit"],
                         "status": job["status"], "tier": job["tier"], "drift": job["drift"]["status"],
                         "checks": job["checks"]}
@@ -649,7 +650,7 @@ def run(args, directory):
         args.reports_dir.mkdir(parents=True, exist_ok=True)
         for name, job in suites.items():
             write_json(args.reports_dir / f"{name}.json", archived_report(raw[name], name, job))
-        write_json(args.reports_dir / "nightly-pairings.json", {"schema_version": 1, "timestamp": started, "pairs": [
+        write_json(args.reports_dir / "nightly-pairings.json", {"schema_version": 1, "kind": "nightly-pairings", "timestamp": started, "pairs": [
             {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
     labels = [short_reason(r["metric"]) for r in regressions]
     problems = [short_reason(row.splitlines()[0]) for row in failures]

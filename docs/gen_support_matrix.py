@@ -101,35 +101,26 @@ def registered_specs():
     return specs
 
 
-def load_reports():
-    """Backend conformance reports and per-scene drift from all report files."""
-    single, pairs, paired = {}, {}, []
-    for path in sorted(REPORTS.glob("*.json")):
+def load_reports(directory=REPORTS):
+    """Read only published suites and pairing snapshots, not focused probes."""
+    suites, drift, paired = {}, [], []
+    pairing_snapshot = None
+    for path in directory.glob("*.json"):
         report = json.loads(path.read_text(encoding="utf-8"))
-        if path.name == "nightly-pairings.json":
+        kind = report.get("kind")
+        if kind == "nightly-pairings":
+            if pairing_snapshot is not None:
+                raise ValueError(f"Duplicate pairing snapshots: {pairing_snapshot} and {path.name}")
+            pairing_snapshot = path.name
             paired = [row for row in report["pairs"] if row["status"] == "passed"]
-            continue
-        report["file"] = path.name
-        backends = report.get("backends", {})
-        # A --drift-anchor appears in the metadata without executing that
-        # backend's tests. Don't let it hide the candidate's conformance result.
-        names = [name for name, entry in backends.items() if entry.get("counts")] or list(backends)
-        if night := report.get("nightly"):
-            single[night["backend"]] = report
-        elif len(names) == 1:
-            # A legacy report can describe past results, but must not overwrite
-            # a nightly disposition even if its filename sorts later.
-            single.setdefault(names[0], report)
-        for raw in report.get("drift", ()):
-            pair = {("anchor" if k == "reference" else k): v for k, v in raw.items()}
-            key = (pair.get("anchor"), pair.get("candidate"), pair.get("scene"))
-            previous = pairs.get(key)
-            if not previous or report.get("nightly") or not previous[1]:
-                pairs[key] = dict(pair, file=path.name), bool(report.get("nightly"))
-    # A failed nightly may have no usable drift. Do not show a historical
-    # trajectory for that candidate as if it were from the new suite.
-    return single, [p for p, from_nightly in pairs.values()
-                    if from_nightly or not single.get(p.get("candidate"), {}).get("nightly")], paired
+        elif kind == "conformance-suite":
+            backend = report["backend"]
+            if backend in suites:
+                raise ValueError(f"Duplicate suites for {backend}: {suites[backend]['file']} and {path.name}")
+            suites[backend] = dict(report, file=path.name)
+            drift.extend(dict(row, file=path.name) for row in report.get("drift", ())
+                         if row["candidate"] == backend)
+    return suites, sorted(drift, key=lambda row: (row["anchor"], row["candidate"], row["scene"])), paired
 
 
 def cell(value):
