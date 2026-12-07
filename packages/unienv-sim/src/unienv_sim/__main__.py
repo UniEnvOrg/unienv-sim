@@ -1,15 +1,67 @@
-"""Inspect installed backend declarations without loading their implementations."""
+"""Command-line entry point for serving a simulator role."""
+from __future__ import annotations
 
 import argparse
 from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
+from queue import Empty
+from threading import Event, Thread
+import signal
+import sys
 
-from .plugins import backends
+
+def host(args):
+    from packaging.specifiers import SpecifierSet
+    from unienv_interface.remote import RemoteServer
+
+    from .plugins import get_backend
+    from .remote.endpoint import Endpoint, MainThread
+
+    spec = get_backend(args.backend)
+    version = '.'.join(map(str, sys.version_info[:3]))
+    if version not in SpecifierSet(spec.hosting.python):
+        raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {version}. "
+                           f"Install the plugin's {spec.hosting.extras!r} extra in its own environment.")
+    executor, stop = MainThread(), Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    if args.parent_stdin:
+        def watch_parent():
+            sys.stdin.buffer.read(1)
+            stop.set()
+        Thread(target=watch_parent, daemon=True).start()
+    server = RemoteServer()
+    try:
+        server.register_factory(spec.name, lambda: Endpoint(spec, executor), release_after=0)
+        address = server.listen(args.address)
+        if args.ready_file:
+            ready = Path(args.ready_file)
+            tmp = ready.with_suffix('.tmp')
+            tmp.write_text(address)
+            tmp.replace(ready)
+        else:
+            print(address, flush=True)
+        while not stop.is_set():
+            try:
+                executor.run_one(timeout=.1)
+            except Empty:
+                pass
+    finally:
+        # RemoteServer closes resources on its workers, which hand native teardown
+        # back to this main thread. Keep servicing the executor until they join.
+        closing = Thread(target=server.close)
+        closing.start()
+        while closing.is_alive():
+            try:
+                executor.run_one(timeout=.1)
+            except Empty:
+                pass
+        closing.join()
 
 
-def main():
-    parser = argparse.ArgumentParser(prog="python -m unienv_sim")
-    parser.add_argument("command", choices=("backends",))
-    parser.parse_args()
+def backends_command():
+    from .plugins import backends
+
     for name, status in backends().items():
         try:
             release = version(status.distribution) if status.distribution != "unregistered" else ""
@@ -28,5 +80,21 @@ def main():
             print(f"  contracts: {dict(status.spec.contracts)}")
 
 
-if __name__ == "__main__":
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest='command', required=True)
+    sub.add_parser('backends', help='List installed backend declarations')
+    p = sub.add_parser('host', help='Serve a backend over UniEnv RPC (trusted clients only)')
+    p.add_argument('backend')
+    p.add_argument('--address', default='tcp://127.0.0.1:0')
+    p.add_argument('--ready-file', help=argparse.SUPPRESS)
+    p.add_argument('--parent-stdin', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.command == "backends":
+        backends_command()
+    else:
+        host(args)
+
+
+if __name__ == '__main__':
     main()

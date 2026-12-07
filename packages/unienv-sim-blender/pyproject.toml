@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unienv-sim-blender"
+description = "Blender Cycles and EEVEE rendering for UniEnv Sim"
+readme = "README.md"
+license = "Apache-2.0"
+version = "0.0.1"
+requires-python = ">=3.10"
+dependencies = ["unienv-sim==0.0.1"]
+
+[project.optional-dependencies]
+sim = ["bpy==5.3.0", "OpenEXR>=3.3,<4"]
+
+[project.entry-points."unienv_sim.backends"]
+blender = "unienv_sim_blender.spec:BACKEND"
+
+[tool.setuptools.packages.find]
+where = ["src"]

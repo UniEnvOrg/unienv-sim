@@ -1,0 +1,165 @@
+"""Host selection and ownership. UniEnv owns the network connection and framing."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from typing import Mapping
+import logging
+from math import isfinite
+import os
+import signal
+import subprocess
+import sys
+import time
+
+from ..assets._cache import root as cache_root
+
+
+@dataclass(frozen=True)
+class HostConfig:
+    """Select exactly one host. An empty config launches the current interpreter."""
+
+    address: str | None = None
+    env: str | None = None
+    interpreter: str | None = None
+    docker: str | bool | None = None
+    mounts: tuple[str, ...] = ()
+    docker_args: tuple[str, ...] = ()
+    startup_timeout: float = 90.
+    call_timeout: float | None = None
+
+    def __post_init__(self):
+        if sum(x is not None for x in (self.address, self.env, self.interpreter, self.docker)) > 1:
+            raise ValueError("Select only one of address, env, interpreter or docker")
+        if self.docker is False:
+            raise ValueError("Use docker=True for the image declared in Hosting")
+        if any(not isfinite(t) or t <= 0 for t in (self.startup_timeout, self.call_timeout) if t is not None):
+            raise ValueError("Host timeouts must be positive")
+        if not self.docker and (self.mounts or self.docker_args):
+            raise ValueError("mounts and docker_args are only for Docker hosts")
+
+
+def by_backend(name, config):
+    if config is None:
+        path = Path("unienv_sim.toml")
+        if not path.is_file():
+            return None
+        try:
+            import tomllib
+        except ImportError:
+            import tomli as tomllib
+        with path.open("rb") as f:
+            config = tomllib.load(f).get("hosting", {}).get(name)
+    if isinstance(config, str):
+        config = HostConfig(address=config)
+    if isinstance(config, Mapping):
+        config = HostConfig(**config)
+    if config is not None and not isinstance(config, HostConfig):
+        raise TypeError(f"{name}: expected HostConfig, an endpoint URL, or a hosting table")
+    return config
+
+
+class Session:
+    def __init__(self, spec, config):
+        from unienv_interface.remote import RemoteClient
+
+        self.client = self.process = self.directory = self.log = self.cid = None
+        self.config = config
+        try:
+            address = config.address or self._launch(spec)
+            self.client = RemoteClient.connect(address, connect_timeout=config.startup_timeout,
+                                               timeout=config.startup_timeout)
+            self.proxy = self.client.transformation(spec.name)
+        except BaseException:
+            self.close()
+            raise
+
+    def _launch(self, spec):
+        cfg = self.config
+        self.directory = TemporaryDirectory(prefix="unienv-host-", dir="/tmp" if os.name == "posix" else None)
+        run = Path(self.directory.name)
+        ready = run / "ready"
+        # A private UDS avoids both port allocation races and exposing the RPC on the network.
+        address = f"unix://{run / 'rpc'}" if os.name == "posix" else "tcp://127.0.0.1:0"
+        args = ["-u", "-m", "unienv_sim", "host", spec.name, "--address", address,
+                "--ready-file", str(ready), "--parent-stdin"]
+        if cfg.docker:
+            image = spec.hosting.docker if cfg.docker is True else cfg.docker
+            if not image:
+                raise ValueError(f"{spec.name!r} has no default Docker image; specify one in HostConfig")
+            root = cache_root().resolve()
+            root.mkdir(parents=True, exist_ok=True)
+            self.cid = run / "cid"
+            cmd = ["docker", "run", "--rm", "-i", "--cidfile", str(self.cid),
+                   "--user", f"{os.getuid()}:{os.getgid()}", "-v", f"{run}:{run}",
+                   "-v", f"{root}:{root}:ro", "-e", f"XDG_CACHE_HOME={run}/cache"]
+            for path in cfg.mounts:
+                p = Path(path).resolve(strict=True)
+                cmd.extend(("-v", f"{p}:{p}:ro"))
+            if "CUDA_VISIBLE_DEVICES" in os.environ:
+                cmd.extend(("-e", "CUDA_VISIBLE_DEVICES"))
+            cmd += [*cfg.docker_args, "--entrypoint", "python", image, *args]
+        elif cfg.env:
+            cmd = ["micromamba", "run", "-n", cfg.env, "python", *args]
+        else:
+            cmd = [cfg.interpreter or sys.executable, *args]
+        self.log = (run / "host.log").open("w+b")
+        self.process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=self.log, stderr=self.log,
+                                        start_new_session=os.name == "posix")
+        deadline = time.monotonic() + cfg.startup_timeout
+        while not ready.exists():
+            if self.process.poll() is not None or time.monotonic() >= deadline:
+                self.log.seek(max(0, self.log.seek(0, os.SEEK_END) - 32_768))
+                detail = self.log.read().decode(errors="replace")
+                raise RuntimeError(f"{spec.name} host did not start (exit={self.process.poll()}).\n{detail}")
+            time.sleep(.025)
+        return ready.read_text().strip()
+
+    def call(self, op, *args, **kwargs):
+        if self.client is None:
+            raise RuntimeError("This simulator host is closed")
+        try:
+            return self.proxy.transform(None, (op, args, kwargs))
+        except ConnectionError as exc:
+            if self.log is not None:
+                self.log.seek(max(0, self.log.seek(0, os.SEEK_END) - 32_768))
+                raise ConnectionError(f"{exc}\nHost log:\n{self.log.read().decode(errors='replace')}") from exc
+            raise
+
+    def close(self):
+        if self.client is not None:
+            self.client.close()  # release factory lease, also on an attaching client
+            self.client = None
+        proc, self.process = self.process, None
+        if proc is not None:
+            proc.stdin.close()  # parent death also closes this pipe
+            try:
+                proc.wait(timeout=8)
+            except subprocess.TimeoutExpired:
+                if self.cid is not None and self.cid.exists():
+                    try:
+                        subprocess.run(["docker", "stop", "-t", "2", self.cid.read_text().strip()],
+                                       timeout=8, check=True, capture_output=True)
+                    except (OSError, subprocess.SubprocessError):
+                        logging.getLogger(__name__).exception("Could not stop simulator container")
+                for sig in (signal.SIGTERM, getattr(signal, "SIGKILL", signal.SIGTERM)):
+                    if proc.poll() is not None:
+                        break
+                    try:
+                        if os.name == "posix":
+                            os.killpg(proc.pid, sig)
+                        elif sig == signal.SIGTERM:
+                            proc.terminate()
+                        else:
+                            proc.kill()
+                        proc.wait(timeout=3)
+                    except (ProcessLookupError, subprocess.TimeoutExpired):
+                        pass
+                proc.wait()
+        if self.log is not None:
+            self.log.close()
+            self.log = None
+        if self.directory is not None:
+            self.directory.cleanup()
+            self.directory = None

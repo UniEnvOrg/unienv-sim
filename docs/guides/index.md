@@ -13,5 +13,6 @@ Task-oriented pages. Each one is built around an example from the repository's `
 | [Debug Drawing and the Viewer](debug-drawing-and-viewer.md) | Draw in camera images and watch environments in a browser |
 | [End-Effector Control](eef-control.md) | Command poses instead of joint targets |
 | [Recording and Replay](recording.md) | Record state with UniEnv's replay buffers and replay it on any backend |
+| [Remote Hosting](remote-hosting.md) | Pair simulators across Python environments and processes |
 
 Examples that load MuJoCo Menagerie models read `MENAGERIE_DIR`; render headless with `MUJOCO_GL=egl`. `scripts/run_doc_examples.py` runs every example.
