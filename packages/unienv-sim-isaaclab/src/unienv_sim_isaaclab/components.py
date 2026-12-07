@@ -6,6 +6,8 @@ from unienv_sim import NativeElement
 from unienv_sim.nodes.sensors import _native_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
+from ._refusals import NEWTON_RESTITUTION
+
 
 class Contact(ContactContract):
     after_reload_priorities = {0}
@@ -43,8 +45,6 @@ class BodyProperties(BodyPropertiesContract):
 
     def _binding(self, entity, prop):
         if prop == "restitution" and not self.world.uses_kit:
-            from ._validate import NEWTON_RESTITUTION
-
             raise NotImplementedError(NEWTON_RESTITUTION)
         key = self.world._variant_names.get(entity, entity)
         bind = self.world._rigids.get(key)
@@ -104,8 +104,6 @@ class BodyProperties(BodyPropertiesContract):
     def set(self, entity, prop, values, mask=None):
         w = self.world
         if prop == "restitution" and not w.uses_kit:
-            from ._validate import NEWTON_RESTITUTION
-
             raise NotImplementedError(NEWTON_RESTITUTION)
         rows = w._rows(mask)
         values = w._array(values).contiguous()

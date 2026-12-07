@@ -140,7 +140,7 @@ class NewtonJointTorque(JointTorqueNode):
 
     def _validate(self, scene, assets):
         from unienv_sim.assets.runtime_overrides import bind_overrides
-        from ._binding import drive_plan
+        from ._drives import drive_plan
 
         super()._validate(scene, assets)
         asset = assets[self.entity]

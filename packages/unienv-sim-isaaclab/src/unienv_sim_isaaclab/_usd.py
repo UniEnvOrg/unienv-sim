@@ -12,7 +12,10 @@ from unienv_sim.assets.importers._common import compose
 from unienv_sim.assets.ir import Plane
 from unienv_sim.state.kinematics import planar_axes
 
-from ._binding import bound, drive_plan, physx_drive_damping
+from ._drives import bound, drive_plan, physx_drive_damping
+from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, physical_speed_cap, refuse
+from ._tendons import author_tendons
+from ._usd_joints import joint_axis
 
 
 _TRANSLATION_TYPES = {
@@ -135,19 +138,8 @@ class VisualPoseWriter:
 
 
 
-def _joint_axis(prim):
-    if prim.IsA(UsdPhysics.PrismaticJoint):
-        return "trans" + UsdPhysics.PrismaticJoint(prim).GetAxisAttr().Get()
-    if prim.IsA(UsdPhysics.RevoluteJoint):
-        return "rot" + UsdPhysics.RevoluteJoint(prim).GetAxisAttr().Get()
-    raise NotImplementedError(f"Isaac mimic requires scalar joints: {prim.GetPath()}")
-
-
-
 def _joint_dynamics(prim, joint, *, newton):
     """Author physical DOF parameters, not drive-command limits."""
-    from ._validate import physical_speed_cap
-
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
     if newton:
         if armature or friction:
@@ -173,8 +165,8 @@ def _couplings(ir, prims):
         if c.leader is None:
             raise NotImplementedError(f"Isaac Lab: constant joint coupling for {c.follower!r} is not supported")
         follower, leader = prims[c.follower], prims[c.leader]
-        axis = _joint_axis(follower)
-        _joint_axis(leader)
+        axis = joint_axis(follower)
+        joint_axis(leader)
         if not Usd.SchemaRegistry().GetTypeFromName("NewtonMimicAPI"):
             # Standalone readers can start before the schema plugin registers
             # its preferred mimic API; retain the legacy authored fallback.
@@ -291,8 +283,6 @@ def _newton_collision_groups(stage, links, prims, ir):
 def validate_newton_usd(source, asset):
     # A verbatim USD can carry native material opinions absent from the
     # canonical IR. Inspect the source before authoring anything on stage.
-    from ._validate import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, _refuse
-
     for p in Usd.PrimRange(asset.GetDefaultPrim()):
         if p.IsA(UsdPhysics.Joint):
             for attr in p.GetAuthoredAttributes():
@@ -300,7 +290,7 @@ def validate_newton_usd(source, asset):
                         or (attr.GetName().startswith("physxJointAxis:") and
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
-                        _refuse("isaaclab-newton", "speed", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
+                        refuse("isaaclab-newton", "speed", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
         if not p.HasAPI(UsdPhysics.CollisionAPI):
             continue
         material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
@@ -308,7 +298,7 @@ def validate_newton_usd(source, asset):
         if api:
             attr = api.GetRestitutionAttr()
             if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                _refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
+                refuse("isaaclab-newton", "restitution", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
 def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=()):
@@ -392,8 +382,6 @@ def spawn_physics(stage, base, handle, pose, fixed, *, newton=False, overrides=(
             raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
         _couplings(handle.ir, joint_prims)
         if handle.ir.tendons:
-            from ._tendons import author_tendons
-
             author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
     else:
         joints = {}

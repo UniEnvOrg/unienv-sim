@@ -1,0 +1,32 @@
+"""Torch-free drive decisions shared by USD authoring and native binding."""
+from collections import Counter
+import math
+
+SCALAR_DOF = frozenset({"revolute", "continuous", "prismatic"})
+
+
+def drive_plan(ir, overrides=()):
+    """Use implicit drives for ordinary servo joints; keep independent limits for compound drives."""
+    count = Counter(a.joint for a in ir.actuators)
+    # Newton chooses gain-dependent target topology at model compile. An
+    # explicit portable servo allows draws to cross zero without a rebuild.
+    explicit = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field in {"kp", "kd"}}
+    return {a.joint: a for a in ir.actuators if a.joint not in explicit and count[a.joint] == 1 and a.kind != "effort"
+            and (a.kind != "velocity" or not a.kp) and not a.effort_bias}
+
+
+def bound(*limits):
+    return min((x for x in limits if x is not None), default=float("inf"))
+
+
+def physx_drive_damping(ir, servos, overrides):
+    """Passive damping can share an unlimited zero-velocity position drive.
+
+    ``kp*(target-q) - kd*qdot - damping*qdot`` has the same force law as
+    the summed drive. With a force cap or a nonzero velocity target it does
+    not: clipping must not clip passive damping or add it to target feed-in.
+    """
+    capped = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field == "effort_limit"}
+    return {j.name for j in ir.movable_joints if (a := servos.get(j.name)) is not None
+            and j.type in SCALAR_DOF and a.kind == "position"
+            and j.name not in capped and bound(a.effort_limit, getattr(j.limits, "effort", None)) == math.inf}
