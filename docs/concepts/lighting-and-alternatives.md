@@ -36,7 +36,7 @@ mujoco.filament: studio (100)
 mujoco.gl: sky-and-lights (50)
 ```
 
-Call `world.render_pipeline.lighting_report()` to inspect the choices before the first frame. The RGB output's `lighting` metadata records the option, why it was chosen, and its fallbacks. Applied fallbacks are also logged once per variant at build.
+Call `world.render_pipeline.lighting_report()` to inspect the choices before the first frame. GL selects `sky-and-lights` without an override: its exposure mapping is reported, but does not count against the rig. After build, `world.build_report()` records the applied decisions, and RGB metadata exposes the same records in `fallbacks`. The `lighting` metadata keeps the option and selection reason.
 
 ## Runtime camera and light control
 

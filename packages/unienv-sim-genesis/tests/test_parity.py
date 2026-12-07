@@ -227,7 +227,8 @@ def test_static_restitution_changes_drop_rebound(restitution, expected_peak):
         assert max(z[145:]) == pytest.approx(expected_peak, abs=.025)
         assert max(z[135:]) < .4  # no numerical gain of rebound height
         if restitution:
-            assert {row['category'] for row in w.build_report()['genesis_physics_fallbacks']} == {'approximated'}
+            assert {row['category'] for row in w.build_report()['fallbacks']
+                    if row['rule_id'] == 'physics.genesis.restitution'} == {'approximated'}
     finally:
         w.close()
 
@@ -432,7 +433,7 @@ def test_force_torque_includes_transmitted_contact_load_on_duplicate_mounts():
         for sensor in sensors:
             np.testing.assert_allclose(host(sensor.get_observation()['wrench']), [expected] * n_envs, atol=.16)
         assert any(r['feature'] == 'sensor.ForceTorque' and r['category'] == 'approximated'
-                   for r in w.build_report()['genesis_physics_fallbacks'])
+                   for r in w.build_report()['fallbacks'])
     finally:
         env.close()
 
@@ -457,7 +458,7 @@ def test_combined_drives_hold_clipped_transmission_force_across_substeps():
         velocity = host(w.state()['rig']['joint_vel'])[:, 0]
         assert velocity[1] > 0.
         assert velocity[0] / velocity[1] == pytest.approx(3., rel=.04)
-        feedback = w.build_report()['genesis_physics_fallbacks']
+        feedback = w.build_report()['fallbacks']
         assert any(r['feature'] == 'actuator.feedback' and r['category'] == 'approximated' for r in feedback)
     finally:
         w.close()
@@ -557,3 +558,23 @@ def test_park_envelope_error_precedes_plane_error():
     pos.zero_()
     with pytest.raises(ValueError, match='upward-facing infinite planes'):
         GenesisWorld._check_park_bounds(world)
+
+
+def test_transport_restores_known_contact_and_refuses_unknown_native_settings():
+    from unienv_sim import SelectionError
+    from unienv_sim.assets.ir import ContactParams
+
+    handle = _floor(contact=ContactParams(friction=.4)).handle("genesis", "physics")
+    handle.file("urdf+glb")
+    assert any(item.rule_id == "asset.contact_parameters.restored" and item.category == "exact"
+               for item in handle.provenance.selection.fallbacks)
+    bad = _floor(contact=ContactParams(backends={"genesis": {"unknown": 1.}}))
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("floor", bad, fixed=True)]), physics="genesis", device=_device())
+    try:
+        with pytest.raises(SelectionError) as exc:
+            world.reload()
+        assert [(item.rule_id, item.category) for item in exc.value.items] == [
+            ("physics.genesis.contact.unsupported", "refused")]
+        assert world.build_report()["status"] == "failed"
+    finally:
+        world.close()

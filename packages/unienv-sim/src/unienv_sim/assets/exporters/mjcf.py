@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "12"
+    version = "13"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -178,7 +178,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 out.loss("inertia", link.name, "computed by MuJoCo from collision shapes", "approximated")
         if j and j.type != "fixed":
             if not out.physics:
-                out.loss("joint", j.name, "render MJCF stores the tree at its default pose without dynamic joints", "approximated")
+                out.loss("render_joint_projection", j.name, "render MJCF uses canonical per-link poses instead of solver joints", "approximated")
             elif j.type == "floating" and parent != spec.worldbody:
                 if synthetic and fixed and j.parent == ir.root and prefix:
                     out.loss("joint", j.name, "scene requested a fixed base")
@@ -191,7 +191,16 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                     body.add_joint(name=prefix+j.name+label, type=joint_types[kind], axis=axis,
                                    pos=getattr(j, "pivot", (0.,)*3), damping=j.damping,
                                    frictionloss=j.friction, armature=j.armature)
-                out.loss("joint_type", j.name, "planar joint decomposed into three scalar joints", "approximated")
+                altered = any((j.damping, j.friction, j.armature))
+                feature = "planar_dynamics_decomposition" if altered else "planar_dof_decomposition"
+                out.loss(feature, j.name, "planar joint decomposed into three scalar joints", "approximated")
+                if j.limits is not None:
+                    if math.isfinite(j.limits.lower) or math.isfinite(j.limits.upper):
+                        out.loss("joint_limits", j.name, "scalar limits cannot constrain canonical planar coordinates")
+                    if j.limits.velocity is not None:
+                        out.loss("joint_velocity_limit", j.name, "no passive joint velocity limit in MJCF")
+                    if j.limits.effort is not None:
+                        out.loss("joint_effort_limit", j.name, "no joint-level effort limit for planar coordinates")
             else:
                 scalar = j.type in ("revolute", "continuous", "prismatic")
                 kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
@@ -265,8 +274,9 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 if tuple(sorted((a, b))) in excluded_set:
                     continue
                 if any((ta & ab) or (tb & aa) for ta, aa in collision_geoms[a] for tb, ab in collision_geoms[b]):
-                    out.loss("collision_filter", "/".join(sorted((a, b))),
-                             "MuJoCo suppresses contacts within one welded body island even with filterparent disabled")
+                    out.loss("collision_welded_island", "/".join(sorted((a, b))),
+                             "MuJoCo suppresses contacts within one welded body island even with filterparent disabled",
+                             "approximated")
         for a, b in excluded:
             if bodies[a] != bodies[b]:
                 spec.add_exclude(bodyname1=bodies[a].name, bodyname2=bodies[b].name)

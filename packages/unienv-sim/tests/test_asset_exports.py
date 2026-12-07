@@ -1,7 +1,6 @@
 """Small, programmatically authored fixtures; no downloaded models required."""
 import json
 from multiprocessing import get_context
-from pathlib import Path
 import shutil
 from xml.etree import ElementTree as ET
 
@@ -613,7 +612,7 @@ def test_mjcf_reports_weld_island_collision_loss_for_exact_pair(tmp_path):
                  (Joint("fixed", "fixed", "base", "tool"),),
                  collision_filter=CollisionFilter(parent_child_collisions=True))
     result = get_exporter("mjcf").export(ir, tmp_path)
-    assert any(e.feature == "collision_filter" and e.item == "base/tool" for e in result.loss.entries)
+    assert any(e.feature == "collision_welded_island" and e.item == "base/tool" and e.category == "approximated" for e in result.loss.entries)
     ds = _one_reimport(tmp_path / "source.urdf", ir, "mjcf", None, result, "mjcf/both", True)
     assert any(d.code == "CORPUS_PARITY_LOSS" and d.field == "contact eligibility" for d in ds)
     assert not any(d.code == "CORPUS_PARITY_MISMATCH" for d in ds)

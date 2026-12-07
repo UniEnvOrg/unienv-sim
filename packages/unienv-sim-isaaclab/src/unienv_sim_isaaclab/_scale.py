@@ -1,11 +1,14 @@
 """Uniform scene-instance scaling, before the native USD parser sees the asset."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 
 from unienv_sim.assets import get_exporter
 from unienv_sim.assets._cache import export_cached
+from unienv_sim.assets._loss_policy import transport_rules
 from unienv_sim.assets._scale import scale_ir
+from unienv_sim.assets._source_selection import loss_fallbacks
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.state.layout import slot_asset_key
 
@@ -40,16 +43,31 @@ class ScaledAsset:
     """
     ir: object
     role: str
+    consumer: str
+    key: str
+    decisions: dict = field(default_factory=dict, repr=False, compare=False)
     body_map = joint_map = {}
     supplied = False
 
     def file(self, target):
-        return export_cached(self.ir, get_exporter(target), self.role, False).path
+        if target not in self.decisions:
+            from dataclasses import replace
+
+            backend = self.consumer.split(":", 1)[0].split(".", 1)[0]
+            result = export_cached(self.ir, get_exporter(target), self.role, False)
+            restore = transport_rules(backend, self.role, target, self.ir)
+            items = tuple(replace(item, subject_id=f"entity/{self.key}/{item.subject_id}")
+                          for item in loss_fallbacks(result.loss, self.role, restored=restore, consumer=self.consumer))
+            if refused := tuple(item for item in items if item.category == "refused"):
+                raise SelectionError(f"{self.consumer}: scaled asset {self.key!r}: " + "; ".join(map(str, refused)),
+                                     items=refused)
+            self.decisions[target] = result.path, items
+        return self.decisions[target][0]
 
 
-def scaled(handle, scale, key):
+def scaled(handle, scale, key, consumer):
     if scale == 1.:
         return handle
     if handle.supplied:
         raise NotImplementedError(f"Isaac Lab: scaling verbatim native USD for {key!r} is unsupported; use the canonical export")
-    return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role)
+    return ScaledAsset(scale_ir(handle.ir, scale, preserve_density=True), handle.role, consumer, key)

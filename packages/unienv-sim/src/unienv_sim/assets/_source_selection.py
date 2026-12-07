@@ -1,29 +1,68 @@
 """Ranked source policy; conversion loss features are not diagnostic codes."""
 from __future__ import annotations
 
-from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass, replace
 from pathlib import Path
 from typing import Optional
 
-from ..scene.alternatives import FallbackItem, Selection
+from ..scene.alternatives import Selection
+from ..scene.parity import ParityRefusal
 from .convert import Role
 from .ir import Provenance
 
-from ._loss_policy import APPEARANCE, AUTHORING, PHYSICS_ONLY
+from ._loss_policy import APPEARANCE, ASSET_RULES, AUTHORING, DIAGNOSTIC_RULES, PHYSICS_ONLY
 
 
-def loss_fallbacks(report, role, *, proxy=False, native_features=()):
-    """Project losses to the consuming role, retaining unknowns as blockers."""
+# Render transports need geometry and stable link identity, not a solver tree.
+# Link poses and mount poses remain canonical on both sides of a hosted build.
+_RENDER_JOINT_PROJECTIONS = frozenset({
+    "joint", "joint_coupling", "joint_default", "joint_layout", "joint_limits", "joint_pivot", "joint_type",
+    "usd_disabled_joint", "usd_joint", "usd_joint_limits", "usd_joint_loop", "usd_spherical_limits",
+    "planar_dof_decomposition", "planar_dynamics_decomposition", "articulation_membership",
+})
+
+
+def loss_fallbacks(report, role, *, proxy=False, native_features=(), restored=None, accepted=(), consumer=None, ranked=True):
+    """Project typed loss decisions to the consuming role, not to the file extension."""
     for loss in report.entries:
-        appearance = loss.feature in APPEARANCE
-        if (appearance and role == "physics") or (role == "render" and loss.feature in PHYSICS_ONLY):
+        feature = loss.feature
+        if role == "physics" and feature in APPEARANCE or role == "render" and feature in PHYSICS_ONLY:
             continue
-        if (appearance and loss.feature in native_features) or (proxy and loss.feature == "visual_proxy"):
-            continue  # preserved natively, or an explicitly requested proxy
-        rung = loss.category
-        if (rung not in ("native", "exact", "refused") and not appearance and loss.feature not in AUTHORING):
-            rung = "refused"  # a portable export is allowed to be lossy; ranked substitution is not
-        yield FallbackItem(f"asset.{loss.feature}", loss.item, loss.action, loss.detail, rung == "refused", rung)
+        base = f"asset.{feature}"
+        rule_id = f"{base}.{loss.action}"
+        if role == "render" and feature in _RENDER_JOINT_PROJECTIONS | {"frame"}:
+            projection = "frame" if feature == "frame" else "joint"
+            rule_id = f"asset.render_{projection}_projection.exact"
+        elif feature in native_features:
+            rule_id = f"{base}.native_source"
+        elif restored is not None and restored(loss):
+            rule_id = f"{base}.restored"
+        elif loss.category in {"exact", "mapped"} and f"{base}.{loss.category}" in ASSET_RULES.rules:
+            rule_id = f"{base}.{loss.category}"
+        item = ASSET_RULES.decide(rule_id, loss.item or "asset", detail=loss.detail,
+                                  consumer=consumer, role=role, accepted=accepted)
+        if item.refusal is not None and item.refusal.code == "no_rule":
+            item = replace(item, feature=base)
+        elif item.counted and (loss.category == "refused" or (
+                ranked and role is not None and feature not in APPEARANCE | AUTHORING)):
+            item = replace(item, category="refused", refusal=ParityRefusal("unsupported", item.category))
+        yield item
+
+
+def diagnostic_fallbacks(diagnostics, role, *, consumer, accepted=(), ranked=True):
+    for diagnostic in diagnostics:
+        code = diagnostic.code
+        if code not in DIAGNOSTIC_RULES:
+            continue
+        if role == "render" and code in {"INERTIA_REPAIRED", "GLTF_RIGID_MESH", "USD_INERTIA_COMPUTED",
+                                         "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED", "JOINT_LIMIT_INVERTED"}:
+            continue
+        rule = "asset.diagnostic." + code.lower()
+        item = ASSET_RULES.decide(rule, diagnostic.element or "asset", detail=diagnostic.message,
+                                  role=role, consumer=consumer, accepted=accepted)
+        if ranked and code in {"JOINT_LIMIT_INVERTED", "MJCF_COLLISION_MESH_REPAIRED", "URDF_EXTENSION_IGNORED"}:
+            item = replace(item, category="refused", refusal=ParityRefusal("unsupported", item.category))
+        yield item
 
 
 def comparison_source(expected, actual, joints, bodies, *, render_only=False):
@@ -155,7 +194,7 @@ class AssetSelection:
         from dataclasses import asdict
 
         return {**self.selection.to_metadata(), "consumer": self.selection.consumer, "role": self.role,
-                "source_key": self.source_key, "target": self.target, "path": str(self.resolved_path),
+                "source_key": self.source_key, "target": self.target, "path": str(self.resolved_path) if self.resolved_path is not None else None,
                 "native": self.native, "canonical": asdict(self.canonical) if self.canonical else None,
                 "source": asdict(self.source) if self.source else None,
                 "fallback_items": [asdict(item) for item in self.selection.fallbacks],

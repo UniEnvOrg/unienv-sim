@@ -29,6 +29,7 @@ _exports = {
             RenderSpec SceneSpec SceneSample SceneSampler Alternative Alternatives FallbackItem Selection
             SelectionError as_alternatives choose check_override_keys register_intrinsics_preset NativeElement
             NativeBuildContext AfterCompile SceneContributions SceneOpenError""",
+        ".scene.parity": "ParityCategory ParityRefusal ParityRule ParityRules",
         ".world": """SimWorld Renderer RenderPipeline PhysicsCapabilities RenderCapabilities Graphics
             LightingCapabilities EntityIndex IndexMaps make_world make_env""",
         ".assets": "Asset AssetHandle Assets AssetIR AssetSelection AssetError Diagnostic MeshImport RestGeometry rest_geometry",

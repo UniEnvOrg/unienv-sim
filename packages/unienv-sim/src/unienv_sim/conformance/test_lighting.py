@@ -11,6 +11,7 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
 
+from .parity_evidence import claim
 from .scenes import grey_card, host, initialize
 
 
@@ -44,7 +45,7 @@ def test_card_photometry(sim_backend, variants, tmp_path, record_property):
     tolerance = 12.
     lights = {"distant": DistantLight("sun", illuminance=lux, angle=0., cast_shadows=False),
               "point": PointLight("bulb", pose=Pose((0, 0, 1.01)), power=4*math.pi*lux, cast_shadows=False)}
-    observations = {}
+    observations, evidence = {}, []
     record_property("brightness", observations)
     for variant, caps in variants.items():
         consumer = f"{sim_backend}.{variant}"
@@ -57,6 +58,10 @@ def test_card_photometry(sim_backend, variants, tmp_path, record_property):
             try:
                 initialize(world)
                 rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+                metadata = world.render_pipeline.output_metadata("camera", "rgb")
+                applied = [item for item in metadata["fallbacks"] if item["rule_id"] == "lighting.exposure"
+                           and item["subject_id"] == f"light/{light.name}"]
+                evidence.append(claim(consumer, f"lighting.{kind}", "mapped" if applied else "native"))
                 measured = float(rgb[0, 30:34, 30:34].mean())
                 observations.setdefault(consumer, {})[kind] = dict(pixel=measured, expected=expected,
                     ratio_to_expected=measured/expected, tolerance=tolerance)
@@ -67,6 +72,7 @@ def test_card_photometry(sim_backend, variants, tmp_path, record_property):
     for consumer, kinds in observations.items():
         for kind, value in kinds.items():
             assert value["pixel"] == pytest.approx(expected, abs=tolerance), (consumer, kind, value)
+    record_property("parity", evidence)
 
 
 
@@ -133,14 +139,14 @@ def test_ranked_rigs_variants_and_pins(sim_backend, variants, tmp_path, record_p
             assert set(by_consumer) == {f"{sim_backend}.{v}" for v in variants}
             for i, (v, cap) in enumerate(variants.items()):
                 consumer = f"{sim_backend}.{v}"
-                items = [evaluate(o.value, cap, per_env=False) for o in opts]
-                want = (0 if i == 0 else 2) if pinned else min(range(3), key=lambda j: (len(items[j]), j))
+                items = [evaluate(o.value, cap, per_env=False, consumer=consumer) for o in opts]
+                want = (0 if i == 0 else 2) if pinned else min(range(3), key=lambda j: (len({f.subject_id for f in items[j] if f.counted}), j))
                 assert by_consumer[consumer].index == want
-                assert list(by_consumer[consumer].fallbacks) == items[want]
+                assert list(by_consumer[consumer].fallbacks) == [replace(f, consumer=consumer) for f in items[want]]
                 if not pinned and consumer == "mujoco.filament":
-                    # Leaving dome shadows unspecified must not reject native IBL.
+                    # Native IBL can map its authored intensity but must not bake or reduce the HDRI.
                     assert by_consumer[consumer].option.name == "hdri"
-                    assert not by_consumer[consumer].fallbacks
+                    assert all(f.category in {"exact", "mapped"} for f in by_consumer[consumer].fallbacks)
                 if pinned:
                     assert by_consumer[consumer].reason.startswith("override ")
                 record.setdefault(consumer, {})["pinned" if pinned else "standard"] = by_consumer[consumer].to_metadata()

@@ -209,6 +209,7 @@ def test_hash_grid_is_bounded_and_reported(model, options, cells, cell_size):
     try:
         initialize(world)
         info = world.build_report()['genesis_hash_grids'][model]
+        assert info['source'] == ('option' if options else 'auto')
         assert info['hash_grid_cells'] == cells
         assert info['hash_grid_slots'] == np.prod(cells)
         assert info['hash_grid_cell_size_m'] == pytest.approx(cell_size)

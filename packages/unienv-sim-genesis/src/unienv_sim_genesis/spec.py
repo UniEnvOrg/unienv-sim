@@ -1,12 +1,18 @@
 """Simulator-free Genesis registration."""
 from dataclasses import replace
 
+from unienv_sim.world.lighting import register_exposure_mapping
 from unienv_sim.assets import OverridePath as P
+from unienv_sim.assets._loss_policy import register_transport_rules
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
 from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from ._asset_parity import physics_transport
+
+register_transport_rules("genesis", "physics", "urdf+glb", physics_transport)
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
 PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}),
@@ -37,6 +43,8 @@ NYX = RenderCapabilities(renderers=("nyx",), resolve_authored_materials=True, ba
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
                                   dome_background_coupled=True, texture_dome_shadows="always",
                                   uniform_dome_shadows="always", spot_profile="inner_outer"))
+
+register_exposure_mapping("genesis.raster", "genesis.batch")
 BACKEND = BackendSpec(
     "genesis", {name: ">=1,<2" for name in ("World", "Renderer", "Contact", "BodyProperties", "Deformables", "Particles")},
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {
@@ -45,7 +53,8 @@ BACKEND = BackendSpec(
         "Contact": "unienv_sim_genesis.components:Contact",
         "BodyProperties": "unienv_sim_genesis.components:BodyProperties",
     }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",
-                  "IMU": "unienv_sim_genesis.sensors:IMU", "Range": "unienv_sim_genesis.sensors:Range"}),
+                  "IMU": "unienv_sim_genesis.sensors:IMU", "Range": "unienv_sim_genesis.sensors:Range"},
+        validate_scene="unienv_sim_genesis._asset_parity:validate_scene"),
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"),
                                       variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
                       graphics_setup="unienv_sim_genesis._graphics:setup"),

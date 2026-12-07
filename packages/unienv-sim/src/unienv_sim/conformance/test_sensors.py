@@ -18,7 +18,8 @@ from unienv_sim.nodes import (
 from unienv_sim.plugins import backends
 from unienv_sim.state import fields as f
 
-from .scenes import host
+from .parity_evidence import claim
+from .scenes import asset, host
 
 MASS, G, ARM = 2., 9.81, .25
 CASES = {"IMU": IMUNode, "ForceTorque": ForceTorqueNode, "JointTorque": JointTorqueNode,
@@ -53,6 +54,12 @@ def sensor_case(kind, backend=None):
         joint = replace(ir.joints[0], type="prismatic", axis=(1., 0., 0.))
         scene = replace(scene, robots=(replace(robot, asset=Asset(replace(ir, joints=(joint,)))),))
         params["pose"] = Pose((.1, .2, 0.), (2**-.5, 0., 0., 2**-.5))
+    if kind == "Range" and backend not in {"isaaclab", "isaaclab-newton"}:
+        # MuJoCo-family native rangefinding requires verbatim MJCF collision
+        # geoms rather than regenerated, invisible collision proxies.
+        path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
+        eye, wall = scene.objects
+        scene = replace(scene, objects=(eye, replace(wall, asset=Asset.load({"*": path, "mujoco": path}))))
     if backend == "mjx" and kind in {"ForceTorque", "Range"}:
         # The JAX MJX solver requires a nonempty generalized state. A free,
         # collision-free body makes these otherwise static fixtures step-able.
@@ -62,8 +69,7 @@ def sensor_case(kind, backend=None):
 
 def _sensor_case(kind):
     if kind == "Range":
-        path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
-        wall = Asset.load({"*": path, "mujoco": path})
+        wall = asset("sensor-wall.xml")
         return SceneSpec(.01, objects=(ObjectSpec("eye", _block("eye"), fixed=True),
                                       ObjectSpec("wall", wall, Pose((2.1, 0., 0.)), fixed=True))), {
                                           "mount": ("eye", "eye"), "directions": [(1, 0, 0), (-1, 0, 0)]}
@@ -113,7 +119,17 @@ def test_sensor_analytics(sim_backend, physics, sensor_world, kind, implementati
         errors[key] = max(errors.get(key, 0.), float(np.max(abs(observed[finite] - target[finite]), initial=0)))
         record_property("sensor_errors", errors)
         np.testing.assert_allclose(observed, target, atol=atol, rtol=0)
-        assert node.observation_space[key].metadata["computed"] == implementation
+        actual_metadata = node.observation_space[key].metadata
+        assert actual_metadata["computed"] == implementation
+        actual_items = actual_metadata.to_dict()["fallbacks"]
+        expected_items = [item for item in world.build_report()["fallbacks"] if "sensor/sensor" in item["outputs"]]
+        assert actual_items == expected_items
+        rules = ["sensor.derived"] if implementation == "derived" else []
+        if sim_backend == "genesis" and kind == "ForceTorque" and implementation == "derived":
+            rules.append("physics.genesis.wrench")
+        assert [item["rule_id"] for item in actual_items] == rules
+        record_property("parity", [claim(f"{sim_backend}:physics", f"sensor.{kind}",
+                                         "approximated" if implementation == "derived" else "native")])
 
     try:
         record_property("sensor_build", world.build_report())
@@ -164,7 +180,7 @@ def test_native_sensor_scene_recording(sensor_world, physics, sim_backend):
     path = Path(__file__).with_name("fixtures") / "sensor-wall.xml"
     scene = SceneSpec(.01)
     world = sensor_world(scene)
-    world.scene.add_object(ObjectSpec("wall", str(path), fixed=True), owner="task")
+    world.scene.add_object(ObjectSpec("wall", asset(path.name), fixed=True), owner="task")
     if sim_backend == "mjx":
         world.scene.add_object(ObjectSpec("free", str(path.with_name("box.urdf")), Pose((4., 0., 0.))), owner="task")
     world.scene.add(NativeElement("foreign", "foreign-backend", "opaque", {"_tuple": [1]}), owner="other")

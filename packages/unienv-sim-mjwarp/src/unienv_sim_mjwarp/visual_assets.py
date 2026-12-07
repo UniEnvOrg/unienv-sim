@@ -4,6 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from plyfile import PlyData
+from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.state.kinematics import _rotate, compose_pose
 from unienv_interface.backends import NumpyComputeBackend
 
@@ -36,6 +37,11 @@ def load_3dgs(path):
     return (pos, quat/norm, scale, np.concatenate((color, alpha), axis=1)), has_sh
 
 
+_SPLAT_RULES = ParityRules("output", (
+    ParityRule("output.mjwarp.splat.dc", "splats.spherical_harmonics", "approximated", "render DC color only"),
+))
+
+
 def splat_groups(scene, sample, backdrop=None):
     if not scene.splats and backdrop is None:
         return {}, None, {}, []
@@ -51,9 +57,9 @@ def splat_groups(scene, sample, backdrop=None):
         data, has_sh = load_3dgs(splat.file)
         attrs.append(data)
         if has_sh:
-            fallbacks.append({"category": "approximated", "feature": "splats.spherical_harmonics",
-                              "subject": splat.name, "action": "render DC color only",
-                              "reason": "raytrace does not evaluate view-dependent higher-order SH coefficients"})
+            fallbacks.append(_SPLAT_RULES.decide("output.mjwarp.splat.dc", f"splat/{splat.name}",
+                subject=splat.name, consumer="mjwarp.raytrace", role="render",
+                detail="raytrace does not evaluate view-dependent higher-order SH coefficients").to_metadata())
     pos, quat, scale, rgba = [], [], [], []
     for env in unique:
         for pose, (p, q, sc, co) in zip(env.reshape(-1, 7), attrs):
