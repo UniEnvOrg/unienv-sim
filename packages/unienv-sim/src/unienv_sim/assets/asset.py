@@ -16,11 +16,12 @@ from types import MappingProxyType
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
-from ..scene.alternatives import Alternative, Alternatives, FallbackItem, OptionRef, Selection, check_override_keys, choose
+from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import _cache
 from ._consistency import compare_cached, compare_features
-from ._source_selection import (AssetSelection, comparison_source, consumer_keys, dynamics_differences, installed_keys,
+from ._loss_policy import ASSET_RULES
+from ._source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
@@ -81,6 +82,13 @@ def _missing_native_texture(source):
     return any(d.code == "TEXTURE_NOT_FOUND" for d in source.diagnostics)
 
 
+def _merge_source(result, source):
+    if source is None:
+        return result
+    return replace(result, loss=LossReport((*source.loss.entries, *result.loss.entries)),
+                   diagnostics=(*source.diagnostics, *result.diagnostics))
+
+
 @dataclass(frozen=True)
 class ConsistencyReport:
     """Result of checking a supplied per-backend file against the canonical IR (names, tree structure,
@@ -116,6 +124,7 @@ class Asset:
         self._imports = {}
         self._diagnostics = ()
         self._repair = self._mesh = None
+        self._accepted_losses = frozenset()
         self._known, self._families, self._backends = discovery
         self._explicit_backends = None
         self._strict_sources = {}
@@ -426,6 +435,7 @@ class AssetHandle:
         self._render_ir = None
         self._target_versions = None
         self._material_resolver = None
+        self._consumer = keys[0] if keys else backend
         if role == "render" and variant is not None:
             from .materials import MaterialResolver, replacements
 
@@ -459,17 +469,50 @@ class AssetHandle:
                                                 for link in canonical.links),
                           joints=canonical.joints, frames=canonical.frames, root=canonical.root)
 
-    def _record_explicit(self, target, path, result, native):
-        if not self._asset.needs_variant_resolution:
-            return
-        source = self._asset._imports.get(self._key if self._key is not None else self._asset._canonical)
+    def _refusal(self, code, detail, path=None):
+        return ASSET_RULES.decide(f"asset.{code}", "source", subject=str(path) if path is not None else self.ir.name,
+                                  detail=detail, role=self.role, consumer=self._consumer)
+
+    def _decisions(self, source, result, native, target, *, proxy=False):
+        spec = self._asset._backends.get(self._backend)
+        native_features = (spec.render.native_asset_features if spec and spec.render and native and self.role == "render" else ())
+        accepted = self._asset._accepted_losses
+        if self._asset._repair == "inertia":
+            accepted = accepted | {"asset.diagnostic.inertia_repaired"}
+        args = dict(consumer=self._consumer, accepted=accepted)
+        items = []
+        if source is not None:
+            items.extend(loss_fallbacks(source.loss, self.role, native_features=native_features, **args))
+        if result is not None and not native:
+            restored = getattr(spec.physics, "restored_asset_losses", {}).get(target, ()) if spec and self.role == "physics" else ()
+            items.extend(loss_fallbacks(result.loss, self.role, proxy=proxy, restored=restored, **args))
+        if source is not None:
+            items.extend(diagnostic_fallbacks(source.diagnostics, self.role, **args))
+        if result is not None:
+            items.extend(diagnostic_fallbacks(result.diagnostics, self.role, **args))
+        if self._asset._repair is not None:
+            items.extend(diagnostic_fallbacks(self._asset.diagnostics, self.role, **args))
+        return tuple(dict.fromkeys(items))
+
+    def _explicit_items(self, source, result, native, target, path, *, proxy=False):
+        check = self._asset._reports.get(self._key)
+        if check is not None and self.role is not None and not check.ok:
+            return tuple(self._refusal("canonical_mismatch", detail, path) for detail in check.problems)
+        return self._decisions(source, result, native, target, proxy=proxy)
+
+    def _record_explicit(self, target, path, result, source, native, *, proxy=False):
         path = path or self._asset._canonical_path
         reason = f"explicit source key {self._key!r}" if self._key else "canonical source"
-        option = Alternative(0, path)
-        fallbacks = tuple(loss_fallbacks(result.loss, self.role)) if result is not None else ()
-        selection = Selection(self._keys[0], 0, option, fallbacks, reason)
+        items = self._explicit_items(source, result, native, target, path, proxy=proxy)
+        if self.role is not None and (refused := tuple(item for item in items if item.category == "refused")):
+            label = f"{self._consumer}: asset {self._asset.name!r} ({reason}) cannot be used"
+            raise SelectionError(label + ": " + "; ".join(map(str, refused)), items=refused)
+        if proxy:
+            return
+        selection = Selection(self._consumer, 0, Alternative(0, path), items, reason, ((0, items),))
+        resolved_path = result.path if result is not None else path
         self._reports[target or "ir"] = self._choice = AssetSelection(self._key or self._asset._canonical, self.role,
-            target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, path, native)
+            target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, resolved_path, native)
         if self.role == "render" and (source is not None or self._material_resolver is not None):
             self._render_ir = self._render_representation(source, path)
 
@@ -560,28 +603,26 @@ class AssetHandle:
                     source = self._asset._alternative_imports[path] = _read(path, cached=True, mesh=self._asset._mesh)
                 report = self._asset._ranked_consistency(source, path, self._key, self.role)
                 if not report.ok:
-                    return tuple(FallbackItem("asset.canonical_mismatch", str(path), "reject", detail, True, "refused")
-                                 for detail in report.problems)
+                    return tuple(self._refusal("canonical_mismatch", detail, path) for detail in report.problems)
                 native = (self._is_native(path, target, proxy) and self._asset._repair is None
                           and not _missing_native_texture(source))
                 # Native consumers may consume features the portable reader
                 # cannot decode. Without a declared native capability this is
                 # still a real fallback; MDL is not inferred from a USD suffix.
                 if native or target is None:
-                    result = ExportResult(path, (path,), source.loss, source.diagnostics)
+                    result = ExportResult(path, (path,))
                 else:
                     exporter = get_exporter(target)
                     ir, diagnostics = self._converted_ir(source, path)
-                    result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend, target_versions=self._target_versions)
-                    result = replace(result, loss=LossReport((*source.loss.entries, *result.loss.entries)),
-                                     diagnostics=(*source.diagnostics, *diagnostics, *result.diagnostics))
-                evaluated[value] = result, source, path, native
-                spec = self._asset._backends.get(self._backend)
-                native_features = spec.render.native_asset_features if native and self.role == "render" and spec and spec.render else ()
-                return tuple(dict.fromkeys(loss_fallbacks(result.loss, self.role, proxy=proxy, native_features=native_features)))
+                    result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
+                                                  target_versions=self._target_versions)
+                    result = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
+                items = self._decisions(source, result, native, target, proxy=proxy)
+                evaluated[value] = _merge_source(result, source), source, path, native
+                return items
             except (AssetError, OSError) as exc:
                 detail = "\n".join(map(str, exc.diagnostics)) if isinstance(exc, AssetError) and exc.diagnostics else str(exc)
-                return (FallbackItem("asset.source_unavailable", str(path), "reject", detail, True, "refused"),)
+                return (self._refusal("source_unavailable", detail, path),)
 
         selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
         result, source, path, native = evaluated[selection.value]
@@ -601,13 +642,13 @@ class AssetHandle:
         target = targets[0] if targets else None
         if self.ranked:
             self._result(target, False)
-        elif self._asset.needs_variant_resolution:
+        elif target and self.ir.deformable_rest is None:
             path = self.source_path
-            if target:
-                native = _format(path) if path is not None else None
-                self._result(native if native in targets else target, False)
-            else:
-                self._record_explicit(None, path, None, False)
+            native = _format(path) if path is not None else None
+            self._result(native if native in targets else target, False)
+        else:
+            source = self._asset._imports.get(self._key or self._asset._canonical)
+            self._record_explicit(None, self.source_path, None, source, False)
 
     def for_target_versions(self, versions):
         """Use the host's simulator versions while keeping the same consumer policy."""
@@ -637,27 +678,37 @@ class AssetHandle:
                 self._used_native, self._choice, self._render_ir = verbatim, report, render_ir
             return result
         supplied = self._asset._sources.get(self._key)
-        if supplied is not None and self._is_native(supplied, native, proxy):
+        source = self._asset._imports.get(self._key if supplied is not None else self._asset._canonical)
+        path = supplied or self._asset._canonical_path
+        if supplied is not None and source is None:
+            item = self._refusal("source_unavailable", f"No usable IR for {self._key}", supplied)
+            if self.role is not None:
+                raise SelectionError(str(item), items=(item,))
+            raise AssetError("Cannot convert an unchecked supplied asset", (Diagnostic(
+                "error", "ASSET_SOURCE_UNCONVERTIBLE", item.detail, str(supplied)),))
+        use_native = path is not None and self._is_native(path, native, proxy) and self._asset._repair is None
+        if use_native and not (source and _missing_native_texture(source)):
+            self._record_explicit(native, path, ExportResult(path, (path,)), source, True)
             self._used_native = True
-            result = ExportResult(supplied, (supplied,))
-            self._record_explicit(native, supplied, result, True)
-            return result
+            return _merge_source(ExportResult(path, (path,)), source)
         exporter = get_exporter(target)
         key = (exporter.target, proxy)
         if key not in self._results:
-            source = self._asset._imports.get(self._key if supplied is not None else self._asset._canonical)
-            if supplied is not None and source is None:
-                raise AssetError("Cannot convert an unchecked supplied asset", (Diagnostic(
-                    "error", "ASSET_SOURCE_UNCONVERTIBLE", f"No usable IR for {self._key}", str(supplied)),))
-            ir, diagnostics = self._converted_ir(source, supplied or self._asset._canonical_path)
-            import_loss = source.loss if source else LossReport()
-            result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend, target_versions=self._target_versions)
-            self._results[key] = replace(result, loss=LossReport((*import_loss.entries, *result.loss.entries)),
-                                         diagnostics=(*diagnostics, *result.diagnostics))
+            ir, diagnostics = self._converted_ir(source, path)
+            try:
+                result = _cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
+                                              target_versions=self._target_versions)
+            except (AssetError, OSError) as exc:
+                if self.role is None:
+                    raise
+                item = self._refusal("source_unavailable", str(exc), path)
+                raise SelectionError(str(item), items=(item,)) from exc
+            self._results[key] = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
+        result = self._results[key]
+        self._record_explicit(exporter.target, path, result, source, False, proxy=proxy)
         if not proxy:
             self._used_native = False
-            self._record_explicit(exporter.target, supplied, self._results[key], False)
-        return self._results[key]
+        return _merge_source(result, source)
 
     def file(self, target: str) -> Path:
         """Use the matching supplied file verbatim, or lazily convert/export through the cache."""

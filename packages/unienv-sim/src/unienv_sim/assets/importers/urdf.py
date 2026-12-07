@@ -440,7 +440,7 @@ class _Reader(Findings):
             self.add("warning", "URDF_MISSING_INERTIAL", "no <inertial> or usable collision volume; link is massless",
                      self.locations[e], hint)
             return None
-        self.loss("URDF_MISSING_INERTIAL", "inertia",
+        self.loss("URDF_MISSING_INERTIAL", "inertia_inferred",
                   "no <inertial>; computed from collision volumes at 1000 kg/m³"
                   + (" (convex hull for non-volume meshes)" if approximated else ""),
                   self.locations[e], hint, action="approximated")

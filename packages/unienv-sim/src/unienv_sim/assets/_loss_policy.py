@@ -12,7 +12,7 @@ PHYSICS_ONLY = frozenset({
     "actuator", "actuator_control_scale", "actuator_dynamics", "actuator_force_range", "actuator_gains",
     "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "collision", "collision_filter",
     "collision_geometry", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
-    "equality", "explicit_contact_pair", "inactive_equality", "inertia", "joint_armature", "joint_damping",
+    "equality", "explicit_contact_pair", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
     "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force",
     "joint_velocity_limit", "keyframe", "loop_closure", "mesh_collision", "mocap", "object_mass", "physics_option",
     "restitution", "sensor", "spatial_tendon", "tendon", "tendon_actuator", "tendon_equality", "tendon_passive_force",
@@ -26,7 +26,7 @@ STRUCTURE = frozenset({
     "usd_joint_limits", "usd_joint_loop", "usd_mesh", "usd_mesh_face", "usd_primitive_transform", "usd_spherical_limits",
     "usd_subdivision", "articulation_membership",
 })
-AUTHORING = frozenset({"derived_collision", "derived_inertia"})
+AUTHORING = frozenset({"derived_collision", "derived_inertia", "inertia_inferred"})
 EXACT = frozenset({"root_link", "body", "joint_pivot", "texture_alpha_unused", "texture_orm_packing"})
 MAPPED = frozenset({"restitution"})
 BAKED = frozenset({"texture_emissive_layer"})
@@ -80,7 +80,6 @@ DIAGNOSTIC_RULES = {
     "URDF_GEOM_RENAMED": ("exact", "canonicalize geometry names"),
     "URDF_UNUSED_AXIS_IGNORED": ("exact", "ignore axis on fixed joint"),
     "URDF_MASSLESS_INERTIAL": ("exact", "canonicalize explicit massless inertial"),
-    "MJCF_GEOM_CONVENTION": ("exact", "interpret native geom roles"),
     "MJCF_FREE_BASE": ("exact", "store free base as entity root"),
     "MJCF_MULTI_JOINT_BODY": ("exact", "preserve canonical joint coordinates"),
     "INERTIA_REPAIRED": ("approximated", "recompute inertial from collision volumes"),
