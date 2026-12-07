@@ -160,6 +160,29 @@ def test_structurally_invalid_visual_formats(tmp_path, fmt, content, code, dep):
     assert any(d.code == code and d.hint for d in exc.value.diagnostics)
 
 
+def test_collada_export_reports_native_broken_image_reference(tmp_path):
+    pytest.importorskip("trimesh")
+    pytest.importorskip("collada")
+    from unienv_sim.assets import AssetIR, Link, Mesh, Provenance, VisualGeom, get_exporter
+
+    path = tmp_path / "broken.dae"
+    path.write_text('''<COLLADA xmlns="http://www.collada.org/2005/11/COLLADASchema" version="1.4.1">
+      <asset/><library_effects><effect id="paint"><profile_COMMON>
+        <newparam sid="surface"><surface type="2D"><init_from>missing</init_from></surface></newparam>
+        <technique sid="common"><lambert/></technique>
+      </profile_COMMON></effect></library_effects>
+      <library_visual_scenes><visual_scene id="Scene"/></library_visual_scenes>
+      <scene><instance_visual_scene url="#Scene"/></scene></COLLADA>''')
+    geom = VisualGeom("mesh", Mesh(path.name))
+    ir = AssetIR("broken", "root", (Link("root", visuals=(geom,)),),
+                 provenance=Provenance(str(tmp_path / "asset.urdf"), "urdf", "hash", "test", "1"))
+    with pytest.raises(AssetError) as exc:
+        get_exporter("gltf").export(ir, tmp_path / "out")
+    d, = exc.value.diagnostics
+    assert d.code == "MESH_CONVERSION" and d.file == str(path)
+    assert d.native[0].library == "trimesh" and "Missing image 'missing'" in d.native[0].text
+
+
 def test_override_and_repair_warnings_are_actionable():
     from unienv_sim.assets import (ActuatorOverride, AssetIR, AssetOverrides, Inertial, Joint,
                                    Link, LinkOverride, apply_overrides, repair_inertia)

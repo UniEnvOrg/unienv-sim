@@ -46,6 +46,11 @@ def geometry(out, shape):
                         else:
                             meshes.append(mesh.apply_transform(transform @ placement))
                 if not meshes:
+                    if source.suffix.lower() == ".dae":
+                        # trimesh's forgiving COLLADA reader can suppress a
+                        # broken reference and leave an empty scene. Retry
+                        # strictly to report the underlying dependency error.
+                        t.load_scene(source, process=False, ignore_broken=False)
                     raise ValueError("mesh contains no triangles")
                 out.memo[key] = meshes
             except Exception as exc:
