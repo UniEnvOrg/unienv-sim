@@ -22,6 +22,8 @@ The first build for a new kernel configuration can take minutes. Genesis's `Scen
 - Keep different compiler configurations in separate cache directories if they evict one another. Genesis 1.4.6 caps its default compiled-kernel cache at about 2 GiB. Operators who can accommodate an unbounded-by-size cache may set `QD_OFFLINE_CACHE_CLEANING_POLICY=version` (version cleanup only); the backend leaves the eviction policy unchanged.
 - An interrupted process can leave `kernel_compilation_manager/qdcache.lock`, blocking subsequent disk cache use. Before it initializes Genesis, the backend recovers that empty lock if it is more than ten minutes old. It does not touch fresh locks or compiled files. Set `UNIENV_GENESIS_KEEP_KERNEL_CACHE_LOCKS=1` to opt out, for example on a slow or shared filesystem where an old lock could still be live.
 
+- **Madrona** uses a separate CUDA binary cache (`$XDG_CACHE_HOME/unienv_sim/genesis-madrona`, normally `~/.cache/unienv_sim/genesis-madrona`). UniEnv Sim keys it by Madrona and CUDA versions, CUDA compute capability, and multiprocessor count. It does not read the upstream shared `~/.cache/madrona` binaries, which can abort the process if they were built for a different GPU. The first batch render build on each GPU configuration recompiles the Madrona kernels.
+
 To measure kernel startup without clearing any shared cache, use `import_time.py` with the compiler-cache mode. Close other GPU workloads, and prepare the model's asset and export caches before running the pairs. Each native/UniEnv pair starts with a private empty compiler and driver cache and uses that same cache on its warm run, in a new process. JSON includes the timings of Genesis's build phases and Quadrants's disk-hit and compilation log counts.
 
 ```bash
