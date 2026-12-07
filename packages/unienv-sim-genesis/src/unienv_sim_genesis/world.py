@@ -529,4 +529,3 @@ class GenesisWorld(SimWorld, Renderer):
 
     def segmentation_labels(self):
         return self._cameras.labels() if self._cameras else {0: "background"}
-
