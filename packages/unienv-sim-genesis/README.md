@@ -195,3 +195,25 @@ The cloud added 184 MiB in each run; frame time grows with the number of views,
 not by replicating the asset in every environment. Load was 24.01, 16.92 and
 16.01 s for 1, 8 and 64 environments respectively (includes the scene build,
 not file generation; timings are sensitive to cache state).
+
+## Segmentation lookup cost
+
+Median microseconds for **one** visual-to-link gather on an RTX PRO 6000 Blackwell Max-Q (CUDA event time). Each case
+uses the renderer's warmed `int32` frame, 10 warm-ups and 60 samples in a
+separate benchmark process. The measurement excludes native rendering, ID
+packing/readback, transfers and lookup-table creation; it is not frame latency.
+
+| Renderer | 1 env, 320×240 | 1 env, 640×480 | 64 envs, 320×240 | 64 envs, 640×480 |
+| --- | ---: | ---: | ---: | ---: |
+| `genesis.batch` | 38.0 | 40.3 | 41.6 | 96.6 |
+| `genesis.raster` | 41.1 | 39.7 | 35.7 | 87.7 |
+
+Nyx supplies no segmentation. Madrona uses Genesis's native palette when its
+cameras select one level; a mixed-level batch shares one render and maps the
+native geom hits directly to each camera's requested IDs.
+
+To reproduce from the repository root (in the simulator environment):
+
+```bash
+CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py genesis.batch
+```

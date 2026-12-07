@@ -136,7 +136,7 @@ so its backend and effective `raytrace` capability tables are identical.
 - **Splat segmentation:** the native renderer composites splats and supplies
   opacity-cutoff depth, but its segmentation buffer records the rigid geom
   hit and no contributing splat or asset ID. A scene with Gaussian splats
-  therefore rejects `seg` requests with a camera-specific diagnostic rather
+  therefore rejects `seg_*` requests with a camera-specific diagnostic rather
   than returning misleading rigid IDs. RGB/depth in splat scenes and rigid
   segmentation in ordinary scenes continue to work.
 - **Native heterogeneous slots / masked reload:** a live `put_model` probe
