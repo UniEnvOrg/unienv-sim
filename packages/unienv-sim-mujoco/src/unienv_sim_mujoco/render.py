@@ -9,6 +9,9 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.viz.api import _numpy
 
+from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from ._segmentation import bind_geom_ids, palettes
 from .gpu import make_classic, validate_gpu
 from .image_passes import classic_geometry, normals_from_depth
 from .lighting import ambient_rgb, light_args, skybox_pixels, unitless_rgb
@@ -96,9 +99,8 @@ class ClassicGL:
             m.tex_type[(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX) & (np.arange(m.ntex) != self._skybox_id)] = (
                 mj.mjtTexture.mjTEXTURE_CUBE)
         self._env_ids = {name: native_id(m, "light", name) for name in self._environments}
-        self._geom_labels = np.zeros(m.ngeom, np.int32)
-        self._labels = {0: "background"}
-        labels = {}
+        self._geom_labels = palettes(self, m.ngeom)
+        self._normal_geom_ids = np.arange(1, m.ngeom + 1, dtype=np.int32)
         self._visual_only = []
         visual_by_key = {v.part.key: v for v in self._visuals}
         for part in self._parts.values():
@@ -117,12 +119,12 @@ class ClassicGL:
             else:
                 body_ids = part.index.native_body_ids
             for i, (bid, link) in enumerate(zip(body_ids, part.ir.links)):
-                label = (part.entity if part.slot and len(part.ir.links) == 1 else f"{part.entity}/{link.name}")
-                if label not in labels:
-                    labels[label] = len(self._labels)
-                    self._labels[labels[label]] = label
                 gids = np.flatnonzero(m.geom_bodyid == bid)
-                self._geom_labels[gids] = labels[label]
+                # Collision-only geoms (groups 3+) are not displayed. With a
+                # role-specific visual model, the physics geoms stay hidden.
+                visible = gids[m.geom_group[gids] < 3]
+                bind_geom_ids(self.segmentation, self._geom_labels, m, part, link.name, visible,
+                              visual.prefix if visual else part.prefix)
                 if visual:
                     self._visual_only.append((part, i, gids))
             if visual:
@@ -139,9 +141,6 @@ class ClassicGL:
                 idx = tuple(l.name for l in part.ir.links).index(offset.link if offset is not None else link)
                 entries[part.key] = idx, (None if offset is None else np.asarray((*offset.origin.position, *offset.origin.quat)))
             self._mounts[name] = (entity, entries)
-
-    def segmentation_labels(self):
-        return dict(self._labels)
 
     def update_scene(self, sample, mask=None):
         for name in self._cameras:
@@ -265,7 +264,8 @@ class ClassicGL:
                 for key, variant in outputs.items():
                     if variant not in self.render_capabilities.renderers or key not in self.render_capabilities.outputs:
                         raise ValueError(f"mujoco.gl: unsupported request {variant}.{key}")
-                    channels, dtype = {"depth": ((), np.float32), "seg": ((), np.int32), "normals": ((3,), np.float32)}.get(key, ((3,), np.uint8))
+                    channels, dtype = (((), np.int32) if key in SEG_OUTPUTS else
+                                       {"depth": ((), np.float32), "normals": ((3,), np.float32)}.get(key, ((3,), np.uint8)))
                     frames[key] = np.empty((len(rows), h, w, *channels), dtype)
                 if not len(rows) or not outputs:
                     continue
@@ -289,17 +289,21 @@ class ClassicGL:
                     cid = self._camera_ids[name]
                     d.cam_xpos[cid], d.cam_xmat[cid] = pose[:3], (rotation(pose[3:]) @ _GL_AXES).ravel()
                     if filament:
-                        native = filament - {"normals"}
+                        seg = next(iter(filament & SEG_OUTPUTS), None)
+                        labels = self._geom_labels[seg[4:]] if seg else self._normal_geom_ids
+                        native = filament - SEG_OUTPUTS - {"normals"}
+                        if seg:
+                            native.add("seg")
                         if "normals" in filament:
                             native |= {"depth", "seg"}
                         rig = self._activate_lights(d, "filament", row)
                         env_name, nits = self._env_rows[row]
                         self._filament.prepare(m, d, self._light_ids["filament"], rig,
                                                self._env_ids.get(env_name), nits)
-                        results = self._filament.render(d, c, pose, cid, native, self._geom_labels, self._append_debug, row)
+                        results = self._filament.render(d, c, pose, cid, native, labels, self._append_debug, row)
                         for key in filament:
                             frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
-                                              if key == "normals" else results[key])
+                                              if key == "normals" else results["seg" if key == seg else key])
                     if not classic:
                         continue
                     rig = self._activate_lights(d, "gl", row)
@@ -319,14 +323,18 @@ class ClassicGL:
                     if "rgb" in classic:
                         renderer.render(out=frames["rgb"][i])
                         frames["rgb"][i] = _SRGB8[frames["rgb"][i]]
-                    native = classic & {"depth", "seg"}
+                    seg = next(iter(classic & SEG_OUTPUTS), None)
+                    labels = self._geom_labels[seg[4:]] if seg else self._normal_geom_ids
+                    native = classic & {"depth"}
+                    if seg:
+                        native.add("seg")
                     if "normals" in classic:
                         native |= {"depth", "seg"}
                     if native:
-                        results = classic_geometry(renderer, native, m, self._geom_labels)
-                        for key in classic & {"depth", "seg", "normals"}:
+                        results = classic_geometry(renderer, native, m, labels)
+                        for key in classic & ({"depth", "normals"} | SEG_OUTPUTS):
                             frames[key][i] = (normals_from_depth(results["depth"], c, results["seg"])
-                                              if key == "normals" else results[key])
+                                              if key == "normals" else results["seg" if key == seg else key])
                     if "rgb_debug" in classic:
                         self._append_debug(renderer.scene, row, renderer._unienv_geoms)
                         renderer.render(out=frames["rgb_debug"][i])

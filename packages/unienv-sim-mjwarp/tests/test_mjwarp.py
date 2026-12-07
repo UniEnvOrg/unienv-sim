@@ -112,13 +112,13 @@ def camera(outputs):
 def test_skybox_is_visible_in_an_empty_scene(tmp_path):
     path = tmp_path / "sky.png"
     Image.new("RGB", (16, 8), (38, 116, 201)).save(path)
-    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg"})], lighting=Lighting(background=Background(texture=str(path), intensity=1.2*2**9), dome=None, lights=()))
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg_link"})], lighting=Lighting(background=Background(texture=str(path), intensity=1.2*2**9), dome=None, lights=()))
     w = initialize(make_world(scene, physics="mjwarp", num_envs=2))
     try:
         frame = w.render_pipeline.render(["camera"], [False, True])["camera"]
         np.testing.assert_allclose(frame["rgb"].cpu().numpy()[0, 12, 16], [38, 116, 201], atol=3.)
         assert torch.all(frame["depth"] == scene.cameras[0].far)
-        assert not frame["seg"].any()
+        assert not frame["seg_link"].any()
     finally:
         w.close()
 
@@ -147,7 +147,7 @@ def test_native_splats_rgb_and_optical_depth(tmp_path):
 def test_camera_clip_planes_change_visibility_per_camera():
     # A foreground box lies entirely in front of one camera's near plane;
     # it must not hide the target behind it. The third camera clips both.
-    cams = [replace(camera({"rgb", "depth", "seg"}), name=name, near=near, far=far)
+    cams = [replace(camera({"rgb", "depth", "seg_link"}), name=name, near=near, far=far)
             for name, near, far in (("a", .01, 2.), ("b", .5, 2.), ("c", .5, .7))]
     scene = SceneSpec(.02, cameras=cams,
         objects=[ObjectSpec(name, asset("box.urdf"), fixed=True, pose=Pose((0, 0, z)))
@@ -155,11 +155,11 @@ def test_camera_clip_planes_change_visibility_per_camera():
     w = initialize(make_world(scene, physics="mjwarp", num_envs=3))
     try:
         frames = w.render_pipeline.render(["c", "a", "b"], [True, False, True])
-        labels = w.segmentation_labels()
-        assert labels[frames["a"]["seg"][0, 12, 16].item()] == "front/box"
-        assert labels[frames["b"]["seg"][0, 12, 16].item()] == "target/box"
+        labels = w.render_pipeline.segmentation_labels("a", "link")
+        assert labels[frames["a"]["seg_link"][0, 12, 16].item()] == "front/box"
+        assert labels[frames["b"]["seg_link"][0, 12, 16].item()] == "target/box"
         assert frames["b"]["depth"][1, 12, 16].item() == pytest.approx(1.21, abs=2e-5)
-        assert not frames["c"]["seg"].any()
+        assert not frames["c"]["seg_link"].any()
         assert torch.all(frames["c"]["depth"] == .7)
     finally:
         w.close()
@@ -205,12 +205,12 @@ def test_native_material_samples_authored_texture(tmp_path, role):
       </asset>
       <worldbody><body name="box"><geom type="box" size=".5 .5 .1" material="mat"/></body></worldbody>
     </mujoco>''')
-    scene = SceneSpec(.02, cameras=[camera({"rgb", "seg"})],
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "seg_link"})],
                       objects=[ObjectSpec("cube", Asset.load({"*": path}), fixed=True, pose=Pose((0, 0, 1.)))])
     w = initialize(make_world(scene, physics="mjwarp"))
     try:
         frame = w.render_pipeline.render(["camera"])["camera"]
-        pixels = frame["rgb"][frame["seg"] != 0].to(torch.int16)
+        pixels = frame["rgb"][frame["seg_link"] != 0].to(torch.int16)
         # Distinguish genuine red/green texels from any single base color.
         assert (pixels[:, 0] - pixels[:, 1]).amax() > 60
         assert (pixels[:, 1] - pixels[:, 0]).amax() > 60
@@ -244,7 +244,7 @@ def test_parked_choices_are_frozen_across_substeps():
 
 @needs_gpu
 def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids():
-    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg"})],
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "depth", "seg_link"})],
                       splats=[SplatSpec("cloud", "unused.ply")])
     world = make_world(scene, physics="mjwarp")
     try:

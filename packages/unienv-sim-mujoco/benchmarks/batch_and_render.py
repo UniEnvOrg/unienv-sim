@@ -54,7 +54,7 @@ def render(options):
         scene = arm_scene()
         scene.cameras = [CameraSpec("front", (320, 240), Intrinsics(280, 280, 159.5, 119.5),
                            pose=Pose((0, 0, -1)), outputs={"rgb": "mujoco."+rgb,
-                                                            "depth": "mujoco."+geom, "seg": "mujoco."+geom})]
+                                                            "depth": "mujoco."+geom, "seg_link": "mujoco."+geom})]
         world = initialize(make_world(scene, physics="mujoco", options=options))
         try:
             pipeline = world.render_pipeline

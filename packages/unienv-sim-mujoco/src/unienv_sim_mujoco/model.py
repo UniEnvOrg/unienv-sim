@@ -39,7 +39,7 @@ def native_spec(path):
     # Keep canonical bodies and align free-joint coordinates to authored link frames.
     spec.compiler.fusestatic = False
     spec.compiler.alignfree = False
-    for kind, elements in (("body", spec.bodies), ("joint", spec.joints), ("actuator", spec.actuators)):
+    for kind, elements in (("body", spec.bodies), ("joint", spec.joints), ("actuator", spec.actuators), ("geom", spec.geoms)):
         _name_unnamed(elements, kind)
     return spec
 

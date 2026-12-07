@@ -64,7 +64,7 @@ def built(tmp_path_factory):
         slots=[ObjectSlot("slot", [ObjectSpec("a", box), ObjectSpec("b", box2)], p=[1., 0.],
                           mode="park", pose=Pose((-.6, 0., .1)))],
         cameras=[CameraSpec("top", (96, 96), Intrinsics(80, 84, 45, 47), pose=Pose((0., 0., 2.), (0., 1., 0., 0.)),
-                            outputs={"rgb": None, "depth": None, "seg": None})])
+                            outputs={"rgb": None, "depth": None, "seg_link": None})])
     world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=4)
     contact = resolve_component("genesis", "Contact")(world, "contact", "box", ["cube"])
     props = resolve_component("genesis", "BodyProperties")(world)
@@ -134,11 +134,11 @@ def test_parking_switch_and_segmentation(reset):
     np.testing.assert_array_equal(as_np(w.state()["slot"]["choice"]), [0, 1, 0])
     assert as_np(a.get_pos())[1, 2] < -1e5 and (as_np(b.get_pos())[[0, 2], 2] < -1e5).all()
     np.testing.assert_array_equal(as_np(a.get_vel())[1], [0, 0, 0])
-    out = w.render({"top": {"depth": "raster", "seg": "raster"}}, mask)["top"]
-    assert out["seg"].shape == (1, 96, 96)
-    labels = w.segmentation_labels()
-    actual = {labels[i] for i in np.unique(as_np(out["seg"]))}
-    assert {"slot", "box", "floor"} <= actual
+    out = w.render({"top": {"depth": "raster", "seg_link": "raster"}}, mask)["top"]
+    assert out["seg_link"].shape == (1, 96, 96)
+    labels = w.render_pipeline.segmentation_labels("top", "link")
+    actual = {labels[i] for i in np.unique(as_np(out["seg_link"]))}
+    assert {"slot.b/cuboid", "box/cube", "floor/slab"} <= actual
     assert as_np(out["depth"])[0, 47, 45] == pytest.approx(1.8, abs=.03)
 
 

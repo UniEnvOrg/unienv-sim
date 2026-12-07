@@ -37,7 +37,7 @@ def make_scene(fr3_file, variant):
     home = (0., 0., 0., -math.pi / 2, 0., math.pi / 2, -math.pi / 4)
     camera = CameraSpec("front", (320, 240), Intrinsics(280, 280, 160, 120), pose=Pose(tuple(eye), tuple(quat)),
                         outputs={"rgb": f"genesis.{variant}", "depth": f"genesis.{camera_mode}",
-                                 "seg": f"genesis.{camera_mode}"})
+                                 "seg_link": f"genesis.{camera_mode}"})
     robot = RobotSpec("arm", arm, initial_joint_positions=dict(zip([a.joint for a in arm.ir.actuators], home)))
     return SceneSpec(.02, robots=[robot], objects=[ObjectSpec("box", box, pose=Pose((.38, .25, .15)), fixed=True)],
                      cameras=[camera]), home
@@ -77,14 +77,14 @@ def main():
         for name, value in images.items():
             print(name, tuple(value.shape), value.dtype)
         labels = world.segmentation_labels()
-        observed_labels = {labels[k] for k in torch.unique(images["seg"]).tolist()}
+        observed_labels = {labels[k] for k in torch.unique(images["seg_link"]).tolist()}
         print("labels:", sorted(observed_labels))
         assert "box" in observed_labels and any(label.startswith("arm/") for label in observed_labels)
         if args.png_dir:
             args.png_dir.mkdir(parents=True, exist_ok=True)
-            rgb, depth, seg = (images[k][0].cpu().numpy() for k in ("rgb", "depth", "seg"))
+            rgb, depth, seg = (images[k][0].cpu().numpy() for k in ("rgb", "depth", "seg_link"))
             for output, image in [("rgb", rgb), ("depth", (np.clip(depth, 0, 3) * 80).astype(np.uint8)),
-                                  ("seg", (seg * 23).astype(np.uint8))]:
+                                  ("seg_link", (seg * 23).astype(np.uint8))]:
                 Image.fromarray(image).save(args.png_dir / f"{args.renderer}-{args.envs}-{output}.png")
         mask = torch.arange(args.envs, device=world.device) % 2 == 0
         saved = select(world.state(mask=mask))
@@ -102,7 +102,7 @@ def main():
         print(f"joint 1 tracking error after 0.36 s: {error:.6f} rad")
         assert error < .02
         mode = "raster" if args.renderer == "nyx" else args.renderer
-        for passes in ({"rgb": args.renderer}, {"rgb": args.renderer, "depth": mode, "seg": mode}):
+        for passes in ({"rgb": args.renderer}, {"rgb": args.renderer, "depth": mode, "seg_link": mode}):
             request = {"front": passes}
             times = []
             for i in range(11):

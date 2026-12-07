@@ -16,6 +16,9 @@ from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.world.pipeline import _output_spec
+from unienv_sim.world.segmentation import SEG_OUTPUTS
+
+from ._segmentation import Segmentation
 
 from .spec import BACKEND
 
@@ -95,21 +98,19 @@ class Cameras:
         self._nyx_transforms = {}
         self._pixel_maps = {}
         cap = BACKEND.render.capabilities
-        self.routes = {c.name: {key: v for key, v in getattr(world, "_render_routes", {}).get(c.name, {}).items()
+        self.routes = {c.name: {(key, v) for key, v in getattr(world, "_render_routes", {}).get(c.name, ())
                                 if key != "rgb_debug"} for c in scene.cameras}
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
-        self.variants = {v for route in self.routes.values() for v in route.values()}
+        self.variants = {v for route in self.routes.values() for _, v in route}
+        self.segmentation = Segmentation(world, self.routes)
         if any(world.device.type not in cap.variants.get(v, cap).devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
-        self._label_map = {0: "background"}
-        self._native_links = {}
-        self._lookups = {}
 
     def scene_kwargs(self):
-        vis = dict(split_envs=True, segmentation_level="link", lights=[], shadow=False,
+        vis = dict(split_envs=True, segmentation_level=self.segmentation.native_level, lights=[], shadow=False,
                    ambient_light=(0., 0., 0.), background_color=(0., 0., 0.))
         rig = self.rigs.get("raster")
         if rig is not None:
@@ -153,7 +154,7 @@ class Cameras:
             if (not np.isfinite([intr.fx, intr.fy, intr.cx, intr.cy, spec.near, spec.far]).all()
                     or min(intr.fx, intr.fy, spec.near) <= 0 or spec.far <= spec.near):
                 raise ValueError(f"Invalid intrinsics or clipping planes for Genesis camera {name!r}")
-            for variant in sorted(set(self.routes[name].values())):
+            for variant in sorted({v for _, v in self.routes[name]}):
                 centered = np.allclose((intr.fx, intr.cx, intr.cy), (intr.fy, w / 2, h / 2), rtol=0., atol=1e-8)
                 if centered or variant == "raster":
                     camera_opts[name, variant] = w, h, intr.fy
@@ -211,11 +212,6 @@ class Cameras:
         self._pixel_maps[name, variant] = (torch.as_tensor(y.clip(0, hh - 1), device=self.world.device),
                                           torch.as_tensor(x.clip(0, ww - 1), device=self.world.device))
 
-    def label(self, native, link, name):
-        if name not in self._label_map.values():
-            self._label_map[len(self._label_map)] = name
-        self._native_links[native.idx, link.idx] = next(i for i, label in self._label_map.items() if label == name)
-
     def finalize(self, scene):
         if "raster" in self.variants:
             # Genesis's shader decodes both base color factors and texture
@@ -247,17 +243,7 @@ class Cameras:
                 context.remove_node(raster._camera_nodes[camera.uid])
                 raster._camera_nodes[camera.uid] = context.add_node(
                     IntrinsicsCamera(intr.fx, intr.fy, intr.cx, intr.cy, camera.near, camera.far))
-        for variant in self.variants - {"nyx"}:
-            colors = (scene.visualizer.context.seg_color_map if variant == "raster" else
-                      scene.visualizer.batch_renderer._geom_retriever.seg_color_map)
-            # Genesis returns a compact color index, not the native global link index.
-            lookup = np.zeros(max(colors.idxc_map, default=-1) + 2, dtype=np.int32)
-            for code, native_key in colors.idxc_map.items():
-                lookup[code + 1] = self._native_links.get(native_key, 0)
-            self._lookups[variant] = torch.as_tensor(lookup, device=self.world.device)
-
-    def labels(self):
-        return self._label_map.copy()
+        self.segmentation.finalize(scene.visualizer)
 
     def update(self, sample, rows):
         for name in self.cameras.keys() & sample.values.keys():
@@ -293,10 +279,8 @@ class Cameras:
         if pixels is not None:
             y, x = pixels
             value = value[:, y[:, None], x]
-        if key == "seg":
-            lookup = self._lookups[variant]
-            codes = value.to(torch.long) + 1
-            value = lookup[torch.where((codes >= 0) & (codes < len(lookup)), codes, 0)]
+        if key in SEG_OUTPUTS:
+            value = self.segmentation.pack(variant, key[4:], value)
         return value.to(dtype)
 
     def render(self, requests, rows):
@@ -304,7 +288,7 @@ class Cameras:
         pending = {"raster": [], "batch": [], "nyx": []}
         for name, keys in requests.items():
             for key, variant in keys.items():
-                if self.routes[name].get(key) != variant:
+                if (key, variant) not in self.routes[name]:
                     raise ValueError(f"Genesis camera {name!r} did not enable {variant}.{key}")
                 if not len(rows):
                     shape, dtype = _output_spec(self.cameras[name], key, self.world.backend)
@@ -325,18 +309,26 @@ class Cameras:
                     camera._apply_camera_transform(current)
                 else:
                     camera.set_pose(transform=transform.cpu().numpy(), envs_idx=rows.cpu().numpy())
-            union = set().union(*(want for _, want in group))
-            for i, (name, want) in enumerate(group):
-                cam = by_name[name]
-                if variant == "nyx":
-                    data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows)
-                else:
-                    # Madrona renders the whole camera batch once. Other camera reads in
-                    # this tick reuse Genesis's cached batch (including all needed passes).
-                    passes = union if variant == "batch" and i == 0 else want
-                    rgb, depth, seg, _ = cam.render(rgb="rgb" in passes, depth="depth" in passes,
-                                                    segmentation="seg" in passes, force_render=i == 0 or variant != "batch")
-                    for key, image in (("rgb", rgb), ("depth", depth), ("seg", seg)):
+            # Madrona shares image passes and its native palette across its
+            # camera batch. Group only cameras requesting the same palette.
+            groups = {}
+            for name, want in group:
+                seg = next(iter(want & SEG_OUTPUTS), None)
+                groups.setdefault(seg if variant == "batch" else None, []).append((name, want))
+            for same_palette in groups.values():
+                union = set().union(*(want for _, want in same_palette))
+                for i, (name, want) in enumerate(same_palette):
+                    cam = by_name[name]
+                    if variant == "nyx":
+                        data[name]["rgb"] = self._pack(name, "rgb", variant, cam.read().rgb[..., :3], rows)
+                        continue
+                    passes = union if variant == "batch" else want
+                    seg = next(iter(passes & SEG_OUTPUTS), None)
+                    with self.segmentation.use(variant, seg[4:] if seg else None):
+                        rgb, depth, ids, _ = cam.render(rgb="rgb" in passes, depth="depth" in passes,
+                                                       segmentation=seg is not None,
+                                                       force_render=i == 0 or variant != "batch")
+                    for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
                         if key in want:
                             data[name][key] = self._pack(name, key, variant, image, rows)
         return data
