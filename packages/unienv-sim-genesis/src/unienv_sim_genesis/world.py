@@ -32,6 +32,7 @@ from ._state import StatePacking
 from ._park import ParkPlan, _PARK_ENVELOPE, _PARK_HEIGHT
 from ._report import WorldReports
 from ._render_only import RenderOnly
+from .sensors import StepCaptures
 from .spec import BACKEND, PHYSICS
 
 
@@ -106,10 +107,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._target_columns = {}
         self._cameras = None
         self._space = None
-        self._observe_contact_points = False
-        self._contact_observers = []
-        self._tactile_pads = {}
-        self._wrench_sensors = {}
+        self._captures = StepCaptures()
+        self._has_park = False
         self._parking = ParkPlan()
         self._rigids = {}
         self._visuals = {}
@@ -191,10 +190,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._soft_scene = None
         self._cameras = None
         self._cache = None
-        self._contact_observers.clear()
-        self._observe_contact_points = False
-        self._tactile_pads.clear()
-        self._wrench_sensors.clear()
+        self._captures = StepCaptures()
         self._parking = ParkPlan()
         if self._files is not None:
             self._files.cleanup()
@@ -230,6 +226,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
                                          "use reload or a bounded collider")
         self._drop_scene()
         self._initialize()
+        self._has_park = "park" in self.slot_modes.values() if "physics" in roles else False
         self.roles = roles
         self.scene = scene
         self.physics_assets, self.visual_assets = physics_assets, visual_assets
@@ -368,7 +365,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
         self._apply_properties(self.sampled_scene(), self._rows(None))
-        if "park" in self.slot_modes.values():
+        if self._has_park:
             self._parking.bind(self)
         if self._cameras:
             self._cameras.finalize(self._scene)
@@ -454,23 +451,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderOnly, SimWorld, Renderer):
             bind.apply_combined_forces()
         self._scene.step()
         self._parking.check(self)
-        if self._observe_contact_points or self._wrench_sensors:
-            contacts = self._scene.rigid_solver.collider.get_contacts(is_padded=True)
-            valid = torch.arange(contacts["link_a"].shape[1], device=self.device)[None] < contacts["n_contacts"][:, None]
-            if self._observe_contact_points:
-                for observer in self._contact_observers:
-                    if observer.max_points:
-                        observer.capture_points(contacts, valid)
-            for capture, _ in self._wrench_sensors.values():
-                capture(contacts, valid)
-        if "park" in self.slot_modes.values():
-            # Genesis invalidates the native contact buffer for an environment
-            # when any qpos in it is written. Preserve the completed step's
-            # contacts before pinning inactive variants back at their park poses.
-            for observer in self._contact_observers:
-                observer.capture_forces()
-            for pad in self._tactile_pads.values():
-                pad.capture()
+        self._captures.capture(self)
         self._parking.repin(self)
         self._valid_contacts.fill_(True)
         self._cache = None

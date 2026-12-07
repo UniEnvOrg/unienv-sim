@@ -28,7 +28,7 @@ class Contact(ContactContract):
                 raise ValueError(f"Unknown Genesis contact body {pattern!r}")
             select.update(matches)
         self._ids = sorted(select)
-        self.world._contact_observers.append(self)
+        self.world._captures.add_contact(self)
         self._forces = {}
         self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start,
                                        tuple(bind.links[i].idx for i in self._ids))
@@ -39,7 +39,6 @@ class Contact(ContactContract):
         spaces = {"net_force": BoxSpace(self.backend, low=-float("inf"), high=float("inf"), shape=(*shape, 3),
             dtype=dtype, device=self.device, metadata=proprio_metadata(frame="world", body_names=body_names, units=["N"] * 3))}
         if self.max_points:
-            self.world._observe_contact_points = True
             self._snapshot = None
             spaces["points"] = BoxSpace(self.backend, low=-float("inf"), high=float("inf"),
                 shape=(*shape, self.max_points, 6), dtype=dtype, device=self.device,
