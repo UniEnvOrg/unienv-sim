@@ -14,6 +14,7 @@ dependencies = [
     "unienv>=1.0.2",
     "numpy",
     "packaging",
+    "pillow>=10.1",  # debug text bitmap rasterization
     "tomli; python_version < '3.11'",
 ]
 
@@ -21,8 +22,9 @@ dependencies = [
 usd = ["usd-core"]                # USD import / export (canonical asset format)
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
 mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
-viz = ["viser"]                   # the universal viewer
-ik = ["pyroki"]                   # portable IK solver
+viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
+overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
+ik = ["pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"]  # portable IK solver (pinned, tested)
 dev = ["pytest"]
 conformance = ["pytest", "mujoco>=4.0.1,<5"]  # MJCF input for the bundled portable fixtures
 
@@ -40,12 +42,21 @@ usd = "unienv_sim.assets.exporters.usd:USDExporter"
 gltf = "unienv_sim.assets.exporters.gltf:GLTFExporter"
 ir-json = "unienv_sim.assets.exporters.ir_json:IRJSONExporter"
 
+[project.entry-points."unienv_sim.solvers"]
+portable = "unienv_sim.controllers.ik:PortableIK"
+pyroki = "unienv_sim.controllers.ik:PyRokiIK"
+numpy-dls = "unienv_sim.controllers.ik:NumpyDampedLeastSquaresIK"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [project.entry-points."unienv_sim.backends"]
 reference = "unienv_sim._reference.spec:BACKEND"
 reference-camera = "unienv_sim._reference.spec:CAMERA"
+
+[tool.pytest.ini_options]
+addopts = "-m 'not slow'"
+markers = ["slow: optional corpus/controller tracking sweeps"]
 
 [tool.setuptools.package-data]
 "unienv_sim.conformance" = ["fixtures/*.xml", "fixtures/*.urdf"]

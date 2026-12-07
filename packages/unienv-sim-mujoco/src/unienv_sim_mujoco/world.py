@@ -14,7 +14,6 @@ from unienv_sim.state.layout import joint_slices, split_slot_assets
 from unienv_sim.state.spaces import entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
 
-from .debug import DebugViz
 from .model import attach_entities, mj, validate_scale
 from .render import ClassicGL, rotation
 from .spec import BACKEND
@@ -46,15 +45,12 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
             raise ValueError("mujoco: threads must be a positive integer")
         self._pool = None
         self._choices = {}
-        self.viz = DebugViz(self)
 
     def _ids(self, mask):
         return _mask_ids(mask, self.batch_size)
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._close_gl()
-        if not self._render_only:
-            self.viz.clear()
         self._model = None
         self.roles = roles
         self.scene = scene
@@ -169,7 +165,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     @property
     def state_space(self):
-        return self._space
+        return self._with_controller_space(self._space)
 
     @property
     def index(self):
@@ -215,7 +211,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
 
     def state(self, mask=None):
         if mask is None and self._cached is not None:
-            return self._cached
+            return self._with_controller_state(self._cached)
         ids = self._ids(mask)
         state = {name: {k: arr[ids] for k, arr in part.values.items()} for name, part in self._ordinary.items()}
         for name, parts in self._slots.items():
@@ -234,9 +230,13 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                 arr.flags.writeable = False
         if mask is None:
             self._cached = state
-        return state
+        return self._with_controller_state(state, mask)
 
     def write_state(self, fields, mask=None):
+        fields, commit_controller = self._stage_controller_write(fields, mask)
+        if not fields:
+            commit_controller()
+            return
         ids = self._ids(mask)
         patches = {}
         for name, update in fields.items():
@@ -333,6 +333,7 @@ class MujocoWorld(ClassicGL, SimWorld, Renderer):
                         part.ir, part.values[f.ROOT_POSE][row:row+1], None if q is None else q[row:row+1])[0]
             self._contacts[row] = np.nan
         self._cached = None
+        commit_controller()
 
     def _write_part(self, part, row, values, park=False):
         state = part.values
