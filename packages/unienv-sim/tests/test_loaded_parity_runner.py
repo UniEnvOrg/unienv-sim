@@ -82,6 +82,13 @@ def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     assert item['status'] == 'unavailable' and item['coverage'] == 'documented_limitation'
     assert item['limitation'] == limitation
 
+    from unienv_sim.assets._parity_triage import classify_build
+
+    prefix = 'ValueError: mjx: cannot lower composed scene to the JAX implementation: '
+    assert classify_build('mjx', prefix + '(mjtGeom.mjGEOM_CAPSULE, mjtGeom.mjGEOM_MESH) margin/gap not implemented.') == 'upstream'
+    assert classify_build('mjx', prefix + '[<mjtTrn.mjTRN_BODY: 5>] not supported') == 'upstream'
+    assert classify_build('mjx', prefix + 'undefined margin/gap not implemented') == 'unexplained'
+
 
 @pytest.mark.skipif(__import__("sys").platform != "linux", reason="Linux SIGKILL parent-death integration")
 def test_killing_supervisor_kills_active_worker(tmp_path):
