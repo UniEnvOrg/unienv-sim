@@ -20,7 +20,9 @@ from unienv_sim_mujoco.family import bind_native_overrides, native_writes, prepa
 from unienv_sim_mujoco.family import attach_entities
 
 from .cache import configure_compilation_cache
-from .functional import MjxFuncWorld, select_rows
+from .components import property_columns
+from .functional import MjxFuncWorld, put_properties, select_rows
+from .sensors import motion, tactile, wrench
 from .spec import BACKEND
 
 
@@ -73,30 +75,6 @@ def _device(device):
         return devices[0]
     except (RuntimeError, ValueError, IndexError, StopIteration) as exc:
         raise ValueError(f"mjx: JAX device {device!r} is unavailable") from exc
-
-
-def _put_properties(state, writes, mask):
-    """Apply a static sequence of model column edits in one dispatch."""
-    params = dict(state.parameters)
-    for name, index, value in writes:
-        if name == "body_mass":
-            a = params["body_mass"][(slice(None), *index)]
-            ni = (slice(None), *index, slice(None))
-            inertia = params["body_inertia"]
-            scale = jnp.where(a > 0, value / jnp.where(a > 0, a, 1), 1.)
-            params["body_inertia"] = inertia.at[ni].set(inertia[ni] * scale[..., None])
-        name = "body_mass" if name == "mass_only" else name
-        dest = (slice(None), *index)
-        a = params[name]
-        params[name] = a.at[dest].set(value if mask is None else select_rows(a[dest], value, mask))
-    # Preserve every unselected inertia row when the mass path also scaled it.
-    if mask is not None:
-        params["body_inertia"] = select_rows(state.parameters["body_inertia"], params["body_inertia"], mask)
-    d = state.data
-    return state._replace(parameters=params, contact_valid=(jnp.zeros_like(state.contact_valid) if mask is None
-                                                             else state.contact_valid & ~mask),
-                          data=d.replace(qacc_warmstart=(jnp.zeros_like(d.qacc_warmstart) if mask is None else
-                                         jnp.where(mask[:, None], 0., d.qacc_warmstart))))
 
 
 class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
@@ -234,22 +212,13 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return data_field(data, key)
 
     def _sensor_motion(self, entity, link):
-        from .sensors import motion
-
         key = entity, link
         if key not in self._sensor_motion_readers:
             self._sensor_motion_readers[key] = motion(self, *key)
         return self._sensor_motion_readers[key](self.world_state.data)
 
-    def _sensor_wrench(self, entity, link):
-        from .sensors import wrench
-
-        return wrench(self, entity, link)
-
-    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
-        from .sensors import tactile
-
-        return tactile(self, entity, link, pose, size, shape, depth)
+    _sensor_wrench = wrench
+    _sensor_tactile = tactile
 
     def step(self):
         self._cached = self._contact_cache = None
@@ -401,8 +370,6 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self._cached = None
 
     def _apply_sample(self, sample, mask):
-        from .components import property_columns
-
         ids = sample.env_ids
         writes = []
         host = self._host
@@ -430,7 +397,7 @@ class MjxWorld(family.FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         # Parameter edits are lifecycle operations, not part of step's graph.
         packed = [(name, idx, self._packed(v, ids, np.shape(v)[1:], self._dtype)) for name, idx, v in writes]
         selected = self._mask(mask)
-        result = _put_properties(self._require_state(), packed, selected)
+        result = put_properties(self._require_state(), packed, selected)
         if any(name in _CHANGED_INERTIA for name, _, _ in writes):
             params = self.func_world._update_constants(result.parameters)
             if selected is not None:

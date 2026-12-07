@@ -9,7 +9,7 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_sim_mujoco import family
-from unienv_sim_mujoco.family import Checkpoint
+from unienv_sim_mujoco.family import Checkpoint, bind_native_overrides, prepare_native_drives
 from unienv_sim_mujoco.family import attach_flexes, configure_flex
 from unienv_sim_mujoco.family import attach_entities
 from unienv_sim_mujoco.family import validate_scene_scales
@@ -21,7 +21,9 @@ from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 
 from . import kernels
+from .components import BATCHED_PROPERTIES, apply_native_overrides, apply_scene_properties
 from .device import Cuda
+from .tactile import tactile
 from ._parts import WarpFlex, WarpPart
 from .render import RayRenderer, _BATCH_LIGHTS
 from .spec import BACKEND
@@ -198,9 +200,6 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
             self._launch(self._graphs["pose"])
 
     def _compile_host(self):
-        from .components import BATCHED_PROPERTIES
-        from unienv_sim_mujoco.family import bind_native_overrides, prepare_native_drives
-
         if not self._render_only:
             prepare_native_drives(self)
         self._host = self._spec.compile()
@@ -330,10 +329,7 @@ class MjWarpWorld(family.FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer
 
         return read
 
-    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
-        from .tactile import tactile
-
-        return tactile(self, entity, link, pose, size, shape, depth)
+    _sensor_tactile = tactile
 
     def step(self):
         if "step" not in self._graphs:

@@ -11,7 +11,7 @@ from unienv_sim.nodes import TactileNode
 def test_tactile_dense_matches_ragged(monkeypatch, slots):
     pytest.importorskip("mujoco")
     from unienv_sim_mujoco import _tactile
-    from unienv_sim_mujoco.sensors import _ragged_tactile
+    from unienv_sim_mujoco._tactile import _ragged_tactile
 
     monkeypatch.setattr(_tactile, "_SLOTS", slots)
     scene, kwargs = sensor_case("Tactile", "mujoco")

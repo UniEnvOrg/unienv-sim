@@ -9,7 +9,7 @@ from unienv_sim_mujoco.family import (FamilyBodyProperties, FamilyContact, conta
                                       ratio_to_restitution, restitution_to_ratio)
 
 from .functional import select_rows
-from .world import _put_properties
+from .functional import put_properties
 
 
 def _part(world, entity):
@@ -141,7 +141,7 @@ class FuncBodyProperties(FuncWorldNode):
                     value = restitution_to_ratio(value, jnp, tiny=jnp.finfo(value.dtype).tiny)
                 value = jnp.broadcast_to(value[:, None], (len(value), len(idx[0])))
             writes.append((name, idx, value))
-        result = _put_properties(state, writes, mask)
+        result = put_properties(state, writes, mask)
         if self.prop == "mass" and writes:
             params = self.world._update_constants(result.parameters)
             if mask is not None:

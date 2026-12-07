@@ -16,7 +16,10 @@ from unienv_sim.world import Renderer, SimWorld
 from . import _native_options
 from . import family
 from ._checkpoint import Checkpoint
-from ._overrides import apply_native_overrides, bind_native_overrides, prepare_native_drives
+from ._overrides import _CONSTANTS, apply_native_overrides, bind_native_overrides, prepare_native_drives
+from ._tactile import prepare as prepare_tactile, tactile
+from .components import object_property
+from .sensors import wrench
 from ._flex import attach_flexes, configure_flex
 from ._batched import simulation_rows, worker_count
 from ._model import Part, mj
@@ -113,10 +116,8 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def compile(self):
 
         if not self._render_only:
-            from ._tactile import prepare
-
             prepare_native_drives(self)
-            prepare(self)
+            prepare_tactile(self)
         self._host = m = self._spec.compile()
         if not self._render_only:
             _native_options.observe(self, mj, m.opt, "mujoco")
@@ -380,8 +381,6 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._parked[row] = tuple(self._parts[k] for k, parked in payload["parked"].items() if parked[i])
         # These model inputs affect derived constants. Contact/actuator
         # coefficient-only restores do not need that pass.
-        from ._overrides import _CONSTANTS
-
         set_const_fields = _CONSTANTS | {"geom_contype", "geom_conaffinity", "eq_data"}
         constants = np.zeros(len(ids), dtype=bool)
         for k, v in payload["parameters"].items():
@@ -658,12 +657,8 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def sensor_field(self, key: str) -> np.ndarray:
         return self._sim.sensor_field(key)
 
-    _sensor_wrench = family.sensors.wrench
-
-    def _sensor_tactile(self, entity, link, pose, size, shape, depth):
-        from ._tactile import tactile
-
-        return tactile(self, entity, link, pose, size, shape, depth)
+    _sensor_wrench = wrench
+    _sensor_tactile = tactile
 
     def step(self):
         if any(self._parked):
@@ -688,13 +683,10 @@ class MujocoWorld(family.FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 family.iter_sampled_properties(self, sample, BACKEND.name, part_order=True)]
 
     def _apply_properties(self, properties):
-        from .components import object_property
         for part, prop, values, rows in properties:
             object_property(self, part, prop, values, rows)
 
     def apply_reset_sample(self, sample, mask=None):
-        from ._overrides import apply_native_overrides
-
         self._apply_properties(self._sampled_properties(sample))
         apply_native_overrides(self, sample)
         self.update_scene(sample, mask)

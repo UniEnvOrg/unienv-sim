@@ -23,6 +23,30 @@ def select_rows(old, new, mask):
     return jnp.where(mask.reshape((len(mask),) + (1,) * (old.ndim - 1)), new, old)
 
 
+def put_properties(state, writes, mask):
+    """Apply a static sequence of model column edits in one dispatch."""
+    params = dict(state.parameters)
+    for name, index, value in writes:
+        if name == "body_mass":
+            a = params["body_mass"][(slice(None), *index)]
+            ni = (slice(None), *index, slice(None))
+            inertia = params["body_inertia"]
+            scale = jnp.where(a > 0, value / jnp.where(a > 0, a, 1), 1.)
+            params["body_inertia"] = inertia.at[ni].set(inertia[ni] * scale[..., None])
+        name = "body_mass" if name == "mass_only" else name
+        dest = (slice(None), *index)
+        a = params[name]
+        params[name] = a.at[dest].set(value if mask is None else select_rows(a[dest], value, mask))
+    # Preserve every unselected inertia row when the mass path also scaled it.
+    if mask is not None:
+        params["body_inertia"] = select_rows(state.parameters["body_inertia"], params["body_inertia"], mask)
+    d = state.data
+    return state._replace(parameters=params, contact_valid=(jnp.zeros_like(state.contact_valid) if mask is None
+                                                             else state.contact_valid & ~mask),
+                          data=d.replace(qacc_warmstart=(jnp.zeros_like(d.qacc_warmstart) if mask is None else
+                                         jnp.where(mask[:, None], 0., d.qacc_warmstart))))
+
+
 def _unit(q):
     scale = jnp.max(jnp.abs(q), axis=-1, keepdims=True)
     q = q / jnp.where(scale > 0, scale, 1.)

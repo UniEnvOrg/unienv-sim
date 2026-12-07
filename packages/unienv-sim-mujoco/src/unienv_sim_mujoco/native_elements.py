@@ -1,8 +1,9 @@
 """MuJoCo-family handlers for additions to an assembled MjSpec."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
+from unienv_sim.nodes.generic import _match
 from unienv_sim.scene import AfterCompile
 
 from ._model import mj
@@ -105,9 +106,7 @@ def sensor(context, element):
 
 
 def joint_effort(context, element):
-    from dataclasses import replace
 
-    from unienv_sim.nodes.generic import _match
 
     fields(element.data, required={"entity", "joints"})
     entity = element.data["entity"]
@@ -119,7 +118,6 @@ def joint_effort(context, element):
 
 
 def collision_range(context, element):
-    from dataclasses import replace
 
     fields(element.data, required={"mount", "position", "quats"})
     # mj_ray skips invisible geoms but does not check collision masks. Validate

@@ -8,7 +8,7 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim_mujoco.family import (FamilyBodyProperties, FamilyContact, body_contact_geoms, contact_geoms,
                                       ratio_to_restitution, restitution_to_ratio)
-from unienv_sim_mujoco.family import iter_sampled_properties
+from unienv_sim_mujoco.family import CONSTANT_FIELDS, iter_sampled_properties, native_writes
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
@@ -164,8 +164,6 @@ def apply_scene_properties(w, sample, mask):
 
 
 def apply_native_overrides(w, sample, mask):
-    from unienv_sim_mujoco.family import CONSTANT_FIELDS, native_writes
-
     writes = native_writes(w, w._host, sample)
     rows = w._rows(mask)
     m = w._model
