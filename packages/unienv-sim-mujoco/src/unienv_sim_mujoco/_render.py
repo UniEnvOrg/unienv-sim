@@ -203,11 +203,11 @@ class ClassicGL:
             renderer.resize(w, h)
         return renderer
 
-    def _parity_render_decisions(self, sample, variants):
+    def render_adapter_decisions(self, sample, variants):
         from unienv_sim.world._build_report import OUTPUT_RULES, output_id
         from unienv_sim.world.renderer import Renderer
 
-        rows = Renderer._parity_render_decisions(self, sample, variants)
+        rows = Renderer.render_adapter_decisions(self, sample, variants)
         for camera, routes in self._render_routes.items():
             for output, variant in routes:
                 if output == "normals" and variant in variants:

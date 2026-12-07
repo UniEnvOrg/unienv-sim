@@ -30,7 +30,7 @@ class OutputMetadata:
                 for key in ("fallbacks", "fallback_items"):
                     if key in custom:
                         warnings.warn(f"Renderer {backend}.{variant} returned reserved {key!r} in output_metadata; "
-                                      "publish typed items through _parity_render_decisions instead",
+                                      "publish typed items through render_adapter_decisions instead",
                                       stacklevel=2)
                         custom.pop(key)
                 data.update(custom)

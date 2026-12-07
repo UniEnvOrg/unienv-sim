@@ -652,11 +652,11 @@ class IsaacWorld(SimWorld, Renderer):
     def render(self, requests, mask=None):
         return self._cameras.render(requests, self._rows(mask)) if requests else {}
 
-    def _physics_adapter_decisions(self):
+    def physics_adapter_decisions(self):
         return physics_decisions(self)
 
-    def _parity_render_decisions(self, sample, variants):
-        return render_decisions(self, super()._parity_render_decisions(sample, variants), variants)
+    def render_adapter_decisions(self, sample, variants):
+        return render_decisions(self, super().render_adapter_decisions(sample, variants), variants)
 
     if not REPORT_SECTIONS:
         def build_report(self):

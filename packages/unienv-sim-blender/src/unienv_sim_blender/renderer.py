@@ -556,8 +556,8 @@ class BlenderRenderer(Renderer):
                     self._frame(camera, variant, keys, env, row, images, i)
         return result
 
-    def _parity_render_decisions(self, sample, variants):
-        rows = super()._parity_render_decisions(sample, variants)
+    def render_adapter_decisions(self, sample, variants):
+        rows = super().render_adapter_decisions(sample, variants)
         for variant in variants:
             args = dict(consumer=f"blender.{variant}", role="render")
             for name, liquid, radius in self._particle_fallbacks:

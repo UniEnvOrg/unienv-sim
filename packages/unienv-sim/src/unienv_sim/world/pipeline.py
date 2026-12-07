@@ -189,8 +189,8 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             sample = self.world.sampled_scene(self.render_mask if instance is not self.world else None)
             if len(sample.env_ids):
 
-                trace = getattr(instance, "_parity_render_decisions", None)
-                entries = (trace(sample, variants) if trace else Renderer._parity_render_decisions(instance, sample, variants))
+                trace = getattr(instance, "render_adapter_decisions", None)
+                entries = (trace(sample, variants) if trace else Renderer.render_adapter_decisions(instance, sample, variants))
                 for metadata in entries:
                     item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
                     ledger.add(item, outputs=metadata.get("outputs", ()))

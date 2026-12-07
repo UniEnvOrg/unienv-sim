@@ -258,24 +258,19 @@ def _plan_deformables(self):
     self._parity.plan_deformables(rows, items)
 
 
-def _deformable_report(self):
-    """Planned view for adapters that still contribute build evidence through this hook."""
-    self._plan_deformables()
-    return {name: {**row, "fallbacks": [item.to_metadata() for item in self._parity.deformable_plan(f"deformable/{name}")]}
-            for name, row in self._parity.deformable_rows().items()}
-
-
 def _physics_build_evidence(self, full):
-    items = ()
+    items = []
     if full:
         self._plan_deformables()
-        # Legacy backend hook: discard the derived list of planned decisions
-        # once read; retain only adapter-specific provenance and decision deltas.
-        # Remove this compatibility adapter after Genesis has migrated.
-        rows = self._deformable_report()
-        items = tuple(FallbackItem(**item) for row in rows.values() for item in row.pop("fallbacks"))
-        self._parity.record_deformable_provenance(rows)
-    return (*items, *self._physics_adapter_decisions())
+        # Keep authored and adapter evidence interleaved by subject as before.
+        ledger = self._parity
+        for name in ledger.deformable_rows():
+            items.extend(ledger.deformable_plan(f"deformable/{name}"))
+            provenance, decisions = self.deformable_build_evidence(name)
+            if provenance:
+                ledger.deformable_provenance[name] = dict(provenance)
+            items.extend(decisions)
+    return (*items, *self.physics_adapter_decisions())
 
 
 def _record_asset_decisions(self):

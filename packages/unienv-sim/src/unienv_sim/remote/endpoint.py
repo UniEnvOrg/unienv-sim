@@ -348,7 +348,7 @@ _OPS = {
     "sync": _Op(partial(_forward, "sync"), "render"),
     "draw_debug": _Op(Endpoint._draw_debug, "render"),
     "output_metadata": _Op(partial(_forward, "output_metadata"), "render"),
-    "render_parity": _Op(partial(_with_sample, "_parity_render_decisions"), "render", True),
+    "render_parity": _Op(partial(_with_sample, "render_adapter_decisions"), "render", True),
     "update_scene": _Op(partial(_with_sample, "update_scene"), "render", True),
     "update_render_lighting": _Op(partial(_with_sample, "update_render_lighting"), "render", True),
 }

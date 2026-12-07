@@ -46,7 +46,6 @@ from ..viz.api import Viz
 from ._build_report import (
     WORLD_RULES,
     BuildReport,
-    _deformable_report,
     _physics_build_evidence,
     _plan_deformables,
     _record_asset_decisions,
@@ -220,7 +219,6 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     # ------------------------------------------------------------ lifecycle (implemented by the core)
     asset_report = asset_report
     _plan_deformables = _plan_deformables
-    _deformable_report = _deformable_report
     _physics_build_evidence = _physics_build_evidence
     _record_asset_decisions = _record_asset_decisions
     _record_build_decisions = _record_build_decisions
@@ -334,7 +332,12 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
-    def _physics_adapter_decisions(self):
+    def deformable_build_evidence(self, entity):
+        """Return extra provenance and typed decisions for a compiled deformable."""
+        return {}, ()
+
+    def physics_adapter_decisions(self):
+        """Yield typed decisions that describe the adapter's applied physics paths."""
         return ()
 
     def sampled_scene(self, mask: Any = None) -> SceneSample:

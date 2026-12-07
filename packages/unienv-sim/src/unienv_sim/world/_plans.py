@@ -145,7 +145,7 @@ class RenderInputs:
         """The resolved lighting plan for a routed variant, before native application."""
         return self._lighting_plans[variant]
 
-    def _parity_render_decisions(self, sample, variants):
+    def render_adapter_decisions(self, sample, variants):
         return [item.to_metadata() for variant in variants for item in self._lighting_plans[variant].applied(sample)]
 
 
