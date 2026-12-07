@@ -66,6 +66,12 @@ scaling is uniform and fixed at build. Use `Asset.load(..., overrides=...)` for
 authored asset overrides. Object mass/friction values can be sampled per
 environment and reapplied on reset.
 
+A multiphysics extension would keep soft-body and particle bindings separate
+from `_rigid.Rigid`, build them from canonical rest geometry, and implement
+masked vertex or particle state reads, writes, and render synchronization.
+Each representation should be advertised only after it passes an independent
+state round-trip and reset probe; rigid link poses cannot substitute for it.
+
 Run the backend-specific regressions and shared conformance kit from the repo:
 
 ```bash
