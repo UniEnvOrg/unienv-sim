@@ -74,7 +74,7 @@
   reason: The 3.0.0 deformable API publishes the nodal target writer. The installed Newton implementation zeroes particle mobility without a reaction term on the mount, unlike an inter-solver attachment.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: A public coupled deformable pin transfers reaction to the articulated link with verified solver parity.
-  probe: test_deformables.py::test_deformable_attachment_follows_link
+  probe: test_isaaclab.py::test_deformable_attachment_to_articulated_link
 - feature: deformable.coupled_contact_sensor
   rung: refused
   fallback: Omit native contact sensors from mixed Newton deformable scenes.

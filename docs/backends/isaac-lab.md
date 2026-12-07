@@ -113,8 +113,9 @@ dynamics across solvers.
 - **Newton nodal pins:** cloth and volume use Lab's `write_nodal_kinematic_target_to_sim_index`
   and `write_data_to_sim`. Static targets constrain the requested vertices exactly.
   Moving targets follow the link pose read at the start of each outer tick, without
-  a pin reaction force. An abrupt 40 mm masked teleport reached the translated
-  target within 10 mm in the probe; do not treat it as an exact moving weld.
+  a pin reaction force. Both cloth and volume pins followed a 35 mm driven
+  articulation slide within 0.07 mm. An abrupt 40 mm masked root teleport
+  reached the translated target within 10 mm; this is not an exact moving weld.
   These targets do not replace a two-way attachment solver.
 - **Rendering:** RTX draws the portable boundary directly from state and supports
   labels. Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;

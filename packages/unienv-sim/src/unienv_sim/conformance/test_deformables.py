@@ -222,13 +222,15 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
     if kind == "cloth":
         first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
         elements = np.array([[0, 1, 2], [0, 2, 3]])
-        separation_z = .006
+        # Close enough in XY for vertex-particle as well as surface contact,
+        # but outside the rest-neighbour filter before the impact.
+        offset, radius = (.001, .001, .010), .004
     else:
         cube_spec = DeformableSpec("cube", "volume", VolumeGrid((.04, .04, .04), (2, 2, 2)))
         cube = rest_geometry(prepare_deformable_asset(cube_spec).ir, "volume")
         first, elements = cube.vertices, cube.elements
-        separation_z = .046
-    second = first + [.005, .005, separation_z]
+        offset, radius = (.005, .005, .046), .002
+    second = first + offset
     path = tmp_path / "two_layers.npz"
     count = len(first)
     np.savez(path, vertices=np.concatenate((first, second)),
@@ -236,7 +238,7 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
     gaps = []
     for enabled in (False, True):
         sheet = DeformableSpec("sheet", kind, path, self_collision=enabled,
-                               material=DeformableMaterial(radius=.002, thickness=.002))
+                               material=DeformableMaterial(radius=radius, thickness=.002))
         world = create_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[sheet]))
         try:
             initialize(world)
@@ -253,6 +255,7 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
             gaps.append(samples)
         finally:
             world.close()
+    print(f"{kind} final layer gap: self-contact off={gaps[0][-1]:.6f} m, on={gaps[1][-1]:.6f} m")
     assert gaps[0][-1] < -.005, gaps
     assert gaps[1][-1] > .001 and gaps[1][-1] > gaps[0][-1] + .005, gaps
 

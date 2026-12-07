@@ -983,7 +983,6 @@ def test_deformable_material_parameters():
 
 
 @pytest.mark.gpu
-@pytest.mark.kit
 @pytest.mark.parametrize("kind", ["cloth", "volume"])
 def test_deformable_attachment_to_articulated_link(kind, isaac_backend, isaac_world):
     from unienv_sim import Asset, Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, VolumeGrid
@@ -1011,6 +1010,10 @@ def test_deformable_attachment_to_articulated_link(kind, isaac_backend, isaac_wo
     print(f"{kind} attachment: measured tip {joint}, vertex {displacement}")
     assert joint[1] > .025
     np.testing.assert_allclose(displacement, joint, atol=.003)
+    if isaac_backend == "isaaclab-newton":
+        decision, = [row for row in world.build_report()["decisions"]
+                     if row["rule_id"] == "deformable.attachment.driven_nodal_pin"]
+        assert decision["category"] == "approximated"
 
 
 @pytest.mark.gpu
