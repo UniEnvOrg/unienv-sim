@@ -61,3 +61,11 @@
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: JAX supports body transmissions at the same native actuation sites.
   probe: null
+
+- feature: asset_parity.mesh_and_heightfield_contact_margin
+  rung: refused
+  fallback: Use native MuJoCo for mesh or height-field pairs with contact margins; do not erase the authored margin.
+  reason: The upstream MJX JAX uploader rejects contact margin/gap on mesh and height-field pairs. Menagerie MS Human 700 reproduces the mesh case.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: JAX supports authored mesh and height-field contact margins.
+  probe: null

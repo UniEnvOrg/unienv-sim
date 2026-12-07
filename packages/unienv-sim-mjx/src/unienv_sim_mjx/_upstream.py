@@ -15,6 +15,23 @@ def data_field(data, key):
     return getattr(data, key) if key in type(data).__annotations__ else getattr(data._impl, key)
 
 
+def audit_position_constraints(func, state):
+    """Read the loaded JAX constraint system at rest without a dynamics step."""
+    from ._jax import jax
+    from mujoco.mjx._src.forward import fwd_position
+
+    def position_rows(data, params):
+        model = func._row_model(data, params)
+        data = fwd_position(model, data)
+        return tuple(data_field(data, key) for key in (
+            "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
+
+    # Bounded by the caller before dispatch. No native mass or actuator
+    # Jacobian is returned: the predictor must use the canonical model.
+    return jax.jit(position_rows)(jax.tree.map(lambda a: a[0], state.data),
+                                  jax.tree.map(lambda a: a[0], state.parameters))
+
+
 def has_initialized_gpu_client() -> bool:
     # Avoid starting a GPU client just to diagnose the allocator policy.
     try:

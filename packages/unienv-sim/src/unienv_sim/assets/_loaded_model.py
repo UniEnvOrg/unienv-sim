@@ -88,7 +88,43 @@ def contact_evidence(world, entity):
 
     model, data, part = _mujoco_probe_state(mj, world, entity)
     dofs = part.v if world.backend_name in ('mujoco', 'mjwarp') and len(part.v) == model.nv else None
-    return _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+    result = _mujoco_contacts(mj, model, data, set(part.gids), dofs=dofs)
+    if (world.backend_name == 'mjx' and not result['penetrating_pairs'] and len(part.v) == model.nv
+            and 0 < model.nv <= 256 and (part.ir.couplings or any(j.friction > 0 for j in part.ir.movable_joints))):
+        result['regularization'] = _mjx_constraint_rows(mj, world, part.v)
+    return result
+
+
+def _mjx_constraint_rows(mj, world, dofs):
+    from unienv_sim_mjx._upstream import audit_position_constraints, data_field
+
+    model = world.func_world.model
+    state = world.world_state
+    if not 0 < data_field(state.data, 'efc_J').shape[-2] <= 4096:
+        return None
+    integrator = model.opt.integrator
+    if integrator not in (mj.mjtIntegrator.mjINT_EULER, mj.mjtIntegrator.mjINT_IMPLICITFAST):
+        return None
+    kind, J, D, pos, loss = map(array, audit_position_constraints(world.func_world, state))
+    # A static JAX buffer also includes inactive contacts and limits. Only
+    # accept a rest pose where all nonzero rows are affine equality or drag.
+    J = J[:, dofs]
+    live = np.linalg.norm(J, axis=1) > 1e-10
+    kind, J, D, pos, loss = (a[live] for a in (kind, J, D, pos, loss))
+    equality = int(mj.mjtConstraint.mjCNSTR_EQUALITY)
+    friction = int(mj.mjtConstraint.mjCNSTR_FRICTION_DOF)
+    if (not len(kind) or np.any((kind != equality) & (kind != friction))
+            or np.any(np.abs(pos) > 1e-6) or np.any(D <= 0.) or not np.isfinite(D).all()):
+        return None
+    drag = np.flatnonzero(kind == friction)
+    if len(drag):
+        drag = drag[np.argmax(np.abs(J[drag]), axis=1).argsort()]
+    order = np.r_[np.flatnonzero(kind == equality), drag]
+    return {'jacobian': J[order].tolist(), 'resistance': (1. / D[order]).tolist(),
+            'friction_bounds': [None if kind[i] == equality else float(loss[i]) for i in order],
+            'integration': ('full_velocity_implicit' if integrator == mj.mjtIntegrator.mjINT_IMPLICITFAST
+                            else ('explicit' if model.opt.disableflags & mj.mjtDisableBit.mjDSBL_EULERDAMP
+                                  else 'passive_damping_implicit'))}
 
 
 def _genesis_constraint_rows(world, bind):

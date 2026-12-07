@@ -453,7 +453,7 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
-def _regularized_response(rows, mass, damping, friction, projection):
+def _regularized_response(rows, mass, damping, friction, projection, *, passive_damping=None):
     """Try the native diagonal-impedance law without borrowing native M or drive gains."""
     if not rows or not rows['jacobian']:
         return None
@@ -471,8 +471,17 @@ def _regularized_response(rows, mass, damping, friction, projection):
     if (jac[~equality].shape != drag_jac.shape or not np.allclose(jac[~equality], drag_jac, atol=1e-7, rtol=0)
             or not np.allclose(box[~equality], friction[friction > 0.], atol=1e-9, rtol=1e-7)):
         return None
+    if rows.get('integration') == 'explicit':
+        integration_damping = 0.
+    elif rows.get('integration') == 'passive_damping_implicit':
+        if passive_damping is None:
+            return None
+        integration_damping = np.diag(passive_damping)
+    else:
+        integration_damping = damping
+
     def predict(force, dt):
-        effective = mass + dt * damping
+        effective = mass + dt * integration_damping
         constraint_mass = effective if rows.get('implicit_constraint_mass') else mass
         inverse = np.linalg.solve(constraint_mass, jac.T)
         hessian = jac @ inverse + np.diag(resistance)
@@ -589,6 +598,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                detail='canonical generalized inertia is singular')
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
+    passive_damping = damping.copy()
     friction = np.asarray([j.friction for j in joints], dtype=float)
     by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
     baseline = {}
@@ -620,7 +630,8 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                        detail='native-only tendon damping does not follow a canonical fixed tendon')
                 return
             damping += term['rate'] * np.outer(velocity, velocity)
-    explain = _regularized_response(regularization, matrix, damping, friction, projection)
+    explain = _regularized_response(regularization, matrix, damping, friction, projection,
+                                    passive_damping=passive_damping)
     def step(kind=None, column=0, delta=0.):
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
         for k, entries in by_kind.items():

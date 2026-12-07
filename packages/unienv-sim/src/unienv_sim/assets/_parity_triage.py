@@ -37,7 +37,9 @@ def classify_build(backend, detail, *, imported=True):
     if backend == 'mjx':
         if ('collisions not implemented' in text or 'scan across model with zero dofs unsupported' in text
                 or ('cannot lower composed scene to the jax implementation' in text
-                    and 'mjtrn_body:' in text and 'not supported' in text)):
+                    and (('mjtrn_body:' in text and 'not supported' in text)
+                         or ('margin/gap not implemented' in text
+                             and any(shape in text for shape in ('mjgeom_mesh', 'mjgeom_hfield')))))):
             return 'upstream'
     if backend == 'mjwarp' and 'notimplementederror: actuator plugins not supported.' in text:
         return 'upstream'
