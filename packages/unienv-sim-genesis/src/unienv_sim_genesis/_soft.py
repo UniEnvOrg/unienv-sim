@@ -19,8 +19,6 @@ from unienv_sim.assets.deformables import initial_deformable_state, rest_geometr
 from unienv_sim.state import fields as f
 from ._native_options import option
 
-from ._native_options import option
-
 
 def _mesh(verts, faces, surface):
     return gs.Mesh.from_trimesh(trimesh.Trimesh(verts, faces, process=False), surface=surface)

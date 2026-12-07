@@ -35,7 +35,8 @@ LIGHTING_RULES = ParityRules("lighting", (
     *(ParityRule(f"lighting.{name}", f"light.{name}", rung, action) for name, rung, action in (
         ("radius", "dropped", "ideal"), ("angle", "dropped", "ideal"), ("shadows", "dropped", "off"),
         ("temperature", "exact", "canonical linear RGB"),
-        ("exposure", "mapped", "convert through EV100"))),
+        ("exposure", "mapped", "convert through EV100"),
+        ("cone_softness", "approximated", "map angular profile"))),
     ParityRule("lighting.capacity", "light.count", "dropped", "drop dimmest"),
     *(ParityRule(f"lighting.per_env.{part}", f"per_env.{part}", "refused", "unsupported")
       for part in ("lights", "background", "dome")),
@@ -205,6 +206,9 @@ def _convert_light(light, caps, report):
     if light_kind(light) not in caps.lights:
         fallback(light_kind(light) + ".drop")
         return None
+    if isinstance(light, SpotLight) and light.cone_softness and caps.spot_profile != "cosine_power":
+        action = "hard cutoff preserving axial candela" if caps.spot_profile == "cutoff" else "inner/outer angles"
+        report(_item("cone_softness", f"light/{light.name}", subject, action))
     if isinstance(light, PointLight) and light.radius and not caps.soft_shadows:
         fallback("radius")
         light = replace(light, radius=0.)
@@ -243,6 +247,11 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
         elif per_env:
             block("lights", f"light/{light.name}", _varying_fields(light, ("pose", "power", "illuminance")),
                   f"light {light.name!r}")
+    shadow_group = [l for l in lights if _shadows(caps, light_kind(l))]
+    if (caps.shared_shadow_switch and any(l.cast_shadows for l in shadow_group)
+            and (len(shadow_group) != len(lights) or any(not l.cast_shadows for l in shadow_group))):
+        items.extend(_item("shadows", f"light/{l.name}", f"light {l.name!r}", "shadow switch is shared by all lights")
+                     for l in shadow_group if l.cast_shadows)
     dome = lighting.dome
     key = False
     if dome is not None:
@@ -263,8 +272,8 @@ def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = 
         else:
             if _dome_background(lighting, caps) and (not dome.visible or lighting.background is not None):
                 items.append(_item("dome.visibility", "dome", detail="native sky cannot be hidden"))
-            mode = caps.texture_dome_shadows
-            if (kind == "texture" and mode != "toggle" and dome.cast_shadows is not None
+            mode = caps.texture_dome_shadows if kind == "texture" else caps.uniform_dome_shadows
+            if (mode != "toggle" and dome.cast_shadows is not None
                     and dome.cast_shadows != (mode == "always")):
                 items.append(_item("dome.shadows.on" if mode == "always" else "dome.shadows.off", "dome"))
     maximum = caps.max_lights
@@ -445,8 +454,8 @@ def _apply(lighting, caps, *, report=None, consumer=""):
         else:
             dome = None
     if dome is not None:
-        mode = caps.texture_dome_shadows
-        if dome.texture is not None and mode != "toggle":
+        mode = caps.texture_dome_shadows if dome.texture is not None else caps.uniform_dome_shadows
+        if mode != "toggle":
             shadow = mode == "always"
         else:
             shadow = dome.cast_shadows is not False  # None: occlusion on where the renderer can toggle it

@@ -1,5 +1,6 @@
 """Genesis scene lifecycle and UniEnv state routing."""
 from contextlib import nullcontext
+from dataclasses import replace
 from operator import index as integer_index
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -13,20 +14,65 @@ from genesis.utils.misc import qd_to_torch
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim.assets._scale import scale_ir
+from unienv_sim.assets.ir import Plane
+from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.scene.sample import _mask_ids
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
+from unienv_sim.state.kinematics import body_poses_from_joints, mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import EntityIndex, Renderer, SimWorld
+from unienv_sim.world.backdrop import BACKDROP
 
 from . import _native_options
 from ._assets import physics_file, restore_glb_materials, visual_files
 from ._segmentation import source_visuals
 from ._logging import initialize
 from ._render import Cameras
-from ._rigid import Rigid, TARGETS
+from ._rigid import Rigid, TARGETS, rotate
 from .spec import BACKEND, PHYSICS
+
+
+# The solver has no per-row geom masks. Reject out-of-envelope scenes rather
+# than treating distant geometry as exactly disabled. Radii conservatively
+# bound the cooked collision and render geometry about each native link.
+_PARK_ENVELOPE = 1e4
+_PARK_HEIGHT = 1e6
+
+
+def _validate_structural_properties(scene):
+    objects = [(obj.name, obj) for obj in scene.objects]
+    objects.extend((slot_asset_key(slot.name, obj.name), obj) for slot in scene.slots for obj in slot.choices)
+    for key, obj in objects:
+        _restitution(key, obj)
+        value = obj.scale.value if isinstance(obj.scale, Fixed) else obj.scale
+        if isinstance(value, Dist):
+            raise ValueError(f"Genesis ObjectSpec.scale on {key!r} is structural; use one uniform scale per build")
+        value = np.asarray(value)
+        if (value.shape not in ((), (3,)) or value.dtype.kind not in "iuf" or not np.isfinite(value).all()
+                or np.any(value <= 0) or not np.all(value == value.flat[0])):
+            raise ValueError(f"Genesis ObjectSpec.scale on {key!r} requires a positive uniform scalar or Vec3")
+
+
+def _restitution(key, obj):
+    value = getattr(obj, "restitution", None)
+    value = value.value if isinstance(value, Fixed) else value
+    if value is None:
+        return None
+    if isinstance(value, Dist):
+        raise ValueError(f"Genesis {key!r}: ObjectSpec.restitution is set at build; per-environment restitution is unsupported")
+    value = np.asarray(value)
+    if value.shape != () or value.dtype.kind not in "iuf" or not 0. <= value < 1.:
+        raise ValueError(f"Genesis {key!r}: mapped restitution must be a scalar in [0, 1)")
+    return float(value)
+
+
+def _apply_object_restitution(ir, value):
+    if value is None:
+        return ir
+    return replace(ir, links=tuple(replace(link, collisions=tuple(
+        replace(geom, contact=replace(geom.contact, restitution=value)) for geom in link.collisions)) for link in ir.links))
 
 
 class GenesisWorld(SimWorld, Renderer):
@@ -39,6 +85,7 @@ class GenesisWorld(SimWorld, Renderer):
             self.options = {}
             self.render_pipeline = None
         else:
+            _validate_structural_properties(scene)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options)
         self.backend = PyTorchComputeBackend
         self.device = torch.device(device or (gs.device if gs._initialized else "cuda" if torch.cuda.is_available() else "cpu"))
@@ -51,8 +98,13 @@ class GenesisWorld(SimWorld, Renderer):
         self._cameras = None
         self._space = None
         self._observe_contacts = False
+        self._observe_contact_points = False
+        self._contact_points_snapshot = None
+        self._contact_points_poses = {}
         self._contact_snapshot = None
         self._tactile_pads = {}
+        self._wrench_sensors = {}
+        self._park_bounds = None
         self._rigids = {}
         self._visuals = {}
         self._soft = {}
@@ -121,7 +173,11 @@ class GenesisWorld(SimWorld, Renderer):
         self._cameras = None
         self._cache = None
         self._contact_snapshot = None
+        self._contact_points_snapshot = None
+        self._contact_points_poses.clear()
         self._tactile_pads.clear()
+        self._wrench_sensors.clear()
+        self._park_bounds = None
         if self._files is not None:
             self._files.cleanup()
             self._files = None
@@ -132,6 +188,19 @@ class GenesisWorld(SimWorld, Renderer):
         self._compiled = False
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        _validate_structural_properties(scene)
+        if "physics" in roles:
+            if "park" in self.slot_modes.values() and scene.deformables:
+                raise ValueError("Genesis park slots with deformables cannot guarantee collision isolation; use reload")
+            for slot in scene.slots:
+                if self.slot_modes[slot.name] != "park":
+                    continue
+                for obj in slot.choices:
+                    key = slot_asset_key(slot.name, obj.name)
+                    ir = physics_assets[key].ir
+                    if any(isinstance(g.geometry, Plane) for link in ir.links for g in link.collisions):
+                        raise ValueError(f"Genesis park slot {key!r}: infinite plane collision cannot be parked safely; "
+                                         "use reload or a bounded collider")
         self._drop_scene()
         self._initialize()
         self.roles = roles
@@ -144,10 +213,16 @@ class GenesisWorld(SimWorld, Renderer):
         self._unloaded = {}
         self._owner = {slot_entity(slot.name, obj.name): (slot.name, slot_asset_key(slot.name, obj.name))
                        for slot in scene.slots for obj in slot.choices}
-        self._build_scales = {}
-        # Render-only instances bypass SimWorld.__init__, but mounted cameras
-        # still look up canonical assets through SimWorld.asset_ir().
+        self._built_asset_scales = {}
+        # Also record choices not currently loaded by a reload slot: portable
+        # state and mount lookup use canonical geometry independent of selection.
         self._built_asset_irs = {}
+        for key, handle in physics_assets.items():
+            slot, sep, choice = key.partition("/")
+            values = sample.values[key] if not sep else sample.values[slot]["choices"][choice]
+            factor = self._scale(key, values)
+            self._built_asset_scales[key] = factor
+            self._built_asset_irs[key] = scale_ir(handle.ir, factor, preserve_density=True)
         self._files = TemporaryDirectory(prefix="unienv-genesis-")
         folder = Path(self._files.name)
         if "render" in roles:
@@ -168,10 +243,12 @@ class GenesisWorld(SimWorld, Renderer):
 
             for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
                 handle = physics_assets[key]
-                ir = handle.ir
+                restitution = _restitution(key, spec)
+                ir = _apply_object_restitution(handle.ir, restitution)
+                if restitution is not None:
+                    self._built_asset_irs[key] = _apply_object_restitution(self._built_asset_irs[key], restitution)
                 visual = visual_assets[key] if self._cameras and self._cameras.variants else None
-                scale = self._scale(key, values)
-                self._build_scales[key] = scale
+                scale = self._built_asset_scales[key]
                 pose = values.get("base_pose", values.get("pose"))[0]
                 fixed = spec.fixed_base if hasattr(spec, "fixed_base") else spec.fixed
                 name = slot_entity(owner, spec.name) if owner else key
@@ -189,8 +266,10 @@ class GenesisWorld(SimWorld, Renderer):
                                            batch_fixed_verts=self.batch_size > 1,
                                            visualization=visual is not None)
                     sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
-                    native, joint_names = self._create_native(morph, name, ir)
-                self._loaded[key] = (native, ir, joint_names)
+                    sampled_friction = {b.target for b in self._override_plans.get(key, ())
+                                        if b.scope == "geom" and b.field == "friction"}
+                    native, joint_names = self._create_native(morph, name, ir, sampled_friction)
+                self._loaded[key] = (native, self._built_asset_irs[key], joint_names)
                 if visual is not None:
                     for link in ir.links:
                         source = None if path is None else sources.get(link.name, ())
@@ -202,6 +281,7 @@ class GenesisWorld(SimWorld, Renderer):
             self._soft = soft.bindings
         self._soft_scene = soft
         if self._cameras:
+            self._add_backdrop(folder)
             self._cameras.add(self._scene)
         if "physics" not in roles:
             self._scene.build(n_envs=self.batch_size)
@@ -230,10 +310,10 @@ class GenesisWorld(SimWorld, Renderer):
             raise ValueError(f"Genesis requires one positive uniform scale at build for {name!r}")
         return result
 
-    def _create_native(self, morph, name, ir):
+    def _create_native(self, morph, name, ir, sampled_friction=()):
         from ._native import add_rigid
 
-        return add_rigid(self._scene, morph, name, ir)
+        return add_rigid(self._scene, morph, name, ir, sampled_friction)
 
     def prepare(self, mask=None):
         # Genesis allocates its batched solver in build(), after node prepare hooks.
@@ -247,8 +327,60 @@ class GenesisWorld(SimWorld, Renderer):
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
         self._apply_properties(self.sampled_scene(), self._rows(None))
+        if "park" in self.slot_modes.values():
+            self._bind_park_bounds()
         if self._cameras:
             self._cameras.finalize(self._scene)
+
+    def _bind_park_bounds(self):
+        ids, radii, groups, planes = [], [], {}, []
+        variant = {slot_asset_key(slot.name, obj.name): (slot.name, i)
+                   for slot in self.scene.slots if self.slot_modes[slot.name] == "park"
+                   for i, obj in enumerate(slot.choices)}
+        for key, bind in self._rigids.items():
+            for link in bind.native.links:
+                radius = 0.
+                for geom in link.geoms:
+                    if geom.type == gs.GEOM_TYPE.PLANE:
+                        planes.append(geom.idx)
+                    else:
+                        radius = max(radius, np.linalg.norm(geom.desc.mesh.verts, axis=-1).max(initial=0.)
+                                     + np.linalg.norm(geom.desc.pos))
+                for geom in link.vgeoms:
+                    radius = max(radius, np.linalg.norm(geom.desc.vmesh.verts, axis=-1).max(initial=0.)
+                                 + np.linalg.norm(geom.desc.pos))
+                if not np.isfinite(radius) or radius >= _PARK_ENVELOPE:
+                    raise ValueError(f"Genesis park link {key}/{link.name}: geometry is outside the {_PARK_ENVELOPE:g} m safety envelope")
+                group = variant.get(key)
+                if group is not None:
+                    groups.setdefault(group, []).append(len(ids))
+                ids.append(link.idx)
+                radii.append(radius)
+        t = lambda values: torch.as_tensor(values, device=self.device, dtype=torch.long)
+        groups = [(name, choice, t(cols), self._park_pose(name, choice, 1)[0, :3])
+                  for (name, choice), cols in groups.items()]
+        self._park_bounds = t(ids), self._array(radii), groups, t(planes)
+
+    def _check_park_bounds(self):
+        if self._park_bounds is None:
+            return
+        ids, radii, groups, planes = self._park_bounds
+        if not len(ids):
+            return
+        solver = self._scene.rigid_solver
+        pos = solver.get_links_pos(ids)
+        target = torch.zeros_like(pos)
+        for name, choice, cols, park in groups:
+            target[:, cols] = torch.where((self._choices[name] == choice)[:, None, None], 0., park)
+        if not bool(((pos - target).abs().amax(-1) + radii < _PARK_ENVELOPE).all()):
+            raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")
+        if len(planes):
+            quat = solver.get_geoms_quat(planes)
+            normal = rotate(quat, quat.new_tensor((0., 0., 1.)).expand_as(quat[..., :3]))
+            position = solver.get_geoms_pos(planes)
+            if not bool((normal[..., :2].abs() < 1e-6).all() & (normal[..., 2] > 0.).all()
+                        & (position.abs() < _PARK_ENVELOPE).all()):
+                raise ValueError("Genesis park slots require horizontal upward-facing infinite planes near the scene; use reload")
 
     def _schemas(self):
         xp = self.backend
@@ -364,6 +496,9 @@ class GenesisWorld(SimWorld, Renderer):
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")
+                if (key == f.ROOT_POSE and self._park_bounds is not None and
+                        not bool((value[:, :3].abs() < _PARK_ENVELOPE).all())):
+                    raise ValueError(f"Genesis park root {name!r} leaves the {_PARK_ENVELOPE:g} m safety envelope; use reload")
                 out[key] = value.to(leaf.dtype)
         return checked
 
@@ -486,6 +621,11 @@ class GenesisWorld(SimWorld, Renderer):
             binding.apply_targets(chosen)
         self._cache = None
 
+    def _park_pose(self, slot, choice, nrows):
+        p = super()._park_pose(slot, choice, nrows).clone()
+        p[:, 2] = _PARK_HEIGHT  # above the half-space of every allowed analytic plane
+        return p
+
     def _park(self, bind, slot, choice, rows, *, capture, pose=None):
         if len(rows):
             pose = self._park_pose(slot, choice, len(rows)) if pose is None else pose
@@ -529,6 +669,26 @@ class GenesisWorld(SimWorld, Renderer):
                 row["fallbacks"].append(item.to_metadata())
         return report
 
+    def _physics_adapter_decisions(self):
+        from unienv_sim.world._build_report import PHYSICS_ADAPTER_RULES
+
+        consumer = f"{self.backend_name}:physics"
+        def decision(rule, subject, detail):
+            return PHYSICS_ADAPTER_RULES.decide(f"physics.genesis.{rule}", subject, detail=detail,
+                                                  consumer=consumer, role="physics")
+
+        for key, (_, ir, _) in self._loaded.items():
+            for link in ir.links:
+                for geom in link.collisions:
+                    if geom.contact.restitution:
+                        yield decision("restitution", f"entity/{key}/{link.name}/{geom.name}",
+                                       "Damping-ratio mapping with a substep stability floor; rebound also depends on the other collider")
+            if self._substeps > 1 and key in self._rigids and self._rigids[key].force_drives:
+                yield decision("feedback", f"entity/{key}", f"adapter feedback evaluated once per {self._substeps} substeps")
+        for entity, link in self._wrench_sensors:
+            yield decision("wrench", f"entity/{entity}/{link}",
+                           "Post-step sample; excludes unreported applied forces and moments, including rigid-soft coupling")
+
     def bind_deformable_attachments(self, mask=None):
         rows = self._rows(mask)
         if len(rows):
@@ -562,10 +722,26 @@ class GenesisWorld(SimWorld, Renderer):
 
         return tactile(self, entity, link, pose, size, shape, depth)
 
+    def _sensor_wrench(self, entity, link):
+        from .sensors import wrench
+
+        return wrench(self, entity, link)
+
     def step(self):
+        self._check_park_bounds()
         for bind in self._rigids.values():
             bind.apply_combined_forces()
         self._scene.step()
+        self._check_park_bounds()
+        if self._observe_contact_points:
+            contacts = self._scene.rigid_solver.collider.get_contacts(is_padded=True)
+            valid = torch.arange(contacts['link_a'].shape[-1], device=self.device)[None, :] < contacts['n_contacts'][:, None]
+            self._contact_points_snapshot = {key: contacts[key].clone() for key in ("position", "normal")}
+            self._contact_points_snapshot.update({key: contacts[key].masked_fill(~valid, -1) for key in ("link_a", "link_b")})
+            self._contact_points_poses = {bind: torch.cat((bind.native.get_links_pos(bind.body_ids),
+                bind.native.get_links_quat(bind.body_ids)), dim=-1) for bind in self._rigids.values()}
+        for capture, _ in self._wrench_sensors.values():
+            capture()
         if "park" in self.slot_modes.values():
             # Genesis invalidates the native contact buffer for an environment
             # when any qpos in it is written. Preserve the completed step's
@@ -584,6 +760,25 @@ class GenesisWorld(SimWorld, Renderer):
         self._cache = None
         return self.world_timestep
 
+    def _add_backdrop(self, folder):
+        handle = self.visual_assets.get(BACKDROP)
+        if handle is None:
+            return
+        pose = self._backdrop_geometry["mesh_pose"]
+        ir = handle.ir
+        coords = torch.tensor([[*pose.position, *pose.quat]], dtype=gs.tc_float, device=self.device)
+        q = body_poses_from_joints(ir, coords, None, backend=self.backend, device=self.device)
+        links = {link.name: (i, link) for i, link in enumerate(ir.links)}
+        for name, path in visual_files(handle, folder, BACKDROP):
+            i, link = links[name]
+            position = q[0, i].tolist()
+            entity = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False,
+                pos=tuple(position[:3]), quat=tuple(position[3:]), merge_fixed_links=False,
+                batch_fixed_verts=self.batch_size > 1), name=f"{BACKDROP}:{name}")
+            restore_glb_materials(entity.desc)
+            source = source_visuals(path)[name] if "visual" in self._cameras.segmentation.ids else None
+            self._cameras.segmentation.bind(entity, BACKDROP, link, source)
+
     def _build_visual_only(self, sample, folder):
         from ._native import add_plane
 
@@ -591,7 +786,7 @@ class GenesisWorld(SimWorld, Renderer):
         # poses instead of trying to run the other simulator's articulation in Genesis.
         deformables = {spec.name for spec in self.scene.deformables}
         for i, (key, handle) in enumerate(self.visual_assets.items()):
-            if key in deformables:
+            if key in deformables or key == BACKDROP:
                 continue
             owner = next((slot.name for slot in self.scene.slots if any(slot_asset_key(slot.name, obj.name) == key
                          for obj in slot.choices)), None)
@@ -620,8 +815,9 @@ class GenesisWorld(SimWorld, Renderer):
         rows = self._rows(mask)
         if not len(rows):
             return
-        self._sync_state = {entity: {key: self._array(value) for key, value in data.items() if key in {f.BODY_POSE, f.ROOT_POSE}}
-                            for entity, data in state.items()}
+        self._sync_state = {entity: {key: self._array(value, torch.int32 if key == f.SLOT_CHOICE else None)
+                                     for key, value in data.items() if key in {f.BODY_POSE, f.ROOT_POSE, f.SLOT_CHOICE}}
+                            for entity, data in state.items() if f.ROOT_POSE in data}
         self._sync_rows = rows
         for key, bind in self._soft.items():
             if key in state:
@@ -646,31 +842,55 @@ class GenesisWorld(SimWorld, Renderer):
                 link.set_pos(pos, rows, skip_forward=True)
                 link.set_quat(pose[:, 3:], rows)
 
-    def _mount_pose(self, entity, link, rows):
-        ir = self.asset_ir(entity)
-        frame = next((frame for frame in ir.frames if frame.name == link), None)
-        link = frame.link if frame else link
-        idx = next(i for i, item in enumerate(ir.links) if item.name == link)
+    def _mounted_camera(self, mount, local, rows):
+        entity = mount[0]
         if "physics" in self.roles:
-            pose = self.state()[entity][f.BODY_POSE][rows, idx]
+            mask = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
+            mask[rows] = True
+            state = self.state(mask=mask)
+
+            def bodies(name, snapshot):
+                return self.body_poses(name, snapshot)
         else:
-            data = self._sync_state[entity]
-            pose = data.get(f.BODY_POSE, data[f.ROOT_POSE][:, None, :])[torch.searchsorted(self._sync_rows, rows), idx]
-        if frame is not None:
-            local = self._array((*frame.origin.position, *frame.origin.quat)).expand_as(pose)
-            pose = compose_pose(pose, local, self.backend)
-        return pose
+            src = self._sync_state[entity]
+            pos = torch.searchsorted(self._sync_rows, rows)
+            state = {entity: {key: value[pos] for key, value in src.items()}}
+
+            def bodies(name, snapshot):
+                data = snapshot[name]
+                return data.get(f.BODY_POSE, data[f.ROOT_POSE][:, None, :])
+
+        return mounted_camera_pose(mount, local, state, asset_ir=self.asset_ir, body_poses=bodies,
+                                   slots=self._slots_by_name, split_slots=self.split_slots,
+                                   backend=self.backend, device=self.device)
 
     def update_scene(self, sample, mask=None):
         if self._cameras:
             self._cameras.update(sample, self._rows(mask))
 
     def output_metadata(self, camera, output, renderer):
-        return self._cameras.metadata[renderer] if self._cameras is not None else {}
+        data = dict(self._cameras.metadata[renderer]) if self._cameras is not None else {}
+        if self._cameras is not None and (camera, renderer) in self._cameras._pixel_maps:
+            data.setdefault("fallbacks", []).append(dict(feature="camera.intrinsics", subject=camera,
+                action="nearest-ray sampling of a larger centered pinhole image", category="approximated",
+                detail="at most half a native pixel of ray displacement per axis"))
+        if output == "normals":
+            data.update(invalid="nan", frame="camera")
+            data.setdefault("fallbacks", []).append(dict(feature="normals.source", subject=camera,
+                action="reconstruct geometric normals from adjacent depth rays", category="approximated",
+                detail="planar interiors are exact up to depth precision; boundaries may be NaN or mix triangles"))
+        return data
 
     def update_render_lighting(self, sample):
         if self._cameras:
             self._cameras.update_lighting(self._scene, sample)
 
     def render(self, requests, mask=None):
-        return self._cameras.render(requests, self._rows(mask))
+        rows = self._rows(mask)
+        if self._park_bounds is not None and len(rows):
+            self._check_park_bounds()
+            for name in requests:
+                pose = self._cameras._transform(name, rows)[..., :3, 3]
+                if not bool((pose.abs().amax(-1) + self._cameras.cameras[name].far < _PARK_ENVELOPE).all()):
+                    raise ValueError(f"Genesis camera {name!r} leaves the park visibility safety envelope; use reload")
+        return self._cameras.render(requests, rows)

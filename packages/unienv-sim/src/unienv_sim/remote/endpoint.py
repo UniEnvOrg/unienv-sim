@@ -28,7 +28,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
 _COMPONENTS = frozenset({"contact_bind", "contact_read", "body_properties_get", "body_properties_set"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Builds include installed host node declarations; step carries their actions and readings.
-_WIRE = 13
+_WIRE = 14
 
 
 class MainThread:
@@ -112,7 +112,8 @@ class Endpoint(DataTransformation):
             self.obj._compiled = True
             self.obj._record_build_decisions()
             self.obj._parity.status = "built"
-            return self.obj._native_report
+            return self.obj._native_report, self.obj._deformable_report(), [
+                item.to_metadata() for item in self.obj._physics_adapter_decisions()]
         if self.sensors is not None and "physics" in self.roles:
             if op == "sensor_bind":
                 return self.sensors.bind(*args, **kw)
@@ -158,7 +159,7 @@ class Endpoint(DataTransformation):
             return getattr(self.components, op)(*args, **kw)
         if op == "describe" and "physics" in self.roles:
             return (self.obj.state_space, {key: asdict(value) for key, value in self.obj.index.items()},
-                    self.obj._built_asset_scales)
+                    self.obj._built_asset_scales, self.obj.build_report())
         if op not in ((_PHYSICS if "physics" in self.roles else frozenset()) |
                       (_RENDER if "render" in self.roles else frozenset())):
             raise ValueError(f"Operation {op!r} is not supported by hosted roles {sorted(self.roles)}")

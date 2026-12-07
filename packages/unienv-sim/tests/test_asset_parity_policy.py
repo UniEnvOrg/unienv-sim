@@ -55,7 +55,11 @@ def test_genesis_transport_refuses_meaning_changing_contact():
     handle.file("urdf+glb")
     assert any(item.rule_id == "asset.contact_parameters.restored" and item.category == "exact"
                for item in handle.provenance.selection.fallbacks)
-    collider = replace(collider, contact=replace(collider.contact, restitution=.6))
+    collider = replace(collider, contact=replace(collider.contact, backends={"genesis": {"unknown": 1.}}))
     bad = Asset(AssetIR("box", "base", (Link("base", collisions=(collider,)),)))
-    with pytest.raises(SelectionError, match="asset.contact_parameters"):
-        bad.handle("genesis", "physics").file("urdf+glb")
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("box", bad)]), physics="genesis")
+    try:
+        with pytest.raises(ValueError, match="unsupported Genesis-specific contact settings"):
+            world.reload()
+    finally:
+        world.close()

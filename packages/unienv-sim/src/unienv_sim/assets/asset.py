@@ -452,7 +452,13 @@ class AssetHandle:
                 caps = caps.variants.get(variant, caps)
                 if caps.material_channels or self._material_forces_conversion:
                     self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
-                                                               classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+                        classic=caps.classic_material, alpha_test=caps.material_alpha_test,
+                        authored=True)
+                    self._material_forces_conversion |= caps.resolve_authored_materials
+
+    @property
+    def needs_variant_resolution(self):
+        return self._asset.needs_variant_resolution or self._material_resolver is not None
 
     @property
     def material_report(self):

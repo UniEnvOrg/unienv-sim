@@ -9,19 +9,8 @@ def physics_transport(ir):
         "actuator", "collision_filter", "frame", "joint_armature", "joint_default", "joint_dynamics", "joint_layout", "joint_type",
         "loop_closure", "tendon", "unbounded_drive_transport",
     })
-    # Link-wide uniform friction is restored; foreign backend settings do not
-    # apply. Positive restitution or Genesis-specific settings are actual losses.
-    contacts, blocked = set(), set()
-    for link in ir.links:
-        friction = {geom.contact.friction for geom in link.collisions}
-        if len(friction) != 1:
-            blocked.update(geom.name for geom in link.collisions)
-            continue
-        if (value := next(iter(friction))) is not None and value <= 0:
-            blocked.update(geom.name for geom in link.collisions)
-            continue  # Genesis applies a nonzero solver floor
-        for geom in link.collisions:
-            target = contacts if geom.contact.restitution in {None, 0.0} and not geom.contact.backends.get("genesis") else blocked
-            target.add(geom.name)
-    contacts.difference_update(blocked)
+    # The Genesis adapter binds collision settings to their exact source, or
+    # refuses ambiguous names in the native parser. Restitution's native
+    # mapping is reported separately from the URDF transport decision.
+    contacts = {g.name for link in ir.links for g in link.collisions}
     return lambda loss: loss.feature in restored or loss.feature == "contact_parameters" and loss.item in contacts

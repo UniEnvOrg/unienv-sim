@@ -294,6 +294,9 @@ class SimWorld(World, ABC):
                 for item in report.selection.fallbacks:
                     self._parity.add(item, scope=f"entity/{entity}")
 
+    def _physics_adapter_decisions(self):
+        return ()
+
     def _record_build_decisions(self):
         consumer = f"{self.backend_name}:physics"
         self._record_asset_decisions()
@@ -311,6 +314,8 @@ class SimWorld(World, ABC):
         for row in self._deformable_report().values():
             for item in row["fallbacks"]:
                 self._parity.add(FallbackItem(**item))
+        for item in self._physics_adapter_decisions():
+            self._parity.add(item)
         if self.render_pipeline is not None:
             self.render_pipeline._record_output_decisions()
 

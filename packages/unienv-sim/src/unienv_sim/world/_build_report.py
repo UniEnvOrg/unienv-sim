@@ -39,6 +39,12 @@ OVERRIDE_RULES = ParityRules("override", (
     ParityRule("override.unsupported", "override.field", "refused", "reject override"),
 ))
 
+PHYSICS_ADAPTER_RULES = ParityRules("physics", (
+    ParityRule("physics.genesis.restitution", "geom.restitution", "mapped", "convert to Genesis contact solver parameters"),
+    ParityRule("physics.genesis.feedback", "actuator.feedback", "approximated", "hold adapter torque over substeps"),
+    ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
+))
+
 
 _DEFORMABLE_ADAPTER_RULES = {}
 

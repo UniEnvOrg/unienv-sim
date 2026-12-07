@@ -14,7 +14,6 @@ from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import generated_texture, linear_texture, linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.world.pipeline import _output_spec
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
@@ -92,10 +91,11 @@ def _nyx_environment(dome):
     return env
 
 
-def _splat_placements(scene, sample):
+def _splat_placements(scene, sample, backdrop=None):
     placements = []
-    for spec in scene.splats:
-        poses = np.array(sample.values[spec.name]["pose"], dtype=float, copy=True)
+    for spec in (*scene.splats, *((backdrop,) if backdrop is not None else ())):
+        poses = (np.array([[*spec.pose.position, *spec.pose.quat]], dtype=float) if spec is backdrop
+                 else np.array(sample.values[spec.name]["pose"], dtype=float, copy=True))
         if not np.isfinite(poses).all():
             raise ValueError(f"genesis.nyx splat {spec.name!r}: pose must be finite")
         quat = poses[:, 3:]
@@ -139,11 +139,56 @@ def _nyx_splats(placements):
     return tuple(fields)
 
 
+def _clear_depth(near, far):
+    # Genesis 1.4.6 linearizes the cleared depth-buffer sample (1) for
+    # both raster paths using float32, so the result need not equal far.
+    n, f = np.float32(near), np.float32(far)
+    return np.float32(2.) * (n * f) / (f + n - (f - n))
+
+
+def _geometric_normals(depth, rays):
+    """Normals of the visible triangles, from one-sided optical-depth derivatives.
+
+    Native normal passes shade interpolated vertex normals and quantize to
+    RGB8. They disagree with the geometric surface even inside a cube face.
+    Pick the nearer same-surface neighbor independently on each axis; do not
+    cross a background or depth discontinuity at a silhouette.
+    """
+    h, w = depth.shape[-2:]
+    if min(h, w) < 2:
+        return torch.full((*depth.shape, 3), torch.nan, dtype=depth.dtype, device=depth.device)
+    valid = torch.isfinite(depth)
+    points = rays * depth.masked_fill(~valid, 0.)[..., None]
+
+    def tangent(dim):
+        prev, nex = depth.roll(1, dim), depth.roll(-1, dim)
+        left, right = valid.roll(1, dim), valid.roll(-1, dim)
+        left.select(dim, 0).fill_(False)
+        right.select(dim, -1).fill_(False)
+        # Exclude neighbors across a substantial jump; otherwise choose the
+        # smaller depth difference to reduce mixing across triangle edges.
+        tol = .08 * depth
+        dp, dn = (prev - depth).abs(), (nex - depth).abs()
+        left, right = left & (dp <= tol), right & (dn <= tol)
+        use_right = right & (~left | (dn <= dp))
+        pdim = dim - 1
+        vec = torch.where(use_right[..., None], points.roll(-1, pdim) - points, points - points.roll(1, pdim))
+        return vec, left | right
+
+    dx, vx = tangent(-1)
+    dy, vy = tangent(-2)
+    n = torch.linalg.cross(dy, dx)
+    length = torch.linalg.vector_norm(n, dim=-1)
+    n = n / length.clamp_min(torch.finfo(depth.dtype).tiny)[..., None]
+    return n.masked_fill(~(valid & vx & vy & (length > 0))[..., None], torch.nan)
+
+
 class Cameras:
     def __init__(self, world, scene, sample):
         self.world = world
         self._nyx_transforms = {}
         self._pixel_maps = {}
+        self._normal_rays = {}
         cap = BACKEND.render.capabilities
         self.routes = {c.name: {(key, v) for key, v in getattr(world, "_render_routes", {}).get(c.name, ())
                                 if key != "rgb_debug"} for c in scene.cameras}
@@ -153,7 +198,8 @@ class Cameras:
         if any(world.device.type not in cap.variants.get(v, cap).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
         self.rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
-        self.splat_placements = _splat_placements(scene, sample) if "nyx" in self.variants else ()
+        self.splat_placements = (_splat_placements(scene, sample, getattr(world, "_backdrop_geometry", {}).get("splat"))
+                                 if "nyx" in self.variants else ())
         self.pose = {name: world._array(sample.values[name]["pose"]) for name in self.cameras}
         self._native = {}
         self.metadata = {}
@@ -202,9 +248,16 @@ class Cameras:
                 native.update(range=1.e6, axis_cd=candela(light))
         return settings
 
+    @staticmethod
+    def _raster_shadows(rig):
+        # Upstream toggles all native directional light shadows together.
+        distant = [l for l in rig.lights if isinstance(l, DistantLight)] if rig is not None else []
+        return bool(distant) and len(distant) == len(rig.lights) and all(l.cast_shadows for l in distant)
+
     def scene_kwargs(self):
-        vis = gs.options.VisOptions(split_envs=True, segmentation_level=self.segmentation.native_level, shadow=False,
-                                    **self._raster_options(self.rigs.get("raster")))
+        rig = self.rigs.get("raster")
+        vis = gs.options.VisOptions(split_envs=True, segmentation_level=self.segmentation.native_level,
+                                    shadow=self._raster_shadows(rig), **self._raster_options(rig))
         renderer = gs.renderers.BatchRenderer(use_rasterizer=True) if "batch" in self.variants else gs.renderers.Rasterizer()
         return dict(vis_options=vis, renderer=renderer)
 
@@ -245,11 +298,14 @@ class Cameras:
                 ww, hh = batch_size
             if variant != "raster":
                 self._calibrate(name, variant, ww, hh, focal)
+            if ("normals", variant) in self.routes[name]:
+                self._normal_rays[name, variant] = self._rays(name, variant, ww, hh, focal)
             opts = dict(res=(ww, hh), fov=math.degrees(2 * math.atan(hh / (2 * focal))), near=spec.near, far=spec.far)
             if variant == "nyx":
                 from gs_nyx_plugin.nyx_camera_options import NyxCameraOptions
 
-                opts.update(spp=self.world.options.get("nyx_spp", 4), denoise=self.world.options.get("nyx_denoise", True))
+                settings = {**self.world.options, **getattr(self.world, "render_options", {})}
+                opts.update(spp=settings.get("nyx_spp", 4), denoise=settings.get("nyx_denoise", True))
                 rig = self.rigs["nyx"]
                 opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
                 if not nyx_lighting_set:
@@ -277,6 +333,23 @@ class Cameras:
         y = np.floor((np.arange(h) + .5 - k.cy) * focal / k.fy + hh / 2).astype(np.int64)
         self._pixel_maps[name, variant] = (torch.as_tensor(y.clip(0, hh - 1), device=self.world.device),
                                           torch.as_tensor(x.clip(0, ww - 1), device=self.world.device))
+
+    def _rays(self, name, variant, ww, hh, focal):
+        spec = self.cameras[name]
+        w, h = spec.resolution
+        xc = torch.arange(w, dtype=torch.float32, device=self.world.device) + .5
+        yc = torch.arange(h, dtype=torch.float32, device=self.world.device) + .5
+        if variant == "raster":
+            k = spec.intrinsics
+            x, y = (xc - k.cx) / k.fx, (yc - k.cy) / k.fy
+        else:
+            pixels = self._pixel_maps.get((name, variant))
+            if pixels is not None:
+                iy, ix = pixels
+                xc, yc = ix.to(torch.float32) + .5, iy.to(torch.float32) + .5
+            x, y = (xc - ww / 2) / focal, (yc - hh / 2) / focal
+        rx, ry = torch.broadcast_tensors(x[None, :], y[:, None])
+        return torch.stack((rx, ry, torch.ones_like(rx)), dim=-1)
 
     def finalize(self, scene):
         from unienv_sim.world._gl_loader import gl_driver_metadata
@@ -371,6 +444,7 @@ class Cameras:
             graph.remove_node(node)
         for light in opts.lights:
             context.add_light(light)
+        context.shadow = self._raster_shadows(rig)
         graph.ambient_light = opts.ambient_light
         graph.bg_color = opts.background_color
         graph.bump_revision()
@@ -417,9 +491,7 @@ class Cameras:
         spec = self.cameras[name]
         pose = self.pose[name][rows]
         if spec.mount is not None:
-            entity, link = spec.mount
-            base = self.world._mount_pose(entity, link, rows)
-            pose = compose_pose(base, pose, self.world.backend)
+            pose = self.world._mounted_camera(spec.mount, pose, rows)
         # The contract is OpenCV (right, down, forward); Genesis uses OpenGL.
         matrix = torch.zeros((len(rows), 4, 4), dtype=pose.dtype, device=pose.device)
         matrix[:, :3, :3] = quat_to_R(pose[:, 3:]) * pose.new_tensor((1., -1., -1.))
@@ -440,15 +512,12 @@ class Cameras:
         if pixels is not None:
             y, x = pixels
             value = value[:, y[:, None], x]
+        if key == "depth":
+            spec = self.cameras[name]
+            clear = float(_clear_depth(spec.near, spec.far))
+            value = value.masked_fill((value - clear).abs() <= abs(clear) * 2e-7, float("inf"))
         if key in SEG_OUTPUTS:
             value = self.segmentation.pack(variant, key[4:], value, mixed=mixed)
-        if key == "depth" and variant == "raster":
-            # The GL clear value 1 linearizes to far (with float32 roundoff).
-            spec = self.cameras[name]
-            far = np.float32(spec.far)
-            near = np.float32(spec.near)
-            clear = (np.float32(2) * near * far) / ((far + near) - (far - near))
-            value = torch.where((value >= min(far, clear) - abs(clear) * 1e-6) | (value <= 0), torch.inf, value)
         return value.to(dtype)
 
     def render(self, requests, rows):
@@ -482,6 +551,8 @@ class Cameras:
             # Madrona renders the whole camera batch once. Reuse the cached
             # passes, with per-camera palette mapping when levels differ.
             union = set().union(*(want for _, want in group)) if variant == "batch" else set()
+            if "normals" in union:
+                union.add("depth")
             batch_seg = union & SEG_OUTPUTS
             mixed = len(batch_seg) > 1
             batch_level = "mixed" if mixed else next((key[4:] for key in batch_seg), None)
@@ -496,10 +567,15 @@ class Cameras:
                 passes = union if variant == "batch" and i == 0 else want
                 level = batch_level if variant == "batch" else seg[4:] if seg else None
                 with self.segmentation.use(variant, level):
-                    rgb, depth, ids, _ = cam.render(rgb="rgb" in passes, depth="depth" in passes,
+                    rgb, depth, ids, _ = cam.render(rgb="rgb" in passes, depth=bool({"depth", "normals"} & passes),
                                                    segmentation=bool(passes & SEG_OUTPUTS),
                                                    force_render=i == 0 or variant != "batch")
                 for key, image in (("rgb", rgb), ("depth", depth), (seg, ids)):
                     if key in want:
                         data[name][key] = self._pack(name, key, variant, image, rows, mixed=mixed)
+                if "normals" in want:
+                    packed = data[name].get("depth")
+                    if packed is None:
+                        packed = self._pack(name, "depth", variant, depth, rows)
+                    data[name]["normals"] = _geometric_normals(packed, self._normal_rays[name, variant])
         return data
