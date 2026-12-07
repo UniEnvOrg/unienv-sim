@@ -117,7 +117,7 @@ def test_direct_segmentation_populates_each_level():
         np.testing.assert_array_equal(labels, [expected, 0])
 
 
-def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, monkeypatch):
+def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, monkeypatch, tmp_path):
     from pathlib import Path
     from unienv_sim import ObjectSpec, Pose
     from unienv_sim_blender import renderer as blender
@@ -136,44 +136,61 @@ def test_generated_mesh_cache_survives_rebuild_and_isolates_scene_meshes(bpy, mo
             super().remember(*args)
             self.stores += 1
 
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path))
     cache = CountCache()
     monkeypatch.setattr(blender, '_MESH_CACHE', cache)
     # Force different leases/scenes with repeated GLB content. Native display
     # materials and transforms from the conversion must survive the cache hit.
     cube = str(Path(__file__).resolve().parents[3] / 'examples/assets/cube.urdf')
-    outputs = {'rgb': 'blender.cycles', 'seg_visual': 'blender.cycles'}
+    outputs = {'depth': 'blender.cycles', 'seg_visual': 'blender.cycles'}
+    initial = {k: len(getattr(bpy.data, k)) for k in blender._DATA}
 
     def scene(n):
         return SceneSpec(.02, cameras=[camera(outputs=outputs)], objects=[
-            ObjectSpec(f'cube{i}', cube, fixed=True, pose=Pose((i * .5, 0., 2.))) for i in range(n)])
+            ObjectSpec(f'cube{i}', cube, fixed=True, pose=Pose((i * .5, 0., 1.), (.9, .2, .3, .1))) for i in range(n)])
 
     a = cpu_world(scene(1))
     try:
         initialize(a)
         r = a.render_pipeline.renderers['blender']
         obj, local = r._assets['cube0'][-1][0]
+        assert obj.rotation_mode == 'QUATERNION'
+        cold_depth = a.render_pipeline.render(['c'])['c']['depth']
+        assert np.isfinite(cold_depth).any()
         first_mesh = np.array([tuple(v.co) for v in obj.data.vertices])
         first_pose = np.array(local)
         first_materials = [tuple(material.diffuse_color) for material in obj.data.materials]
         obj.data.vertices[0].co.x += 10
     finally:
         a.close()
+    assert {k: len(getattr(bpy.data, k)) for k in blender._DATA} == initial
+    assert list((tmp_path / 'blender-meshes').glob('process-*/*.blend'))
+    warm = cpu_world(scene(1))
+    try:
+        initialize(warm)
+        obj, _ = warm.render_pipeline.renderers['blender']._assets['cube0'][-1][0]
+        assert obj.rotation_mode == 'QUATERNION'
+        np.testing.assert_array_equal(warm.render_pipeline.render(['c'])['c']['depth'], cold_depth)
+    finally:
+        warm.close()
+    assert {k: len(getattr(bpy.data, k)) for k in blender._DATA} == initial
     b = cpu_world(scene(2))
     try:
         initialize(b)
         r = b.render_pipeline.renderers['blender']
         o, pose = r._assets['cube0'][-1][0]
         other, _ = r._assets['cube1'][-1][0]
-        assert cache.stores == 1 and cache.hits == 2
+        assert cache.stores == 1 and cache.hits == 3
         assert o.data != other.data
         np.testing.assert_allclose([tuple(v.co) for v in o.data.vertices], first_mesh)
         np.testing.assert_allclose(pose, first_pose)
         np.testing.assert_allclose([tuple(m.diffuse_color) for m in o.data.materials], first_materials)
         assert r._ids_by_object[o.name]['visual'] != r._ids_by_object[other.name]['visual']
         initialize(b)
-        assert cache.stores == 1 and cache.hits == 4
+        assert cache.stores == 1 and cache.hits == 5
     finally:
         b.close()
+    assert {k: len(getattr(bpy.data, k)) for k in blender._DATA} == initial
 
 
 def test_display_scratch_image_reused_resized_and_released(bpy):
@@ -203,3 +220,29 @@ def test_display_scratch_image_reused_resized_and_released(bpy):
     finally:
         world.close()
     assert set(image.as_pointer() for image in bpy.data.images) == initial
+
+
+def test_blender_draws_once_per_row_for_overlapping_camera_passes(bpy, monkeypatch):
+    outputs = {'rgb': 'blender.cycles', 'depth': 'blender.cycles'}
+    world = cpu_world(SceneSpec(.02, cameras=[camera(outputs=outputs)]), num_envs=3)
+    try:
+        initialize(world)
+        pipeline = world.render_pipeline
+        renderer = pipeline.renderers['blender']
+        draws = []
+        frame = renderer._frame
+
+        def counted(camera, variant, outputs, env, *args):
+            draws.append((env, set(outputs)))
+            return frame(camera, variant, outputs, env, *args)
+
+        monkeypatch.setattr(renderer, '_frame', counted)
+        pipeline.schedule('c', ['rgb'], np.array([True, True, False]))
+        pipeline.schedule('c', ['depth'], np.array([False, True, True]))
+        result = pipeline.observation('c', ['rgb', 'depth'])
+        assert draws == [(i, {'rgb', 'depth'}) for i in range(3)]
+        assert np.all(result['rgb'][2] == 0)
+        assert np.isnan(result['depth'][0]).all()
+        assert not np.isnan(result['depth'][1:]).any()
+    finally:
+        world.close()

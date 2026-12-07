@@ -34,7 +34,7 @@ from .spec import BACKEND
 _ENGINE = {'cycles': 'CYCLES', 'eevee': 'BLENDER_EEVEE'}
 _LIGHT_KIND = {'distant': 'SUN', 'point': 'POINT', 'spot': 'SPOT', 'rect': 'AREA', 'disk': 'AREA'}
 _DATA = ('objects', 'collections', 'meshes', 'materials', 'textures', 'images', 'lights', 'cameras',
-         'worlds', 'node_groups', 'scenes', 'armatures', 'curves', 'actions', 'pointclouds')
+         'worlds', 'node_groups', 'scenes', 'armatures', 'curves', 'actions', 'pointclouds', 'libraries')
 
 
 def _positive_int(name, default):
@@ -288,6 +288,7 @@ class BlenderRenderer(Renderer):
             result = []
             for part in parts:
                 obj = bpy.data.objects.new('UniEnv Mesh', meshes[part.mesh])
+                obj.rotation_mode = 'QUATERNION'
                 scene.collection.objects.link(obj)
                 obj['unienv_link'], obj['unienv_visual'] = part.link, part.visual
                 original = self._Matrix(part.matrix)
