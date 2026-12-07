@@ -315,6 +315,15 @@ None of the measurements include segmentation conversion. `images/s = batch fps 
 
 ## Bounded performance pass
 
+The performance pass passed 96 Kit / 104 Newton tests in the full suites
+(69 / 62 skipped); the last rendering and IMU changes were also checked in
+focused suites (10 Kit / 12 Newton passes). Both full reports cleared the
+nightly drift gate with no unbaselined metrics. The core had 326 passes, six
+skips and ten deselections; strict MkDocs build passed with the shared theme.
+The combined full-suite peak was 10,243,484 KiB / 6,779 MiB for Kit and
+2,690,632 KiB / 412 MiB for Newton. The historical reports linked above
+remain distinct from this pass.
+
 The comparison is against `eb2e9e6` (main before the performance commits).
 All times are warm synchronized medians on the same host; each cell is a
 separate process, not a measurement of exclusive GPU kernel time. The control
@@ -332,15 +341,17 @@ The 256-row timing fixture is one two-DOF arm per row.
 | Differential IK, 12 iterations | 63.703 | 54.446 |
 | 64-row native IMU read, no step | 4.151 | 1.127 |
 | 16-row hosted control, 6 → 1 RPC | 6.907 | 6.165 |
-| Synchronous 16-row recording control step | 18.659 | 21.177 |
+| Synchronous 16-row recording control step | 18.659 | 20.821 |
 
 The full-write timings varied more than the other samples. A single synchronous
 CUDA validity check remains for public device inputs, so invalid arrays raise
 before mutation without poisoning the CUDA context. No solver substeps or
 engine code are changed. Recording transfers only selected state rows and
 requested observation fields; synchronous per-episode HDF5 writes still dominate
-this 16-row fixture. An opt-in background writer prototype measured 22.54 ms
-and was removed: scheduling shifted I/O but did not improve steady throughput.
+this 16-row fixture. GPU recording-pack and background-writer prototypes
+measured 21.18 and 22.54 ms respectively and were removed. Sparse recording now
+avoids transferring state for unrecorded rows, but this is not a synchronous
+full-batch throughput win.
 A 16-row Warp camera ablation
 measured 3.80 → 2.15 ms without the redundant static pose upload, with identical
 pixels and depth changing correctly as geometry moved. Split RTX stages all
