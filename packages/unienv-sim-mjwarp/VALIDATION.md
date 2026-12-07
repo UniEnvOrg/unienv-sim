@@ -11,7 +11,7 @@ override paths; flex labels and masked BVH refits in fused and split rendering;
 and depth-derived camera normals. Core hosted tests exercise fused and split
 `raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
 
-**Latest run:** 107 passed, 18 skipped; package tests: 22 passed, including
+**Latest run:** 109 passed, 18 skipped; package tests: 23 passed, including
 effective options read from the translated Warp model.
 
 ## Historical benchmark setup
@@ -44,14 +44,15 @@ the compared ticks are below; fixed bases and the floor match exactly.
 |---|---|---:|---:|
 | two_link_arm (50 ticks) | Joint angle (rad) | 3.46e-08 | 1.49e-07 |
 | two_link_arm (50 ticks) | Joint velocity (rad/s) | 4.7e-07 | 1.85e-06 |
-| box_drop (30 ticks) | Translation (m) | 1.49e-07 | 1.78e-07 |
-| box_drop (30 ticks) | Rotation (rad) | 2.47e-07 | 9.36e-07 |
-| box_drop (30 ticks) | Linear velocity (m/s) | 8.29e-07 | 2.42e-06 |
-| box_drop (30 ticks) | Angular velocity (rad/s) | 7.46e-06 | 2.57e-05 |
+| box_drop (30 ticks) | Translation (m) | 1.92e-07 | 2.29e-07 |
+| box_drop (30 ticks) | Rotation (rad) | 3.35e-07 | 1.14e-06 |
+| box_drop (30 ticks) | Linear velocity (m/s) | 1.13e-06 | 3.60e-06 |
+| box_drop (30 ticks) | Angular velocity (rad/s) | 1.86e-05 | 7.66e-05 |
 
-No large drift appeared in these trajectories. The largest absolute velocity
-error occurs during contact in the box drop; the corresponding pose errors
-stay below 0.18 µm and 1 µrad. These results do not establish bitwise determinism
+The current kit uses a portable box for the floor and clears the fixtures'
+MuJoCo-specific contact defaults. The largest absolute velocity error occurs
+during contact in the box drop; the corresponding pose errors stay below
+0.23 µm and 1.2 µrad. These results do not establish bitwise determinism
 or long-horizon parity for contact-rich tasks.
 
 ## Real assets
@@ -221,3 +222,23 @@ no Genesis source was changed. The MJWarp/MuJoCo drift metrics were unchanged
 from the initial table: the largest pose errors were 1.78×10⁻⁷ m and
 9.36×10⁻⁷ rad on the box drop. This round rechecked CPU throughput rather than
 repeating the initial full CUDA benchmark matrix.
+
+## Ray-context reuse
+
+On RTX 3080 (8 rows, static RGB/depth/visual-label scene), repeated renders
+were bitwise identical and took 0.29 ms versus 2.22 ms on the reference
+revision. Cycling five mask sizes took 0.49 ms versus 47.36 ms; power-of-two capacities
+reuse four contexts rather than evicting on every call. Rows are still packed
+in environment order; tests compare each masked image to the appropriate full
+image rows and verify that physics steps invalidate cached transforms.
+
+Physics-only GPU memory (RTX 3080, toy arm, NVML process peak) was unchanged:
+360/392/488 MiB at 64/256/1024 environments, about 140 kB per additional row
+across that range. Peak host RSS was 1.66–1.69 GB both before and after; fixed
+imports/native load dominate that footprint. Ray context changes do not alter
+simulator allocator defaults or physics-only buffer capacities.
+
+For a 32-row render workload cycling five masks, sampled process GPU peak
+was 318 → 306 MiB and host peak was 1.67 → 1.64 GB. The Torch allocator's
+peak live bytes were essentially unchanged (2.58 MB); Warp owns most of the
+render context allocation.

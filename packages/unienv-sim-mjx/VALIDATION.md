@@ -148,14 +148,21 @@ rollout graph.
 ## Stateful versus pure JAX parity
 
 The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
-JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **68 passed, 57 skipped**,
-including two report-only drift comparisons against MuJoCo. Its real split CameraNode
-case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **70 passed, 57 skipped**,
+including two report-only drift comparisons against MuJoCo. On the current
+portable box-drop fixture, maximum translation error is 4.35 µm and maximum
+rotation error is 24.83 µrad. Its real split CameraNode case pairs CPU MJX
+with MuJoCo GL; rendering is not claimed for pure MJX.
 The CUDA figures above are historical, not the hardware used for this run.
-The current CPU package run passed 13 tests, including native option readback,
-with the CUDA-only split test skipped. A separate RTX 3080 run passed all three
-selected cases: masked split projection through GL and `mjwarp.raytrace`, and
-the staged-controller scan.
+The CPU package suite passed 26 tests, including native option readback and
+allocator import order, with the CUDA-only split test skipped. A separate RTX
+3080 run passed all three selected cases: masked split projection through GL
+and `mjwarp.raytrace`, and the staged-controller scan.
+On the RTX 3080, `examples/first_scene_mjx.py` also completed after importing
+`unienv_sim` and JAX first, with the preallocation setting initially unset.
+The warm-cache run, including the jitted rollout and masked reset, used
+258 MiB sampled peak device memory and 1.74 GiB peak host RSS. A separate
+probe that initialized the GPU client first verified the one-time warning.
 
 | Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
 | --- | --- | --- |
@@ -170,3 +177,40 @@ addresses are required throughout a trace. Rebind after a structural compile;
 retain or supply a resolved reset/reload template for seeded variations. There
 is no cross-device bitwise promise or general reverse-mode guarantee through
 contact solves. `packages/unienv-sim-mjx/tests` exercises the functional cases.
+
+## Packed I/O and explicit fused ticks
+
+RTX 3080, `XLA_PYTHON_CLIENT_PREALLOCATE=false`, 64 toy-arm worlds: masked
+one-row native restore fell from 147.27 to 4.65 ms; unmasked restore was 3.55
+versus 3.16 ms. Reading four packed rows fell from 16.3 ms to 0.36 ms in the
+repeated read probe. These are warm medians from the whole-tree I/O change. Masked gather/scatter
+now share executables by power-of-two capacities; packing or trimming the
+public, exact-length arrays still involves shape-specific adapter operations. `step_with_targets` was checked against separate
+masked target/step/read calls and preserves the state on validation failure.
+
+An opt-in persistent JAX cache reduced first-step wall time for the lightweight
+arm in a fresh process from 7.60 to 2.70 s; initialization was 6.23 and 5.04 s.
+The full FR3 collision model was not given a completed cold-compile/cache-hit
+pair. The cache cannot help until a compatible executable has finished
+compiling. MJX opts out of preallocation when no user memory setting is
+present, even if JAX was imported before MJX. This applies to new GPU clients,
+not to an allocator that JAX already initialized.
+
+The explicit fused tick measured 2.42 ms against 3.34 ms for separate calls
+with the same narrow observations (RTX 3080, one arm world, blocked results).
+It does not implicitly bypass user nodes in `WorldEnv.step`.
+
+Fresh-process physics-only memory, RTX 3080, toy arm, preallocation disabled;
+peak host from `/usr/bin/time -v`, GPU sampled via NVML:
+
+| Envs | Host GB before → after | GPU MiB before → after |
+| ---: | ---: | ---: |
+| 64 | 2.72 → 2.71 | 522 → 524 |
+| 256 | 2.84 → 2.84 | 524 → 512 |
+| 1024 | 2.85 → 2.87 | 514 → 524 |
+
+Differences in sampled GPU process peak are within allocator noise; the fixed
+compiler/device pool dominates this probe. Post-step resident host increment
+between 64 and 1024 rows was about 142 → 159 kB per additional environment.
+The earlier allocator-level audit with preallocation disabled saw about 7.6 kB
+of live device bytes per additional row, which is not the driver-reserved peak.

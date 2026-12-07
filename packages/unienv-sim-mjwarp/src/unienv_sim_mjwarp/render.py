@@ -46,6 +46,8 @@ class Batch:
 class RayRenderer:
     def _dispose_render(self):
         self._synced = {}
+        self._render_transform_rows = {}
+        self._render_native_exposed = False
         self._synced_rows = None
         self._camera_pose_samples = {}
         self._camera_matrices = {}
@@ -96,8 +98,9 @@ class RayRenderer:
             rig = self._rigs[0]
             size = 256
             texture = skybox_pixels(rig.background, rig.exposure_ev100, size=size, classic_axes=True)
-            self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
-                                   width=size, height=6*size, nchannel=3, data=texture.ravel())
+            skybox = self._spec.add_texture(name="__scene_skybox", type=mj.mjtTexture.mjTEXTURE_SKYBOX,
+                                            width=size, height=6*size, nchannel=3)
+            skybox.data = texture.tobytes()
         backdrop = getattr(self, "_backdrop_geometry", {}).get("splat")
         self._splats, self._splat_ids, self._splat_poses, self._splat_fallbacks = splat_groups(self.scene, sample, backdrop)
         self._render_sample = sample
@@ -253,6 +256,7 @@ class RayRenderer:
                 self._put(self._render_views[key][..., 3], rows, idx, torch.where(active, alpha, 0.))
 
     def update_scene(self, sample, mask=None):
+        self._invalidate_render_transforms()
         ids = sample.env_ids
         for name, old in self._splat_poses.items():
             if name in sample.values and np.any(sample.values[name]["pose"] != old[ids]):
@@ -281,6 +285,7 @@ class RayRenderer:
             self._contexts.clear()
         self._rigs = rigs
         self._bind_light_values()
+        self._invalidate_render_transforms()
 
     def sync(self, state, mask=None):
         if not self._render_only:
@@ -301,6 +306,7 @@ class RayRenderer:
             if tuple(verts.shape) != (len(ids), len(flex.origin), 3):
                 raise ValueError(f"mjwarp: invalid canonical vertex shape for {name!r}")
             dest[rows, flex.vertices] = verts
+        self._invalidate_render_transforms()
         self._synced_rows[ids] = True
         for p in self._parts.values():
             self._set_visibility(p, rows)
@@ -313,13 +319,29 @@ class RayRenderer:
     def _part_poses(self, p, rows):
         return self._synced[p.entity][f.BODY_POSE][rows] if self._render_only else self._body(p, rows)
 
+    def _invalidate_render_transforms(self):
+        self._render_transform_rows.clear()
+
+    def _ensure_render_transforms(self, cameras, ids, rows):
+        if self._render_native_exposed:
+            self._update_transforms(cameras, rows)
+            return
+        coverage = self._render_transform_rows
+        if all(name in coverage and coverage[name][ids].all() for name in cameras):
+            return
+        self._update_transforms(cameras, rows)
+        for name in cameras:
+            if name not in coverage:
+                coverage[name] = np.zeros(self.batch_size, dtype=bool)
+            coverage[name][ids] = True
+
     def _update_transforms(self, requests, rows):
         out = self._render_views
         if not self._render_only:
             # Physics advances qpos after computing the solver's flex kinematics.
             # Render the integrated positions (same canonical mapping as state()).
             for flex in self._flexes.values():
-                q = self.tensor("qpos")[rows][:, flex.q_flat].reshape(-1, *flex.origin.shape)
+                q = self._data_view("qpos")[rows][:, flex.q_flat].reshape(-1, *flex.origin.shape)
                 out["flexvert_xpos"][rows, flex.vertices] = q + flex.origin_gpu
         for p, index, gids, local in self._render_geoms:
             pose = compose_pose(self._part_poses(p, rows)[:, index, None, :], local, self.backend)
@@ -450,7 +472,7 @@ class RayRenderer:
         full = n == self.batch_size or bool(self._splats)
         rows = slice(None) if n == self.batch_size else self._tensor(ids, torch.long)
         with self._cuda():
-            self._update_transforms(dict(signature), rows)
+            self._ensure_render_transforms(tuple(name for name, _ in signature), ids, rows)
             ranges = {}
             for name, keys in signature:
                 c = self._cameras[name]
@@ -460,9 +482,18 @@ class RayRenderer:
         return result
 
     def _render_group(self, signature, full, rows, n, result):
-        batch = self._batch(self.batch_size if full else n, signature, full)
-        for field, out in batch.packed.items():
-            torch.index_select(self._render_views[field], 0, rows, out=out)
+        # Power-of-two capacities amortize BVH creation and graph capture over
+        # nearby mask sizes, while tracing fewer than 2x their actual rays.
+        capacity = self.batch_size if full else min(self.batch_size, 1 << (n - 1).bit_length())
+        # If the bucket already traces the whole batch, use the full graph
+        # and gather the selected pixels rather than duplicating its buffers.
+        full = capacity == self.batch_size
+        batch = self._batch(capacity, signature, full)
+        if not full:
+            if capacity != n:
+                rows = torch.cat((rows, rows[-1:].expand(capacity - n)))
+            for field, out in batch.packed.items():
+                torch.index_select(self._render_views[field], 0, rows, out=out)
         self._launch(batch.graph)
         rc = batch.context
         dr, rr, sr = 0, 0, 0

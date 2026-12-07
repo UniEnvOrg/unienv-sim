@@ -43,7 +43,7 @@ class Filament:
         from mujoco import mjrf
 
         self.api = mjrf
-        self.context, self.metadata = filament_context(gpu, device)
+        self.context, self.metadata = filament_context(self, gpu, device)
         self.resources = mjrf.ModelResources(self.context, model)
         self.scene = self.context.create_scene(mjrf.SceneParams())
         self.scene.configure_from_model(model)

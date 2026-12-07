@@ -2,7 +2,7 @@
 from types import SimpleNamespace
 from typing import NamedTuple
 
-import jax.numpy as jnp
+from ._jax import jnp
 
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode, RootPoseNode

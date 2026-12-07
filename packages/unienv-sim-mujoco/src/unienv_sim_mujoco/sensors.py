@@ -142,7 +142,8 @@ def wrench(world, entity, link):
             poses = np.empty((world.batch_size, 7))
             reference = np.empty((world.batch_size, 3))
             spatial = np.empty((world.batch_size, 6))
-            for row, row_model in enumerate(world._sim.models):
+            for row in range(world.batch_size):
+                row_model = world._sim.model_at(row, scratch=True)
                 data = world._sim.snapshot(row)
                 mj.mj_rnePostConstraint(row_model, data)
                 poses[row, :3], poses[row, 3:] = data.xpos[bid], data.xquat[bid]
@@ -175,7 +176,7 @@ def _ragged_tactile(world, entity, link, pose, size, shape, depth):
             data = world._sim.snapshot(row)
             if not data.ncon:
                 continue
-            model = world._sim.models[row]
+            model = world._model if world.native_batch is not None else world._sim.model_at(row)
             contacts = data.contact
             geoms = contacts.geom
             owners = model.geom_bodyid[geoms]
