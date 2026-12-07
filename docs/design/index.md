@@ -392,6 +392,16 @@ state = {
 world.write_state({"mug": {"root_pose": pose}}, mask)                  # partial writes are subtrees
 ```
 
+### Writing state: teleporting anything, per environment
+
+`write_state(fields, mask)` applies immediately to the selected environments, on every backend:
+
+- **Free objects and floating-base robots**: `root_pose`, `root_twist`, `joint_pos`, `joint_vel`.
+- **Fixed objects and fixed-base robots** (`fixed=True`, `fixed_base=True`): `root_pose` is writable too, so a table, a shelf or a robot base can be moved mid-episode, differently in each environment. Collisions follow the new pose, and attached links move with it. "Fixed" means the simulator never moves it, not that the program can't: its `root_twist` is always zero, and writing a nonzero twist is an error. Backends implement it natively (MuJoCo and MJWarp as mocap bodies, Genesis by setting the fixed entity's pose, Isaac through its root-state writes); the conformance kit checks it by moving a fixed box in one environment only and dropping an object onto both positions.
+- **Slots**: the active object like any entity; changing `choice` follows the slot's mode (Section 3).
+
+Cameras and lights are not state; they move through the render pipeline (Section 9, runtime camera and light control).
+
 ### Why a nested dictionary
 
 - A scene's state is exactly its entities: no fixed record with empty slots. Optional fields (`body_pose`, particles) exist only where a backend can fill them.
