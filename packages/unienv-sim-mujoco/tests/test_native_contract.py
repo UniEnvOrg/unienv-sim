@@ -261,3 +261,44 @@ def test_legacy_native_keeps_models_installed_through_the_native_batch_handle():
         assert world.native_model(1) is different
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("num_envs", [1, 3], ids=["single", "legacy-native"])
+def test_live_mass_edit_refreshes_constants_and_contact_trajectory(num_envs):
+    from copy import copy
+
+    from unienv_sim.conformance.scenes import contact_scene
+
+    world = initialize(make_world(contact_scene(), physics="mujoco", num_envs=num_envs, seed=91))
+    try:
+        if num_envs > 1:
+            with pytest.warns(RuntimeWarning, match="switches to per-row MjData"):
+                _, live = world.native
+        else:
+            _, live = world.native
+        assert world.native_batch is None
+        props = resolve_component("mujoco", "BodyProperties")(world, "properties")
+        original = world.native_model(0).dof_invweight0.copy()
+        mask = np.arange(num_envs) == 0
+        props.set("box", "mass", [[2.45]], mask=mask)
+        model, data = world.native_model(0), live[0]
+        reference = copy(model)
+        # This is the original live-row contract: refresh MjModel constants
+        # with separate scratch data, without mutating the live integration state.
+        mj.mj_setConst(reference, mj.MjData(reference))
+        for name in ("dof_invweight0", "body_invweight0", "body_subtreemass", "dof_M0"):
+            np.testing.assert_array_equal(getattr(model, name), getattr(reference, name))
+        assert np.any(model.dof_invweight0 != original)
+        if num_envs > 1:
+            np.testing.assert_array_equal(world.native_model(1).dof_invweight0, original)
+        expected = copy(data)
+        touched_floor = False
+        for _ in range(250):
+            mj.mj_step(reference, expected)
+            world.step()
+            np.testing.assert_array_equal(data.qpos, expected.qpos)
+            np.testing.assert_array_equal(data.qvel, expected.qvel)
+            touched_floor |= bool(data.ncon)
+        assert touched_floor
+    finally:
+        world.close()

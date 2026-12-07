@@ -225,10 +225,10 @@ class _LiveRows(_Rows):
     def set_const(self, rows):
         if not len(rows):
             return
-            if self._const_scratch is None:
-                self._const_scratch = mj.MjData(self.model)
-            for row in rows:
-                mj.mj_setConst(self.models[row], self._const_scratch)
+        if self._const_scratch is None:
+            self._const_scratch = mj.MjData(self.model)
+        for row in rows:
+            mj.mj_setConst(self.models[row], self._const_scratch)
 
     def set_data_field(self, rows, name, index, values):
         if len(rows):
