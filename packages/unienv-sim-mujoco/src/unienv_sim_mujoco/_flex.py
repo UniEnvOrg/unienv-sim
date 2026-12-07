@@ -48,6 +48,12 @@ def _material(d, rest, backend):
         poisson = derived
     options = dict(radius=radius, young=young, poisson=poisson, shear=0., thickness=thickness, damping=m.damping)
     override = {**m.overrides.get("mujoco", {}), **m.overrides.get(backend, {})}
+    # The soft contact constraint has its own response, separate from bulk E
+    # and Rayleigh damping. MuJoCo mixes this solref with the opposing geom.
+    contact = (override.pop("contact_time_constant", None), override.pop("contact_damping_ratio", None))
+    for key, value in zip(("contact_time_constant", "contact_damping_ratio"), contact):
+        if value is not None and (not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0):
+            raise ValueError(f"{backend}: {d.name!r} flex {key} must be finite and positive")
     if bad := override.keys() - options.keys():
         raise ValueError(f"{backend}: {d.name!r} unknown flex material overrides {sorted(bad)}")
     options.update(override)
@@ -58,6 +64,10 @@ def _material(d, rest, backend):
         raise ValueError(f"{backend}: {d.name!r} flex dimensions and Young's modulus must be positive; damping and shear must be nonnegative")
     if not -1 < options["poisson"] < .5:
         raise ValueError(f"{backend}: {d.name!r} flex Poisson ratio must be in (-1, .5)")
+    if contact != (None, None):
+        # Match MjSpec's positive-format defaults for omitted components.
+        options["solref"] = tuple(default if value is None else value
+                                  for default, value in zip((.02, 1.), contact))
     radius, thickness = options['radius'], options['thickness']
     if kind == "cloth" and m.bend_stiffness is not None:
         if any(key in override for key in ("thickness", "young")):

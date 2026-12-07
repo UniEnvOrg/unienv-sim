@@ -1,6 +1,7 @@
 """Client adapters for the simulator roles; the composer retains scene and task state."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from contextlib import contextmanager
 from dataclasses import fields
 from math import prod
@@ -12,7 +13,7 @@ from ..viz.api import DebugPrimitive, _numpy
 from ..world.index import EntityIndex
 from ..world.renderer import Renderer
 from ..world.sim_world import SimWorld
-from .documents import archive_assets, pack_sample, pack_segmentation, scene_document
+from .documents import archive_assets, pack_lighting, pack_sample, pack_segmentation, scene_document
 from .endpoint import _WIRE
 from .launch import Session
 
@@ -24,6 +25,8 @@ class _Remote:
         self._spec = spec
         self._cameras = {camera.name: camera for camera in scene.cameras}
         self._archive = None
+        if not hasattr(self, "_host_nodes"):
+            self._host_nodes = []
         self._session = Session(spec, config)
         try:
             self._lease, dt, subdt, self._sync_fields, selected_graphics, self._target_versions = self._session.call(
@@ -31,7 +34,7 @@ class _Remote:
                 None if self.device is None else str(self.device), seed, options or {}, render_options or {},
                 list(graphics_variants), sensor_choices or {})
             self.graphics_paths = {name: tuple(path) for name, path in selected_graphics.items()}
-            self._session.client.timeout = config.call_timeout
+            self._session.steady_state()
             return dt, subdt
         except BaseException:
             self._session.close()
@@ -45,28 +48,37 @@ class _Remote:
         raise NotImplementedError("Native handles live in the simulator host and cannot cross the process boundary")
 
     def _close_host(self):
-        if self._session.client is not None:
-            try:
-                # An owned process is also closed by EOF on its parent pipe. In
-                # particular don't wait on an RPC when the child is unresponsive.
-                if self._session.process is None:
-                    # Bound close even if an attached listener stopped responding.
-                    timeout = self._session.client.timeout
-                    self._session.client.timeout = 5. if timeout is None else min(timeout, 5.)
-                    self._call("close")
-            except (ConnectionError, TimeoutError):
-                pass
-            finally:
-                self._session.close()
+        try:
+            # An owned process is closed by EOF on its parent pipe. In particular
+            # don't wait on an RPC when the child is unresponsive.
+            if self._session.client is not None and self._session.process is None:
+                timeout = self._session.client.timeout
+                self._session.client.timeout = 5. if timeout is None else min(timeout, 5.)
+                self._call("close")
+        except (ConnectionError, TimeoutError):
+            pass
+        finally:
+            self._session.close()
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         assets = (physics_assets, visual_assets, roles)
         if (self._archive is None or physics_assets is not self._archive[0][0]
                 or visual_assets is not self._archive[0][1] or roles != self._archive[0][2]):
             self._archive = assets, archive_assets(self._spec, physics_assets, visual_assets, roles, target_versions=self._target_versions)
-        self._call("build", pack_sample(sample), self._archive[1],
-                   {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
-                   sorted(getattr(self, "_lighting_plans", {})), pack_segmentation(getattr(self, "segmentation", None)))
+        from ..scene._codec import encode
+
+        geometry = getattr(self, "_backdrop_geometry", {})
+        backdrop = {key: encode(value) for key, value in geometry.items()}
+        skies = {variant: encode(plan.backdrop_background) for variant, plan in getattr(self, "_lighting_plans", {}).items()
+                 if plan.backdrop_background is not None}
+        report = self._call("build", pack_sample(sample), self._archive[1],
+                            {cam: sorted(pairs) for cam, pairs in getattr(self, "_render_routes", {}).items()},
+                            pack_lighting(getattr(self, "_lighting_plans", {})),
+                            pack_segmentation(getattr(self, "segmentation", None)),
+                            sorted(getattr(self, "_native_report", ())) if roles == {"render"} else (),
+                            backdrop, skies, self._host_nodes)
+        if roles == {"render"}:
+            self._native_report = report
 
     def render(self, requests, mask=None):
         # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the
@@ -110,6 +122,9 @@ class _Remote:
                                            dict(p.data) if f.name == "data" else getattr(p, f.name))
                                    for f in fields(DebugPrimitive)} for p in primitives], mask=mask)
 
+    def _remote_native_options(self):
+        return self._call("native_options")
+
     def output_metadata(self, camera, output, renderer):
         return self._call("output_metadata", camera, output, renderer)
 
@@ -118,7 +133,27 @@ class RemoteRenderer(_Remote, Renderer):
     def __init__(self, spec, config, scene, *, num_envs, device, render_options=None, graphics_variants=()):
         super().__init__(num_envs=num_envs, device=device)
         self.capabilities = spec.render.capabilities
-        self._start(spec, config, scene, self.roles, render_options=render_options, graphics_variants=graphics_variants)
+        self._host_start = spec, config, scene, self.roles
+        self._host_render_options, self._host_graphics_variants = render_options, graphics_variants
+        self._start(*self._host_start, render_options=render_options, graphics_variants=graphics_variants)
+
+    def restart_from_sample(self, scene, sample, physics_assets, visual_assets):
+        """Replace an owned renderer from the retained portable build sample."""
+        if self._session.config.address is not None:
+            raise ValueError("Only an owned renderer host can be restarted")
+        self._close_host()
+        self._start(*self._host_start, render_options=self._host_render_options,
+                    graphics_variants=self._host_graphics_variants)
+        try:
+            self.build(scene, sample, physics_assets, visual_assets, self.roles)
+        except BaseException:
+            self._close_host()
+            raise
+
+    def native_element(self, name):
+        if getattr(self, "_native_report", {}).get(name, {}).get("status") == "built":
+            raise NotImplementedError(f"Native element {name!r} lives in the renderer host")
+        return super().native_element(name)
 
     def sync(self, state, mask=None):
         if self._sync_fields is not None:
@@ -132,11 +167,15 @@ class RemoteRenderer(_Remote, Renderer):
 
 
 class RemoteSimWorld(_Remote, SimWorld):
+    hosted_physics = True
+
     def __init__(self, spec, config, scene, *, roles, num_envs, device, seed, options, render_options=None,
                  graphics_variants=(), sensor_choices=None):
         self.capabilities = spec.physics.capabilities
         super().__init__(scene, num_envs=num_envs, device=None, seed=seed, options=options)
         self.roles = roles
+        self._host_start = spec, config, scene, roles, seed, options, render_options, graphics_variants, sensor_choices
+        self._host_device = device
         self.device = device  # host constructor only; client tensors are NumPy/CPU
         self.world_timestep, self.world_subtimestep = self._start(
             spec, config, scene, roles, seed, options, render_options, graphics_variants, sensor_choices)
@@ -146,6 +185,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._state_cache = None
         self._has_host_sensors = bool(sensor_choices)
         self._host_sensor_spaces, self._sensor_cache = {}, None
+        self._bound_contacts = {}
+        self._host_node_spaces, self._host_node_actions, self._host_node_cache = {}, {}, None
         self._interval = None
 
     def close(self):
@@ -154,16 +195,77 @@ class RemoteSimWorld(_Remote, SimWorld):
         finally:
             self._close_host()
 
+    def restart_from_checkpoint(self, checkpoint):
+        """Replace an owned physics lease and restore an L1 record onto the retained build sample.
+
+        This does not retry an unacknowledged operation or recover simulator-private
+        caches, solver RNG or sensor histories. The caller supplies a known checkpoint
+        from this build. Recreate an attached host under its external supervisor instead.
+        """
+        if self._session.config.address is not None:
+            raise ValueError("Only an owned physics host can be restarted from a checkpoint")
+        if self._state_space is None or not isinstance(checkpoint, Mapping) or "physics" not in checkpoint:
+            raise ValueError("Restart requires a previously built world and a record_state checkpoint")
+        from ..state.compat import select
+
+        def as_tree(space):
+            return {key: as_tree(space[key]) for key in space.keys()} if hasattr(space, "keys") else space
+
+        def validate(schema, value, path):
+            if not isinstance(value, Mapping) or value.keys() != schema.keys():
+                raise ValueError(f"Restart requires a full L1 checkpoint from this build: {path} fields differ")
+            for key, field in schema.items():
+                name = f"{path}/{key}"
+                if isinstance(field, dict):
+                    validate(field, value[key], name)
+                elif np.shape(value[key]) != tuple(field.shape):
+                    raise ValueError(f"Restart requires a full L1 checkpoint from this build: {name} shape differs")
+
+        validate(select(as_tree(self.state_space)), checkpoint["physics"], "physics")
+        sample = self.sampled_scene()
+        self._close_host()
+        self._state_cache = self._sensor_cache = None
+        self._compiled = False
+        self.device = self._host_device
+        try:
+            self.world_timestep, self.world_subtimestep = self._start(*self._host_start)
+        finally:
+            self.device = None
+        try:
+            self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
+            self.prepare()
+            self.compile()
+            for name, args in self._bound_contacts.items():
+                self._call("contact_bind", name, *args, None)
+            self.write_record_state(checkpoint)
+            if self._has_host_sensors:
+                self._host_sensor_spaces = self._call("sensor_bind", None)
+            if self._host_nodes:
+                self._host_node_actions.clear()
+                self._host_node_spaces = self._node_phase("after_reload", mask=None)
+            if self._has_host_sensors or self._host_nodes:
+                self.after_reset()
+            self._compiled = True
+        except BaseException:
+            self._close_host()
+            raise
+
     def prepare(self, mask=None):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        self._native_report = self._call("compile")
+        report = self._call("compile")
+        self._native_report.update({name: row for name, row in report.items()
+                                    if row["status"] != "ignored" or name not in self._native_report})
         self._refresh_contract()
 
     def native_element(self, name):
         if not self._compiled or name not in self._native_report or self._native_report[name]["status"] != "built":
             return super().native_element(name)
+        if self.render_pipeline is not None:
+            for renderer, _ in self.render_pipeline._split_renderers():
+                if name in getattr(renderer, "_native_report", {}):
+                    return renderer.native_element(name)
         raise NotImplementedError(f"Native element {name!r} lives in the simulator host; see build_report() for its disposition")
 
     def _refresh_contract(self):
@@ -176,15 +278,44 @@ class RemoteSimWorld(_Remote, SimWorld):
                                  for key, factor in self._built_asset_scales.items()}
         self._index = {k: EntityIndex(**v) for k, v in index.items()}
 
+    def _node_phase(self, stage, **kwargs):
+        if self._host_nodes:
+            self._host_node_cache = None
+            return self._call("node_phase", stage, **kwargs)
+
+    def reload(self, *, seed=None, mask=None, **kwargs):
+        super().reload(seed=seed, mask=mask, **kwargs)
+        self._host_node_actions.clear()
+        self._node_phase("reload", seed=seed, mask=self._pending[2], **kwargs)
+
+    def reload_stage2(self, *, seed=None, mask=None, **kwargs):
+        super().reload_stage2(seed=seed, mask=mask, **kwargs)
+        self._node_phase("reload_stage2", seed=seed, mask=self._pending[2], **kwargs)
+
     def after_reload(self, *, mask=None, **kwargs):
+        effective_mask = self._pending[2] if self._pending else mask
         super().after_reload(mask=mask, **kwargs)
         if self._has_host_sensors:
             self._host_sensor_spaces = self._call("sensor_bind", mask)
             self._sensor_cache = None
+        if self._host_nodes:
+            self._host_node_spaces = self._node_phase("after_reload", mask=effective_mask)
+
+    def reset(self, *, seed=None, mask=None, **kwargs):
+        super().reset(seed=seed, mask=mask, **kwargs)
+        self._host_node_actions.clear()
+        self._node_phase("reset", seed=seed, mask=mask, **kwargs)
 
     def after_reset(self, *, mask=None, **kwargs):
+        self._node_phase("after_reset", mask=mask)
         if self._has_host_sensors:
             self._state_cache, self._sensor_cache = self._call("sensor_reset", mask)
+
+    def _host_node_readings(self):
+        self._session.check()
+        if self._host_node_cache is None:
+            self._host_node_cache = self._call("node_snapshot")
+        return self._host_node_cache
 
     @contextmanager
     def _sensor_interval(self, ticks, dt):
@@ -195,16 +326,22 @@ class RemoteSimWorld(_Remote, SimWorld):
             self._interval = previous
 
     def _host_sensor_readings(self):
+        self._session.check()
         if self._sensor_cache is None:
             self._state_cache, self._sensor_cache = self._call("sensor_snapshot")
         return self._sensor_cache
 
     def step(self):
-        self._state_cache = self._sensor_cache = None
-        if not self._has_host_sensors:
+        self._state_cache = self._sensor_cache = self._host_node_cache = None
+        if not self._has_host_sensors and not self._host_nodes:
             return self._call("step")
         ticks, dt, index = self._interval or (1, self.world_timestep, 0)
-        elapsed, snapshot = self._call("step", dt if index == 0 else None, dt if index == ticks - 1 else None)
+        actions = self._host_node_actions if index == 0 else {}
+        if index == 0:
+            self._host_node_actions = {}
+        elapsed, snapshot, readings = self._call("step", dt if index == 0 else None,
+                                                 dt if index == ticks - 1 else None, actions)
+        self._host_node_cache = readings
         if self._interval is not None:
             self._interval = ticks, dt, (index + 1) % ticks
         if snapshot is not None:
@@ -222,6 +359,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._with_controller_space(self._state_space)
 
     def state(self, mask=None):
+        self._session.check()
         if mask is None:
             if self._state_cache is None:
                 self._state_cache = self._call("state")
@@ -237,12 +375,12 @@ class RemoteSimWorld(_Remote, SimWorld):
     def write_state(self, fields, mask=None):
         native, commit = self._stage_controller_write(fields, mask)
         if native:
-            self._state_cache = self._sensor_cache = None
+            self._state_cache = self._sensor_cache = self._host_node_cache = None
             self._call("write_state", native, mask=mask)
         commit()
 
     def set_actuator_targets(self, entity, kind, values, actuator_ids=None, mask=None):
-        self._state_cache = None
+        self._state_cache = self._host_node_cache = None
         self._call("set_actuator_targets", entity, kind, values, actuator_ids=actuator_ids, mask=mask)
 
     def seed_rng(self, seeds, mask=None):
@@ -252,7 +390,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("bind_deformable_attachments", mask=mask)
 
     def reset_envs(self, mask=None):
-        self._state_cache = self._sensor_cache = None
+        self._state_cache = self._sensor_cache = self._host_node_cache = None
         self._call("reset_envs", mask=mask)
 
     def apply_reset_sample(self, sample, mask=None):

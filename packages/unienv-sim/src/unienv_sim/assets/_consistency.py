@@ -328,20 +328,20 @@ def compare_feature_values(expected, actual, joint_map, body_map, *, physics, re
         vis = {(body_map.get(l.name, l.name), geom_name(g.name, "visual", actual)): g
                for l in actual.links for g in l.visuals}
 
-        def pixel_digest(payload):
+        def pixel_digest(payload, mode="RGBA"):
             from io import BytesIO
 
             from PIL import Image
 
             try:
                 with Image.open(BytesIO(payload)) as image:
-                    rgba = image.convert("RGBA")
-                    return sha256(str(rgba.size).encode() + rgba.tobytes()).hexdigest()
+                    pixels = image.convert(mode)
+                    return sha256(str(pixels.size).encode() + pixels.tobytes()).hexdigest()
             except (OSError, ValueError):
                 return None
 
         @lru_cache(maxsize=128)
-        def embedded(path):
+        def embedded(path, opaque=False):
             if path.suffix.lower() not in (".gltf", ".glb"):
                 return None
             try:
@@ -377,7 +377,7 @@ def compare_feature_values(expected, actual, joint_map, body_map, *, physics, re
                         payload = buffer_bytes(view.buffer)[offset:offset + view.byteLength]
                     else:
                         return None
-                    digest = pixel_digest(payload)
+                    digest = pixel_digest(payload, "RGB" if opaque else "RGBA")
                     return f"@gltf-pixels:{digest}" if digest is not None else None
 
                 return _material(gltf, [p for mesh in gltf.meshes for p in mesh.primitives],
@@ -386,9 +386,9 @@ def compare_feature_values(expected, actual, joint_map, body_map, *, physics, re
                 return None
 
         @lru_cache(maxsize=256)
-        def digest(path):
+        def digest(path, mode="RGBA"):
             try:
-                return pixel_digest(path.read_bytes())
+                return pixel_digest(path.read_bytes(), mode)
             except (OSError, ImportError):
                 return None
 
@@ -408,14 +408,23 @@ def compare_feature_values(expected, actual, joint_map, body_map, *, physics, re
                     continue
                 for f in fields(material):
                     x, y = getattr(material, f.name), getattr(other_material, f.name)
-                    if f.name in ("name", "source"):
+                    if f.name in ("name", "source", "bake"):
                         continue
                     tolerance = "exact"
                     if f.name.endswith("_texture"):
                         tolerance = "identical decoded RGBA pixels"
                         if x and y:
-                            other_digest = y.removeprefix("@gltf-pixels:") if is_embedded else digest(resolve(actual, y))
-                            d = digest(resolve(expected, x))
+                            # Opaque alpha is not sampled. Still compare every
+                            # used RGB byte; don't waive changes to the texture.
+                            opaque = f.name == "base_color_texture" and material.alpha_mode == other_material.alpha_mode == "opaque"
+                            mode = "RGB" if opaque else "RGBA"
+                            if is_embedded:
+                                other_texture = getattr(embedded(resolve(actual, b.geometry.path), opaque), f.name)
+                                other_digest = other_texture.removeprefix("@gltf-pixels:") if other_texture else None
+                            else:
+                                other_digest = digest(resolve(actual, y), mode)
+                            d = digest(resolve(expected, x), mode)
+                            tolerance = f"identical decoded {mode} pixels"
                             identical = d is not None and d == other_digest
                             x, y = f"{x} (pixel digest {d})", f"{y} (pixel digest {other_digest})"
                         else:

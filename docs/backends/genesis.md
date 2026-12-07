@@ -1,5 +1,7 @@
 # Genesis
 
+For native settings, see the generated [Genesis](native-options/genesis.md) option reference.
+
 `unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It targets Genesis 1.4.6 on Python 3.12 or newer.
 
 ```bash
@@ -26,6 +28,33 @@ To measure kernel startup without clearing any shared cache, use `import_time.py
 CUDA_VISIBLE_DEVICES=0 python packages/unienv-sim/benchmarks/import_time.py model.xml \
     --genesis-kernel-pairs startup/logs --out startup/results.jsonl
 ```
+
+### Native versus UniEnv Sim on RTX 3080 (physical GPU 1)
+
+Seconds for `Scene.build()` plus first reset, excluding Python import,
+asset/IR parsing and entity assembly. Genesis 1.4.6 / Quadrants 1.4.0,
+`QD_RANDOM_SEED=0`, one CUDA env, no cameras or viewer. All runs were serial on
+this GPU, one sample per mode, on a shared Xeon Gold 6154 host. Menagerie
+revision `526cc49`. Native means
+Genesis's direct Menagerie MJCF path; UniEnv uses the canonical IR/URDF route
+and its usual runtime options, not an identical compiled native scene.
+
+| Menagerie asset | Native cold | Native warm | UniEnv cold | UniEnv warm | Warm disk hits native / UniEnv |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| FR3 | 137.33 | 5.64 | 183.94 | 3.72 | 28 / 29 |
+| Panda with hand | 94.72 | 4.01 | 103.43 | 3.97 | 29 / 30 |
+| G1 | 85.97 | 4.82 | 97.18 | 4.52 | 28 / 29 |
+| Apollo | 32.58 | 2.20 | 33.23 | 2.81 | 25 / 26 |
+
+All cold runs missed the disk cache and compiled 25–30 kernels; all warm runs
+hit the same number of kernels and compiled **zero**. Genesis's own "Compiling
+simulation kernels" phase was 21.22–135.35 s cold versus 1.02–3.95 s warm;
+reset/allocation inside the build can also launch kernels. A warm disk hit
+avoids recompiling but not loading modules, allocating solver state, or
+running the first step. On this sm_86 GPU, Genesis falls back to a host loop
+for CUDA graph conditional nodes. Panda's pair was repeated after correcting
+an editable-install path mismatch; the coherent rerun is shown. See the
+[per-phase timing and cache counts](data/genesis-startup-3080.json).
 
 ## The Getting Started scene on Genesis
 
@@ -60,7 +89,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Components.** `Contact` reports per-link net force, NaN on selected rows until a physics step. `BodyProperties` sets masked, per-environment mass (scaling inertia) and friction. The `ObjectSpec` `mass` and `friction` shorthands can be sampled per environment and are reapplied on reset. The rigid solver has no restitution coefficient, so nonzero restitution (in `ObjectSpec` or through `BodyProperties`) is rejected explicitly.
 - **Constraints and tendons.** Point / weld loop closures, scalar joint equalities and simple fixed tendons are restored from the IR (not lost in the URDF export). A force-free unbounded tendon measures length without a constraint; a fixed length on one or two scalar joints becomes a joint equality. For an MJCF position or velocity drive on a one-coordinate tendon, the importer projects the transmission onto that coordinate, preserving work along the equality (not how force is distributed away from it); this supports the Menagerie Panda hand and Robotiq 2F-85 drives. Tendon springs, damping, length intervals and spatial, nonlinear or irreducible transmissions are rejected with a diagnostic. Commands are physical targets: command the Panda fingers in metres, not raw MJCF controls (0–255).
 - **End-effector control.** `EEFPoseController` defaults to a batched native Genesis IK override that keeps the portable action, limits and L1 state; `solver="portable"` selects PyRoki (or NumPy). Native IK solves an open tree and does not enforce loop or tendon constraints on the controlled path; named TCP offsets and selected arm joints are respected.
-- Geometry scale is uniform and fixed at build. It preserves density; `ObjectSpec.mass` sets the final mass in kilograms. Not advertised: deformables and particles.
+- Geometry scale is uniform and fixed at build. It preserves density; `ObjectSpec.mass` sets the final mass in kilograms.
 
 Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_targets=("urdf+glb",)`), so it keeps full PBR materials on its rasterizer.
 
@@ -135,6 +164,16 @@ CUDA_VISIBLE_DEVICES=0 pytest --pyargs unienv_sim.conformance --backend genesis 
 
 `UNIENV_GENESIS_TEST_DEVICE=cpu` runs the backend-specific suite on CPU. See the [support matrix](support-matrix.md#genesis) for the latest report.
 
-## Deformables and particles: in progress
+## Deformables and particles
 
-No deformable or particle capability is advertised. `packages/unienv-sim-genesis/DEFORMABLES.md` is the design review for Phase 5 on Genesis 1.4.6: FEM cloth that keeps the canonical triangle mesh first (it needs Genesis's GPU IPC coupler), FEM volumes from canonical tetrahedra, SPH / MPM liquids with a fixed particle capacity, and the core changes this needs (a versioned rest-geometry format, explicit particle material families). Each representation is to be advertised only after it passes an independent state round trip and reset probe.
+Genesis preserves the canonical cloth triangles and volume tetrahedra, and the
+fixed indices of liquid, granular, snow and elastoplastic particle slots. PBD
+cloth and elastic FEM volumes support rigid-link attachments. The legacy coupler
+handles two-way rigid contact; no rods, FEM cloth via IPC, or one-way coupling
+are advertised. The optional MPM native state preserves stress history during
+same-model replay.
+
+Raster renders cloth, volume and reconstructed particle surfaces with depth and
+semantic IDs. Nyx renders RGB for cloth, volume and SPH/MPM reconstructions;
+Madrona remains rigid-only. See the [calibration and performance measurements](genesis-deformables-results.md)
+and `packages/unienv-sim-genesis/DEFORMABLES.md` for solver options and limitations.

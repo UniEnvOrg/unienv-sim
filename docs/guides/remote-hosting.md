@@ -17,7 +17,7 @@ world = make_world(scene, physics="mjwarp", render="blender",
 | `HostConfig(docker="my-backend:tag")` | New Docker container with Python and the backend installed; `docker=True` selects the plugin's declared image |
 | `HostConfig(address="tcp://127.0.0.1:7400")` | Attach to a running host; a URL string is also accepted directly |
 
-Pass `physics_host=` to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles and backend-specific components are not exposed by the proxy. The `device=` passed to a hosted physics world selects the **host** physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure `FuncWorld` and JIT rollouts stay in the host process.
+Pass `physics_host=` to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles are not exposed by the proxy. For a placement-aware component lookup use `resolve_component(world, kind)` from `unienv_sim.plugins`. MuJoCo Contact and BodyProperties run on the physics host through typed adapters; unsupported components are refused rather than given a local provider. The `device=` passed to a hosted physics world selects the **host** physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure `FuncWorld` and JIT rollouts stay in the host process.
 
 For multiple renderer backends or to reuse configuration, put a table per backend in `unienv_sim.toml` in the task's working directory. Explicit arguments take precedence for the corresponding role.
 
@@ -37,7 +37,24 @@ Start a host in its own environment:
 python -m unienv_sim host blender --address tcp://127.0.0.1:7400
 ```
 
-One host serves one simulator lease at a time. Call `world.close()` (or close its composed environment) to release it. For an owned process, close also joins that process. The attach endpoint uses the UniEnv RPC protocol; it is **not authenticated**, so use trusted peers and keep it on a private Unix socket or a loopback port (optionally with an authenticated tunnel). Exported asset files, native source files selected verbatim, and lighting textures are referenced by path. For an attached host they must be visible at the same absolute paths. Launching with Docker mounts the core export cache at the same path read-only. Include other shared absolute directories with `mounts=("/path/to/assets",)` and add runtime flags such as `docker_args=("--gpus", "device=0")` if required by the image.
+One host serves one simulator lease at a time. Call `world.close()` (or close its composed environment) to release it. For an owned process, close also joins that process. The attach endpoint uses the UniEnv RPC protocol; it is **not authenticated**, so use trusted peers and keep it on a private Unix socket or a loopback port (optionally with an authenticated tunnel). Exported asset files, native source files selected verbatim, and lighting textures are referenced by path. For an attached host they must be visible at the same absolute paths. Launching with Docker mounts the core export cache at the same path read-only. Include other shared absolute directories with `mounts=("/path/to/assets",)` and use `docker_args` for additional image-specific options.
+
+For NVIDIA Docker hosts, `HostConfig(docker="my-backend:tag", gpus="device=0")`
+selects the requested GPU using Docker's `--gpus`. Blender also requests `graphics`
+(NVIDIA Vulkan for EEVEE), `compute`, and `utility`. Supply your own image with the
+matching UniEnv Sim revision, bpy and host graphics dependencies. To smoke-test it,
+set `BLENDER_DOCKER_IMAGE` to that locally available image and run
+`packages/unienv-sim-blender/tests/test_remote_usd.py -k docker_blender_gpu_smoke` with pytest.
+
+Owned hosts have a 120-second default RPC response timeout and a 15-second stalled-send timeout.
+Set `call_timeout` explicitly to suit an offline workload (or `None` to wait indefinitely for a response).
+A lost reply raises `HostCallUncertain`: the native operation might have committed. A failed lease is
+not reused and writes are never retried automatically. To replace an **owned** physics lease, use a
+known full-batch `world.record_state(level="L1")` from the same build and call
+`world.restart_from_checkpoint(checkpoint)`. This restores portable state, not solver RNG, private
+history or mutable component parameters absent from the checkpoint. An owned split-renderer lease can
+be rebuilt with `world.render_pipeline.restart_renderer(backend, variant=None)`; it syncs current physics
+on the next render. Use external supervision and a fresh lease for attached hosts.
 
 Ranked asset sources use the same backend, role, and variant keys as local rendering.
 The composer resolves each choice against the canonical asset and sends the host only
@@ -47,7 +64,7 @@ cannot serve multiple instances; use a launching `HostConfig` in that case.
 
 Split renderers receive only rows selected by the intersection of `render_mask` and the request mask, when a camera is due. Returned arrays follow mask order. UniEnv's socket wire sends large contiguous arrays as binary buffers, not pickle or per-pixel JSON. GPU data crosses via host memory; there is no cross-process CUDA IPC in this transport. Asset IR is loaded from a core-exported bundle in the cache, never passed as a Python object.
 
-Runtime camera, light, and dome edits use the same pipeline API as local rendering. The pipeline sends dirty edits before the next relevant render; `render_state()` and `write_render_state()` read and restore the task process’s canonical render state.
+The host validates the exact lighting option and capability recipe selected by the task process; it does not rerank the options. Runtime camera, light, and dome edits use the same pipeline API as local rendering. The pipeline sends dirty edits before the next relevant render; `render_state()` and `write_render_state()` read and restore the task process’s canonical render state.
 
 For conformance on a backend with a one-world-per-process restriction, add `--drift-anchor mujoco --anchor-subprocess` to the normal pytest invocation. This hosts only the anchor, using the interpreter of the test process. Add
 `--anchor-python /path/to/anchor-env/bin/python` when the anchor and candidate
@@ -58,3 +75,74 @@ See the [runnable Blender example](../backends/blender.md#example) for an end-to
 ### Sensor nodes
 
 Declare sensor nodes on the client before freezing the world, just as with an in-process build. Their selected registered implementations bind and read on the physics host. At the final physics tick of an environment step, one response carries the completed state and all sensor readings. `world.state()` and the sensor observations reuse that response; there is no per-sensor call. Reset, reload and explicit state writes update or invalidate the cached readings. The host must have the selected sensor providers installed.
+
+### Run configured nodes on the host
+
+`HostNode(provider, name, config)` places an action or observation node next
+to the hosted physics World. Existing nodes passed to `make_env` still run in
+ the task process, as do task rewards and termination. For example:
+
+```python
+from unienv_sim import HostConfig, HostNode, make_env, make_world
+
+world = make_world(scene, physics="mujoco", physics_host=HostConfig())
+env = make_env(world, [
+    HostNode("actuator_target", "targets", {"entity": "arm", "mode": "delta"}),
+    HostNode("joint_state", "joints", {"entity": "arm"}),
+    HostNode("link_pose", "tip", {"entity": "arm", "links": ["tool"]}),
+], direct_return=False)
+```
+
+The built-in IDs `joint_state`, `link_pose`, `root_pose`, `actuator_target`,
+`point_cloud` and `deformable_keypoints` use the corresponding generic node
+contracts. The host returns the final spaces on build, accepts selected node
+actions with the first tick of the control interval, and returns their
+observations with its final tick. Client observers can still request the full
+portable state. The priority order is honored *within* each process; do not
+rely on cross-process ordering between nodes that write the same actuator or
+otherwise share side effects.
+
+A `NodeVariants` entry can contain a `HostNode` declaration instead of a Python
+factory. The named backend must be hosted. For example, the Blender `render`
+provider below runs on the real `bpy.types.Scene`, on the host's main thread:
+
+```python
+from unienv_sim import HostNode, NodeVariants
+
+look = NodeVariants(name="grade", blender=HostNode(
+    "studio_exposure", role="render", config={"variant": "cycles", "exposure_ev": 0.5},
+))
+```
+
+This rebuilds a compositor subgroup with each scene and affects only the RGB
+pass of that variant. A native renderer node needs exactly one matching split
+host. Native handles cannot be sent to the task process. For hosted MuJoCo,
+`NodeVariants(name="clock", mujoco=HostNode("solver_time"))` reads the native
+solver clock for each row.
+
+Additional host providers are installed on the **host**. Register a factory as
+`<backend>.<role>.<provider>` in the `unienv_sim.host_nodes` entry-point group,
+or declare it in the backend role's `host_nodes` mapping. Factories receive
+`(world_or_renderer, name, **config)`. Physics providers return a `WorldNode`
+with action and/or observation spaces; render providers implement
+`after_build()` and optionally `before_render(requests, mask=...)`. The wire
+sends a provider ID and JSON data; it cannot send an import path, function,
+class, or serialized code. Providers must be trusted locally installed code.
+They cannot change the frozen canonical scene. Their private state is not
+restored by L1 checkpoint or physics-free episode replay.
+
+### Measured control-step overhead
+
+One MuJoCo 4.0.1 CPU world in a local host process on an Intel Xeon Gold 6154, four solver workers (one
+for the single row), one 20 ms physics tick per control step. The same delta
+actuator action, joint-state and link-pose nodes ran either in the task process
+or in the host. Median wall time over three warmed trials of 80 steps:
+
+| Environments | Task-side nodes | Host-side nodes | RPCs per step |
+| ---: | ---: | ---: | --- |
+| 1 | 2.87 ms | 1.55 ms | 3 → 1 |
+| 1024 | 9.28 ms | 6.62 ms | 3 → 1 |
+
+The task-side path already shares one state read between observation nodes;
+this comparison does not assume one state round trip per observation. Re-run
+with `python scripts/benchmark_host_nodes.py` in a MuJoCo task environment.

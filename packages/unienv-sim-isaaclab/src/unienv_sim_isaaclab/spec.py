@@ -53,7 +53,12 @@ def _backend(name, world, extra, renderer, lighting):
                           seg_levels=frozenset({"entity", "link", "visual"})),
                           ("usd",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),
+        verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
+            "isaaclab": "3.0.0", "newton": "1.6.1", "mujoco": "3.12.0",
+            "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
+        },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
+        native_options_schema=f"unienv_sim_isaaclab:native_options_{name}.json",
         prepare_assets=f"unienv_sim_isaaclab._runtime:prepare_{extra}_assets",
     )
 

@@ -29,3 +29,6 @@ include-package-data = false
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
+
+[tool.setuptools.package-data]
+unienv_sim_isaaclab = ["native_options_*.json"]

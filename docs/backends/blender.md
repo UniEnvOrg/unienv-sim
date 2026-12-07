@@ -1,5 +1,7 @@
 # Blender
 
+For native settings, see the generated [Blender](native-options/blender.md) option reference.
+
 `unienv-sim-blender` is a render-only plugin. Choose `blender.cycles` for path-traced frames or `blender.eevee` for rasterized frames. Pair either with a physics world or re-render a [state recording](../guides/recording.md). `bpy` 5.3 uses Python 3.13; see the package README for install commands, then use [remote hosting](../guides/remote-hosting.md) from your task environment.
 
 ## Drawing hardware and output arrays
@@ -11,17 +13,32 @@ For example, `make_world(..., render="blender", render_host=HostConfig(env="unie
 CPU Cycles still needs a working Blender compositor graphics backend to write camera passes. On this Linux host, the CPU path passed with CUDA hidden and `VK_DRIVER_FILES` pointing to the installed Mesa lavapipe ICD in the Blender host environment. Hiding CUDA alone while using the default NVIDIA Vulkan configuration caused a native Blender crash.
 
 
-Cycles and EEVEE render rods, cloth and volumes from the physics world's canonical `vertex_pos`. The hosted renderer receives updated vertices for each selected environment; `seg_visual` labels the surface as `entity/surface/surface`. Particle clouds are not rendered as surfaces.
+Cycles and EEVEE render rods, cloth and volumes from the physics world's canonical `vertex_pos`. The hosted renderer receives updated vertices for each selected environment; `seg_visual` labels the surface as `entity/surface/surface`. Particle systems use canonical `pos` and `active` instead. Geometry Nodes reconstructs a liquid isosurface (points → density volume → mesh); granular, snow and elastoplastic particles draw as icospheres. These are visual approximations, not native solver surfaces or a physically calibrated liquid shader. Depth, normals and labels describe the visible reconstructed surface; only active slots contribute.
 
 ## Camera outputs
 
 Calibrated cameras accept OpenCV intrinsics `(fx, fy, cx, cy)`, including off-center principal points and unequal focal lengths. RGB is `uint8` sRGB; visual depth is `float32` metres along the optical axis, with +∞ for misses. Normals are world-space Blender render-pass normals rotated into the OpenCV camera frame; smoothing and material normal maps can affect the pass. Segmentation uses Blender's Cryptomatte object IDs and the canonical link/visual identity stored in the asset export. It supplies `seg_visual`, `seg_link` and `seg_entity`; the core derives `seg_class`. Pixel labels use the leading Cryptomatte contributor at 50% coverage or greater, not a blended ID.
 
-Render poses follow the canonical synced bodies, falling back to FK on inputs without body poses. The backend shares one scene and mesh/material set, and re-poses it for each selected row. Masks skip unused rows entirely. This is not a tiled renderer: rendering more rows means more Blender frames. Gaussian splats and particle surfaces are not supported. The plugin consumes core-exported GLB by default. A role-specific USD export is also supported; set it as the `blender:render` source to use the native USD importer. Its indexed link/visual prims must come from the core USD exporter. If the visual-only USD triggered a consistency diagnostic because it omits the physics topology, use `strict=False` only for a source whose canonical correspondence you have verified.
+Render poses follow the canonical synced bodies, falling back to FK on inputs without body poses. The backend shares one scene and mesh/material set, and re-poses it for each selected row. Masks skip unused rows entirely. This is not a tiled renderer: rendering more rows means more Blender frames. `SplatSpec` uses Blender 5.3 native Gaussian point clouds for RGB (`.ply` and `.spz` input; both formats are pixel-tested). To pair splat RGB with depth, normals or labels, route geometry to a separate rigid-only renderer or variant. The geometry pass reports `includes_splats=False`; a depth-tested overlay refuses that pairing. A ranked static mesh backdrop also draws in depth and segmentation without entering physics. A ranked splat backdrop can draw in RGB only; use a non-splat backdrop (or no backdrop) for the separate geometry route.
+
+The plugin consumes core-exported GLB by default. A `blender:render` GLB or USD may instead supply an authored model. Its mesh or nearest link ancestor must name the canonical link (or use the asset's `body_map`), and the mesh must name its canonical visual if the link has more than one. A consistency-checked single-link/single-visual GLB may have multiple mesh parts; name its scene after the canonical link. USD authoring can put the geometry under a correspondingly named rigid prim. Indexed core exports and glTF `unienv_link`/`unienv_visual` extras continue to work. Use `strict=False` only for a render-only source whose canonical correspondence you have independently verified.
+
+Base color, metallic/roughness, tangent-space normals, emission and alpha are handled through Blender's material importers. **AO is not shaded** by Blender's stock importers. The capability declaration omits it, and the adapter reports detected dropped AO rather than claiming full channel support. Ranked material selection can instead use the core bake rules (for example, channel repacking or a requested AO approximation).
 
 ## Lighting
 
-The [shared lighting planner](../concepts/lighting-and-alternatives.md) selects a rig per variant. Sun, Point, Spot and rectangular/disk Area lights map to native Blender lights. Dome lighting uses a Blender World shader; an independent, exposure-normalized background is composited behind the native transparent film. This keeps a camera-only sky from also lighting the scene. Photometric values are mapped to exposure-normalized **scene-linear** Blender irradiance/radiant power, not real lamp consumption wattage. Sun irradiance scales with `lux / (1.2 × 2**EV100)`; omnidirectional flux and the analytic on-axis spot intensity are normalized before assigning Blender's Light energy. The Blender spot edge profile differs from the analytic core profile. The World scales texture radiance by `nits / (1.2 × 2**EV100)`. EEVEE's world lighting does not provide Cycles' path-traced environment occlusion.
+The [shared lighting planner](../concepts/lighting-and-alternatives.md) selects a rig per variant. Sun, Point, Spot and rectangular/disk Area lights map to native Blender lights. Dome lighting uses a Blender World shader; an independent, exposure-normalized background is composited behind the native transparent film. This keeps a camera-only sky from also lighting the scene. Photometric values are mapped to exposure-normalized **scene-linear** Blender irradiance/radiant power, not real lamp consumption wattage. Sun irradiance scales with `lux / (1.2 × 2**EV100)`; omnidirectional flux and the analytic on-axis spot intensity are normalized before assigning Blender's Light energy. The Blender spot edge profile differs from the analytic core profile. For normalized rect/disk emitters, the adapter preserves authored flux as size changes. Grey-card probes verify the far-field brightness of both shapes at two sizes; the spot-profile and EEVEE penumbra probes measure the native falloff rather than claiming an exact match. Camera calibration and light settings that Blender would silently clamp are rejected on build (or when applying a runtime light edit). The World scales texture radiance by `nits / (1.2 × 2**EV100)`. EEVEE's world lighting does not provide Cycles' path-traced environment occlusion.
+
+## Native RGB compositing
+
+A declared, recordable addition can target one variant, including on a host:
+
+```python
+NativeElement("beauty_exposure", "blender.cycles", "compositor",
+              {"output": "rgb", "exposure_ev": 0.5})
+```
+
+The explicit `output="rgb"` opts the route into the effect. The subgroup survives pass reconfiguration and cannot affect depth, normals or segmentation. The disposition is in `world.build_report()`; the live subgroup is only accessible in the renderer process. For an installed host-side node that can access the real `bpy` scene, see [`HostNode` with `NodeVariants`](../guides/remote-hosting.md#run-configured-nodes-on-the-host).
 
 ## Example
 

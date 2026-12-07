@@ -5,7 +5,7 @@ from .spec import (
     DeformableSource, DeformableMaterial, Attachment, DeformableSpec,
     CameraOutput, SegmentationLevel, Intrinsics, CameraSpec,
     Light, DistantLight, PointLight, SpotLight, RectLight, DiskLight, AnyLight,
-    Gradient, Background, DomeLight, Lighting, SplatSpec, PhysicsSpec, SceneSpec,
+    Gradient, Background, DomeLight, Lighting, SplatSpec, Backdrop, SplatBackdrop, MeshBackdrop, HDRIBackdrop, PhysicsSpec, RenderSpec, SceneSpec,
 )
 from .sample import SceneSample, SceneSampler
 from .alternatives import (

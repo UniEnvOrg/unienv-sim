@@ -1,8 +1,9 @@
 import numpy as np
 import pytest
 from unienv_interface.remote import RemoteError
-from unienv_sim import HostConfig, make_world
-from unienv_sim.conformance.scenes import arm_scene, initialize
+
+from unienv_sim import HostConfig, ObjectSpec, SceneSpec, make_world
+from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.conformance.test_render import _projection_scene
 
 
@@ -51,7 +52,7 @@ def test_split_remote_render_mask_and_labels():
 
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
-        make_world(arm_scene(), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
+        make_world(SceneSpec(.02), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()
     assert "Traceback" in str(err.value)
 
 
@@ -69,17 +70,18 @@ def test_attach_single_lease_then_reopen(tmp_path):
             assert proc.poll() is None and monotonic() < deadline, "attached server failed to start"
             sleep(.02)
         address = HostConfig(address=ready.read_text().strip(), call_timeout=10)
-        first = make_world(arm_scene(), physics="reference", physics_host=address)
+        scene = SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"))])
+        first = make_world(scene, physics="reference", physics_host=address)
         first.freeze_scene()
         try:
             with pytest.raises(RemoteError, match="already owns a simulator"):
-                make_world(arm_scene(), physics="reference", physics_host=address).freeze_scene()
+                make_world(scene, physics="reference", physics_host=address).freeze_scene()
         finally:
             first.close()
-        second = make_world(arm_scene(), physics="reference", physics_host=address)
+        second = make_world(scene, physics="reference", physics_host=address)
         try:
             initialize(second)
-            assert second.state()["arm"]["root_pose"].shape == (1, 7)
+            assert second.state()["box"]["root_pose"].shape == (1, 7)
         finally:
             second.close()
     finally:
@@ -270,3 +272,200 @@ def test_hosted_native_and_derived_sensors_share_step_response(monkeypatch):
         assert set(calls) == {"step"}
     finally:
         env.close()
+
+
+def test_hosted_mujoco_components_and_placement():
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim.plugins import resolve_component
+
+    pytest.importorskip("mujoco")
+    w = make_world(contact_scene(), physics="mujoco", physics_host=HostConfig(), num_envs=2)
+    try:
+        with pytest.raises(ValueError, match="unavailable with hosted physics"):
+            resolve_component(w, "VisualMaterials")
+        local_only = resolve_component("mujoco", "Contact")(w, "legacy", "box")
+        with pytest.raises(ValueError, match="Contact provider is local-only"):
+            make_env(w, [local_only])
+        assert not w.scene_frozen
+        contact = resolve_component(w, "Contact")(w, "contact", "box")
+        props = resolve_component(w, "BodyProperties")(w, "properties")
+        env = make_env(w, [contact])
+        assert np.isnan(contact.get_observation()["net_force"]).all()
+        env.step(None)
+        mask = np.array([False, True])
+        assert np.isfinite(contact.get_observation(mask=mask)["net_force"]).all()
+        old = props.get("box", "mass")
+        props.set("box", "mass", old[1:] * 2, mask=mask)
+        np.testing.assert_allclose(props.get("box", "mass"), old * [[1], [2]])
+        assert np.isnan(contact.get_observation(mask=mask)["net_force"]).all()
+    finally:
+        w.close()
+
+
+def test_lost_ack_invalidates_lease_and_restart_restores_checkpoint(monkeypatch):
+    from unienv_sim import Asset, RobotSpec
+    from unienv_sim.assets.ir import AssetIR, Joint, Link
+    from unienv_sim.remote import HostCallUncertain
+
+    # This is a transport test with the reference backend, not an MJCF import test.
+    ir = AssetIR("arm", "base", (Link("base"), Link("upper"), Link("tip")),
+                 (Joint("shoulder", "revolute", "base", "upper"), Joint("elbow", "revolute", "upper", "tip")))
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", Asset(ir))])
+    world = make_world(scene, physics="reference", physics_host=HostConfig(), num_envs=2)
+    try:
+        initialize(world)
+        before = world.record_state(level="L1")
+        original_session = world._session
+        original_process = original_session.process
+        with pytest.raises(ValueError, match="full L1 checkpoint"):
+            world.restart_from_checkpoint({"physics": {}})
+        assert original_process.poll() is None
+        proxy = original_session.proxy
+        transform = proxy.transform
+        observed = []
+
+        class LostAcknowledgement:
+            def transform(self, space, event):
+                result = transform(space, event)
+                op, args, kwargs = event
+                if op == "write_state":
+                    observed.append(transform(None, ("state", args[:1], kwargs))["arm"]["joint_pos"].copy())
+                    raise TimeoutError("reply lost after committed write")
+                return result
+
+        monkeypatch.setattr(original_session, "proxy", LostAcknowledgement())
+        mask = np.array([False, True])
+        with pytest.raises(HostCallUncertain, match="may have committed"):
+            world.write_state({"arm": {"joint_pos": [[.35, .25]]}}, mask)
+        np.testing.assert_allclose(observed[0], [[.35, .25]])
+        with pytest.raises(HostCallUncertain, match="unusable"):
+            world.state()
+        world.restart_from_checkpoint(before)
+        assert original_process.returncode == 0
+        assert world._session.process.pid != original_process.pid
+        np.testing.assert_array_equal(world.state()["arm"]["joint_pos"], before["physics"]["arm"]["joint_pos"])
+    finally:
+        world.close()
+
+
+def test_stream_send_timeout_bounds_stalled_peer():
+    import socket
+    from unienv_interface.remote.transport import StreamTransport, _NONBLOCKING_SEND
+
+    if not _NONBLOCKING_SEND:
+        pytest.skip("requires nonblocking stream sends")
+    writer, reader = socket.socketpair()
+    transport = StreamTransport(writer)
+    try:
+        writer.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+        transport.send_timeout = .03
+        data = b"x" * 1024**2
+        with pytest.raises(TimeoutError, match="read nothing"):
+            transport.send((data,), len(data))
+    finally:
+        transport.close()
+        reader.close()
+
+
+def test_websocket_send_timeout_closes_stalled_transport():
+    from socket import SHUT_RDWR
+    from threading import Event
+    from types import SimpleNamespace
+    from unienv_sim.remote.launch import _bound_websocket_send
+
+    closed = Event()
+
+    def shutdown(how):
+        assert how == SHUT_RDWR
+        closed.set()
+
+    def send(parts, size):
+        closed.wait(3.)
+
+    transport = SimpleNamespace(send_timeout=.03, send=send,
+                                connection=SimpleNamespace(socket=SimpleNamespace(shutdown=shutdown)))
+    _bound_websocket_send(transport)
+    with pytest.raises(TimeoutError, match="WebSocket send"):
+        transport.send((b"x",), 1)
+    assert closed.is_set()
+
+
+def test_hung_owned_host_is_killed_and_reaped(tmp_path):
+    import os
+    import signal
+    import subprocess
+    import sys
+    from time import monotonic, sleep
+    from unienv_sim.remote.launch import Session
+
+    if os.name != "posix":
+        pytest.skip("requires POSIX process-group cleanup")
+    ready = tmp_path / "hung-ready"
+    program = ("import pathlib, signal, sys, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); "
+               "pathlib.Path(sys.argv[1]).touch(); time.sleep(60)")
+    proc = subprocess.Popen([sys.executable, "-c", program, str(ready)], stdin=subprocess.PIPE,
+                            start_new_session=True)
+    session = Session.__new__(Session)
+    session.client = session.container = session.log = session.directory = None
+    session.process = proc
+    try:
+        deadline = monotonic() + 5.
+        while not ready.exists() and monotonic() < deadline:
+            sleep(.01)
+        assert ready.exists()
+        session.close()
+        assert proc.returncode == -signal.SIGKILL
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait(timeout=2.)
+
+
+def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from unienv_sim.remote import launch
+
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
+    commands = []
+
+    def popen(cmd, *, stdin, stdout, stderr, start_new_session):
+        commands.append(cmd)
+        from pathlib import Path
+        Path(cmd[cmd.index("--ready-file") + 1]).write_text("unix:///tmp/unienv-fake")
+        return SimpleNamespace(stdin=SimpleNamespace(close=lambda: None), wait=lambda timeout: 0)
+
+    def docker_cleanup(cmd, **kwargs):
+        commands.append(cmd)
+        return SimpleNamespace(returncode=0, stderr=b"")
+
+    monkeypatch.setattr(launch.subprocess, "Popen", popen)
+    monkeypatch.setattr(launch.subprocess, "run", docker_cleanup)
+    session = launch.Session.__new__(launch.Session)
+    session.config = HostConfig(docker="smoke:local", gpus="device=0")
+    session.client = None
+    try:
+        session._launch(SimpleNamespace(name="blender"))
+        cmd = commands[0]
+        assert cmd[cmd.index("--gpus") + 1] == "device=0"
+        assert "NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics" in cmd
+        container = cmd[cmd.index("--name") + 1]
+    finally:
+        session.close()
+    assert commands[1] == ["docker", "rm", "-f", container]
+
+
+def test_split_renderer_restart_rebuilds_current_scene():
+    scene = _projection_scene('reference-camera', ('depth', 'seg_link'))
+    world = make_world(scene, physics='reference', render='reference-camera', render_host=HostConfig())
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        before = pipe.render(['camera'])['camera']['depth']
+        proc = pipe.renderers['reference-camera']._session.process
+        pipe.restart_renderer('reference-camera')
+        assert proc.returncode == 0
+        assert pipe.renderers['reference-camera']._session.process.pid != proc.pid
+        np.testing.assert_array_equal(pipe.render(['camera'])['camera']['depth'], before)
+    finally:
+        world.close()

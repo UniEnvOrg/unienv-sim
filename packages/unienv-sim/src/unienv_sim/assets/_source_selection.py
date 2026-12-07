@@ -9,40 +9,30 @@ from ..scene.alternatives import FallbackItem, Selection
 from .convert import Role
 from .ir import Provenance
 
-# Keep unknown features conservative, including plugin-defined losses. In
-# particular, subdivision/omitted faces may also affect collision geometry.
-_APPEARANCE = frozenset({
-    "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture",
-    "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
-    "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture",
-    "visual_proxy",
-})
-_PHYSICS_ONLY = frozenset({
-    "actuator", "actuator_control_scale", "actuator_force_range", "actuator_gains", "actuator_limits",
-    "actuator_transmission", "actuator_velocity_limit", "collision", "collision_filter", "collision_geometry",
-    "contact_parameter", "contact_parameters", "inertia", "joint_armature", "joint_damping", "joint_dynamics",
-    "joint_effort_limit", "joint_friction", "joint_velocity_limit", "mesh_collision", "restitution",
-    "tendon_actuator", "tendon_passive_force", "usd_collision_approximation", "usd_collision_group",
-    "usd_drive", "usd_filtered_pair", "usd_inertia",
-})
+from ._loss_policy import APPEARANCE, AUTHORING, PHYSICS_ONLY
 
 
 def loss_fallbacks(report, role, *, proxy=False, native_features=()):
     """Project losses to the consuming role, retaining unknowns as blockers."""
     for loss in report.entries:
-        appearance = loss.feature in _APPEARANCE
-        if (appearance and role == "physics") or (role == "render" and loss.feature in _PHYSICS_ONLY):
+        appearance = loss.feature in APPEARANCE
+        if (appearance and role == "physics") or (role == "render" and loss.feature in PHYSICS_ONLY):
             continue
         if (appearance and loss.feature in native_features) or (proxy and loss.feature == "visual_proxy"):
             continue  # preserved natively, or an explicitly requested proxy
-        yield FallbackItem(f"asset.{loss.feature}", loss.item, loss.action, loss.detail, not appearance)
+        rung = loss.category
+        if (rung not in ("native", "exact", "refused") and not appearance and loss.feature not in AUTHORING):
+            rung = "refused"  # a portable export is allowed to be lossy; ranked substitution is not
+        yield FallbackItem(f"asset.{loss.feature}", loss.item, loss.action, loss.detail, rung == "refused", rung)
 
 
-def comparison_source(expected, actual, joints, bodies):
+def comparison_source(expected, actual, joints, bodies, *, render_only=False):
     """Ignore an empty native world wrapper and importer-synthesized fixed-edge names.
 
     The physical link names remain intact, so verbatim asset attachments need
-    no additional alias. Only a single identity fixed edge can be contracted.
+    no additional alias. Only a single identity edge can be contracted: fixed
+    for physics, or an importer-generated USD free root for render-only use
+    (the root transform is supplied by canonical state).
     """
     from ..scene.spec import Pose
     from ._resources import replace_ir
@@ -50,8 +40,11 @@ def comparison_source(expected, actual, joints, bodies):
     if actual.root == "world" and bodies.get(actual.root, actual.root) != expected.root:
         world = next((link for link in actual.links if link.name == actual.root), None)
         children = [joint for joint in actual.joints if joint.parent == actual.root]
+        detachable = (len(children) == 1 and (children[0].type == "fixed" or
+                      (render_only and children[0].type == "floating" and actual.provenance is not None
+                       and actual.provenance.source_format == "usd" and children[0].name.startswith("__usd_"))))
         if (world is not None and not (world.visuals or world.collisions or world.inertial)
-                and len(children) == 1 and children[0].type == "fixed" and children[0].origin == Pose()
+                and detachable and children[0].origin == Pose()
                 and bodies.get(children[0].child, children[0].child) == expected.root
                 and not any(frame.link == world.name for frame in actual.frames)
                 and not any(world.name in (loop.link_a, loop.link_b) for loop in actual.loop_closures)

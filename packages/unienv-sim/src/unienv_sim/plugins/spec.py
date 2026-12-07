@@ -32,6 +32,9 @@ class PhysicsRole:
     #: "world" or "funcworld". For the latter, ``world`` names a SimWorld facade
     #: that also subclasses UniEnv's FuncWorldBasedWorld.
     world_type: str = "world"
+    #: Component contracts exercised through the typed simulator RPC adapters.
+    hosted_components: FrozenSet[str] = frozenset()
+    host_nodes: Mapping[str, str] = field(default_factory=dict)
     #: Optional simulator-free "module:callable" accepting (scene, physics_assets).
     #: Invoked at freeze before prepare_assets or importing the native world.
     validate_scene: Optional[str] = None
@@ -52,6 +55,9 @@ class RenderRole:
     #: Portable importer losses that don't apply to this renderer's verbatim
     #: asset path (e.g. "mdl_material" when a native USD renderer evaluates MDL).
     native_asset_features: FrozenSet[str] = frozenset()
+    #: Native contribution kind -> host-local handler ("module:callable").
+    native_elements: Mapping[str, str] = field(default_factory=dict)
+    host_nodes: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -82,3 +88,8 @@ class BackendSpec:
     #: Optional process-local preparation before eager ranked asset conversion.
     #: Imported only for selected local roles that resolve assets eagerly.
     prepare_assets: Optional[str] = None
+    #: Upstream distribution -> version used for capability verification. Advisory,
+    #: not dependency constraints; optional packages may be absent in some scenes.
+    verified_with: Mapping[str, str] = field(default_factory=dict)
+    #: Static generated option schema, as ``package:resource.json``.
+    native_options_schema: Optional[str] = None

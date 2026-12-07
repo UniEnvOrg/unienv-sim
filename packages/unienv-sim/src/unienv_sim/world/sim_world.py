@@ -80,6 +80,7 @@ class SimWorld(World, ABC):
         self._slots_by_name = {s.name: s for s in scene.slots}
         self._configure_slot_layouts(frozenset())
         self._override_plans = {}
+        self._upstream_versions = {}
         self._built_asset_irs = {}
         self._built_asset_scales = {}
         self._scene_values = {}
@@ -227,15 +228,48 @@ class SimWorld(World, ABC):
             raise RuntimeError("Native elements are available only after the world is built")
         if name in self._native_objects:
             return self._native_objects[name]
+        if self.render_pipeline is not None:
+            for renderer, _ in self.render_pipeline._split_renderers():
+                if name in getattr(renderer, "_native_report", {}):
+                    return renderer.native_element(name)
         if name in self._native_report:
             raise KeyError(f"Native element {name!r} was ignored for backend {self.backend_name!r}")
         raise KeyError(f"No native element {name!r}")
 
+    def recorded_scene(self, *, build_report=None):
+        """Snapshot of the authored scene plus native settings observed at build."""
+        from dataclasses import replace
+
+        scene = self.scene.snapshot() if hasattr(self.scene, "snapshot") else self.scene
+        report = self.build_report() if build_report is None else build_report
+        physics = scene.physics
+        if options := getattr(self, "_recorded_option_overrides", None):
+            # A driven replay has no original make_world(options=...) call.
+            # Record only the explicit overrides, not the observed defaults.
+            key = f"{self.backend_name}:physics"
+            section = dict(physics.backends.get(key, {}))
+            for group, value in options.items():
+                base = section.get(group, {})
+                section[group] = ({**base, **value} if isinstance(base, Mapping) and isinstance(value, Mapping) else value)
+            physics = replace(physics, backends={**physics.backends, key: section})
+        return replace(scene, physics=physics, metadata={**scene.metadata, "native_options": report["native_options"]})
+
     def build_report(self):
-        """JSON-compatible native element, sensor and deformable dispositions."""
+        """JSON-compatible build evidence, including options and upstream version advisories."""
         from copy import deepcopy
 
-        report = {"native_elements": self._native_report, "sensors": self._sensor_choices}
+        from ..plugins.upstream import version_warnings
+        from .native_options import build_evidence
+
+        report = {"native_elements": self._native_report, "sensors": self._sensor_choices,
+                  "native_options": build_evidence(self)}
+        if self._upstream_versions:
+            report["upstream_versions"] = self._upstream_versions
+            report["warnings"] = version_warnings(self._upstream_versions)
+        if hosted_nodes := getattr(self, "_host_node_report", None):
+            report["host_nodes"] = hosted_nodes
+        if native_nodes := getattr(self, "_native_node_report", None):
+            report["native_nodes"] = native_nodes
         if self.scene.deformables:
             from dataclasses import asdict
             from ..scene.alternatives import FallbackItem
@@ -249,9 +283,11 @@ class SimWorld(World, ABC):
                         "category": "approximated"})
                 if result := spec.material.calibration.get(self.backend_name):
                     row["calibration"] = result
+                    detail = f"{result.get('reference')} reference; relative RMSE: {result.get('relative_rmse')}"
+                    if held_out := result.get("validation_channel_relative_rmse"):
+                        detail += f"; held-out per-channel relative RMSE: {held_out}"
                     row["fallbacks"].append({**asdict(FallbackItem("deformable.calibration", spec.name,
-                        "approximate native parameters", f"{result.get('reference')} reference; relative RMSE: "
-                        f"{result.get('relative_rmse')}")), "category": "approximated"})
+                        "approximate native parameters", detail)), "category": "approximated"})
                 report["deformables"][spec.name] = row
         return deepcopy(report)
 
@@ -311,8 +347,10 @@ class SimWorld(World, ABC):
         if "render" in snapshot:
             if self.render_pipeline is None:
                 raise ValueError("Recording carries render state but this world has no render pipeline")
-            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
+            self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
         self.write_state(snapshot["physics"], mask=mask)
+        if "render" in snapshot:
+            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
 
     def sampled_overrides(self, sample: SceneSample, asset_key: str):
         """Yield canonical bindings and packed draws for a built asset, including slot choices."""

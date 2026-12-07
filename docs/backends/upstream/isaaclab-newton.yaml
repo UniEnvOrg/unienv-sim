@@ -1,0 +1,28 @@
+- feature: contact.rigid_restitution
+  rung: refused
+  fallback: Do not use the stored restitution value as a bounce control; use the PhysX backend if physical restitution is required.
+  reason: Newton's selected MuJoCo Warp solver does not consume its shape restitution coefficient. The audited version could read back the value without changing rebound.
+  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: Newton's SolverMuJoCo maps restitution to a solver setting and a drop probe shows a changed rebound.
+  probe: test_components.py::test_body_restitution_changes_bounce
+- feature: joint.velocity_limit
+  rung: refused
+  fallback: Controller-side limits can bound a command but not enforce a physical joint velocity cap.
+  reason: Newton's SolverMuJoCo does not enforce the populated joint_velocity_limit field.
+  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: The selected solver enforces the cap during integration, including masked limits when supported.
+  probe: test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze
+- feature: deformable.rigid_coupling
+  rung: refused
+  fallback: Use a backend with a supported coupled deformable solver.
+  reason: Isaac Lab's configured Newton stack has no supported coupling of its standalone deformable solvers to the selected MuJoCo Warp rigid solver.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: Isaac Lab exposes a supported coupled VBD/XPBD plus MuJoCo Warp configuration or equivalent native solve.
+  probe: test_deformables.py::test_deformable_cloth_collides_with_rigid_support
+- feature: render.warp.mdl
+  rung: refused
+  fallback: Select a portable Preview Surface or base-colour alternative instead of evaluating MDL.
+  reason: The Kit-less renderer has no native MDL evaluator.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The Kit-less renderer consumes authored MDL bindings and evaluates their shaders.
+  probe: null

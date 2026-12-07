@@ -16,7 +16,7 @@ from unienv_interface.backends import NumpyComputeBackend
 from ..assets.asset import Assets
 from ..scene.sample import _mask_ids
 from ..state import fields as f
-from ..state.layout import split_slot_assets
+from ..state.layout import slot_asset_key, split_slot_assets
 from .api import DebugPrimitive, Viz, _numpy
 
 
@@ -32,13 +32,30 @@ class _VisualScene:
         self.visual_assets = Assets({name: asset.handle("reference", "render") for name, asset in _sources(scene).items()},
                                     "render")
         self.split_slots = split_slot_assets(scene, self.visual_assets)
+        self.slot_modes = {slot.name: slot.mode for slot in scene.slots}
+        self._slots_by_name = {slot.name: slot for slot in scene.slots}
+        self._effective_irs = {}
         self.viz = Viz(num_envs)
 
     def _ids(self, mask):
         return _mask_ids(None if mask is None else _numpy(mask), self.batch_size)
 
     def body_poses(self, entity, state):
-        return state[entity][f.BODY_POSE]
+        from ..world.sim_world import SimWorld
+
+        return SimWorld.body_poses(self, entity, state)
+
+    def asset_ir(self, entity):
+        if entity in self._slots_by_name:
+            entity = slot_asset_key(entity, self._slots_by_name[entity].choices[0].name)
+        if entity in self._effective_irs:
+            return self._effective_irs[entity]
+        if entity in self.visual_assets:
+            return self.visual_assets[entity].ir
+        slot, sep, choice = entity.partition(".")
+        if sep and slot in self._slots_by_name:
+            return self.asset_ir(slot_asset_key(slot, choice))
+        raise KeyError(entity)
 
 
 def capture_frame(world, *, mask=None, cameras=(), max_envs=64):

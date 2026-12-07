@@ -1,0 +1,215 @@
+{
+  "backend": "isaaclab-newton",
+  "physics": {
+    "solver": {
+      "actuator_gears": {
+        "anyOf": [
+          {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Dictionary mapping joint names to specific gear ratios, overriding the `default_actuator_gear`.",
+        "needs_rebuild": true,
+        "reserved": "Managed simulator device, actuator transmission or filesystem output."
+      },
+      "ccd_iterations": {
+        "default": 35,
+        "description": "Maximum iterations for convex collision detection (GJK/EPA).\n\nIncrease this if you see warnings about ``opt.ccd_iterations`` needing to be increased,\nwhich typically occurs with complex collision geometries (e.g. multi-finger hands).",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "class_type": {
+        "default": "isaaclab_newton.physics.mjwarp_manager:NewtonMJWarpManager",
+        "description": "Manager class for the MuJoCo Warp solver.",
+        "needs_rebuild": true,
+        "reserved": "Backend owns the simulator implementation and device.",
+        "unsupported": "This native field is not a portable scalar or container."
+      },
+      "cone": {
+        "default": "pyramidal",
+        "description": "The type of contact friction cone. Can be \"pyramidal\" or \"elliptic\".",
+        "enum": [
+          "pyramidal",
+          "elliptic"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "default_actuator_gear": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Default gear ratio for all actuators.",
+        "needs_rebuild": true,
+        "reserved": "Managed simulator device, actuator transmission or filesystem output."
+      },
+      "disable_contacts": {
+        "default": false,
+        "description": "Whether to disable contact computation in MuJoCo.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "disable_sensors": {
+        "default": false,
+        "description": "Whether to disable MuJoCo Warp internal sensor computation. Must be false for native IMU and joint wrench sensors, which require solver-computed acceleration and interaction wrench, respectively.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_multiccd": {
+        "default": false,
+        "description": "Whether to enable multiple-contact convex collision detection. Defaults to False.\n\nWith :attr:`use_mujoco_contacts` enabled, supported convex geometry pairs can generate\na contact manifold (several points across a touching surface) instead of a single point.\nThis can improve stability for flat mesh contacts in stacking and grasping. It does not\nenable continuous collision detection or prevent tunneling between simulation steps.\n\nMuJoCo Warp's supported pairs and contact-margin restrictions differ from MuJoCo CPU.\nPrimitive colliders can already produce multiple contacts with this option disabled.\nAdditional contacts can increase solver work and the required :attr:`nconmax` and\n:attr:`njmax` capacities. See MuJoCo's `multiple-contact documentation\n<https://mujoco.readthedocs.io/en/stable/computation/index.html#multiple-contacts>`__.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "impratio": {
+        "default": 1.0,
+        "description": "Frictional-to-normal constraint impedance ratio.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "integrator": {
+        "default": "implicitfast",
+        "description": "Integrator type. Can be \"euler\", \"rk4\", or \"implicitfast\", or their corresponding MuJoCo integer constants.",
+        "enum": [
+          "euler",
+          "rk4",
+          "implicitfast"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "iterations": {
+        "default": 100,
+        "description": "Number of solver iterations.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ls_iterations": {
+        "default": 50,
+        "description": "Number of line search iterations for the solver.",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "ls_parallel": {
+        "default": false,
+        "description": "Deprecated parallel line search option.\n\nSetting this to ``True`` emits a :class:`DeprecationWarning` and is ignored.\nMuJoCo Warp is dropping support for parallel line search; Isaac Lab uses\niterative line search for performance.",
+        "needs_rebuild": true,
+        "type": "boolean",
+        "unsupported": "Isaac Lab deprecates this field and ignores True."
+      },
+      "nconmax": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Number of contact points per environment (world).",
+        "needs_rebuild": true
+      },
+      "njmax": {
+        "default": 300,
+        "description": "Number of constraints per environment (world).",
+        "minimum": 0,
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "save_to_mjcf": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
+        "description": "Optional path to save the generated MJCF model file.\n\nIf None, the MJCF model is not saved.",
+        "needs_rebuild": true,
+        "reserved": "Managed simulator device, actuator transmission or filesystem output."
+      },
+      "solver": {
+        "default": "newton",
+        "description": "Solver type. Can be \"cg\" or \"newton\", or their corresponding MuJoCo integer constants.",
+        "enum": [
+          "cg",
+          "newton"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
+      "solver_type": {
+        "default": "mujoco_warp",
+        "description": "Solver type. Can be \"mujoco_warp\".",
+        "needs_rebuild": true,
+        "reserved": "Backend owns the simulator implementation and device.",
+        "type": "string"
+      },
+      "tolerance": {
+        "default": 1e-06,
+        "description": "Solver convergence tolerance for the constraint residual.\n\nThe solver iterates until the residual drops below this threshold or\n``iterations`` is reached.  Lower values give more precise constraint\nsatisfaction at the cost of more iterations.  MuJoCo default is ``1e-8``;\nNewton default is ``1e-6``.",
+        "needs_rebuild": true,
+        "type": "number"
+      },
+      "update_data_interval": {
+        "default": 1,
+        "description": "UniEnv requires per-step synchronization so indexed state writes are visible to MuJoCo Warp on the next step.",
+        "enum": [
+          1
+        ],
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "use_mujoco_contacts": {
+        "default": true,
+        "description": "Whether to use MuJoCo's internal contact solver.\n\nIf ``True`` (default), MuJoCo handles collision detection and contact resolution internally.\nIf ``False``, Newton's :class:`CollisionPipeline` is used instead.  A default pipeline\n(``broad_phase=\"explicit\"``) is created automatically when :attr:`NewtonCfg.collision_cfg`\nis ``None``.  Set :attr:`NewtonCfg.collision_cfg` to a :class:`NewtonCollisionPipelineCfg`\nto customize pipeline parameters (broad phase, contact limits, hydroelastic, etc.).\n\n.. note::\n    Setting ``collision_cfg`` while ``use_mujoco_contacts=True`` raises\n    :class:`ValueError` because the two collision modes are mutually exclusive.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "use_mujoco_cpu": {
+        "default": false,
+        "description": "Whether to use the pure MuJoCo backend instead of `mujoco_warp`.",
+        "needs_rebuild": true,
+        "reserved": "Managed simulator device, actuator transmission or filesystem output.",
+        "type": "boolean"
+      }
+    }
+  },
+  "physics_adapter_keys": [
+    "env_spacing",
+    "timestep"
+  ],
+  "schema_version": 1,
+  "versions": {
+    "isaaclab": "3.0.0",
+    "newton": "1.6.1"
+  }
+}

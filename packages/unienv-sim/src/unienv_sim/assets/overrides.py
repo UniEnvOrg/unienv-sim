@@ -121,10 +121,10 @@ def _static(patch, *exclude):
             if f.name not in exclude and (value := getattr(patch, f.name)) is not None and not isinstance(value, Dist)}
 
 
-def _material(material, patch, resolver, geom):
+def _material(material, patch, resolver, geom, ir):
     if isinstance(patch, (Alternatives, PBRMaterial, Dist)):
         if resolver is not None:
-            return resolver(patch, geom)
+            return resolver(patch, geom, ir)
         from .materials import MATERIAL_CHANNELS, MaterialResolver
 
         return MaterialResolver("canonical", ("*",), MATERIAL_CHANNELS)(patch, geom)
@@ -252,11 +252,11 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                         if isinstance(selected, (Alternatives, PBRMaterial)):
                             for patch in trailing:
                                 selected = _overlay_material(selected, patch)
-                            props["material"] = _material(geom.material, selected, material_resolver, key)
+                            props["material"] = _material(geom.material, selected, material_resolver, key, ir)
                         else:
                             props["material"] = geom.material
                             for patch in material_patches[first:]:
-                                props["material"] = _material(props["material"], patch, material_resolver, key)
+                                props["material"] = _material(props["material"], patch, material_resolver, key, ir)
                     if kind == "collision" and local_contact:
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))

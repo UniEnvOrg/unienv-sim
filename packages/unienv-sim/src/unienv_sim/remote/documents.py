@@ -17,8 +17,9 @@ from ..scene.sample import SceneSample
 def scene_document(scene):
     def strip(e):
         return replace(e, asset=f"shared-cache:{e.name}")
-    return replace(scene, robots=tuple(map(strip, scene.robots)), objects=tuple(map(strip, scene.objects)),
+    return replace(scene, backdrop=None, robots=tuple(map(strip, scene.robots)), objects=tuple(map(strip, scene.objects)),
                    deformables=tuple(map(strip, scene.deformables)),
+                   splats=tuple(replace(spec, file=str(Path(spec.file).expanduser().absolute())) for spec in scene.splats),
                    slots=tuple(replace(s, choices=tuple(map(strip, s.choices))) for s in scene.slots)).to_dict()
 
 
@@ -48,8 +49,10 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
             if key not in bundles:
                 bundles[key] = str(export_cached(ir, get_exporter("ir-json"), None, False).path.absolute())
             report = getattr(handle, "provenance", None)
+            consistency = getattr(handle, "consistency", None)
             docs[name] = dict(ir=bundles[key], role=role, files=files, losses=losses, target=selected,
                               selection=report.to_metadata() if report is not None else None,
+                              consistency_passed=bool(consistency is not None and consistency.ok),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
     return archive
@@ -62,6 +65,7 @@ class FileHandle:
         self.role = doc["role"]
         self.target = doc["target"]
         self.selection = doc["selection"]
+        self.consistency_passed = doc.get("consistency_passed", False)
         self.source_key = doc["source_key"]
         self.source_path = Path(doc["source_path"]) if doc["source_path"] else None
         self.supplied = self.source_key is not None
@@ -146,3 +150,40 @@ def open_sample(doc):
             return arr.reshape(shape)
         return value
     return SceneSample(doc[0], doc[1], unpack(doc[2]))
+
+
+def _lighting_caps(capabilities):
+    return {key: sorted(value) if isinstance(value, (set, frozenset)) else value
+            for key, value in asdict(capabilities).items()}
+
+
+def pack_lighting(plans):
+    """Send the authoritative rank selection and the rules it was evaluated against."""
+    return {variant: dict(index=plan.selection.index, reason=plan.selection.reason,
+                          consumer=plan.selection.consumer,
+                          fallbacks=[asdict(item) for item in plan.selection.fallbacks],
+                          capabilities=_lighting_caps(plan.capabilities))
+            for variant, plan in plans.items()}
+
+
+def open_lighting(doc, lighting, spec, *, num_envs):
+    from ..scene.alternatives import Selection, as_alternatives
+    from ..world.lighting import ResolvedLighting, evaluate
+
+    options = as_alternatives(lighting).options
+    plans = {}
+    caps = spec.render.capabilities
+    for variant, row in doc.items():
+        consumer = f"{spec.name}.{variant}"
+        if variant not in caps.renderers or row["consumer"] != consumer:
+            raise ValueError(f"Invalid hosted lighting consumer {row['consumer']!r}")
+        native = caps.variants.get(variant, caps).lighting
+        index = row["index"]
+        if type(index) is not int or not 0 <= index < len(options):
+            raise ValueError(f"{consumer}: invalid hosted lighting option index {index!r}")
+        option = options[index]
+        items = tuple(evaluate(option.value, native, per_env=num_envs > 1))
+        if _lighting_caps(native) != row["capabilities"] or [asdict(item) for item in items] != row["fallbacks"]:
+            raise ValueError(f"{consumer}: lighting plans differ between task and host; use matching plugins and core revisions")
+        plans[variant] = ResolvedLighting(Selection(consumer, index, option, items, row["reason"]), native)
+    return plans

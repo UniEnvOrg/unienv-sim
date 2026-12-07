@@ -4,7 +4,7 @@ Columns come from the BackendSpecs this repository's packages register (the
 ``unienv_sim.backends`` entry points in packages/*/pyproject.toml), loaded through the
 same light spec modules ``python -m unienv_sim backends`` reads; no simulator is imported.
 Conformance columns come from the reports committed in docs/backends/reports/, written by
-scripts/refresh_conformance_reports.sh. Nothing in the matrix is written by hand.
+scripts/nightly.py. Upstream limitation tables come from docs/backends/upstream/*.yaml.
 """
 
 from __future__ import annotations
@@ -20,11 +20,15 @@ except ImportError:  # Python 3.10
     import tomli as tomllib
 
 import mkdocs_gen_files
+import yaml
+from packaging.version import Version
 
 REPORTS = Path("docs/backends/reports")
+UPSTREAM = Path("docs/backends/upstream")
 OUT = Path("backends/support-matrix.md")
 PAGES = {"reference": "reference.md", "reference-camera": "reference.md", "mujoco": "mujoco.md",
-         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "mjx": "mjx.md", "blender": "blender.md"}
+         "genesis": "genesis.md", "mjwarp": "mujoco-warp.md", "mjx": "mjx.md", "blender": "blender.md",
+         "isaaclab": "isaac-lab.md", "isaaclab-newton": "isaac-lab.md"}
 
 PHYSICS_ROWS = {
     "parallel_envs": "Parallel environments",
@@ -99,21 +103,33 @@ def registered_specs():
 
 def load_reports():
     """Backend conformance reports and per-scene drift from all report files."""
-    single, pairs = {}, {}
+    single, pairs, paired = {}, {}, []
     for path in sorted(REPORTS.glob("*.json")):
         report = json.loads(path.read_text(encoding="utf-8"))
+        if path.name == "nightly-pairings.json":
+            paired = [row for row in report["pairs"] if row["status"] == "passed"]
+            continue
         report["file"] = path.name
         backends = report.get("backends", {})
         # A --drift-anchor appears in the metadata without executing that
         # backend's tests. Don't let it hide the candidate's conformance result.
         names = [name for name, entry in backends.items() if entry.get("counts")] or list(backends)
-        if len(names) == 1:
-            single[names[0]] = report
+        if night := report.get("nightly"):
+            single[night["backend"]] = report
+        elif len(names) == 1:
+            # A legacy report can describe past results, but must not overwrite
+            # a nightly disposition even if its filename sorts later.
+            single.setdefault(names[0], report)
         for raw in report.get("drift", ()):
             pair = {("anchor" if k == "reference" else k): v for k, v in raw.items()}
             key = (pair.get("anchor"), pair.get("candidate"), pair.get("scene"))
-            pairs[key] = dict(pair, file=path.name)
-    return single, list(pairs.values())
+            previous = pairs.get(key)
+            if not previous or report.get("nightly") or not previous[1]:
+                pairs[key] = dict(pair, file=path.name), bool(report.get("nightly"))
+    # A failed nightly may have no usable drift. Do not show a historical
+    # trajectory for that candidate as if it were from the new suite.
+    return single, [p for p, from_nightly in pairs.values()
+                    if from_nightly or not single.get(p.get("candidate"), {}).get("nightly")], paired
 
 
 def cell(value):
@@ -152,13 +168,90 @@ def table(header, rows):
     return "\n".join(lines) + "\n"
 
 
+_FIELDS = {"feature", "rung", "fallback", "reason", "checked_with", "recheck_when", "probe"}
+_FALLBACKS = {"exact", "mapped", "baked", "approximated", "dropped", "refused"}
+_CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
+
+
+def limitation_rows(path, spec):
+    """Check registry structure, tracked packages and concrete probe references at docs build time."""
+    import ast
+
+    entries = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(entries, list):
+        raise ValueError(f"{path}: expected a list of upstream limitations")
+    seen = set()
+    rows = []
+    for n, row in enumerate(entries, 1):
+        where = f"{path}, entry {n}"
+        if not isinstance(row, dict) or row.keys() != _FIELDS:
+            raise ValueError(f"{where}: expected fields {sorted(_FIELDS)}")
+        for key in _FIELDS - {"checked_with", "probe"}:
+            if not isinstance(row[key], str) or not row[key].strip():
+                raise ValueError(f"{where}: {key} must be a nonempty string")
+        feature = row["feature"]
+        if feature in seen or row["rung"] not in _FALLBACKS:
+            raise ValueError(f"{where}: duplicate feature {feature!r} or invalid rung {row['rung']!r}")
+        seen.add(feature)
+        versions = row["checked_with"]
+        if (not isinstance(versions, dict) or not versions or versions.keys() - spec.verified_with.keys()
+                or not all(isinstance(v, str) for v in versions.values())):
+            raise ValueError(f"{where}: checked_with must contain quoted versions of tracked packages")
+        for value in versions.values():
+            Version(value)
+        probe = row["probe"]
+        if probe is not None:
+            if not isinstance(probe, str):
+                raise ValueError(f"{where}: probe must be a test node id or null")
+            file, _, test = probe.partition("::")
+            fixture = _CONFORMANCE / file
+            if Path(file).name != file or not file.startswith("test_") or not fixture.is_file() or not any(
+                    isinstance(node, ast.FunctionDef) and node.name == test
+                    for node in ast.parse(fixture.read_text(encoding="utf-8")).body):
+                raise ValueError(f"{where}: unknown conformance probe {probe!r}")
+        cells = (f"`{feature}`", f"**{row['rung']}**: {row['fallback']}", row["reason"],
+                 ", ".join(f"`{name} {v}`" for name, v in versions.items()), row["recheck_when"],
+                 f"`{probe}`" if probe else "—")
+        rows.append(tuple(text.replace("|", "\\|").replace("\n", " ") for text in cells))
+    return rows
+
+
+def write_upstream_tables(specs):
+    expected = {name for name, (_, spec) in specs.items()}
+    existing = {path.stem for path in UPSTREAM.glob("*.yaml")}
+    if expected != existing or expected != PAGES.keys():
+        raise ValueError(f"Backend registry/page mismatch: YAML {sorted(expected ^ existing)}, "
+                         f"pages {sorted(expected ^ PAGES.keys())}")
+    by_page = {}
+    for name, (_, spec) in specs.items():
+        rows = limitation_rows(UPSTREAM / f"{name}.yaml", spec)
+        by_page.setdefault(PAGES[name], []).append((name, rows))
+    for page, sections in by_page.items():
+        with mkdocs_gen_files.open(f"backends/{page}", "r") as original:
+            content = original.read()
+        lines = ["## Upstream limitations", "",
+                 "Known constraints in the audited upstream releases, not a list of missing adapter features. "
+                 "See [Rescanning after an upstream release]"
+                 "(../contributing/index.md#rescanning-after-an-upstream-release).", ""]
+        for name, rows in sections:
+            if len(sections) > 1:
+                lines.extend((f"### `{name}`", ""))
+            lines.extend((f"[Registry source](upstream/{name}.yaml).", ""))
+            if rows:
+                lines.append(table(("Feature", "Rung and fallback", "Upstream reason", "Checked with",
+                                    "Recheck when", "Conformance probe"), rows))
+            else:
+                lines.extend(("No upstream simulator; this is a built-in test backend.", ""))
+        with mkdocs_gen_files.open(f"backends/{page}", "w") as generated:
+            generated.write(content.rstrip() + "\n\n" + "\n".join(lines) + "\n")
+        mkdocs_gen_files.set_edit_path(f"backends/{page}", f"docs/backends/{page}")
+
+
 def status(name, spec, report):
-    if report is None:
-        return "declared"
-    counts = report["counts"]
-    if report.get("exit_code") == 0 and not counts.get("failed") and counts.get("passed"):
-        return "conformant"
-    return "failing"
+    if spec.purpose == "testing":
+        return "conformant" if report and report.get("exit_code") == 0 and report["counts"].get("passed") else "not verified"
+    evidence = (report or {}).get("nightly") or {}
+    return evidence.get("tier", "experimental")
 
 
 def outcome_rows(report, name):
@@ -177,7 +270,8 @@ def outcome_rows(report, name):
 
 
 specs = registered_specs()
-reports, drift = load_reports()
+write_upstream_tables(specs)
+reports, drift, pairings = load_reports()
 # Testing backends (the kinematic reference double) are not simulators: they get their own short
 # section below instead of columns in the matrix, and are left out of the drift table.
 testing = [n for n in specs if specs[n][1].purpose == "testing"]
@@ -192,17 +286,19 @@ w("!!! info \"Generated at build time\"\n"
   "this repository registers (its declared capabilities) and from the conformance reports committed in "
   "`docs/backends/reports/`. Edit the specs or refresh the reports, never this page; see "
   "[Running the Conformance Kit](../guides/running-conformance.md#refreshing-the-reports-on-this-site).\n\n")
-w("A backend is **conformant** when its latest committed report has no failures, **declared** when it has "
-  "a spec but no report, and **failing** otherwise. Backends without a registered spec "
-  "are not listed; see [Backends](index.md). "
-  "Testing backends are listed separately at the end, not as simulators.\n\n")
+w("Tiers are computed by the latest full nightly: **verified** requires passing conformance, applicable "
+  "drift within a covered baseline, and passing scheduled asset and pairing checks; **best effort** "
+  "has documented skips or pending baseline coverage; **experimental** has no qualifying result or a "
+  "failure. Historical conformance reports do not set a tier. Testing backends are listed separately.\n\n")
 
 w("## Overview\n\n")
 rows = []
 for label, get in (
     ("Package", lambda n, s: f"`{specs[n][0]}`"),
+    ("Verified with", lambda n, s: "<br>".join(f"`{p} {v}`" for p, v in sorted(s.verified_with.items())) or "—"),
     ("Roles", lambda n, s: " + ".join(r for r in ("physics", "render") if getattr(s, r))),
-    ("Status", lambda n, s: f"**{status(n, s, reports.get(n))}**"),
+    ("Support tier", lambda n, s: f"**{status(n, s, reports.get(n))}**"),
+    ("Nightly (UTC)", lambda n, s: reports.get(n, {}).get("nightly", {}).get("timestamp", "—")),
     ("Conformance", lambda n, s: ", ".join(f"{v} {k}" for k, v in sorted(reports[n]["counts"].items()))
      if n in reports else "no report"),
     ("Components", lambda n, s: cell(tuple(c for r in (s.physics, s.render) if r for c in r.components))),
@@ -248,15 +344,35 @@ w("These are native capabilities. See [Lighting and Alternatives](../concepts/li
 rows = [[label] + [lighting_cell(caps.lighting, key) for _, _, caps in columns] for key, label in LIGHTING_ROWS.items()]
 w(table(header, rows))
 
+w("\n## Task replay and portability\n\n")
+w("Only tasks exercised in a committed report are listed; `non-portable` refers to a task's required native nodes, not a backend.\n\n")
+tasks = []
+for name, report in sorted(reports.items()):
+    for result in report.get("results", ()):
+        if result.get("backend") not in (None, name):
+            continue
+        disposition = result.get("task_portability")
+        if not disposition:
+            continue
+        gate = result.get("replay_gate")
+        outcome = "not run" if gate is None else ("passed" if gate["passed"] else "failed")
+        required = ", ".join(row["name"] for row in disposition.get("nodes", ()) if row["native_required"]) or "—"
+        clean = lambda text: str(text).replace("|", "\\|").replace("\n", " ")
+        tasks.append([clean(disposition["task"]), f"`{name}`", "portable" if disposition["portable"] else "**non-portable**",
+                      clean(required), outcome])
+if tasks:
+    w(table(["Task", "Backend", "Portability", "Required native nodes", "Replay gate"], tasks))
+else:
+    w("No committed reports contain task portability results yet.\n")
 w("\n## Conformance reports\n\n")
 for name in names + testing:
     report = reports.get(name)
     if report is None:
         continue
-    info = report["backends"][name]
-    env = report["environment"]
+    info = report.get("backends", {}).get(name) or {}
+    env = report.get("environment", {})
     w(f"### {name}\n\n")
-    w(f"[`{report['file']}`](reports/{report['file']}): `{info['distribution']}` {info.get('version') or ''}, "
+    w(f"[`{report['file']}`](reports/{report['file']}): `{info.get('distribution', specs[name][0])}` {info.get('version') or ''}, "
       f"core `unienv-sim` {report.get('core_version')}, Python {env.get('python')}, NumPy {env.get('numpy')}, "
       f"MuJoCo {env.get('mujoco')}, on {env.get('platform')}.\n\n")
     devices = set()
@@ -279,7 +395,7 @@ if drift:
     w("## Drift between backends\n\n")
     sources = ", ".join(f"[`{name}`](reports/{name})" for name in sorted({p["file"] for p in drift}))
     w(f"From {sources}: the same L1 start and the same actuator commands at matching control ticks "
-      "on two simulators, compared on L0 state. Drift is **reported, not gated**.\n\n")
+      "on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.\n\n")
     rows = []
     for pair in drift:
         if pair.get("anchor") in testing or pair.get("candidate") in testing:
@@ -292,6 +408,13 @@ if drift:
             rows.append([f"`{pair.get('scene')}`", f"`{pair.get('anchor')}` → `{pair.get('candidate')}`", steps,
                          f"`{field}`", f"{values['rms']:.3g}", f"{values['max_abs']:.3g}"])
     w(table(["Scene", "Anchor → candidate", "Steps", "Field", "RMS", "Max"], rows))
+
+if pairings:
+    w("\n## Verified split pairings\n\n")
+    w("Passing rigid-link checks from the last full nightly. Where both roles advertise cloth support, "
+      "the check also projects stepped and masked cloth vertices. Other geometry and graphics paths are not inferred.\n\n")
+    w(table(["Physics", "Hosted renderer", "Cloth"], [[f"`{p['physics']}`", f"`{p['renderer']}`",
+                                                     "passed" if p.get("deformable") == "passed" else "—"] for p in pairings]))
 
 if testing:
     w("\n## Testing backends\n\n")

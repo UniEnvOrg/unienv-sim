@@ -387,13 +387,47 @@ class SplatSpec:
     pose: Value[Pose] = field(default_factory=Pose)
 
 
+@dataclass(frozen=True)
+class SplatBackdrop:
+    """A Gaussian-splat scene used as a visual-only backdrop."""
+    splat: SplatSpec
+
+
+@dataclass(frozen=True)
+class MeshBackdrop:
+    """A render-only asset placed at a fixed pose, outside the physics tree."""
+    asset: AssetSource
+    pose: Value[Pose] = field(default_factory=Pose)
+
+
+@dataclass(frozen=True)
+class HDRIBackdrop:
+    """Replace the visible sky without changing scene illumination."""
+    background: Background
+
+    def __post_init__(self):
+        if self.background.texture is None:
+            raise ValueError("HDRIBackdrop requires a textured Background")
+
+
+Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop]
+
+
 @dataclass
 class PhysicsSpec:
-    """Physics settings. ``gravity`` is common to every backend; anything backend-specific goes in
-    ``backends["<name>"]`` (e.g. ``{"mujoco": {"timestep": 0.002, "iterations": 50}}``). A key a
-    backend doesn't know is an error. Each backend picks its own physics timestep and substeps
-    (recorded in metadata); the control period is shared (``SceneSpec.control_dt``)."""
+    """Shared gravity and native backend options.
+
+    Put solver settings in native groups, e.g. ``{"mujoco": {"option": {"iterations": 50}}}``.
+    Top-level adapter settings such as ``timestep`` still work. A field that the matched backend
+    does not understand is an error. The shared control period is ``SceneSpec.control_dt``.
+    """
     gravity: Vec3 = (0.0, 0.0, -9.81)
+    backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
+
+
+@dataclass
+class RenderSpec:
+    """Native render settings; graphics path and output placement remain composition options."""
     backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
@@ -413,6 +447,8 @@ class SceneSpec:
 
     native_elements: Sequence[NativeElement] = ()
     owners: Mapping[str, str] = field(default_factory=dict)
+    backdrop: Optional[Alternatives[Optional[Backdrop]]] = None
+    render: RenderSpec = field(default_factory=RenderSpec)
 
     def entity_names(self) -> Tuple[str, ...]:
         """Robots, objects, slots and deformables, in that order; names are unique across all of them."""
@@ -422,10 +458,14 @@ class SceneSpec:
         """Plain JSON-serializable form (distributions and assets included by reference)."""
         from ._codec import encode
 
-        return encode(self)
+        return {"schema_version": 1, **encode(self)}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "SceneSpec":
         from ._codec import decode
 
-        return decode(data, cls)
+        body = dict(data)
+        version = body.pop("schema_version", 1)  # legacy documents had no version field
+        if type(version) is not int or version != 1:
+            raise ValueError(f"Unsupported SceneSpec schema version {version!r}")
+        return decode(body, cls)

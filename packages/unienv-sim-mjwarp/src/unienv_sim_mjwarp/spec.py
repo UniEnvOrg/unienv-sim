@@ -33,9 +33,11 @@ BACKEND = BackendSpec(
                            material_channels=BASE_COLOR_CHANNELS, outputs=frozenset({"rgb", "depth"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(background=frozenset({"color", "texture"}),
-                               per_env=frozenset({"lights", "dome"})), splats=True),
+                               per_env=frozenset({"lights", "dome"})), splats=True, backdrop_mesh=True, backdrop_splats=frozenset({".ply"})),
         ("mjcf",), graphics_setup="unienv_sim.world.graphics:configure_cuda_graphics",
     ),
     families=("mujoco",),
+    native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
+    verified_with={"mujoco": "4.0.1", "mujoco-warp": "4.0.1", "warp-lang": "1.19.0"},
 )

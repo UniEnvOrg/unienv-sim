@@ -19,7 +19,7 @@ _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
 _RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS,
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
-                             debug_draw_separate_pass=True, deformable_surfaces=True, lighting=_GL_LIGHTING)
+                             debug_draw_separate_pass=True, deformable_surfaces=True, backdrop_mesh=True, lighting=_GL_LIGHTING)
 _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 BACKEND = BackendSpec(
@@ -36,15 +36,19 @@ BACKEND = BackendSpec(
         components={"Contact": "unienv_sim_mujoco.components:Contact",
                     "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
+        hosted_components=frozenset({"Contact", "BodyProperties"}),
+        host_nodes={"solver_time": "unienv_sim_mujoco.host_nodes:SolverTime"},
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS},
     ),
     render=RenderRole(
         _WORLD,
-        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS),
+        replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS, classic_material=True),
                                    "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
                                                        material_channels=SCALAR_CHANNELS | {"normal_texture", "metallic_roughness_texture",
                                                                                              "occlusion_texture", "emissive", "emissive_texture"})}),
         ("mjcf",), graphics_setup="unienv_sim_mujoco._graphics:setup",
     ),
+    native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
+    verified_with={"mujoco": "4.0.1"},
 )

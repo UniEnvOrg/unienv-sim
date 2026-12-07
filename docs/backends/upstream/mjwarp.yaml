@@ -1,0 +1,56 @@
+- feature: collision.per_world_masks
+  rung: approximated
+  fallback: Freeze and spatially separate parked choices; refuse native masked topology changes.
+  reason: MuJoCo Warp batches state and selected model values, but shares geom_contype, geom_conaffinity and body topology across worlds.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: Collision filtering and topology can be selected in individual worlds without rebuilding the shared model.
+  probe: null
+- feature: contact.rigid_restitution
+  rung: approximated
+  fallback: Map to solref damping ratio; do not promise the commanded rebound ratio.
+  reason: The solver uses compliant contact parameters, with no separate restitution coefficient.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: The Warp contact solver enforces independently authored restitution (not merely retaining it in a model array).
+  probe: null
+- feature: lighting.area
+  rung: approximated
+  fallback: Use a spot proxy for rectangle and disk emitters.
+  reason: The native ray tracer shades directional, point and spot sources without sampling area emitters.
+  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  recheck_when: Warp ray tracing supports extended area emitters and their shadows.
+  probe: null
+- feature: lighting.textured_dome
+  rung: baked
+  fallback: Reduce image illumination to ambient plus key lights; a separately visible sky does not illuminate the scene.
+  reason: The native skybox lookup is a background, not environment-map illumination.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: Warp implements textured environment lighting at surface hits.
+  probe: test_render.py::test_env_map_illuminates_geometry
+- feature: render.material.pbr
+  rung: dropped
+  fallback: Use base colour and albedo; choose a PBR renderer for the other material channels.
+  reason: Warp's ray tracer uses Phong shading with one colour texture, not PBR/normal/ORM texture evaluation.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: The ray tracer starts sampling the relevant material channels, not just storing them in MjModel.
+  probe: null
+- feature: render.splats.higher_order_sh
+  rung: dropped
+  fallback: Render PLY splats with constant DC colour only.
+  reason: The Warp splat input and compositor do not take higher-order spherical harmonic coefficients.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: Native splat shading evaluates view-dependent higher-order coefficients.
+  probe: null
+- feature: render.splats.segmentation
+  rung: refused
+  fallback: Route IDs through a separate rigid-only renderer; the splats will not appear in those IDs.
+  reason: Warp does not produce per-splat segmentation in the native splat pass.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: A composited splat hit can carry an ID label along with depth and opacity.
+  probe: null
+- feature: physics.particles
+  rung: refused
+  fallback: Use a separate backend with a particle solver.
+  reason: The Warp port implements MuJoCo rigid and flex physics, not the SPH, MPM or PBD particle materials.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: A native particle material advertises fixed-capacity particle state and interaction.
+  probe: null

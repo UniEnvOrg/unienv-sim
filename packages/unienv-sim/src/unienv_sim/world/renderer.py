@@ -42,6 +42,13 @@ class Renderer(ABC):
         self.device = device
         self.roles = frozenset({"render"})
 
+    def native_element(self, name):
+        """Return a built local renderer contribution, not the raw scene handle."""
+        try:
+            return self._native_objects[name]
+        except (AttributeError, KeyError):
+            raise KeyError(f"No built render native element {name!r}") from None
+
     def lighting(self, variant: str) -> ResolvedLighting:
         """The build-time lighting plan for a routed variant (no native API involved)."""
         return self._lighting_plans[variant]

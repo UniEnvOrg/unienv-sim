@@ -74,16 +74,16 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")
-            rgb_has_splats = rgb_route is not None and _variant_caps(capabilities, rgb_route).sees_splats("rgb")
+            rgb_has_splats = rgb_route is not None and _variant_caps(capabilities, rgb_route).draws_splats("rgb")
             for output, route in selected.items():
-                if route is None or _variant_caps(capabilities, route).sees_splats(output):
+                if route is None or _variant_caps(capabilities, route).draws_splats(output):
                     continue
                 # Geometry passes from an independent rigid-only renderer
                 # remain useful. Do not silently use undefined geometry AOVs
                 # from a renderer that sees Gaussians in RGB only.
                 backend, variant = route
                 if rgb_has_splats and output in ({"depth", "normals"} | SEG_OUTPUTS):
-                    if not _variant_caps(capabilities, route).splats:
+                    if route != rgb_route and not _variant_caps(capabilities, route).draws_splats("rgb"):
                         continue
                     raise ValueError(f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
                                      "route it to a rigid-only renderer")
@@ -91,7 +91,7 @@ def _routes(scene, capabilities, default, num_envs, *, fused=None, split_count=N
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")
-            if scene.splats and not _variant_caps(capabilities, selected["depth"]).sees_splats("depth"):
+            if scene.splats and not _variant_caps(capabilities, selected["depth"]).draws_splats("depth"):
                 raise ValueError(f"Camera {camera.name!r}: rgb_debug overlay needs depth that sees the splats")
             k = camera.intrinsics
             if (not np.isfinite([k.fx, k.fy, k.cx, k.cy, camera.near, camera.far]).all()
@@ -120,7 +120,7 @@ _UNRENDERED = {"rgb": 0, "rgb_debug": 0, "depth": np.nan, "normals": np.nan, **d
 class RenderPipeline(RuntimeRenderControl):
     def __init__(self, world: SimWorld, renderers: Mapping[str, Renderer], *, render_mask: Any = None,
                  default: Optional[str] = None, capabilities=None, assets=None, lighting=None, asset_variants=None,
-                 routed_renderers=None, extra_render_assets=None):
+                 routed_renderers=None, extra_render_assets=None, backdrops=None):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
         self.world = world
         self.renderers = dict(renderers)
@@ -132,13 +132,16 @@ class RenderPipeline(RuntimeRenderControl):
         self._asset_variants = asset_variants or {}
         self._routed_renderers = routed_renderers or {}
         self._extra_render_assets = extra_render_assets or {}
+        self._backdrops = backdrops or {}
         self._cameras = {camera.name: camera for camera in world.scene.cameras}
         self._pending = {}
         self._cache = {}
         self.check()
         self._segmentation = (SegmentationTable(world.scene, world.physics_assets,
                                                 (assets for variants in self._asset_variants.values()
-                                                 for assets in variants.values()))
+                                                 for assets in variants.values()),
+                                                backdrops=tuple(plan.handle for variants in self._backdrops.values()
+                                                                for plan in variants.values() if plan.handle is not None))
                               if any(self._seg_sources.values()) else None)
         self._seg_lookups = {}
         if lighting is None:
@@ -187,6 +190,11 @@ class RenderPipeline(RuntimeRenderControl):
                                          if getattr(handle, "provenance", None) is not None}
                 for backend, variants in self._asset_variants.items() for variant, assets in variants.items()}
 
+    def backdrop_report(self):
+        """Resolved backdrop and refused higher-priority choices by renderer variant."""
+        return {f"{backend}.{variant}": plan.to_metadata()
+                for backend, variants in self._backdrops.items() for variant, plan in variants.items()}
+
     def material_report(self):
         """Renderer variant → entity → geometry → material choice and fallback metadata."""
         return {f"{backend}.{variant}": {entity: handle.material_report for entity, handle in assets.items()
@@ -234,7 +242,7 @@ class RenderPipeline(RuntimeRenderControl):
         route = self._routes[camera][output]
         if route is None:
             rgb = self.output_metadata(camera, "rgb")
-            data = {k: v for k, v in rgb.items() if k == "lighting" or k.startswith("render_")}
+            data = {k: v for k, v in rgb.items() if k in {"lighting", "backdrop"} or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
             backend, variant = route
@@ -244,6 +252,10 @@ class RenderPipeline(RuntimeRenderControl):
             if metadata := getattr(instance, "output_metadata", None):
                 data.update(metadata(camera, output, variant))
             data["renderer"] = f"{backend}.{variant}"
+            if plan := self._backdrops.get(backend, {}).get(variant):
+                data["backdrop"] = plan.to_metadata()
+                if data["backdrop"]["kind"] == "splat":
+                    data["includes_splats"] = True
             if output in {"rgb", "rgb_debug"}:
                 data["lighting"] = self._lighting[backend][variant].selection.to_metadata()
         asset_route = route if route is not None else self._routes[camera]["rgb"]
@@ -256,11 +268,12 @@ class RenderPipeline(RuntimeRenderControl):
         routes = [route] if route is not None else [self._routes[camera][k] for k in ("rgb", "depth")]
         split = any(self.renderers[key[0]] is not self.world for key in routes)
         data["render_env_ids"] = self.world._ids(self.render_mask if split else None).tolist()
-        if self.world.scene.splats:
-            if route is not None:
-                data.setdefault("includes_splats", _variant_caps(self.capabilities, route).sees_splats(output))
-            else:
-                data["includes_splats"] = self.output_metadata(camera, "rgb")["includes_splats"]
+        if route is None and "includes_splats" in rgb:
+            data["includes_splats"] = rgb["includes_splats"]
+        if self.world.scene.splats and route is not None:
+            data.setdefault("includes_splats", _variant_caps(self.capabilities, route).draws_splats(output))
+        if self._backdrops and route is not None:
+            data.setdefault("includes_splats", False)
         if output in SEG_OUTPUTS:
             data["segmentation_level"] = output[4:]
             data["labels"] = self.segmentation_labels(camera, output[4:])
@@ -292,6 +305,7 @@ class RenderPipeline(RuntimeRenderControl):
         self._pending.clear()
         for renderer, (physics, visual) in self._split_renderers():
             renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
+            self.world._native_report.update(getattr(renderer, "_native_report", {}))
 
     def _update_scene(self, sample, mask):
         for renderer, (physics, visual) in self._split_renderers():
@@ -300,9 +314,22 @@ class RenderPipeline(RuntimeRenderControl):
                 # renderer from the retained batch (new HDR textures and a changed
                 # set of lights can require new native resources), not the physics.
                 renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
+                self.world._native_report.update(getattr(renderer, "_native_report", {}))
                 self._runtime_dirty.pop(renderer, None)  # the retained batch already includes pending edits
             else:
                 renderer.update_scene(sample, mask=mask)
+
+    def restart_renderer(self, backend: str, variant: str | None = None) -> None:
+        """Explicitly replace an owned split renderer; sync current state on the next render."""
+        renderer = self.renderers[backend] if variant is None else self._renderer_for((backend, variant))
+        for candidate, (physics, visual) in self._split_renderers():
+            if candidate is renderer and hasattr(renderer, "restart_from_sample"):
+                renderer.restart_from_sample(self.world.scene, self.world.sampled_scene(), physics, visual)
+                self.world._native_report.update(getattr(renderer, "_native_report", {}))
+                self._runtime_dirty.pop(renderer, None)
+                self._cache.clear()
+                return
+        raise ValueError(f"{backend!r}: restart_renderer requires an owned split renderer host")
 
     def _close(self):
         for renderer, _ in self._split_renderers():

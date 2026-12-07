@@ -169,15 +169,27 @@ class RenderCapabilities:
     variants: Mapping[str, RenderCapabilities] = field(default_factory=dict)
     #: Exact channels this variant can draw. None keeps the legacy third-party pbr declaration.
     material_channels: Optional[FrozenSet[MaterialChannel]] = None
+    #: Exact set of passes that include splats; None retains the legacy splats flag.
+    splat_outputs: Optional[FrozenSet[str]] = None
+    #: Legacy specular/shininess/reflectance shading instead of PBR factors.
+    classic_material: bool = False
+    #: Renderer preserves a binary texture mask (not merely alpha blending).
+    material_alpha_test: bool = False
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.
     seg_levels: FrozenSet[SegmentationLevel] = frozenset()
-    #: Outputs composited with splats; None keeps the legacy all-output declaration.
-    splat_outputs: Optional[FrozenSet[str]] = None
+    #: Can attach a static render-only mesh with a dedicated core segmentation ID.
+    backdrop_mesh: bool = False
+    #: Splat files accepted for backdrops; ordinary scene splats retain their own contract.
+    backdrop_splats: FrozenSet[str] = frozenset()
+    #: Whether a splat backdrop and segmentation can be rendered by one variant.
+    splat_segmentation: bool = False
 
-    def sees_splats(self, output: str) -> bool:
+    def draws_splats(self, output: str) -> bool:
         return self.splats and (self.splat_outputs is None or output in self.splat_outputs)
 
     def __post_init__(self):
+        if self.splat_outputs is not None and (not self.splats or not self.splat_outputs <= self.outputs):
+            raise ValueError("splat_outputs requires splats and must be a subset of outputs")
         if len({g.api for g in self.graphics}) != len(self.graphics):
             raise ValueError("A renderer may declare a graphics API only once")
 

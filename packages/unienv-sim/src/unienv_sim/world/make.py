@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from typing import Any, get_args
+from dataclasses import replace
+from typing import Any, Optional, get_args
 
 import numpy as np
 from unienv_interface.utils.control_util import is_integer_multiple
@@ -12,6 +13,7 @@ from unienv_interface.world import CombinedWorldNode, WorldEnv, WorldNode
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.asset import Asset, Assets
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig, by_backend
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.contributions import SceneContributions, SceneOpenError
@@ -22,13 +24,15 @@ from ..state.layout import slot_entity, split_slot_assets
 from ..viz.api import Viz
 from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
+from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
 from .lighting import resolve
+from .native_options import render_groups as resolve_native_render, resolve as resolve_native_options, validate_sections
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
 
 def _unique(names, what):
-    if any(not name or name in {"_lighting", "_physics", "_native"} for name in names):
+    if any(not name or name in {"_lighting", "_physics", "_native", "_render", BACKDROP} for name in names):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
@@ -51,7 +55,12 @@ def _sources(scene):
     for name, entity in refs:
         asset = entity.asset if isinstance(entity.asset, Asset) else Asset.load(entity.asset)
         patch = getattr(entity, "overrides", None)
-        assets[name] = asset.with_overrides(patch) if patch is not None else asset
+        assets[name] = asset = asset.with_overrides(patch) if patch is not None else asset
+        if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
+            loose = asset.ir.provenance.mesh if asset.ir.provenance is not None else None
+            if loose is not None and (loose.collision == "mesh" or any(link.inertial is None for link in asset.ir.links)):
+                raise ValueError(f"{name!r}: a loose mesh with triangle collision or no solid inertia must be fixed; "
+                                 "use convex collision and a closed surface for a movable object")
     for deformable in scene.deformables:
         assets[deformable.name] = asset = prepare_deformable_asset(deformable)
         validate_deformable(deformable, asset.ir, assets, {e.name for e in entities})
@@ -67,7 +76,7 @@ def _assets(assets, backend, role, *, variant=None):
     return Assets(result, role)
 
 
-def _ranked_render_assets(assets, backend, variants, default):
+def _ranked_render_assets(assets, backend, variants, default, backdrops):
     """Resolve before simulator init, grouping variants that can share one visual build."""
     variants = tuple(variants) or (default,)
     if default in variants:
@@ -80,6 +89,15 @@ def _ranked_render_assets(assets, backend, variants, default):
             if assets[entity].needs_variant_resolution:
                 handle.prepare()
                 signature.append(handle._representation())
+        backdrop = backdrops.get(variant)
+        if backdrop is not None:
+            # An instance shares its static geometry across variants. HDRIs are
+            # already materialized separately by each variant's lighting plan.
+            geometry = instance_backdrop(backdrop)
+            signature.append(backdrop.selection.index if "mesh_pose" in geometry or "splat" in geometry else None)
+            if backdrop.handle is not None:
+                signature.append(backdrop.handle._representation())
+                handles = by_variant[variant] = Assets({**handles, BACKDROP: backdrop.handle}, "render")
         groups.setdefault(tuple(signature), []).append(variant)
     return tuple(tuple(group) for group in groups.values()), by_variant
 
@@ -120,18 +138,26 @@ def _physics_checks(scene, spec, num_envs, device):
 class _ComposedWorld:
     """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
 
-    def __init__(self, scene, spec, num_envs, device, compose):
+    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None):
         # Names private to the proxy must not shadow plugin fields (e.g. Genesis
         # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
         # write and read the same backend fields whether using the proxy or the
         # concrete world supplied to a native handler.
         self._composed_scene = SceneContributions(scene)
+        self._composed_hosted = hosted_physics
         self._composed_spec, self._composed_build, self._composed_world = spec, compose, None
         self._composed_nenv, self._composed_device = num_envs, device
         self._composed_viz = Viz(num_envs)
         self._composed_sensor_choices = {}
         self._composed_scene_checks = []
         self._composed_sensor_nodes = {}
+        self._composed_default_renderer = default_renderer
+
+    @property
+    def hosted_physics(self):
+        if self._composed_world is None:
+            return self._composed_hosted
+        return getattr(self._composed_world, "hosted_physics", False)
 
     @property
     def __class__(self):
@@ -166,6 +192,12 @@ class _ComposedWorld:
     @property
     def scene_frozen(self):
         return self.scene.frozen
+
+    def _composed_backends(self):
+        names = [self.backend_name, self._composed_default_renderer]
+        names.extend(route.partition(".")[0] for camera in self.scene.cameras for route in camera.outputs.values()
+                     if route and route != "overlay")
+        return tuple(dict.fromkeys(name for name in names if name is not None))
 
     def freeze_scene(self):
         if self._composed_world is None:
@@ -267,11 +299,16 @@ def make_world(
                         physics_host=physics_host, render_host=render_host, render_mask=render_mask,
                         options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices, sensor_nodes=sensor_nodes)
 
-    return _ComposedWorld(scene, spec, num_envs, device, compose)
+    # Resolve placement without launching anything, so component constructors can
+    # select the portable facade before the scene freezes.
+    p_host = by_backend(physics, physics_host)
+    fused_host = by_backend(physics, render_host if render in (None, physics) else None) if spec.render else None
+    return _ComposedWorld(scene, spec, num_envs, device, compose, p_host is not None or fused_host is not None,
+                          render or (physics if spec.render else None))
 
 
 def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options,
-             render_options, checks, sensor_choices, sensor_nodes):
+             render_options, checks, sensor_choices, sensor_nodes, playback_modes=None):
     from ..plugins.registry import _load, get_backend
 
     physics = spec.name
@@ -289,8 +326,11 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             _key(output, f"camera {camera.name!r} output")
             if output not in get_args(CameraOutput):
                 raise ValueError(f"Camera {camera.name!r}: unknown output {output!r}")
-    _physics_checks(scene, spec, num_envs, device)
-    modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
+    if playback_modes is None:
+        _physics_checks(scene, spec, num_envs, device)
+        modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
+    else:
+        modes = playback_modes
 
     scene = resolve_intrinsics_presets(scene)
     default = render if render is not None else (physics if spec.render else None)
@@ -330,6 +370,11 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
     if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
         check_override_keys(scene.lighting, installed_keys({name: status.spec for name, status in discovered.items()}),
                             what="lighting")
+    if scene.backdrop is not None:
+        if not isinstance(scene.backdrop, Alternatives):
+            raise TypeError("SceneSpec.backdrop must be Alternatives or None")
+        check_override_keys(scene.backdrop, installed_keys({name: status.spec for name, status in discovered.items()}),
+                            what="backdrop")
     plans = {}
     # Build the recipe for each routed variant before importing either simulator role.
     variants = {route for outputs in routes.values() for route in outputs.values() if route is not None}
@@ -358,6 +403,14 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         raise ValueError("render_options must map backend names to renderer options")
     if unknown := render_options.keys() - render_specs.keys():
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
+    native_physics, legacy_physics, physics_sections = resolve_native_options(
+        spec, "physics", scene.physics.backends, overrides=options)
+    validate_sections("render", scene.render.backends)
+    native_render, render_sections = {}, {}
+    for name, rs in render_specs.items():
+        requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
+        native_render.update({(name, variant): values for variant, values in requested.items()})
+        render_sections.update({(name, variant): row for variant, row in dispositions.items()})
     assets = _sources(scene)
     if spec.physics.validate_scene is not None:
         _load(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
@@ -375,18 +428,44 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             what = f"{entity}: material override {selector}"
             validate_replacement(material, what)
             check_override_keys(material, installed_keys({name: status.spec for name, status in discovered.items()}), what=what)
-        validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
+        if playback_modes is None:
+            validate_distributions(asset.overrides, entity, physics, spec.physics.capabilities.per_env_overrides)
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}
     for entity, handle in handles[physics][0].items():
-        if assets[entity].has_alternatives:
+        if playback_modes is None and assets[entity].has_alternatives:
             handle.prepare()
+    backdrop_plans, backdrop_assets = {}, {}
+    if scene.backdrop is not None:
+        outputs_by_route = {}
+        for route_outputs in routes.values():
+            for output, route in route_outputs.items():
+                if route is not None:
+                    outputs_by_route.setdefault(route, set()).add(output)
+            if "rgb_debug" in route_outputs and route_outputs["rgb_debug"] is None:
+                # An RGB-only backdrop cannot be composed against unrelated depth.
+                outputs_by_route[route_outputs["rgb"]].add("rgb_debug")
+
+        def backdrop_asset(option):
+            if id(option) not in backdrop_assets:
+                backdrop_assets[id(option)] = option.asset if isinstance(option.asset, Asset) else Asset.load(option.asset)
+            return backdrop_assets[id(option)]
+
+        for (name, variant), outputs in sorted(outputs_by_route.items()):
+            spec_for = render_specs[name]
+            caps = capabilities[name]
+            plan = resolve_backdrop(scene.backdrop, caps.variants.get(variant, caps), plans[name][variant],
+                                    backend=name, variant=variant, keys=consumer_keys(name, "render", spec_for.families, variant),
+                                    outputs=outputs, asset_for=backdrop_asset)
+            backdrop_plans.setdefault(name, {})[variant] = plan
+            if background := instance_backdrop(plan).get("background"):
+                plans[name][variant] = replace(plans[name][variant], backdrop_background=background)
     render_asset_variants, render_groups = {}, {}
-    if any(asset.needs_variant_resolution for asset in assets.values()):
+    if backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values()):
         for name, caps in capabilities.items():
             if name != physics and name not in plans:
                 continue
-            groups, by_variant = _ranked_render_assets(assets, name, tuple(plans.get(name, {})), caps.renderers[0])
+            groups, by_variant = _ranked_render_assets(assets, name, tuple(plans.get(name, {})), caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
     for entity, handle in handles[physics][0].items():
@@ -399,7 +478,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
             if getattr(ir, feature) and not getattr(spec.physics.capabilities, feature):
                 raise ValueError(f"Backend {physics!r}: {feature} needed by {entity!r}")
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
-             for entity, handle in handles[physics][0].items()}
+             for entity, handle in handles[physics][0].items()} if playback_modes is None else {}
     split = split_slot_assets(scene, handles[physics][0])
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
              *(element.name for element in scene.native_elements),
@@ -414,12 +493,20 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                              "is non-recordable and cannot be sent to a simulator host")
     native_plan, native_report = plan_native(scene, spec, render_specs, variants, fused_variants=fused_variants,
                                              resolve_handlers=p_host is None)
+    split_native = {}
+    for item in native_plan:
+        element, _, role, variant, _ = item
+        consumer = native_report[element.name]["consumer"]
+        if role == "render" and (consumer != f"{physics}.{variant}" or
+                                 (fused_variants is not None and variant not in fused_variants)):
+            split_native.setdefault(consumer, []).append(item)
+    native_plan = [item for item in native_plan if native_report[item[0].name]["consumer"] not in split_native]
     for check in checks:
         check(scene, handles[physics][0])
     for name, groups in render_groups.items():
         host = p_host if name == physics else r_hosts[name]
         if len(groups) > 1 and host is not None and host.address is not None:
-            raise ValueError(f"Ranked sources for {name!r} require separate renderer instances; "
+            raise ValueError(f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
                              "use a launching HostConfig instead of one attached host address")
 
     # Validate backend-wide settings before narrowing them to the variants an
@@ -443,11 +530,13 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                 setup = _load(rs.render.graphics_setup) if selected and rs.render.graphics_setup else configure_graphics
                 paths[name, i] = setup(name, selected, local_options)
 
-    merged = {**scene.physics.backends.get(physics, {}), **(options or {})}
-    roles = frozenset({"physics", "render"} if physics in render_specs else {"physics"})
+    merged = {**legacy_physics, **native_physics}
+    roles = frozenset() if playback_modes is not None else frozenset(
+        {"physics", "render"} if physics in render_specs else {"physics"})
     if p_host is None:
         world_class = _load(spec.physics.world)
-        _check_world_class(world_class, spec, modes)
+        if playback_modes is None:
+            _check_world_class(world_class, spec, modes)
         world = world_class(scene, num_envs=num_envs, device=device, seed=seed, options=merged)
     else:
         from ..remote.proxy import RemoteSimWorld
@@ -458,9 +547,14 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
                                sensor_choices=sensor_choices)
     renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
+        if roles:
+            world._upstream_versions = version_report(spec, getattr(world, "_target_versions", None))
         world.roles = roles
         world.backend_name = physics
         world._native_plan, world._native_report = native_plan, native_report
+        world._recorded_option_overrides = options
+        world._physics_option_sections = physics_sections
+        world._render_option_sections = render_sections
         if getattr(world, "capabilities", None) != spec.physics.capabilities:
             world.capabilities = spec.physics.capabilities
         world.slot_modes = world.sampler.slot_modes = modes
@@ -489,9 +583,18 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
 
                     renderer = RemoteRenderer(r, host, scene, num_envs=num_envs, device=output_device,
                                               render_options=instance_options[name, i], graphics_variants=active)
+                if renderer is not world:
+                    if i == 0:
+                        world._upstream_versions.update(version_report(r, getattr(renderer, "_target_versions", None)))
+                    renderer.backend_name = name
+                    renderer._native_plan = [item for variant in group for item in split_native.get(f"{name}.{variant}", ())]
+                    renderer._native_report = {item[0].name: native_report[item[0].name] for item in renderer._native_plan}
                 if host is None:
                     renderer.graphics_paths = paths[name, i]
                 renderer.render_options = instance_options[name, i]
+                renderer._requested_render_options = {v: native_render[name, v] for v in active}
+                renderer._backdrop_geometry = {key: value for key, value in instance_backdrop(
+                    backdrop_plans.get(name, {}).get(group[0]) if group else None).items() if key != "background"}
                 if not i:
                     renderers[name] = renderer
                 else:
@@ -500,7 +603,7 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         world.render_pipeline = RenderPipeline(world, renderers, render_mask=render_mask,
                                                default=default, capabilities=capabilities, assets=handles, lighting=plans,
                                                asset_variants=render_asset_variants, routed_renderers=routed_renderers,
-                                               extra_render_assets=extra_render_assets)
+                                               extra_render_assets=extra_render_assets, backdrops=backdrop_plans)
     except BaseException:
         for renderer in (*renderers.values(), *extra_render_assets):
             if renderer is not world:
@@ -514,8 +617,10 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
 
 
 class _SimWorldEnv(WorldEnv):
-    def __init__(self, world, node):
+    def __init__(self, world, node, recorders=()):
         super().__init__(world, node)
+        self._recorders = recorders
+        self._inside_reset = False
         self._initializing_spaces = True
         self._first_observation = True
         self._initial_observation_mask = None
@@ -535,35 +640,58 @@ class _SimWorldEnv(WorldEnv):
                                           self._initial_observation_mask)
 
     def reset(self, *, mask=None, seed=None, reload=False, **kwargs):
-        if not self._first_observation:
-            return super().reset(mask=mask, seed=seed, reload=reload, **kwargs)
-        if seed is not None or reload or kwargs:
-            # Preserve first-reset seeding for build/reload fields. As with the first
-            # build before eager setup, every row is built; mask only slices the result.
-            self._initial_observation_mask = mask
-            try:
-                result = self.reload(seed=seed, **kwargs)
-            finally:
-                self._initial_observation_mask = None
-        else:
-            result = self._read_reset_result(mask)
-        self._first_observation = False
+        rebuilt = reload and mask is None
+        self._inside_reset = True
+        try:
+            if not self._first_observation:
+                result = super().reset(mask=mask, seed=seed, reload=reload, **kwargs)
+            elif seed is not None or reload or kwargs:
+                # The first seeded reset rebuilds the full batch, then slices outputs.
+                self._initial_observation_mask = mask
+                try:
+                    result = self.reload(seed=seed, **kwargs)
+                    rebuilt = True
+                finally:
+                    self._initial_observation_mask = None
+            else:
+                result = self._read_reset_result(mask)
+            self._first_observation = False
+        finally:
+            self._inside_reset = False
+        for recorder in self._recorders:
+            recorder._reset(self, None if rebuilt else mask, rebuilt=rebuilt, seed=seed)
         return result
 
     def reload(self, **kwargs):
         result = super().reload(**kwargs)
         if not self._initializing_spaces:
             self._first_observation = False
+            if not self._inside_reset:
+                mask = kwargs.get("mask")
+                for recorder in self._recorders:
+                    recorder._reset(self, mask, rebuilt=mask is None, seed=kwargs.get("seed"))
         return result
 
     def step(self, action):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
+        copies = [recorder._before_step(self, action) for recorder in self._recorders]
         interval = getattr(self.world, "_sensor_interval", None)
         if interval is None:
-            return super().step(action)
-        with interval(self._n_world_substeps, self._update_dt):
-            return super().step(action)
+            result = super().step(action)
+        else:
+            with interval(self._n_world_substeps, self._update_dt):
+                result = super().step(action)
+        for recorder, recorded_action in zip(self._recorders, copies):
+            recorder._step(recorded_action, result)
+        return result
+
+    def close(self):
+        try:
+            for recorder in self._recorders:
+                recorder._close_episodes()
+        finally:
+            super().close()
 
 
 def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | None = "auto",
@@ -577,26 +705,38 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     """
     from ..nodes.task import TaskNode
 
-    nodes = list(nodes)
-    for node in nodes:
-        if node.world is not world:
-            raise ValueError(f"Node {node.name!r} belongs to a different world")
+    from ..nodes.native import compose_nodes
+
     if isinstance(world, _ComposedWorld):
-        world.freeze_scene()
-    matching = {getattr(world, "backend_name", None)}
-    if world.render_pipeline is not None:
-        matching.update(world.render_pipeline.renderers)
-    accepted = []
-    for node in nodes:
-        compatible = getattr(node, "backends", None)
-        if compatible and not matching.intersection(compatible):
-            if getattr(node, "required", True):
-                raise ValueError(f"Node {node.name!r} requires one of {sorted(compatible)}")
-            continue
-        accepted.append(node)
+        matching = world._composed_backends()
+    else:
+        matching = (world.backend_name, *(world.render_pipeline.renderers if world.render_pipeline else ()))
+    accepted, native_report, host_placements = compose_nodes(world, nodes, matching)
+    if getattr(world, "hosted_physics", False):
+        from ..components.base import Component
+        from ..remote.components import is_hosted_safe
+
+        for node in accepted:
+            for component in node.get_nodes_by_type(Component):
+                if component.role == "physics" and not is_hosted_safe(component):
+                    raise ValueError(f"{world.backend_name}: {component.kind} provider is local-only; "
+                                     "resolve_component(world, kind) selects a hosted provider when available")
     tasks = [task for node in accepted for task in node.get_nodes_by_type(TaskNode)]
     if len(tasks) > 1:
         raise ValueError("Exactly one TaskNode may own info['success']")
+    if isinstance(world, _ComposedWorld):
+        world.freeze_scene()
+    if host_placements:
+        from ..remote.nodes import place_nodes
+
+        try:
+            place_nodes(world, host_placements)
+        except BaseException:
+            world.close()
+            raise
+        world._host_node_report = [dict(declaration.document(), backend=backend, placement="host")
+                                   for declaration, backend in host_placements]
+    world._native_node_report = native_report if native_report["nodes"] else None
 
     # CombinedWorldNode chooses the largest requested period as its control rate.
     # A root clock sets that contract even for passive or empty user node lists.
@@ -611,4 +751,6 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     else:
         combined = CombinedWorldNode("combined", [clock], direct_return=direct_return, render_mode=render_mode,
                                      promote_keys={"info": ["success"]})
-    return _SimWorldEnv(world, combined)
+    from ..nodes.recording import RecordingNode
+
+    return _SimWorldEnv(world, combined, tuple(combined.get_nodes_by_type(RecordingNode)))
