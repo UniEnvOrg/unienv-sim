@@ -1,14 +1,22 @@
 """Pass portable option data through the installed Genesis pydantic validators."""
+from enum import Enum
+
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.native_options import check_versions, publish
 
 
-def _option(cls, values, name):
+def option(cls, values, name):
     if missing := values.keys() - cls.model_fields.keys():
         raise ValueError(f'genesis: {name}: installed Genesis does not expose {sorted(missing)}')
     try:
-        return cls(**values)
-    except (TypeError, ValueError) as exc:
+        resolved = {}
+        for key, value in values.items():
+            annotation = cls.model_fields[key].annotation
+            if isinstance(annotation, type) and issubclass(annotation, Enum) and not isinstance(value, annotation):
+                value = annotation[value] if isinstance(value, str) and value in annotation.__members__ else annotation(value)
+            resolved[key] = value
+        return cls(**resolved)
+    except (KeyError, TypeError, ValueError) as exc:
         raise ValueError(f'genesis: {name}: {exc}') from exc
 
 
@@ -25,12 +33,12 @@ def scene_options(world, scene, physics, gs, options, soft):
     for group, cls in supported.items():
         key = f'{group}_options'
         if not soft or key not in opts or group == 'coupler':
-            opts[key] = _option(cls, source.get(group, {}), group)
+            opts[key] = option(cls, source.get(group, {}), group)
     dt = world.world_timestep if physics else scene.control_dt
-    opts['sim_options'] = _option(gs.options.SimOptions, {
+    opts['sim_options'] = option(gs.options.SimOptions, {
         **source.get('sim', {}), 'dt': dt, 'substeps': world._substeps if physics else 1,
         'gravity': tuple(scene.physics.gravity)}, 'sim')
-    opts['rigid_options'] = _option(gs.options.RigidOptions, {
+    opts['rigid_options'] = option(gs.options.RigidOptions, {
         'enable_neutral_collision': True, 'enable_adjacent_collision': True,
         **source.get('rigid', {}), 'batch_links_info': True, 'batch_dofs_info': any(
             b.scope in {'joint', 'actuator'} and b.field != 'default_position'

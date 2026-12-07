@@ -1,0 +1,66 @@
+# Native Simulator Options
+
+Set simulator-specific solver or renderer settings without changing a backend
+adapter. Put physics settings in `PhysicsSpec.backends` and native renderer
+settings in `RenderSpec.backends`:
+
+```python
+from unienv_sim import PhysicsSpec, RenderSpec, SceneSpec
+
+scene = SceneSpec(
+    control_dt=0.02,
+    physics=PhysicsSpec(backends={
+        "mujoco": {"option": {"solver": "newton", "noslip_iterations": 3}},
+        "mjwarp": {"option": {"iterations": 20}},
+        "genesis": {"rigid": {"noslip_iterations": 5}},
+        "isaaclab": {"physx": {"solver_type": "TGS"}},
+        "isaaclab-newton": {"solver": {"iterations": 30}},
+    }),
+    render=RenderSpec(backends={
+        "blender": {"cycles": {"samples": 16}},
+        "blender.eevee": {"eevee": {"taa_render_samples": 32}},
+    }),
+)
+```
+
+Matching sections use asset source key precedence: renderer variant, backend
+with role, backend, family with role, family, then role wildcard or wildcard.
+The most specific value wins **per field**. A matching family field that the
+active member does not consume is an error; for example, `mjx` rejects
+`mujoco.option.noslip_iterations`. Sections for other backends do not apply.
+
+Gravity belongs in `PhysicsSpec.gravity` and the control period in
+`SceneSpec.control_dt`. Keep using legacy top-level `timestep`, `substeps`,
+`nyx_spp` and similar adapter options where the backend accepts them. The
+`make_world(options=...)` physics override wins over the scene; grouped native
+values win over the corresponding legacy flattened solver keys. Drawing path,
+graphics hardware and device selection still use `make_world(render_options=...)`,
+not the native `RenderSpec`.
+
+Validation runs at scene freeze, before loading the simulator. The installed
+backend checks the requested settings again against its native objects at
+build and warns if the simulator version differs from the schema. Settings are
+build-time, not per-environment or a runtime tuning API. A hosted backend uses
+the same plain-data settings and publishes its own effective native values.
+
+`world.build_report()["native_options"]` shows effective values (including
+native defaults and core-managed settings) by physics backend and renderer
+variant, plus which authored sections applied. Use `world.recorded_scene()`
+to save the frozen scene with that evidence in its metadata. Observations are
+not applied as overrides on replay: the authored options select a backend's
+behavior, while the report makes changes in native defaults auditable.
+
+## Generated references
+
+- [MuJoCo](../backends/native-options/mujoco.md)
+- [MuJoCo Warp](../backends/native-options/mjwarp.md)
+- [MJX](../backends/native-options/mjx.md)
+- [Genesis](../backends/native-options/genesis.md)
+- [Isaac Lab with Kit](../backends/native-options/isaaclab.md)
+- [Isaac Lab with Newton](../backends/native-options/isaaclab-newton.md)
+- [Blender](../backends/native-options/blender.md)
+
+Regenerate a snapshot with `python scripts/generate_native_options.py BACKEND`
+under that backend's interpreter with the checkout core on `PYTHONPATH`. Review
+changes in field availability, types, defaults and native versions before
+committing the generated JSON.

@@ -25,7 +25,8 @@
         "default": false,
         "description": "Enable a second broad-phase pass that makes it possible to prevent objects from tunneling through each other.\nDefault is False.",
         "needs_rebuild": true,
-        "type": "boolean"
+        "type": "boolean",
+        "unsupported": "Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only."
       },
       "enable_enhanced_determinism": {
         "default": false,
@@ -66,90 +67,109 @@
       "gpu_collision_stack_size": {
         "default": 67108864,
         "description": "Size of the collision stack buffer allocated in pinned host memory. Default is 2 ** 26.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_found_lost_aggregate_pairs_capacity": {
         "default": 33554432,
         "description": "Capacity of found and lost buffers in aggregate system allocated in GPU global memory.\nDefault is 2 ** 25.\n\nThis is used for the found/lost pair reports in AABB manager.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_found_lost_pairs_capacity": {
         "default": 2097152,
         "description": "Capacity of found and lost buffers allocated in GPU global memory. Default is 2 ** 21.\n\nThis is used for the found/lost pair reports in the BP.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_heap_capacity": {
         "default": 67108864,
         "description": "Initial capacity of the GPU and pinned host memory heaps. Additional memory will be allocated\nif more memory is required. Default is 2 ** 26.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_max_num_partitions": {
         "default": 8,
         "description": "Limitation for the partitions in the GPU dynamics pipeline. Default is 8.\n\nThis variable must be power of 2. A value greater than 32 is currently not supported. Range: (1, 32)",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_max_particle_contacts": {
         "default": 1048576,
         "description": "Size of particle contacts stream buffer allocated in pinned host memory. Default is 2 ** 20.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_max_rigid_contact_count": {
         "default": 8388608,
         "description": "Size of rigid contact stream buffer allocated in pinned host memory. Default is 2 ** 23.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_max_rigid_patch_count": {
         "default": 163840,
         "description": "Size of the rigid contact patch stream buffer allocated in pinned host memory. Default is 5 * 2 ** 15.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_max_soft_body_contacts": {
         "default": 1048576,
         "description": "Size of soft body contacts stream buffer allocated in pinned host memory. Default is 2 ** 20.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_temp_buffer_capacity": {
         "default": 16777216,
         "description": "Capacity of temp buffer allocated in pinned host memory. Default is 2 ** 24.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "gpu_total_aggregate_pairs_capacity": {
         "default": 2097152,
         "description": "Capacity of total number of aggregate pairs allocated in GPU global memory. Default is 2 ** 21.",
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "max_position_iteration_count": {
         "default": 255,
         "description": "Maximum number of solver position iterations (rigid bodies, cloth, particles etc.). Default is 255.\n\n.. note::\n\n    Each physics actor in Omniverse specifies its own solver iteration count. The solver takes\n    the number of iterations specified by the actor with the highest iteration and clamps it to\n    the range ``[min_position_iteration_count, max_position_iteration_count]``.",
+        "maximum": 255,
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "max_velocity_iteration_count": {
         "default": 255,
         "description": "Maximum number of solver velocity iterations (rigid bodies, cloth, particles etc.). Default is 255.\n\n.. note::\n\n    Each physics actor in Omniverse specifies its own solver iteration count. The solver takes\n    the number of iterations specified by the actor with the highest iteration and clamps it to\n    the range ``[min_velocity_iteration_count, max_velocity_iteration_count]``.",
+        "maximum": 255,
+        "minimum": 0,
         "needs_rebuild": true,
         "type": "integer"
       },
       "min_position_iteration_count": {
         "default": 1,
         "description": "Minimum number of solver position iterations (rigid bodies, cloth, particles etc.). Default is 1.\n\n.. note::\n\n    Each physics actor in Omniverse specifies its own solver iteration count. The solver takes\n    the number of iterations specified by the actor with the highest iteration and clamps it to\n    the range ``[min_position_iteration_count, max_position_iteration_count]``.",
+        "maximum": 255,
+        "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"
       },
       "min_velocity_iteration_count": {
         "default": 0,
         "description": "Minimum number of solver velocity iterations (rigid bodies, cloth, particles etc.). Default is 0.\n\n.. note::\n\n    Each physics actor in Omniverse specifies its own solver iteration count. The solver takes\n    the number of iterations specified by the actor with the highest iteration and clamps it to\n    the range ``[min_velocity_iteration_count, max_velocity_iteration_count]``.",
+        "maximum": 255,
+        "minimum": 0,
         "needs_rebuild": true,
         "type": "integer"
       },

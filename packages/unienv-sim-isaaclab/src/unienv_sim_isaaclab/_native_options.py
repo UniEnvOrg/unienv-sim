@@ -12,6 +12,12 @@ def _configure(cls, values, name, group):
     _, groups = schema_fields(get_backend(name), 'physics')
     for k, value in values.items():
         validate(value, groups[group][k], f'{name}: {group}.{k}')
+    if group == 'physx':
+        for kind in ('position', 'velocity'):
+            low, high = (f'{bound}_{kind}_iteration_count' for bound in ('min', 'max'))
+            defaults = cls()
+            if values.get(low, getattr(defaults, low)) > values.get(high, getattr(defaults, high)):
+                raise ValueError(f'{name}: {group}.{low} cannot exceed {high}')
     try:
         return cls(**values)
     except (ValueError, TypeError) as exc:

@@ -1,0 +1,104 @@
+"""Static option validation uses first-party spec files, never simulator imports."""
+import importlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from unienv_sim import PhysicsSpec, RenderSpec, SceneSpec, make_world
+from unienv_sim.plugins import BackendSpec
+from unienv_sim.world.native_options import check_versions, read_schema, render_groups, resolve
+
+
+@pytest.fixture
+def declared(monkeypatch):
+    root = Path(__file__).resolve().parents[3] / 'packages'
+    for package in root.glob('*/src'):
+        monkeypatch.syspath_prepend(str(package))
+    result = {}
+    for name in ('mujoco', 'mjwarp', 'mjx', 'genesis', 'isaaclab', 'blender'):
+        module = importlib.import_module(f'unienv_sim_{name}.spec')
+        for item in vars(module).values():
+            if isinstance(item, BackendSpec):
+                result[item.name] = item
+    return result
+
+
+def test_family_merge_and_matching_field_rejection(declared):
+    sections = {'mujoco': {'option': {'iterations': 20, 'noslip_iterations': 3}},
+                'mjwarp': {'option': {'iterations': 11}}, 'other': {'irrelevant': 8}}
+    groups, _, status = resolve(declared['mjwarp'], 'physics', sections)
+    assert groups == {'option': {'iterations': 11, 'noslip_iterations': 3}}
+    assert status == {'mujoco': 'applied', 'mjwarp': 'applied', 'other': 'not applied'}
+    with pytest.raises(ValueError, match=r'mjx: native option option.noslip_iterations.*does not consume'):
+        resolve(declared['mjx'], 'physics', sections)
+
+
+@pytest.mark.parametrize(('value', 'match'), [({'bogus': 1}, 'unknown or unsupported field'),
+    ({'iterations': True}, 'expected integer'), ({'iterations': 0}, 'minimum'),
+    ({'gravity': [0, 0, -3]}, 'PhysicsSpec.gravity'), ({'timestep': 0.01}, 'top-level backend timestep'),
+    ({'o_solref': [0.02]}, 'items'), ({'disableflags': ['bogus']}, 'expected one of')])
+def test_validation(declared, value, match):
+    with pytest.raises(ValueError, match=match):
+        resolve(declared['mujoco'], 'physics', {'mujoco': {'option': value}})
+
+
+def test_default_and_variant_settings_are_recordable(declared):
+    sections = {'blender': {'cycles': {'samples': 8}, 'eevee': {'taa_render_samples': 32}},
+                'blender.cycles': {'cycles': {'samples': 3}}, '*:render': {'view': {'exposure': 0.5}}}
+    scene = SceneSpec(.02, render=RenderSpec(sections))
+    restored = SceneSpec.from_dict(json.loads(json.dumps(scene.to_dict(), allow_nan=False)))
+    cfgs, _ = render_groups(declared['blender'], restored.render.backends, ('cycles', 'eevee'))
+    assert cfgs == {'cycles': {'cycles': {'samples': 3}, 'view': {'exposure': 0.5}},
+                    'eevee': {'eevee': {'taa_render_samples': 32}, 'view': {'exposure': 0.5}}}
+    groups, legacy, _ = resolve(declared['isaaclab'], 'physics', {'isaaclab': {'physx': {'solver_type': 'PGS'}, 'timestep': .002}})
+    assert groups == {'physx': {'solver_type': 0}} and legacy == {'timestep': .002}
+
+
+def test_schema_version_warning_is_process_local(declared, monkeypatch):
+    from unienv_sim.world import native_options
+
+    monkeypatch.setattr(native_options.metadata, 'version', lambda _: '77.1')
+    with pytest.warns(RuntimeWarning, match=r'mujoco.*installed 77.1'):
+        check_versions(declared['mujoco'])
+    for spec in declared.values():
+        schema = read_schema(spec.native_options_schema)
+        assert schema['backend'] == spec.name and schema['versions']
+        assert all(f['needs_rebuild'] and f['description'] for role in ('physics', 'render')
+                   for group in schema.get(role, {}).values() for f in group.values())
+
+
+def test_freeze_validates_before_native_import():
+    subprocess.run([sys.executable, '-c', '''
+import sys
+from pathlib import Path
+from unienv_sim import SceneSpec, PhysicsSpec, make_world
+from unienv_sim.plugins import registry
+sys.path.insert(0, sys.argv[1])
+from unienv_sim_mujoco.spec import BACKEND
+installed = registry.backends()
+installed['mujoco'] = registry.BackendStatus(BACKEND, 'unienv-sim-mujoco', True)
+registry.backends = lambda: installed
+w = make_world(SceneSpec(.02, physics=PhysicsSpec(backends={'mujoco': {'option': {'gravity': [0, 0, -5]}}})), physics='mujoco')
+try:
+    w.freeze_scene()
+except ValueError as exc:
+    assert 'PhysicsSpec.gravity' in str(exc), exc
+else:
+    raise AssertionError('reserved option was accepted')
+assert 'mujoco' not in sys.modules
+''', str(Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/src')], check=True)
+
+
+def test_build_provenance_marks_sections_for_another_backend():
+    world = make_world(SceneSpec(.02, physics=PhysicsSpec(backends={'uninstalled': {'anything': 4}}),
+                                 render=RenderSpec({'uninstalled': {'other': True}})), physics='reference')
+    try:
+        world.freeze_scene()
+        build = world.build_report()['native_options']
+        assert build['physics']['sections'] == build['render']['sections'] == {'uninstalled': 'not applied'}
+        assert world.recorded_scene().metadata['native_options'] == build
+    finally:
+        world.close()

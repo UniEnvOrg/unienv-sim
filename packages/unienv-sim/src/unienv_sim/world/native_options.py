@@ -100,19 +100,28 @@ def check_versions(spec):
                       "requested options will be rechecked against the loaded native objects", RuntimeWarning, stacklevel=2)
 
 
-def resolve(spec, role, sections, *, variant=None, overrides=None):
-    """Resolve from least to most specific in groups; never omit a matched field silently."""
+def validate_sections(role, sections):
     if not isinstance(sections, Mapping) or any(not isinstance(k, str) or not isinstance(v, Mapping) for k, v in sections.items()):
         raise ValueError(f"{role}.backends must map section names to option objects")
+
+
+def resolve(spec, role, sections, *, variant=None, overrides=None, inactive_groups=()):
+    """Resolve from least to most specific in groups; never omit a matched field silently."""
+    validate_sections(role, sections)
     keys = consumer_keys(spec.name, role, spec.families, variant)
     _, groups = schema_fields(spec, role)
-    result, origins, legacy = {}, {}, {}
+    result, origins, legacy, legacy_origins = {}, {}, {}, {}
     for name in reversed(keys):
         for group, value in sections.get(name, {}).items():
+            if group in inactive_groups:
+                if name == f"{spec.name}.{variant}":
+                    raise ValueError(f"{name}: native option group {group!r} applies to a different renderer")
+                continue
             # Preserve the pre-existing physics top-level adapter keys, but
             # only from the active backend (they are not family options).
             if role == "physics" and name in (spec.name, f"{spec.name}:physics") and group not in groups and not isinstance(value, Mapping):
                 legacy[group] = value
+                legacy_origins[group] = name
                 continue
             if group not in groups:
                 raise ValueError(f"{_where(spec.name, group)} from {name!r}: unknown or unsupported group")
@@ -126,6 +135,7 @@ def resolve(spec, role, sections, *, variant=None, overrides=None):
     for group, value in (overrides or {}).items():
         if group not in groups:
             legacy[group] = value
+            legacy_origins.pop(group, None)
             continue
         if not isinstance(value, Mapping):
             raise ValueError(f"{_where(spec.name, group)}: expected an object")
@@ -139,8 +149,7 @@ def resolve(spec, role, sections, *, variant=None, overrides=None):
                 raise ValueError(f"{path} from {origins[group, field]!r}: unknown or unsupported field")
             values[field] = validate(value, fields[field], path)
     effective_sections = {name for name in origins.values()}
-    effective_sections.update(name for name in (spec.name, f"{spec.name}:{role}")
-                              if legacy and name in sections)
+    effective_sections.update(legacy_origins.values())
     dispositions = {name: ("applied" if name in effective_sections else "not applied") for name in sections}
     return result, legacy, dispositions
 
@@ -162,6 +171,16 @@ def json_value(value):
     if hasattr(type(value), "tolist"):
         return json_value(value.tolist())
     return str(value)
+
+
+def render_groups(spec, sections, variants):
+    """Resolve the engine's groups plus shared render settings per variant."""
+    available = set(spec.render.capabilities.renderers)
+    result, dispositions = {}, {}
+    for variant in sorted(variants):
+        result[variant], _, dispositions[variant] = resolve(
+            spec, "render", sections, variant=variant, inactive_groups=available - {variant})
+    return result, dispositions
 
 
 def publish(obj, role, groups):

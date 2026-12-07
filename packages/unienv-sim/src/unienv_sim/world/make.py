@@ -25,7 +25,7 @@ from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .backdrop import BACKDROP, instance_backdrop, resolve_backdrop
 from .lighting import resolve
-from .native_options import resolve as resolve_native_options
+from .native_options import render_groups as resolve_native_render, resolve as resolve_native_options, validate_sections
 from .pipeline import RenderPipeline, _routes
 from .sim_world import SimWorld
 
@@ -382,11 +382,12 @@ def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     native_physics, legacy_physics, physics_sections = resolve_native_options(
         spec, "physics", scene.physics.backends, overrides=options)
+    validate_sections("render", scene.render.backends)
     native_render, render_sections = {}, {}
     for name, rs in render_specs.items():
-        for variant in sorted(v for b, v in variants if b == name):
-            native_render[name, variant], _, render_sections[name, variant] = resolve_native_options(
-                rs, "render", scene.render.backends, variant=variant)
+        requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
+        native_render.update({(name, variant): values for variant, values in requested.items()})
+        render_sections.update({(name, variant): row for variant, row in dispositions.items()})
     assets = _sources(scene)
     from ..assets.materials import replacements, validate_replacement
 

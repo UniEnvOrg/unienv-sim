@@ -12,9 +12,6 @@ def apply(renderer, scene):
         targets = {variant: getattr(scene, variant), 'view': scene.view_settings}
         # Blender shares scene.view_settings across engines on this instance.
         # The adapter sets it when switching variants (see bind_view).
-        for group in supplied.keys() - targets.keys():
-            if group not in renderer._lighting_plans:
-                raise ValueError(f'blender: native option group {group!r} does not have a routed camera')
         if values := supplied.get(variant):
             set_native(targets[variant], values, f'blender: {variant}')
         effective[variant] = {variant: _observe(targets[variant], groups[variant])}

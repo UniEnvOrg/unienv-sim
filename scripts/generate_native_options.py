@@ -190,8 +190,15 @@ def isaac_options(name):
         row.update(default=json_value(getattr(config, key)), description=docs.get(key, f'Isaac Lab {cls.__name__}.{key}.'))
         if key in {'class_type', 'device', 'solver_type'} and not (group == 'physx' and key == 'solver_type'):
             row['reserved'] = 'Backend owns the simulator implementation and device.'
-        if key == 'solver_type' and group == 'physx':
-            row['aliases'] = {'pgs': 0, 'tgs': 1}
+        if group == 'physx':
+            if key == 'solver_type':
+                row['aliases'] = {'pgs': 0, 'tgs': 1}
+            if key == 'enable_ccd':
+                row['unsupported'] = 'Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only.'
+            if key.endswith('_iteration_count'):
+                row.update(minimum=0 if 'velocity' in key else 1, maximum=255)
+            if key.startswith('gpu_'):
+                row['minimum'] = 1
         if group == 'solver':
             if key == 'integrator':
                 row.update(enum=['euler', 'rk4', 'implicitfast'], default='implicitfast')

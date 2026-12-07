@@ -169,7 +169,7 @@ class IsaacWorld(SimWorld, Renderer):
             create_stage_in_memory=True, save_logs_to_file=False,
         ))
         if "physics" in roles:
-            _native_options.observe(self, physics)
+            _native_options.observe(self, self._sim.cfg.physics)
         try:
             stage = self._sim.stage
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)

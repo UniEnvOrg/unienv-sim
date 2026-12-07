@@ -31,7 +31,7 @@ episode = Path(tempfile.mkdtemp())
 buffer = ReplayBuffer.create(HDF5Storage, single, cache_path=str(episode / "episode"), capacity=1000)
 # Save the frozen scene, not the base SceneSpec, with the state data.
 manifest = episode / "scene.json"
-manifest.write_text(json.dumps({"scene": world.scene.to_dict(), "build": world.build_report()}, allow_nan=False))
+manifest.write_text(json.dumps({"scene": world.recorded_scene().to_dict(), "build": world.build_report()}, allow_nan=False))
 
 actions = np.stack([np.linspace([0, 0], [0.8, -1.0], 40)] * 2, axis=1).astype(np.float32)   # (T, N, A)
 for i, action in enumerate(actions):

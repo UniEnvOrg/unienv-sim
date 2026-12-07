@@ -26,7 +26,7 @@ _PHYSICS = frozenset({"step", "state", "write_state", "set_actuator_targets", "p
                       "seed_rng", "reset_envs", "apply_reset_sample", "park_slot_choice", "reload_envs", "bind_deformable_attachments"})
 _RENDER = frozenset({"render", "sync", "update_scene", "update_render_lighting", "draw_debug", "output_metadata"})
 # Physics opens with sensor provider declarations and steps may carry batched observations.
-_WIRE = 8
+_WIRE = 9
 
 
 class MainThread:
@@ -185,10 +185,10 @@ class Endpoint(DataTransformation):
         self.obj = obj = factory(num_envs=num_envs, device=device)
         self.roles = obj.roles = roles
         obj.graphics_paths, obj.render_options = graphics, render_options or {}
-        from ..world.native_options import resolve
+        if variants:
+            from ..world.native_options import render_groups
 
-        obj._requested_render_options = {v: resolve(spec, "render", scene.render.backends, variant=v)[0]
-                                         for v in variants}
+            obj._requested_render_options, _ = render_groups(spec, scene.render.backends, variants)
         if "physics" in roles:
             obj.backend_name, obj.capabilities = spec.name, spec.physics.capabilities
             obj.slot_modes = obj.sampler.slot_modes = modes
