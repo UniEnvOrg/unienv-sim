@@ -133,6 +133,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._rigids = {}
             self._target_ids.clear()
             self._visuals = {}
+            self._visual_xform_ops = {}
             self._splats = {}
             self._native_assets = {}
             self._native_sensors.clear()
@@ -188,6 +189,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._visual_paths = {}
+        self._visual_xform_ops = {}
         self._splats = {}
         self._splat_poses = {}
         self._visual_irs = {}
@@ -765,16 +767,33 @@ class IsaacWorld(SimWorld, Renderer):
         self._sim.forward()
 
     def _write_visual_xforms(self, rows, updates):
-        from pxr import Sdf
-        from ._usd import set_pose
+        if not updates:
+            return
+        from pxr import Gf, Sdf, UsdGeom
 
-        indices = rows.tolist()
-        host = [(suffix, poses.cpu().numpy()) for suffix, poses in updates]
+        # Transfer env indices and all link poses in one ordered copy. USD
+        # still owns these hierarchy roots: writing just a FabricFrameView
+        # would not propagate transforms to their referenced child meshes.
+        poses = torch.stack([pose for _, pose in updates], dim=1)
+        start = rows.numel() * rows.element_size()
+        staging = torch.empty(start + poses.numel() * poses.element_size(), dtype=torch.uint8, device=self.device)
+        staging[:start].copy_(rows.view(torch.uint8))
+        staging[start:].view(poses.dtype).reshape_as(poses).copy_(poses)
+        host = staging.cpu()
+        indices = host[:start].view(rows.dtype).tolist()
+        values = host[start:].view(poses.dtype).reshape_as(poses).numpy()
+        stage = self._sim.stage
+        ops = self._visual_xform_ops
         with Sdf.ChangeBlock():
-            for suffix, poses in host:
-                for env, pose in zip(indices, poses, strict=True):
-                    prim = self._sim.stage.GetPrimAtPath(_ENV.format(env) + suffix)
-                    set_pose(prim, pose)
+            for j, (suffix, _) in enumerate(updates):
+                for env, pose in zip(indices, values[:, j], strict=True):
+                    key = suffix, env
+                    if (pair := ops.get(key)) is None:
+                        xf = UsdGeom.Xformable(stage.GetPrimAtPath(_ENV.format(env) + suffix))
+                        pair = ops[key] = xf.GetTranslateOp(), xf.GetOrientOp()
+                    t, q = pair
+                    t.Set(Gf.Vec3d(*map(float, pose[:3])))
+                    q.Set(Gf.Quatd(*map(float, pose[3:])))
 
     def _mount_pose(self, entity, link, rows):
         fused = "physics" in self.roles
