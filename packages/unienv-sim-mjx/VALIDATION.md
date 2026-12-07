@@ -148,17 +148,21 @@ rollout graph.
 ## Stateful versus pure JAX parity
 
 The [stateful conformance report](../../docs/backends/reports/mjx.json) is from
-JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **69 passed, 57 skipped**,
-including two report-only drift comparisons against MuJoCo. Its real split CameraNode
-case pairs CPU MJX with MuJoCo GL; rendering is not claimed for pure MJX.
+JAX CPU with `XLA_PYTHON_CLIENT_PREALLOCATE=false`: **70 passed, 57 skipped**,
+including two report-only drift comparisons against MuJoCo. On the current
+portable box-drop fixture, maximum translation error is 4.35 µm and maximum
+rotation error is 24.83 µrad. Its real split CameraNode case pairs CPU MJX
+with MuJoCo GL; rendering is not claimed for pure MJX.
 The CUDA figures above are historical, not the hardware used for this run.
-The CPU package suite and the follow-up import-policy probes account for 24
-passing tests, including native option readback, with the CUDA-only split test
-skipped. A separate RTX 3080 run passed all three selected cases: masked split
-projection through GL and `mjwarp.raytrace`, and the staged-controller scan.
-On the RTX 3080, `examples/first_scene_mjx.py` also completed with the
-preallocation setting initially unset: 780 MiB sampled peak device memory
-and 2.66 GiB peak host RSS, including its jitted rollout and masked reset.
+The CPU package suite passed 26 tests, including native option readback and
+allocator import order, with the CUDA-only split test skipped. A separate RTX
+3080 run passed all three selected cases: masked split projection through GL
+and `mjwarp.raytrace`, and the staged-controller scan.
+On the RTX 3080, `examples/first_scene_mjx.py` also completed after importing
+`unienv_sim` and JAX first, with the preallocation setting initially unset.
+The warm-cache run, including the jitted rollout and masked reset, used
+256 MiB sampled peak device memory and 1.73 GiB peak host RSS. A separate
+probe that initialized the GPU client first verified the one-time warning.
 
 | Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
 | --- | --- | --- |
@@ -188,7 +192,9 @@ An opt-in persistent JAX cache reduced first-step wall time for the lightweight
 arm in a fresh process from 7.60 to 2.70 s; initialization was 6.23 and 5.04 s.
 The full FR3 collision model was not given a completed cold-compile/cache-hit
 pair. The cache cannot help until a compatible executable has finished
-compiling. MJX now opts out of GPU preallocation when it loads JAX first and no user memory settings are present.
+compiling. MJX opts out of preallocation when no user memory setting is
+present, even if JAX was imported before MJX. This applies to new GPU clients,
+not to an allocator that JAX already initialized.
 
 The explicit fused tick measured 2.42 ms against 3.34 ms for separate calls
 with the same narrow observations (RTX 3080, one arm world, blocked results).

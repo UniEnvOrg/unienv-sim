@@ -11,7 +11,7 @@ override paths; flex labels and masked BVH refits in fused and split rendering;
 and depth-derived camera normals. Core hosted tests exercise fused and split
 `raytrace`. Use `CUDA_VISIBLE_DEVICES=1` on the validation host.
 
-**Latest run:** 108 passed, 18 skipped; package tests: 23 passed, including
+**Latest run:** 109 passed, 18 skipped; package tests: 23 passed, including
 effective options read from the translated Warp model.
 
 ## Historical benchmark setup
@@ -44,14 +44,15 @@ the compared ticks are below; fixed bases and the floor match exactly.
 |---|---|---:|---:|
 | two_link_arm (50 ticks) | Joint angle (rad) | 3.46e-08 | 1.49e-07 |
 | two_link_arm (50 ticks) | Joint velocity (rad/s) | 4.7e-07 | 1.85e-06 |
-| box_drop (30 ticks) | Translation (m) | 1.49e-07 | 1.78e-07 |
-| box_drop (30 ticks) | Rotation (rad) | 2.47e-07 | 9.36e-07 |
-| box_drop (30 ticks) | Linear velocity (m/s) | 8.29e-07 | 2.42e-06 |
-| box_drop (30 ticks) | Angular velocity (rad/s) | 7.46e-06 | 2.57e-05 |
+| box_drop (30 ticks) | Translation (m) | 1.92e-07 | 2.29e-07 |
+| box_drop (30 ticks) | Rotation (rad) | 3.35e-07 | 1.14e-06 |
+| box_drop (30 ticks) | Linear velocity (m/s) | 1.13e-06 | 3.60e-06 |
+| box_drop (30 ticks) | Angular velocity (rad/s) | 1.86e-05 | 7.66e-05 |
 
-No large drift appeared in these trajectories. The largest absolute velocity
-error occurs during contact in the box drop; the corresponding pose errors
-stay below 0.18 µm and 1 µrad. These results do not establish bitwise determinism
+The current kit uses a portable box for the floor and clears the fixtures'
+MuJoCo-specific contact defaults. The largest absolute velocity error occurs
+during contact in the box drop; the corresponding pose errors stay below
+0.23 µm and 1.2 µrad. These results do not establish bitwise determinism
 or long-horizon parity for contact-rich tasks.
 
 ## Real assets
