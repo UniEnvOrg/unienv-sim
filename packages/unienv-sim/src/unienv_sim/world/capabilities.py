@@ -44,8 +44,8 @@ class PhysicsCapabilities:
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).
     per_env_collision_toggle: bool = False
     # Transitional constructor spellings for spec packages not yet migrated.
-    loop_closures: bool = False
-    tendons: bool = False
+    loop_closures: Optional[bool] = None
+    tendons: Optional[bool] = None
     #: ``None`` permits any actuator kind. An empty set permits none.
     actuator_kinds: Optional[FrozenSet[str]] = None
     #: Portable kinds: empty disables the feature; None on an enabled backend is unrestricted.
@@ -83,10 +83,13 @@ class PhysicsCapabilities:
             raise ValueError("Unknown deformable representation or particle material family")
         for field_name, shorthand in (("loop_closure_kinds", "loop_closures"), ("tendon_kinds", "tendons")):
             kinds = getattr(self, field_name)
-            if kinds is not None:
-                kinds = frozenset(kinds)
-            elif not getattr(self, shorthand):
+            enabled = getattr(self, shorthand)
+            if enabled is False:
                 kinds = frozenset()
+            elif enabled is True and not kinds:
+                kinds = None  # The legacy switch declares support without restricting kinds.
+            else:
+                kinds = frozenset(kinds or ())
             object.__setattr__(self, field_name, kinds)
             object.__setattr__(self, shorthand, kinds is None or bool(kinds))
         claimed = self.deformables | ({"particles"} if self.particles else set())
@@ -224,7 +227,7 @@ class RenderCapabilities:
     rigid_segmentation_with_splats: bool = field(default=True, kw_only=True)
 
     def draws_splats(self, output: str) -> bool:
-        return output in self.splat_outputs
+        return output in (self.outputs if self.splat_outputs is None else self.splat_outputs)
 
     def for_variant(self, variant: str) -> RenderCapabilities:
         """A variant without a dedicated capability table inherits this one."""
@@ -233,14 +236,15 @@ class RenderCapabilities:
     def __post_init__(self):
         splats = self.splat_outputs
         if self.splats is False:
-            splats = ()
-        elif splats is None:
-            splats = self.outputs if self.splats else ()
-        splats = frozenset(splats)
-        if not splats.issubset(self.outputs):
+            splats = frozenset()
+        elif self.splats is True and not splats:
+            splats = None  # All declared outputs, including after replace(outputs=...).
+        else:
+            splats = frozenset(splats or ())
+        if splats is not None and not splats.issubset(self.outputs):
             raise ValueError("splat_outputs must be a subset of outputs")
         object.__setattr__(self, "splat_outputs", splats)
-        object.__setattr__(self, "splats", bool(splats))
+        object.__setattr__(self, "splats", splats is None or bool(splats))
         if len({g.api for g in self.graphics}) != len(self.graphics):
             raise ValueError("A renderer may declare a graphics API only once")
         channels = frozenset(self.material_channels)

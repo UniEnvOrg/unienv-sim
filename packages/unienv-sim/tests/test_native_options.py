@@ -172,3 +172,13 @@ def test_authored_flat_options_warn_once_and_v2_requires_groups():
     assert raw['mujoco']['timestep'] == .002
     with pytest.raises(ValueError, match=r"move flat adapter settings.*\['adapter'\]"):
         SceneSpec.from_dict({'schema_version': 2, 'control_dt': .02, 'physics': {'backends': raw}})
+
+
+def test_physics_constructor_deprecation_is_visible_under_default_filters(tmp_path, monkeypatch):
+    monkeypatch.delenv('PYTHONWARNINGS', raising=False)
+    script = tmp_path / 'author_scene.py'
+    script.write_text('from unienv_sim import PhysicsSpec\n'
+                      'PhysicsSpec(backends={"mujoco": {"timestep": .002, "threads": 1}})\n')
+    run = subprocess.run([sys.executable, str(script)], check=True, capture_output=True, text=True)
+    assert f'{script}:2: DeprecationWarning:' in run.stderr
+    assert run.stderr.count('DeprecationWarning:') == 1 and "['adapter']" in run.stderr

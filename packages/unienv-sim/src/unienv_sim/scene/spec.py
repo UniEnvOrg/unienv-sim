@@ -417,7 +417,7 @@ Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop]
 _SCENE_VERSION = 2
 
 
-def _group_physics_options(sections, *, migrate=True, encoded=False):
+def _group_physics_options(sections, *, migrate=True, encoded=False, stacklevel=3):
     """Upgrade V1's flat adapter keys without resolving or importing any backend."""
     if not isinstance(sections, Mapping):
         return sections  # The native-option validator diagnoses malformed section tables.
@@ -438,7 +438,7 @@ def _group_physics_options(sections, *, migrate=True, encoded=False):
         grouped[backend] = {key: value for key, value in options.items() if key not in flat}
         grouped[backend]["adapter"] = {**flat, **options.get("adapter", {})}
     if moved:
-        warnings.warn("; ".join(moved), DeprecationWarning, stacklevel=3)
+        warnings.warn("; ".join(moved), DeprecationWarning, stacklevel=stacklevel)
         return grouped
     return sections
 
@@ -455,7 +455,7 @@ class PhysicsSpec:
     backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
     def __post_init__(self):
-        self.backends = _group_physics_options(self.backends)
+        self.backends = _group_physics_options(self.backends, stacklevel=4)
 
 
 @dataclass

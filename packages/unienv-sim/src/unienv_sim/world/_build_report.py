@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
 
-REPORT_VERSION = 2
+REPORT_VERSION = 3
 
 SENSOR_RULES = ParityRules("sensor", (
     ParityRule("sensor.native", "sensor.implementation", "native", "read backend sensor"),

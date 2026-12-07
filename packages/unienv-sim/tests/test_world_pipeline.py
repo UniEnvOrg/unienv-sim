@@ -776,3 +776,18 @@ def test_replace_can_disable_legacy_splat_support():
         changed = replace(original, splats=False)
         assert not changed.splats and not changed.draws_splats('rgb')
         assert changed.splat_outputs == frozenset()
+
+
+def test_replace_can_enable_legacy_splat_support_and_narrow_outputs():
+    enabled = replace(RenderCapabilities(), splats=True)
+    assert enabled.splats and enabled.draws_splats('rgb') and enabled.draws_splats('depth')
+    narrowed = replace(enabled, outputs=frozenset({'rgb'}))
+    assert narrowed.splats and narrowed.draws_splats('rgb') and not narrowed.draws_splats('depth')
+
+
+@pytest.mark.parametrize(('flag', 'kinds'), [('tendons', 'tendon_kinds'), ('loop_closures', 'loop_closure_kinds')])
+def test_replace_can_toggle_legacy_physics_capabilities(flag, kinds):
+    enabled = replace(PhysicsCapabilities(), **{flag: True})
+    assert getattr(enabled, flag) and getattr(enabled, kinds) is None
+    disabled = replace(enabled, **{flag: False})
+    assert not getattr(disabled, flag) and getattr(disabled, kinds) == frozenset()

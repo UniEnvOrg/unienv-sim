@@ -735,3 +735,33 @@ f 3/1 4/2 1/3
     doc = json.loads(raw[20:20 + length])
     attrs = [p["attributes"] for mesh in doc["meshes"] for p in mesh["primitives"]]
     assert attrs and all("TEXCOORD_0" in a and "NORMAL" not in a for a in attrs)
+
+
+@pytest.mark.parametrize('version', [1, 2], ids=['legacy-flat', 'grouped'])
+def test_export_mjcf_scene_preserves_mujoco_adapter_options(version, arm, tmp_path):
+    mj = pytest.importorskip('mujoco')
+    settings = {'timestep': .005, 'iterations': 7, 'substeps': 2}
+    options = settings if version == 1 else {'adapter': settings}
+    document = {'schema_version': version, 'control_dt': .02, 'physics': {'backends': {'mujoco': options}}}
+    if version == 1:
+        with pytest.warns(DeprecationWarning, match="flat adapter settings"):
+            scene = SceneSpec.from_dict(document)
+    else:
+        scene = SceneSpec.from_dict(document)
+    scene.robots = (RobotSpec('robot', Asset(arm)),)
+    result = export_scene(scene, 'mjcf', tmp_path / 'mjcf')
+    model = mj.MjModel.from_xml_path(str(result.path))
+    assert model.opt.timestep == pytest.approx(.005)
+    assert model.opt.iterations == 7
+    assert [e.item for e in result.loss.entries if e.feature == 'physics_option'] == ['mujoco.substeps']
+
+
+def test_export_usd_scene_names_unmapped_adapter_fields(tmp_path):
+    pytest.importorskip('pxr')
+    scene = SceneSpec.from_dict({'schema_version': 2, 'control_dt': .02, 'physics': {
+        'backends': {'mujoco': {'adapter': {'timestep': .005, 'iterations': 7}}},
+    }})
+    result = export_scene(scene, 'usd', tmp_path / 'usd')
+    assert {e.item for e in result.loss.entries if e.feature == 'physics_option'} == {
+        'mujoco.timestep', 'mujoco.iterations',
+    }
