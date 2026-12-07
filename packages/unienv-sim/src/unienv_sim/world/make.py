@@ -14,11 +14,14 @@ from unienv_interface.utils.control_util import is_integer_multiple
 from ..assets.asset import Asset, Assets
 from ..assets._source_selection import consumer_keys, installed_keys
 from ..assets.runtime_overrides import bind_overrides, validate_distributions
+from ..scene.contributions import SceneContributions, SceneOpenError
 from ..scene.intrinsics import resolve_intrinsics_presets
 from ..scene.spec import CameraOutput, SceneSpec
 from ..scene.alternatives import Alternatives, check_override_keys
 from ..scene.sample import _mask_ids
+from ..viz.api import Viz
 from ..state.layout import slot_entity, split_slot_assets
+from ._native_elements import plan_native
 from .capabilities import resolve_slot_modes
 from .lighting import resolve
 from .pipeline import RenderPipeline, _routes
@@ -26,7 +29,7 @@ from .sim_world import SimWorld
 
 
 def _unique(names, what):
-    if any(not name or name in {"_lighting", "_native"} for name in names):
+    if any(not name or name in {"_lighting", "_physics", "_native"} for name in names):
         raise ValueError(f"Empty or reserved {what} name")
     if len(set(names)) != len(names):
         raise ValueError(f"Duplicate {what} names: {names}")
@@ -101,6 +104,105 @@ def _physics_checks(scene, spec, num_envs, device):
             raise ValueError(f"Backend {spec.name!r}: {entity.representation} deformables needed by {entity.name!r}")
 
 
+
+class _ComposedWorld:
+    """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
+
+    def __init__(self, scene, spec, num_envs, device, compose):
+        # Names private to the proxy must not shadow plugin fields (e.g. Genesis
+        # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
+        # write and read the same backend fields whether using the proxy or the
+        # concrete world supplied to a native handler.
+        self._composed_scene = SceneContributions(scene)
+        self._composed_spec, self._composed_build, self._composed_world = spec, compose, None
+        self._composed_nenv, self._composed_device = num_envs, device
+        self._composed_viz = Viz(num_envs)
+        self._composed_sensor_choices = {}
+        self._composed_scene_checks = []
+
+    @property
+    def __class__(self):
+        world = self._composed_world
+        return type(world) if world is not None else SimWorld
+
+    @property
+    def scene(self):
+        return self._composed_scene
+
+    @property
+    def backend_name(self):
+        return self._composed_spec.name
+
+    @property
+    def capabilities(self):
+        return self._composed_spec.physics.capabilities
+
+    @property
+    def batch_size(self):
+        return self._composed_nenv
+
+    @property
+    def device(self):
+        world = self._composed_world
+        return self._composed_device if world is None else world.device
+
+    @property
+    def viz(self):
+        return self._composed_viz
+
+    @property
+    def scene_frozen(self):
+        return self.scene.frozen
+
+    def freeze_scene(self):
+        if self._composed_world is None:
+            world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks, self._composed_sensor_choices)
+            self.viz._camera_debug = world.viz._camera_debug
+            self.viz._enabled |= self.viz._camera_debug
+            world.viz = self.viz
+            world._sensor_choices = self._composed_sensor_choices
+            self.scene._freeze(world.scene)
+            self._composed_world = world
+            self._composed_build = None
+            self._composed_scene_checks.clear()
+
+    def reload(self, **kwargs):
+        self.freeze_scene()
+        return self._composed_world.reload(**kwargs)
+
+    def close(self):
+        if self._composed_world is not None:
+            return self._composed_world.close()
+
+    def __getattr__(self, name):
+        if name.startswith(("__", "_composed_")):
+            raise AttributeError(name)
+        world = self._composed_world
+        if world is not None:
+            return getattr(world, name)
+        if name == "_sensor_choices":
+            return self._composed_sensor_choices
+        if name == "_scene_checks":
+            return self._composed_scene_checks
+        raise SceneOpenError(f"Cannot read world.{name}: the scene is still open; "
+                             "spaces and runtime properties depend on the complete scene. "
+                             "Call freeze_scene() or make_env() first.")
+
+    def __setattr__(self, name, value):
+        if name.startswith("_composed_"):
+            object.__setattr__(self, name, value)
+        elif self._composed_world is None or isinstance(getattr(type(self), name, None), property):
+            raise AttributeError(f"Cannot assign world.{name}; use the scene contribution methods for structural edits")
+        else:
+            setattr(self._composed_world, name, value)
+
+    def __delattr__(self, name):
+        if name.startswith("_composed_") or self._composed_world is None:
+            object.__delattr__(self, name)
+        else:
+            delattr(self._composed_world, name)
+
+
 def _check_world_class(world_class, spec, modes):
     if not issubclass(world_class, SimWorld):
         raise TypeError(f"{spec.physics.world} must implement SimWorld")
@@ -127,19 +229,38 @@ def make_world(
     options: Optional[Mapping[str, Any]] = None,
     render_options: Optional[Mapping[str, Mapping[str, Any]]] = None,
 ) -> SimWorld:
-    """Compose declared roles without importing simulator implementations until the checks pass.
+    """Open a scene for contributions without importing a simulator implementation.
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
     Camera outputs can select additional backends or renderer variants. The world
-    is built by ``make_env`` or an explicit world reload. ``render_options`` is keyed by backend;
-    its ``graphics`` and ``device`` select drawing paths, independent of the array ``device``.
-    Use ``physics_host`` / ``render_host`` or ``[hosting.<backend>]`` in ``unienv_sim.toml``
-    to host a role remotely. A fused backend is hosted only once.
+    freezes on ``freeze_scene()``, ``make_env`` or the first reload; validation runs then.
+    ``render_options`` is keyed by backend; its ``graphics`` and ``device`` select drawing
+    paths independently of the array ``device``. Use ``physics_host`` / ``render_host`` or
+    ``[hosting.<backend>]`` in ``unienv_sim.toml`` to host a role remotely.
     """
-    from ..plugins.registry import _load, backends, get_backend
+    from ..plugins.registry import backends, get_backend
 
     if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
         raise ValueError("num_envs must be a positive integer")
+    discovered = backends()
+    spec = get_backend(physics, _installed=discovered)
+    if not spec.physics:
+        raise ValueError(f"Backend {physics!r} has no physics role")
+    options = dict(options or {})
+
+    def compose(snapshot, checks, sensor_choices):
+        return _compose(snapshot, spec=spec, discovered=discovered, render=render, num_envs=num_envs, device=device, seed=seed,
+                        physics_host=physics_host, render_host=render_host, render_mask=render_mask,
+                        options=options, render_options=render_options, checks=checks, sensor_choices=sensor_choices)
+
+    return _ComposedWorld(scene, spec, num_envs, device, compose)
+
+
+def _compose(scene, *, spec, discovered, render, num_envs, device, seed, physics_host, render_host, render_mask, options, render_options,
+             checks, sensor_choices):
+    from ..plugins.registry import _load, get_backend
+
+    physics = spec.name
     if not np.isfinite(scene.control_dt) or scene.control_dt <= 0:
         raise ValueError("Scene control_dt must be finite and positive")
     _unique([*scene.entity_names(), *(s.name for s in scene.cameras), *(s.name for s in scene.splats)], "scene")
@@ -154,10 +275,6 @@ def make_world(
             _key(output, f"camera {camera.name!r} output")
             if output not in get_args(CameraOutput):
                 raise ValueError(f"Camera {camera.name!r}: unknown output {output!r}")
-    discovered = backends()
-    spec = get_backend(physics, _installed=discovered)
-    if not spec.physics:
-        raise ValueError(f"Backend {physics!r} has no physics role")
     _physics_checks(scene, spec, num_envs, device)
     modes = resolve_slot_modes(scene, spec.physics.capabilities, physics)
 
@@ -258,8 +375,24 @@ def make_world(
              for entity, handle in handles[physics][0].items()}
     split = split_slot_assets(scene, handles[physics][0])
     _unique([*scene.entity_names(), *(camera.name for camera in scene.cameras), *(s.name for s in scene.splats),
+             *(element.name for element in scene.native_elements),
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
+
+    fused_variants = render_groups[physics][0] if physics in render_groups else None
+    for element in scene.native_elements:
+        _key(element.name, "native element")
+        if (p_host is not None or any(host is not None for host in r_hosts.values())) and not element.recordable:
+            raise ValueError(f"Native element {element.name!r} (owner {scene.owners[element.name]!r}) "
+                             "is non-recordable and cannot be sent to a simulator host")
+    native_plan, native_report = plan_native(scene, spec, render_specs, variants, fused_variants=fused_variants,
+                                             resolve_handlers=p_host is None)
+    for check in checks:
+        check(scene, handles[physics][0])
+    if p_host is not None:
+        for name, choice in sensor_choices.items():
+            if choice["computed"] != "derived" or choice["kind"] != "Range":
+                raise ValueError(f"Sensor {name!r} needs local solver access; only derived Range is supported with hosted physics")
 
     for name, groups in render_groups.items():
         host = p_host if name == physics else r_hosts[name]
@@ -303,6 +436,7 @@ def make_world(
     try:
         world.roles = roles
         world.backend_name = physics
+        world._native_plan, world._native_report = native_plan, native_report
         if getattr(world, "capabilities", None) != spec.physics.capabilities:
             world.capabilities = spec.physics.capabilities
         world.slot_modes = world.sampler.slot_modes = modes
@@ -413,13 +547,16 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: Option
     from ..nodes.task import TaskNode
 
     nodes = list(nodes)
+    for node in nodes:
+        if node.world is not world:
+            raise ValueError(f"Node {node.name!r} belongs to a different world")
+    if isinstance(world, _ComposedWorld):
+        world.freeze_scene()
     matching = {getattr(world, "backend_name", None)}
     if world.render_pipeline is not None:
         matching.update(world.render_pipeline.renderers)
     accepted = []
     for node in nodes:
-        if node.world is not world:
-            raise ValueError(f"Node {node.name!r} belongs to a different world")
         compatible = getattr(node, "backends", None)
         if compatible and not matching.intersection(compatible):
             if getattr(node, "required", True):

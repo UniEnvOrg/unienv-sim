@@ -121,8 +121,16 @@ def test_asset_and_scene_round_trips_and_world_provenance(tmp_path):
     restored = SceneSpec.from_dict(json.loads(json.dumps(scene.to_dict())))
     assert restored.objects[0].asset.to_dict() == asset.to_dict()
     assert isinstance(restored.objects[1].asset['*'], Alternatives)
-    world = make_world(restored, physics="reference")
+    world = make_world(SceneSpec(restored.control_dt), physics="reference")
     try:
+        for obj in restored.objects:
+            world.scene.add_object(obj, owner="assets")
+        world.scene.add_camera(restored.cameras[0], owner="view")
+        world.freeze_scene()
+        frozen = SceneSpec.from_dict(json.loads(json.dumps(world.scene.to_dict())))
+        assert frozen.owners["one"] == frozen.owners["two"] == "assets"
+        assert frozen.objects[0].asset.to_dict() == asset.to_dict()
+        assert isinstance(frozen.objects[1].asset["*"], Alternatives)
         reports = world.asset_report()
         assert reports['reference:physics']['one'].selection.option.name == 'rich'
         assert reports['reference.flat']['one'].selection.option.name == 'portable'
@@ -153,7 +161,7 @@ def test_invalid_consumer_and_two_render_variants_build_different_sources(tmp_pa
         world.after_reload()
         pipe = world.render_pipeline
         a, b = (pipe._renderer_for(("reference", v)) for v in ("points", "flat"))
-        assert a is world and b is not world
+        assert a is pipe.world and b is not pipe.world
         assert a.graphics_paths == {"points": ("numpy", "cpu")}
         assert b.graphics_paths == {"flat": ("numpy", "cpu")}
         assert a.render_options["device"] == {"points": "cpu"}

@@ -4,8 +4,10 @@ A `SceneSpec` says *what* is in the world: robots, objects, object slots, deform
 
 ```python
 SceneSpec(control_dt, robots=(), objects=(), slots=(), deformables=(), cameras=(),
-          lighting=Lighting(), splats=(), physics=PhysicsSpec(), metadata={})
+          lighting=Lighting(), splats=(), physics=PhysicsSpec(), metadata={}, native_elements=(), owners={})
 ```
+
+Nodes may edit `world.scene` before it freezes; see [Scene Composition](scene-composition.md).
 
 ## Conventions
 

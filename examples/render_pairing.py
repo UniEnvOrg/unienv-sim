@@ -44,6 +44,6 @@ print("mixed:", meta)
 # Roles are checked from the declarations before any simulator is imported.
 for physics, options in (("reference-camera", None), ("mujoco", {"timestep": 0.003})):
     try:
-        make_world(scene, physics=physics, num_envs=2, options=options)
+        make_world(scene, physics=physics, num_envs=2, options=options).freeze_scene()
     except ValueError as error:
         print("ValueError:", error)

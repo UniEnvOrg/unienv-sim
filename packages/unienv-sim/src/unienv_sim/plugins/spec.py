@@ -15,6 +15,7 @@ COMPONENTS_GROUP = "unienv_sim.components"
 IMPORTERS_GROUP = "unienv_sim.asset_importers"
 EXPORTERS_GROUP = "unienv_sim.asset_exporters"
 SOLVERS_GROUP = "unienv_sim.solvers"
+NATIVE_ELEMENTS_GROUP = "unienv_sim.native_elements"
 
 
 @dataclass(frozen=True)

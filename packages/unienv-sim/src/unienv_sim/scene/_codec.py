@@ -12,6 +12,7 @@ import numpy as np
 
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, Uniform
+from .native import NativeElement
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
 _UNIONS = (Union, UnionType)
@@ -85,6 +86,10 @@ def _encode(value, annotation, Asset):
         if isinf(value):
             return {"_float": "inf" if value > 0 else "-inf"}
 
+    if isinstance(value, NativeElement):
+        if not value.recordable:
+            raise TypeError(f"Native element {value.name!r} uses an in-process callback and is non-recordable")
+        return {"name": value.name, "backend": value.backend, "kind": value.kind, "data": _encode(value.data, Any, Asset)}
     if isinstance(value, Asset):
         if value.has_alternatives:
             # A plain source map would lose canonical_option and alias maps.

@@ -9,7 +9,8 @@ from unienv_sim.world.capabilities import LightingCapabilities
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
 _WORLD = "unienv_sim_genesis.world:GenesisWorld"
-PHYSICS = PhysicsCapabilities(slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", body_pose_in_state=True,
+PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "JointTorque", "Range", "Tactile"}),
+                              slot_modes=frozenset({"park", "reload"}), devices=("cuda", "cpu"), seeding="global", body_pose_in_state=True,
                               loop_closures=True, tendons=True, body_properties_per_env=True,
                               per_env_overrides=frozenset(p.value for p in (
                                   P.LINK_MASS, P.LINK_COM, P.LINK_INERTIA, P.LINK_FRICTION,
@@ -33,7 +34,8 @@ BACKEND = BackendSpec(
     physics=PhysicsRole(_WORLD, PHYSICS, ("urdf+glb",), {
         "Contact": "unienv_sim_genesis.components:Contact",
         "BodyProperties": "unienv_sim_genesis.components:BodyProperties",
-    }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController"}),
+    }, overrides={"EEFPoseController": "unienv_sim_genesis.controllers:GenesisEEFPoseController",
+                  "IMU": "unienv_sim_genesis.sensors:IMU", "Range": "unienv_sim_genesis.sensors:Range"}),
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"),
                                       variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
                       graphics_setup="unienv_sim_genesis._graphics:setup"),

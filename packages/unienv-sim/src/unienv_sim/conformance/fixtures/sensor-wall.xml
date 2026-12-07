@@ -1,0 +1,7 @@
+<mujoco model="wall">
+  <worldbody>
+    <body name="wall">
+      <geom name="collision" type="box" size=".1 1 1" rgba=".5 .5 .5 1"/>
+    </body>
+  </worldbody>
+</mujoco>

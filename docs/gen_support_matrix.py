@@ -40,6 +40,7 @@ PHYSICS_ROWS = {
     "deformables": "Deformables",
     "particles": "Particles",
     "body_properties_per_env": "Per-env body properties",
+    "derived_sensors": "Derived sensor nodes",
 }
 RENDER_ROWS = {
     "outputs": "Camera outputs",
@@ -206,7 +207,10 @@ present = [n for n in names if specs[n][1].physics]
 w("\n## Physics role\n\n")
 rows = [[label] + [cell(getattr(specs[n][1].physics.capabilities, key)) for n in present]
         for key, label in PHYSICS_ROWS.items()]
+sensor_kinds = {"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}
+rows.append(["Native sensor nodes"] + [cell(sensor_kinds & specs[n][1].physics.overrides.keys()) for n in present])
 w(table(["Capability", *(link[n] for n in present)], rows))
+w("Sensor shape and geometry restrictions are listed in [Sensor Nodes](../concepts/sensors.md).\n")
 
 # One column per renderer variant, addressed as "<backend>.<variant>" in CameraSpec.outputs.
 # A variant without its own table inherits the backend's (RenderCapabilities.variants).
