@@ -975,7 +975,7 @@
         "control_dt_s": 0.02,
         "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
+        "gravity": "zero for the unloaded sweep; 9.81 m/s² downward for the loaded grasp",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -983,17 +983,23 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "native_options": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        }
       },
       "attempts": [
         "Original MJCF with unnamed point closures: C9 read-back refused mismatched equality names.",
-        "Named the original constraints before attach; FK, anchors and native dynamics retained."
+        "Named the original constraints before attach; FK, anchors and native dynamics retained.",
+        "Requested the legacy scene option explicitly and checked compiled readback; held a free 20 g payload under gravity with bilateral contact."
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
         "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "verbatim",
-        "realization_reason": "Verbatim native MJCF: both point equalities, actuator, coupling and passive dynamics retained.",
+        "realization_reason": "Exact four-bar closure under the legacy implicitfast/elliptic/impratio=10 scene; only the documented sweep and loaded grasp are claimed.",
         "closure_anchor_tolerance_mm": 0.1,
         "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
@@ -1001,11 +1007,21 @@
           69.75042103745373,
           46.061918563408355,
           20.783239498633893,
-          4.001922080846591,
-          90.56417434056718
+          3.9999153902572497,
+          90.5641690630409
         ],
-        "worst_pad_symmetry_mm": 0.0015954245037000752,
-        "worst_closure_mm": 0.004292522293776932
+        "worst_pad_symmetry_mm": 0.0014751452889919022,
+        "worst_closure_mm": 0.00429013658684288,
+        "loaded_grasp": {
+          "mass_g": 20,
+          "pad_forces_n": [
+            45.08331298828125,
+            45.08362579345703
+          ],
+          "displacement_mm": 27.481382357519948,
+          "settled_slip_mm": 0.4963706014677882,
+          "closure_gap_mm": 0.1788976833462217
+        }
       }
     },
     "mjwarp": {
@@ -1016,7 +1032,7 @@
         "control_dt_s": 0.02,
         "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
+        "gravity": "zero for the unloaded sweep; 9.81 m/s² downward for the loaded grasp",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1024,17 +1040,23 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "native_options": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.000000134435878
+        }
       },
       "attempts": [
         "Inherited the original MJCF naming blocker and correction from the shared MuJoCo importer/attach path.",
-        "Ran the corrected authored MJCF unchanged through native MJWarp."
+        "Ran the corrected authored MJCF unchanged through native MJWarp.",
+        "Requested the legacy scene option explicitly and checked compiled readback; held a free 20 g payload under gravity with bilateral contact."
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
         "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "verbatim",
-        "realization_reason": "Verbatim native MJCF: both point equalities, actuator, coupling and passive dynamics retained.",
+        "realization_reason": "Exact four-bar closure under the legacy implicitfast/elliptic/impratio=10 scene; only the documented sweep and loaded grasp are claimed.",
         "closure_anchor_tolerance_mm": 0.1,
         "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
@@ -1042,11 +1064,21 @@
           69.75056143006168,
           46.06202897750162,
           20.783291408583025,
-          4.001880869387131,
-          90.56418213062258
+          3.999928728363654,
+          90.56419575756306
         ],
-        "worst_pad_symmetry_mm": 0.0016209409989239145,
-        "worst_closure_mm": 0.004277466255705566
+        "worst_pad_symmetry_mm": 0.0013814393564263935,
+        "worst_closure_mm": 0.004278708569180352,
+        "loaded_grasp": {
+          "mass_g": 20,
+          "pad_forces_n": [
+            45.08149719238281,
+            45.07917404174805
+          ],
+          "displacement_mm": 27.459376039574227,
+          "settled_slip_mm": 0.48848928418010473,
+          "closure_gap_mm": 0.1787556474922712
+        }
       }
     },
     "mjx": {
@@ -1065,11 +1097,13 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
       },
       "attempts": [
         "Enclosing boxes ran but introduced spurious contacts and stopped closing at 46.659 mm.",
-        "Inscribed 46–54 vertex collision hulls ran with full travel, preserving the point joints and coupling; final 0.7 s hold sweep passed."
+        "Inscribed 46–54 vertex collision hulls ran with full travel, preserving the point joints and coupling; final 0.7 s hold sweep passed.",
+        "Removed left_four_bar only from the selected strict=false MJX file; composition build refused with CompositionMismatch before accepting a weakened graft."
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
@@ -1087,7 +1121,15 @@
           90.55613318830744
         ],
         "worst_pad_symmetry_mm": 0.0013271848315423768,
-        "worst_closure_mm": 0.004448991683765103
+        "worst_closure_mm": 0.004448991683765103,
+        "asset_decisions": {
+          "source_key": "mjx",
+          "collision_variant": "nine link-level asset.collision_variant decisions under parts/eef_arm",
+          "scene_owned": {
+            "cone": "authored elliptic; scene pyramidal",
+            "impratio": "authored 10.0; scene 1.0"
+          }
+        }
       }
     },
     "genesis": {
@@ -1106,16 +1148,17 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
       },
       "attempts": [
-        "Audited generated MJCF with both point equalities and the canonical coupled driver; opening and symmetry fit without an additional backend variant."
+        "Audited the generated URDF tree plus Genesis-native reconstruction from IR (two point connections and one driver equality). Opening and symmetry fit without an additional backend variant."
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
         "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "generated",
-        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
+        "realization_reason": "Generated URDF transports the tree. Genesis reconstructs both point connections and the 1:1 driver equality from IR; passive joint springs are not imported and the fixed-tendon drive is reduced to its equivalent drive on the equality manifold.",
         "closure_anchor_tolerance_mm": 0.7,
         "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
@@ -1127,7 +1170,11 @@
           90.79668513187792
         ],
         "worst_pad_symmetry_mm": 0.00785114679993228,
-        "worst_closure_mm": 0.008024030397128517
+        "worst_closure_mm": 0.008024030397128517,
+        "asset_decisions": {
+          "source_key": "*",
+          "import_losses": "two passive joint springs; fixed-tendon transmission reduced on the coupling manifold"
+        }
       }
     },
     "isaaclab": {
@@ -1146,7 +1193,8 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
       },
       "attempts": [
         "First attempt staged USD in the simulation process before Kit startup; refused due to the already-loaded standalone USD.",
@@ -1187,7 +1235,8 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
       },
       "attempts": [
         "Opening the standalone USD before Newton schema registration failed to resolve the mimic; registered schemas before loading.",
@@ -1231,7 +1280,8 @@
           0.5,
           1.0,
           -1.0
-        ]
+        ],
+        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
       },
       "attempts": [
         "First load without schema bootstrap could not resolve the mimic; registered Newton and OvPhysX schemas before loading.",

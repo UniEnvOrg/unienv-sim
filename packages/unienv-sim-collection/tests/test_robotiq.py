@@ -90,15 +90,21 @@ def _loaded_grasp(emb, backend, device, directory, record_property):
         drive.after_reload()
         drive.set_next_action([[1.]])
         drive.pre_environment_step(world.world_timestep)
-        for _ in range(round(.45 / world.world_timestep)):
+        for _ in range(round(.25 / world.world_timestep)):
+            world.step()
+        settled = host(world.state()["payload"][fields.ROOT_POSE])[0, :3].copy()
+        for _ in range(round(.2 / world.world_timestep)):
             world.step()
         state = world.state()
         forces = np.linalg.norm(host(contact.get_observation()["net_force"])[0], axis=1)
-        slip = np.linalg.norm(host(state["payload"][fields.ROOT_POSE])[0, :3] - start.position)
+        position = host(state["payload"][fields.ROOT_POSE])[0, :3]
+        displacement = np.linalg.norm(position - start.position)
+        slip = np.linalg.norm(position - settled)
         gap = _geometry(world, entity, emb.asset.ir, state[entity], backend)[2]
-        record_property("loaded_grasp", {"mass_g": 20, "pad_forces_n": forces.tolist(), "displacement_mm": 1e3 * float(slip),
+        record_property("loaded_grasp", {"mass_g": 20, "pad_forces_n": forces.tolist(),
+                                         "displacement_mm": 1e3 * float(displacement), "settled_slip_mm": 1e3 * float(slip),
                                          "closure_gap_mm": 1e3 * gap})
-        assert np.min(forces) > .1 and slip < .025 and gap < .0007, (forces, slip, gap)
+        assert np.min(forces) > .1 and displacement < .035 and slip < .002 and gap < .0007, (forces, displacement, slip, gap)
 
 
 @pytest.mark.b7
@@ -137,6 +143,10 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
             assert option["integrator"] == "implicitfast" and option["cone"] == "elliptic"
             assert option["impratio"] == pytest.approx(10.)
             record_property("native_options", {key: option[key] for key in _LEGACY_OPTIONS})
+        if backend == "mjx":
+            option_losses = {row["subject_id"].rsplit("/", 1)[-1]: row["detail"] for row in report["decisions"]
+                             if row["rule_id"] == "asset.physics_option.scene_owned"}
+            assert option_losses == {"cone": "authored elliptic; scene pyramidal", "impratio": "authored 10.0; scene 1.0"}
         if backend in ("mjx", "genesis"):
             decisions = asset_report["parts"]["eef_arm"]["decisions"]
             expected = "asset.collision_variant" if backend == "mjx" else "asset.joint_passive_force.dropped"

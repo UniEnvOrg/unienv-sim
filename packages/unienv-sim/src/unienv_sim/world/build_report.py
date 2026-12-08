@@ -277,7 +277,7 @@ def _selection_metadata(report, handle):
     return row
 
 
-def _asset_provenance(asset, handle=None):
+def _asset_provenance(asset, handle=None, *, selected_part=False):
     from ..assets.manifest import license_labels
 
     manifest = asset.manifest if asset is not None else None
@@ -296,8 +296,9 @@ def _asset_provenance(asset, handle=None):
         row["tier"] = local.get("tier")
     if asset is not None and asset.composition is not None:
         selected = _selected_parts(handle)
-        row["parts"] = {name: _asset_provenance(part, selected.get(name)) for name, part in asset.composition.parts.items()}
-    if (report := getattr(handle, "provenance", None)) is not None:
+        row["parts"] = {name: _asset_provenance(part, selected.get(name), selected_part=True)
+                        for name, part in asset.composition.parts.items()}
+    if selected_part and (report := getattr(handle, "provenance", None)) is not None:
         row["source_key"] = report.source_key
     return row
 
