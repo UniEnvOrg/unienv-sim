@@ -10,7 +10,7 @@ from pathlib import Path
 from time import perf_counter
 
 
-def measure(path, mode):
+def measure(path, mode, *, sdf_resolution=None, sdf_band=None):
     import resource
 
     import numpy as np
@@ -67,7 +67,11 @@ def measure(path, mode):
                 mesh.GetFaceVertexCountsAttr().Set(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
                 mesh.GetFaceVertexIndicesAttr().Set(Vt.IntArray.FromNumpy(faces.astype(np.int32).ravel()))
                 api.GetApproximationAttr().Set('sdf')
-                PhysxSchema.PhysxSDFMeshCollisionAPI.Apply(collider)
+                sdf = PhysxSchema.PhysxSDFMeshCollisionAPI.Apply(collider)
+                if sdf_resolution is not None:
+                    sdf.CreateSdfResolutionAttr(sdf_resolution)
+                if sdf_band is not None:
+                    sdf.CreateSdfNarrowBandThicknessAttr(sdf_band)
                 sdf_shapes[link, name] = (str(collider.GetPath()), points, local)
             elif mode != 'hull':
                 api.GetApproximationAttr().Set('convexDecomposition')
@@ -102,8 +106,15 @@ def measure(path, mode):
             import omni.physics.tensors as tensors
 
             sim = tensors.create_simulation_view('torch')
+            stage = w._composed_world.native.stage
+            # A fixed, welded asset can move the collider prim after authorship.
+            # Resolve to the shape that actually carries the native collision API.
+            welded = {prim.GetCustomDataByKey('unienvSimWeldSource'): str(prim.GetPath())
+                      for prim in stage.Traverse() if prim.HasAPI(UsdPhysics.CollisionAPI)
+                      and prim.HasAPI(PhysxSchema.PhysxSDFMeshCollisionAPI)
+                      and prim.GetCustomDataByKey('unienvSimWeldSource')}
             metrics = []
-            for (link, slot), (name, _, _) in canon.items():
+            for (link, _), (name, _, _) in canon.items():
                 collider_path, points, hull = sdf_shapes[link, name]
                 # Vertices, edges and facet interiors. Paired signed controls
                 # check the sign convention independently of the residual.
@@ -113,12 +124,22 @@ def measure(path, mode):
                 inside = points[hull.vertices].mean(axis=0)
                 interior = center + .01 * (inside - center)
                 depth = (normals * (center - interior)).sum(axis=1)
-                sample = np.concatenate([points[hull.vertices], center,
-                                         ((triangles + np.roll(triangles, -1, axis=1)) / 2).reshape(-1, 3),
-                                         interior, center + depth[:, None] * normals])
-                view = sim.create_sdf_shape_view(collider_path, len(sample))
-                if view.count != 1:
-                    raise RuntimeError(f'{collider_path}: expected one live SDF shape; got {view.count}')
+                exterior = center + depth[:, None] * normals
+                surface = np.concatenate([points[hull.vertices], center,
+                                          ((triangles + np.roll(triangles, -1, axis=1)) / 2).reshape(-1, 3)])
+                uniform = np.random.default_rng(0).uniform(points.min(axis=0), points.max(axis=0), (48, 3))
+                sample = np.concatenate([surface, uniform, interior, exterior])
+                active_path = welded.get(collider_path, collider_path)
+                api = PhysxSchema.PhysxSDFMeshCollisionAPI(stage.GetPrimAtPath(active_path))
+                resolution = api.GetSdfResolutionAttr().Get()
+                band = api.GetSdfNarrowBandThicknessAttr().Get()
+                view = sim.create_sdf_shape_view(active_path, len(sample))
+                try:
+                    count = view.count
+                except AttributeError as exc:
+                    raise RuntimeError(f'{active_path}: Kit did not return a live SDF view') from exc
+                if count != 1:
+                    raise RuntimeError(f'{active_path}: expected one live SDF shape; got {count}')
                 query = torch.as_tensor(sample[None, ...], device='cuda:0', dtype=torch.float32)
                 # Kit's analytic-cube test confirms distance is in lane 3,
                 # despite the conflicting Python docstring.
@@ -126,13 +147,16 @@ def measure(path, mode):
                 n = len(center)
                 good = (np.isfinite(values).all() and float(np.median(values[-n:])) > 0
                         and float(np.median(values[-2*n:-n])) < 0)
-                surface = values[:-2*n]
+                residual = values[len(surface):len(surface)+len(uniform)] - _signed_hull_distance(uniform, points, hull)
+                surface_sdf = values[:len(surface)]
                 metrics.append(dict(link=link, name=name, canonical_vertices=len(hull.vertices),
-                                    samples=len(surface), signed_probe_valid=bool(good),
+                                    sdf_resolution=resolution, sdf_band=band, samples=len(surface),
+                                    signed_probe_valid=bool(good),
                                     inside_median_m=float(np.median(values[-2*n:-n])),
                                     outside_median_m=float(np.median(values[-n:])),
-                                    max_missing_m=max(0., float(np.max(surface))),
-                                    max_excess_m=max(0., -float(np.min(surface)))))
+                                    max_missing_m=max(0., float(np.max(surface_sdf))),
+                                    max_excess_m=max(0., -float(np.min(surface_sdf))),
+                                    max_uniform_sdf_error_m=float(np.max(np.abs(residual)))))
             return dict(source=str(path), mode=mode, build_s=build, step_ms=float(np.median(samples)),
                         peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss, shapes=metrics)
         observed = snapshot_disposable_kit_world(w._composed_world, 'asset')['geoms']
@@ -163,9 +187,16 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('source', type=Path)
     p.add_argument('--mode', choices=('hull', 'default', 'tight', 'dense', 'sdf'), required=True)
+    p.add_argument('--sdf-resolution', type=int, help='grid resolution along the longest axis (Kit default: 256)')
+    p.add_argument('--sdf-band', type=float, help='fine-grid band in fractions of the bounding-box diagonal')
     p.add_argument('--out', type=Path, required=True)
     args = p.parse_args()
-    args.out.write_text(json.dumps(measure(args.source, args.mode), indent=2, allow_nan=False))
+    if args.sdf_resolution is not None and (args.mode != 'sdf' or args.sdf_resolution < 2):
+        p.error('--sdf-resolution requires --mode sdf and a value of at least 2')
+    if args.sdf_band is not None and (args.mode != 'sdf' or not 0 < args.sdf_band <= 1):
+        p.error('--sdf-band requires --mode sdf and a value in (0, 1]')
+    result = measure(args.source, args.mode, sdf_resolution=args.sdf_resolution, sdf_band=args.sdf_band)
+    args.out.write_text(json.dumps(result, indent=2, allow_nan=False))
 
 
 if __name__ == '__main__':
