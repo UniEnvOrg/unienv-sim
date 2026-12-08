@@ -138,7 +138,7 @@ def test_canonical_order_fk_and_actuator_mask(create_world, physics):
     assert_state(world.state(), state, atol=0)
 
 
-def test_state_mapping_is_not_the_world_cache(create_world):
+def test_state_mapping_is_not_the_world_cache(create_world, physics):
     world = initialize(create_world(arm_scene(), num_envs=2))
     state = world.state()
     arm = state.pop("arm")
