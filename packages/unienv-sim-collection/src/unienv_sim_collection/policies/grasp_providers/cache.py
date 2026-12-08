@@ -4,16 +4,21 @@ from collections import OrderedDict
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 from math import isfinite
+from pathlib import Path
 from typing import Any
+from weakref import WeakKeyDictionary
 
 import numpy as np  # Host serialization, validation and assembling the upload.
 from unienv_sim import Asset
+from unienv_sim.assets._resources import resource_files
+from unienv_sim.assets._stat_cache import snapshot
 from unienv_sim.assets.cache_store import derived_file
+from unienv_sim.assets.manifest import ResolvedAssetSource
 from unienv_sim.state.kinematics import cross, quaternion_product
 from xbarray import get_backend_from_tensor
 from xbarray.transformations.rotation_conversions.base import matrix_to_quaternion
 
-from ...objects import ObjectEntry
+from ._identity import _asset_identity, _Identity, _resolve_entry
 from .base import GraspSet
 
 _FIELDS = tuple(GraspSet.__dataclass_fields__)
@@ -41,6 +46,8 @@ class GraspCache:
     ``max_host_bytes`` caps the resident LRU (including metadata allowance),
     not memory held by the caller or the transient mesh decoder. Disk expiry
     uses the core derived-file cache's policy. Returned host arrays are read-only.
+    Use a fresh cache per build to re-resolve package selectors and policy. A
+    reused cache checks loose-file stat stamps before serving candidates.
     """
 
     def __init__(self, provider, gripper, *, max_candidates=256, max_host_bytes=256 << 20):
@@ -56,18 +63,53 @@ class GraspCache:
         self.provider, self.gripper = provider, gripper
         self.max_candidates, self.max_host_bytes = max_candidates, max_host_bytes
         self._cache = OrderedDict()
+        self._assets = WeakKeyDictionary()
+        self._entries = OrderedDict()
         self._host_bytes = 0
 
     @property
     def host_bytes(self):
         return self._host_bytes
 
-    def _key(self, asset, scale, entry):
-        # Only catalogue fields used by geometry affect the key. Tags, prose,
-        # upstream URI and licence do not alter the generated geometry.
+    def _key(self, digest, scale, entry):
+        # Only catalogue fields used by geometry affect the key. Tags and prose
+        # never alter the generated geometry.
         metadata = None if entry is None else (entry.graspable, entry.obb, [p.quat for p in entry.standing])
-        return sha256(json.dumps(("grasps-v1", asset.ir.content_hash(), scale, asdict(self.gripper),
+        return sha256(json.dumps(("grasps-v2", digest, scale, asdict(self.gripper),
                                   self.provider.key, metadata, self.max_candidates), sort_keys=True).encode()).hexdigest()
+
+    def _source(self, ref):
+        if (hit := self._entries.get(ref)) is not None and hit[0].current():
+            self._entries.move_to_end(ref)
+            return hit
+        source = _resolve_entry(ref)
+        resolved = source
+        if isinstance(source, ResolvedAssetSource) and source.digest:
+            # Resolved packages carry the verified digest of their full tree.
+            # A local tree can still be edited during this build; the path stats
+            # detect that without loading the asset or rehashing mesh files.
+            stamps = ()
+            if ref.startswith("local://"):
+                stamps = tuple((p, snapshot(p)) for p in (source.path, *source.path.rglob("*")))
+            identity = _Identity(source.digest, stamps)
+        else:
+            source = Asset.load(resolved)
+            loose = self._asset_identity(source)
+            path = resolved.path if isinstance(resolved, ResolvedAssetSource) else Path(resolved)
+            if path.is_dir():
+                path /= "manifest.json"
+            stamps = tuple((p, snapshot(p)) for p in resource_files(path))
+            identity = _Identity(loose.digest, (*loose.stamps, *stamps))
+        self._entries[ref] = identity, source
+        self._entries.move_to_end(ref)
+        if len(self._entries) > 256:
+            self._entries.popitem(last=False)
+        return identity, source
+
+    def _asset_identity(self, asset):
+        if (identity := self._assets.get(asset)) is None or not identity.current():
+            self._assets[asset] = identity = _asset_identity(asset)
+        return identity
 
     def _truncate(self, result):
         columns = {name: np.asarray(getattr(result, name), dtype=np.float32) for name in _FIELDS}
@@ -87,24 +129,34 @@ class GraspCache:
 
     def candidates(self, asset, scale=None, *, entry=None):
         """Return the immutable host candidate set for a built asset variant."""
-        if isinstance(asset, ObjectEntry):
-            entry = asset
-            if not entry.graspable:
-                return self._empty()
-            asset = Asset.load(entry.ref)
+        if isinstance(asset, Asset):
+            source = asset
+        else:
+            from ...objects import ObjectEntry
+
+            if not isinstance(asset, ObjectEntry):
+                raise TypeError("Grasp candidates require an Asset or ObjectEntry")
+            entry, source = asset, None
         if entry is not None and not entry.graspable:
             return self._empty()
         scale = float((1. if entry is None else entry.scale) if scale is None else scale)
         if not isfinite(scale) or scale <= 0:
             raise ValueError("Grasp scale must be finite and positive")
-        digest = self._key(asset, scale, entry)
+        if source is None:
+            identity, source = self._source(entry.ref)
+        else:
+            identity = self._asset_identity(source)
+        digest = self._key(identity.digest, scale, entry)
         if (hit := self._cache.get(digest)) is not None:
             self._cache.move_to_end(digest)
             return hit[0]
 
         def write(path):
+            asset = source if isinstance(source, Asset) else Asset.load(source)
             result = (self.provider.candidates(asset, scale, self.gripper) if entry is None else
                       self.provider.candidates(asset, scale, self.gripper, entry=entry))
+            if not identity.current():
+                raise ValueError("Grasp source changed during candidate generation; retry the build")
             np.savez(path, **self._truncate(result))
 
         path = derived_file("grasps", digest, ".npz", write)

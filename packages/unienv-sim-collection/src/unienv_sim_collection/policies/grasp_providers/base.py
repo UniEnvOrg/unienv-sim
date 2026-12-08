@@ -1,11 +1,14 @@
 """Offline providers return object-local fingertip poses in scaled metres."""
+from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
-from unienv_sim import Asset
+if TYPE_CHECKING:
+    from unienv_sim import Asset
 
-from ...embodiments import GripperProfile
-from ...objects import ObjectEntry
+    from ...embodiments import GripperProfile
+    from ...objects import ObjectEntry
 
 
 @dataclass(frozen=True)

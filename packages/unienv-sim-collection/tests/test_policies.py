@@ -201,10 +201,13 @@ def test_no_policy_implementation_imports_simulator_or_backend_packages():
     permitted = {"unienv_interface.policy", "unienv_interface.space", "unienv_sim.scene.spec",
                  "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay",
                  "unienv_sim.controllers.ik_model", "unienv_sim.assets.ir", "unienv_sim"}
-    stdlib = {"collections", "collections.abc", "dataclasses", "hashlib", "json", "math", "types", "typing"}
+    stdlib = {"__future__", "collections", "collections.abc", "dataclasses", "hashlib", "json", "math", "types", "typing"}
     host_only = {"geometry.py": {"numpy", "trimesh", "unienv_sim.assets._kinematics",
                                  "unienv_sim.assets.exporters._mesh"},
-                 "cache.py": {"numpy", "unienv_sim.assets.cache_store",
+                 "_identity.py": {"os.path", "pathlib", "unienv_sim.assets._resources", "unienv_sim.assets._stat_cache",
+                                  "unienv_sim.assets.manifest", "unienv_sim.assets.asset"},
+                 "cache.py": {"numpy", "pathlib", "weakref", "unienv_sim.assets.cache_store",
+                              "unienv_sim.assets._resources", "unienv_sim.assets._stat_cache", "unienv_sim.assets.manifest",
                               "xbarray.transformations.rotation_conversions.base"}}
     for path in Path(policies.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):

@@ -1,10 +1,12 @@
 """P2 acceptance: deterministic offline generation, bounded cache and device ranking."""
+import json
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from hashlib import sha256
 
 import numpy as np
 import pytest
+import trimesh
 from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.assets import (
     AssetIR,
@@ -77,10 +79,61 @@ def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
     def forbidden(*args, **kwargs):
         pytest.fail("a cache hit called the candidate generator")
 
-    monkeypatch.setattr(GeometryGraspProvider, "candidates", forbidden)
-    assert _bytes(bounded.candidates(cylinder)) == _bytes(mesh)
-    assert _bytes(GraspCache(provider, GRIPPER, max_candidates=48, max_host_bytes=0).candidates(cylinder)) == _bytes(mesh)
-    assert bounded.host_bytes <= bounded.max_host_bytes
+    with monkeypatch.context() as m:
+        m.setattr(GeometryGraspProvider, "candidates", forbidden)
+        assert _bytes(bounded.candidates(cylinder)) == _bytes(mesh)
+        assert _bytes(GraspCache(provider, GRIPPER, max_candidates=48, max_host_bytes=0).candidates(cylinder)) == _bytes(mesh)
+        assert bounded.host_bytes <= bounded.max_host_bytes
+
+    # Keep the glTF document and bounds fixed. Changing only its external
+    # position buffer must invalidate both an existing LRU and the disk key.
+    from unienv_sim_collection.policies.grasp_providers import _identity, cache
+
+    root = tmp_path / "packages"
+    package = root / "objects" / "fixture" / "mesh"
+    package.mkdir(parents=True)
+    rail = trimesh.creation.box(extents=(.04, .04, .4))
+    drawer = trimesh.creation.box(extents=(.04, .035, .1))
+    drawer.apply_translation((.13, 0., 0.))
+    for name, data in trimesh.exchange.gltf.export_gltf(trimesh.Scene(trimesh.util.concatenate((rail, drawer)))).items():
+        (package / name).write_bytes(data)
+    path = package / "model.gltf"
+    (package / "manifest.json").write_text('{"sources":{"*":"model.gltf"}}')
+    (package / "package.json").write_text('{"id":"objects/fixture/mesh","version":"1.0.0","licenses":{"**":"MIT"}}')
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(root))
+    pkg = replace(record, ref="local://objects/fixture/mesh@1.0.0", obb=None)
+    asset = Asset.load(path)
+    doc = json.loads(path.read_text())
+    primitive = doc["meshes"][0]["primitives"][0]
+    accessor = doc["accessors"][primitive["attributes"]["POSITION"]]
+    view = doc["bufferViews"][accessor["bufferView"]]
+    sidecar = package / doc["buffers"][view["buffer"]]["uri"]
+    memo = GraspCache(GeometryGraspProvider(), GRIPPER)
+    old_loose = memo.candidates(asset)
+    old_pkg = memo.candidates(pkg)
+    assert _bytes(old_loose) == _bytes(old_pkg)
+
+    with monkeypatch.context() as m:
+        m.setattr(Asset, "load", forbidden)
+        m.setattr(cache, "_resolve_entry", forbidden)
+        m.setattr(_identity, "file_hash", forbidden)
+        m.setattr(_identity, "resource_files", forbidden)
+        m.setattr(GeometryGraspProvider, "candidates", forbidden)
+        assert memo.candidates(asset) is old_loose
+        assert memo.candidates(pkg) is old_pkg
+
+    data = bytearray(sidecar.read_bytes())
+    positions = np.frombuffer(data, dtype="<f4", count=accessor["count"] * 3,
+                              offset=view.get("byteOffset", 0) + accessor.get("byteOffset", 0)).reshape(-1, 3)
+    positions[positions[:, 0] > .05, 2] += .12
+    sidecar.write_bytes(data)
+    new_loose, new_pkg = memo.candidates(asset), memo.candidates(pkg)
+    assert _bytes(new_loose) == _bytes(new_pkg) != _bytes(old_loose)
+    with monkeypatch.context() as m:
+        m.setattr(GeometryGraspProvider, "candidates", forbidden)
+        disk = GraspCache(GeometryGraspProvider(), GRIPPER, max_host_bytes=0)
+        assert _bytes(disk.candidates(asset)) == _bytes(new_loose)
+        assert _bytes(disk.candidates(pkg)) == _bytes(new_pkg)
 
 
 @contextmanager

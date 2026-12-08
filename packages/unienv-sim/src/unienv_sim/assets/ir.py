@@ -338,6 +338,9 @@ class AssetIR:
         References use bundle bindings when present; otherwise they are relative to
         the source file or cwd. Unreadable references get a distinct marker.
         """
+        return self._content_hash(file_hash)
+
+    def _content_hash(self, digest_file):
         base = Path(self.provenance.source_path).parent if self.provenance else Path.cwd()
         bound = getattr(self, "_bundle_paths", {})
         dependencies: dict[str, Optional[str]] = {}
@@ -364,7 +367,7 @@ class AssetIR:
                     ):
                         if item not in dependencies:
                             try:
-                                dependencies[item] = file_hash(bound[item] if item in bound else base / item)
+                                dependencies[item] = digest_file(bound[item] if item in bound else base / item)
                             except (OSError, ValueError):
                                 dependencies[item] = None
                         item = [item, dependencies[item]]
