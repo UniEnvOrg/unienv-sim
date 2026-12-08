@@ -195,7 +195,7 @@ coverage causes are:
 
 | Cause | Meaning |
 | --- | --- |
-| `oracle_pinned_build_unavailable` | A scene wrapper loaded, but the separate fixed-base build needed for the scalar actuator probe could not be initialized. The refusal is recorded independently of the unpinned world. |
+| `oracle_pinned_build_unavailable` | The canonical asset loaded, but the separate fixed-base build needed for the scalar actuator probe could not be initialized. That probe runs only after a successful canonical load, so a surrogate cannot supply parity results for a refused original. |
 | `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
 | `oracle_contact_at_all_poses` | Native contact was observed at every tested admissible baseline pose. |
 | `oracle_perturbed_contact` | Newton's public contact buffer reported a nonzero individual solver force on the perturbed step. The free-space response comparison is unavailable, not an explained approximation or pass; the report retains the out-of-gate residual and force evidence. |

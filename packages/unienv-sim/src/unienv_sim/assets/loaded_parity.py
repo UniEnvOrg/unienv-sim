@@ -1215,11 +1215,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                              and all(j.type in scalar_types for j in movable_joints))
     scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
                       native_elements=sensors, **kwargs)
-    # Disposable Kit RepX is terminal. Take the additional observation before
-    # opening the main world so the hosted simulator owns just one lease.
-    if pin:
-        _pinned_actuator_probe(a, asset, backend, device=device, host=host, seed=seed)
     world = None
+    loaded = False
     try:
         probe_options = _rigid_probe_options(backend, asset.ir)
         if backend == 'mjx' and not movable_joints and not free_base and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
@@ -1231,6 +1228,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         if probe_options:
             a.evidence['native_probe_options'] = probe_options
         initialize(world,seed=seed)
+        loaded = True
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')
         a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
@@ -1315,4 +1313,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     finally:
         if world is not None:
             world.close()
+    # A stripped/pinned surrogate cannot establish parity for an asset whose
+    # canonical load was refused. Complete the terminal RepX capture and
+    # close the main world before opening the independent diagnostic build.
+    if pin and loaded:
+        _pinned_actuator_probe(a, asset, backend, device=device, host=host, seed=seed)
     return a.result()
