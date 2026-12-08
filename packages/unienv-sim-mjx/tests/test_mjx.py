@@ -317,3 +317,26 @@ def test_refuses_nonfinite_cooked_normals_without_warning(monkeypatch):
     del model._impl.mesh_convex
     with pytest.raises(ValueError, match='normals unavailable'):
         put_checked_model(host, None)
+
+
+@pytest.mark.parametrize("batched_types", [False, True])
+def test_active_contact_audit_checks_only_populated_jax_rows(batched_types):
+    import mujoco
+    from types import SimpleNamespace
+    from unienv_sim_mjx._upstream import audit_active_contacts
+
+    kinds = np.asarray([int(mujoco.mjtConstraint.mjCNSTR_EQUALITY),
+                        int(mujoco.mjtConstraint.mjCNSTR_CONTACT_PYRAMIDAL)] * 2)
+    if batched_types:
+        kinds = kinds[None, :]
+    jacobian = np.asarray([[[1., 1.], [0., 0.], [-1., -1.], [0., 1.]]])
+    impl = SimpleNamespace(efc_type=kinds, efc_J=jacobian.copy())
+    class Data:
+        _impl: object = impl
+
+    data = Data()
+    assert audit_active_contacts(data)["active_contacts"] == 1
+    impl.efc_J[:, -1] = 0.
+    assert audit_active_contacts(data)["active_contacts"] == 0
+    impl.efc_J[:, -1, -1] = np.nan
+    assert audit_active_contacts(data) is None

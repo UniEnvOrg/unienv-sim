@@ -83,7 +83,11 @@ def audit_active_contacts(data):
     if jac.size > 1024**2:
         return None
     kinds, jacobian = jax.device_get((kind, jac))
-    mask = (kinds >= mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS) & np.any(jacobian != 0, axis=-1)
+    if (jacobian.shape[:-2] != (1,) or kinds.shape not in (jacobian.shape[:-1], jacobian.shape[1:-1])
+            or not np.isfinite(jacobian).all()):
+        return None
+    first_contact = int(mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS)
+    mask = (kinds >= first_contact) & np.any(jacobian != 0, axis=-1)
     return {'engine': 'mjx', 'active_contacts': int(np.count_nonzero(mask)), 'unit': 'constraint_rows'}
 
 
