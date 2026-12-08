@@ -9,7 +9,7 @@ thread the `MjxState` pytree through `jax.jit` and `jax.lax.scan`.
 
 ## Install
 
-Python ≥3.11; MuJoCo / `mujoco-mjx` 4.1.0. From a checkout:
+Python ≥3.12 (required by JAX 0.12.1); MuJoCo / `mujoco-mjx` 4.1.0. From a checkout:
 
 ```sh
 pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/unienv-sim-mjx[sim]'
