@@ -147,7 +147,7 @@ def stage(repo: Path, root: Path) -> Path:
             _extract(repo, model, scratch)
         _part(root, ARM, "arm", scratch / "franka_fr3/fr3.xml", "Apache-2.0",
               {"flange": {"link": "fr3_link7", "origin": asdict(FLANGE)}})
-        _part(root, HAND, "eef", scratch / "wonik_allegro/right_hand.xml", "BSD-3-Clause",
+        _part(root, HAND, "eef", scratch / "wonik_allegro/right_hand.xml", "BSD-2-Clause",
               {"mount": {"link": "palm"}, "tcp": {"link": "palm"}})
     assembly = root / ASSEMBLY
     assembly.mkdir(parents=True)

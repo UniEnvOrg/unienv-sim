@@ -225,7 +225,7 @@ export UNIENV_SIM_ASSETS_LOCAL=/tmp/allegro-library
 ```
 
 Use `Embodiment.from_assembled("local://robots/assembled/fr3__allegro@1.0.0")`.
-The part packages carry the original Apache-2.0 (FR3) and BSD-3-Clause (Allegro)
+The part packages carry the original Apache-2.0 (FR3) and BSD-2-Clause (Allegro)
 licences, attribution and hashes for the exact staged resource closures. The
 assembled recipe preserves the legacy flange/palm transform and thumb home,
 maps the twelve contact pads, and sets the legacy `Kp=3`, `Kd=0.1` on the
