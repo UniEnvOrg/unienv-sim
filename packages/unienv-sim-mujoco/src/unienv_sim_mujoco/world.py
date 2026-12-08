@@ -156,6 +156,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._base_collision = {key: getattr(self._host, key).copy()
                                 for key in ("geom_contype", "geom_conaffinity")}
         self._body_contacts = False
+        self._checkpoint_ragged_contacts = False
         self._contact_valid = np.zeros(self.batch_size, bool)
         self._contact_dirty = np.zeros(self.batch_size, bool)
         self._dirty = np.ones(self.batch_size, bool)
@@ -181,13 +182,20 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                     continue
                 if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
                     raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
-        self._checkpoint_fields = sorted(fields | {"body_mass", "body_inertia", "geom_friction", "geom_solref",
-                                                  "eq_data", "geom_contype", "geom_conaffinity"})
+        fields |= {"body_mass", "body_inertia", "geom_friction", "geom_solref"}
+        if any(self.slot_modes[name] == "park" for name in self._slots):
+            fields.update(self._base_collision)
+        if any(flex.equalities for flex in self._flexes.values()):
+            fields.add("eq_data")
+        self._checkpoint_fields = sorted(fields)
         self._checkpoint_sensors = {}
         self._native_sensor_rows = np.zeros(self.batch_size, bool)
         observed = ({"sensordata"} if m.nsensordata else set())
-        if self.sensor_selections:
-            observed.update(("xpos", "xquat", "cvel", "subtree_com", "qfrc_actuator"))
+        derived = {row["kind"] for row in self.sensor_selections.values() if row["computed"] == "derived"}
+        if "IMU" in derived:
+            observed.update(("xpos", "xquat", "cvel", "subtree_com"))
+        if "JointTorque" in derived:
+            observed.add("qfrc_actuator")
         self._native_sensor_data = {k: np.empty_like(self._sim.sensor_field(k)) for k in sorted(observed)}
         self._checkpoint = Checkpoint(self, m, self._checkpoint_layout())
         self._build_state_spaces()
@@ -379,11 +387,10 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         payload["integration"] = self._sim.integration_state(ids)
         payload["parameters"] = {k: self._sim.model_values(k, ids).copy() for k in payload["parameters"]}
         payload["contact_valid"] = self._contact_valid[ids]
-        contact = np.full_like(self._contacts[ids], np.nan)
-        for i, row in enumerate(ids):
-            if self._contact_valid[row]:
-                contact[i] = self._contact_forces(row)
-        payload["contact_force"] = contact
+        if self._checkpoint_ragged_contacts:
+            for row in ids[self._contact_dirty[ids] & self._contact_valid[ids]]:
+                self._contact_forces(row)
+        payload["contact_force"] = payload["contact_force"][ids]
         payload["solved_sensors"] = {k: sensor()[ids] for k, sensor in self._checkpoint_sensors.items()}
         payload["sensor_inputs"] = {k: self.sensor_field(k)[ids] for k in self._native_sensor_data}
         for group in ("choices", "parked"):
@@ -405,7 +412,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             "values": {p.key: p.values if p.slot else {key: v for key, v in p.values.items()
                                               if key in f.ACTUATOR_TARGET_FIELDS.values()} for p in self._parts.values()},
             "contact_valid": self._contact_valid,
-            "contact_force": self._contacts,
+            "contact_force": self._contacts if self._checkpoint_ragged_contacts else self._contacts[:, :0],
             "sensor_inputs": self._native_sensor_data,
             "solved_sensors": {k: s.saved for k, s in self._checkpoint_sensors.items()},
             "controllers": self.native_controller_arrays(),
@@ -442,7 +449,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.set_integration_state(ids, payload["integration"])
         self._dirty[ids] = True
         self._contact_valid[ids] = payload["contact_valid"]
-        self._contacts[ids] = payload["contact_force"]
+        if self._checkpoint_ragged_contacts:
+            self._contacts[ids] = payload["contact_force"]
         self._contact_dirty[ids] = False
         for name, data in payload["sensor_inputs"].items():
             self._native_sensor_data[name][ids] = data

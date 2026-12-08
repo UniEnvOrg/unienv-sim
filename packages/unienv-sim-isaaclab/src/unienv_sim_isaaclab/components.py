@@ -31,12 +31,20 @@ class Contact(ContactContract):
 
     def get_observation(self, mask=None):
         rows = self.world._rows(mask)
-        if not len(rows) or not self._names or not self.world._did_step:
-            force = torch.full((len(rows), len(self._names), 3), torch.nan, device=self.device)
-        else:
-            force = torch.cat([sensor.data.net_forces_w.torch[rows] for sensor in self._sensors], dim=1)
-            force[~self.world._valid_contacts[rows]] = torch.nan
-        return {"net_force": force}
+        return {"net_force": _contact_sample(self.world, self._element, self._sensors, rows)}
+
+
+def _contact_sample(world, name, sensors, rows):
+    n = len(rows)
+    if not n or not sensors or not world._did_step:
+        force = torch.full((n, len(sensors), 3), torch.nan, device=world.device)
+    else:
+        force = torch.cat([sensor.data.net_forces_w.torch[rows] for sensor in sensors], dim=1)
+    if name in world._checkpoint_contacts:
+        _, saved = world._checkpoint_contacts[name]
+        force = torch.where(world._checkpoint_contact_rows[rows, None, None], saved[rows], force)
+    force[~world._valid_contacts[rows]] = torch.nan
+    return force
 
 
 class BodyProperties(BodyPropertiesContract):

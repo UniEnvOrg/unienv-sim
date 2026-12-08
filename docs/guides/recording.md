@@ -59,7 +59,8 @@ leave `canonical=True` (the default) to record both native and canonical state.
 from unienv_sim.recording import Episode, EpisodeRenderer, NativeReplay
 
 # Build a local physics world matching the episode's backend, options, assets,
-# sensors and controller layout. It need not have the original batch size.
+# sensors and controller layout. It need not have the original batch size
+# where the selected backend supports masked replay.
 with Episode(path) as ep:
     replay = NativeReplay(physics_world, ep, env_index=0, restore_render=False)
     replay.seek(0)            # no physics step
@@ -70,7 +71,8 @@ with Episode(path) as ep:
 ```
 
 `NativeReplay` checks the recorded backend, model fingerprint, versions, and native field schema before
-restoring a frame. The last solver sample is available to sensors when the backend's
+restoring a frame. Rebuild the same observation declarations: they identify the last-solve fields
+that must be preserved instead of recomputed. The last solver sample is available to sensors when the backend's
 [native-state coverage](../concepts/state.md#native-checkpoints) permits it. `StateReplay` and the action
 replay gate require a portable packet. For native-only playback, `EpisodeRenderer` gets portable geometry
 from the supplied `NativeReplay` and restores the camera/light packet itself.

@@ -81,7 +81,7 @@ so they remain single components when written to HDF5.
 | Backend | Native restore |
 | --- | --- |
 | MuJoCo, MJWarp, MJX | Bit-identical portable state and tested sensor outputs across processes. A separate contact solve at the integrated pose is **not** the previous substep's contact sample: where necessary the checkpoint retains last-solve inputs and reconstructs kinematics independently. On MJWarp, later resimulation is subject to GPU reduction order. |
-| Isaac Lab Newton | Approximate. Saves public Newton `State` / `Control` and runtime model/adapter data. Repositioning to a different clone involves float32 translation. Solver warm starts are unavailable; last-step contact, acceleration and incoming wrench samples are invalid until the next step. |
+| Isaac Lab Newton | Approximate overall. In the pinned rigid MJWarp path, solver warm start and net contact observations are recorded. A fresh one-row process matched L0/L1 and contact bitwise both at restore and after one step (prior public-only restore: up to 2.94 rad/s; zeroing just the warm start now: 1.49×10⁻⁸ rad/s). Remapping between translated clones can round in float32; arbitrary native sensor and solver histories are not covered. |
 | Isaac Lab Kit/PhysX | No native checkpoint. Portable L0/L1 is supported but the public tensor view cannot restore the solver's last contact manifold or warm start. |
 
 Renderer-only worlds, reference physics, and hosted physics do not expose L2. Requesting unavailable
@@ -95,12 +95,43 @@ These are median warm end-to-end calls, in microseconds per **batch** (32 enviro
 250 steps; CPU for MuJoCo, RTX PRO 6000 Blackwell Max-Q for the GPU backends). Bytes are per environment
 per frame, before storage compression. Timings exclude compilation and I/O. See the [raw samples](../backends/data/native-state.json).
 
-| Backend | Step + `state()` (µs) | Step + `native_state()` (µs) | Native restore + `state()` (µs) | Portable / native bytes |
-| --- | ---: | ---: | ---: | ---: |
-| mujoco | 833.80 | 2281.23 | 1119.88 | 364 / 2,498 |
-| mjwarp | 674.15 | 475.94 | 1233.34 | 364 / 1,493 |
-| mjx | 3291.49 | 3419.44 | 5349.01 | 364 / 18,410 |
-| isaaclab-newton | 913.79 | 1073.52 | 2095.71 | 196 / 2,557 |
+| Backend | Step + `native_state()`, before → after (µs) | Step + `state()`, after (µs) | Native restore + `state()`, after (µs) | Portable B | Native B, before → after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| mujoco | 2,281.23 → 361.67 | 889.78 | 1,069.98 | 364 | 2,498 → 2,082 |
+| mjwarp | 475.94 → 470.12 | 647.17 | 1,227.72 | 364 | 1,493 → 1,493 |
+| mjx | 3,419.44 → 2,797.73 | 3,132.41 | 3,946.25 | 364 | 18,410 → 3,670 |
+| isaaclab-newton | 1,073.52 → 1,538.35 | 914.93 | 2,248.05 | 196 | 2,557 → 2,658 |
+
+On MuJoCo CPU the old capture cost came mainly from Python copying each row's ragged contact arena and
+calling `mj_contactForce` for each solved contact. Ordinary rigid `Contact` components declared at build
+now use the public dense `netforce` sensor. Slots, flex and late-bound components fall back to the existing
+ragged reducer. MJWarp's benchmark already used integration state and a dense contact reduction;
+its byte count is unchanged in this fixture. The new codec avoids copying empty buffers and does not include
+derived motion/wrench inputs unless a declared sensor needs them. MJX now stores the integration fields
+and the last-solve inputs used by observations, not the full `Data` PyTree. Restore runs a device-side
+forward pass, then overlays the saved last solve without changing the integration history.
+
+### Snapshot ablation
+
+The conformance fixture can also measure the effect of zeroing one checkpoint field at a time without
+changing the schema. Run it once in `capture` mode and then in `ablate` mode (both use two environments);
+replace `BACKEND` with `mujoco`, `mjwarp` or `mjx`:
+
+```sh
+python -m unienv_sim.conformance._native_state_process capture BACKEND /tmp/native-sample.npz
+python -m unienv_sim.conformance._native_state_process ablate BACKEND /tmp/native-sample.npz
+```
+
+Position, velocity, control, and mocap affect either the immediate L0/L1 result or its continuation.
+The filtered-actuator conformance branch separately checks nonzero activation memory. On the MJX
+fixture the unchanged two-row control was bit-identical through the next step. Zeroing `qacc_warmstart`
+changed next-step joint speed by 1.79×10⁻⁷ rad/s. Zeroing `efc_force` changed the contact force by
+24.30 N and tactile pressure by 151.88 Pa; zeroing `sensordata` changed specific force by 9.72 m/s².
+Several Newton–Euler inputs changed the wrench. `xipos` and `xmat` did not affect this fixture's wrench:
+the installed reader consumes them for external body forces and equality constraints respectively. Zero-width fields and fields not exercised by a given fixture (for example applied world
+wrenches and user data) are not evidence for deleting a nonempty integration field. GPU resimulation
+and a change in compiled batch width are separate from bitwise comparisons of the restored frame.
+
 
 ## Masks
 

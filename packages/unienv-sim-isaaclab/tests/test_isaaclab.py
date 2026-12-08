@@ -1340,7 +1340,10 @@ def test_native_state_public_restore(isaac_backend, tmp_path):
     probe = Path(__file__).with_name('_native_state_process.py')
     checkpoint = tmp_path / 'state.npz'
     upstream = {**os.environ, 'OMNI_KIT_ACCEPT_EULA': 'YES'}
-    for mode in ('capture', 'restore'):
-        proc = subprocess.run([sys.executable, str(probe), mode, isaac_backend, str(checkpoint)],
-                              env=upstream, capture_output=True, text=True, timeout=240, check=False)
+    modes = ('capture', 'restore', 'ablate') if isaac_backend == 'isaaclab-newton' else ('capture', 'restore')
+    for mode in modes:
+        command = ('restore' if mode == 'ablate' else mode, isaac_backend, str(checkpoint))
+        env = {**upstream, 'UNIENV_NEWTON_ABLATE_WARMSTART': '1'} if mode == 'ablate' else upstream
+        proc = subprocess.run([sys.executable, str(probe), *command],
+                              env=env, capture_output=True, text=True, timeout=240, check=False)
         assert proc.returncode == 0, proc.stdout + proc.stderr

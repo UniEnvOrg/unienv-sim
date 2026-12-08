@@ -169,7 +169,7 @@ probe that initialized the GPU client first verified the one-time warning.
 | Contract | Stateful adapter | Pure MJX (fixed compiled layout) |
 | --- | --- | --- |
 | Physics and row-local parameter edits | Host scene sampling and reset/reload; 15 independent override probes | `MjxState` contains immutable batched solver data, parameters and contact state; numeric update/reset templates fit `jit` and `scan` |
-| Checkpoint / branch | Opt-in `_native.mjx`, same live compilation, full or packed masked restore | Retain immutable `MjxState`; no conversion and no host copies |
+| Checkpoint / branch | Fingerprinted `native_state()` with whole-batch or packed masked restore across processes | Retain compact immutable JAX integration and last-solve leaves; rederive workspace with `mjx.forward`, no host array copies |
 | Control | Portable position, velocity and effort, generic controller stack | Joint-target nodes with fixed-shape staged commands and boolean row mask |
 | Sensors | IMU, force/torque, joint torque, range; derived tactile | `FuncSensorNode` reads the four precompiled native sensor contracts under `jit`/`scan`; no portable functional sensor contribution or derived tactile node |
 | Camera, hosting, recording | Split rendering and hosted facade; portable L0/L1 recording | These services, structural rebuilds, and distribution sampling stay on the host |

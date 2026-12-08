@@ -557,8 +557,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _checkpoint_layout(self):
         return {
-            "integration": {k: self._data_view(k) for k in _INTEGRATION},
-            "parameters": {k: wp.to_torch(getattr(self._model, k)) for k in self._checkpoint_fields},
+            "integration": {k: v for k in _INTEGRATION if (v := self._data_view(k)).numel()},
+            "parameters": {k: v for k in self._checkpoint_fields if (v := wp.to_torch(getattr(self._model, k))).numel()},
             "choices": self._choices,
             "active": {p.key: p.active for parts in self._slots.values() for p in parts},
             "parking": {p.key: wp.to_torch(p.park_q) for p in self._parked},
@@ -571,8 +571,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _checkpoint_sensor_inputs(self):
         fields = ("sensordata",) if self._host.nsensordata else ()
-        if self.sensor_selections:
-            fields += ("qfrc_actuator", "cvel", "subtree_com", "cfrc_int")
+        derived = {row["kind"] for row in self.sensor_selections.values() if row["computed"] == "derived"}
+        if "JointTorque" in derived:
+            fields += ("qfrc_actuator",)
+        if "IMU" in derived:
+            fields += ("cvel", "subtree_com")
+        if "ForceTorque" in derived:
+            fields += ("cfrc_int",) + (() if "IMU" in derived else ("subtree_com",))
         result = {k: self._data_view(k) for k in fields}
         if self._sensor_frame_ids:
             result["frames"] = self._sensor_frames

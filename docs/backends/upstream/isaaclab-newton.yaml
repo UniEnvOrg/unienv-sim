@@ -126,17 +126,34 @@
   probe: test_isaaclab.py::test_static_camera_upload_once_but_scene_depth_refreshes
 - feature: physics.native_state
   rung: approximated
-  fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Invalidate contact-derived outputs instead of returning stale forces.
+  fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Snapshot net contact observations without writing the upstream contact history.
   reason: >-
-    Installed Isaac Lab 3.0.0 NewtonManager exposes get_state_0/get_state_1/get_control, not a supported solver checkpoint.
-    Newton 1.6.1 SolverMuJoCo.reset documents qacc_warmstart, activations and applied forces outside State.
-    The [State and Control docs](https://newton-physics.github.io/newton/latest/api/newton.html),
-    [solver docs](https://newton-physics.github.io/newton/latest/api/newton_solvers.html),
-    [v1.6.1 GitHub release notes](https://github.com/newton-physics/newton/releases/tag/v1.6.1), and
-    [v1.6.1 changelog](https://github.com/newton-physics/newton/blob/v1.6.1/CHANGELOG.md) provide no supported full solver restore API.
-    The adapter does not access the private solver object. In the one-row fresh-process arm and contact fixture, portable
-    state matched at restore, but 18.43 N of normal contact was unavailable until step and next-step arm velocity differed
-    by up to 2.94 rad/s. Row remapping between translated clones also incurs float32 roundoff.
+    Installed Isaac Lab 3.0.0 NewtonManager exposes get_state_0/get_state_1/get_control; its documented _build_solver subclass hook
+    stores the active solver in _solver. Installed Newton 1.6.1 SolverMuJoCo exposes mjw_data and documents the persistent buffers
+    cleared by reset. A version-checked bridge retains warm start and other persistent integration inputs for rigid MJWarp 3.12.0
+    with per-step state synchronization and no sleeping. The one-row fixture reproduces portable state and contact bitwise at
+    restore and after the next step. A prior public-only restore showed up to 2.94 rad/s next-step joint-velocity error; zeroing only
+    qacc_warmstart in the new codec breaks bitwise equality (1.49e-8 rad/s in this run), so the full earlier error is not attributed
+    to that field alone. Repositioning to a different translated
+    clone can still round in float32, and the checkpoint does not replay arbitrary native sensor or collision histories.
+    The [solver guide](https://newton-physics.github.io/newton/latest/solvers/mujoco.html),
+    [Newton 1.6.1 GitHub release](https://github.com/newton-physics/newton/releases/tag/v1.6.1) and
+    [1.6.1 changelog](https://github.com/newton-physics/newton/blob/v1.6.1/CHANGELOG.md) describe solver/reset state;
+    the [Isaac Lab 3.0.0 release](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0) and
+    [3.0.0 changelog](https://github.com/isaac-sim/IsaacLab/blob/v3.0.0/source/isaaclab/docs/CHANGELOG.rst) do not provide a transferable manager checkpoint.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: Isaac Lab Newton exposes a row-addressable checkpoint for the active solver and its contact/sensor history.
   probe: test_isaaclab.py::test_native_state_public_restore
+- feature: physics.native_state.vbd
+  rung: refused
+  fallback: The rigid Isaac Lab Newton adapter does not instantiate VBD; do not use its checkpoint for a deformable scene.
+  reason: >-
+    Installed Isaac Lab 3.0.0 includes a separate NewtonVBDManager; this adapter selects MJWarpSolverCfg, not VBD.
+    Installed Newton 1.6.1 SolverVBD owns per-step history outside Newton State. The
+    [VBD guide](https://newton-physics.github.io/newton/latest/solvers/vbd.html) describes persistent contacts, and
+    [v1.6.1 releases](https://github.com/newton-physics/newton/releases/tag/v1.6.1) and
+    [changelog](https://github.com/newton-physics/newton/blob/v1.6.1/CHANGELOG.md) describe VBD contact warm-starting,
+    not a transferable checkpoint. No VBD exactness measured because this adapter cannot build that path.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: This adapter builds VBD deformables and validates a public solver snapshot.
+  probe: null

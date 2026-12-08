@@ -1,6 +1,7 @@
 """Two-process public tensor checkpoint probe, including a settled contact."""
 import sys
 from dataclasses import replace
+from os import environ
 
 import numpy as np
 from unienv_sim import make_env, make_world
@@ -52,6 +53,10 @@ try:
 
                 native = _unflatten((k.removeprefix('native/'), file[k]) for k in file.files if k.startswith('native/'))
                 fill_from_space(native, world.native_state_space)
+                warm = native['_native'][backend]['solver']['qacc_warmstart']
+                assert (warm != 0).any()
+                if environ.get('UNIENV_NEWTON_ABLATE_WARMSTART'):
+                    native['_native'][backend]['solver']['qacc_warmstart'] = np.zeros_like(warm)
                 world.write_native_state(native)
             else:
                 from unienv_sim.errors import UnsupportedError
@@ -71,9 +76,21 @@ try:
             for label, delta in [('pose',[(k,live[k],file['portable/'+k]) for k in live]),('step', [(k,after[k],file['next/'+k]) for k in after])]:
                 differences = {k:float(np.max(np.abs(a-b))) for k,a,b in delta if a.tobytes()!=b.tobytes()}
                 print('PROBE', label, differences, flush=True)
-            assert np.isnan(live_force).all() and not np.isnan(force).any()
-            for key, value in live.items():
-                np.testing.assert_allclose(value, file['portable/'+key], atol=2e-7, rtol=0)
+            if backend == 'isaaclab-newton':
+                for key, value in live.items():
+                    assert value.tobytes() == file['portable/'+key].tobytes(), key
+                assert live_force.tobytes() == file['sensor'].tobytes()
+                if environ.get('UNIENV_NEWTON_ABLATE_WARMSTART'):
+                    residual = np.max(np.abs(after['arm/joint_vel'] - file['next/arm/joint_vel']))
+                    assert residual > 0., residual
+                else:
+                    for key, value in after.items():
+                        assert value.tobytes() == file['next/'+key].tobytes(), key
+                    assert force.tobytes() == file['next_sensor'].tobytes()
+            else:
+                assert np.isnan(live_force).all() and not np.isnan(force).any()
+                for key, value in live.items():
+                    np.testing.assert_allclose(value, file['portable/'+key], atol=2e-7, rtol=0)
             print('PROBE', 'contact restored',live_force.tolist(),'expected',file['sensor'].tolist(),'next-frame expected/actual',file['next_sensor'].tolist(),force.tolist(),flush=True)
 finally:
     env.close()

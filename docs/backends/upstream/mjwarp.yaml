@@ -63,7 +63,7 @@
   probe: test_sensors.py::test_sensor_analytics
 - feature: physics.native_state
   rung: exact
-  fallback: Copy row-batched integration, parameters and last-solve inputs on device; update kinematics with the existing pose graph.
+  fallback: Copy nonempty row-batched integration, parameters and last-solve inputs on device; update kinematics with the existing pose graph. Copy extra motion and wrench fields only for declared derived sensors.
   reason: Tested current L0/L1 and contact/IMU/tactile/wrench match bitwise in a fresh process. This does not promise bitwise continuation through a subsequent nondeterministic GPU solve.
   checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
   recheck_when: MuJoCo Warp changes its public Data fields or constraint/sensor layout.

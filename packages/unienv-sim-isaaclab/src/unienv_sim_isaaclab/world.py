@@ -294,6 +294,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._native_checkpoint = None
         self._native_asset_digests = {}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
+        self._checkpoint_contacts = {}
+        self._checkpoint_contact_rows = torch.zeros_like(self._valid_contacts)
 
     def _scale_asset(self, handle, scale, name):
         consumer = (f"{self.backend_name}:physics" if handle.role == "physics"
@@ -736,6 +738,8 @@ class IsaacWorld(SimWorld, Renderer):
             asset.reset(env_ids=rows)
         for sensor in self._native_sensors:
             sensor.reset(env_ids=rows)
+        self._checkpoint_contact_rows[rows] = False
+        self._valid_contacts[rows] = False
         self._cache = None
 
     def step(self):
@@ -748,6 +752,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sim.step(render=False)
         self._did_step = True
         self._valid_contacts.fill_(True)
+        self._checkpoint_contact_rows.zero_()
         for sensor in self._native_sensors:
             sensor.update(self._dt)
         for native in self._native_assets.values():

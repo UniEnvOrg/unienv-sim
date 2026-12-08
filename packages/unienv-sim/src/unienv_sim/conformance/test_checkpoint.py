@@ -92,6 +92,32 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     world.write_state(all_saved)
     _assert_tree(world.state(), {key: value for key, value in all_saved.items() if key != f.NATIVE})
 
+    # The filtered actuator deliberately has real activation history. Zeroing
+    # it leaves the current L0/L1 alone but must change the next integration.
+    from mujoco import mj_stateSize, mjtState
+
+    world.step()
+    expected_velocity = host(world.state()["arm"][f.JOINT_VEL]).copy()
+    edited = world.native_state()
+    packet = edited[f.NATIVE][sim_backend]
+    original = all_saved[f.NATIVE][sim_backend]
+    if sim_backend == "mujoco":
+        packed = host(original["integration"]).copy()
+        prefix = sum(mj_stateSize(world.host_model, flag) for flag in (mjtState.mjSTATE_TIME, mjtState.mjSTATE_QPOS, mjtState.mjSTATE_QVEL))
+        activation = packed[:, prefix:prefix + world.host_model.na]
+        assert np.any(activation != 0)
+        activation.fill(0.)
+        packet.update(original, integration=packed)
+    else:
+        integration = dict(original["integration"])
+        activation = host(integration["act"])
+        assert np.any(activation != 0)
+        integration["act"] = np.zeros_like(activation)
+        packet.update(original, integration=integration)
+    world.write_native_state(edited)
+    world.step()
+    assert np.max(np.abs(host(world.state()["arm"][f.JOINT_VEL]) - expected_velocity)) > 1e-6
+
 
 def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
     if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:

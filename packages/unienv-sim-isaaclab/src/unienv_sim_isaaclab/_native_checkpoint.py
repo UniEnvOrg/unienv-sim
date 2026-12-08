@@ -9,6 +9,9 @@ import warp as wp
 from newton import JointType, ModelFlags
 from unienv_sim.world.native_checkpoint import NativeCheckpoint, native_layout_signature
 
+from ._newton_upstream import checkpoint_solver_arrays
+from .components import _contact_sample
+
 _STATE = ('joint_q', 'joint_qd', 'body_q', 'body_qd', 'body_f', 'body_qdd', 'body_parent_f')
 _CONTROL = ('joint_f', 'joint_target_q', 'joint_target_qd', 'joint_act')
 _PARAMETERS = (
@@ -20,7 +23,7 @@ _PARAMETERS = (
 
 
 class NewtonCheckpoint(NativeCheckpoint):
-    """An approximate restart, without Newton's private MuJoCo solve history."""
+    """A replicated rigid restart with a checked MJWarp warm-start path."""
 
     def __init__(self, world, asset_digests):
         self.world = world
@@ -37,6 +40,7 @@ class NewtonCheckpoint(NativeCheckpoint):
         first = len(joint_types) // self.n
         free = [int(starts[i]) for i, kind in enumerate(joint_types[:first]) if kind == int(JointType.FREE)]
         self.free = world._ids_tensor([i + j for i in free for j in range(3)]).reshape(-1, 3)
+        self.solver = checkpoint_solver_arrays(self.manager, self.n)
         layout = self.layout()
         engines = {k: version(k) for k in ('isaaclab', 'newton', 'mujoco', 'mujoco-warp', 'warp-lang')}
         signature = {
@@ -48,7 +52,7 @@ class NewtonCheckpoint(NativeCheckpoint):
             "sensors": [(e.name, e.kind, e.data) for e in world.scene.native_elements if e.recordable],
         }
         digest = sha256(json.dumps(signature, sort_keys=True, separators=(',', ':')).encode()).digest()
-        super().__init__(world, digest, engines, format_version=1, rung='approximated')
+        super().__init__(world, digest, engines, format_version=2, rung='approximated')
 
     def _replicated(self, array):
         owners = wp.to_torch(array) if array.size else torch.empty(0, device=self.world.device)
@@ -74,7 +78,10 @@ class NewtonCheckpoint(NativeCheckpoint):
                'controllers': w.native_controller_arrays(),
                'choices': w._choices,
                'unloaded': w._unloaded,
-               'bindings': {}}
+               'bindings': {},
+               'solver': self.solver,
+               'contacts': {k: saved for k, (_, saved) in w._checkpoint_contacts.items()},
+               'contact_valid': w._valid_contacts}
         for key, binding in w._rigids.items():
             data = out['bindings'][key] = {'pose': binding.pose, 'targets': binding.targets,
                                            'actuator_draws': {f'{i}:{field}': value
@@ -91,7 +98,14 @@ class NewtonCheckpoint(NativeCheckpoint):
         def copy(tree):
             return {k: copy(v) if isinstance(v, dict) else v.clone() if rows is self.world._all_rows else v[rows]
                     for k, v in tree.items()}
-        return self.pack(copy(self.layout()), len(rows))
+        layout = self.layout()
+        # Contact data are public observations. Retain them by sensor group
+        # rather than changing upstream's lazy sensor or collision buffers.
+        layout.pop('contacts')
+        payload = copy(layout)
+        payload['contacts'] = {k: _contact_sample(self.world, k, sensors, rows)
+                               for k, (sensors, _) in self.world._checkpoint_contacts.items()}
+        return self.pack(payload, len(rows))
 
     def restore(self, fields, rows, mask):
         w = self.world
@@ -133,9 +147,9 @@ class NewtonCheckpoint(NativeCheckpoint):
             self.manager.add_model_change(flag)
         for native in w.native_assets.values():
             native.update(w.world_timestep)  # invalidate Isaac Lab's public asset read caches
-        # The public contact buffer is an output, not a setter for the last
-        # solve. Never display a previous frame's forces as the restored ones.
-        w._valid_contacts[rows] = False
+        # manager.forward() clears warm starts before the authoritative device writes.
+        # Keep restored contact observations until the first fresh solve.
+        w._checkpoint_contact_rows[rows] = True
         w._cache = None
         if w._cameras:
             w._cameras.invalidate()

@@ -28,7 +28,7 @@ def native_layout_signature(layout):
 class NativeCheckpoint:
     """Pack and validate native tensors without depending on the solver."""
 
-    def __init__(self, world, digest, engine_versions, *, format_version, rung="exact"):
+    def __init__(self, world, digest, engine_versions, *, format_version, rung="exact", immutable_arrays=False):
         self.world = world
         self.backend = world.backend_name
         self.engine_versions = engine_versions
@@ -37,6 +37,8 @@ class NativeCheckpoint:
         self.fingerprint = digest.hex()
         self._identity = world.backend.asarray(np.frombuffer(digest, dtype=np.uint8).copy(), device=world.device)
         self._version = world.backend.asarray([format_version], dtype=world.backend.uint8, device=world.device)
+        self._immutable_arrays = immutable_arrays
+        self._full_identity = self._broadcast_identity(world.batch_size) if immutable_arrays else None
 
     def space(self, layout):
         xp, dev = self.world.backend, self.world.device
@@ -61,17 +63,23 @@ class NativeCheckpoint:
 
         return DictSpace(xp, {NATIVE: group({self.backend: fields})}, device=dev, metadata=metadata)
 
-    def _fields(self, payload, n):
+    def _broadcast_identity(self, n):
         xp = self.world.backend
         return {"version": xp.broadcast_to(self._version, (n,)),
-                "model": xp.broadcast_to(self._identity, (n, len(self._identity))), **_checkpoint_keys(payload)}
+                "model": xp.broadcast_to(self._identity, (n, len(self._identity)))}
+
+    def _fields(self, payload, n):
+        identity = self._full_identity if n == self.world.batch_size and self._full_identity is not None else (
+            self._broadcast_identity(n))
+        return {**identity, **_checkpoint_keys(payload)}
 
     def pack(self, payload, n):
         fields = self._fields(payload, n)
         # Broadcast views can alias the codec identity (e.g. on Torch).
         # A caller must not be able to change which model the codec accepts.
-        for key in ("version", "model"):
-            fields[key] = self.world.backend.asarray(fields[key], copy=True)
+        if not self._immutable_arrays:
+            for key in ("version", "model"):
+                fields[key] = self.world.backend.asarray(fields[key], copy=True)
         return {NATIVE: {self.backend: fields}}
 
     def validate(self, fields, n, layout, convert):
