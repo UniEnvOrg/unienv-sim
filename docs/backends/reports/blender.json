@@ -416,7 +416,7 @@
   },
   "counts": {
     "skipped": 106,
-    "passed": 33
+    "passed": 54
   },
   "results": [
     {
@@ -3606,6 +3606,404 @@
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 357, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
+    },
+    {
+      "id": "tests/test_pixels.py::test_rect_disk_flux_and_size",
+      "outcome": "passed",
+      "seconds": 14.52485339602572,
+      "area_flux_srgb8": {
+        "expected": 139.2117827694832,
+        "actual": {
+          "cycles": {
+            "RectLight:0.03": 138.375,
+            "DiskLight:0.03": 138.375,
+            "RectLight:0.12": 138.14583333333334,
+            "DiskLight:0.12": 138.1875
+          },
+          "eevee": {
+            "RectLight:0.03": 134.3125,
+            "DiskLight:0.03": 134.3125,
+            "RectLight:0.12": 133.9375,
+            "DiskLight:0.12": 133.95833333333334
+          }
+        }
+      },
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_pixels.py::test_spot_profile_and_eevee_penumbra",
+      "outcome": "passed",
+      "seconds": 9.150814786029514,
+      "spot_profiles_srgb8": {
+        "cycles": [
+          202.22222222222223,
+          202.22222222222223,
+          195.55555555555554,
+          176.0,
+          143.0,
+          82.0,
+          8.444444444444445
+        ],
+        "eevee": [
+          202.33333333333334,
+          200.66666666666666,
+          194.0,
+          175.55555555555554,
+          139.0,
+          80.33333333333333,
+          14.333333333333334
+        ]
+      },
+      "eevee_shadow_profiles_srgb8": {
+        "0.02": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "0.38": [
+          4.666666666666667,
+          9.777777777777779,
+          9.833333333333334,
+          9.0,
+          9.0,
+          8.0,
+          5.5,
+          4.666666666666667,
+          4.333333333333333,
+          2.8333333333333335,
+          2.0,
+          0.6666666666666666,
+          10.555555555555555
+        ]
+      },
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_pixels.py::test_blender_pbr_channels_change_pixels[gltf]",
+      "outcome": "passed",
+      "seconds": 5.442557763017248,
+      "pbr_pixel_deltas": {
+        "cycles": {
+          "base": 0.0,
+          "base_color": 130.75899041449787,
+          "base_color_texture": 126.55188419984607,
+          "metallic": 65.81793068761733,
+          "roughness": 154.1525218736301,
+          "metallic_roughness_texture": 104.65382037527644,
+          "normal_texture": 74.07332627886792,
+          "emissive": 61.08842887632751,
+          "emissive_texture": 85.40861401320274,
+          "opacity_texture": 283.0731882952545,
+          "occlusion_texture": 0.18221724671391565
+        },
+        "eevee": {
+          "base": 0.0,
+          "base_color": 130.81751849248346,
+          "base_color_texture": 125.84290996429338,
+          "metallic": 67.54998149518622,
+          "roughness": 150.68842025849233,
+          "metallic_roughness_texture": 110.23781776161822,
+          "normal_texture": 80.18853973166537,
+          "emissive": 61.33350891972715,
+          "emissive_texture": 85.00726502730149,
+          "opacity_texture": 282.3513449275953,
+          "occlusion_texture": 0.14657549249448218
+        }
+      },
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_pixels.py::test_blender_pbr_channels_change_pixels[usd]",
+      "outcome": "passed",
+      "seconds": 6.923867254983634,
+      "pbr_pixel_deltas": {
+        "cycles": {
+          "base": 0.13531646934131855,
+          "base_color": 123.27478496197783,
+          "base_color_texture": 122.58449035416604,
+          "metallic": 65.68268484076016,
+          "roughness": 101.09181557268249,
+          "metallic_roughness_texture": 96.55283249543032,
+          "normal_texture": 53.387051296112524,
+          "emissive": 69.7152761348795,
+          "emissive_texture": 101.62630808083419,
+          "opacity_texture": 228.54055793467765,
+          "occlusion_texture": 0.06810779599282303
+        },
+        "eevee": {
+          "base": 0.02209708691207961,
+          "base_color": 123.40434879201482,
+          "base_color_texture": 122.30739202734743,
+          "metallic": 67.61313038449428,
+          "roughness": 89.71481917329419,
+          "metallic_roughness_texture": 101.29790894891106,
+          "normal_texture": 77.65361539796457,
+          "emissive": 69.29583391269817,
+          "emissive_texture": 99.8259520521843,
+          "opacity_texture": 229.0186141665468,
+          "occlusion_texture": 0.03125
+        }
+      },
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_pixels.py::test_splat_routing_explicit_geometry_exclusion[False]",
+      "outcome": "passed",
+      "seconds": 3.427234971022699,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_pixels.py::test_splat_routing_explicit_geometry_exclusion[True]",
+      "outcome": "passed",
+      "seconds": 6.5149740790366195,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_pixels.py::test_native_spz_splats_rgb",
+      "outcome": "passed",
+      "seconds": 3.304393607977545,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_native_usd_link_identity_over_rpc",
+      "outcome": "passed",
+      "seconds": 3.7161481909861322,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_ranked_sources_use_same_target_and_segmentation_over_rpc",
+      "outcome": "passed",
+      "seconds": 6.49364934899495,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_render_only_backdrop_and_segmentation_over_rpc",
+      "outcome": "passed",
+      "seconds": 3.274422902992228,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_deformable_vertices_and_visual_ids_over_rpc[cycles]",
+      "outcome": "passed",
+      "seconds": 3.5767741860472597,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_deformable_vertices_and_visual_ids_over_rpc[eevee]",
+      "outcome": "passed",
+      "seconds": 3.315243957011262,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_independently_authored_rigid_file_maps_to_canonical_link_over_rpc[glb]",
+      "outcome": "passed",
+      "seconds": 3.337866377987666,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_independently_authored_rigid_file_maps_to_canonical_link_over_rpc[usda]",
+      "outcome": "passed",
+      "seconds": 3.013384870981099,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_park_slot_draws_only_each_rows_active_choice",
+      "outcome": "passed",
+      "seconds": 3.493882229027804,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_recorded_camera_and_labels_rerender_without_physics",
+      "outcome": "passed",
+      "seconds": 3.4735375120071694,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_host_node_variant_builds_against_bpy_scene",
+      "outcome": "passed",
+      "seconds": 7.3726690750336275,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_particles.py::test_genesis_particle_surfaces_over_rpc[sph-liquid-cycles]",
+      "outcome": "passed",
+      "seconds": 15.801129783969373,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_particles.py::test_genesis_particle_surfaces_over_rpc[mpm-liquid-eevee]",
+      "outcome": "passed",
+      "seconds": 6.857800677011255,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_particles.py::test_genesis_particle_surfaces_over_rpc[mpm-granular-cycles]",
+      "outcome": "passed",
+      "seconds": 6.57040961200255,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
+    },
+    {
+      "id": "tests/test_remote_usd.py::test_docker_blender_gpu_smoke",
+      "outcome": "passed",
+      "seconds": 13.88268642598996,
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
     }
   ],
   "drift": [],
@@ -3684,6 +4082,32 @@
     "blender.cycles/blender.eevee": {
       "distant": 1.0007440476190474,
       "point": 0.9964114832535885
+    }
+  },
+  "supplemental_probes": {
+    "genesis_particle_pairings": {
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "1.0.2",
+        "mujoco": "4.0.1"
+      },
+      "counts": {
+        "passed": 3
+      }
+    },
+    "blender_docker_gpu": {
+      "environment": {
+        "python": "3.12.16",
+        "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+        "numpy": "2.3.5",
+        "unienv": "0.0.1b16",
+        "mujoco": "4.0.1"
+      },
+      "counts": {
+        "passed": 1
+      }
     }
   }
 }
