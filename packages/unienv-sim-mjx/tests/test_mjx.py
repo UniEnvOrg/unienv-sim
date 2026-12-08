@@ -696,7 +696,7 @@ def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
     from unienv_sim.errors import UnienvSimError
     from unienv_sim_mjx import _upstream
 
-    monkeypatch.setattr(_upstream, 'version', lambda _: '4.1.0')
+    monkeypatch.setattr(_upstream, 'version', lambda _: '4.2.0')
     _upstream._supported_data_layout.cache_clear()
     try:
         with pytest.raises(UnienvSimError, match='only for mujoco-mjx 4.1.0'):
