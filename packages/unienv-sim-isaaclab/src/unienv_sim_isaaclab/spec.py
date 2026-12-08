@@ -2,7 +2,7 @@
 from dataclasses import replace
 from functools import partial
 
-from unienv_sim.assets.loss_policy import register_transport_rules
+from unienv_sim.assets.loss_policy import register_transport_rules, register_verbatim_composition
 from unienv_sim.assets.runtime_overrides import OverridePath
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
@@ -140,3 +140,6 @@ OVPHYSX = replace(
     prepare_assets="unienv_sim_isaaclab._runtime:prepare_ovphysx_assets",
 )
 register_transport_rules("ovphysx", "physics", "usd", partial(physics_transport, newton=False))
+
+for _backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
+    register_verbatim_composition(_backend, "physics", "usd", allow_converted=True)

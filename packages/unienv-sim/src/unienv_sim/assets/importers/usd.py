@@ -13,7 +13,7 @@ import numpy as np
 from ...scene.spec import Pose
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
-                  Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure,
+                  Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
                   PBRMaterial, Sphere, TriangleMesh, VisualGeom)
 from ..repair import inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
@@ -21,40 +21,57 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "2"
+    version = "3"
 
     def load(self, path: Path):
-        f = Findings(path)
-        try:
-            from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
-        except ImportError as exc:
-            f.add("error", "USD_DEPENDENCY_UNAVAILABLE", str(exc), None, "Install unienv-sim[usd].")
-            f.check()
-        try:
-            with _capture_usd(f, Tf):
+        return _read_stage(Findings(path))
+
+
+def read_stage(stage, *, root=None, subtree=None, articulation=False, joint_collision=None) -> AssetIR:
+    """Read an effective USD stage, using joint anchors for articulations.
+
+    Set ``joint_collision`` to whether the consumer honors per-joint collision
+    flags. By default they apply to ordinary joints but not articulations.
+    """
+    path = stage.GetRootLayer().realPath or "<in-memory-usd>"
+    return _read_stage(Findings(path), stage, root=root, subtree=subtree, articulation=articulation,
+                       joint_collision=joint_collision).ir
+
+
+def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False, joint_collision=None):
+    try:
+        from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
+    except ImportError as exc:
+        f.add("error", "USD_DEPENDENCY_UNAVAILABLE", str(exc), None, "Install unienv-sim[usd].")
+        f.check()
+    try:
+        with _capture_usd(f, Tf):
+            file_backed = stage is None
+            if file_backed:
                 stage = Usd.Stage.Open(str(f.path))
-                if not stage:
-                    raise ValueError("could not open the composed stage")
-                for error in stage.GetCompositionErrors():
-                    text = str(error)
-                    f.add("error", "USD_COMPOSITION_ERROR", "could not compose USD layer or prim", _native_loc(text),
-                          "Resolve the referenced layers and prim paths before importing this USD stage.",
-                          native=(NativeDiagnostic("OpenUSD Pcp", text),))
-                f.check()
-                result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade).load(self.version)
+            if not stage:
+                raise ValueError("could not open the composed stage")
+            for error in stage.GetCompositionErrors():
+                text = str(error)
+                f.add("error", "USD_COMPOSITION_ERROR", "could not compose USD layer or prim", _native_loc(text),
+                      "Resolve the referenced layers and prim paths before importing this USD stage.",
+                      native=(NativeDiagnostic("OpenUSD Pcp", text),))
             f.check()
-            return replace(result, diagnostics=tuple(f.diagnostics))
-        except AssetError as exc:
-            # The trap can flush additional warnings while unwinding an AssetError.
-            if exc.diagnostics == tuple(f.diagnostics):
-                raise
-            f.check()
+            result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation,
+                             not articulation if joint_collision is None else joint_collision).load(
+                                 USDImporter.version, file_backed, root)
+        f.check()
+        return replace(result, diagnostics=tuple(f.diagnostics))
+    except AssetError as exc:
+        if exc.diagnostics == tuple(f.diagnostics):
             raise
-        except Exception as exc:
-            native = native_exception("OpenUSD", exc)
-            f.add("error", "USD_READ_ERROR", "could not read USD stage", _native_loc(str(exc)),
-                  "Check the USD stage and make sure all referenced layers and assets are available.", native=native)
-            f.check()
+        f.check()
+        raise
+    except Exception as exc:
+        f.add("error", "USD_READ_ERROR", "could not read USD stage", _native_loc(str(exc)),
+              "Check the USD stage and make sure all referenced layers and assets are available.",
+              native=native_exception("OpenUSD", exc))
+        f.check()
 
 
 @contextmanager
@@ -119,9 +136,12 @@ def _orthogonal(m):
 
 
 class _Reader:
-    def __init__(self, f, stage, Gf, Usd, g, p, s):
+    def __init__(self, f, stage, Gf, Usd, g, p, s, subtree, articulation, joint_collision):
         self.f, self.stage, self.Gf, self.g, self.p, self.s = f, stage, Gf, g, p, s
-        self.prims = list(stage.Traverse(Usd.TraverseInstanceProxies()))
+        self.articulation = articulation
+        self.joint_collision = joint_collision
+        traverse = Usd.TraverseInstanceProxies()
+        self.prims = list(stage.Traverse(traverse) if subtree is None else Usd.PrimRange(subtree, traverse))
         self.m = float(g.GetStageMetersPerUnit(stage))
         self.kg = float(p.GetStageKilogramsPerUnit(stage))
         if not (isfinite(self.m) and isfinite(self.kg) and self.m > 0 and self.kg > 0):
@@ -178,9 +198,14 @@ class _Reader:
             path = path.GetParentPath()
         return path
 
-    def load(self, version):
+    def load(self, version, file_backed, root):
         p, g = self.p, self.g
-        names = {"world"}
+        named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
+        if root is None and len(named_world) == 1:
+            root = named_world[0]  # Our exporter authors the canonical world as a link.
+        pseudo_world = "world" if root is None else "__usd_stage__"
+        self.link_names[self.world] = pseudo_world
+        names = {pseudo_world}
         for prim in self.prims:
             path = prim.GetPath()
             if prim.HasAPI(p.ArticulationRootAPI):
@@ -209,7 +234,7 @@ class _Reader:
         for joint in joints:
             by_parent[joint.parent].append(joint)
         by_name = {name: path for path, name in self.link_names.items()}
-        links, ordered, stack = [], [], [("world", None)]
+        links, ordered, stack = [], [], [(pseudo_world, None)]
         seen = set()
         while stack:
             name, j = stack.pop()
@@ -233,9 +258,23 @@ class _Reader:
         frames = self.site_frames()
         model = self.stage.GetDefaultPrim()
         model_name = _name(model) if model else self.f.path.stem
-        return self.f.result(AssetIR(model_name, "world", tuple(links), tuple(ordered), frames, tuple(drives),
+        if root is not None:
+            root_name = self.link_names[root.GetPath()]
+            # Ignore only the stage-global placement anchor. Other links,
+            # frames and joints outside the requested tree still reach the check.
+            boundary = [j for j in ordered if j.parent == pseudo_world]
+            if (len(boundary) == 1 and boundary[0].child == root_name
+                    and (boundary[0].type == "fixed" or boundary[0].name.startswith("__usd_"))
+                    and not (links[0].visuals or links[0].collisions)
+                    and not any(pseudo_world in (loop.link_a, loop.link_b) for loop in loops)):
+                pseudo_world = root_name
+                links = links[1:]
+                ordered.remove(boundary[0])
+                filt = replace(filt, exclude_pairs=tuple(pair for pair in filt.exclude_pairs if "__usd_stage__" not in pair))
+        return self.f.result(AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                                     loop_closures=tuple(loops), collision_filter=filt,
-                                    provenance=self.f.provenance("usd", "usd", version)))
+                                    provenance=(self.f.provenance("usd", "usd", version) if file_backed else
+                                                Provenance(str(self.f.path), "usd", "", "usd", version))))
 
     def site_frames(self):
         names = set()
@@ -565,7 +604,7 @@ class _Reader:
                 a, b, pa, pb = b, a, pb, pa
             parent, child = self.link_names[a], self.link_names[b]
             name = name_for(_name(prim), names)
-            if not api.GetCollisionEnabledAttr().Get():
+            if self.joint_collision and not api.GetCollisionEnabledAttr().Get():
                 excludes.add(tuple(sorted((parent, child))))
             cls, kind = next(((cls, kind) for cls, kind in ((p.FixedJoint, "fixed"), (p.RevoluteJoint, "revolute"),
                               (p.PrismaticJoint, "prismatic"), (p.SphericalJoint, "spherical"))
@@ -615,6 +654,15 @@ class _Reader:
                 elif any(attr.HasAuthoredValueOpinion() and attr.Get() >= 0 for attr in
                          (typed.GetConeAngle0LimitAttr(), typed.GetConeAngle1LimitAttr())):
                     self.loss(prim, "usd_spherical_limits", "spherical cone angles are not representable as a scalar joint range")
+            if self.articulation and parent != self.link_names[self.world]:
+                # The solver uses the two anchors. Link Xforms describe only
+                # the current coordinates, not the constraint's zero pose.
+                from ...state.kinematics import joint_motion_pose
+
+                if kind in {"fixed", "prismatic", "revolute", "continuous", "spherical"}:
+                    zero = compose_pose(pa, inverse(pb))
+                    joint = Joint(name, kind, parent, child, zero, axis, pivot=pb.position)
+                    origin = compose_pose(zero, joint_motion_pose(joint, ref)) if kind != "spherical" else zero
             joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, default_position=ref, pivot=pb.position,
                                 source=self.f.source(_loc(prim))))
             incoming.add(child)

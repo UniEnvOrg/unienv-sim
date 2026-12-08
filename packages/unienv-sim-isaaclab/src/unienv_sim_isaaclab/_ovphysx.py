@@ -22,7 +22,7 @@ def prepare_schemas():
     if find_spec("ovphysx") is None:
         raise _unsupported("ovphysx_access", "runtime", "ovphysx requires unienv-sim-isaaclab[ovphysx] from https://pypi.nvidia.com")
     try:
-        from ovphysx import codeless_schema_paths
+        from ovphysx import codeless_schema_paths, newton_schema_root
         from ovrtx import usd_plugin_paths
         from ovstage import population
         from pxr import Plug
@@ -31,7 +31,7 @@ def prepare_schemas():
         # populate OVStage first and freeze its independent schema registry.
         renderer_schemas = [path for path in usd_plugin_paths()
                             if Path(path).is_dir() and Path(path).name != "usd_particle_field"]
-        population.register_usd_schemas(renderer_schemas)
+        population.register_usd_schemas([*renderer_schemas, str(newton_schema_root())])
         registry = Plug.Registry()
         registered = {plugin.name.casefold() for plugin in registry.GetAllPlugins()}
         paths = [str(path) for path in codeless_schema_paths() if path.parent.name.casefold() not in registered]

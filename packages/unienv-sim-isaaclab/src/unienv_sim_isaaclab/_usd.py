@@ -33,11 +33,11 @@ def _source_names(mapping, name):
     return {name, *(src for src, dest in mapping.items() if dest == name)}
 
 
-def find_links(stage, root, handle):
+def find_links(stage, root, handle, *, ir=None):
     """Resolve source names (or the core exporter's canonical link metadata)."""
     prims = [p for p in Usd.PrimRange(root) if p.IsA(UsdGeom.Xformable)]
     links = {}
-    for link in handle.ir.links:
+    for link in (handle.ir if ir is None else ir).links:
         names = _source_names(handle.body_map, link.name)
         matches = [p for p in prims if p.GetDisplayName() in names or p.GetName() in names]
         tagged = [p for p in matches if p.GetCustomDataByKey("unienvSimLink") or p.HasAPI(UsdPhysics.RigidBodyAPI)]
@@ -158,6 +158,21 @@ class VisualPoseWriter:
         )
 
 
+def declared_joint_differences(prim, joint, *, newton):
+    """Compare authored, effective native dynamics before filling missing USD values."""
+    armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
+    fields = (("newton:armature", armature), ("newton:friction", friction),
+              ("newton:velocityLimit", speed)) if newton else (
+                  ("physxJoint:armature", armature), ("physxJoint:viscousFrictionCoefficient", joint.damping),
+                  ("physxJoint:maxJointVelocity", math.degrees(speed) if speed is not None and joint.type != "prismatic" else speed))
+    for name, expected in fields:
+        attr = prim.GetAttribute(name)
+        if attr and attr.HasAuthoredValueOpinion() and (value := attr.Get()) is not None:
+            expected = math.inf if expected is None else expected
+            if not math.isclose(float(value), expected, rel_tol=1e-5, abs_tol=1e-7):
+                yield f"{joint.name!r} {name}: expected {expected}, authored {value}"
+
+
 def _joint_dynamics(prim, joint, *, newton):
     """Author physical DOF parameters, not drive-command limits."""
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
@@ -191,8 +206,8 @@ def _couplings(ir, prims):
             raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
         follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
         offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
-        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
-        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
+        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float).Set(offset)
+        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Float).Set(c.multiplier)
 
 
 def _newton_d6(prim, joint):
@@ -371,13 +386,13 @@ def validate_newton_usd(source, asset):
                         refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
 
 
-def _prepare_asset_prim(stage, base, handle, pose, newton):
+def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None):
     # Core's USD exporter also reaches into compute backend initialization.
     # Keep that dependency off the stage-reader/preflight import path.
     from unienv_sim.assets.exporters.usd import transform
 
-    source, asset = open_asset(handle)
-    if newton and handle.supplied:
+    source, asset = resolved if resolved is not None else open_asset(handle)
+    if newton and handle.supplied and resolved is None:
         validate_newton_usd(source, asset)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
     transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
@@ -405,8 +420,7 @@ def _newton_restitution(prims):
                 yield str(prim.GetPath())
 
 
-def _tune_newton_colliders(stage, links, prims, ir):
-    _lower_collision_groups(stage, links, prims, ir)
+def _tune_newton_colliders(prims):
     for p in prims:
         api = UsdPhysics.MeshCollisionAPI(p)
         if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
@@ -517,24 +531,34 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, replicate_rigids=False, overrides=(), consumer="isaaclab"):
-    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
+                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None):
+    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
-    if newton and not handle.native:
-        _tune_newton_colliders(stage, links, prims, handle.ir)
-    if isolate_clones or replicate_rigids:
-        if not handle.native:
-            _lower_collision_groups(stage, links, prims, handle.ir)
-        elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
-            reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
-                      if consumer == "ovphysx" else "the clone-local filter cannot preserve native groups")
-            refuse(consumer, "physics.isaac.clone_groups.unsupported", base,
-                   f"{consumer}: cannot preserve native USD collision groups ({reason}); "
-                   "use one environment or express the exclusions in portable IR")
+    if newton and (not handle.native or resolved is not None):
+        _tune_newton_colliders(prims)
+    if not handle.native and (newton or isolate_clones or replicate_rigids):
+        _lower_collision_groups(stage, links, prims, handle.ir)
+    elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
+        reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
+                  if consumer == "ovphysx" else "the clone-local filter cannot preserve native groups")
+        refuse(consumer, "physics.isaac.clone_groups.unsupported", base,
+               f"{consumer}: cannot preserve native USD collision groups ({reason}); "
+               "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
+        if handle.native and handle.composition is None:
+            by_name = {_source: joint for joint in handle.ir.movable_joints
+                       for _source in _source_names(handle.joint_map, joint.name)}
+            differences = [detail for p in prims if p.IsA(UsdPhysics.Joint)
+                           and (joint := by_name.get(p.GetDisplayName() or p.GetName())) is not None
+                           for detail in declared_joint_differences(p, joint, newton=newton)]
+            if differences:
+                from unienv_sim.assets.composition import CompositionMismatch
+
+                raise CompositionMismatch(f"{consumer}: {handle.ir.name!r}: {'; '.join(differences)}")
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, ovphysx=consumer == "ovphysx")
         joints = _author_drives(stage, root, prims, handle, newton, overrides)
     else:

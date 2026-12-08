@@ -52,6 +52,7 @@ class ScaledAsset:
     supplied = native = False
     source_key = source_path = selected_target = None
     has_selection = consistency_passed = False
+    composition = None
     overrides: AssetOverrides = field(default_factory=AssetOverrides, compare=False, repr=False)
 
     def file(self, target):

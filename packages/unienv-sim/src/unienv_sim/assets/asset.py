@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import asdict, dataclass, replace
+from contextvars import ContextVar
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
@@ -22,7 +23,7 @@ from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection
 from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features
-from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset, verbatim_composition
+from .loss_policy import ASSET_RULES, attaches_converted_parts, transport_rules, verbatim_asset, verbatim_composition
 from .source_selection import (AssetSelection, collision_variant, comparison_source, consumer_keys,
                                diagnostic_fallbacks, dynamics_differences, installed_keys, loss_fallbacks,
                                native_differences)
@@ -36,6 +37,9 @@ from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
 if TYPE_CHECKING:
     from .composition import Composition, CompositionHandle, PartInterface
+
+# Scene source discovery may recurse through packages before a handle exists.
+_prepare_usd_import = ContextVar("prepare_usd_import", default=None)
 
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
@@ -77,6 +81,8 @@ def _format(path):
 
 
 def _read(path, *, cached=False, mesh=None):
+    if _format(path) == "usd" and (prepare := _prepare_usd_import.get()) is not None:
+        prepare()
     if _format(path) == "ir-json":
         from .exporters.ir_json import read
 
@@ -108,6 +114,42 @@ def _merge_source(result, source):
         return result
     return replace(result, loss=LossReport((*source.loss.entries, *result.loss.entries)),
                    diagnostics=(*source.diagnostics, *result.diagnostics))
+
+
+def _transported_part_ir(canonical, actual):
+    """Native USD structure, with the same portable drive data as a standalone Isaac build."""
+    from .composition import at_default_keyframe
+
+    links = {link.name: link for link in actual.links}
+    joints = {j.name: j for j in actual.joints}
+    if (actual.root != canonical.root or links.keys() != {l.name for l in canonical.links}
+            or joints.keys() != {j.name for j in canonical.joints}):
+        return actual  # The native check reports the topology error.
+
+    # Move loaded USD links to the portable reference coordinates without
+    # moving the actual joint axes or replacing the native FK function.
+    from ..state.kinematics import joint_motion_pose
+    from .importers.primitives import compose_pose
+
+    def transport(j):
+        got = joints[j.name]
+        if (j.type, j.parent, j.child) != (got.type, got.parent, got.child):
+            return got
+        bounds = got.limits
+        if j.limits is not None:
+            from .ir import JointLimits
+
+            bounds = replace(bounds or JointLimits(-float("inf"), float("inf")), effort=j.limits.effort,
+                             velocity=j.limits.velocity, planning_velocity=j.limits.planning_velocity)
+        origin = (compose_pose(got.origin, joint_motion_pose(got, j.default_position))
+                  if j.type in {"continuous", "revolute", "prismatic"} else got.origin)
+        return replace(got, origin=origin, default_position=j.default_position, limits=bounds,
+                       damping=j.damping, friction=j.friction, armature=j.armature)
+
+    return at_default_keyframe(replace_ir(actual, links=tuple(links[l.name] for l in canonical.links),
+        joints=tuple(map(transport, canonical.joints)), actuators=canonical.actuators,
+        couplings=canonical.couplings, tendons=canonical.tendons, keyframes=canonical.keyframes,
+        default_keyframe=canonical.default_keyframe))
 
 
 @dataclass(frozen=True)
@@ -353,8 +395,16 @@ class Asset:
                 # run the full check whenever aliases might change that identity.
                 render_only = key.endswith(":render") or "." in key
                 actual = result.ir
-                if render_only and path != canonical_path:
-                    actual, joint_names = comparison_source(ir, actual, joint_names or {}, body_names or {}, render_only=True)
+                usd_transport = not render_only and _format(path) == "usd" and any(
+                    attaches_converted_parts(backend, "physics", "usd")
+                    for backend in (key.partition(":")[0], *families.get(key.partition(":")[0], ())))
+                if (render_only or usd_transport) and path != canonical_path:
+                    actual, joint_names = comparison_source(ir, actual, joint_names or {}, body_names or {}, render_only=render_only)
+                if usd_transport and path != canonical_path:
+                    from ._rename import rename_ir
+
+                    actual = _transported_part_ir(ir, rename_ir(actual, joint_names or {}, body_names or {}))
+                    joint_names = body_names = None
                 problems = (compare_cached(ir, actual, joint_names, body_names, physics=not render_only)
                             if path != canonical_path or joint_names or body_names else ())
             except (AssetError, OSError) as exc:
@@ -633,8 +683,8 @@ class Asset:
         return (role == "physics" and self.composition is None and key not in (None, "*", self._canonical)
                 and "." not in key and not key.endswith(":render") and self._strict_sources.get(key) is False)
 
-    def _ranked_consistency(self, source, path, key, role, *, native=False):
-        checked = (path, key, role, native)
+    def _ranked_consistency(self, source, path, key, role, *, native=False, usd_transport=False):
+        checked = (path, key, role, native, usd_transport)
         if checked not in self._alternative_checks:
             from ._rename import rename_ir
 
@@ -662,6 +712,17 @@ class Asset:
                         # authored scene overrides or canonical substitutions.
                         problems, native_fields = native_differences(canonical, renamed, body_map=bodies)
                         differences = (*contact, *native_fields)
+            elif native and usd_transport:
+                realized = _transported_part_ir(canonical, rename_ir(actual, joints, bodies))
+                problems = compare_cached(canonical, realized)
+                if not problems:
+                    problems = tuple(detail for feature, _, detail in compare_features(
+                        canonical, realized, {}, {}, physics=True, render=False)
+                        if feature not in {"collision", "collision_filter", "actuator_limits", "actuator_transmission"})
+                    from .composition import eligible_pairs
+
+                    if eligible_pairs(canonical) != eligible_pairs(realized):
+                        problems += ("native USD collision eligibility differs",)
             else:
                 problems = (compare_cached(canonical, actual, joints, bodies, physics=role != "render")
                             if actual is not canonical or joints or bodies else ())
@@ -691,6 +752,7 @@ class AssetHandle:
         self._keys = keys
         self._variant = variant
         self._composition_part = False
+        self._part_source_pinned = False
         self._results = {}
         self._reports = {}
         if asset.composition is not None:
@@ -792,6 +854,19 @@ class AssetHandle:
         items.extend(diagnostic_fallbacks(diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
 
+    def _native_usd_ir(self, source):
+        from ._rename import rename_ir
+
+        canonical = self._asset.ir
+        bodies = self._asset._body_map.get(self._key, {})
+        actual, joints = comparison_source(canonical, source.ir, self._asset._joint_map.get(self._key, {}), bodies)
+        actual = apply_overrides(rename_ir(actual, joints, bodies), self.overrides)[0]
+        return _transported_part_ir(canonical, actual)
+
+    def _transports_usd(self, path):
+        return (self.role == "physics" and path is not None and _format(path) == "usd"
+                and attaches_converted_parts(self._backend, self.role, "usd"))
+
     def _check_source(self, source, path, *, native=False):
         if source is not None and self.composition is not None:
             if any(verbatim_composition(self._backend, self.role, target) for target in self._targets()):
@@ -802,7 +877,8 @@ class AssetHandle:
                 realized = apply_overrides(source.ir, self.overrides)[0]
                 self.record_composition_check(certify_realization(self.composition, realized, str(path)))
             return self._composition_report
-        return (self._asset._ranked_consistency(source, path, self._key, self.role, native=native)
+        return (self._asset._ranked_consistency(source, path, self._key, self.role, native=native,
+                                                usd_transport=native and self._transports_usd(path))
                 if source is not None and self._key is not None and self.role is not None else None)
 
     def _variant_decisions(self, check):
@@ -840,6 +916,8 @@ class AssetHandle:
             self._selected_ir = self._render_representation(source, path, native=native)
         elif self._asset._permits_collision_variant(self._key, self.role):
             self._selected_ir = self._converted_ir(source, path, native=native, collision_variant=True)[0]
+        elif source is not None and native and self.composition is None and self._transports_usd(path):
+            self._selected_ir = self._native_usd_ir(source)
 
     def _collision_representation(self, selected):
         canonical = self._asset._canonical_ir
@@ -899,10 +977,14 @@ class AssetHandle:
             return None
         from .composition import CompositionHandle, graft
 
+        attaches_converted = any(attaches_converted_parts(self._backend, self.role, target) for target in self._targets())
         parts = {name: asset.handle(self._backend, self.role, variant=self._variant) for name, asset in recipe.parts.items()}
         for part in parts.values():
             part._composition_part = self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf")
-            part.prepare()
+            if not attaches_converted:
+                part.prepare()
+            elif part.ranked:
+                part._prepare_composition_source()
         ir, names = graft(recipe, {name: part.selected_part_ir() for name, part in parts.items()})
         def group_override(overrides):
             filt = overrides.collision_filter
@@ -910,6 +992,9 @@ class AssetHandle:
                     any(geom.groups is not None for geom in overrides.geoms.values()))
 
         def non_verbatim(name, part):
+            if attaches_converted:
+                # The adapter can reference a per-part export as well as native input.
+                return None
             if part.composition is not None and part.composition.realization == "verbatim":
                 return None
             if not part.native or not verbatim_composition(self._backend, self.role, part.selected_target):
@@ -922,12 +1007,13 @@ class AssetHandle:
 
         if self._key is not None:
             realization, reason = "supplied", f"selected composed source {self._key!r}"
-        elif group_override(self.overrides):
+        elif not attaches_converted and group_override(self.overrides):
             realization, reason = "generated", "composition overrides change the shared collider groups"
         elif (reason := next((why for name, part in parts.items() if (why := non_verbatim(name, part))), None)) is not None:
             realization = "generated"
         else:
-            realization, reason = "verbatim", "all parts can be attached from their selected native sources"
+            realization, reason = "verbatim", ("reference each selected part USD in an anonymous stage" if attaches_converted else
+                                               "all parts can be attached from their selected native sources")
         raw = replace_ir(ir, name=self._asset.name)
         ir, _ = apply_overrides(raw, self.overrides)
         composition = CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization,
@@ -937,13 +1023,26 @@ class AssetHandle:
             composition.require_exact_imports(self._consumer)
         return composition
 
+    def generate_composition(self, reason):
+        """Use the complete portable graft when the native attachment path does not apply."""
+        composition = self.composition
+        composition.require_exact_imports(self._consumer)
+        self._composition_handle = replace(composition, realization="generated", reason=reason)
+        self._reports.clear()
+        self.prepare()
+
     def selected_part_ir(self):
         """The role-selected part IR, including overrides and native aliases."""
         if self.composition is not None or self._selected_ir is not None or self._key is None:
             return self.ir
         path = self.source_path
         source = self._asset._alternative_imports.get(path)
-        return self._converted_ir(source, path)[0] if source is not None else self.ir
+        if source is None:
+            return self.ir
+        variant = self._asset._permits_collision_variant(self._key, self.role)
+        if self._transports_usd(path) and self._is_native(path, "usd", False) and self._asset._repair is None:
+            return self._converted_ir(source, path, native=True)[0] if variant else self._native_usd_ir(source)
+        return self._converted_ir(source, path, collision_variant=variant)[0]
 
     @property
     def ir(self) -> AssetIR:
@@ -972,6 +1071,8 @@ class AssetHandle:
         """Selected supplied file, if any; ``file(target)`` may instead return a conversion."""
         source = self._asset.sources.get(self._key)
         if isinstance(source, Alternatives):
+            if self._choice and self._part_source_pinned:
+                return self._choice.selection.value.resolve()
             return self._choice.resolved_path if self._choice else None
         if self._choice and self._choice.native:
             return self._choice.resolved_path
@@ -1035,7 +1136,13 @@ class AssetHandle:
         ir, diagnostics = apply_overrides(ir, self.overrides, material_resolver=resolver)
         return ir, (*repairs, *diagnostics)
 
-    def _select(self, target, proxy):
+    def _prepare_composition_source(self):
+        # Rank the imported inputs without requiring an intermediate artifact.
+        # The chosen part is materialized only if the adapter needs it.
+        _, _, _, self._selected_ir, _ = self._select(self._targets()[0], False, source_only=True)
+        self._part_source_pinned = True
+
+    def _select(self, target, proxy, *, source_only=False):
         values = self._asset._sources[self._key]
         evaluated = {}
         consumer = self._keys[0] if self._keys else self._backend
@@ -1059,6 +1166,9 @@ class AssetHandle:
                 # Native consumers may consume features the portable reader
                 # cannot decode. Without a declared native capability this is
                 # still a real fallback; MDL is not inferred from a USD suffix.
+                if source_only:
+                    evaluated[value] = ExportResult(path, (path,)), source, path, native, report.collision_variant if report else None
+                    return self._variant_decisions(report)
                 if native or target is None:
                     result = ExportResult(path, (path,))
                     if not native and resolver is not None:
@@ -1090,7 +1200,14 @@ class AssetHandle:
                     resolver.selections.clear()
                     resolver.selections.update(previous)
 
-        selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
+        selection = self._choice.selection if self._part_source_pinned and not source_only and not proxy else None
+        if selection is None:
+            selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
+        else:
+            items = tuple(evaluate(selection.value))
+            if refused := tuple(item for item in items if item.category == "refused"):
+                raise SelectionError(f"{consumer}: {selection.value}: " + "; ".join(map(str, refused)), items=refused)
+            selection = replace(selection, fallbacks=items, considered=((selection.index, items),))
         result, source, path, native, collision_evidence = evaluated[selection.value]
         reviewed = tuple({"option": values.options[i].name if values.options[i].name is not None else values.options[i].priority,
                           "path": str(values.options[i].value),
@@ -1106,6 +1223,8 @@ class AssetHandle:
                 selected_ir = self._render_representation(source, path, native=native)
             elif self._asset._permits_collision_variant(self._key, self.role):
                 selected_ir = self._converted_ir(source, path, native=native, collision_variant=True)[0]
+            elif native and self.composition is None and self._transports_usd(path):
+                selected_ir = self._native_usd_ir(source)
         materials = self._material_resolver.selections.copy() if self._material_resolver is not None and not proxy else {}
         return result, native, report, selected_ir, materials
 
@@ -1252,7 +1371,9 @@ class AssetHandle:
             return self._composition_report
         if self._choice is not None:
             path = self._choice.selection.value
-            checked = self._asset._alternative_checks.get((path, self._key, self.role, self._choice.native))
+            native = self._choice.native
+            checked = self._asset._alternative_checks.get((path, self._key, self.role, native,
+                                                          native and self._transports_usd(path)))
             if checked is not None:
                 return checked
             if self.ranked:

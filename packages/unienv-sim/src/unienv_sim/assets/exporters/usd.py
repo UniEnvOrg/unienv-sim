@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "6"
+    version = "7"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -187,7 +187,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         out.loss("tendon", t.name, "no standard UsdPhysics tendon")
     for c in ir.couplings:
         out.loss("joint_coupling", c.follower, "no standard UsdPhysics joint coupling")
-    collisions(stage, base, ir.collision_filter, paths, shape_groups)
+    collisions(stage, base, ir, paths, shape_groups)
     return paths
 
 
@@ -370,11 +370,16 @@ def collision_geometry(stage, out, path, geom):
     return geo
 
 
-def collisions(stage, base, filt, links, shapes):
+def collisions(stage, base, ir, links, shapes):
     from pxr import UsdPhysics
 
+    filt = ir.collision_filter
     pairs = {name: set() for name in links}
-    for a, b in filt.exclude_pairs:
+    excluded = set(filt.exclude_pairs)
+    if not filt.parent_child_collisions:
+        # PhysX articulations ignore the joint's collisionEnabled attribute.
+        excluded.update((j.parent, j.child) for j in ir.joints if j.parent != "world")
+    for a, b in excluded:
         pairs[a].add(links[b])
         pairs[b].add(links[a])
     for link, values in pairs.items():

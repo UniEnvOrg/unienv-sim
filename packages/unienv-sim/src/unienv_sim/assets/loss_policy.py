@@ -165,13 +165,18 @@ def verbatim_asset(backend, role, source_format):
     return (backend, role, source_format) in _VERBATIM
 
 
-_VERBATIM_COMPOSITION = set()
+_VERBATIM_COMPOSITION = {}
 
 
-def register_verbatim_composition(backend: str, role: str, source_format: str) -> None:
+def register_verbatim_composition(backend: str, role: str, source_format: str, *, allow_converted=False) -> None:
     """Declare that this adapter can natively attach parts of the source format."""
-    _VERBATIM_COMPOSITION.add((backend, role, source_format))
+    _VERBATIM_COMPOSITION[backend, role, source_format] = allow_converted
 
 
 def verbatim_composition(backend, role, source_format):
     return (backend, role, source_format) in _VERBATIM_COMPOSITION
+
+
+def attaches_converted_parts(backend, role, source_format):
+    """Whether a native composition can also reference converted individual parts."""
+    return _VERBATIM_COMPOSITION.get((backend, role, source_format), False)

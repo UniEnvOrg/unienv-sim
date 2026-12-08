@@ -61,6 +61,10 @@ def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(
         raise RuntimeError("Kit and kit-less Isaac Lab (or multiple Isaac devices) require separate processes")
     from ._native_options import configure
 
+    if not uses_kit and _mode is None:
+        # Register NewtonMimicAPI before the first stage initializes OpenUSD's
+        # schema registry, even for an ordinary unranked physics asset.
+        prepare_newton_assets()
     if ovphysx:
         prepare_ovphysx_assets()
 
