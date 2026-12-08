@@ -9,6 +9,7 @@ from unienv_sim.nodes import IMUNode, RangeNode
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import compose_pose
 
+from ._checkpoint import SolvedReading
 from ._rigid import rotate
 
 
@@ -22,14 +23,26 @@ class IMU(IMUNode):
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
         self._imu = self.world.native_element(self._element)
+        space = self.observation_space["specific_force"]
+        self._solved_imu = SolvedReading(self.world, self.name, (self.world.batch_size, 6),
+                                         self._read_motion, dtype=space.dtype)
+
+    def _read_motion(self):
+        data = self._imu.read()
+        return torch.cat((data.lin_acc, data.ang_vel), dim=-1)
 
     def get_observation(self):
-        data = self._imu.read()
+        if self._solved_imu.valid:
+            sample = self._solved_imu()
+            acc, gyro = sample[:, :3], sample[:, 3:]
+        else:
+            data = self._imu.read()
+            acc, gyro = data.lin_acc, data.ang_vel
         rigid = self.world._rigids[self.mount[0]].native
         quat = rigid.get_links_quat((rigid.get_link(self.mount[1]).idx_local,))[:, 0]
         # Orientation is the same sensor frame, not estimated by integrating gyro.
         parent = self.backend.concat((quat[:, :3] * 0, quat), axis=-1)
-        return self.imu_observation(data.lin_acc, data.ang_vel, self.sensor_world_pose(parent)[:, 3:])
+        return self.imu_observation(acc, gyro, self.sensor_world_pose(parent)[:, 3:])
 
 
 class Range(RangeNode):
@@ -58,9 +71,12 @@ class Range(RangeNode):
     def after_reload(self, **kwargs):
         super().after_reload(**kwargs)
         self._raycaster = self.world.native_element(self._element)
+        space = self.observation_space["range"]
+        self._solved_range = SolvedReading(self.world, self.name, space.shape,
+                                           lambda: self._raycaster.read().distances, dtype=space.dtype)
 
     def get_observation(self):
-        return {"range": self.cast_sensor_reading("range", self._raycaster.read().distances)}
+        return {"range": self.cast_sensor_reading("range", self._solved_range())}
 
 
 

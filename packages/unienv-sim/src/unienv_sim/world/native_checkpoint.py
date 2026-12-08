@@ -28,7 +28,8 @@ def native_layout_signature(layout):
 class NativeCheckpoint:
     """Pack and validate native tensors without depending on the solver."""
 
-    def __init__(self, world, digest, engine_versions, *, format_version, rung="exact", immutable_arrays=False):
+    def __init__(self, world, digest, engine_versions, *, format_version, rung="exact", immutable_arrays=False,
+                 whole_batch=False):
         self.world = world
         self.backend = world.backend_name
         self.engine_versions = engine_versions
@@ -38,13 +39,16 @@ class NativeCheckpoint:
         self._identity = world.backend.asarray(np.frombuffer(digest, dtype=np.uint8).copy(), device=world.device)
         self._version = world.backend.asarray([format_version], dtype=world.backend.uint8, device=world.device)
         self._immutable_arrays = immutable_arrays
+        self._whole_batch = whole_batch
         self._full_identity = self._broadcast_identity(world.batch_size) if immutable_arrays else None
 
     def space(self, layout):
         xp, dev = self.world.backend, self.world.device
-        fields = self._fields(layout, self.world.batch_size)
+        fields = self._fields(layout, 1 if self._whole_batch else self.world.batch_size)
         metadata = {"backend": self.backend, "fingerprint": self.fingerprint,
                     "engine_versions": self.engine_versions, "rung": self.rung}
+        if self._whole_batch:
+            metadata.update(whole_batch=True, batch_size=self.world.batch_size)
 
         def group(tree):
             children = {}

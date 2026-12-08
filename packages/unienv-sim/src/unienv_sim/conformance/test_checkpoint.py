@@ -131,6 +131,7 @@ def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
                                  sim_backend, path], capture_output=True, text=True, timeout=240., check=False)
         assert result.returncode == 0, result.stdout + result.stderr
 
+
 def test_native_batch_checkpoint(create_world, sim_backend, physics, record_property):
     if not physics.capabilities.native_batch_checkpoint:
         pytest.skip("no separate whole-batch-only checkpoint contract declared")
@@ -166,3 +167,21 @@ def test_native_batch_checkpoint(create_world, sim_backend, physics, record_prop
         world.step()
     _assert_tree(world.state(), expected)
     record_property("parity", [claim(f"{sim_backend}:physics", "adapter.batch_checkpoint", "native")])
+
+
+def test_genesis_native_checkpoint_cross_process(sim_backend, physics, tmp_path, record_property):
+    if sim_backend != "genesis" or not physics.capabilities.native_batch_checkpoint:
+        pytest.skip("Genesis whole-batch checkpoint only")
+    import os
+    import subprocess
+    import sys
+
+    from .parity_evidence import claim
+
+    path = str(tmp_path / "genesis.npz")
+    device = os.environ.get("UNIENV_GENESIS_TEST_DEVICE", "cpu")
+    for mode in ("capture", "restore", "different_model", "different_mount", "different_batch"):
+        result = subprocess.run([sys.executable, "-m", "unienv_sim.conformance._genesis_checkpoint_process",
+                                 mode, path, device], capture_output=True, text=True, timeout=240., check=False)
+        assert result.returncode == 0, f"{mode}: {result.stdout}{result.stderr}"
+    record_property("parity", [claim("genesis:physics", "adapter.batch_checkpoint", "native")])

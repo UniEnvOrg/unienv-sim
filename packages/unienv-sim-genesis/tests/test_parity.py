@@ -825,3 +825,53 @@ def test_mesh_collision_options_reject_non_mapping():
         validate_world_keys({"mesh_collision": False})
     with pytest.raises(ValueError, match="mesh_collision.*mapping"):
         mesh_collision_options(None, False)
+
+
+def test_l2_episode_records_one_genesis_env_and_refuses_to_split_batch(world_factory, tmp_path):
+    pytest.importorskip("h5py")
+    pytest.importorskip("unienv_data")
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import contact_scene, initialize
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.nodes import RecordingNode
+    from unienv_sim.recording import Episode, NativeReplay
+
+    scene = contact_scene()
+    world = world_factory(scene, num_envs=2)
+    recorder = RecordingNode(world, directory=tmp_path / "batch", level="L2", canonical=False)
+    env = make_env(world, [recorder])
+    try:
+        with pytest.raises(UnsupportedError, match="cannot split a whole-batch checkpoint") as exc:
+            env.reset()
+        assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+    finally:
+        env.close()
+    world = world_factory(scene, num_envs=1)
+    recorder = RecordingNode(world, directory=tmp_path / "one", level="L2", canonical=False)
+    env = make_env(world, [recorder])
+    try:
+        env.reset()
+        env.step(None)
+        expected = world.state()
+    finally:
+        env.close()
+    target = initialize(world_factory(scene, num_envs=1))
+    with Episode(recorder.episodes[0]) as episode:
+        assert episode.metadata["native_state"]["whole_batch"]
+        replay = NativeReplay(target, episode, restore_render=False)
+        replay.seek(0)
+        _assert_tree(replay.state(), expected)
+
+
+def test_native_checkpoint_refuses_unrecordable_physics_callback(world_factory):
+    from unienv_sim import NativeElement
+    from unienv_sim.conformance.scenes import contact_scene, initialize
+    from unienv_sim.errors import UnsupportedError
+
+    world = world_factory(contact_scene())
+    world.scene.add(NativeElement("custom", "genesis:physics", "callback", callback=lambda ctx, el: None))
+    initialize(world)
+    with pytest.raises(UnsupportedError, match="cannot fingerprint unrecordable physics callbacks") as exc:
+        world.native_state()
+    assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"

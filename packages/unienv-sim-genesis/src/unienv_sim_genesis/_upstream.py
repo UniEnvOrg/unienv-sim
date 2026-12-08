@@ -678,57 +678,34 @@ def batch_checkpoint(scene, *, quiet):
             gs.logger.removeFilter(only_this_export)
 
 
-def checkpoint_layout(saved):
+def checkpoint_arrays(saved):
+    import torch
+
+    return {"steps": torch.as_tensor(saved.sim.steps),
+            "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
+                        for name, solver in saved.sim.solvers.items()}}
+
+
+def checkpoint_environment_layout(saved):
+    from dataclasses import asdict
+
+    return asdict(saved.layout)
+
+
+def checkpoint_template(saved):
     from dataclasses import replace
 
-    import torch
-
-    def shape(a):
-        tensor = torch.as_tensor(a)
-        return tensor.shape, tensor.dtype, tensor.device
-
-    solvers = {name: replace(solver, arrays={key: shape(a) for key, a in solver.arrays.items()})
-               for name, solver in saved.sim.solvers.items()}
-    return replace(saved, sim=replace(saved.sim, solvers=solvers, steps=shape(saved.sim.steps)))
+    # Keep this world's native digest/layout; never accept a description or
+    # serialized Python object from a packet. Arrays arrive via the checked codec.
+    solvers = {name: replace(solver, arrays={}) for name, solver in saved.sim.solvers.items()}
+    return replace(saved, sim=replace(saved.sim, solvers=solvers, steps=None))
 
 
-def checkpoint_packet(saved, ticket):
-    import torch
-
-    return {
-        "model": ticket.clone(),
-        "steps": torch.as_tensor(saved.sim.steps),
-        "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
-                    for name, solver in saved.sim.solvers.items()},
-    }
-
-
-def restore_batch_checkpoint(scene, packet, ticket, template):
+def restore_batch_checkpoint(scene, packet, template):
     from dataclasses import replace
 
-    import torch
-
-    def match(value, template):
-        shape, dtype, device = template
-        value = torch.as_tensor(value, device=device)
-        if value.shape != shape or value.dtype != dtype:
-            raise ValueError("genesis: incompatible checkpoint array shape or dtype")
-        return value
-
-    if (set(packet) != {"model", "steps", "solvers"}
-            or not torch.equal(match(packet["model"], (ticket.shape, ticket.dtype, ticket.device)), ticket)):
-        raise ValueError("genesis: checkpoint belongs to a different compiled model")
-    if packet["solvers"].keys() != template.sim.solvers.keys():
-        raise ValueError("genesis: checkpoint solver set does not match compiled model")
-    solvers = {}
-    for name, solver in template.sim.solvers.items():
-        arrays = packet["solvers"][name]
-        if arrays.keys() != solver.arrays.keys():
-            raise ValueError(f"genesis: invalid checkpoint array names for {name}")
-        solvers[name] = replace(solver, arrays={key: match(arrays[key], a)
-                                               for key, a in solver.arrays.items()})
-    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers,
-                steps=match(packet["steps"], template.sim.steps))))
+    solvers = {name: replace(solver, arrays=packet["solvers"][name]) for name, solver in template.sim.solvers.items()}
+    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers, steps=packet["steps"])))
 
 
 # UPSTREAM(adapter.rod_beam_rest_positions)

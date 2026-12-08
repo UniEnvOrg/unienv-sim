@@ -127,20 +127,27 @@ class RecordingNode(WorldNode):
             return
         from ..recording._batch import EpisodeBlocks, RecordingSpool
 
-        if self._spool is None:
-            self._spool = RecordingSpool(self.directory)
-
         w = self.world
-        if self._metadata is None:
-            self._metadata = _build_metadata(w)
         # Save sampled camera/light values even when static during a rollout:
         # per-row reset draws cannot be recovered from the world seed alone.
         include = w.render_pipeline is not None and bool(w.scene.cameras) if self.include_render is None else self.include_render
+        schema = w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)
+        native_metadata = schema["native"].metadata.to_dict() if self.level == "L2" else None
+        if native_metadata and native_metadata.get("whole_batch") and w.batch_size != 1:
+            from ..errors import unsupported
+            from ..world.build_report import WORLD_RULES
+
+            raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
+                              f"{w.backend_name}: per-environment L2 recording cannot split a whole-batch checkpoint; "
+                              "record one environment, use L1, or capture the batch with native_state()",
+                              consumer=f"{w.backend_name}:physics", role="physics")
+        if self._spool is None:
+            self._spool = RecordingSpool(self.directory)
+        if self._metadata is None:
+            self._metadata = _build_metadata(w)
         packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
         phase = w.sampled_scene().values
-        schema = w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)
         state_space = singleton_space(storage_space(schema))
-        native_metadata = schema["native"].metadata.to_dict() if self.level == "L2" else None
         step = {"state": state_space, "info": TextSpace(NP, 16384), "success": BinarySpace(NP, shape=()),
                 "terminated": BinarySpace(NP, shape=()), "truncated": BinarySpace(NP, shape=()), "reward": BoxSpace(NP, shape=(), dtype=NP.float64, low=-np.inf, high=np.inf)}
         if env.action_space is not None:

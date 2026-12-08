@@ -143,6 +143,78 @@
           2286.36
         ]
       }
+    },
+    "genesis-cpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cpu",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 1936.78,
+        "step_and_native": 6381.54,
+        "restore_and_portable": 8244.07
+      },
+      "samples": {
+        "step_and_portable": [
+          1936.78,
+          1718.25,
+          3159.7
+        ],
+        "step_and_native": [
+          6222.12,
+          6774.16,
+          6381.54
+        ],
+        "restore_and_portable": [
+          8101.9,
+          8370.28,
+          8244.07
+        ]
+      }
+    },
+    "genesis-gpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 2267.9,
+        "step_and_native": 10720.24,
+        "restore_and_portable": 12811.37
+      },
+      "samples": {
+        "step_and_portable": [
+          2282.56,
+          2267.9,
+          1805.13
+        ],
+        "step_and_native": [
+          11317.23,
+          10720.24,
+          8851.83
+        ],
+        "restore_and_portable": [
+          12858.73,
+          12811.37,
+          11774.7
+        ]
+      }
     }
   },
   "before_compaction": {

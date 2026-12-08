@@ -72,8 +72,10 @@ random UUID cannot be read by the new format.
 
 The checkpoint fingerprint covers the native model, compiler/solver options, canonical actuator and slot
 layout, per-row parameter schema and engine versions. It excludes the environment count. A compatible
-second process may restore a saved batch into another batch size using a destination mask with the same
-number of selected rows. The checkpoint carries a `controllers` tree; construct the same controllers and
+second process can restore a saved batch. On row-addressable backends the destination can have another
+batch size if the mask selects the same number of rows. Genesis exposes a single indivisible record
+with `whole_batch: true` and `batch_size` metadata; the fingerprint is independent of batch size,
+but the payload cannot be resized or masked. The checkpoint carries a `controllers` tree; construct the same controllers and
 sensor declarations before building the replay world. Scene files alone do not instantiate task code.
 Native field names are backend-specific. Keys containing `/` or `%` are escaped as `%2F` and `%25`
 so they remain single components when written to HDF5.
@@ -81,7 +83,8 @@ so they remain single components when written to HDF5.
 | Backend | Native restore |
 | --- | --- |
 | MuJoCo, MJWarp, MJX | Bit-identical portable state and tested sensor outputs across processes. A separate contact solve at the integrated pose is **not** the previous substep's contact sample: where necessary the checkpoint retains last-solve inputs and reconstructs kinematics independently. On MJWarp, later resimulation is subject to GPU reduction order. |
-| Isaac Lab Newton | Approximate overall. In the pinned rigid MJWarp path, solver warm start and net contact observations are recorded. A fresh one-row process matched L0/L1 and contact bitwise both at restore and after one step (prior public-only restore: up to 2.94 rad/s; zeroing just the warm start now: 1.49×10⁻⁸ rad/s). Remapping between translated clones can round in float32; arbitrary native sensor and solver histories are not covered. |
+| Genesis 1.4.6 | Exact for the tested rigid, slot-free, same-device, same-width batch. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. |
+| Isaac Lab Newton | Approximate overall. In the pinned rigid MJWarp path, solver warm start and net contact observations are recorded. A fresh one-row process matched L0/L1 and contact bitwise both at restore and after one step (prior public-only restore: up to 2.94 rad/s; zeroing just the warm start now: 1.49×10⁻⁸ rad/s). A masked restore from clone 0 to clone 1 with live contacts changed a root coordinate by 7.17×10⁻⁸ m during float32 translation, even though the saved contact was bitwise. Longer-horizon multi-row exactness and arbitrary sensor/solver histories are not verified. |
 | Isaac Lab Kit/PhysX | No native checkpoint. Portable L0/L1 is supported but the public tensor view cannot restore the solver's last contact manifold or warm start. |
 
 Renderer-only worlds, reference physics, and hosted physics do not expose L2. Requesting unavailable
@@ -101,6 +104,8 @@ per frame, before storage compression. Timings exclude compilation and I/O. See 
 | mjwarp | 475.94 → 470.12 | 647.17 | 1,227.72 | 364 | 1,493 → 1,493 |
 | mjx | 3,419.44 → 2,797.73 | 3,132.41 | 3,946.25 | 364 | 18,410 → 3,670 |
 | isaaclab-newton | 1,073.52 → 1,538.35 | 914.93 | 2,248.05 | 196 | 2,557 → 2,658 |
+| genesis (CPU) | — → 6,381.54 | 1,936.78 | 8,244.07 | 364 | — → 13,496 |
+| genesis (CUDA) | — → 10,720.24 | 2,267.90 | 12,811.37 | 364 | — → 13,496 |
 
 On MuJoCo CPU the old capture cost came mainly from Python copying each row's ragged contact arena and
 calling `mj_contactForce` for each solved contact. Ordinary rigid `Contact` components declared at build
@@ -109,7 +114,18 @@ ragged reducer. MJWarp's benchmark already used integration state and a dense co
 its byte count is unchanged in this fixture. The new codec avoids copying empty buffers and does not include
 derived motion/wrench inputs unless a declared sensor needs them. MJX now stores the integration fields
 and the last-solve inputs used by observations, not the full `Data` PyTree. Restore runs a device-side
-forward pass, then overlays the saved last solve without changing the integration history.
+forward pass, then overlays the saved last solve without changing the integration history. Genesis 1.4.6
+copies the entire upstream checkpoint, including solver workspace. Its byte count is the whole record
+divided by batch size, not the size of a separable row.
+
+**Why restore costs more.** A 200-iteration Python profile of repeated restores of the same 32-row packet
+showed that the difference is not all forward physics. MuJoCo CPU spent about 0.31 ms per restore in native
+`Batch.forward`, 0.23 ms in packet validation (including schema traversal), and then performed the same
+portable FK as an ordinary state read. MJWarp spent about 0.48 ms in validation (including the identity
+check), 0.21 ms in per-leaf writes and 0.20 ms assembling the layout/views. The queued pose refresh
+is needed, but its Python launch overhead was only about 0.04 ms. Caching the schema/views and batching
+copies could reduce the overhead; validation of a foreign packet and refreshing the derived transforms
+are still required. Profile intervals are instrumented and are not directly comparable with the benchmark table.
 
 ### Snapshot ablation
 

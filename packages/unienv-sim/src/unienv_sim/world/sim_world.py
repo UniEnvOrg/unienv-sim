@@ -579,11 +579,11 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     @property
     def native_state_space(self) -> DictSpace:
-        """Fixed-shape, device-native checkpoint schema for the compiled model."""
+        """Device-native checkpoint schema; whole-batch codecs expose one indivisible record."""
         self._require_native_state(implemented=False)
 
     def native_state(self, mask: Any = None) -> StateDict:
-        """Checkpoint packed rows without extracting portable state."""
+        """Checkpoint packed rows (or the complete batch) without extracting portable state."""
         self._require_native_state(implemented=False)
 
     def write_native_state(self, native: StateDict, mask: Any = None) -> None:

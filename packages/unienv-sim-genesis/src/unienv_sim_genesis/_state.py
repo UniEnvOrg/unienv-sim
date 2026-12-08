@@ -22,7 +22,7 @@ from unienv_sim.world.sim_world import ActuatorTargetKind
 
 from ._park import _PARK_ENVELOPE
 from ._soft import read_mpm_native, stage_mpm_native
-from ._upstream import batch_checkpoint, checkpoint_layout, checkpoint_packet, restore_batch_checkpoint
+from ._checkpoint import GenesisCheckpoint
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
 
@@ -111,28 +111,10 @@ class StatePacking:
             entity: {key: value[rows] for key, value in data.items()} for entity, data in self._cache.items()}
         state = self.overlay_controller_state(packed, mask)
         if include_native:
-            payload = {}
-            if not self._scene.sim.mpm_solver.is_active:
-                self._require_batch_checkpoint(mask)
-                if self._checkpoint_layout is None:
-                    snapshot = batch_checkpoint(self._scene, quiet=False)
-                    self._checkpoint_layout = checkpoint_layout(snapshot)
-                else:
-                    snapshot = batch_checkpoint(self._scene, quiet=True)
-                payload["batch"] = {
-                    "scene": checkpoint_packet(snapshot, self._checkpoint_ticket),
-                    "targets": {name: {key: value.clone() for key, value in bind.targets.items()}
-                                for name, bind in self._rigids.items() if bind.targets},
-                    "drives": {name: {f"{index}:{field}": value.clone()
-                                      for (index, field), value in bind.drive_overrides.items()}
-                               for name, bind in self._rigids.items() if bind.drive_overrides},
-                    "controllers": {name: {key: value.clone() for key, value in data.get(f.CONTROLLER, {}).items()}
-                                    for name, data in state.items() if f.CONTROLLER in data},
-                }
             if self._scene.sim.mpm_solver.is_active:
-                payload["mpm"] = read_mpm_native(self._scene, rows)
-            if payload:
-                return {**state, f.NATIVE: {"genesis": payload}}
+                # Keep the separate packed MPM stress compatibility path.
+                return {**state, f.NATIVE: {"genesis": {"mpm": read_mpm_native(self._scene, rows)}}}
+            return {**state, **self.native_state(mask)}
         return state
 
     def _pack_slot(self, state, name, slot):
@@ -189,61 +171,45 @@ class StatePacking:
         from unienv_sim.errors import unsupported
         from unienv_sim.world.build_report import WORLD_RULES
 
+        if "physics" not in self.roles or self.hosted_physics or not self._compiled:
+            self._require_native_state(implemented=False)
         if mask is not None and len(self._rows(mask)) != self.batch_size:
             detail = "requires all rows: Genesis 1.4.6 Scene.__setstate__ has no environment selector"
         elif self.scene.slots or self._soft:
             detail = "requires a rigid scene without slots: Genesis 1.4.6 cannot export soft entities or restore adapter slot metadata"
+        elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):
+            detail = "cannot fingerprint unrecordable physics callbacks"
         else:
             return
         raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
                           f"genesis: native batch checkpoint {detail}", consumer="genesis:physics", role="physics")
 
-    def _write_batch_checkpoint(self, mask, packet):
+    def _checkpoint_codec(self):
+        if self._batch_codec is None:
+            self._batch_codec = GenesisCheckpoint(self)
+        return self._batch_codec
+
+    @property
+    def native_state_space(self):
+        """One indivisible checkpoint record, not one row per environment."""
+        self._require_batch_checkpoint(None)
+        codec = self._checkpoint_codec()
+        return codec.space(codec.layout())
+
+    def native_state(self, mask=None):
         self._require_batch_checkpoint(mask)
-        rows = self._rows(mask)
-        if set(packet) != {"scene", "targets", "drives", "controllers"}:
-            raise ValueError("genesis: invalid checkpoint sections")
-        controller_keys = {name: fields[f.CONTROLLER].spaces.keys() for name, fields in self.state_space.spaces.items()
-                           if f.CONTROLLER in fields.spaces}
-        if {name: data.keys() for name, data in packet["controllers"].items()} != controller_keys:
-            raise ValueError("genesis: checkpoint controller layout does not match the live world")
-        _, commit_controller = self.stage_controller_write({name: {f.CONTROLLER: data}
-                                                              for name, data in packet["controllers"].items()}, mask)
-        targets = self._checked(packet["targets"], rows)
-        expected = {name: bind.targets.keys() for name, bind in self._rigids.items() if bind.targets}
-        if {name: values.keys() for name, values in targets.items()} != expected:
-            raise ValueError("genesis: checkpoint actuator targets do not match compiled model")
-        overrides = {name: {f"{i}:{field}": value for (i, field), value in bind.drive_overrides.items()}
-                     for name, bind in self._rigids.items() if bind.drive_overrides}
-        if packet["drives"].keys() != overrides.keys():
-            raise ValueError("genesis: invalid checkpoint drive configuration")
-        staged = []
-        for name, buffers in overrides.items():
-            saved = packet["drives"][name]
-            if saved.keys() != buffers.keys():
-                raise ValueError("genesis: checkpoint drive names do not match compiled model")
-            for key, dest in buffers.items():
-                value = torch.as_tensor(saved[key], device=dest.device)
-                if value.shape != dest.shape or value.dtype != dest.dtype:
-                    raise ValueError("genesis: incompatible checkpoint drive array shape or dtype")
-                staged.append((dest, value))
-        if self._checkpoint_layout is None:
-            raise ValueError("genesis: checkpoint belongs to a different compiled model")
-        restore_batch_checkpoint(self._scene, packet["scene"], self._checkpoint_ticket, self._checkpoint_layout)
-        for dest, value in staged:
-            dest.copy_(value)
-        for name, values in targets.items():
-            for key, value in values.items():
-                self._rigids[name].targets[key].copy_(value)
-        self._state_changed(rows)
-        commit_controller()
+        return self._checkpoint_codec().capture()
+
+    def write_native_state(self, fields, mask=None):
+        self._require_batch_checkpoint(mask)
+        self._checkpoint_codec().restore(fields)
 
     def write_state(self, fields: StateDict, mask: Mask = None) -> None:
         write_native = None
         if f.NATIVE in fields:
             native = fields[f.NATIVE]
-            if set(native) == {"genesis"} and "batch" in native["genesis"]:
-                self._write_batch_checkpoint(mask, native["genesis"]["batch"])
+            if set(native) == {"genesis"} and "mpm" not in native["genesis"]:
+                self.write_native_state({f.NATIVE: native}, mask)
                 return
             if set(native) != {"genesis"} or set(native["genesis"]) != {"mpm"}:
                 raise ValueError("genesis: expected an MPM _native payload")

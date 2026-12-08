@@ -119,6 +119,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cameras = None
         self._space = None
         self._captures = StepCaptures()
+        self._checkpoint_readings = {}
         self._has_park = False
         self._parking = ParkPlan()
         self._rigids = {}
@@ -200,6 +201,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cameras = None
         self._cache = None
         self._captures = StepCaptures()
+        self._batch_codec = None
+        self._checkpoint_readings.clear()
         self._parking = ParkPlan()
         if self._files is not None:
             self._files.cleanup()
@@ -285,6 +288,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._finish_render_only(sample)
 
     def _add_rigid_entities(self, sample, physics_assets, visual_assets, folder):
+        self._checkpoint_build_poses = {}
         for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
             handle = physics_assets[key]
             restitution = _restitution(key, spec)
@@ -294,6 +298,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             visual = visual_assets[key] if self._cameras and self._cameras.variants else None
             scale = self.built_asset_scales[key]
             pose = values.get("base_pose", values.get("pose"))[0]
+            self._checkpoint_build_poses[key] = tuple(float(value) for value in pose)
             fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
             name = slot_entity(owner, spec.name) if owner else key
             native = add_plane(self._scene, name, ir, visual.ir if visual is not None else None,
@@ -364,10 +369,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._compile()
 
     def _compile(self):
-        from uuid import uuid4
-
-        self._checkpoint_ticket = torch.tensor(list(uuid4().bytes), dtype=torch.uint8, device=self.device)
-        self._checkpoint_layout = None
         self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
@@ -402,6 +403,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     def _state_changed(self, rows, *, updates=None):
         self._valid_contacts[rows] = False
+        for reading in self._checkpoint_readings.values():
+            reading.valid = False
         self._cache = None
         if self._cameras and (updates is None or any(data.keys() - f.ACTUATOR_TARGET_FIELDS.values() for data in updates.values())):
             self._cameras.geometry_changed()
@@ -461,6 +464,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._scene.step()
         self._parking.check(self)
         self._captures.capture(self)
+        for reading in self._checkpoint_readings.values():
+            reading.valid = False
         self._parking.repin(self)
         self._valid_contacts.fill_(True)
         self._cache = None

@@ -20,20 +20,21 @@ def nbytes(state):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('backend', choices=['mujoco', 'mjwarp', 'mjx', 'isaaclab-newton', 'genesis'])
+    parser.add_argument('--device', help='Override the backend physics device (for example cpu or cuda)')
     parser.add_argument('--num-envs', default=32, type=int)
     parser.add_argument('--steps', default=250, type=int)
     parser.add_argument('--repeats', default=3, type=int)
     args = parser.parse_args()
     scene = replace(contact_scene(), robots=arm_scene().robots)
-    world = make_world(scene, physics=args.backend, num_envs=args.num_envs)
+    world = make_world(scene, physics=args.backend, num_envs=args.num_envs, device=args.device)
     touch = resolve_component(args.backend, 'Contact')(world, 'touch', 'box')
     env = make_env(world, [touch])
 
     def sync(last=None):
         if args.backend in {'mjwarp', 'isaaclab-newton', 'genesis'}:
             import torch
-            if torch.cuda.is_available():
-                torch.cuda.synchronize()
+            if str(world.device).startswith("cuda"):
+                torch.cuda.synchronize(world.device)
         elif args.backend == 'mjx' and last is not None:
             import jax
             jax.block_until_ready(last)
@@ -58,7 +59,8 @@ def main():
             world.step()
         example = world.native_state()
         portable_bytes = nbytes(world.state()) // args.num_envs
-        native_bytes = nbytes(example) // args.num_envs
+        native_batch_bytes = nbytes(example)
+        native_bytes = native_batch_bytes / args.num_envs if args.backend == "genesis" else native_batch_bytes // args.num_envs
         labels = ['step_and_portable', 'step_and_native', 'restore_and_portable']
         times = {label: [] for label in labels}
         for label in labels:
@@ -66,9 +68,9 @@ def main():
         for i in range(args.repeats):
             for label in labels[i % len(labels):] + labels[:i % len(labels)]:
                 times[label].append(round(interval(label), 2))
-        print(json.dumps({"backend": args.backend, "envs": args.num_envs, "steps": args.steps,
+        print(json.dumps({"backend": args.backend, "envs": args.num_envs, "steps": args.steps, "device": str(world.device),
                           "engine_versions": world.native_state_space.metadata.to_dict()["engine_versions"],
-                          "native_bytes": native_bytes, "portable_bytes": portable_bytes,
+                          "native_bytes": native_bytes, "native_batch_bytes": native_batch_bytes, "portable_bytes": portable_bytes,
                           "microseconds": {k: median(v) for k, v in times.items()}, "samples": times}, default=str))
     finally:
         env.close()

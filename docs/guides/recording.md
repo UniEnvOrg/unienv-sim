@@ -53,7 +53,9 @@ Use `RecordingNode(world, directory=..., level="L2", canonical=False)` to store 
 without extracting portable physics every step. Camera/light snapshots, step metadata and any explicitly
 requested observations or video are still recorded. The native capture is device-native; the HDF5 writer
 necessarily transfers recorded data to host storage. To keep ordinary cross-backend playback available,
-leave `canonical=True` (the default) to record both native and canonical state.
+leave `canonical=True` (the default) to record both native and canonical state. Genesis's upstream checkpoint is indivisible: for
+`RecordingNode(level="L2")`, build Genesis with `num_envs=1`. For larger Genesis batches, record L0/L1 per environment or save the entire batch
+with `native_state()` outside the per-environment recorder.
 
 ```python
 from unienv_sim.recording import Episode, EpisodeRenderer, NativeReplay
