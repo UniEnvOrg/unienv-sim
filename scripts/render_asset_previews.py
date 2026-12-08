@@ -73,7 +73,9 @@ RENDERERS = {
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
+ARM_SWEEP = .15   # share of the way from home to each joint limit
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
+STILL_FILL = .72   # the home pose's largest share of the frame width or height
 STORE_ENV = "UNIENV_SIM_ASSET_RENDERS"
 HDRI_ENV = "UNIENV_SIM_ASSET_HDRI"
 #: Pinned like any external; its digest is part of the render key.
@@ -230,7 +232,7 @@ def _groups(ir, package, embodiment):
 def motion(ir, package, embodiment):
     """Deterministic kinematic showcase, (frames, nq), starting and ending at home.
 
-    Home, then each group in turn: an arm sweeps a quarter of the way to each
+    Home, then each group in turn: an arm sweeps ARM_SWEEP of the way to each
     limit; a gripper closes and reopens, a hand flexes and returns; an articulated object
     goes from its current position to its other limit and back. Followers of
     explicit couplings follow their leaders. A group inside a loop closure
@@ -291,8 +293,8 @@ def motion(ir, package, embodiment):
         if not names or driven & looped:
             continue
         if kind == "arm":
-            keys += [pose({n: h(n) + .25 * (limits(n)[1] - h(n)) for n in names}),
-                     pose({n: h(n) + .25 * (limits(n)[0] - h(n)) for n in names}), home]
+            keys += [pose({n: h(n) + ARM_SWEEP * (limits(n)[1] - h(n)) for n in names}),
+                     pose({n: h(n) + ARM_SWEEP * (limits(n)[0] - h(n)) for n in names}), home]
         elif kind == "gripper":
             at = {u: {n: s * u + o for n, s, o in zip(spec.joints, spec.scale, spec.offset) if n in names}
                   for u in (spec.close, spec.open)}
@@ -342,14 +344,20 @@ def _points(ir, trajectory, budget=4000):
     return np.concatenate(world)
 
 
-def framing(points):
-    """Camera pose (OpenCV axes) and intrinsics that fit all points with a margin, and the lift to z=0."""
+def framing(points, still=None):
+    """Camera pose (OpenCV axes), intrinsics, lift to z=0 and distance.
+
+    Every point of the motion fits with a margin. If the still (home) pose would
+    then fill more than STILL_FILL of the frame's width or height, the camera
+    backs off along its axis so the cards read at a consistent scale.
+    """
     import numpy as np
     from unienv_sim.assets._kinematics import quaternion
     from unienv_sim.scene.spec import Intrinsics, Pose
 
     lift = -points[:, 2].min()
     points = points + [0, 0, lift]
+    still = points if still is None else still + [0, 0, lift]
     w, h = RESOLUTION
     f = h / 2 / np.tan(np.radians(VFOV_DEG) / 2)
     az, el = np.radians(AZIMUTH_DEG), np.radians(ELEVATION_DEG)
@@ -369,6 +377,14 @@ def framing(points):
         depth = (points - eye) @ forward
         u, v = ((points - eye) @ right) / depth, ((points - eye) @ down) / depth
         target = target + (right * (u.max() + u.min()) / 2 + down * (v.max() + v.min()) / 2) * distance
+    for _ in range(4):  # perspective makes the fill only roughly inverse in distance
+        eye = target - forward * distance
+        depth = (still - eye) @ forward
+        u, v = ((still - eye) @ right) / depth * f / w, ((still - eye) @ down) / depth * f / h
+        fill = max(np.ptp(u), np.ptp(v))
+        if fill <= STILL_FILL + 1e-3:
+            break
+        distance *= fill / STILL_FILL
     eye = target - forward * distance
     quat = quaternion(np.stack([right, down, forward], axis=1))
     return Pose(tuple(eye), tuple(quat)), Intrinsics(f, f, w / 2, h / 2), float(lift), float(distance)
@@ -461,7 +477,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
     lighting, studio_values = studio(hdri_path(hdri))
-    pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory))
+    pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory), _points(asset.ir, trajectory[:1]))
     started = time.time()
     world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
                        physics=physics or RENDERERS[renderer].physics, seed=0)
