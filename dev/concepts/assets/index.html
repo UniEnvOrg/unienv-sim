@@ -9032,7 +9032,9 @@
 <div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Asset.load({"*": "arm.xml", "mujoco:physics": "arm_tuned.xml"}, canonical="*")
 </code></pre></div>
 <p>The canonical source (<code>"*"</code> by default) defines the IR, the joint and body order and the state space every backend agrees on. The other files are <strong>hand-tuned overrides of the generated exports</strong>, used verbatim by the backends they name. Keys are a backend (<code>"mujoco"</code>), a backend family, either with a role suffix (<code>":physics"</code>, <code>":render"</code>), or <code>"*"</code> / <code>"*:render"</code> as fallbacks. An unknown key is an error listing the installed backends, so a typo can't fall through to the fallback.</p>
-<p>Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit <code>joint_map</code> / <code>body_map</code> aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; <code>strict=False</code> downgrades it to a warning recorded with the asset.</p>
+<p>Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit <code>joint_map</code> / <code>body_map</code> aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; <code>strict=False</code> downgrades it to a load-time warning. Whether the source can be selected still depends on the role and checks below.</p>
+<p>To supply different colliders for a physics backend, set <code>strict: false</code> on its manifest source (or pass <code>strict_sources={"mjx:physics": False}</code> to <code>Asset.load</code>). Family and wildcard lookup still apply, but render consumers never use a physics variant. Shape replacement and decomposition are allowed; changed visuals, incompatible state layout, and contact-topology changes (including adding a link's first collider or removing its last) are refused. Strict sources compare mesh contents and their linked files, not the location of the source.</p>
+<p>When converting an opted-in source, core substitutes only the colliders and keeps canonical dynamics. When using a native source as supplied, core keeps the values read back from that source, reports non-geometry differences (such as mass, gravity compensation, or spring rest positions) with their actual values, and marks them <code>approximated</code>. The <code>assets</code> section of the build report names both sources and records per-link hull volumes and sampled signed-distance differences for single solid colliders. For decompositions, volumes are labelled as convex-envelope volumes, and piecewise distance is marked unmeasured. The measurements describe the change; they are not acceptance thresholds.</p>
 <h2 id="lazy-per-role-handles">Lazy per-role handles<a class="headerlink" href="#lazy-per-role-handles" title="Permanent link">&para;</a></h2>
 <p>A backend never receives finished files. It gets two <code>Assets</code> mappings, one per role, of lazy <code>AssetHandle</code>s:</p>
 <table>
@@ -9045,7 +9047,7 @@
 <tbody>
 <tr>
 <td><code>handle.ir</code></td>
-<td>The canonical IR with build-time overrides applied</td>
+<td>The selected role representation with build-time overrides; native physics variants expose the values read back from the selected source</td>
 </tr>
 <tr>
 <td><code>handle.file(target)</code></td>

@@ -4032,6 +4032,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.assets.source_selection.AssetSelection.collision_variant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_variant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.assets.source_selection.AssetSelection.to_metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4085,6 +4096,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;dynamics_differences
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.source_selection.native_differences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;native_differences
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.source_selection.collision_variant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;collision_variant
       
     </span>
   </a>
@@ -9077,6 +9110,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.assets.source_selection.AssetSelection.collision_variant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_variant
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.assets.source_selection.AssetSelection.to_metadata" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9130,6 +9174,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;dynamics_differences
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.source_selection.native_differences" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;native_differences
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.source_selection.collision_variant" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;collision_variant
       
     </span>
   </a>
@@ -9266,6 +9332,22 @@
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            native_differences (unienv_sim.assets.source_selection.native_differences)" href="#unienv_sim.assets.source_selection.native_differences">native_differences</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Compare native values after read-back, excluding collider geometry.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            collision_variant (unienv_sim.assets.source_selection.collision_variant)" href="#unienv_sim.assets.source_selection.collision_variant">collision_variant</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Check geometry eligibility and separate native contact parameters from shape evidence.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            consumer_keys (unienv_sim.assets.source_selection.consumer_keys)" href="#unienv_sim.assets.source_selection.consumer_keys">consumer_keys</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -9341,7 +9423,8 @@
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">resolved_path</span><span class="p">:</span> <span class="n"><span title="pathlib.Path">Path</span></span><span class="p">,</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">native</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span><span class="p">,</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">considered</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="dict">dict</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">collision_variant</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="dict">dict</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9552,6 +9635,23 @@
    (unienv_sim.assets.source_selection.AssetSelection.considered)" href="#unienv_sim.assets.source_selection.AssetSelection.considered">considered</a></code></td>
             <td>
                   <code><span title="tuple">tuple</span>[<span title="dict">dict</span>, ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            collision_variant
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.assets.source_selection.AssetSelection.collision_variant)" href="#unienv_sim.assets.source_selection.AssetSelection.collision_variant">collision_variant</a></code></td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="dict">dict</span>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -9792,6 +9892,29 @@
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.source_selection.AssetSelection.collision_variant" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collision_variant</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.source_selection.AssetSelection.collision_variant" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collision_variant</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="dict">dict</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -9908,6 +10031,46 @@ for physics, or an importer-generated USD free root for render-only use
     <div class="doc doc-contents ">
 
         <p>Meaning not covered by the tree, drive and contact eligibility comparison.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.assets.source_selection.native_differences" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">native_differences</span>
+
+
+<a href="#unienv_sim.assets.source_selection.native_differences" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">native_differences</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">actual</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">body_map</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Compare native values after read-back, excluding collider geometry.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.assets.source_selection.collision_variant" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">collision_variant</span>
+
+
+<a href="#unienv_sim.assets.source_selection.collision_variant" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">collision_variant</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">actual</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">native</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Check geometry eligibility and separate native contact parameters from shape evidence.</p>
 
 
     </div>
