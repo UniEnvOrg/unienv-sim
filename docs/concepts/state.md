@@ -109,8 +109,8 @@ See the [raw samples](../backends/data/native-state.json).
 | mjwarp | 475.94 → 470.12 | 647.17 | 1,227.72 | 364 | 1,493 → 1,493 |
 | mjx | 3,419.44 → 2,797.73 | 3,132.41 | 3,946.25 | 364 | 18,410 → 3,670 |
 | isaaclab-newton | 1,073.52 → 1,538.35 | 914.93 | 2,248.05 | 196 | 2,557 → 2,658 |
-| genesis (CPU, 1.4.6 → 1.5.0) | 3,215.32 → 7,200.73 | 1,801.61 | 8,151.82 | 364 | 13,496.44 → 12,561.56 |
-| genesis (CUDA, 1.4.6 → 1.5.0) | 3,491.41 → 8,264.11 | 1,975.48 | 9,813.02 | 364 | 13,496.44 → 12,561.56 |
+| genesis (CPU, 1.4.6 → 1.5.0) | 3,215.32 → 6,885.33 | 1,711.45 | 9,399.68 | 364 | 13,496.44 → 12,561.56 |
+| genesis (CUDA, 1.4.6 → 1.5.0) | 3,491.41 → 8,444.53 | 1,854.22 | 11,864.52 | 364 | 13,496.44 → 12,561.56 |
 
 On MuJoCo CPU the old capture cost came mainly from Python copying each row's ragged contact arena and
 calling `mj_contactForce` for each solved contact. Ordinary rigid `Contact` components can opt into the public dense `netforce` sensor at build (`native_force=True`). The
@@ -123,7 +123,10 @@ and the last-solve inputs used by observations, not the full `Data` PyTree. Rest
 forward pass, then overlays the saved last solve without changing the integration history. Genesis keeps
 an indivisible checkpoint, so bytes per environment is an amortized value. The fast 1.4.6 boundary read
 could select all checkpoint data kinds. The 1.5.0 boundary read retains only state; it omits solver model
-and derived data needed for restart. Keep the full scene path (including solver flags and lifecycle refresh).
+and derived data needed for restart. The 32-row probe found 28 of 153 rigid solver arrays in the
+boundary, with no masses or inertias. The full scene path preserves those arrays, solver flags and
+sensor lifecycle. Native capture on 1.5 is slower than the fused 1.4.6 capture even though the full
+packet shrank to 401,970 bytes.
 
 On the current MuJoCo-family path, the same benchmark measured `write_native_state()` + `state()` at
 **1.23 ms** (MuJoCo CPU, default Contact), **1.33 ms** (dense Contact), **1.24 ms** (MJWarp CUDA) and

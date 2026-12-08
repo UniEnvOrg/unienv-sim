@@ -161,25 +161,25 @@
       "native_batch_bytes": 401970,
       "portable_bytes": 364,
       "microseconds": {
-        "step_and_portable": 1801.61,
-        "step_and_native": 7200.73,
-        "restore_and_portable": 8151.82
+        "step_and_portable": 1711.45,
+        "step_and_native": 6885.33,
+        "restore_and_portable": 9399.68
       },
       "samples": {
         "step_and_portable": [
-          1801.61,
-          1799.2,
-          1918.54
+          1711.45,
+          1826.38,
+          1708.55
         ],
         "step_and_native": [
-          6911.35,
-          7200.73,
-          7860.63
+          6885.33,
+          6924.39,
+          6670.59
         ],
         "restore_and_portable": [
-          8166.03,
-          7586.1,
-          8151.82
+          9528.04,
+          9399.68,
+          9262.3
         ]
       }
     },
@@ -197,25 +197,25 @@
       "native_batch_bytes": 401970,
       "portable_bytes": 364,
       "microseconds": {
-        "step_and_portable": 1975.48,
-        "step_and_native": 8264.11,
-        "restore_and_portable": 9813.02
+        "step_and_portable": 1854.22,
+        "step_and_native": 8444.53,
+        "restore_and_portable": 11864.52
       },
       "samples": {
         "step_and_portable": [
-          1975.48,
-          1905.58,
-          2010.52
+          1945.2,
+          1845.45,
+          1854.22
         ],
         "step_and_native": [
-          8169.47,
-          8608.2,
-          8264.11
+          8531.9,
+          8444.53,
+          8377.65
         ],
         "restore_and_portable": [
-          10079.13,
-          9570.57,
-          9813.02
+          11864.52,
+          12073.16,
+          11744.08
         ]
       }
     },
