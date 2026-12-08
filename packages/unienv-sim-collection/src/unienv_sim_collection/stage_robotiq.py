@@ -13,7 +13,7 @@ from unienv_sim.assets import Frame
 from unienv_sim.assets._resources import resource_files
 from unienv_sim.assets.composition import Composition, CompositionMismatch, Mount
 
-FR3 = "robots/parts/arms/fr3"
+FR3 = "robots/parts/arms/fr3_legacy_local"
 ROBOTIQ = "robots/parts/eefs/robotiq_2f85"
 ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 _VERSION = "1.0.0"

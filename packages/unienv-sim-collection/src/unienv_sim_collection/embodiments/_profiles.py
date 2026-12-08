@@ -50,8 +50,10 @@ class EefControl:
     hand: HandProfile | None = None
 
 
+_FR3_CONTROL = ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4)
 ARMS: Mapping[str, ArmControl] = {
-    "fr3": ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4),
+    "fr3": _FR3_CONTROL,
+    "fr3_legacy_local": _FR3_CONTROL,
 }
 EEFS: Mapping[str, EefControl] = {
     "robotiq_2f85": EefControl(gripper=GripperProfile(
