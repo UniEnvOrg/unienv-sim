@@ -30,7 +30,7 @@ from ._runtime import cuda_device, launch
 from ._state import checked_state, pack_slots, plan_slot_writes, validate_device_checks
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
-from .spec import KIT, NEWTON
+from .spec import KIT, NEWTON, OVPHYSX
 
 
 @lru_cache(maxsize=256)
@@ -42,6 +42,7 @@ class IsaacWorld(SimWorld, Renderer):
     """One live Isaac Lab simulation per process; all environments share it."""
 
     backend = PyTorchComputeBackend
+    uses_kit = uses_newton = uses_ovphysx = False
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         backend_name = self.spec.name
@@ -54,17 +55,21 @@ class IsaacWorld(SimWorld, Renderer):
         else:
             scene_scales(scene, backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options, backend_name=backend_name)
-        unknown = self.options.keys() - {*_native_options.adapter_keys(self.backend_name), "physx" if self.uses_kit else "solver"}
+        unknown = self.options.keys() - {*_native_options.adapter_keys(self.backend_name), self.physics_options_group}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = (float(self.options["timestep"]) if "timestep" in self.options else
                     physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005)
-        if self.uses_kit:
+        if not self.uses_newton:
             from ._native_options import PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS
 
             self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
             if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
                 raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
+        self._runtime_materials_on_cpu = self.options.get(_native_options.OVPHYSX_HOST_MATERIALS, False)
+        if type(self._runtime_materials_on_cpu) is not bool:
+            raise ValueError("ovphysx: runtime_materials_on_cpu must be a bool")
+        self._initializing_state = False
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
@@ -215,7 +220,7 @@ class IsaacWorld(SimWorld, Renderer):
                 kit_clone_resources = {"open_files": ensure_fds(capacity.fds), "pair_estimate": kit_pair_hint,
                                        "minimum_pair_estimate": capacity.minimum_pairs,
                                        "pair_capacity_source": "automatic" if override is None else "user"}
-            elif not self.uses_kit:
+            elif self.uses_newton:
                 from ._deformables import refuse as refuse_deformable
 
                 for element, owner, role, _, _ in self.native_inputs.bindings:
@@ -231,12 +236,12 @@ class IsaacWorld(SimWorld, Renderer):
                                       "cannot use contact sensors with experimental Newton coupling")
                 proxy_bodies = [f"{_REGEX}/Entity{i}" for i, name in enumerate(names)
                                 if any(link.collisions for link in physics_assets[name].ir.links)]
-        if not self.uses_kit and "physics" in roles:
+        if self.uses_newton and "physics" in roles:
             _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
         self._built_visual_assets = visual_assets
         routes = self.render_plan.routes if "render" in roles else {}
-        physics = launch(uses_kit=self.uses_kit, device=self.device,
+        physics = launch(uses_kit=self.uses_kit, device=self.device, ovphysx=self.uses_ovphysx,
                          ovrtx=any(variant == "ovrtx" for outputs in routes.values() for _, variant in outputs),
                          options=self.options if "physics" in roles else None,
                          physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
@@ -248,7 +253,7 @@ class IsaacWorld(SimWorld, Renderer):
         self.scene = scene
         self._start_build(scene, sample)
         self._cameras = Cameras(self, scene, sample, _REGEX) if "render" in roles else None
-        if not self.uses_kit:
+        if self.uses_newton:
             physics.load_visual_shapes = bool(self._cameras and self._cameras.configs)
         self._sim = SimulationContext(SimulationCfg(
             physics=physics, device=self.device, dt=self._dt, gravity=scene.physics.gravity,
@@ -342,9 +347,9 @@ class IsaacWorld(SimWorld, Renderer):
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         batched_kit = self.uses_kit and self.batch_size > 1
         links, joints, mapped_restitution, mapped_groups = spawn_physics(
-            self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
-            isolate_clones=batched_kit and bool(self.scene.deformables),
-            replicate_rigids=batched_kit and not self.scene.deformables,
+            self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
+            isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
+            replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
             overrides=self.physics_plan.override_bindings.get(name, ()))
         self._restitution[name] = mapped_restitution, "restitution" in values
         if mapped_groups:
@@ -383,7 +388,7 @@ class IsaacWorld(SimWorld, Renderer):
         armature = {joints[j.name]: j.armature for j in scalar if j.armature}
         # Newton consumes the actuator-config field directly. PhysX uses
         # the absolute tensor friction channels when the simulation binds.
-        friction = {joints[j.name]: j.friction for j in scalar if j.friction} if not self.uses_kit else {}
+        friction = {joints[j.name]: j.friction for j in scalar if j.friction} if self.uses_newton else {}
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
                                init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
                    "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None,
@@ -436,7 +441,7 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.utils import instantiate
 
         cfgs = [e.cfg for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
-        if not self.uses_kit:
+        if self.uses_newton:
             from ._cable import author_cable_attachments
 
             for spec in self.scene.deformables:
@@ -461,7 +466,7 @@ class IsaacWorld(SimWorld, Renderer):
                 if "ovrtx" in self._cameras.passes:
                     from ._ovrtx import unavailable
 
-                    raise unavailable(f"renderer initialization failed: {exc}") from exc
+                    raise unavailable(f"renderer initialization failed: {exc}", self.backend_name) from exc
                 raise
         # Clone the authored env tree for USD-backed sensors and the RTX stage.
         # The Newton cloner imports only the prototype, then replicates native bodies.
@@ -482,10 +487,10 @@ class IsaacWorld(SimWorld, Renderer):
 
         # Whole-environment replication provides native rigid clone isolation.
         # Deformables instead need USD parsing and an explicit group per clone.
-        kit_deformables = self.uses_kit and bool(self._soft_cfgs)
-        batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not kit_deformables
-        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or kit_deformables))
-        if kit_deformables and self.batch_size > 1:
+        physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
+        batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not physx_deformables
+        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or physx_deformables))
+        if self.batch_size > 1 and (physx_deformables or (self.uses_ovphysx and self._entries)):
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
@@ -494,7 +499,7 @@ class IsaacWorld(SimWorld, Renderer):
             from ._upstream import replicate_kit_rigid
 
             self._kit_env_cloner = replicate_kit_rigid(self._sim.stage, _ENV, self.batch_size)
-        if self.uses_kit and self._soft_cfgs:
+        if not self.uses_newton and self._soft_cfgs:
             for spec in self.scene.deformables:
                 if spec.attachments:
                     author_attachments(self, spec, self._soft_cfgs[spec.name])
@@ -502,7 +507,7 @@ class IsaacWorld(SimWorld, Renderer):
                         entry = self._entries[attachment.entity]
                         if entry.fixed and not entry.joints:
                             self._attachment_mounts[attachment.entity] = spec
-        if not self.uses_kit:
+        if self.uses_newton:
             for spec in self.scene.deformables:
                 for attachment in spec.attachments:
                     if spec.representation == "rod":
@@ -524,7 +529,7 @@ class IsaacWorld(SimWorld, Renderer):
                     term in str(exc).lower() for term in ("ovrtx", "rtx renderer", "gpu driver", "render backend")):
                 from ._ovrtx import unavailable
 
-                raise unavailable(f"renderer initialization failed: {exc}") from exc
+                raise unavailable(f"renderer initialization failed: {exc}", self.backend_name) from exc
             raise
         if self._cameras and "ovrtx" in self._cameras.passes:
             from unienv_sim.world.native_options import publish
@@ -532,7 +537,7 @@ class IsaacWorld(SimWorld, Renderer):
             from ._ovrtx import tune_products
 
             capture = self._cameras.passes["ovrtx"]
-            capture.ovrtx_renderer = tune_products(self._sim, capture.configs)
+            capture.ovrtx_renderer = tune_products(self._sim, capture.configs, self.backend_name)
             publish(self, "render", {"ovrtx": {"async_rendering": self._cameras.ovrtx_async}})
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
@@ -546,11 +551,21 @@ class IsaacWorld(SimWorld, Renderer):
             bind = self._rigids[name] = Binding(
                 self, entry, self._native_assets[name],
                 overrides=self.physics_plan.override_bindings.get(name, ()))
-            if not self.uses_kit and self._restitution[name][1] and bind.restitution_groups is None:
+            if self.uses_newton and self._restitution[name][1] and bind.restitution_groups is None:
                 from ._refusals import refuse
 
                 refuse(self.backend_name, "physics.isaac.restitution.unsupported", f"entity/{name}",
                        f"{self.backend_name}: sampled restitution needs colliders on every selected body")
+            if self.uses_ovphysx and not bind.welded_static:
+                if name in self._slot_sources:
+                    slot, _ = self._slot_sources[name]
+                    values = self._build_sample.values[slot]["choices"][name.split("/", 1)[1]]
+                else:
+                    values = self._build_sample.values.get(name, {})
+                if self._runtime_materials_on_cpu or {"restitution", "friction"} & values.keys():
+                    from ._ovphysx import material_views
+
+                    bind.material_views = material_views(self, name, bind, self._sensor_paths[name])
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             handle = self.physics_assets.get(name)
@@ -567,7 +582,7 @@ class IsaacWorld(SimWorld, Renderer):
                 damping = self._array(values)[None, :].expand(self.batch_size, -1).contiguous()
                 bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                     joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
-            if self.uses_kit:
+            if not self.uses_newton:
                 if ir.tendons:
                     from ._tendons import write_physx_limits
 
@@ -659,6 +674,15 @@ class IsaacWorld(SimWorld, Renderer):
         updates = checked_state(self, fields, rows, checks)
         validate_device_checks(checks)
         for name, spec in self._attachment_mounts.items():
+            if self.uses_ovphysx:
+                if f.ROOT_POSE in updates.get(name, {}):
+                    if not self._initializing_state:
+                        from ._deformables import refuse as refuse_deformable
+
+                        refuse_deformable(self.backend_name, spec, "attachment",
+                                          f"cannot move fixed attachment mount {name!r}; its authored bind pose is immutable")
+                    updates[name].pop(f.ROOT_POSE)
+                continue
             pose = updates.get(name, {}).get(f.ROOT_POSE)
             if pose is not None:
                 old = self._rigids[name].pose[rows]
@@ -685,17 +709,20 @@ class IsaacWorld(SimWorld, Renderer):
                 self._valid_contacts.index_fill_(0, rows, False)
             for name, choice in changes.items():
                 self._choices[name][rows] = choice
+            poses_changed = False
             for name, selected, patch, active in actions:
                 bind = self._rigids.get(name)
                 if not len(selected):
                     continue
                 if name in self._deformables:
+                    poses_changed |= f.VERTEX_POS in patch
                     self._deformables[name].write(selected, patch)
                     continue
                 if bind is None:
                     for field, values in patch.items():
                         self._unloaded[name][field][selected] = values
                     continue
+                poses_changed |= active is not None or bool(patch.keys() & {f.ROOT_POSE, f.JOINT_POS})
                 if active is not None:
                     previous = bind.parked[selected].clone() if bind.parked is not None else None
                     bind.thaw(selected if patch else selected[active])
@@ -706,6 +733,9 @@ class IsaacWorld(SimWorld, Renderer):
                         self._write_binding(name, vis, {f.ROOT_POSE: bind.pose[vis]})
                 else:
                     self._write_binding(name, selected, patch)
+            if self.uses_ovphysx and poses_changed and self._cameras and self._cameras.passes:
+                # Publish geometric edits required by an active camera pass only.
+                self._sim.forward()
         commit()
 
     def _write_binding(self, name, rows, patch):
@@ -808,7 +838,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._cache = None
 
     def step(self):
-        if not self.uses_kit:
+        if self.uses_newton:
             for binding in self._deformables.values():
                 if isinstance(binding, NodalBinding):
                     binding.update_pins(self._rows(None))
@@ -889,10 +919,14 @@ class IsaacWorld(SimWorld, Renderer):
 
 class KitWorld(IsaacWorld):
     uses_kit = True
+    physics_options_group = "physx"
     spec = KIT
 
 
 class NewtonWorld(IsaacWorld):
+    uses_newton = True
+    physics_options_group = "solver"
+
     def _checkpoint(self):
         self._require_native_state()
         if self._native_checkpoint is None:
@@ -915,5 +949,17 @@ class NewtonWorld(IsaacWorld):
     def write_native_state(self, native, mask=None):
         self._checkpoint().restore(native, self._rows(mask), mask)
 
-    uses_kit = False
     spec = NEWTON
+
+
+class OvPhysxWorld(IsaacWorld):
+    def write_initial_state(self, ids, mask):
+        self._initializing_state = True
+        try:
+            super().write_initial_state(ids, mask)
+        finally:
+            self._initializing_state = False
+
+    uses_ovphysx = True
+    physics_options_group = "ovphysx"
+    spec = OVPHYSX

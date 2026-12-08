@@ -133,7 +133,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, denoise_rgb=False, dome_mode=0, background_color=None):
+def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, denoise_rgb=False, dome_mode=0, background_color=None, backend="isaaclab-newton"):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -157,7 +157,7 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     elif variant == "ovrtx":
         from ._ovrtx import renderer_cfg
 
-        renderer = renderer_cfg(options or {})
+        renderer = renderer_cfg(options or {}, backend)
     else:
         from isaaclab_newton.renderers import NewtonWarpRendererCfg
 
@@ -250,7 +250,7 @@ class CameraPass:
             level = self.rtx_level if self.is_rtx else next((k[4:] for k in outputs if k.startswith("seg_")), None)
             cfg = camera_config(spec, f"{prefix}/Camera_{variant}_{i}", outputs, variant, level, splats=self.splats,
                                 options=owner.render_plan.requested_options.get(variant, {}).get(variant),
-                                denoise_rgb=denoise_rgb, dome_mode=dome_mode, background_color=background_color)
+                                denoise_rgb=denoise_rgb, dome_mode=dome_mode, background_color=background_color, backend=owner.backend_name)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)

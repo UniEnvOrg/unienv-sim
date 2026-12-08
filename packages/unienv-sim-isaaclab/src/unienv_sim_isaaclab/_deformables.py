@@ -27,7 +27,7 @@ def material_parameters(backend, spec):
     stretch = m.stretch_stiffness if m.stretch_stiffness is not None else young * thickness
     shear = m.shear_stiffness if m.shear_stiffness is not None else stretch / (2 * (1 + nu))
     bend = m.bend_stiffness if m.bend_stiffness is not None else 0.
-    if backend == "isaaclab":
+    if backend in {"isaaclab", "ovphysx"}:
         if cloth:
             # PhysX currently ignores surfaceStretch/ShearStiffness. Use
             # integrated isotropic membrane constants E*t and G*t instead.
@@ -169,7 +169,7 @@ def author(world, spec, index):
     params = material_parameters(world.backend_name, spec)
     fragments = []
     radius = None
-    if world.uses_kit:
+    if not world.uses_newton:
         from isaaclab_physx.sim.schemas import PhysxDeformableBodyCfg
         from isaaclab_physx.sim.spawners.materials import (PhysxDeformableBodyMaterialCfg,
                                                           PhysxSurfaceDeformableBodyMaterialCfg)
@@ -185,9 +185,14 @@ def author(world, spec, index):
 
         cls = NewtonSurfaceDeformableBodyMaterialCfg if cloth else NewtonDeformableBodyMaterialCfg
     apply = apply_surface_deformable_properties if cloth else apply_volume_deformable_properties
-    if not apply(path, fragments, create_if_missing=True, stage=stage):
+    if world.uses_ovphysx:
+        from ._ovphysx import author_deformable_schema
+
+        if not author_deformable_schema(stage, path, cloth):
+            refuse(world.backend_name, spec, "topology", "could not author the canonical OvPhysX deformable hierarchy")
+    if not apply(path, fragments, create_if_missing=not world.uses_ovphysx, stage=stage):
         refuse(world.backend_name, spec, "topology", "could not author its canonical simulation mesh")
-    if world.uses_kit and radius is not None:
+    if not world.uses_newton and radius is not None:
         from isaaclab.sim.schemas import apply_collision_properties
         from isaaclab_physx.sim.schemas import PhysxCollisionCfg
 
@@ -214,7 +219,7 @@ def author(world, spec, index):
                 and world.render_options.get("deformable_shading", "smooth") == "smooth"):
             from ._upstream import rtx_smooth_polygon_mesh
 
-            rtx_smooth_polygon_mesh(surface, consumer="isaaclab-newton.ovrtx")
+            rtx_smooth_polygon_mesh(surface, consumer=f"{world.backend_name}.ovrtx")
 
     return DeformableObjectCfg(prim_path=REGEX + suffix, spawn=None)
 
@@ -309,12 +314,17 @@ class NodalBinding:
         actual = native.data.nodal_pos_w.torch
         target = world._array(expected) + world._origins[:, None, :]
         if actual.shape != target.shape:
-            refuse(world.backend_name, spec, "topology", "native nodal count differs from the canonical rest mesh")
-        if world.uses_kit:
+            refuse(world.backend_name, spec, "topology", f"native nodal shape {tuple(actual.shape)} differs from canonical {tuple(target.shape)}")
+        if not world.uses_newton:
             from ._upstream import physx_rest_mesh
 
             try:
-                points, simulation, collision, count = physx_rest_mesh(native)
+                if world.uses_ovphysx:
+                    from ._ovphysx import rest_mesh
+
+                    points, simulation, collision, count = rest_mesh(native, spec.representation)
+                else:
+                    points, simulation, collision, count = physx_rest_mesh(native)
             except Exception as exc:
                 refuse(world.backend_name, spec, "topology", f"cannot inspect the native rest mesh: {exc}")
 
@@ -335,7 +345,7 @@ class NodalBinding:
             refuse(world.backend_name, spec, "topology", "Newton runtime nodal IDs differ from the canonical mesh")
 
         self.pins = []
-        if not world.uses_kit and spec.attachments:
+        if world.uses_newton and spec.attachments:
             from isaaclab.utils.math import quat_apply_inverse
 
             init = initial_deformable_state(spec, rest, world._build_sample.values[spec.name]["pose"])

@@ -21,7 +21,7 @@ def setup(backend, variants, options):
         if variant == "ovrtx":
             from ._ovrtx import check_available
 
-            return check_available()
+            return check_available(backend)
         return cuda_unavailable()
 
     extra = ("deformable_shading",)

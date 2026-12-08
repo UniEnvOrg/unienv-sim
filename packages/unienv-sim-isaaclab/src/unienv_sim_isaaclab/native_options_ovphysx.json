@@ -1,0 +1,110 @@
+{
+  "backend": "ovphysx",
+  "physics": {
+    "ovphysx": {
+      "class_type": {
+        "default": "isaaclab_ov.physics.ovphysx_manager:OvPhysxManager",
+        "description": "The physics manager class to use. Must be set by subclasses.",
+        "needs_rebuild": true,
+        "reserved": "Backend owns the simulator implementation and device.",
+        "unsupported": "This native field is not a portable scalar or container."
+      },
+      "cooked_collider_cache_dir": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": "/tmp/ovphysx_derived_data_cache_1000",
+        "description": "Directory for the OVPhysX cooked-collider cache, defaulting to a per-user directory under the\nsystem temporary directory. Set to ``None`` to use the runtime default.\n\nThe datastore is created once per process, so the first OVPhysX construction fixes the location and a\nlater config does not relocate it. The runtime garbage collects the cache against a disk budget;\ndeleting the directory reclaims the space immediately, and a system temporary directory may also be\npurged between boots.",
+        "needs_rebuild": true
+      },
+      "deterministic": {
+        "default": false,
+        "description": "Whether to request reproducible physics from the backend. Defaults to False.\n\nThis is the backend-agnostic form of the request, set by the ``--deterministic`` command-line\nflag. Each physics manager translates it into its own settings when the simulation starts, and\nraises when its configuration cannot provide the guarantee. A backend-specific determinism\nattribute set explicitly, such as\n:attr:`~isaaclab_newton.physics.NewtonCfg.deterministic_mode`, is the more specific instruction\nand takes precedence.\n\nDeterministic execution can increase memory use and reduce simulation performance.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_enhanced_determinism": {
+        "default": false,
+        "description": "Enable/disable improved determinism at the expense of performance. Defaults to False.\n\nFor more information on PhysX determinism, please check `here`_.\n\n.. _here: https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyDynamics.html#enhanced-determinism",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "enable_external_forces_every_iteration": {
+        "default": true,
+        "description": "Enable/disable external forces every position iteration in the TGS solver. Default is True.\n\nThis matches the PhysX backend default and can improve the accuracy of velocity updates.\nSet to ``False`` explicitly to preserve the previous OvPhysX default behavior. Changing this\nsetting can affect simulated velocities and contact forces.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      },
+      "gpu_collision_stack_size": {
+        "default": 67108864,
+        "description": "GPU collision stack size in bytes.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "gpu_found_lost_aggregate_pairs_capacity": {
+        "default": 33554432,
+        "description": "Capacity for GPU found/lost *aggregate* broadphase pairs.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "gpu_found_lost_pairs_capacity": {
+        "default": 2097152,
+        "description": "Capacity for GPU found/lost broadphase pairs.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "gpu_max_rigid_contact_count": {
+        "default": 8388608,
+        "description": "Size of the GPU rigid-body contact buffer.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "gpu_max_rigid_patch_count": {
+        "default": 163840,
+        "description": "Size of the GPU rigid-body patch buffer.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "gpu_total_aggregate_pairs_capacity": {
+        "default": 2097152,
+        "description": "Capacity for total GPU aggregate broadphase pairs.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
+      "launcher_type": {
+        "default": null,
+        "description": "The launcher that starts the runtime this backend runs in, as ``\"module:Class\"``, or None if none is needed.",
+        "needs_rebuild": true,
+        "unsupported": "This native field is not a portable scalar or container."
+      }
+    }
+  },
+  "physics_adapter_keys": [
+    "env_spacing",
+    "fixed_tendon_limit_stiffness",
+    "runtime_materials_on_cpu",
+    "timestep"
+  ],
+  "render": {
+    "ovrtx": {
+      "async_rendering": {
+        "default": false,
+        "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      }
+    }
+  },
+  "schema_version": 1,
+  "versions": {
+    "isaaclab": "3.0.0",
+    "ovphysx": "0.6.4.72118723"
+  }
+}
