@@ -10821,7 +10821,9 @@ recipe and mass or density to every loose mesh in these sources.
 Hand-tuned supplied files are compared as authored and not rewritten.
 Eligible MJCF files reuse a disposable on-disk import cache validated
 against their local dependencies. Set <code>UNIENV_SIM_DISABLE_IMPORT_CACHE=1</code>
-to force a native read.</p>
+to force a native read. A top-level URI delegates to the installed
+<code>unienv_sim.asset_resolvers</code> entry point named by its scheme. The
+resolver returns a local directory containing <code>manifest.json</code>.</p>
 
 
     </div>
