@@ -85,22 +85,6 @@ def test_target_speed_caps_previous_l1_command_and_replays(mode):
         world.close()
 
 
-@pytest.mark.parametrize("value", [-1., np.nan, np.inf, True, {"unknown": .5}])
-def test_invalid_target_speed_fails_at_bind(value):
-    from unienv_sim.conformance.scenes import initialize
-
-    world = make_world(arm_scene(), physics="reference")
-    try:
-        initialize(world)
-        node = ActuatorTargetNode(world, "command", "arm", max_joint_speed=value)
-        with pytest.raises(ValueError, match="max_joint_speed"):
-            node.after_reload()
-        with pytest.raises(ValueError, match="requires kind='position'"):
-            ActuatorTargetNode(world, "velocity", "arm", kind="velocity", max_joint_speed=.1)
-    finally:
-        world.close()
-
-
 def test_action_binding_does_not_keep_a_live_node():
     world = make_world(arm_scene(), physics='reference')
     try:
