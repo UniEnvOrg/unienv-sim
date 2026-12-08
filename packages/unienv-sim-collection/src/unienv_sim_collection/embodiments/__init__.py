@@ -5,7 +5,7 @@ from typing import Literal, Mapping
 
 from unienv_sim import Asset, Pose, RobotSpec
 from unienv_sim.assets import Frame
-from unienv_sim.assets.composition import Composition, Mount
+from unienv_sim.assets.composition import Composition, Mount, PartInterface
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import link_paths
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
@@ -209,11 +209,16 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         raise ValueError("Assembly body must export an arm or mount interface")
     stem = "flange" if interface.role == "arm" else "child"
     parts, mounts, frames = {"body": body}, [], []
-    root, body_prefix = "body", ""
+    root, export = "body", interface
     if mount is not None:
-        parts["mount"] = _load(mount)
+        mount = _load(mount)
+        if mount.interface is None or mount.interface.role != "mount":
+            raise ValueError("The optional support must export a mount interface")
+        parts["mount"] = mount
         mounts.append(Mount("body", "mount", "child", prefix="b_"))
-        root, body_prefix = "mount", "b_"
+        exported = {key: replace(frame, link="b_" + frame.link) for key, frame in interface.frames.items()}
+        export = PartInterface(interface.role, {k: f for k, f in exported.items() if k != "base"})
+        root = "mount"
     selected = eefs if isinstance(eefs, Mapping) else {"arm": eefs}
     if not selected:
         raise ValueError("Assembly needs at least one EEF")
@@ -231,7 +236,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         tcp = hand.interface.frames["tcp"]
         alias = "tcp" if side == "arm" else f"{side}_tcp"
         frames.append(Frame(alias, prefix + tcp.link, tcp.origin))
-    recipe = Composition(root, parts, tuple(mounts), tuple(frames), interface=interface if not body_prefix else None)
+    recipe = Composition(root, parts, tuple(mounts), tuple(frames), interface=export)
     return Embodiment.from_assembled(Asset.compose(recipe, name=name), name=name)
 
 

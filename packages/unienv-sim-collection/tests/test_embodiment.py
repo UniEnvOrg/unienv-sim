@@ -68,7 +68,9 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
             indices = {j.name: i for i, j in enumerate(ir.movable_joints)}  # all scalar on this robot
             gripper_ids = [indices[j] for j in grip.joints]
             home = np.array([0, 0, 0, -1.57079, 0, 1.57079, -.7853, .04, .04])
-            home_q = lambda: np.array(xp.to_numpy(world.state()[entity][fields.JOINT_POS]))
+            def home_q():
+                return np.array(xp.to_numpy(world.state()[entity][fields.JOINT_POS]))
+
             np.testing.assert_allclose(home_q(), np.broadcast_to(home, (2, 9)), atol=3e-5)
 
             def pose(observation):
@@ -86,7 +88,7 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
             for angle in np.linspace(0, 2 * np.pi, 36):
                 target = start.copy()
                 target[:, :3] += .025 * np.array([np.sin(angle), 1 - np.cos(angle), 0.])
-                for _ in range(10):
+                for _ in range(12):
                     obs = step(target, [grip.open] * 2)
                 p, r = errors(pose(obs), target)
                 max_position, max_rotation = max(max_position, float(p.max())), max(max_rotation, float(r.max()))
@@ -97,7 +99,7 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
                 for _ in range(45):
                     step(start, command)
                 measured = home_q()[:, gripper_ids].sum(axis=1)
-                record_property("widths_m", measured.tolist())
+                record_property("widths_open_m" if command[0] == grip.open else "widths_closed_m", measured.tolist())
                 np.testing.assert_allclose(measured, widths, atol=.001)
             before = home_q()
             mask = xp.asarray([True, False], dtype=xp.default_boolean_dtype, device=env.device)
