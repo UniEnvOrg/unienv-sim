@@ -2336,7 +2336,8 @@ def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied
         authoring = [spec.GetInfo("apiSchemas") for p in Usd.PrimRange(model) for spec in p.GetPrimStack()
                      if spec.HasInfo("apiSchemas")]
         assert any("PhysicsArticulationRootAPI" in op.deletedItems for op in authoring)
-    actual = read_stage(stage, root=links[handle.ir.root], subtree=model, articulation=True)
+    actual = read_stage(stage, root=links[handle.ir.root], subtree=model, articulation=True,
+                        joint_collision=isaac_backend == "isaaclab-newton")
     assert eligible_pairs(actual) == eligible_pairs(handle.ir) and len(eligible_pairs(actual)) == 45
     world.step()
     assert np.isfinite(host(world.state()["arm_hand"]["joint_pos"])).all()

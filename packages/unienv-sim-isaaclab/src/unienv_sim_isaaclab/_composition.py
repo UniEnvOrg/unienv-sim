@@ -216,7 +216,9 @@ def _readback(stage, root, graft, *, newton):
     from ._parity import physics_transport
     from unienv_sim.assets.convert import LossEntry
 
-    actual = read_stage(stage, root=root, articulation=bool(graft.movable_joints))
+    articulation = bool(graft.movable_joints)
+    # Newton honors joint collision flags even inside articulations; PhysX does not.
+    actual = read_stage(stage, root=root, articulation=articulation, joint_collision=newton or not articulation)
     restored = physics_transport(graft, newton=newton)
     from ._usd import declared_joint_differences
 

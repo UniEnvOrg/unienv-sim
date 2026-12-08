@@ -27,13 +27,18 @@ class USDImporter:
         return _read_stage(Findings(path))
 
 
-def read_stage(stage, *, root=None, subtree=None, articulation=False) -> AssetIR:
-    """Read an effective USD stage; articulation uses joint anchors, not per-joint filtering."""
+def read_stage(stage, *, root=None, subtree=None, articulation=False, joint_collision=None) -> AssetIR:
+    """Read an effective USD stage, using joint anchors for articulations.
+
+    Set ``joint_collision`` to whether the consumer honors per-joint collision
+    flags. By default they apply to ordinary joints but not articulations.
+    """
     path = stage.GetRootLayer().realPath or "<in-memory-usd>"
-    return _read_stage(Findings(path), stage, root=root, subtree=subtree, articulation=articulation).ir
+    return _read_stage(Findings(path), stage, root=root, subtree=subtree, articulation=articulation,
+                       joint_collision=joint_collision).ir
 
 
-def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False):
+def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False, joint_collision=None):
     try:
         from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
     except ImportError as exc:
@@ -52,8 +57,9 @@ def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False):
                       "Resolve the referenced layers and prim paths before importing this USD stage.",
                       native=(NativeDiagnostic("OpenUSD Pcp", text),))
             f.check()
-            result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation).load(
-                USDImporter.version, file_backed, root)
+            result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation,
+                             not articulation if joint_collision is None else joint_collision).load(
+                                 USDImporter.version, file_backed, root)
         f.check()
         return replace(result, diagnostics=tuple(f.diagnostics))
     except AssetError as exc:
@@ -130,9 +136,10 @@ def _orthogonal(m):
 
 
 class _Reader:
-    def __init__(self, f, stage, Gf, Usd, g, p, s, subtree=None, articulation=False):
+    def __init__(self, f, stage, Gf, Usd, g, p, s, subtree, articulation, joint_collision):
         self.f, self.stage, self.Gf, self.g, self.p, self.s = f, stage, Gf, g, p, s
         self.articulation = articulation
+        self.joint_collision = joint_collision
         traverse = Usd.TraverseInstanceProxies()
         self.prims = list(stage.Traverse(traverse) if subtree is None else Usd.PrimRange(subtree, traverse))
         self.m = float(g.GetStageMetersPerUnit(stage))
@@ -597,7 +604,7 @@ class _Reader:
                 a, b, pa, pb = b, a, pb, pa
             parent, child = self.link_names[a], self.link_names[b]
             name = name_for(_name(prim), names)
-            if not self.articulation and not api.GetCollisionEnabledAttr().Get():
+            if self.joint_collision and not api.GetCollisionEnabledAttr().Get():
                 excludes.add(tuple(sorted((parent, child))))
             cls, kind = next(((cls, kind) for cls, kind in ((p.FixedJoint, "fixed"), (p.RevoluteJoint, "revolute"),
                               (p.PrismaticJoint, "prismatic"), (p.SphericalJoint, "spherical"))
