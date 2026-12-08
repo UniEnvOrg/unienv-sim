@@ -1,0 +1,134 @@
+{
+  "P1": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
+        "contact": "zero gravity, no contacts in synthetic fixture",
+        "controller": "numpy_dls"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_goto.py::test_goto_reaches",
+        "envs": 2,
+        "steps": 120,
+        "control_dt_s": 0.02,
+        "all_rows_success": true,
+        "fixture": "synthetic contract arm",
+        "max_position_m": 0.00020277872681617737,
+        "max_rotation_rad": 0.0,
+        "fr3": {
+          "fixture": "Menagerie FR3",
+          "max_position_m": 0.0030547436326742172,
+          "max_rotation_rad": 0.007406839169561863,
+          "source": "MuJoCo Menagerie 526cc49 / franka_fr3/fr3.xml"
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
+        "contact": "zero gravity, no contacts in synthetic fixture",
+        "controller": "numpy_dls"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_goto.py::test_goto_reaches",
+        "envs": 2,
+        "steps": 120,
+        "control_dt_s": 0.02,
+        "all_rows_success": true,
+        "fixture": "synthetic contract arm",
+        "max_position_m": 0.00020389631390571594,
+        "max_rotation_rad": 0.0
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX-JAX 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
+        "contact": "zero gravity, no contacts in synthetic fixture",
+        "controller": "numpy_dls"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_goto.py::test_goto_reaches",
+        "envs": 2,
+        "steps": 120,
+        "control_dt_s": 0.02,
+        "all_rows_success": true,
+        "fixture": "synthetic contract arm",
+        "max_position_m": 0.0002027750015258789,
+        "max_rotation_rad": 0.0
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
+        "contact": "zero gravity, no contacts in synthetic fixture",
+        "controller": "genesis-native"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_goto.py::test_goto_reaches",
+        "envs": 2,
+        "steps": 120,
+        "control_dt_s": 0.02,
+        "all_rows_success": true,
+        "fixture": "synthetic contract arm",
+        "max_position_m": 0.00020311027765274048,
+        "max_rotation_rad": 0.0
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0 / Kit PhysX (CUDA)",
+      "tuning": {
+        "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
+        "contact": "zero gravity, no contacts in synthetic fixture",
+        "controller": "isaaclab-differential-ik"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_goto.py::test_goto_reaches",
+        "envs": 2,
+        "steps": 120,
+        "control_dt_s": 0.02,
+        "all_rows_success": true,
+        "fixture": "synthetic contract arm",
+        "max_position_m": 0.0001949593424797058,
+        "max_rotation_rad": 2.1158200102098699e-16
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
+        "contact": "zero gravity, no contacts in synthetic fixture",
+        "controller": "isaaclab-differential-ik"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_goto.py::test_goto_reaches",
+        "envs": 2,
+        "steps": 120,
+        "control_dt_s": 0.02,
+        "all_rows_success": true,
+        "fixture": "synthetic contract arm",
+        "max_position_m": 0.00020697340369224548,
+        "max_rotation_rad": 3.3182491885885574e-16
+      }
+    },
+    "ovphysx": {
+      "status": "pending",
+      "code": "OvX"
+    }
+  }
+}
