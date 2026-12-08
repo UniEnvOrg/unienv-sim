@@ -34,6 +34,7 @@ JOINTS = EEFS["dex3"].hand.joints
 PADS = tuple(EEFS["dex3"].hand.pads)
 KP = (4., 4., 3., 5., 3., 5., 3.)
 KD = (.1, .08, .05, .08, .05, .08, .05)
+_PARITY = Path(__file__).with_name("dex3-parity.json")
 
 
 def _write(path, data):
@@ -93,7 +94,8 @@ def _stage_hand(folder, unitree, legacy):
     licences = {f.relative_to(folder).as_posix(): "BSD-3-Clause" if f.suffix == ".STL" or f.name == "LICENSE-Unitree"
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
-    _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences, "attribution": audit})
+    _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
+                                     "attribution": audit, "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["dex3"]})
     _write(folder / "manifest.json", {"name": "dex3", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "housing"}, "tcp": {"link": "palm"}}}})
 
@@ -116,10 +118,16 @@ def stage(arm_library: Path, unitree: Path, legacy: Path, root: Path) -> Path:
         "overrides": {"actuators": {f"g_{name}": {"kind": "position", "kp": kp, "kd": kd}
                                    for name, kp, kd in zip(JOINTS, KP, KD)}},
     })
+    for notice in ("LICENSE", "NOTICE"):
+        src = "LICENSE-UniEnv" if notice == "LICENSE" else notice
+        copyfile(root / HAND / src, folder / notice)
+    files = ("composition.json", "LICENSE", "NOTICE")
     _write(folder / "manifest.json", {"name": "fr3__dex3", "composition": "composition.json",
-                                     "hashes": {"composition.json": sha256((folder / "composition.json").read_bytes()).hexdigest()}})
+                                     "licenses": {name: "Apache-2.0" for name in files},
+                                     "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},
-                                     "attribution": {"parts": [ARM, HAND], "changes": "Legacy housing-to-flange mount, palm TCP and legacy position gains."}})
+                                     "attribution": {"parts": [ARM, HAND], "changes": "Legacy housing-to-flange mount, palm TCP and legacy position gains."},
+                                     "parity": json.loads(_PARITY.read_text(encoding="utf-8"))["fr3__dex3"]})
     return folder
 
 

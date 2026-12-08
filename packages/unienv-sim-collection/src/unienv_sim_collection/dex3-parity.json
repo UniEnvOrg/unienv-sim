@@ -1,0 +1,199 @@
+{
+  "dex3": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 146,
+        "gaps": []
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 146,
+        "gaps": []
+      }
+    },
+    "mjx": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 146,
+        "gaps": []
+      }
+    },
+    "genesis": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 146,
+        "gaps": []
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 92,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "dex3",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "dex3",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 146,
+        "gaps": []
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 8,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "model",
+            "subject": "dex3",
+            "detail": "No native inspection adapter for ovphysx",
+            "cause": "coverage"
+          }
+        ]
+      }
+    }
+  },
+  "fr3__dex3": {
+    "mujoco": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 368,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+      }
+    },
+    "mjwarp": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 368,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+      }
+    },
+    "mjx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 368,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+      }
+    },
+    "genesis": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 368,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 196,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__dex3",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__dex3",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage"
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 368,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 14,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "model",
+            "subject": "fr3__dex3",
+            "detail": "No native inspection adapter for ovphysx",
+            "cause": "coverage"
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3.",
+        "mitigation": "Direct native link poses checked by the collection test; generic loaded snapshot coverage is still unavailable."
+      }
+    }
+  }
+}
