@@ -388,3 +388,18 @@ The collection matrix records baseline and corrected loaded evidence. Kit and
 OvPhysX pass the FK and finger sweep, and the collider-free palm reads back the
 [shared Isaac inertial floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 Cooked collision readback remains a separate G7 coverage gap.
+
+## Grasp candidates and ranked reset rows
+
+Install the `grasps` extra for the host geometry provider. `GeometryGraspProvider` generates
+object-local antipodal grasps from the canonical collision geometry, using the catalogue's
+`graspable` flag, authored box, and standing orientation when supplied. `GraspCache` keys
+immutable candidates by asset content, scale, gripper profile and provider configuration.
+It bounds the host LRU and keeps a separate content-addressed disk tier.
+
+Prepare a `GraspTable` once at build time with `cache.table(assets, xp=xp, device=device)`.
+At reset, call `rank_grasps(xp, table, asset_idx, object_pose, tcp_pose, k=...)` on the packed
+rows. It returns ordered object-local candidate indices (`-1` for empty or unavailable ranks).
+`world_grasps` projects candidates at the object's current pose; `ReachScorer` adds bounded
+batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
+regenerate candidates, or transfer values to the host.
