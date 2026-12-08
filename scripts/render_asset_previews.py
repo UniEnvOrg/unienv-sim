@@ -1,0 +1,480 @@
+"""Render asset-viewer previews into a render store that lives outside git (A8).
+
+The store holds one still per (package content hash, renderer, render_epoch) and,
+for assets with movable joints, one looping WebM per (content hash, renderer,
+render_epoch, MOTION_VERSION)::
+
+    <store>/<content hash>/<renderer>/epoch-<render_epoch>/still.webp
+    <store>/<content hash>/<renderer>/epoch-<render_epoch>/motion-v<MOTION_VERSION>.webm
+    <store>/<content hash>/<renderer>/epoch-<render_epoch>/<output>.json   (provenance)
+
+An existing file is never regenerated or overwritten. Only bumping a renderer's
+``render_epoch`` below (by hand, for a significant change to that renderer
+integration) or ``MOTION_VERSION`` (when the showcase motion changes) produces new
+files; a simulator or renderer library upgrade alone does not. Production renders
+come from the publish pipeline (A4) and are stored with each exact package version
+on the Hub; this script fills a local store for unpublished, staged packages.
+
+Run it in the renderer's own environment, with the asset packages on
+``UNIENV_SIM_ASSETS_LOCAL`` and the store in ``UNIENV_SIM_ASSET_RENDERS`` (or
+``--store``)::
+
+    python scripts/render_asset_previews.py --renderer mujoco.filament --plan
+    python scripts/render_asset_previews.py --renderer mujoco.filament --all
+    python scripts/render_asset_previews.py --renderer mujoco.filament --ref local://objects/ycb/hammer@1.0.0
+
+``--all`` renders each missing asset in its own subprocess. Videos need ``ffmpeg``
+with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
+asset's visual geometry over its whole motion, so it is the same for every renderer.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass
+from hashlib import sha256
+from itertools import pairwise
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class Renderer:
+    label: str
+    tab: str             # short name for the viewer's tab
+    physics: str         # world that hosts the camera; render-only routes pair with it
+    render_epoch: int    # bump by hand only for a significant change to this integration
+
+
+RENDERERS = {
+    "mujoco.filament": Renderer("MuJoCo Filament", "MuJoCo", "mujoco", 1),
+    "mjwarp.raytrace": Renderer("MJWarp ray tracer", "MJWarp", "mjwarp", 1),
+    "genesis.raster": Renderer("Genesis rasterizer", "Genesis", "genesis", 1),
+    "isaaclab.rtx": Renderer("Isaac Lab RTX", "Isaac", "isaaclab", 1),
+    "blender.cycles": Renderer("Blender Cycles", "Blender", "mujoco", 1),
+}
+MOTION_VERSION = 1   # bump only when the showcase motion below changes
+RESOLUTION = (640, 480)
+FPS, DURATION_S = 24, 3.6
+VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
+STORE_ENV = "UNIENV_SIM_ASSET_RENDERS"
+
+
+# ----------------------------------------------------------------- packages and keys
+@dataclass(frozen=True)
+class Package:
+    ref: str                 # exact local ref, e.g. local://objects/ycb/hammer@1.0.0
+    path: Path
+    metadata: dict
+
+
+def discover(roots=None) -> list[Package]:
+    """Staged packages under local roots (``UNIENV_SIM_ASSETS_LOCAL``), deduplicated by exact version."""
+    roots = os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep) if roots is None else roots
+    found = {}
+    for root in filter(None, roots):
+        for metadata_path in sorted(Path(root).expanduser().rglob("package.json")):
+            folder = metadata_path.parent
+            if not (folder / "manifest.json").is_file():
+                continue
+            metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+            ref = f"local://{metadata['id']}@{metadata['version']}"
+            found.setdefault(ref, Package(ref, folder, metadata))
+    return sorted(found.values(), key=lambda p: p.ref)
+
+
+def part_refs(package: Package) -> list[str]:
+    """Exact part refs named by an assembled package's composition recipe."""
+    manifest = json.loads((package.path / "manifest.json").read_text(encoding="utf-8"))
+    if "composition" not in manifest:
+        return []
+    recipe = json.loads((package.path / manifest["composition"]).read_text(encoding="utf-8"))
+    parts = recipe.get("composition", recipe).get("parts", {})
+    return [value["ref"] if isinstance(value, dict) else value for value in parts.values()]
+
+
+def content_hash(ref: str) -> str:
+    """The package digest; an assembled package also hashes its parts' digests.
+
+    Published part refs are exact and immutable, but a local part can change in
+    place, so the closure, not just the recipe, keys the appearance.
+    """
+    from unienv_sim_assets import resolve
+
+    package = resolve(ref, offline=True)
+    digest = package.digest.removeprefix("sha256:")
+    parts = part_refs(Package(ref, package.path, {}))
+    if not parts:
+        return digest
+    return sha256(json.dumps([digest, *sorted(map(content_hash, parts))]).encode()).hexdigest()
+
+
+def store_root(store=None) -> Path | None:
+    value = store or os.environ.get(STORE_ENV)
+    return Path(value).expanduser() if value else None
+
+
+def render_dir(store: Path, digest: str, renderer: str) -> Path:
+    return store / digest / renderer / f"epoch-{RENDERERS[renderer].render_epoch}"
+
+
+def outputs(store: Path, digest: str, renderer: str, animated: bool) -> dict[str, Path]:
+    folder = render_dir(store, digest, renderer)
+    files = {"still": folder / "still.webp"}
+    if animated:
+        files["motion"] = folder / f"motion-v{MOTION_VERSION}.webm"
+    return files
+
+
+def _publish(tmp: Path, final: Path) -> bool:
+    """Move a finished file into place unless the key already exists (never overwrite)."""
+    final.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        os.link(tmp, final)
+    except FileExistsError:
+        return False
+    return True
+
+
+# ------------------------------------------------------------------ motion and framing
+def _load(package: Package):
+    """An Embodiment for assembled robots, else the asset; and its kind."""
+    if package.metadata.get("kind") == "assembled":
+        from unienv_sim_collection.embodiments import Embodiment
+
+        embodiment = Embodiment.from_assembled(package.ref, name="asset")
+        return embodiment.asset, embodiment
+    from unienv_sim_assets import load
+
+    return load(package.ref), None
+
+
+def _groups(ir, package, embodiment):
+    """(joint names, list of targets) per actuated group, using the collection's control profiles."""
+    from unienv_sim_collection.embodiments._profiles import ARMS, EEFS
+
+    if embodiment is not None:
+        arms = [arm.joints for arm in embodiment.arms.values()]
+        eefs = list(embodiment.eefs.values())
+    else:
+        identity = package.metadata["id"].rsplit("/", 1)[-1]
+        arms = [ARMS[identity].joints] if identity in ARMS else []
+        eefs = [EEFS[identity]] if identity in EEFS else []
+    groups = [("arm", joints) for joints in arms]
+    groups += [("gripper", eef.gripper) if eef.gripper else ("hand", eef.hand.joints) for eef in eefs]
+    if not groups:  # articulated objects: every scalar joint goes open -> closed -> open
+        joints = tuple(j.name for j in ir.movable_joints if j.type in ("revolute", "prismatic"))
+        groups = [("object", joints)] if joints else []
+    return groups
+
+
+def motion(ir, package, embodiment):
+    """Deterministic kinematic showcase, (frames, nq), starting and ending at home.
+
+    Home, then each group in turn: an arm sweeps a quarter of the way to each
+    limit; a gripper closes and reopens, a hand flexes and returns; an articulated object
+    goes from its current position to its other limit and back. Followers of
+    explicit couplings follow their leaders. A group inside a loop closure
+    (e.g. a four-bar gripper) stays still: writing only its driver would break
+    the linkage, and a kinematic showcase solves no constraints.
+    """
+    import numpy as np
+    from unienv_sim.state import joint_slices
+
+    slices = joint_slices(ir)
+    joints = {j.name: j for j in ir.movable_joints}
+    home = np.zeros(sum(n for _, n, _, _ in slices.values()))
+    for name, (offset, width, _, _) in slices.items():
+        if width == 1:
+            home[offset] = joints[name].default_position
+        elif width in (4, 7):
+            home[offset + width - 4] = 1.  # identity quaternion
+    keyframe = ir.keyframes.get("home") or ir.keyframes.get(ir.default_keyframe or "", {})
+    for name, value in keyframe.items():
+        if name in slices and slices[name][1] == 1:
+            home[slices[name][0]] = value
+    parent_joint = {j.child: j for j in ir.joints}
+
+    def chain(link):  # joints from the root down to a link
+        found = set()
+        while link in parent_joint:
+            found.add(parent_joint[link].name)
+            link = parent_joint[link].parent
+        return found
+
+    # Joints strictly inside a loop: on the path between its two links.
+    looped = set().union(*(chain(c.link_a) ^ chain(c.link_b) for c in ir.loop_closures))
+
+    def limits(name):
+        lim = joints[name].limits
+        lo, hi = (lim.lower, lim.upper) if lim is not None else (None, None)
+        return (-np.pi if lo is None else lo), (np.pi if hi is None else hi)
+
+    def pose(values):
+        q = home.copy()
+        for name, value in values.items():
+            lo, hi = limits(name)
+            q[slices[name][0]] = np.clip(value, lo, hi)
+        for c in ir.couplings:
+            if c.follower in slices:
+                lead = q[slices[c.leader][0]] if c.leader in slices else 0.
+                q[slices[c.follower][0]] = c.multiplier * lead + c.offset
+        return q
+
+    def h(name):
+        return home[slices[name][0]]
+
+    keys = [home]
+    for kind, spec in _groups(ir, package, embodiment):
+        names = spec.joints if kind == "gripper" else spec
+        names = [n for n in names if n in slices and slices[n][1] == 1]
+        driven = set(names) | {c.follower for c in ir.couplings if c.leader in names}
+        if not names or driven & looped:
+            continue
+        if kind == "arm":
+            keys += [pose({n: h(n) + .25 * (limits(n)[1] - h(n)) for n in names}),
+                     pose({n: h(n) + .25 * (limits(n)[0] - h(n)) for n in names}), home]
+        elif kind == "gripper":
+            at = {u: {n: s * u + o for n, s, o in zip(spec.joints, spec.scale, spec.offset) if n in names}
+                  for u in (spec.close, spec.open)}
+            keys += [pose(at[spec.close]), pose(at[spec.open]), home]
+        else:  # hand flexion toward the upper limits, or an object's far limit
+            far = {n: (limits(n)[1] if abs(limits(n)[1] - h(n)) >= abs(limits(n)[0] - h(n)) else limits(n)[0]) for n in names}
+            keys += [pose({n: h(n) + (.6 if kind == "hand" else 1.) * (far[n] - h(n)) for n in names}), home]
+    if len(keys) == 1:
+        return home[None]
+    per_segment = max(12, round(FPS * DURATION_S / (len(keys) - 1)))
+    ease = (1 - np.cos(np.linspace(0, np.pi, per_segment, endpoint=False))) / 2
+    frames = [a + (b - a) * t for a, b in pairwise(keys) for t in ease]
+    return np.asarray(frames)  # the loop closes on home, so the last key is not repeated
+
+
+def _points(ir, trajectory, budget=4000):
+    """World points of the visual geometry at every frame of the trajectory."""
+    import numpy as np
+    from unienv_sim.assets._kinematics import rotation
+    from unienv_sim.assets.exporters._mesh import geometry
+    from unienv_sim.assets.exporters.primitives import Output
+    from unienv_sim.assets.ir import Plane
+    from unienv_sim.state.kinematics import body_poses_from_joints
+
+    with tempfile.TemporaryDirectory() as scratch:
+        out = Output(ir, scratch, role="render", proxy=False, target=None)
+        local = {}
+        for link in ir.links:
+            pts = []
+            for geom in link.visuals or link.collisions:
+                if isinstance(geom.geometry, Plane):
+                    continue
+                for mesh in geometry(out, geom.geometry):
+                    v = np.asarray(mesh.vertices)
+                    v = v[np.linspace(0, len(v) - 1, min(len(v), budget)).astype(int)]
+                    pts.append(v @ rotation(geom.origin.quat).T + geom.origin.position)
+            if pts:
+                local[link.name] = np.concatenate(pts)
+    root = np.tile([0., 0, 0, 1, 0, 0, 0], (len(trajectory), 1))
+    poses = body_poses_from_joints(ir, root, trajectory if trajectory.shape[1] else None)
+    names = [link.name for link in ir.links]
+    world = []
+    for f in range(len(trajectory)):
+        for name, v in local.items():
+            p = poses[f, names.index(name)]
+            world.append(v @ rotation(p[3:]).T + p[:3])
+    return np.concatenate(world)
+
+
+def framing(points):
+    """Camera pose (OpenCV axes) and intrinsics that fit all points with a margin, and the lift to z=0."""
+    import numpy as np
+    from unienv_sim.assets._kinematics import quaternion
+    from unienv_sim.scene.spec import Intrinsics, Pose
+
+    lift = -points[:, 2].min()
+    points = points + [0, 0, lift]
+    w, h = RESOLUTION
+    f = h / 2 / np.tan(np.radians(VFOV_DEG) / 2)
+    az, el = np.radians(AZIMUTH_DEG), np.radians(ELEVATION_DEG)
+    back = np.array([np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)])  # target -> eye
+    forward = -back
+    right = np.cross(forward, (0, 0, 1.))
+    right /= np.linalg.norm(right)
+    down = np.cross(forward, right)
+    target = (points.min(0) + points.max(0)) / 2
+    for _ in range(3):  # fit the distance, then re-centre the projected box, a few times
+        rel = points - target
+        x, y, z = rel @ right, rel @ down, rel @ forward
+        half_w, half_h = w / 2 * (1 - MARGIN) / f, h / 2 * (1 - MARGIN) / f
+        # Smallest distance d at which every point satisfies |x| <= half_w (z + d), likewise for y.
+        distance = max(np.max(np.abs(x) / half_w - z), np.max(np.abs(y) / half_h - z), 1e-3)
+        eye = target - forward * distance
+        depth = (points - eye) @ forward
+        u, v = ((points - eye) @ right) / depth, ((points - eye) @ down) / depth
+        target = target + (right * (u.max() + u.min()) / 2 + down * (v.max() + v.min()) / 2) * distance
+    eye = target - forward * distance
+    quat = quaternion(np.stack([right, down, forward], axis=1))
+    return Pose(tuple(eye), tuple(quat)), Intrinsics(f, f, w / 2, h / 2), float(lift), float(distance)
+
+
+# ------------------------------------------------------------------------ rendering
+def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer):
+    from unienv_sim import Asset, CameraSpec, ObjectSpec, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
+    from unienv_sim.scene.spec import (
+        Background,
+        DistantLight,
+        DomeLight,
+        Lighting,
+        PhysicsSpec,
+    )
+
+    base = Pose((0., 0., lift))
+    if embodiment is not None:
+        subject = embodiment.robot_spec(base_pose=base)
+        robots, objects = [subject], []
+    elif asset.ir.movable_joints:
+        robots, objects = [RobotSpec("asset", asset, base_pose=base)], []
+    else:
+        robots, objects = [], [ObjectSpec("asset", asset, pose=base, fixed=True)]
+    # A matte studio floor, visual only so it never touches the asset.
+    floor = Box((40., 40., .02))
+    floor_ir = AssetIR("floor", "base", (Link("base", visuals=(
+        VisualGeom("floor", floor, material=PBRMaterial(base_color=(.55, .56, .58, 1.), roughness=.9)),)),))
+    objects.append(ObjectSpec("floor", Asset(floor_ir), pose=Pose((0., 0., -.01)), fixed=True))
+    lighting = Lighting(
+        background=Background(color=(.62, .64, .67)),
+        dome=DomeLight(color=(1., 1., 1.), intensity=900., visible=False),
+        lights=(DistantLight("key", pose=Pose(quat=(0.8660254, -0.25, 0.4330127, 0.0)), illuminance=2600.),
+                DistantLight("fill", pose=Pose(quat=(0.8660254, 0.25, 0.4330127, 0.0)), illuminance=900.)),
+        exposure_ev100=9.0)
+    camera = CameraSpec("preview", resolution=RESOLUTION, intrinsics=intrinsics, pose=camera_pose,
+                        outputs={"rgb": renderer}, near=.01, far=100.)
+    return SceneSpec(.02, robots=robots, objects=objects, cameras=[camera], lighting=lighting,
+                     physics=PhysicsSpec(gravity=(0., 0., 0.)))
+
+
+def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None) -> dict:
+    """Render one asset with one renderer, writing only keys that do not exist yet."""
+    import numpy as np
+    from PIL import Image
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import host, initialize
+
+    package = next(p for p in discover() if p.ref == ref)
+    digest = content_hash(ref)
+    asset, embodiment = _load(package)
+    trajectory = motion(asset.ir, package, embodiment)
+    files = outputs(store, digest, renderer, animated=len(trajectory) > 1)
+    todo = {k: v for k, v in files.items() if not v.exists()}
+    if not todo:
+        return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
+    pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory))
+    started = time.time()
+    world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer),
+                       physics=physics or RENDERERS[renderer].physics, seed=0)
+    try:
+        initialize(world)
+        entity = "asset"
+        frames = []
+        wanted = range(len(trajectory)) if "motion" in todo else range(1)
+        for i in wanted:
+            if trajectory.shape[1]:
+                q = world.backend.asarray(trajectory[i:i + 1], device=world.device)
+                world.write_state({entity: {"joint_pos": q}})
+            data = world.render_pipeline.render(["preview"])["preview"]
+            frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
+        meta_lighting = world.render_pipeline.output_metadata("preview", "rgb").get("lighting")
+    finally:
+        world.close()
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        scratch = Path(scratch)
+        written = []
+        if "still" in todo:
+            Image.fromarray(frames[0]).save(scratch / "still.webp", quality=90, method=6)
+            written += ["still"] if _publish(scratch / "still.webp", todo["still"]) else []
+        if "motion" in todo:
+            raw = scratch / "motion.webm"
+            subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
+                            "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RESOLUTION[0]}x{RESOLUTION[1]}",
+                            "-r", str(FPS), "-i", "-", "-an", "-c:v", "libvpx-vp9", "-crf", "35", "-b:v", "0",
+                            "-row-mt", "1", "-pix_fmt", "yuv420p", str(raw)],
+                           input=b"".join(f.tobytes() for f in frames), check=True)
+            written += ["motion"] if _publish(raw, todo["motion"]) else []
+        record = {"ref": ref, "content_hash": digest, "renderer": renderer,
+                  "render_epoch": RENDERERS[renderer].render_epoch, "motion_version": MOTION_VERSION,
+                  "physics": physics or RENDERERS[renderer].physics, "frames": len(frames), "fps": FPS,
+                  "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
+                  "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
+                  "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
+        for key in written:  # provenance next to each output: <output>.json
+            (scratch / f"{key}.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+            _publish(scratch / f"{key}.json", todo[key].with_suffix(".json"))
+    return {"ref": ref, "renderer": renderer, "written": written,
+            "sizes": {k: todo[k].stat().st_size for k in written}, "frames": len(frames)}
+
+
+def _versions(renderer):
+    from importlib.metadata import PackageNotFoundError, version
+
+    names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
+             "isaaclab": ("isaaclab", "isaacsim"), "blender": ("bpy",)}[renderer.split(".")[0]]
+    found = {}
+    for name in names:
+        try:
+            found[name] = version(name)
+        except PackageNotFoundError:
+            pass
+    return found  # recorded for provenance only; a version bump alone never re-renders
+
+
+def plan(renderer: str, store: Path):
+    """(ref, missing outputs) for every staged package and this renderer."""
+    rows = []
+    for package in discover():
+        asset, embodiment = _load(package)
+        animated = len(motion(asset.ir, package, embodiment)) > 1
+        files = outputs(store, content_hash(package.ref), renderer, animated)
+        rows.append((package.ref, sorted(k for k, v in files.items() if not v.exists())))
+    return rows
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--renderer", required=True, choices=sorted(RENDERERS))
+    parser.add_argument("--store", help=f"render store root (default: ${STORE_ENV})")
+    parser.add_argument("--physics", help="override the world that hosts the camera")
+    parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
+    what = parser.add_mutually_exclusive_group(required=True)
+    what.add_argument("--ref", help="exact local ref of one staged package")
+    what.add_argument("--all", action="store_true", help="every staged package, one subprocess each")
+    what.add_argument("--plan", action="store_true", help="list missing outputs and exit")
+    args = parser.parse_args(argv)
+    store = store_root(args.store)
+    if store is None:
+        parser.error(f"set --store or ${STORE_ENV}")
+    store.mkdir(parents=True, exist_ok=True)
+    if args.plan:
+        for ref, missing in plan(args.renderer, store):
+            print(f"{ref:60s} {', '.join(missing) or 'complete'}")
+        return 0
+    if args.ref:
+        print(json.dumps(render_one(args.ref, args.renderer, store, args.ffmpeg, args.physics)), flush=True)
+        return 0
+    status = 0
+    for ref, missing in plan(args.renderer, store):
+        if not missing:
+            continue
+        cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store), "--ref", ref,
+               *(["--ffmpeg", args.ffmpeg] if args.ffmpeg else []), *(["--physics", args.physics] if args.physics else [])]
+        rc = subprocess.run(cmd, check=False).returncode
+        print(f"{ref} {args.renderer} exit={rc}", flush=True)
+        status = status or rc
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())
