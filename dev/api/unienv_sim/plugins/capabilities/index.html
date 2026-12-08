@@ -1849,6 +1849,8 @@
       
         
       
+        
+      
     
     
     
@@ -2077,6 +2079,34 @@
     
   
     Mujoco
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../backends/native-options/ovphysx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovphysx
   
 
     
@@ -6158,6 +6188,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;native_dome_background
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.plugins.capabilities.LightingCapabilities.texture_dome_shadows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10152,6 +10193,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;native_dome_background
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.plugins.capabilities.LightingCapabilities.texture_dome_shadows" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12193,7 +12245,8 @@ before importing the simulator, and the generated support matrix is built from t
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">screen_space_dome_shadows</span><span class="p">:</span> <span class="n"><span title="typing.FrozenSet">FrozenSet</span></span><span class="p">[</span><span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"uniform"</span><span class="p">,</span> <span class="s2">"texture"</span><span class="p">]]</span> <span class="o">=</span> <span class="n"><span title="frozenset">frozenset</span></span><span class="p">(),</span>
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="o">*</span><span class="p">,</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">maps_exposure</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">)</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">native_dome_background</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12397,6 +12450,23 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
       class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.dome_background_coupled)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.dome_background_coupled">dome_background_coupled</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            native_dome_background
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background">native_dome_background</a></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
             </td>
@@ -12759,6 +12829,29 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 <a href="#unienv_sim.plugins.capabilities.LightingCapabilities.dome_background_coupled" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">dome_background_coupled</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">native_dome_background</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">native_dome_background</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="n"><span title="dataclasses.field">field</span></span><span class="p">(</span><span class="n"><span title="dataclasses.field(default)">default</span></span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n"><span title="dataclasses.field(kw_only)">kw_only</span></span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

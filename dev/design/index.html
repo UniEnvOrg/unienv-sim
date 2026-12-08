@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/design/">
       
       
-        <link rel="prev" href="../backends/native-options/mujoco/">
+        <link rel="prev" href="../backends/native-options/ovphysx/">
       
       
         <link rel="next" href="adapter-api/">
@@ -1849,6 +1849,8 @@
       
         
       
+        
+      
     
     
     
@@ -2077,6 +2079,34 @@
     
   
     Mujoco
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backends/native-options/ovphysx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovphysx
   
 
     
@@ -11355,7 +11385,7 @@ can force a documented path for verification.</p>
 </tr>
 <tr>
 <td>Isaac Lab PhysX / Newton</td>
-<td><code>Contact</code>, <code>BodyProperties</code> (Newton approximates restitution via <code>solref</code>); renderers RTX tiled / Warp</td>
+<td><code>Contact</code>, <code>BodyProperties</code> (Newton approximates restitution via <code>solref</code>); renderers Kit RTX / OVRTX (default) or Warp</td>
 <td>IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos</td>
 </tr>
 <tr>
@@ -11877,6 +11907,16 @@ can force a documented path for verification.</p>
 <td>Decided: <code>per_env_overrides</code> names paths generated from the override dataclasses, such as <code>link.mass</code> and <code>actuator.kp</code>. Each declared field can differ per environment and be rewritten for selected rows at the owner’s <code>resample_on</code>, without a rebuild. Masked reload events still require <code>masked_reload</code>. Build-only parameters are not declared.</td>
 </tr>
 <tr>
+<td>Default Newton renderer</td>
+<td>Isaac Lab OVRTX or Warp ray tracer</td>
+<td>Decided: OVRTX on <code>isaaclab-newton</code>; <code>renderer="warp"</code> remains explicit. Do not silently fall back or load Kit into the OVRTX process. Keep captures synchronous unless the caller opts into one capture of latency. The <code>newton</code> extra uses NVIDIA's package index (<code>https://pypi.nvidia.com</code>) for the OVRTX distribution; OVRTX and OVStage are governed by the NVIDIA Software License Agreement and Product Specific Terms for Omniverse. The <code>newton-warp</code> extra needs neither wheel.</td>
+</tr>
+<tr>
+<td>Kit-less PhysX route</td>
+<td>Keep Kit PhysX, or add OvPhysX without removing Newton</td>
+<td>Decided: opt into <code>physics="ovphysx"</code> using Isaac Lab's <code>OvPhysxCfg</code> with OVRTX. It does not import Kit or change the <code>isaaclab</code> route. NVIDIA's package index (<code>https://pypi.nvidia.com</code>) supplies the pinned wheels subject to the NVIDIA Software License Agreement and Product Specific Terms for Omniverse.</td>
+</tr>
+<tr>
 <td>Renderer hardware</td>
 <td>One ambiguous <code>devices</code> field or separate graphics and array placement</td>
 <td>Decided: <code>output_devices</code> is native array placement; ordered <code>Graphics</code> paths declare drawing API, upstream devices and the verified subset. Explicit unavailable selections error.</td>
@@ -12038,7 +12078,7 @@ can force a documented path for verification.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../backends/native-options/mujoco/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Mujoco">
+          <a href="../backends/native-options/ovphysx/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Ovphysx">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -12048,7 +12088,7 @@ can force a documented path for verification.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Mujoco
+                Ovphysx
               </div>
             </div>
           </a>

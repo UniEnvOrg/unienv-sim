@@ -1856,6 +1856,8 @@
       
         
       
+        
+      
     
     
     
@@ -2037,6 +2039,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#ovrtx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ovrtx
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2145,6 +2158,34 @@
     
   
     Mujoco
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ovphysx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovphysx
   
 
     
@@ -8707,6 +8748,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#ovrtx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ovrtx
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -8919,6 +8971,30 @@
 <td>—</td>
 <td>yes</td>
 <td><strong>Reserved.</strong> Managed simulator device, actuator transmission or filesystem output. Whether to use the pure MuJoCo backend instead of <code>mujoco_warp</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="ovrtx"><code>ovrtx</code><a class="headerlink" href="#ovrtx" title="Permanent link">&para;</a></h2>
+<p>Set in <code>SceneSpec.render.backends["isaaclab-newton"]</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type / choices</th>
+<th>Default</th>
+<th>Range / aliases</th>
+<th>Rebuild</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>async_rendering</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.</td>
 </tr>
 </tbody>
 </table>

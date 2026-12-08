@@ -1842,6 +1842,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#choose-a-newton-renderer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose a Newton renderer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kit-less-physx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kit-less PhysX
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deformables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1947,6 +1969,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#ovphysx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ovphysx
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -1997,6 +2030,8 @@
   
     
     
+      
+        
       
         
       
@@ -2243,6 +2278,34 @@
     
   
     Mujoco
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../native-options/ovphysx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovphysx
   
 
     
@@ -8795,6 +8858,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#choose-a-newton-renderer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choose a Newton renderer
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#kit-less-physx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kit-less PhysX
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#deformables" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8900,6 +8985,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#ovphysx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        ovphysx
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8926,8 +9022,8 @@
 
 
 <h1 id="isaac-lab-3">Isaac Lab 3<a class="headerlink" href="#isaac-lab-3" title="Permanent link">&para;</a></h1>
-<p>For native settings, see the generated <a href="../native-options/isaaclab/">PhysX / Kit</a> and <a href="../native-options/isaaclab-newton/">Newton</a> option reference. The Newton adapter requires <code>solver.update_data_interval=1</code> so indexed state writes take effect on the next step. Leave <code>solver.disable_sensors=false</code> when using a native IMU or joint wrench; both need quantities computed by the solver.</p>
-<p><code>unienv-sim-isaaclab</code> registers two stateful, CUDA-batched backends. They
+<p>For native settings, see the generated <a href="../native-options/isaaclab/">PhysX / Kit</a>, <a href="../native-options/isaaclab-newton/">Newton</a>, and <a href="../native-options/ovphysx/">OvPhysX</a> option reference. The Newton adapter requires <code>solver.update_data_interval=1</code> so indexed state writes take effect on the next step. Leave <code>solver.disable_sensors=false</code> when using a native IMU or joint wrench; both need quantities computed by the solver.</p>
+<p><code>unienv-sim-isaaclab</code> registers three stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:</p>
 <table>
 <thead>
@@ -8946,10 +9042,16 @@ share the portable scene and state contracts but use different runtimes:</p>
 <td>Isaac Sim / Omniverse Kit</td>
 </tr>
 <tr>
+<td><code>ovphysx</code></td>
+<td>OvPhysX</td>
+<td><code>ovphysx.ovrtx</code></td>
+<td>Kit-less</td>
+</tr>
+<tr>
 <td><code>isaaclab-newton</code></td>
 <td>Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes)</td>
-<td><code>isaaclab-newton.warp</code></td>
-<td>Kit-less</td>
+<td><code>isaaclab-newton.ovrtx</code></td>
+<td>Kit-less; <code>isaaclab-newton.warp</code> is opt-in</td>
 </tr>
 </tbody>
 </table>
@@ -8961,10 +9063,93 @@ verification status. Use <a href="../../guides/remote-hosting/">remote hosting</
 pairing RTX with a physics runtime that cannot share the Kit process.</p>
 <p>The package's <a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md">validation guide</a>
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.</p>
+<h2 id="choose-a-newton-renderer">Choose a Newton renderer<a class="headerlink" href="#choose-a-newton-renderer" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">)</span>  <span class="c1"># OVRTX</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="s2">"warp"</span><span class="p">)</span>
+</code></pre></div>
+<p>A camera output can also name <code>isaaclab-newton.ovrtx</code> or <code>isaaclab-newton.warp</code>
+explicitly. OVRTX draws in an RTX process without Kit; host Kit and Newton
+separately when pairing them. Missing wheels and unavailable hardware are typed
+errors; there is no silent fallback. Physics-only scenes do not load OVRTX.</p>
+<p>Install <code>unienv-sim-isaaclab[newton]</code> with the NVIDIA package index
+(<code>--extra-index-url https://pypi.nvidia.com</code>). Isaac Lab 3.0.0 pins
+<code>ovrtx==0.5.1.385782</code> and <code>ovstage==0.2.1.385922</code>. Both wheels are governed by
+the <a href="https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/">NVIDIA Software License Agreement</a>
+and the <a href="https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-omniverse/">Product Specific Terms for Omniverse</a>.
+<code>ovphysx</code> is not required for Newton rendering. See the <a href="https://nvidia-omniverse.github.io/ovrtx/0.5.1/driver_requirements.html">OVRTX 0.5.1 driver requirements</a>.
+For installations that cannot use those wheels, <code>[newton-warp]</code> and
+<code>renderer="warp"</code> do not require them.</p>
+<p>OVRTX is synchronous by default. Set
+<code>SceneSpec(render=RenderSpec(backends={"isaaclab-newton": {"ovrtx": {"async_rendering": True}}}), ...)</code>
+to pipeline capture. Once primed, frames lag by one capture (not one physics
+step); the first capture and the first after reset are fresh. A masked reset
+retires and primes the whole tiled camera product, not just the reset rows. The supported
+Lab configuration uses the legacy detached OVRTX scene, not the experimental
+OVStage override. In synchronous mode, an explicit camera pose or light edit
+invalidates native temporal history. Cameras requested in the same pass are
+prepared and captured together. A first capture after a rebuild starts with
+fresh history, including when a light snapshot is restored before any capture.</p>
+<p><strong>Lighting:</strong> with more than one environment OVRTX supports one shared rig of
+uniform distant lights. Point, spot, rectangle and disk emitters are refused even
+with identical authored values, and varying distant lights (including per-row edits)
+are refused whether or not a dome is present. Use one environment for local emitters,
+or select Warp for per-environment <em>distant</em> lights. OVRTX uses the native dome as
+its sky when no separate background is requested. A fixed solid background uses
+Lab's camera setting and leaves the dome light intact. Independent texture and
+gradient backgrounds are reduced to a colour; per-row colours are not supported.</p>
+<h2 id="kit-less-physx">Kit-less PhysX<a class="headerlink" href="#kit-less-physx" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"ovphysx"</span><span class="p">)</span>  <span class="c1"># OvPhysX + OVRTX</span>
+</code></pre></div>
+<p>Install <code>unienv-sim-isaaclab[ovphysx]</code> in a separate Python 3.12 environment
+with <code>--extra-index-url https://pypi.nvidia.com</code> and a supported RTX driver.
+The extra uses Isaac Lab 3.0.0's <code>ovphysx</code> and <code>ovrtx</code> extras and their pinned
+wheels (<code>ovphysx==0.6.4.72118723</code>, <code>ovrtx==0.5.1.385782</code>,
+<code>ovstage==0.2.1.385922</code>). These packages carry the NVIDIA Software License
+Agreement and Product Specific Terms for Omniverse linked above. Do not load
+this route in a Kit process. No renderer silently takes OVRTX's place.</p>
+<p>OvPhysX uses <code>physics.backends.ovphysx.ovphysx</code> for <code>OvPhysxCfg</code> settings. It
+is not a drop-in replacement for <code>PhysxCfg</code>; in 3.0.0 the options are different,
+and <code>solver_type</code> is not a field of <code>OvPhysxCfg</code>. The adapter builds a native
+USD scene, including portable collisions and drives. Rigid assets use native
+clone replication; deformables load all authored clone meshes. OVRTX's
+intrinsics, RGB, metric depth and label formats are the same as on Newton.
+The normal pass derives camera-space geometric normals from depth. RGB need
+not match Kit: the two renderers use different lighting/exposure pipelines.</p>
+<p>The <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/physics-backends/ovphysx.html">Lab 3.0.0 OvPhysX concept</a>,
+<a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html">renderer concept</a>
+and <a href="https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0">release notes</a>
+cover the Kit-less runtime, OVRTX, cloning, sensor and deformable paths. The
+installed <code>isaaclab_ov.physics.OvPhysxManager</code> publishes rigid poses and
+cloth/volume points through its scene-data provider. Its 3.0.0 build lacks
+<code>setup_deformable_body</code> for spawning Lab deformable property fragments, so the
+adapter uses the equivalent public <code>ovphysx.utils.deformable</code> USD utility for
+an already triangulated or tetrahedralized mesh and verifies the native rest
+mesh before exporting state. It does not depend on private simulator fields.</p>
+<p>A two-row conformance comparison at a 5 ms timestep transferred the initial
+Kit L0 packet to OvPhysX. The box drop's root poses/twists and net contact
+forces matched exactly in the 120-step sample, with a settled vertical force
+of 19.62 N per row. In a 200-step articulated-arm probe with opposing, varying
+position commands, maximum joint differences were 2.98e-8 rad and 1.43e-6 rad/s.
+This tests those scenes and settings; it does not establish solver equivalence.</p>
+<p>In the matching volume self-contact probe (2 mm radius, 0.25 m/s approach),
+4 and 8 mm start gaps produced the same interpenetration with contact on
+and off. At 10 mm contact reduced but did not prevent penetration; at 12
+and 16 mm the minimum face-to-face gap was +2.44 mm. Six radii was the
+smallest tested start gap that stayed clear, not a universal threshold.</p>
+<p><strong>OvPhysX sharp bits.</strong> The portable <code>BodyProperties</code> mass path remains available.
+Friction and restitution can be authored in USD or sampled during scene setup and
+reset. Explicit per-row runtime material reads/writes are disabled by default.
+<code>options={"runtime_materials_on_cpu": True}</code> opts into synchronous transfers of
+shape buffers, indices, values, and results; do not use it in a control loop.
+The build report records the opt-in. For recordable native range sensors, an
+explicit rigid USD mesh target follows its body's transforms, including indexed
+moves; world-static meshes are cached. This does not claim the portable Range
+contract for arbitrary live collision geometry. Fixed deformable attachment
+mounts on OvPhysX keep their authored bind pose, including across reset.</p>
 <h2 id="deformables">Deformables<a class="headerlink" href="#deformables" title="Permanent link">&para;</a></h2>
-<p>Both backends import the cached canonical cloth triangles and volume tetrahedra, and
+<p>All three backends import the cached canonical cloth triangles and volume tetrahedra, and
 transfer <code>(N, V, 3)</code> position and velocity in portable world coordinates. Isaac Lab's
-clones use translated native origins; these do not enter state. Kit verifies native
+clones use translated native origins; these do not enter state. Kit and OvPhysX verify native
 simulation, collision and rest data against the authored mesh. Unexpected topology is
 refused, not silently re-tetrahedralized or compacted. This says nothing about matching
 dynamics across solvers.</p>
@@ -9009,13 +9194,40 @@ dynamics across solvers.</p>
 <td>Refused</td>
 </tr>
 <tr>
+<td>OvPhysX</td>
+<td>Volume</td>
+<td>Exact</td>
+<td>Native, fixed bind pose</td>
+<td>Approximated, gap-limited</td>
+<td>Native</td>
+<td>Approximated fused OVRTX RGB/depth/IDs and depth-derived normals (visibility)</td>
+</tr>
+<tr>
+<td>OvPhysX</td>
+<td>Cloth</td>
+<td>Exact</td>
+<td>Native, fixed bind pose</td>
+<td>Native, rest-neighbour filter</td>
+<td>Native</td>
+<td>Approximated fused OVRTX RGB/depth/IDs and depth-derived normals (visibility)</td>
+</tr>
+<tr>
+<td>OvPhysX</td>
+<td>Rod</td>
+<td>Refused</td>
+<td>Refused</td>
+<td>Refused</td>
+<td>Refused</td>
+<td>Refused</td>
+</tr>
+<tr>
 <td>Newton</td>
 <td>Volume</td>
 <td>Exact</td>
 <td>Mapped fixed targets; approximated driven pins</td>
 <td>Native, shared scene settings</td>
 <td>Approximated, lagged proxy</td>
-<td>Mapped RGB/depth/normals; IDs refused</td>
+<td>Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused</td>
 </tr>
 <tr>
 <td>Newton</td>
@@ -9024,7 +9236,7 @@ dynamics across solvers.</p>
 <td>Mapped fixed targets; approximated driven pins</td>
 <td>Native, shared scene settings</td>
 <td>Approximated, lagged proxy</td>
-<td>Mapped RGB/depth/normals; IDs refused</td>
+<td>Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused</td>
 </tr>
 <tr>
 <td>Newton</td>
@@ -9129,20 +9341,33 @@ dynamics across solvers.</p>
   reached the translated target within 10 mm; this is not an exact moving weld.
   These targets do not replace a two-way attachment solver.</li>
 <li><strong>Rendering:</strong> RTX draws the portable boundary directly from state and supports
-  labels. Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
+  labels. Fused OVRTX draws live Newton USD geometry with RGB, metric depth and
+  labels for cloth, volume and rods; normals are approximated from depth.
+  The USD Preview Surface retains the authored cloth and volume colour.
+  Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
   Warp drops cloth and volume colour and all deformable opacity. Native rod
   capsules carry RGB colour and segmentation through their authored label prims.
   Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.
-  Split Warp deformable rendering remains refused.</li>
+  Split Newton deformable rendering remains refused for both variants: this adapter
+  has no independent split mirror for canonical vertex packets. This is not an
+  NVIDIA renderer limitation.
+  On Isaac Lab 3.0.0 with OVRTX 0.5.1, sharply curved cloth can lose triangles in
+  RGB, depth and IDs even with USD <code>doubleSided</code> set. The same
+  probe saw 20,915 OVRTX hits and 56,223 Warp hits. The closed volume sometimes
+  returned a deeper face. This is independent of flat versus smooth shading;
+  use Warp for two-sided cloth depth where labels are not required. The OVRTX
+  build report marks cloth and volume visibility approximated for RGB, depth,
+  IDs and derived normals.</li>
 </ul>
-<p>Kit RTX defaults to native smooth shading on cloth and volume. The render
+<p>Kit RTX and OVRTX default to native smooth shading on cloth and volume. The render
   mesh uses the USD Catmull–Clark scheme with an explicit refinement level of
   zero: RTX interpolates shading normals, but does not subdivide the triangles.
   No adapter-computed normals are uploaded. To see the individual facets, set
   <code>render_options={"isaaclab": {"deformable_shading": "flat"}}</code> in <code>make_world</code>.
-  Both modes preserve canonical depth and labels, and <code>"smooth"</code> requests the
-  default explicitly.
+  For OVRTX, pass <code>render_options={"isaaclab-newton": {"deformable_shading": "flat"}}</code>.
+  Both modes preserve the renderer's depth and labels, and <code>"smooth"</code> requests
+  the default explicitly.
   Newton Warp accepts <code>"flat"</code> and refuses <code>"smooth"</code>: its soft-triangle ray path
   has no live vertex-normal input. Rod capsules retain their analytic normals.</p>
 <h3 id="upstream-checks-at-isaac-lab-300">Upstream checks at Isaac Lab 3.0.0<a class="headerlink" href="#upstream-checks-at-isaac-lab-300" title="Permanent link">&para;</a></h3>
@@ -9233,10 +9458,10 @@ gate, and the Newton fit trades some bounce accuracy for compression.</p>
 <p>Run the CLI with the candidate's interpreter and, when the reference simulator
 is installed separately, <code>--reference-python</code> pointing at that interpreter.
 For example, with the two paths set by the caller:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="s2">"</span><span class="nv">$NEWTON_PYTHON</span><span class="s2">"</span><span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>isaaclab-newton<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--device<span class="w"> </span>cuda:0<span class="w"> </span>--reference-device<span class="w"> </span>cpu<span class="w"> </span>--reference-python<span class="w"> </span><span class="s2">"</span><span class="nv">$MUJOCO_PYTHON</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">tri_ke</span><span class="o">=</span><span class="m">32</span>,2,2000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">edge_ke</span><span class="o">=</span><span class="m">0</span>,0,.2<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">  </span>--evaluations<span class="w"> </span><span class="m">5</span><span class="w"> </span>--report<span class="w"> </span>/tmp/isaaclab-newton-cloth.json
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="s2">"</span><span class="nv">$NEWTON_PYTHON</span><span class="s2">"</span><span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>isaaclab-newton<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>--device<span class="w"> </span>cuda:0<span class="w"> </span>--reference-device<span class="w"> </span>cpu<span class="w"> </span>--reference-python<span class="w"> </span><span class="s2">"</span><span class="nv">$MUJOCO_PYTHON</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">tri_ke</span><span class="o">=</span><span class="m">32</span>,2,2000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">edge_ke</span><span class="o">=</span><span class="m">0</span>,0,.2<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>--evaluations<span class="w"> </span><span class="m">5</span><span class="w"> </span>--report<span class="w"> </span>/tmp/isaaclab-newton-cloth.json
 </code></pre></div>
 <p>Other fit starts and bounds (<code>initial,low,high</code>, five optimizer evaluations except rod: eight):</p>
 <table>
@@ -9300,14 +9525,14 @@ For example, with the two paths set by the caller:</p>
 <p>Keep the dome and use uniform distant lights, or use <code>Lighting(dome=None)</code>.
   To retain the sky and its reflections/refractions without diffuse dome
   lighting, use <code>render_options={"isaaclab": {"dome_light_upper_lower_strategy": 3}}</code>.
-  This public Lab mode (Environment Mapped Image-Based Lighting) is opt-in;
+  This public Lab mode (Limited Image-Based Lighting) is opt-in;
   its diffuse dome loss is reported as <strong>dropped</strong>. Modes <code>0</code> (default) and <code>4</code>
   sample the dome as a light and cannot be combined with partitioned lights.</p>
 <p>The <a href="https://docs.omniverse.nvidia.com/dev-guide/latest/release-notes/110_1.html">Kit 110.1 notes</a>
   announce partitioned analytic lights; <a href="https://github.com/isaac-sim/IsaacLab/issues/8698">Lab #8698</a>
   describes limitations of partition selectors with a dome. The Lab 3.0.0
   <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html">renderer docs</a>
-  and <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/refs/release_notes.html#v3-0-0">release notes</a>
+  and <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/refs/release_notes.html">release notes</a>
   do not guarantee that combination, and the
   installed <code>IsaacRtxRenderer.prepare_stage()</code> sets camera and geometry
   selectors, not a remedy for the dome interaction. Lab 3.0.0's public
@@ -9467,7 +9692,7 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>Kit 110.1 release notes add analytic light partitions and Lab issue #8698 documents limits of partition selectors with a dome. The Lab 3.0.0 renderer docs and release notes do not guarantee this combination; installed IsaacRtxRenderer.prepare_stage sets geometry and camera selectors only. On Isaac Sim 6.2.0.0 (Kit 110.4.0) with a light-sampled dome (strategy 0 or 4), even near zero intensity, independent grey-card measurements for 1700/850 lux were 0.6580/0.4541 authored and 0.8483/0.6489 edited, instead of about 0.49/0.28. At equal partitioned intensities direct light was about 2.1x; for spheres only env 1 doubled. There is no constant correction.</td>
 <td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
 <td>RTX fixes direct-light isolation with a light-sampled DomeLight; rerun authored and runtime varying distant and sphere probes with a dome, including intensity zero.</td>
-<td><code>test_isaaclab.py::test_rtx_light_brightness_across_batch_sizes</code></td>
+<td><code>test_isaaclab.py::test_rtx_sampled_dome_refuses_per_clone_lights</code></td>
 </tr>
 <tr>
 <td><code>lighting.rtx.per_clone.no_sampled_dome</code></td>
@@ -9480,10 +9705,10 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <tr>
 <td><code>lighting.rtx.dome.diffuse</code></td>
 <td><strong>dropped</strong>: Opt in to dome_light_upper_lower_strategy=3 to keep the sky and environment reflections/refractions while using partitioned analytic lights.</td>
-<td>RTX documents Environment Mapped Image-Based Lighting as sampling the dome only for reflection and refraction. The installed Lab 3.0.0 IsaacRtxRendererGlobalSettingsCfg exposes strategy 3 and isaac_rtx_renderer_utils maps it to /rtx/domeLight/upperLowerStrategy. The grey-card probe recovered a 0.4129/0.2058 response from partitioned 1700/850 lux lights; the unlit row's dome contribution fell from 0.0442 to 0.0021.</td>
+<td>RTX documents Limited Image-Based Lighting as sampling the dome only for reflection and refraction. The installed Lab 3.0.0 IsaacRtxRendererGlobalSettingsCfg exposes strategy 3 and isaac_rtx_renderer_utils maps it to /rtx/domeLight/upperLowerStrategy. The grey-card probe recovered a 0.4129/0.2058 response from partitioned 1700/850 lux lights; the unlit row's dome contribution fell from 0.0442 to 0.0021.</td>
 <td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
 <td>RTX permits a shared light-sampled dome with isolated analytic lights, or Lab changes the dome strategy options.</td>
-<td><code>test_isaaclab.py::test_rtx_light_brightness_across_batch_sizes</code></td>
+<td><code>test_isaaclab.py::test_rtx_limited_dome_keeps_clone_light_isolation</code></td>
 </tr>
 <tr>
 <td><code>joint.fixed_tendon.limits</code></td>
@@ -9964,6 +10189,214 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
 <td>The T2 adapters support variant-aware contact partner bindings.</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>render.ovrtx.portable_lighting</code></td>
+<td><strong>mapped</strong>: Author shared UsdLux lights and encode the linear HDR color AOV as sRGB; leave Warp selectable.</td>
+<td>The Isaac Lab 3.0.0 renderer concept page and release notes describe the kit-less OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear synchronous temporal history after camera or light edits. Camera.update_batch prepares requested products together; the adapter does not reset unprimed history when restoring a snapshot.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>ovstage 0.2.1.385922</code></td>
+<td>Lab exposes equivalent portable photometric controls and detached-stage light synchronization on its renderer config, or OVRTX removes the legacy SDK calls.</td>
+<td><code>test_runtime_render.py::test_runtime_light_photometry</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.per_env_lighting</code></td>
+<td><strong>refused</strong>: At N &gt; 1 use shared distant lights, or select Warp for per-environment distant lights; use one environment for local emitters.</td>
+<td>The Isaac Lab 3.0.0 renderer concept page and release notes describe geometry/camera partitioning, not light isolation. Installed ovrtx_usd.py and ovrtx_renderer.py author and restore environment root and camera selectors, not per-clone light attributes. With identical 400 lm point lights, linear grey-card means were 0.00611 and 0.00009 (single-row reference 0.00611). Tagged 1700/850 lux distant emitters measured 0.41426/0.30742 without a dome, 0.50862/0.20529 at zero dome intensity, and 0.59318/0.27800 with an active dome, against single-row references of 0.41443/0.20756. Equal distant lights authored once remain available.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code></td>
+<td>Lab exposes independent per-clone light rigs and masked distant and sphere probes match the single-row measurements with and without a dome.</td>
+<td><code>test_isaaclab.py::test_rtx_sampled_dome_refuses_per_clone_lights</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.ovstage_override</code></td>
+<td><strong>refused</strong>: Unset ISAAC_LAB_OVRTX_USE_OVSTAGE for the supported detached scene, or choose renderer="warp".</td>
+<td>The Isaac Lab 3.0.0 renderer documentation and installed OVRTXRendererCfg describe the OVStage path as synchronous. Lab's installed OVRTXBackend also attaches OVStage as a separate scene owner; the legacy SDK query and light-edit calls used by the adapter are not the OVStage editing API.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>ovstage 0.2.1.385922</code></td>
+<td>Lab exposes a common stage-edit interface or the OVStage path passes the shared photometry, runtime edit and async capture probes.</td>
+<td><code>test_isaaclab.py::test_ovrtx_ovstage_override_refused</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.gaussian_splats</code></td>
+<td><strong>refused</strong>: Choose renderer="warp" for UniEnv's standalone RGB Gaussian splats.</td>
+<td>OVRTX 0.5.1 documents native Gaussian USD rendering and the Isaac Lab 3.0.0 renderer guide documents its AOVs. Installed Lab's OVRTXRenderer draws from the detached USD scene, not the Newton Warp model's Gaussian shapes and shape-index buffers used by this adapter. No standalone UniEnv Gaussian transport is wired to the OVRTX path.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>newton 1.6.1</code></td>
+<td>The adapter maps the portable Gaussian payload into native OVRTX USD and a projection, pose-write, occlusion and color probe passes.</td>
+<td><code>test_isaaclab.py::test_ovrtx_splats_points_to_warp</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.geometric_normals</code></td>
+<td><strong>approximated</strong>: Derive camera-facing geometric normals from neighboring metric depth samples.</td>
+<td>The Isaac Lab 3.0.0 camera docs and installed OVRTX renderer expose the NormalSD AOV but do not guarantee geometric rather than shading normals. The shared depth-derived stencil preserves the camera axes but loses pixels at silhouettes and can pick the opposite side of a two-sided sheet from Warp's authored normals.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code></td>
+<td>A native geometric camera-space normal AOV passes the rotated rigid fixture and a two-sided deformable fixture without a depth stencil.</td>
+<td><code>test_render.py::test_geometric_normals</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.deformable_shading</code></td>
+<td><strong>mapped</strong>: OVRTX uses native Catmull–Clark smooth shading at zero refinement; set deformable_shading="flat" to display the facets.</td>
+<td>The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>newton 1.6.1</code></td>
+<td>The legacy scene binding or native zero-refinement support changes, or Lab exposes an explicit smooth-shading config.</td>
+<td><code>test_isaaclab.py::test_ovrtx_deformable_native_shading</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.deformable_visibility</code></td>
+<td><strong>approximated</strong>: Use fused Warp for two-sided cloth depth where cloth IDs are not required.</td>
+<td>The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX deformable rendering, but not two-sided accuracy for changing meshes. Installed OVRTXRenderer binds world-space USD point updates; the adapter authors the canonical triangles and doubleSided for cloth. A strongly curved indexed state write yielded 20,915 OVRTX hits versus 56,223 Warp hits, with matching depth at the common cloth hits and holes independent of shading mode and a larger USD extent. Volume hits were 63,834 vs 66,467 and differed by up to 0.197 m on shared pixels. RGB, depth, labels and derived normals inherit this approximation.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>newton 1.6.1</code></td>
+<td>OVRTX honors two-sided USD visibility across deforming triangles and front and back views agree with canonical ray intersections after indexed vertex writes.</td>
+<td><code>test_isaaclab.py::test_ovrtx_deformable_native_shading</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="ovphysx"><code>ovphysx</code><a class="headerlink" href="#ovphysx" title="Permanent link">&para;</a></h3>
+<p><a href="../upstream/ovphysx.yaml">Registry source</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Rung and fallback</th>
+<th>Upstream reason</th>
+<th>Checked with</th>
+<th>Recheck when</th>
+<th>Conformance probe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>runtime.ovphysx</code></td>
+<td><strong>native</strong>: Build a Kit-less SimulationContext via Isaac Lab OvPhysxCfg and use its native CUDA rigid bodies, articulations, drives and contact sensors.</td>
+<td>The Isaac Lab 3.0.0 OvPhysX concept and release notes document the Kit-less backend. The installed OvPhysxManager and native Articulation use the OvPhysX wheel's rigid and articulated tensor views. Portable Kit initial state transferred exactly in the two-clone state/contact comparison.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>The Lab manager changes native rigid bindings, contact sensors, or its clone-plan contract.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>runtime.ovrtx_schema_order</code></td>
+<td><strong>mapped</strong>: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.</td>
+<td>The Lab 3.0.0 renderer concept and release notes specify a Kit-less renderer. The installed OvrtxLauncher registers SDK paths, but the installed OvPhysxManager may first populate a separate OVStage USD registry. The OVRTX projection probe gave background at the expected box pixel before registration and passes with the published OpenCV pinhole schema registered first.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code>, <code>ovstage 0.2.1.385922</code>, <code>ovrtx 0.5.1.385782</code></td>
+<td>Isaac Lab registers both USD schema registries before its first OVStage population, or the OVRTX and OvPhysX runtime merges its schema discovery paths.</td>
+<td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
+</tr>
+<tr>
+<td><code>deformable.topology</code></td>
+<td><strong>exact</strong>: Bind canonical pre-authored simulation and collision topology without requesting volume cooking; validate native readback at build.</td>
+<td>Lab 3.0.0 OvPhysX concepts and release notes document the native cloth and volume assets. The installed manager lacks setup_deformable_body, so the adapter uses ovphysx.utils.deformable and authors the published rest-shape attributes. Asking the automatic volume cooker to generate tets changes the nodal count.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>Lab supplies canonical mesh fragments for OvPhysX, or OvPhysX no longer consumes author-supplied rest points or tetrahedron indices.</td>
+<td><code>test_deformables.py::test_deformable_l0_round_trip</code></td>
+</tr>
+<tr>
+<td><code>deformable.rod</code></td>
+<td><strong>refused</strong>: Use isaaclab-newton for cable rods.</td>
+<td>The Isaac Lab 3.0.0 deformables concept and release notes document cable assets under Newton; OvPhysX documents surface and volume deformables only. Installed isaaclab_ov.assets has no CableObject and its deformable view dispatches only surface and volume.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>Isaac Lab publishes an OvPhysX cable asset and indexed segment state.</td>
+<td><code>test_isaaclab.py::test_deformable_rod_refusal</code></td>
+</tr>
+<tr>
+<td><code>sensor.raycast.dynamic_targets</code></td>
+<td><strong>mapped</strong>: Track the rigid transforms of an explicit USD mesh through Lab MultiMeshRayCaster. This is not a portable scene-wide live collider query.</td>
+<td>The Isaac Lab 3.0.0 OvPhysX concept describes explicit mesh targets and the release notes describe native sensor integration. The installed MultiMeshRayCasterCfg publicly exposes track_mesh_transforms, and the OvPhysX implementation binds native rigid views for those targets. Moving only row 1 of the rigid target gives hit distances [2, 3] m from [2, 2] m. Meshes below a deformable body are refused at build; this view tracks rigid transforms only.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code>, <code>warp-lang 1.17.0</code></td>
+<td>Lab exposes a device scene-wide OvPhysX raycast including runtime non-rigid collision geometry.</td>
+<td><code>test_isaaclab.py::test_recordable_native_wrench_and_ray_caster</code></td>
+</tr>
+<tr>
+<td><code>geom.runtime_material</code></td>
+<td><strong>refused</strong>: Author friction/restitution or opt in with runtime_materials_on_cpu=True, which synchronizes and transfers native CPU buffers.</td>
+<td>The Lab 3.0.0 OvPhysX concept and release notes describe native material/rigid support, not a GPU shape-material view. Installed isaaclab_ov/tensor_types.py lists RIGID_BODY_SHAPE_FRICTION_AND_RESTITUTION as CPU-only and OvPhysxView allocates on the binding device. CUDA sync debug identifies the row-index transfer, prior to the value/result transfers.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>The public OvPhysX SDK exposes a batched device-safe path for per-shape friction and restitution reads and writes.</td>
+<td><code>test_components.py::test_body_restitution_changes_bounce</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.normals</code></td>
+<td><strong>approximated</strong>: Compute camera-space geometric normals from metric depth, keeping invalid pixels NaN; discontinuity footprints depend on resolution.</td>
+<td>The Isaac Lab 3.0.0 renderer concept and release notes describe OVRTX normal output, but installed OVRTXRenderer reads the Shader AOV and does not publish a separately declared geometric-normal AOV. The portable normal pass uses the calibrated pinhole and measured depth instead.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code></td>
+<td>The Lab OVRTX output explicitly distinguishes geometric from shading normals.</td>
+<td><code>test_render.py::test_geometric_normals</code></td>
+</tr>
+<tr>
+<td><code>joint.fixed_tendon.bounds_and_rest_interval</code></td>
+<td><strong>refused</strong>: Supply either penalty bounds or a dead-band spring, or use Newton to supply both.</td>
+<td>The Lab 3.0.0 OvPhysX concept and release notes describe native articulation drives; installed OvPhysX Articulation offers one fixed-tendon position-limit pair, one limit stiffness and a scalar rest length. They cannot independently encode two different intervals.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>OvPhysX exposes an independent rest interval, or a second range and stiffness on one fixed tendon.</td>
+<td><code>test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.per_env_lighting</code></td>
+<td><strong>refused</strong>: Use uniform shared distant lights or a single environment. Batched local emitters and varying distant emitters are refused.</td>
+<td>Lab 3.0.0 renderer documentation and release notes describe camera partitions, not clone-local lights. The installed OVRTXRenderer clone path updates camera and geometry transforms. The shared OVRTX path fails point and tagged distant photometry with and without a dome; see the measured render.ovrtx.per_env_lighting ledger under isaaclab-newton.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code></td>
+<td>An OVRTX build passes clone-local sphere and distant light probes with independent masked updates.</td>
+<td><code>test_isaaclab.py::test_rtx_sampled_dome_refuses_per_clone_lights</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.ovstage_override</code></td>
+<td><strong>refused</strong>: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE unset. Physics still uses its own OVStage through Isaac Lab.</td>
+<td>The Lab 3.0.0 renderer concept documents experimental OVStage rendering, and installed OVRTXRenderer uses distinct interfaces on attached and detached scenes. The adapter's photometric and render-history controls use the published detached OVRTX SDK, not its experimental attached-stage mode.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovrtx 0.5.1.385782</code>, <code>ovstage 0.2.1.385922</code></td>
+<td>Lab exposes common supported controls for ambient, camera history and lighting without accessing a particular SDK scene owner.</td>
+<td><code>test_isaaclab.py::test_ovrtx_ovstage_override_refused</code></td>
+</tr>
+<tr>
+<td><code>deformable.rigid_coupling</code></td>
+<td><strong>native</strong>: Use the same PhysX scene for rigid link and deformable contact, including reaction on an articulated drive. This route does not supply one-way contact.</td>
+<td>Isaac Lab 3.0.0's OvPhysX concept and release notes describe native GPU deformables alongside rigid bodies. The installed OvPhysxManager loads them in the same stage and calls the same PhysX step. Both the cloth support and two-way gripper reaction probes pass.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>The loader splits materialized deformable assets into a different scene or introduces a one-way coupling flag.</td>
+<td><code>test_isaaclab.py::test_deformable_gripper_reaction</code></td>
+</tr>
+<tr>
+<td><code>deformable.link_attachment</code></td>
+<td><strong>native</strong>: Author indexed vertex pins at the bind pose to a rigid or articulated link.</td>
+<td>The Isaac Lab 3.0.0 deformables concept and release notes list attachment schemas and native PhysX cloth/volume assets. Installed ovphysx supplies the codeless OmniPhysicsVtxXformAttachment schema and the link-motion probe passes with both representations. An indexed teleport of a fixed mount is not a bind-pose edit.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>OvPhysX accepts a fixed-mount edit as a deformable attachment target update without rebuilding the bind pose.</td>
+<td><code>test_isaaclab.py::test_deformable_attachment_to_articulated_link</code></td>
+</tr>
+<tr>
+<td><code>collision.clone_isolation</code></td>
+<td><strong>mapped</strong>: Keep clone-local exclusion pairs and one native environment group per clone.</td>
+<td>The Isaac Lab 3.0.0 OvPhysX concept and release notes document native GPU clone IDs and materialization of soft environments. Installed OvPhysxManager uses native PhysX clone recipes for rigids and the full USD stage for deformables. Native nested CollisionGroup replication emits an unsupported-type diagnostic, so the adapter lowers portable exclusions to pairs before cloning.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>The native clone API supports overlapping CollisionGroup membership and can replicate arbitrary supplied groups.</td>
+<td><code>test_isaaclab.py::test_overlapping_clones_do_not_collide</code></td>
+</tr>
+<tr>
+<td><code>collision.clone_native_nested_groups</code></td>
+<td><strong>refused</strong>: Use one environment, or convert supplied collision groups to portable asset-local exclusion pairs.</td>
+<td>Lab 3.0.0 release notes and the OvPhysX concept describe native clone IDs but not nested CollisionGroups. The installed public PhysX.clone(..., env_ids=[1]) on OvPhysX 0.6.4 emits "Replication of this type is not supported: 589824" for each nested USD CollisionGroup in a rigid recipe. The deformable route loads the full USD stage instead and uses an inverted environment filter; arbitrary verbatim groups are also not combined with that filter.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>Native rigid cloning replicates nested CollisionGroups and an overlapping clone probe preserves both the native exclusions and environment isolation.</td>
+<td><code>test_isaaclab.py::test_kit_verbatim_collision_groups</code></td>
+</tr>
+<tr>
+<td><code>joint.fixed_tendon.limits</code></td>
+<td><strong>approximated</strong>: Set the native limit position pair and stiffness, and flush the articulation tendon properties. Limits are penalty forces, not projection constraints.</td>
+<td>The Lab 3.0.0 OvPhysX concept and release notes describe native articulations. Installed isaaclab_ov.Articulation has the same fixed-tendon penalty writer interface as Kit PhysX, with one limit stiffness and one range. Static load deflection is approximately force divided by gain.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>OvPhysX exposes a hard bilateral limit instead of a penalty spring.</td>
+<td><code>test_isaaclab.py::test_physx_fixed_tendon_loaded_limit</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.deformable_surface</code></td>
+<td><strong>approximated</strong>: Use the fused OVRTX route for native authored colour, smooth normals at zero subdivision refinement, RGB, metric depth and segmentation.</td>
+<td>The Lab 3.0.0 renderer and OvPhysX concept pages and release notes describe native deformable rendering. The installed scene-data provider publishes deformable point arrays to the OVRTX mesh bindings; the adapter keeps canonical faces and uses native subdivision normals in RGB. Sensor geometric normals derive from depth. The shared OVRTX route does not guarantee two-sided coverage of curved deformables; the Newton renderer ledger contains measured visibility and depth loss.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code>, <code>ovrtx 0.5.1.385782</code></td>
+<td>Lab switches OVRTX geometry publication or changes mesh refinement semantics.</td>
+<td><code>test_isaaclab.py::test_ovrtx_deformable_native_shading</code></td>
+</tr>
+<tr>
+<td><code>deformable.volume.self_collision</code></td>
+<td><strong>approximated</strong>: Enable the native volume self-contact filter and start potential collision partners clear of their rest exclusion distance.</td>
+<td>The Lab 3.0.0 OvPhysX concept, release notes, and installed PhysxDeformableBodyCfg expose native volume self-contact, not a guarantee of contact between close rest surfaces. In the 2 mm radius probe, enabled contact made no difference at 4 or 8 mm initial separation; at 10 mm there was still 18.87 mm of overlap. At 12 and 16 mm the minimum surface gap stayed +2.44 mm.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>A public rest-exclusion setting prevents overlap at a 2–5 radius start gap without changing contact thickness.</td>
+<td><code>test_deformables.py::test_deformable_self_collision_separates_nearby_layers</code></td>
 </tr>
 </tbody>
 </table>

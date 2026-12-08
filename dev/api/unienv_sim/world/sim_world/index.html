@@ -1849,6 +1849,8 @@
       
         
       
+        
+      
     
     
     
@@ -2077,6 +2079,34 @@
     
   
     Mujoco
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../backends/native-options/ovphysx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovphysx
   
 
     
@@ -11419,7 +11449,7 @@ substeps) and must divide <code>scene.control_dt</code>.</p>
               <td><code><a class="autorefs autorefs-internal" title="            render_adapter_decisions (unienv_sim.world.sim_world.SimWorld.render_adapter_decisions)" href="#unienv_sim.world.sim_world.SimWorld.render_adapter_decisions">render_adapter_decisions</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  
+                  <p>Return parity rows scoped to logical <code>outputs</code> or to <code>native_outputs</code>.</p>
                 </div>
               </td>
             </tr>
@@ -14169,6 +14199,10 @@ state schema is unchanged; this envelope is for recording and replay.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+        <p>Return parity rows scoped to logical <code>outputs</code> or to <code>native_outputs</code>.</p>
+<p>Both scopes take report output IDs. The composer expands native scopes
+to the logical outputs that consume those passes on the row's renderer.</p>
 
 
     </div>
