@@ -25,12 +25,19 @@ shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 ## Massless fixed links in PhysX
 
-Tracked adapter gap: Kit and OvPhysX can assign a collider-free fixed link with
-no authored mass the default 1 kg and diagonal inertia 0.004 kg·m². This has
-been observed on the Dex3 assembly's `g_palm` TCP and on massless hand wrapper
-links in the FR3 and floating-6DoF assemblies. The shared follow-up is to author
-explicit minimal mass properties and verify native mass for those links in
-loaded parity. Newton did not add mass or inertia to Dex3's `g_palm`.
+A rigid body can represent a massless frame in the canonical model, such as
+Dex3's `g_palm` TCP or an empty hand wrapper. If that body owns no collider
+and has no authored `MassAPI`, the shared Isaac stage builder gives it
+0.001 kg of mass and
+1e-6 kg·m² of diagonal inertia, the same floor used by the floating-6DoF rails.
+This prevents Kit and OvPhysX from assigning their 1 kg and 0.004 kg·m² defaults.
+The same rule runs on Newton. It applies on the working stage, before cloning,
+after welding, for generated and referenced USD alike. Bodies with colliders
+retain native inertia computation, including collider mass and density.
+
+The loaded audit checks native mass and the largest absolute principal moment
+against the floor only for the frames selected by this rule. It reports unavailable readback as a coverage gap, not a
+pass. This check does not verify cooked PhysX collision geometry or filters.
 
 <!-- generated sharp bits -->
 

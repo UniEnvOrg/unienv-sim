@@ -54,11 +54,12 @@ class NativeEntry(NamedTuple):
     poses: object
     joints: dict[str, str | tuple[str, ...]]
     bodies: dict[str, str]
+    empty_frames: frozenset[str]
 
 
 class Binding:
     def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
-        _, ir, fixed, pose, joints, bodies = entry
+        _, ir, fixed, pose, joints, bodies, self.empty_frames = entry
         self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}

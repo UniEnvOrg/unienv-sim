@@ -51,11 +51,11 @@
       }
     },
     "isaaclab": {
-      "status": "failed",
+      "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 50,
+        "passed_checks": 54,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -72,19 +72,17 @@
             "ledger_key": "asset_parity.cooked_collision_readback"
           }
         ],
-        "massless_fixed_link": {
-          "link": "palm",
-          "expected": "No authored inertial or collider.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
-          ]
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
-      },
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      }
     },
     "isaaclab-newton": {
       "status": "passed",
@@ -106,11 +104,11 @@
       }
     },
     "ovphysx": {
-      "status": "failed",
+      "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 3,
+        "passed_checks": 20,
         "gaps": [
           {
             "check": "kinematics",
@@ -119,25 +117,31 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "aloha_gripper",
-            "detail": "No native inspection adapter for ovphysx",
-            "cause": "coverage"
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "aloha_gripper",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
           }
         ],
-        "massless_fixed_link": {
-          "link": "palm",
-          "expected": "No authored inertial or collider.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
-          ]
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
-      },
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      }
     }
   },
   "robots/assembled/fr3__aloha_gripper": {
@@ -199,11 +203,11 @@
       }
     },
     "isaaclab": {
-      "status": "failed",
+      "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 154,
+        "passed_checks": 162,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -218,23 +222,35 @@
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage",
             "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint5",
+            "detail": "predicted response is below the probe resolution with dry friction",
+            "cause": "coverage"
           }
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "See collection-matrix.json E3_aloha_gripper for independent legacy FK, loaded finger travel, and native inertia readback.",
-        "massless_fixed_link": {
-          "link": "g_palm",
-          "expected": "No authored inertial; collider-free welded TCP.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
-          ]
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
-      },
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      }
     },
     "isaaclab-newton": {
       "status": "passed_with_documented_gaps",
@@ -248,11 +264,11 @@
       }
     },
     "ovphysx": {
-      "status": "failed",
+      "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 9,
+        "passed_checks": 68,
         "gaps": [
           {
             "check": "kinematics",
@@ -261,28 +277,48 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "fr3__aloha_gripper",
-            "detail": "No native inspection adapter for ovphysx",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__aloha_gripper",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint5",
+            "detail": "predicted response is below the probe resolution with dry friction",
             "cause": "coverage"
           }
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "See collection-matrix.json E3_aloha_gripper for independent legacy FK, loaded finger travel, and native inertia readback.",
         "mitigation": "Collection acceptance read native link poses and finger positions directly; generic inspection remains unavailable.",
-        "massless_fixed_link": {
-          "link": "g_palm",
-          "expected": "No authored inertial; collider-free welded TCP.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
-          ]
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
-      },
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      }
     }
   }
 }

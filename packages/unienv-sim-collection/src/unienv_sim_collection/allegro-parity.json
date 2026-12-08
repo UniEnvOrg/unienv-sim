@@ -45,7 +45,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 91,
+        "passed_checks": 95,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -60,7 +60,17 @@
             "cause": "coverage"
           }
         ],
-        "shared_coverage": "arm_shared_coverage"
+        "shared_coverage": "arm_shared_coverage",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -68,9 +78,19 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 145,
+        "passed_checks": 149,
         "gaps": [],
-        "shared_coverage": "arm_shared_coverage"
+        "shared_coverage": "arm_shared_coverage",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "ovphysx": {
@@ -78,7 +98,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 7,
+        "passed_checks": 49,
         "gaps": [
           {
             "check": "kinematics",
@@ -87,13 +107,29 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "fr3",
-            "detail": "No native inspection adapter for ovphysx",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
         ],
-        "shared_coverage": "arm_shared_coverage"
+        "shared_coverage": "arm_shared_coverage",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     }
   },
@@ -139,7 +175,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 202,
+        "passed_checks": 204,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -153,7 +189,13 @@
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -161,8 +203,14 @@
       "variant": "*",
       "evidence": {
         "raw_status": "passed",
-        "passed_checks": 476,
-        "gaps": []
+        "passed_checks": 478,
+        "gaps": [],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "ovphysx": {
@@ -170,7 +218,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 17,
+        "passed_checks": 114,
         "gaps": [
           {
             "check": "kinematics",
@@ -179,12 +227,24 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "allegro",
-            "detail": "No native inspection adapter for ovphysx",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "allegro",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     }
   },
@@ -238,7 +298,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 306,
+        "passed_checks": 312,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -254,7 +314,21 @@
           }
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -262,10 +336,24 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 802,
+        "passed_checks": 808,
         "gaps": [],
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "ovphysx": {
@@ -273,7 +361,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 23,
+        "passed_checks": 162,
         "gaps": [
           {
             "check": "kinematics",
@@ -282,15 +370,35 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "fr3__allegro",
-            "detail": "No native inspection adapter for ovphysx",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__allegro",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro.",
-        "mitigation": "Collection acceptance read native link poses directly; the generic CLI snapshot is still unavailable."
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "mitigation": "Collection test reads native link poses; generic loaded FK coverage remains unavailable."
       }
     }
   },

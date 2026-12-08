@@ -159,6 +159,11 @@ class Inertial:
     source: Literal["file", "computed"] = "file"
 
 
+# Positive inertial floor used by the floating_6dof rails, and for otherwise
+# massless links where a solver requires explicit positive mass properties.
+MINIMAL_LINK_INERTIAL = Inertial(0.001, inertia=(1e-6, 1e-6, 1e-6, 0., 0., 0.))
+
+
 @dataclass(frozen=True)
 class Link:
     name: str

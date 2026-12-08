@@ -41,7 +41,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 92,
+        "passed_checks": 96,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -55,7 +55,17 @@
             "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -63,8 +73,18 @@
       "variant": "*",
       "evidence": {
         "raw_status": "passed",
-        "passed_checks": 146,
-        "gaps": []
+        "passed_checks": 150,
+        "gaps": [],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "ovphysx": {
@@ -72,7 +92,7 @@
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 8,
+        "passed_checks": 50,
         "gaps": [
           {
             "check": "kinematics",
@@ -81,12 +101,28 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "dex3",
-            "detail": "No native inspection adapter for ovphysx",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "dex3",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     }
   },
@@ -136,11 +172,11 @@
       }
     },
     "isaaclab": {
-      "status": "failed",
+      "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 196,
+        "passed_checks": 204,
         "gaps": [
           {
             "check": "collision_geometry",
@@ -157,38 +193,61 @@
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3.",
-        "massless_fixed_link": {
-          "link": "g_palm",
-          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004,
-            0.004,
-            0.004
-          ],
-          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
-      },
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      }
     },
     "isaaclab-newton": {
       "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 368,
+        "passed_checks": 376,
         "gaps": [],
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "ovphysx": {
-      "status": "failed",
+      "status": "passed_with_documented_gaps",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
-        "passed_checks": 14,
+        "passed_checks": 98,
         "gaps": [
           {
             "check": "kinematics",
@@ -197,29 +256,40 @@
             "cause": "coverage"
           },
           {
-            "check": "model",
+            "check": "collision_geometry",
             "subject": "fr3__dex3",
-            "detail": "No native inspection adapter for ovphysx",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__dex3",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
             "cause": "coverage"
           }
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3.",
-        "mitigation": "Direct native link poses checked by the collection test; generic loaded snapshot coverage is still unavailable.",
-        "massless_fixed_link": {
-          "link": "g_palm",
-          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004,
-            0.004,
-            0.004
-          ],
-          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
-        }
-      },
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "mitigation": "Collection test reads native link poses; generic loaded FK coverage remains unavailable."
+      }
     }
   }
 }

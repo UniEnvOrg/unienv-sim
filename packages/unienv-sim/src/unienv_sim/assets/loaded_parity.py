@@ -11,7 +11,7 @@ from ..state.kinematics import body_poses_from_joints, compose_pose
 from ..state.layout import joint_reference_position, joint_slices
 from ._loaded_model import array, contact_evidence, link_poses, snapshot
 from .importers.primitives import rotation
-from .ir import Plane
+from .ir import MINIMAL_LINK_INERTIAL, Plane
 
 
 @dataclass(frozen=True)
@@ -144,17 +144,42 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
                       atol=a.tol.rotation_rad, detail=f'configuration {n}; radians')
 
 
+def _massless_inertia(a, name, observed):
+    floor = MINIMAL_LINK_INERTIAL
+    mass, tensor = observed.get('mass'), observed.get('tensor')
+    tensor = np.asarray(tensor, dtype=float) if tensor is not None else None
+    # Bound the largest absolute principal moment, independent of tensor axes.
+    moment = (float(np.linalg.norm(tensor, ord=2)) if tensor is not None and
+              tensor.shape == (3, 3) and np.isfinite(tensor).all() else None)
+    a.evidence.setdefault('massless_links', {})[name] = {'mass_kg': mass, 'max_inertia_kg_m2': moment}
+    for field, maximum, actual, present, atol in (
+        ('mass', floor.mass, mass, mass is not None, a.tol.mass_kg),
+        ('tensor', floor.inertia[0], moment, tensor is not None, a.tol.inertia_kg_m2),
+    ):
+        status = ('unavailable' if not present else 'passed' if actual is not None and
+                  0 <= actual <= maximum + atol else 'failed')
+        a.item(f'inertia.{field}', name, status, detail='native massless link must not exceed the inertial floor',
+               expected={'maximum': maximum}, actual=actual, tolerance={'absolute': atol})
+
+
 def _static(a, model):
     for feature, why in model.get('unavailable', {}).items():
         a.item(feature, a.ir.name, 'unavailable', detail=why, ledger_key=model.get('coverage_ledger', {}).get(feature))
+    frames = model.get('empty_frames')
+    if frames is None:
+        frames = {link.name for link in a.ir.links if not link.collisions}
     for link in a.ir.links:
-        if link.inertial is None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
+        if 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue
         observed = model.get('bodies', {}).get(link.name)
+        i = link.inertial
+        if i is None:
+            if link.name in frames:
+                _massless_inertia(a, link.name, observed or {})
+            continue
         if observed is None:
             a.item('inertia', link.name, 'failed', detail='link missing from native mass mapping')
             continue
-        i = link.inertial
         a.compare('inertia.mass', link.name, i.mass, observed['mass'], atol=a.tol.mass_kg, rtol=a.tol.static_rtol)
         a.compare('inertia.com', link.name, i.com, observed['com'], atol=a.tol.position_m, rtol=a.tol.static_rtol)
         x,y,z,xy,xz,yz = i.inertia
