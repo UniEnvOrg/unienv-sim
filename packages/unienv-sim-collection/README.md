@@ -295,3 +295,37 @@ does not use the Tianji wrapper. Nothing is fetched or published by staging.
 
 Point `UNIENV_SIM_E3_DEX3_LIBRARY` at the stage to run
 `test_dex3.py --collection-backend=<name>` against the legacy FK goldens.
+
+### Reach and object relocation
+
+```python
+from unienv_sim import Pose, make_env
+from unienv_sim.scene import Fixed
+from unienv_sim_collection.tasks import ObjectRelocateTask, ReachTask
+
+# robot is an EmbodimentHandle attached to world. Use one task per environment.
+task = ReachTask(world, robot, Fixed(Pose((0.45, 0.0, 0.55))), success_hold=2)
+# Or, for a scene containing a rigid object named "block":
+# task = ObjectRelocateTask(world, robot, "block", Fixed(Pose((0.5, 0.1, 0.5))))
+env = make_env(world, [*robot.nodes(), task])
+```
+
+Both tasks accept a world-frame `Region` or pose distribution. For an
+embodiment with several end effectors, specify `side=`. Reach records `target`
+in `task.params` and uses the named TCP. The default position tolerance is
+20 mm; setting `rot_tol` also requires the shortest rotation angle to be below
+that tolerance (in radians) and subtracts the angle from the reward. Without
+it, the reward is negative position error.
+
+Relocate records `goal` in `task.params` and `task.goal`. It requires the
+object root to be within 30 mm of the goal and its linear and angular speeds
+to be below `linear_tol=0.02` m/s and `angular_tol=0.1` rad/s. With
+`require_release=True` (the default), no EEF pad may be gripping the object.
+A pad's net force against that object alone counts as a grasp above
+`min_force=0.1` N. Reward is negative position error plus `grasp_bonus=0.05`
+while grasping. Goal orientation is recorded but does not affect relocation.
+Both tasks evaluate these conditions at the end of each control step.
+
+The B7 fixtures in `tests/test_tabletop_tasks.py` use the FR3 and Franka Hand
+sources selected via `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` and a local public
+block catalogue. They test the task signals, not controller performance.

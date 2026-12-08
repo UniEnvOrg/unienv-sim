@@ -1,9 +1,7 @@
 """B7 acceptance for the authored FR3 and Franka Hand (no network or bundled meshes)."""
 import json
-import os
 from contextlib import closing
 from dataclasses import replace
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -17,36 +15,9 @@ from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import Embodiment, assemble
 
 
-def _staged_parts(tmp_path):
-    legacy = os.environ.get("UNIENV_SIM_LEGACY_GENESIS_ROBOTS")
-    if not legacy:
-        pytest.skip("set UNIENV_SIM_LEGACY_GENESIS_ROBOTS to the legacy checkout's collection assets/robots")
-    legacy = Path(legacy).resolve()
-    # Stage only new package metadata. Read the unmodified e8d0530 MJCFs and
-    # their meshes in place, via links in the test workspace (no publication).
-    refs = {}
-    for name, directory, model, role, frames in (
-        ("fr3", "franka_fr3_arm", "fr3_arm.xml", "arm", {
-            "flange": {"link": "fr3_link7", "origin": {"position": [0, 0, .107],
-                        "quat": [.9238795325112867, 0, 0, -.3826834323650898]}}}),
-        ("franka_hand", "eef", "hand.xml", "eef", {
-            "mount": {"link": "hand"}, "tcp": {"link": "hand", "origin": {"position": [0, 0, .1114]}}}),
-    ):
-        part = tmp_path / directory
-        part.mkdir()
-        # Copy the tiny XML so the manifest's source does not escape its root.
-        (part / model).write_bytes((legacy / directory / model).read_bytes())
-        (part / "manifest.json").write_text(json.dumps({"name": name, "sources": {"*": model},
-            "interface": {"role": role, "frames": frames}, "package": {"id": f"robots/parts/{role}s/{name}"}}))
-        refs[role] = part
-    for directory in ("franka_fr3", "franka_emika_panda"):
-        (tmp_path / directory).symlink_to(legacy / directory, target_is_directory=True)
-    return refs
-
-
 @pytest.mark.b7
-def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
-    refs = _staged_parts(tmp_path)
+def test_fr3_franka_hand(collection_backend, tmp_path, fr3_parts, record_property):
+    refs = fr3_parts
     # Compare ad hoc assembly with loading the equivalent sources-only package.
     adhoc = assemble(refs["arm"], refs["eef"])
     assembled = tmp_path / "assembled"
@@ -120,9 +91,8 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
 
 
 @pytest.mark.b7
-def test_fr3_gravity_compensation(collection_backend, tmp_path, record_property):
-    parts = _staged_parts(tmp_path)
-    robot = assemble(parts["arm"], parts["eef"])
+def test_fr3_gravity_compensation(collection_backend, fr3_parts, record_property):
+    robot = assemble(fr3_parts["arm"], fr3_parts["eef"])
     uncompensated = replace(robot, name="uncompensated")
     compensated = replace(robot, name="compensated")
     # Keep scene gravity on and build both robots in the same environment,

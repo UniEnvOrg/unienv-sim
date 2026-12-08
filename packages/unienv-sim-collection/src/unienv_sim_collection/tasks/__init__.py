@@ -12,7 +12,7 @@ from unienv_sim.scene import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 
 from ..state import Leaf, _bind_leaves, _read_leaves
 
-__all__ = ["Task", "TaskSignals"]
+__all__ = ["Task", "TaskSignals", "ReachTask", "ObjectRelocateTask"]
 
 
 def _is_pose(dist):
@@ -153,3 +153,6 @@ class Task(TaskNode):
         if self._signals is None:
             self._signals = self._read_signals()
         return self._signals
+
+
+from .tabletop import ObjectRelocateTask, ReachTask
