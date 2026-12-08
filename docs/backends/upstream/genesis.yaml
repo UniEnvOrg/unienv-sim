@@ -94,7 +94,7 @@
   reason: The adapter restores an infinite plane only on an immovable link; it does not substitute a finite collider for an authored moving infinite surface.
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Moving analytic planes have a verified Genesis contract.
-  probe: test_parity.py::test_mjcf_world_plane_supports_a_floating_child
+  probe: test_parity.py::test_refuses_analytic_plane_on_a_moving_link
 - feature: render.raster.segmentation_decode
   rung: mapped
   fallback: Use Genesis's decoded IDs and map them into the canonical label table on the output device.

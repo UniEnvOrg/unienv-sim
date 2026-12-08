@@ -234,18 +234,29 @@ def test_exclusions_need_input_evidence(tmp_path):
     main = tmp_path / 'main.xml'
     main.write_text('<mujoco><include file="stray.xml"/></mujoco>')
     sites = mjcf_include_sites([main, stray])
+    nested = tmp_path / 'models' / 'sub.xml'
+    nested.parent.mkdir()
+    nested.write_text('<mujocoinclude><include file="stray.xml"/></mujocoinclude>')
+    root = tmp_path / 'nested.xml'
+    root.write_text('<mujoco><include file="models/sub.xml"/></mujoco>')
+    assert mjcf_include_sites([root])[str(stray)] == [str(nested)]
     cause, evidence = import_exclusion(stray, error, sites[str(stray)])
     assert cause == 'non_standalone_candidate' and evidence == {'included_by': [str(main)]}
     assert runner._error(stray, 'mujoco', str(error), stage='import', cause=cause)['items'][0]['category'] is None
     keyframe = tmp_path / 'overlay.xml'
     keyframe.write_text('<mujoco><keyframe><key qpos="0 1"/></keyframe></mujoco>')
     assert import_exclusion(keyframe, error, ())[0] == 'non_standalone_candidate'
+    keyframe.write_text('<mujoco><keyframe><key name="empty"/></keyframe></mujoco>')
+    assert import_exclusion(keyframe, error, ()) == (None, None)
     keyframe.write_text('<mujoco><worldbody><body/></worldbody><keyframe><key qpos="0 1"/></keyframe></mujoco>')
     assert import_exclusion(keyframe, error, ()) == (None, None)
     overlay = tmp_path / 'actuators.xml'
     overlay.write_text('<mujoco><worldbody><site name="world"/></worldbody><actuator>'
                        '<general site="body" refsite="world"/></actuator></mujoco>')
     assert import_exclusion(overlay, error, ())[1] == {'unbound_transmission_references': ['site:body']}
+    overlay.write_text('<mujoco><worldbody><site name="world"/></worldbody><actuator>'
+                       '<general site="world"/></actuator></mujoco>')
+    assert import_exclusion(overlay, error, ()) == (None, None)
     source = tmp_path / 'item.urdf'
     source.write_text('<robot name="item"><link name="body"><visual><geometry><mesh filename="body.obj"/>'
                       '</geometry></visual></link></robot>')

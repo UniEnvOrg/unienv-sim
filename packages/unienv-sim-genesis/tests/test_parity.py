@@ -678,6 +678,23 @@ def test_mjcf_world_plane_supports_a_floating_child(genesis_device, tmp_path):
         w.close()
 
 
+def test_refuses_analytic_plane_on_a_moving_link(genesis_device):
+    from unienv_sim import RobotSpec
+    from unienv_sim.assets import AssetIR, Joint, Link
+
+    base = Link('base')
+    floor = _floor().ir.links[0]
+    asset = Asset(AssetIR('moving_plane', base.name, (base, floor),
+                          (Joint('slide', 'prismatic', base.name, floor.name),)))
+    world = make_world(SceneSpec(.01, robots=[RobotSpec('floor', asset)]),
+                       physics='genesis', render=False, device=genesis_device)
+    try:
+        with pytest.raises(ValueError, match='analytic plane requires an immovable link'):
+            initialize(world)
+    finally:
+        world.close()
+
+
 def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, monkeypatch):
     from dataclasses import replace
 

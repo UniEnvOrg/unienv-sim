@@ -55,7 +55,11 @@ def mjcf_include_sites(paths):
 
 
 def import_exclusion(path, error, include_sites):
-    """Return a cause and inspectable evidence, never infer either from a hint."""
+    """Return a corpus-relative exclusion with structural evidence, never from a hint.
+
+    An included document rejected in isolation is a non-standalone *candidate*:
+    this does not certify the document or rule out a defect in the importer.
+    """
     from ast import literal_eval
     from pathlib import Path
     from urllib.parse import unquote
