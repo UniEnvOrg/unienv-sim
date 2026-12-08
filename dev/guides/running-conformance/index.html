@@ -1355,6 +1355,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Reading the report">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#probe-configurations-in-self-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probe configurations in self-contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8823,6 +8840,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Reading the report">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#probe-configurations-in-self-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Probe configurations in self-contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8901,6 +8935,14 @@ name. This works with or without pytest plugin autoload.</p>
 <p>MuJoCo is the anchor when it is in the list; <code>--drift-anchor NAME</code> picks another. Each pair runs the kit's arm and box-drop scenes from the same L1 start with the same actuator commands at matching control ticks, and records RMS and maximum L0 differences per field. Drift is reported, not gated. Only simulators are compared: backends whose <code>BackendSpec.purpose</code> is <code>"testing"</code> (the reference backends) are left out even when requested.</p>
 <h2 id="reading-the-report">Reading the report<a class="headerlink" href="#reading-the-report" title="Permanent link">&para;</a></h2>
 <p>Failed tests carry pytest's message; skipped tests carry a <code>skip_reason</code> naming what was not claimed (<code>"tendons not claimed"</code>) or not available (<code>"drift requires two simulator backends"</code>). Controller tests record tracking errors under <code>controller</code>, render tests the graphics devices used under <code>render_devices</code> (also summarized under <code>graphics_paths</code>), and drift tests the comparisons under <code>drift</code>. The <a href="../../backends/support-matrix/">support matrix</a> shows the committed reports in full.</p>
+<h3 id="probe-configurations-in-self-contact">Probe configurations in self-contact<a class="headerlink" href="#probe-configurations-in-self-contact" title="Permanent link">&para;</a></h3>
+<p>The standard loaded-parity probe can sample a configuration in self-contact.
+The small-signal actuator oracle does not model contact forces, so it cannot
+assess drive response at that pose. When the evidence isolates the failures to
+self-contact, record the row as <code>incomplete</code> with cause <code>coverage</code> and name the
+contact pair and configuration. Keep the raw result; a diagnostic rerun does
+not replace it. The tracked fix is deterministic contact-free sampling for
+all assets in the standard probe, rather than picking a new seed per asset.</p>
 <h2 id="refreshing-the-reports-on-this-site">Refreshing the reports on this site<a class="headerlink" href="#refreshing-the-reports-on-this-site" title="Permanent link">&para;</a></h2>
 <p>Use the GPU verification entry point on the verification host. It needs no
 self-hosted GitHub runner and does not install packages:</p>

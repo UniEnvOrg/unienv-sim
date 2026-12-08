@@ -3765,5 +3765,347 @@
         "min_same_link_depth_gap_m": 0.290000319480896
       }
     }
+  },
+  "E3_leap_v1": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo 4.1.0 (CPU); *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 1.918433960024224e-07
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "MuJoCo",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2140,
+          "rgb_and_mask_sha256": "14809fcda3cd5417a9b989dc61cf05876adaa88c794c403db3902c108a50eb71"
+        },
+        "standard_g7_assembly_status": "incomplete",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "g7_seed_0": {
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          },
+          "leap_v1": {
+            "status": "passed"
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo Warp; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.4341857907117515e-07,
+          "articulated": 1.6578447264992136e-07
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "MJWarp raytrace",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2141,
+          "rgb_and_mask_sha256": "186bee56e5aa11f78a7a0ea91f56918f67a190b98c501f220bd60f2a03c83f7e"
+        },
+        "standard_g7_assembly_status": "incomplete",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "g7_seed_0": {
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          },
+          "leap_v1": {
+            "status": "passed"
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MJX; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 2.9421667480100666e-07
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "MuJoCo renderer (MJX physics has no renderer role)",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2140,
+          "rgb_and_mask_sha256": "14809fcda3cd5417a9b989dc61cf05876adaa88c794c403db3902c108a50eb71"
+        },
+        "standard_g7_assembly_status": "incomplete",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "g7_seed_0": {
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          },
+          "leap_v1": {
+            "status": "passed"
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Genesis 1.5.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "generated",
+        "reason": "part 'body' has no role-selected native source",
+        "native_max_matrix_error": {
+          "home": 2.8271366847576473e-07,
+          "articulated": 3.1105268555320364e-07
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "Genesis raster",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2138,
+          "rgb_and_mask_sha256": "606607757b36425fbf51a84ecf6be135d02f6f568702aa165f68139b032510c7"
+        },
+        "standard_g7_assembly_status": "failed",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "g7_seed_0": {
+          "leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              3,
+              0
+            ]
+          },
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              3,
+              0
+            ]
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab / Kit 6.2; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "native_max_matrix_error": {
+          "home": 1.0738188850320843e-06,
+          "articulated": 1.3634499328452065e-06
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "Kit RTX",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2138,
+          "rgb_and_mask_sha256": "890e4ad2e3369bc8509eb4f2f5946e8cd17972e5d8ad754ee46a795bf7cae47e"
+        },
+        "standard_g7_assembly_status": "failed",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "palm_native_properties": {
+          "link": "g_palm",
+          "mass_kg": 0.0010000000474974513,
+          "inertia_diagonal_kg_m2": [
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
+          ]
+        },
+        "g7_seed_0": {
+          "leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              6,
+              0
+            ]
+          },
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              7,
+              0
+            ]
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Rechecked against the shared Isaac massless-link fix; pre-fix 1 kg observation is superseded.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab Newton / Newton 1.6.1; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "native_max_matrix_error": {
+          "home": 6.075376037806279e-07,
+          "articulated": 6.884956054165059e-07
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "Newton/Warp (default OvRTX dependencies absent in this env)",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2138,
+          "rgb_and_mask_sha256": "d30e6c2ac633db689f5d5f80fc348b42d954096b65d1b3d5462325ba53969981"
+        },
+        "standard_g7_assembly_status": "failed",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "palm_native_properties": {
+          "link": "g_palm",
+          "mass_kg": 0.0010000000474974513,
+          "inertia_diagonal_kg_m2": [
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
+          ]
+        },
+        "g7_seed_0": {
+          "leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              2,
+              0
+            ]
+          },
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              2,
+              0
+            ]
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Default OvRTX render was unavailable in this env (no ovrtx/ovstage); existing Warp route verified visual A/B.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab OvPhysX; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_leap_v1.py::test_fr3_leap_v1",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "native_max_matrix_error": {
+          "home": 1.0738188850320843e-06,
+          "articulated": 1.3634499328452065e-06
+        },
+        "visual_mtllib_ablation": {
+          "renderer": "OvRTX",
+          "rgb_and_entity_mask_equal": true,
+          "foreground_pixels": 2138,
+          "rgb_and_mask_sha256": "670b16629ed8a98f32fc9f13c6bc10d73bb74252d0d6e1dde9919ee19c29d911"
+        },
+        "standard_g7_assembly_status": "failed",
+        "g7_coverage": "See leap-v1-parity.json for the raw standard report, readback gaps, and supplementary diagnostics. Neither seed 17 nor the pair-off diagnostic replaces seed 0.",
+        "scope": "Native home and articulated FK vs legacy, flange/TCP/pad links, all 16 legacy position gains. Loaded parity and supplementary actuator evidence are separate.",
+        "palm_native_properties": {
+          "link": "g_palm",
+          "mass_kg": 0.0010000000474974513,
+          "inertia_diagonal_kg_m2": [
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
+          ]
+        },
+        "g7_seed_0": {
+          "leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              6,
+              0
+            ]
+          },
+          "fr3__leap_v1": {
+            "status": "incomplete",
+            "cause": "coverage",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact",
+            "review_pair_off_response_failures": [
+              6,
+              0
+            ]
+          }
+        }
+      },
+      "attempts": [
+        "Verbatim pinned OBJ bytes. Confirmed that authoring legacy controller damping (.1 rather than vendor .01) in MJCF preserves it on native and converted routes.",
+        "Rechecked against the shared Isaac massless-link fix; pre-fix 1 kg observation is superseded.",
+        "Standard seed-0 loaded parity plus separate contact-free probes; no backend variant or tolerance change."
+      ]
+    }
   }
 }
