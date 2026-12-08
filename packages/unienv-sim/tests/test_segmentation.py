@@ -70,7 +70,7 @@ def test_only_finest_needed_id_image_and_class_metadata(monkeypatch):
         _, frames, _ = env.reset()
         assert calls[-1] == {"camera": {"seg_link": "points"}}
         assert frames["seg_class"].dtype == np.int32
-        assert env.observation_space["seg_class"].metadata["labels"] == {"0": "background", "1": "cup"}
+        assert env.observation_space["seg_class"].metadata["labels"] == {0: "background", 1: "cup"}
         assert env.observation_space["seg_class"].metadata["segmentation_level"] == "class"
         before = len(world.render_pipeline._seg_lookups)
         world.render_pipeline.schedule("camera", ["seg_link"])

@@ -339,6 +339,8 @@ def test_batched_episode_blocks_keep_order_and_snapshot_values(tmp_path):
             assert episode.metadata["env_index"] == 2
             assert episode.metadata["outcome"]["reason"] == "reset"
             assert len(episode) == 70
+            assert episode.buffer.get_episode_segments() == [(0, 70, 0)]
+            np.testing.assert_array_equal(episode.buffer.get_episode_ids(slice(None)), np.zeros(70, dtype=np.int64))
             np.testing.assert_allclose([episode.frame(i)["action"][1] for i in range(70)],
                                        .1 * np.arange(70) / 70, atol=1e-8)
     finally:

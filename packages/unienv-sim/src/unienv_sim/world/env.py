@@ -12,8 +12,8 @@ from .sim_world import SimWorld
 
 
 class _SimWorldEnv(WorldEnv):
-    def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False):
-        super().__init__(world, node)
+    def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False, remote_batching=True):
+        super().__init__(world, node, remote_batching=remote_batching)
         self._recorders = recorders
         self._defer_targets, self._return_state = defer_targets, return_state
         self._inside_reset = False
@@ -95,13 +95,16 @@ class _SimWorldEnv(WorldEnv):
 
 
 def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | None = "auto",
-             direct_return: bool = True) -> WorldEnv:
+             direct_return: bool = True, remote_batching: bool = True) -> WorldEnv:
     """Build the world and node spaces at the scene control rate without reading observations.
 
     Following UniEnvPy, a single observation/action node's space and values are
     returned directly by default. Set ``direct_return=False`` to keep node names.
     Pass the initial seed to :func:`make_world` to avoid rebuilding on a seeded first reset.
     A task's ``success`` info remains promoted in either mode.
+    Eligible UniEnv remote proxies batch adjacent calls by default. Set
+    ``remote_batching=False`` to disable that optimization; simulator hosts
+    still use their fused control-interval RPC.
     """
     from ..nodes.native import compose_nodes
     from ..nodes.task import TaskNode
@@ -160,4 +163,5 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     policies = tuple(map(fusion_policy, accepted))
     defer = all(policy.defer_targets for policy in policies)
     snapshot = bool(recorders) or any(policy.reads_state_after_step for policy in policies)
-    return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot)
+    return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot,
+                        remote_batching=remote_batching)

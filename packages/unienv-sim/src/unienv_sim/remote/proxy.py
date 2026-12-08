@@ -110,12 +110,13 @@ class _Remote:
         return self._call("render", requests, mask=mask)
 
     def _render_chunks(self, requests, mask, draw):
-        # UniEnv's default frame ceiling is 256 MiB. Chunk rows only when the
-        # response would exceed it; ordinary requests preserve the direct wire buffers.
+        # Size raw image data against the negotiated ceiling, leaving room for
+        # framing and metadata. Typical replies keep their direct wire buffers.
         sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
         row_bytes = sum(prod(self._cameras[cam].resolution) * sum(sizes.get(k, 4) for k in outputs)
                         for cam, outputs in requests.items())
-        limit = 240 * 1024**2
+        ceiling = self._session.client.max_frame_size
+        limit = ceiling - ceiling // 16
         if not row_bytes or row_bytes * self.batch_size <= limit:
             return draw(requests, mask)
         ids = mask_ids(None if mask is None else to_numpy(mask), self.batch_size)

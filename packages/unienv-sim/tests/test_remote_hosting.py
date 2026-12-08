@@ -65,6 +65,35 @@ def test_split_remote_render_mask_and_labels(monkeypatch):
     assert proc.returncode == 0
 
 
+def test_render_chunks_use_negotiated_frame_limit():
+    from types import SimpleNamespace
+
+    from unienv_interface.remote import RemoteServer
+    from unienv_sim.remote.proxy import _Remote
+
+    # Two rows fit under the server's advertised cap, not three. The client's
+    # own transport is configured at the usual much larger limit.
+    with RemoteServer(max_frame_size=4096) as server, server.connect() as client:
+        assert client.max_frame_size == 4096
+        renderer = _Remote()
+        renderer._session = SimpleNamespace(client=client)
+        renderer._cameras = {'camera': SimpleNamespace(resolution=(24, 24))}
+        renderer.batch_size = 5
+        request = {'camera': {'rgb': None}}
+        source = np.broadcast_to(np.arange(5, dtype=np.uint8)[:, None, None, None], (5, 24, 24, 3))
+        masks = []
+
+        def draw(requests, mask):
+            assert requests == request
+            masks.append(np.flatnonzero(mask).tolist())
+            return {'camera': {'rgb': source[mask]}}
+
+        mask = np.array([True, False, True, True, False])
+        result = renderer._render_chunks(request, mask, draw)
+        assert masks == [[0, 2], [3]]
+        np.testing.assert_array_equal(result['camera']['rgb'], source[mask])
+
+
 @pytest.mark.hosting
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
@@ -536,30 +565,6 @@ def test_stream_send_timeout_bounds_stalled_peer():
         reader.close()
 
 
-def test_websocket_send_timeout_closes_stalled_transport():
-    from socket import SHUT_RDWR
-    from threading import Event
-    from types import SimpleNamespace
-
-    from unienv_sim.remote.launch import _bound_websocket_send
-
-    closed = Event()
-
-    def shutdown(how):
-        assert how == SHUT_RDWR
-        closed.set()
-
-    def send(parts, size):
-        closed.wait(3.)
-
-    transport = SimpleNamespace(send_timeout=.03, send=send,
-                                connection=SimpleNamespace(socket=SimpleNamespace(shutdown=shutdown)))
-    _bound_websocket_send(transport)
-    with pytest.raises(TimeoutError, match="WebSocket send"):
-        transport.send((b"x",), 1)
-    assert closed.is_set()
-
-
 @pytest.mark.hosting
 def test_hung_owned_host_is_killed_and_reaped(tmp_path):
     import os
@@ -697,12 +702,17 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
         while not ready.is_file():
             assert proc.poll() is None and monotonic() < deadline, 'WebSocket test host failed to start'
             sleep(.02)
-        cfg = HostConfig(address=ready.read_text().strip(), call_timeout=10.)
+        cfg = HostConfig(address=ready.read_text().strip(), startup_timeout=30., call_timeout=10., send_timeout=35.)
         scene = projection_scene('reference-camera', ('depth', 'seg_link'))
         world = make_world(scene, physics='reference', render='reference-camera', render_host=cfg, num_envs=3)
         try:
             initialize(world)
             pipe = world.render_pipeline
+            session = pipe.renderers['reference-camera']._session
+            assert session.client.timeout == cfg.call_timeout
+            assert session.client.transport.send_timeout == cfg.send_timeout
+            # UniEnv owns the WebSocket send deadline; Session does not wrap send.
+            assert 'send' not in vars(session.client.transport)
             cam = scene.cameras[0].name
             pipe.schedule(cam, ['depth', 'seg_link'])
             result = pipe.observation(cam, ['depth', 'seg_link'])

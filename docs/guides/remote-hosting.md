@@ -28,6 +28,33 @@ startup_timeout = 90.0
 
 Renderer `render_options` are sent to the render host, which selects and validates graphics paths against its own hardware before loading the renderer. For example `render_options={"blender": {"device": {"cycles": "nvidia:optix"}}}` selects OptiX in the Blender environment, not in the task interpreter. Use matching client and host checkouts for the wire contract.
 
+## Opt in to camera compression on a hosted environment
+
+UniEnv can encode the ordered observations of a hosted `Env`. After
+`make_env` has bound the camera nodes, use the selected node's lossless defaults:
+
+```python
+from unienv_interface.remote import RemoteClient, RemoteServer
+
+# env was built with wrist_camera_node among its observation nodes.
+with RemoteServer() as server:
+    server.register("task", env)
+    address = server.listen("tcp://127.0.0.1:0")
+    offer = wrist_camera_node.stream_codec_options()
+    with RemoteClient.connect(address, stream_codecs=offer) as client:
+        context, observation, info = client.env("task").reset()
+```
+
+The offer selects the camera's exact source name. It uses `rgb-delta` for RGB
+and `depth-xor` for metric depth (both bit-exact with `unienv[lossless]`);
+segmentation and other cameras stay stateless. To share an option across several
+cameras, list their names in `sources`. For lossy video or depth quantisation,
+see the [UniEnv remote codec guide](https://unienvorg.github.io/UniEnv/guides/remote-execution/).
+This requires UniEnv with source-scoped negotiation. Older peers decline the
+scoped offer, rather than enabling a codec on other cameras. Omit the offer to
+keep all cameras stateless. `HostConfig`'s split physics/render RPCs, standalone
+`render()`, and latest-wins subscriptions do not use ordered stream codecs.
+
 ## Attach, assets and shutdown
 
 Start a host in its own environment:
