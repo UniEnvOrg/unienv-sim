@@ -15,9 +15,10 @@ for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp')]:
     spec = get_backend(name)
     assert spec.families == ('isaac',)
     assert spec.hosting.python == '==3.12.*'
-    assert spec.render.capabilities.renderers == (variant,)
-    assert spec.render.capabilities.output_devices == ('cuda',)
-    path, = spec.render.capabilities.graphics
+    assert spec.render.capabilities.renderers == ((variant,) if name == 'isaaclab' else ('ovrtx', 'warp'))
+    caps = spec.render.capabilities.for_variant(variant)
+    assert caps.output_devices == ('cuda',)
+    path, = caps.graphics
     assert path.api == variant
     assert path.verified == (('nvidia:rtx',) if variant == 'rtx' else ('nvidia:cuda',))
     assert spec.physics.capabilities.slot_modes == frozenset({'park', 'reload'})
@@ -561,7 +562,7 @@ def test_warp_masked_light_edit_keeps_neighbor_pixels(tmp_path, isaac_backend, i
                                           pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs={"rgb": None})],
                       lighting=Lighting(dome=None, lights=[DistantLight("sun", illuminance=450., angle=0.,
                                                                         cast_shadows=True)]))
-    world = isaac_world(scene, physics="isaaclab-newton", num_envs=2)
+    world = isaac_world(scene, physics="isaaclab-newton", renderer="warp", num_envs=2)
     initialize(world)
     pipe = world.render_pipeline
     before = host(pipe.render(["camera"])["camera"]["rgb"]).copy()
@@ -716,7 +717,7 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
     spec = SceneSpec(.02, objects=[ObjectSpec("block", card, pose=Pose((0., 0., 1.5)), fixed=True)],
                      cameras=[camera], lighting=Lighting(dome=None),
                      splats=[SplatSpec("cloud", str(ply), Uniform(Pose((-.06, 0., 2.)), Pose((.06, 0., 2.))))])
-    world = make_world(spec, physics="isaaclab-newton", num_envs=2, seed=11)
+    world = make_world(spec, physics="isaaclab-newton", renderer="warp", num_envs=2, seed=11)
     try:
         initialize(world)
         path = _export_ply(ply)
@@ -731,7 +732,7 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
         world.close()
     camera.outputs["depth"] = None
     with pytest.raises(ValueError, match="'depth' is not available with Gaussian splats"):
-        make_world(spec, physics="isaaclab-newton", num_envs=2).freeze_scene()
+        make_world(spec, physics="isaaclab-newton", renderer="warp", num_envs=2).freeze_scene()
 
 
 @pytest.mark.newton
@@ -1218,7 +1219,7 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
     camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs=outputs)
     lights = Lighting(background=Background(color=(0., 0., 0.)))
     scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=lights)
-    world = isaac_world(scene, physics=isaac_backend, num_envs=2)
+    world = isaac_world(scene, physics=isaac_backend, renderer="warp", num_envs=2)
     initialize(world)
     before = host(world.render_pipeline.render(["cam"])["cam"]["depth"]).copy()
     positions = host(world.state(mask=[False, True])["soft"]["vertex_pos"]).copy()
@@ -1253,6 +1254,123 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
         assert host(images["seg_visual"])[0, y, 32] == 0
 
 
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("kind,depth", [("cloth", 1.), ("volume", .94), ("rod", .980)])
+def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
+    from unienv_sim import (Background, CameraSpec, ClothGrid, DeformableMaterial, DeformableSpec, Intrinsics,
+                            Lighting, Pose, Rod, SceneSpec, VolumeGrid)
+    from unienv_sim.conformance.scenes import host, initialize
+
+    rest = {"cloth": ClothGrid((.2, .2), (3, 3)), "volume": VolumeGrid((.2, .2, .12), (3, 3, 3)),
+            "rod": Rod(.22, 5)}[kind]
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), color=(1., 0., 0., 1.), material=DeformableMaterial(radius=.020))
+    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg_visual", "seg_entity", "seg_link", "seg_class"))
+    intrinsics = Intrinsics(60, 60, 32, 30)
+    camera = CameraSpec("cam", (64, 60), intrinsics, outputs=outputs)
+    cameras = [camera]
+    if isaac_backend == "isaaclab-newton" and kind == "cloth":
+        cameras.append(CameraSpec("mixed", (64, 60), intrinsics,
+                                  outputs={"depth": "isaaclab-newton.ovrtx", "normals": "isaaclab-newton.warp"}))
+    lights = Lighting(background=Background(color=(.01, .02, .03), intensity=614.4))
+    scene = SceneSpec(.01, deformables=[soft], cameras=cameras, lighting=lights)
+    world = isaac_world(scene, physics=isaac_backend, num_envs=2)
+    initialize(world)
+    before = host(world.render_pipeline.render(["cam"])["cam"]["depth"]).copy()
+    positions = host(world.state(mask=[False, True])["soft"]["vertex_pos"]).copy()
+    positions[..., 0] += .4
+    if kind == "rod":
+        # Center the projected rod on a camera scanline; the source starts at x=0.
+        positions[..., 0] -= .10
+    world.write_state({"soft": {"vertex_pos": positions}}, mask=[False, True])
+    images = world.render_pipeline.render(["cam"], mask=[False, True])["cam"]
+    observed, rgb = host(images["depth"]), host(images["rgb"])
+    print(f"{kind}: depth before/after={before[1].min()}/{observed[0].min()}, "
+          f"after bbox={np.argwhere(np.isfinite(observed[0])).min(axis=0).tolist() if np.isfinite(observed[0]).any() else None}")
+    y, x = 30, 57
+    np.testing.assert_allclose(observed[0, y, x], depth, atol=.015)
+    assert observed[0, y, 32] >= camera.far
+    assert np.max(np.abs(rgb[0, y, x].astype(int) - rgb[0, y, 32])) > 8
+    hit = rgb[0, y, x].astype(int)
+    assert hit[0] > max(hit[1:]) + 15, hit
+    labels = host(images["seg_visual"])
+    assert world.render_pipeline.segmentation_labels("cam", "visual")[int(labels[0, y, x])] == "soft/surface/surface"
+    assert labels[0, y, 32] == 0
+    np.testing.assert_allclose(rgb[0, y, 32], [25, 39, 48], atol=2)
+    if kind != "rod":
+        rule = "output.isaac.deformable_ovrtx"
+        visibility, = [item for item in world.build_report()["isaac_parity"] if item["rule_id"] == rule]
+        expected = {f"camera/cam/{output}" for output in outputs}
+        if len(cameras) > 1:
+            expected.add("camera/mixed/depth")
+            metadata = world.render_pipeline.output_metadata("mixed", "normals")
+            assert metadata["renderer"] == "isaaclab-newton.warp"
+            assert all(item["rule_id"] != rule for item in metadata["fallbacks"])
+            assert visibility in world.render_pipeline.output_metadata("mixed", "depth")["fallbacks"]
+        assert visibility["category"] == "approximated"
+        assert set(visibility["outputs"]) == expected
+        for output in outputs:
+            assert visibility in world.render_pipeline.output_metadata("cam", output)["fallbacks"], output
+    normals = host(images["normals"])
+    assert np.isfinite(normals[0, y, x]).all()
+    assert np.isnan(normals[0, y, 32]).all()
+    assert np.linalg.norm(normals[0, y, x]) == pytest.approx(1., abs=.05)
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_ovrtx_deformable_native_shading(isaac_backend, isaac_world, kind):
+    from pxr import UsdGeom
+
+    from unienv_sim import (CameraSpec, ClothGrid, DeformableSpec, DomeLight, Intrinsics,
+                            Lighting, PhysicsSpec, Pose, SceneSpec, VolumeGrid)
+    from unienv_sim.conformance.scenes import host, initialize
+
+    camera = CameraSpec("cam", (112, 100), Intrinsics(116, 116, 55.5, 49.5),
+                        pose=Pose((0, 0, -.24)), outputs=dict.fromkeys(("rgb", "depth", "seg_visual")))
+    shape = ClothGrid((.62, .58), (8, 8)) if kind == "cloth" else VolumeGrid((.62, .58, .15), (8, 8, 2))
+    soft = DeformableSpec("soft", kind, shape, pose=Pose((0, 0, .7)), color=(.09, .46, .93, 1.))
+    scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=Lighting(dome=DomeLight(intensity=120.)),
+                      physics=PhysicsSpec(gravity=(0, 0, 0)))
+    frames = []
+    for mode in (None, "flat"):
+        options = {isaac_backend: {"deformable_shading": mode}} if mode else {}
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, render_options=options))
+        try:
+            mask = [False, True]
+            pos = host(world.state(mask=mask)["soft"]["vertex_pos"]).copy()
+            x, y = pos[..., 0], pos[..., 1]
+            pos[..., 2] += .062 * np.sin(12*x + .45) * np.cos(8*y - .31) + .035 * np.sin(17*y)
+            world.write_state({"soft": {"vertex_pos": pos}}, mask=mask)
+            data = world.render_pipeline.render(["cam"], mask=mask)["cam"]
+            frames.append({key: host(value)[0].copy() for key, value in data.items()})
+            mesh = UsdGeom.Mesh.Get(world.native.stage, "/World/envs/env_1/Deformable0/surface")
+            assert mesh.GetSubdivisionSchemeAttr().Get() == ("none" if mode else "catmullClark")
+            assert not mesh.GetNormalsAttr().HasAuthoredValueOpinion()
+            if not mode:
+                assert mesh.GetPrim().GetAttribute("refinementLevel").Get() == 0
+            rules = {item["rule_id"] for item in world.build_report()["isaac_parity"]}
+            assert ("output.isaac.deformable_rtx_smooth" in rules) == (mode is None)
+            assert "output.isaac.deformable_ovrtx_color" in rules
+        finally:
+            world.close()
+    smooth, flat = frames
+    hit = flat["seg_visual"] != 0
+    assert hit.sum() > 1000
+    np.testing.assert_array_equal(smooth["seg_visual"], flat["seg_visual"])
+    np.testing.assert_allclose(smooth["depth"], flat["depth"], rtol=0, atol=1.e-5)
+    rgb = np.median(smooth["rgb"][hit].astype(float), axis=0)
+    assert rgb[2] > rgb[1] + 10 and rgb[1] > rgb[0] + 10, rgb
+    # The RGB edge contrast across the same interior triangles decreases with
+    # native smooth normals, without filtering either metric or label pixels.
+    def contrast(frame):
+        image = frame["rgb"].astype(float)
+        return np.abs(image[:, 1:] - image[:, :-1])[hit[:, 1:] & hit[:, :-1]].mean()
+    print(f"{kind} OVRTX first capture colour {rgb}; interior RGB edge contrast {contrast(flat):.3f} -> {contrast(smooth):.3f}")
+    assert contrast(smooth) < contrast(flat)
+
+
 def test_deformable_warp_segmentation_refused():
     from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, SceneSpec, make_world
     from unienv_sim.errors import UnsupportedError
@@ -1260,7 +1378,7 @@ def test_deformable_warp_segmentation_refused():
     soft = DeformableSpec("soft", "cloth", ClothGrid((.2, .2), (4, 4)))
     camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"seg_visual": None})
     with pytest.raises(UnsupportedError, match="cloth surface 'seg_visual'"):
-        make_world(SceneSpec(.01, deformables=[soft], cameras=[camera]), physics="isaaclab-newton").freeze_scene()
+        make_world(SceneSpec(.01, deformables=[soft], cameras=[camera]), physics="isaaclab-newton", renderer="warp").freeze_scene()
 
     # Depth works fused; request depth alone to isolate the split surface refusal
     # from the separate lack of cloth segmentation IDs.
@@ -1777,6 +1895,24 @@ def test_newton_internal_floating_ball_chain(isaac_backend, isaac_world):
     assert half_turn[0] >= 0. and abs(half_turn[2]) == pytest.approx(1., abs=1e-6)
 
 
+def test_ovrtx_missing_is_typed_and_warp_is_explicit(monkeypatch):
+    from unienv_sim import CameraSpec, Intrinsics, SceneSpec, make_world
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab import _ovrtx
+
+    monkeypatch.setattr(_ovrtx, "find_spec", lambda name: None)
+    scene = SceneSpec(.02, cameras=[CameraSpec("cam", (32, 32), Intrinsics(32, 32, 16, 16), outputs={"rgb": None})])
+    with pytest.raises(UnsupportedError, match='missing ovrtx, ovstage.*renderer="warp"') as error:
+        make_world(scene, physics="isaaclab-newton").freeze_scene()
+    assert error.value.items[0].consumer == "isaaclab-newton.ovrtx"
+    # Test routing without requiring CUDA merely to compose the Warp branch.
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.world._routes import plan_routes
+
+    caps = {"isaaclab-newton": get_backend("isaaclab-newton").render.capabilities}
+    assert plan_routes(scene, caps, "isaaclab-newton.warp", 1)["cam"]["rgb"] == ("isaaclab-newton", "warp")
+
+
 @pytest.mark.gpu
 @pytest.mark.newton
 def test_newton_internal_floating_torque_free_energy(isaac_backend, isaac_world):
@@ -1892,6 +2028,76 @@ def test_rtx_rgb_denoising_after_camera_teleport(tmp_path, isaac_backend, isaac_
     assert any(row["rule_id"] == "output.isaac.rtx_rgb_denoising" for row in world.build_report()["isaac_parity"])
 
 
+def test_rtx_sampled_dome_refuses_per_clone_lights():
+    from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, PointLight, SceneSpec, Uniform, make_world
+    from unienv_sim.errors import SelectionError
+
+    camera = CameraSpec("cam", (64, 64), Intrinsics(64, 64, 32, 32), outputs={"rgb": None})
+    for mode in (0, 4):
+        for light in (DistantLight("key", illuminance=Uniform(850., 1700.)), PointLight("key")):
+            scene = SceneSpec(.02, cameras=[camera], lighting=Lighting(lights=[light], dome=DomeLight(intensity=0.)))
+            world = make_world(scene, physics="isaaclab", num_envs=2,
+                               render_options={"isaaclab": {"dome_light_upper_lower_strategy": mode}})
+            try:
+                with pytest.raises(SelectionError, match="light-sampled dome") as exc:
+                    world.freeze_scene()
+                assert exc.value.items[0].rule_id == "output.isaac.rtx_light_partition_with_dome"
+            finally:
+                world.close()
+
+
+    for dome in (None, DomeLight(intensity=0.), DomeLight(intensity=120.)):
+        for light in (DistantLight("key", illuminance=Uniform(850., 1700.)), PointLight("key")):
+            scene = SceneSpec(.02, cameras=[camera], lighting=Lighting(lights=[light], dome=dome))
+            world = make_world(scene, physics="isaaclab-newton", num_envs=2)
+            try:
+                with pytest.raises(SelectionError, match="shared distant light rig") as exc:
+                    world.freeze_scene()
+                assert any(item.rule_id == "output.isaac.ovrtx_shared_lighting" for item in exc.value.items)
+            finally:
+                world.close()
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_rtx_limited_dome_keeps_clone_light_isolation(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.world.light_texture import srgb_to_linear
+
+    camera = CameraSpec("cam", (64, 64), Intrinsics(64, 64, 32, 32), outputs={"rgb": None},
+                        pose=Pose((0, 0, 2.), (0, 1, 0, 0)))
+    light = DistantLight("key", illuminance=1700., angle=0., cast_shadows=False)
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[camera],
+                      lighting=Lighting(lights=[light], dome=DomeLight(intensity=120.)))
+    for mode in (0, 3):
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2,
+                                       render_options={"isaaclab": {"dome_light_upper_lower_strategy": mode}}))
+        try:
+            pipe = world.render_pipeline
+
+            def brightness():
+                rgb = host(pipe.render(["cam"])["cam"]["rgb"])[:, 26:38, 26:38].astype(float) / 255.
+                return srgb_to_linear(rgb).mean(axis=(1, 2, 3))
+
+            before = brightness()
+            edit = {"mask": [False, True], "illuminance": 850.}
+            if mode == 0:
+                with pytest.raises(UnsupportedError, match="light-sampled dome") as exc:
+                    pipe.set_light("key", **edit)
+                assert exc.value.items[0].rule_id == "output.isaac.rtx_light_partition_with_dome"
+                np.testing.assert_allclose(pipe.light("key")["illuminance"], 1700.)
+            else:
+                pipe.set_light("key", **edit)
+                np.testing.assert_allclose(brightness(), before * [1., .5], rtol=.1)
+                [item] = [row for row in pipe.output_metadata("cam", "rgb")["fallbacks"]
+                          if row["rule_id"] == "output.isaac.rtx_dome_diffuse"]
+                assert item["category"] == "dropped" and item["opted_in"]
+        finally:
+            world.close()
+
+
 @pytest.mark.gpu
 @pytest.mark.kit
 @pytest.mark.parametrize("kind", ["distant", "point"])
@@ -1962,3 +2168,61 @@ def test_rtx_dlaa_target_is_tiled_atlas(isaac_backend, isaac_world, num_envs, ca
                   if row["rule_id"].startswith("output.isaac.rtx_rgb_denoising")]
     assert decision["category"] == category
     assert ("64×32" if num_envs == 2 else "64×64") in decision["detail"]
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.usefixtures("isaac_backend")
+def test_ovrtx_async_latency(isaac_world):
+    from dataclasses import replace
+
+    from unienv_sim import Pose
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.scene.spec import RenderSpec
+    from unienv_sim.conformance.scenes import host, initialize
+
+    scene = replace(projection_scene(None, ("depth",)),
+                    render=RenderSpec(backends={"isaaclab-newton": {"ovrtx": {"async_rendering": True}}}))
+    world = isaac_world(scene, physics="isaaclab-newton", num_envs=2)
+    initialize(world)
+    pipe = world.render_pipeline
+
+    def capture():
+        return host(pipe.render(["camera"])["camera"]["depth"]).copy()
+
+    first = capture()
+    pipe.set_camera_pose("camera", Pose((.33, -.02, .25), scene.cameras[0].pose.quat))
+    np.testing.assert_array_equal(capture(), first)
+    world.step()
+    assert not np.array_equal(capture(), first)
+    world.reset(mask=[True, False])
+    fresh = capture()
+    np.testing.assert_array_equal(fresh[0], first[0])
+    assert not np.array_equal(fresh[1], first[1])
+    world.reset()
+    np.testing.assert_array_equal(capture(), first)
+    assert pipe.output_metadata("camera", "depth")["latency_frames"] == 1
+
+
+def test_ovrtx_ovstage_override_refused(monkeypatch):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._ovrtx import renderer_cfg
+
+    monkeypatch.setenv("ISAAC_LAB_OVRTX_USE_OVSTAGE", "1")
+    with pytest.raises(UnsupportedError, match="unset ISAAC_LAB_OVRTX_USE_OVSTAGE"):
+        renderer_cfg({})
+
+
+def test_ovrtx_splats_points_to_warp():
+    from unienv_sim import CameraSpec, Intrinsics, SceneSpec, SplatSpec
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab.spec import NEWTON
+    from unienv_sim.world._routes import plan_routes
+
+    scene = SceneSpec(.02, splats=[SplatSpec("cloud", "cloud.ply")], cameras=[
+        CameraSpec("cam", (32, 32), Intrinsics(32, 32, 16, 16), outputs={"rgb": None}),
+    ])
+    caps = {NEWTON.name: NEWTON.render.capabilities}
+    with pytest.raises(UnsupportedError, match=r"isaaclab-newton\.ovrtx.*select isaaclab-newton\.warp"):
+        plan_routes(scene, caps, NEWTON.name, 1, fused=NEWTON.name)
+    assert plan_routes(scene, caps, f"{NEWTON.name}.warp", 1, fused=NEWTON.name)["cam"]["rgb"] == (NEWTON.name, "warp")

@@ -48,6 +48,12 @@ RENDER_RULES = ParityRules("output", (
     ParityRule("output.isaac.deformable_warp_smooth", "deformable.shading", "refused", "Warp soft hits expose only face normals; capsules use native analytic normals"),
     ParityRule("output.isaac.deformable_rtx_smooth_unavailable", "deformable.shading", "refused", "require the RTX per-prim refinement override"),
     ParityRule("output.isaac.deformable_rtx_smooth", "deformable.shading", "mapped", "use native RTX smooth normals at zero subdivision refinement"),
+    ParityRule("output.isaac.deformable_ovrtx_color", "deformable.color", "mapped", "bind the authored RGB colour as a USD Preview Surface"),
+    ParityRule("output.isaac.deformable_ovrtx", "deformable.surface", "approximated",
+               "draw updated USD meshes with incomplete coverage on curved surfaces"),
+    ParityRule("output.isaac.deformable_ovrtx_rod", "deformable.surface", "mapped", "draw native capsules"),
+    ParityRule("output.isaac.ovrtx_shared_lighting", "lighting.ovrtx.per_clone", "refused",
+               "reject clone-local emitters or changing distant lights because OVRTX does not isolate them"),
     ParityRule("output.isaac.deformable_mirror", "deformable.surface", "exact", "draw canonical boundary from nodal state"),
     ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
 ))

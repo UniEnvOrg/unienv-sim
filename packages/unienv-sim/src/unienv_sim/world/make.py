@@ -27,7 +27,7 @@ class _HostPlacement:
     def renderer(self, name, physics):
         if name == physics:
             return self.physics_render
-        return by_backend(name, self.requested_render if name == self.default_render else None,
+        return by_backend(name, self.requested_render if name == (self.default_render or "").partition(".")[0] else None,
                           configured=self.configured)
 
 
@@ -35,7 +35,7 @@ def _resolve_host_placement(spec, render, physics_host, render_host):
     configured = load_config().get("hosting", {})
     default = render if render is not None else (spec.name if spec.render else None)
     physics = by_backend(spec.name, physics_host, configured=configured)
-    fused = (by_backend(spec.name, render_host if default == spec.name else None, configured=configured)
+    fused = (by_backend(spec.name, render_host if (default or "").partition(".")[0] == spec.name else None, configured=configured)
              if spec.render else None)
     return _HostPlacement(physics, fused, default, render_host, configured)
 
@@ -45,6 +45,7 @@ def make_world(
     *,
     physics: str,
     render: str | None = None,
+    renderer: str | None = None,
     num_envs: int = 1,
     device: Any = None,
     seed: int | None = None,
@@ -57,6 +58,7 @@ def make_world(
     """Open a scene for contributions without importing a simulator implementation.
 
     ``render`` is the default backend (omitted: use physics if it has a render role).
+    ``renderer`` selects a variant on that backend, e.g. ``renderer="warp"``.
     Camera outputs can select additional backends or renderer variants. The world
     freezes on ``freeze_scene()``, ``make_env`` or the first reload; validation runs then.
     ``render_options`` is keyed by backend; its ``graphics`` and ``device`` select drawing
@@ -75,6 +77,12 @@ def make_world(
 
     # Snapshot placement before nodes pick their providers. New camera routes at
     # freeze resolve against the same configuration, even after cwd/file changes.
+    if renderer is not None:
+        if not isinstance(renderer, str) or not renderer or "." in renderer:
+            raise ValueError("renderer must name one variant; use render to select its backend")
+        if render is not None and "." in render:
+            raise ValueError("Select the default variant with either renderer or a qualified render, not both")
+        render = f"{render or physics}.{renderer}"
     placement = _resolve_host_placement(spec, render, physics_host, render_host)
 
     def compose(snapshot, checks, sensor_choices, sensor_nodes, ledger):

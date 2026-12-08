@@ -201,23 +201,34 @@ def render_decisions(world, rows, variants, sample):
                        if ("rgb", variant) in routes]
         if soft_outputs:
             names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
-                           else (world._soft_cfgs, "deformable_warp"))
+                           else (world._soft_cfgs, f"deformable_{variant}"))
             deformables = {spec.name: spec for spec in world.scene.deformables}
             for name in names:
                 spec = deformables[name]
 
-                def record(rule, outputs, detail=""):
+                def record(rule, outputs, detail="", *, scope="outputs"):
                     item = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
                                               consumer=f"{world.backend_name}.{variant}", role="render",
                                               subject=name, detail=detail)
-                    rows.append({**item.to_metadata(), "outputs": outputs})
+                    rows.append({**item.to_metadata(), scope: outputs})
 
-                record(rule, soft_outputs)
+                if variant == "ovrtx" and spec.representation in {"cloth", "volume"}:
+                    detail = ("Curved cloth: 20,915 vs 56,223 depth hits with Warp; "
+                              "volume: up to 0.197 m depth difference on shared hits. "
+                              "RGB, depth, labels and derived normals inherit the visibility loss.")
+                    record(rule, soft_outputs, detail, scope="native_outputs")
+                elif variant == "ovrtx":
+                    record("deformable_ovrtx_rod", soft_outputs, scope="native_outputs")
+                else:
+                    record(rule, soft_outputs)
                 if not rgb_outputs:
                     continue
-                if variant == "rtx" and world.render_options.get("deformable_shading", "smooth") == "smooth":
+                if (variant in {"rtx", "ovrtx"} and spec.representation in {"cloth", "volume"}
+                        and world.render_options.get("deformable_shading", "smooth") == "smooth"):
                     record("deformable_rtx_smooth", rgb_outputs,
                            "RTX Catmull–Clark shading at refinement zero preserves canonical geometry")
+                if variant == "ovrtx" and spec.representation in {"cloth", "volume"}:
+                    record("deformable_ovrtx_color", rgb_outputs)
                 if variant == "warp":
                     if spec.representation == "rod":
                         record("deformable_warp_cable_color", rgb_outputs)

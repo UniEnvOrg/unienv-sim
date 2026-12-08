@@ -1,4 +1,4 @@
-"""Kit RTX light combination rules; no simulator import or device access."""
+"""Kit RTX and OVRTX light combination rules; no simulator import or device access."""
 from unienv_sim.scene.spec import DistantLight
 from unienv_sim.world.lighting import varying_light_fields
 
@@ -22,6 +22,15 @@ def dome_strategy(options):
 
 def rules(rig, *, variant, num_envs, options, edited_light=None):
     """At build use authored semantics, not whether this seed's rows happen to agree."""
+    if variant == "ovrtx" and num_envs > 1:
+        lights = ((edited_light,) if edited_light is not None else
+                  (light for light in rig.lights if not isinstance(light, DistantLight) or varying_light_fields(light)))
+        for light in lights:
+            yield RENDER_RULES.decide("output.isaac.ovrtx_shared_lighting", f"light/{light.name}", role="render",
+                                      detail="OVRTX supports only a shared distant light rig across clones; "
+                                             "use uniform distant lights or one environment. Newton can select "
+                                             "renderer='warp' for per-environment distant lights.")
+        return
     if variant != "rtx" or rig.dome is None:
         return
     if dome_strategy(options) == 3:

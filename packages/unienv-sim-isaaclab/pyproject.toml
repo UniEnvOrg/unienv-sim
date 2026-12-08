@@ -12,7 +12,8 @@ requires-python = ">=3.10"
 dependencies = ["unienv-sim==0.0.1"]
 
 [project.optional-dependencies]
-newton = ["isaaclab==3.0.0", "unienv-sim[mesh]==0.0.1"]
+newton = ["isaaclab[ovrtx]==3.0.0", "unienv-sim[mesh]==0.0.1"]
+newton-warp = ["isaaclab==3.0.0", "unienv-sim[mesh]==0.0.1"]
 kit = ["isaaclab[isaacsim]==3.0.0", "unienv-sim[mesh]==0.0.1"]
 
 [project.entry-points."unienv_sim.backends"]

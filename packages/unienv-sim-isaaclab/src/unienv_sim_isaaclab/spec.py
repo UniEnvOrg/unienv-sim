@@ -1,4 +1,5 @@
 """Simulator-free registration, including on an orchestration host."""
+from dataclasses import replace
 from functools import partial
 
 from unienv_sim.assets.loss_policy import register_transport_rules
@@ -33,6 +34,18 @@ _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect"
 _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
                              per_env=frozenset({"lights", "dome", "background"}),
                              texture_dome_shadows="never")
+
+
+def _renderers(caps, rtx):
+    if rtx:
+        return caps
+    ovrtx = replace(caps, renderers=("ovrtx",), lighting=replace(_RTX, per_env=frozenset(), maps_exposure=True, uniform_dome_shadows="always",
+                                     dome_background_coupled=False, native_dome_background=True),
+                    graphics=(Graphics("ovrtx", ("nvidia:rtx",), ("nvidia:rtx",)),),
+                    material_channels=BASE_COLOR_CHANNELS,
+                    depth_normals=True, deformable_surfaces=True, deformable_outputs={kind: caps.outputs for kind in caps.deformable_outputs},
+                    splat_outputs=frozenset())
+    return replace(ovrtx, renderers=("ovrtx", "warp"), variants={"ovrtx": ovrtx, "warp": caps})
 
 
 def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
@@ -81,7 +94,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
-        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), deformable_surfaces=True, material_channels=channels,
+        render=RenderRole(factory, _renderers(RenderCapabilities(renderers=(renderer,), deformable_surfaces=True, material_channels=channels,
                           deformable_outputs={kind: frozenset(surface_passes | (seg if kind == "rod" else set()))
                                               for kind in sorted(kinds)},
                           split_deformable_surfaces=rtx, lighting=lighting,
@@ -89,13 +102,14 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           depth_normals=rtx, material_alpha_test=rtx,
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "normals", "seg_entity", "seg_link", "seg_visual", "seg_class"}),
-                          seg_levels=frozenset({"entity", "link", "visual"})),
+                          seg_levels=frozenset({"entity", "link", "visual"})), rtx),
                           ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ()),
-                          lighting_rules="unienv_sim_isaaclab._lighting:rules" if rtx else None),
+                          lighting_rules="unienv_sim_isaaclab._lighting:rules"),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
             "isaaclab": "3.0.0", "newton": "1.6.1", "newton-usd-schemas": "0.8.0", "mujoco": "3.12.0",
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
+            "ovrtx": "0.5.1.385782", "ovstage": "0.2.1.385922",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         parity_rule_tables=('unienv_sim_isaaclab._parity:PHYSICS_RULES', 'unienv_sim_isaaclab._parity:RENDER_RULES'),
