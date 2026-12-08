@@ -127,8 +127,8 @@
   probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
 - feature: deformable.clone_isolation
   rung: mapped
-  fallback: Use one inverted group per clone; leave Lab replication enabled for supported bodies.
-  reason: The installed 3.0.0 InteractiveScene uses cloner.filter_collisions on its 2048-environment PhysX presets. Generated intra-asset exclusions are carried separately by FilteredPairsAPI, not a second group per shape.
+  fallback: For deformable Kit scenes, parse the authored USD clones and use one inverted group per clone.
+  reason: The installed 3.0.0 InteractiveScene uses cloner.filter_collisions on its 2048-environment PhysX presets. Native Isaac Sim 6.2 replication reports an unsupported type for surface and volume deformables and does not populate the cloned tensor view. Generated intra-asset exclusions are carried separately by FilteredPairsAPI, not a second group per shape.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports native replication of deformables or supports more than one group per collider.
   probe: test_isaaclab.py::test_deformable_cloth_ignores_other_clone_support
@@ -148,7 +148,7 @@
   probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
 - feature: physics.clone_isolation
   rung: mapped
-  fallback: Use one inverted group per environment and retain native replication. Lower portable intra-asset group exclusions to explicit shape pairs.
+  fallback: Use one inverted group per environment and retain native replication for rigid scenes. Lower portable intra-asset group exclusions to explicit shape pairs.
   reason: The Isaac Lab 3.0.0 InteractiveScene documentation and installed filter_collisions use a scene-level env group. On Isaac Sim 6.2 a tiled RTX frame followed by close triggered contact loss in the next stage when colliders belonged to multiple groups. The independent elimination probe kept replication enabled and restored same-clone contact by lowering to one group per clone. The underlying lifecycle fault was not isolated.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Isaac Sim preserves same-clone contacts with multiple authored groups after reopening a rendered stage.

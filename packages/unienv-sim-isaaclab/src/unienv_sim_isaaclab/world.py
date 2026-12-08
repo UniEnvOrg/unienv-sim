@@ -449,9 +449,10 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         from isaaclab.cloner import replicate
 
-        # Register native sites before replication. The per-clone groups
-        # below are independent of using Lab's PhysX replicator.
-        replicate(self._clone_plan)
+        # Register native sites before replication. PhysX's replicator cannot
+        # clone a surface or volume deformable. Only those Kit scenes need USD
+        # parsing instead; the per-clone group policy applies in either mode.
+        replicate(self._clone_plan, replicate_physics=not (self.uses_kit and self._soft_cfgs))
         if self.uses_kit and self.batch_size > 1 and (self._entries or self._soft_cfgs):
             from isaaclab.cloner import filter_collisions
 

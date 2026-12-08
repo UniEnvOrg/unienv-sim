@@ -239,7 +239,9 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 ## Kit / PhysX parity
 
 - **Clone collision isolation (mapped):** Kit uses one inverted collision
-  group per environment and leaves Lab's native replication enabled. After
+  group per environment and leaves Lab's native replication enabled in rigid
+  scenes. Deformable scenes still parse authored USD clones: Isaac Sim 6.2's
+  native replicator explicitly refuses surface and volume deformables. After
   rendering and closing a tiled RTX stage, opening a new stage with multiple
   groups per collider could disable same-environment contacts. The independent
   probe isolated the one-group policy, not a change to replication mode, as
