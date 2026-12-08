@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "19"  # author actuator-routed gravity compensation and its clamp
+    version = "20"  # preserve full precision of joint actuator force limits
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -108,14 +108,15 @@ def finish(spec, out, filename="asset.xml", *, keyframes=False):
         for key, values in (("pos", body.ipos), ("quat", body.iquat),
                             ("mass", (body.mass,)), ("diaginertia", body.inertia)):
             inertial.set(key, " ".join(format(v, ".17g") for v in values))
-    # Keep the validated scalar limits in radians/metres. Six-significant-
-    # digit serialization can shift wide joint ranges by >1e-5 (ToddlerBot).
+    # Preserve validated scalar limits in radians/metres and SI effort. The
+    # native writer can both shift wide ranges and collapse narrow intervals.
     scalar = {j.name: j for j in spec.joints if j.name and j.type.name in ("mjJNT_HINGE", "mjJNT_SLIDE")}
     for node in root.iter("joint"):
         joint = scalar.get(node.get("name"))
         if joint is not None:
-            if "range" in node.attrib:
-                node.set("range", " ".join(format(v, ".17g") for v in joint.range))
+            for key, values in (("range", joint.range), ("actuatorfrcrange", joint.actfrcrange)):
+                if key in node.attrib:
+                    node.set(key, " ".join(format(v, ".17g") for v in values))
             if "ref" in node.attrib:
                 node.set("ref", format(joint.ref, ".17g"))
     path = out.path(filename)
