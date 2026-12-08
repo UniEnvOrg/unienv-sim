@@ -53,7 +53,9 @@ Asset.load({"*": "arm.xml", "mujoco:physics": "arm_tuned.xml"}, canonical="*")
 
 The canonical source (`"*"` by default) defines the IR, the joint and body order and the state space every backend agrees on. The other files are **hand-tuned overrides of the generated exports**, used verbatim by the backends they name. Keys are a backend (`"mujoco"`), a backend family, either with a role suffix (`":physics"`, `":render"`), or `"*"` / `"*:render"` as fallbacks. An unknown key is an error listing the installed backends, so a typo can't fall through to the fallback.
 
-Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit `joint_map` / `body_map` aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; `strict=False` downgrades it to a warning recorded with the asset.
+Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit `joint_map` / `body_map` aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; `strict=False` downgrades it to a load-time warning, but does not allow a structurally inconsistent file to be selected.
+
+To supply different colliders for one physics backend, set `strict: false` on that manifest source (or pass `strict_sources={"mjx:physics": False}` to `Asset.load`). Shape replacement and decomposition are allowed, but a variant cannot add a link's first collider or remove its last one. The build also rejects changes to visuals, inertia, joints, kinematics, and contact policy. The `assets` section of the build report names both sources, marks the choice `approximated`, and records per-link hull volumes and sampled signed-distance differences where a solid hull is available. These measurements describe the change; they are not acceptance thresholds.
 
 ## Lazy per-role handles
 
@@ -61,7 +63,7 @@ A backend never receives finished files. It gets two `Assets` mappings, one per 
 
 | Handle member | Returns |
 | --- | --- |
-| `handle.ir` | The canonical IR with build-time overrides applied |
+| `handle.ir` | The canonical IR with build-time overrides and any selected role-specific representation applied |
 | `handle.file(target)` | A file for an exporter target (`"mjcf"`, `"urdf+glb"`, `"usd"`, `"gltf"`, `"ir-json"`): the supplied file if its format matches, otherwise a generated export |
 | `handle.proxy(target)` | An untextured proxy variant (for a physics backend's own debug viewer) |
 | `handle.loss(target)` | The loss report of that export |

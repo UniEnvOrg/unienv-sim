@@ -8,8 +8,9 @@ import time
 
 import pytest
 
-from unienv_sim import Asset, ObjectSpec, SceneSpec
-from unienv_sim.assets import AssetError, read_manifest
+from unienv_sim import Asset, ObjectSpec, SceneSpec, make_world
+from unienv_sim.assets import AssetError, Sphere, read_manifest
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.assets import export_cache, cache_store as store
 from unienv_sim.assets.convert import ExportResult
 
@@ -45,7 +46,58 @@ def test_manifest_check_and_persist(tmp_path):
     path.write_text(json.dumps(data))
     ranked = read_manifest(path)
     assert ranked.sources["mujoco"].options[0].value == path.parent / "variant.urdf"
-    (tmp_path / "canonical.urdf").write_text("modified")
+    canonical = tmp_path / "canonical.urdf"
+    variant = tmp_path / "variant.urdf"
+    canonical.write_text('''<robot name="part"><link name="base">
+      <inertial><mass value="1"/><inertia ixx=".1" ixy="0" ixz="0" iyy=".1" iyz="0" izz=".1"/></inertial>
+      <visual name="visual"><geometry><box size="1 1 1"/></geometry></visual>
+      <collision name="collision"><geometry><box size="1 1 1"/></geometry></collision>
+      </link></robot>''')
+    box = canonical.read_text()
+    sphere = box.replace('<collision name="collision"><geometry><box size="1 1 1"/>',
+                         '<collision name="collision"><geometry><sphere radius=".5"/>')
+    variant.write_text(sphere)
+    data["hashes"][canonical.name] = hashlib.sha256(canonical.read_bytes()).hexdigest()
+    del data["sources"]["mujoco"]
+    data["sources"]["reference:physics"] = {"file": variant.name, "strict": False}
+    path.write_text(json.dumps(data))
+    world = make_world(SceneSpec(.02, objects=[ObjectSpec("part", Asset.load(path), fixed=True)]), physics="reference")
+    try:
+        world.freeze_scene()
+        row = world.build_report()["assets"]["reference:physics"]["part"]
+        assert row["canonical"]["source_path"] == str(canonical) and row["source"]["source_path"] == str(variant)
+        assert [(d["rule_id"], d["category"]) for d in row["decisions"]] == [("asset.collision_variant", "approximated")]
+        metrics = row["collision_variant"]["base"]
+        assert metrics["canonical_hull_volume_m3"] == pytest.approx(1.)
+        assert metrics["variant_hull_volume_m3"] == pytest.approx(.52, rel=.03)
+        assert metrics["max_sampled_signed_distance_difference_m"] == pytest.approx(.37, abs=.02)
+        assert isinstance(world.physics_assets["part"].ir.links[0].collisions[0].geometry, Sphere)
+    finally:
+        world.close()
+    data["sources"]["reference:physics"]["strict"] = True
+    path.write_text(json.dumps(data))
+    with pytest.raises(SelectionError, match="geometry differs"):
+        Asset.load(path).handle("reference", "physics").prepare()
+    data["sources"]["reference:physics"] = {
+        "options": [{"file": variant.name, "priority": 0}], "strict": False,
+    }
+    path.write_text(json.dumps(data))
+    ranked_variant = Asset.load(path).handle("reference", "physics")
+    ranked_variant.prepare()
+    assert ranked_variant.provenance.to_metadata()["collision_variant"]["base"] == metrics
+    assert isinstance(ranked_variant.ir.links[0].collisions[0].geometry, Sphere)
+    data["sources"]["reference:physics"] = {"file": variant.name, "strict": False}
+    path.write_text(json.dumps(data))
+    variant.write_text(sphere.replace('<visual name="visual"><geometry><box size="1 1 1"/>',
+                                      '<visual name="visual"><geometry><box size="1 1 2"/>'))
+    with pytest.raises(SelectionError, match="visual geometry"):
+        Asset.load(path).handle("reference", "physics").prepare()
+    variant.write_text(sphere.replace('mass value="1"', 'mass value="2"'))
+    with pytest.warns(UserWarning, match="ASSET_INCONSISTENT"):
+        inertial_variant = Asset.load(path)
+    with pytest.raises(SelectionError, match="mass"):
+        inertial_variant.handle("reference", "physics").prepare()
+    canonical.write_text("modified")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         Asset.load(path)
 

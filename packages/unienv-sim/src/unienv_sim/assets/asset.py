@@ -21,7 +21,7 @@ from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features
 from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset, verbatim_composition
-from .source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
+from .source_selection import (AssetSelection, collision_variant, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
@@ -113,6 +113,7 @@ class ConsistencyReport:
     key: str
     ok: bool
     problems: Tuple[str, ...] = ()
+    collision_variant: Mapping | None = None
 
 
 class Asset:
@@ -193,6 +194,8 @@ class Asset:
         names a different option. Consumer overrides never change the canonical IR.
         Maps are keyed by source key and translate native names to canonical names.
         In strict mode, uncheckable or inconsistent supplied files are errors.
+        A backend physics key with ``strict_sources[key] = False`` may differ
+        in collision geometry only; the build report records the approximation.
         ``repair="inertia"`` opts the canonical IR into collision-based repair.
         ``mesh=MeshImport(...)`` applies an explicit scale, up axis, collision
         recipe and mass or density to every loose mesh in these sources.
@@ -597,6 +600,9 @@ class Asset:
                 or any(needs_resolution(geom.material) for link in self.ir.links for geom in link.visuals)
                 or (self.composition is not None and any(part.needs_variant_resolution for part in self.composition.parts.values())))
 
+    def _permits_collision_variant(self, key, role):
+        return role == "physics" and self.composition is None and key != "*" and self._strict_sources.get(key) is False
+
     def _ranked_consistency(self, source, path, key, role):
         checked = (path, key, role)
         if checked not in self._alternative_checks:
@@ -605,14 +611,19 @@ class Asset:
             actual, joints = comparison_source(canonical, source.ir, joints, bodies, render_only=role == "render")
             problems = (compare_cached(canonical, actual, joints, bodies, physics=role != "render")
                         if actual is not canonical or joints or bodies else ())
+            evidence = None
             if not problems and role != "render" and actual is not canonical:
-                problems = tuple(detail for _, _, detail in compare_features(
-                    canonical, actual, joints, bodies, physics=True, render=False))
+                collision_only = self._permits_collision_variant(key, role)
+                problems = tuple(detail for feature, _, detail in compare_features(
+                    canonical, actual, joints, bodies, physics=True, render=False)
+                    if not collision_only or feature not in {"collision", "collision_filter"})
                 from ._rename import rename_ir
 
                 renamed = rename_ir(actual, joints, bodies)
-                problems += tuple(dynamics_differences(canonical, renamed))
-            self._alternative_checks[checked] = ConsistencyReport(key, not problems, problems)
+                problems += tuple(dynamics_differences(canonical, renamed, collision=not collision_only))
+                if not problems and collision_only:
+                    problems, evidence = collision_variant(canonical, renamed)
+            self._alternative_checks[checked] = ConsistencyReport(key, not problems, problems, evidence)
         return self._alternative_checks[checked]
 
     def handle(self, backend: str, role: Optional[Role], *, variant: Optional[str] = None) -> "AssetHandle":
@@ -637,7 +648,7 @@ class AssetHandle:
             self._composition_checks = {}
         self._used_native = None
         self._choice = None
-        self._render_ir = None
+        self._selected_ir = None
         self._target_versions = None
         self._material_resolver = None
         self._material_forces_conversion = False
@@ -722,20 +733,28 @@ class AssetHandle:
         items.extend(diagnostic_fallbacks(diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
 
-    def _explicit_items(self, source, result, native, target, path, *, proxy=False):
+    def _check_source(self, source, path):
         if source is not None and self.composition is not None:
-            self._check_composition(source, path)
-            return self._decisions(source, result, native, target, proxy=proxy)
-        check = (self._asset._ranked_consistency(source, path, self._key, self.role)
-                 if source is not None and self._key is not None and self.role is not None else None)
-        if check is not None and self.role is not None and not check.ok:
-            return tuple(self._refusal("canonical_mismatch", detail, path) for detail in check.problems)
-        return self._decisions(source, result, native, target, proxy=proxy)
+            return self._check_composition(source, path)
+        return (self._asset._ranked_consistency(source, path, self._key, self.role)
+                if source is not None and self._key is not None and self.role is not None else None)
+
+    def _variant_decisions(self, check):
+        if check is None or not check.collision_variant:
+            return ()
+        rule = "asset.collision_variant"
+        return tuple(ASSET_RULES.decide(rule, name, detail=f"source key {self._key!r} explicitly allows collision geometry changes",
+                                        consumer=self._consumer, role=self.role, accepted=(rule,))
+                     for name in check.collision_variant)
 
     def _record_explicit(self, target, path, result, source, native, *, proxy=False):
         path = path or self._asset._canonical_path
         reason = f"explicit source key {self._key!r}" if self._key else "canonical source"
-        items = self._explicit_items(source, result, native, target, path, proxy=proxy)
+        check = self._check_source(source, path)
+        if check is not None and not check.ok and self.composition is None:
+            items = tuple(self._refusal("canonical_mismatch", detail, path) for detail in check.problems)
+        else:
+            items = (*self._decisions(source, result, native, target, proxy=proxy), *self._variant_decisions(check))
         if self.role is not None and (refused := tuple(item for item in items if item.category == "refused")):
             label = f"{self._consumer}: asset {self._asset.name!r} ({reason}) cannot be used"
             raise SelectionError(label + ": " + "; ".join(map(str, refused)), items=refused)
@@ -744,9 +763,20 @@ class AssetHandle:
         selection = Selection(self._consumer, 0, Alternative(0, path), items, reason, ((0, items),))
         resolved_path = result.path if result is not None else path
         self._reports[target or "ir"] = self._choice = AssetSelection(self._key or self._asset._canonical, self.role,
-            target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, resolved_path, native)
+            target, selection, self._asset._canonical_ir.provenance, source.ir.provenance if source else None, resolved_path, native,
+            collision_variant=check.collision_variant if check is not None else None)
         if self.role == "render" and (source is not None or self._material_resolver is not None):
-            self._render_ir = self._render_representation(source, path, native=native)
+            self._selected_ir = self._render_representation(source, path, native=native)
+        elif check is not None and check.collision_variant:
+            self._selected_ir = self._converted_ir(source, path, collision_variant=True)[0]
+
+    def _collision_representation(self, selected):
+        canonical = self._asset.ir
+        by_name = {link.name: link for link in selected.links}
+        return replace_ir(selected, links=tuple(replace(by_name[link.name], inertial=link.inertial) for link in canonical.links),
+                          root=canonical.root, joints=canonical.joints, frames=canonical.frames,
+                          actuators=canonical.actuators, couplings=canonical.couplings,
+                          loop_closures=canonical.loop_closures, tendons=canonical.tendons)
 
     @property
     def selections(self) -> Mapping[str, AssetSelection]:
@@ -811,7 +841,7 @@ class AssetHandle:
         return report
 
     def _role_ir(self):
-        if self.composition is not None or self._render_ir is not None or self._key is None:
+        if self.composition is not None or self._selected_ir is not None or self._key is None:
             return self.ir
         path = self.source_path
         source = self._asset._alternative_imports.get(path)
@@ -821,8 +851,8 @@ class AssetHandle:
     def ir(self) -> AssetIR:
         # Keep canonical link order/state for IR consumers, with the selected
         # visual geometry and its own resource context for render-only readers.
-        if self._render_ir is not None:
-            return self._render_ir
+        if self._selected_ir is not None:
+            return self._selected_ir
         handle = self.composition
         return handle.ir if handle is not None else self._asset.ir
 
@@ -873,7 +903,7 @@ class AssetHandle:
         return bool(not convert and target and not proxy and target == _format(path)
                     and (not accepted or target in accepted))
 
-    def _converted_ir(self, source, path, *, native=False):
+    def _converted_ir(self, source, path, *, native=False, collision_variant=False):
         resolver = None if native else self._material_resolver
         if path == self._asset._canonical_path or source is None:
             if (composition := self.composition) is not None:
@@ -890,7 +920,7 @@ class AssetHandle:
 
         actual = source.ir
         joints, bodies = self._asset._joint_map.get(self._key, {}), self._asset._body_map.get(self._key, {})
-        if self.ranked and self._asset.composition is None:
+        if (self.ranked or collision_variant) and self._asset.composition is None:
             actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies,
                                                render_only=self.role == "render")
         ir = rename_ir(actual, joints, bodies)
@@ -902,6 +932,8 @@ class AssetHandle:
         ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides, material_resolver=resolver)
         if hasattr(source.ir, "_bundle_paths"):
             bind(ir, source.ir._bundle_paths)
+        if collision_variant:
+            ir = self._collision_representation(ir)
         return ir, (*repairs, *diagnostics)
 
     def _select(self, target, proxy):
@@ -936,14 +968,15 @@ class AssetHandle:
                         result = replace(result, diagnostics=diagnostics)
                 else:
                     exporter = get_exporter(target)
-                    ir, diagnostics = self._converted_ir(source, path)
+                    ir, diagnostics = self._converted_ir(source, path, collision_variant=bool(report.collision_variant))
                     result = export_cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
                                                   target_versions=self._target_versions)
                     result = replace(result, diagnostics=(*diagnostics, *result.diagnostics))
-                items = self._decisions(source, result, native, target, proxy=proxy)
+                items = (*self._decisions(source, result, native, target, proxy=proxy), *self._variant_decisions(report))
                 if resolver is not None:
                     items += tuple(self.material_decisions())
-                evaluated[value] = (result if self._verbatim(native, target) else _merge_source(result, source)), source, path, native
+                evaluated[value] = ((result if self._verbatim(native, target) else _merge_source(result, source)),
+                                    source, path, native, report.collision_variant)
                 return items
             except SelectionError as exc:
                 return exc.items or (self._refusal("source_unavailable", str(exc), path),)
@@ -960,18 +993,23 @@ class AssetHandle:
                     resolver.selections.update(previous)
 
         selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
-        result, source, path, native = evaluated[selection.value]
+        result, source, path, native, collision_evidence = evaluated[selection.value]
         reviewed = tuple({"option": values.options[i].name if values.options[i].name is not None else values.options[i].priority,
                           "path": str(values.options[i].value),
                           "fallback_items": [item.to_metadata() for item in items if item.is_fallback]}
                          for i, items in selection.considered)
         report = AssetSelection(self._key, self.role, target, selection, self._asset._canonical_ir.provenance,
-                                source.ir.provenance, path, native, reviewed)
+                                source.ir.provenance, path, native, reviewed, collision_evidence)
         if not proxy:
             self._reports[target or "ir"] = self._choice = report
-        render_ir = self._render_representation(source, path, native=native) if self.role == "render" and not proxy else None
+        selected_ir = None
+        if not proxy:
+            if self.role == "render":
+                selected_ir = self._render_representation(source, path, native=native)
+            elif collision_evidence:
+                selected_ir = self._converted_ir(source, path, collision_variant=True)[0]
         materials = self._material_resolver.selections.copy() if self._material_resolver is not None and not proxy else {}
-        return result, native, report, render_ir, materials
+        return result, native, report, selected_ir, materials
 
     def prepare(self):
         """Prepare the consumer's preferred target before simulator construction."""
@@ -1025,9 +1063,9 @@ class AssetHandle:
             key = (native, proxy)
             if key not in self._results:
                 self._results[key] = self._select(native, proxy)
-            result, verbatim, report, render_ir, materials = self._results[key]
+            result, verbatim, report, selected_ir, materials = self._results[key]
             if not proxy:
-                self._used_native, self._choice, self._render_ir = verbatim, report, render_ir
+                self._used_native, self._choice, self._selected_ir = verbatim, report, selected_ir
                 if self._material_resolver is not None:
                     self._material_resolver.selections.clear()
                     self._material_resolver.selections.update(materials)
@@ -1055,7 +1093,10 @@ class AssetHandle:
         exporter = get_exporter(target)
         key = (exporter.target, proxy)
         if key not in self._results:
-            ir, diagnostics = self._converted_ir(source, path)
+            variant = self._check_source(source, path) if self._asset._permits_collision_variant(self._key, self.role) else None
+            if variant is not None and not variant.ok:
+                self._record_explicit(exporter.target, path, None, source, False, proxy=proxy)
+            ir, diagnostics = self._converted_ir(source, path, collision_variant=bool(variant and variant.collision_variant))
             try:
                 result = export_cache.export_cached(ir, exporter, self.role, proxy, backend=self._backend,
                                               target_versions=self._target_versions)

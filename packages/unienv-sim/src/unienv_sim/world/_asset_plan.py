@@ -154,7 +154,9 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     handles = {name: (_assets(assets, name, "physics"), _assets(assets, name, "render"))
                for name in sorted({physics, *render_specs})}
     for entity, handle in handles[physics][0].items():
-        if simulate and (assets[entity].has_alternatives or not spec.physics.asset_targets):
+        asset = assets[entity]
+        if simulate and (asset.has_alternatives or not spec.physics.asset_targets
+                         or asset._permits_collision_variant(handle.source_key, "physics")):
             try:
                 handle.prepare()
             except SelectionError as exc:

@@ -1,7 +1,9 @@
 """Ranked source policy; conversion loss features are not diagnostic codes."""
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, fields, is_dataclass, replace
+from math import isclose
 from pathlib import Path
 from typing import Optional
 
@@ -108,57 +110,134 @@ def comparison_source(expected, actual, joints, bodies, *, render_only=False):
     return actual, joints
 
 
-def dynamics_differences(expected, actual):
+def _equal(a, b):
+    if type(a) is type(b) and is_dataclass(a):
+        return all(_equal(getattr(a, f.name), getattr(b, f.name)) for f in fields(a) if f.compare)
+    if isinstance(a, (tuple, list)) and isinstance(b, (tuple, list)):
+        return len(a) == len(b) and all(_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, Mapping) and isinstance(b, Mapping):
+        return a.keys() == b.keys() and all(_equal(a[k], b[k]) for k in a)
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return isclose(a, b, rel_tol=1e-5, abs_tol=1e-7)
+    return a == b
+
+
+def dynamics_differences(expected, actual, *, collision=True):
     """Meaning not covered by the tree, drive and contact eligibility comparison."""
-    from collections.abc import Mapping
-    from math import isclose
-
-    def equal(a, b):
-        if type(a) is type(b) and is_dataclass(a):
-            return all(equal(getattr(a, f.name), getattr(b, f.name)) for f in fields(a) if f.compare)
-        if isinstance(a, (tuple, list)) and isinstance(b, (tuple, list)):
-            return len(a) == len(b) and all(equal(x, y) for x, y in zip(a, b))
-        if isinstance(a, Mapping) and isinstance(b, Mapping):
-            return a.keys() == b.keys() and all(equal(a[k], b[k]) for k in a)
-        if isinstance(a, (int, float)) and isinstance(b, (int, float)):
-            return isclose(a, b, rel_tol=1e-5, abs_tol=1e-7)
-        return a == b
-
     def match(left, right, key, kind):
         a, b = ({key(x): x for x in values} for values in (left, right))
         for name in sorted(a.keys() | b.keys()):
-            if not equal(a.get(name), b.get(name)):
+            if not _equal(a.get(name), b.get(name)):
                 yield f"{kind} {name!r} differs: {a.get(name)!r} versus {b.get(name)!r}"
 
     joints = {joint.name: joint for joint in actual.joints}
     for joint in expected.joints:
         for field in ("default_position", "damping", "friction", "armature"):
             a, b = getattr(joint, field), getattr(joints[joint.name], field)
-            if not equal(a, b):
+            if not _equal(a, b):
                 yield f"joint {joint.name!r} {field} differs: {a!r} versus {b!r}"
     for key, kind in (("frames", "frame"), ("couplings", "coupling"), ("loop_closures", "loop closure"), ("tendons", "tendon")):
         yield from match(getattr(expected, key), getattr(actual, key),
                          lambda x: x.follower if key == "couplings" else x.name, kind)
-    links = {link.name: link for link in actual.links}
-    for link in expected.links:
-        before = {geom.name: geom for geom in link.collisions}
-        after = {geom.name: geom for geom in links[link.name].collisions}
-        for name in sorted(before.keys() & after.keys()):
-            a, b = before[name], after[name]
-            for field in ("origin", "contact", "mesh_approximation"):
-                if not equal(getattr(a, field), getattr(b, field)):
-                    yield f"collision {link.name!r}/{name!r} {field} differs"
-            if type(a.geometry) is not type(b.geometry) or not equal(a.geometry, b.geometry):
-                # Different filenames can encode equivalent or deliberately
-                # different meshes. Do not compare path spellings as geometry.
-                from .ir import Mesh
+    if collision:
+        links = {link.name: link for link in actual.links}
+        for link in expected.links:
+            before = {geom.name: geom for geom in link.collisions}
+            after = {geom.name: geom for geom in links[link.name].collisions}
+            for name in sorted(before.keys() & after.keys()):
+                a, b = before[name], after[name]
+                for field in ("origin", "contact", "mesh_approximation"):
+                    if not _equal(getattr(a, field), getattr(b, field)):
+                        yield f"collision {link.name!r}/{name!r} {field} differs"
+                if type(a.geometry) is not type(b.geometry) or not _equal(a.geometry, b.geometry):
+                    # Different filenames can encode equivalent or deliberately
+                    # different meshes. Do not compare path spellings as geometry.
+                    from .ir import Mesh
 
-                if not (isinstance(a.geometry, Mesh) and isinstance(b.geometry, Mesh)
-                        and equal(a.geometry.scale, b.geometry.scale)
-                        and equal(a.geometry.reference, b.geometry.reference)):
-                    yield f"collision {link.name!r}/{name!r} geometry differs"
+                    if not (isinstance(a.geometry, Mesh) and isinstance(b.geometry, Mesh)
+                            and _equal(a.geometry.scale, b.geometry.scale)
+                            and _equal(a.geometry.reference, b.geometry.reference)):
+                        yield f"collision {link.name!r}/{name!r} geometry differs"
     if bool(expected.deformable_rest) != bool(actual.deformable_rest):
         yield "deformable rest representation differs"
+
+
+def collision_variant(expected, actual):
+    """Separate authored collision-shape changes from non-geometry differences."""
+    from functools import lru_cache
+    from os.path import relpath
+
+    from ._resources import resolve, resource_files
+    from .ir import Mesh, file_hash
+
+    @lru_cache(maxsize=None)
+    def contents(root):
+        return {"" if path == root else relpath(path, root.parent): file_hash(file)
+                for path, file in resource_files(root).items()}
+
+    def same_ref(a, b):
+        try:
+            return contents(resolve(expected, a)) == contents(resolve(actual, b))
+        except (OSError, ValueError):
+            return False
+
+    def same_shape(a, b):
+        if isinstance(a, Mesh) and isinstance(b, Mesh):
+            return _equal(a, replace(b, path=a.path)) and same_ref(a.path, b.path)
+        return _equal(a, b)
+
+    def same_visual(a, b):
+        if not _equal(a.origin, b.origin) or not same_shape(a.geometry, b.geometry):
+            return False
+        if a.material is None or b.material is None:
+            return a.material is b.material
+        refs = {f.name: getattr(a.material, f.name) for f in fields(a.material) if f.name.endswith("_texture")}
+        for name, first in refs.items():
+            second = getattr(b.material, name)
+            if bool(first) != bool(second) or first and not same_ref(first, second):
+                return False
+        return _equal(a.material, replace(b.material, **refs))
+
+    def groups(ir, link, geom):
+        return frozenset(geom.groups) | frozenset(g for g, members in ir.collision_filter.groups.items()
+                                                  if link in members or f"{link}/{geom.name}" in members)
+
+    def same_settings(a, b, link):
+        return _equal(a.contact, b.contact) and groups(expected, link, a) == groups(actual, link, b)
+
+    problems, changed = [], []
+    left, right = expected.collision_filter, actual.collision_filter
+    def pair_set(pairs):
+        return {frozenset(pair) for pair in pairs}
+    if (left.parent_child_collisions != right.parent_child_collisions or
+            pair_set(left.exclude_pairs) != pair_set(right.exclude_pairs) or
+            pair_set(left.group_exclusions) != pair_set(right.group_exclusions)):
+        problems.append("collision filter policy differs")
+    native = {link.name: link for link in actual.links}
+    if expected.deformable_rest or actual.deformable_rest:
+        problems.append("collision-only variants require a rigid asset")
+    for link in expected.links:
+        other = native[link.name]
+        av, bv = {geom.name: geom for geom in link.visuals}, {geom.name: geom for geom in other.visuals}
+        if av.keys() != bv.keys() or any(not same_visual(av[n], bv[n]) for n in av):
+            problems.append(f"visual geometry or material differs on link {link.name!r}")
+        a, b = link.collisions, other.collisions
+        if len(a) == len(b):
+            same_contact = all(same_settings(x, y, link.name) for x, y in zip(a, b))
+        else:
+            # A one-to-many decomposition has no one-to-one correspondence.
+            # Inherit one unambiguous contact policy for the whole link.
+            same_contact = bool(a and b) and all(same_settings(x, y, link.name) for x in a for y in b)
+        if not same_contact:
+            problems.append(f"collider presence or contact settings differ on link {link.name!r}")
+        elif len(a) != len(b) or any(not _equal(x.origin, y.origin) or x.mesh_approximation != y.mesh_approximation
+                                    or not same_shape(x.geometry, y.geometry) for x, y in zip(a, b)):
+            changed.append((link.name, a, b))
+    if problems or not changed:
+        return tuple(problems), {}
+    from .loaded_parity import collision_hull_metrics
+
+    return (), {name: collision_hull_metrics(expected, actual, a, b) for name, a, b in changed}
 
 
 def consumer_keys(backend, role, families, variant=None):
@@ -193,6 +272,7 @@ class AssetSelection:
     resolved_path: Path
     native: bool
     considered: tuple[dict, ...] = ()
+    collision_variant: Optional[dict] = None
 
     def to_metadata(self):
         from dataclasses import asdict
@@ -205,4 +285,5 @@ class AssetSelection:
                 "native": self.native, "canonical": asdict(self.canonical) if self.canonical else None,
                 "source": asdict(self.source) if self.source else None,
                 "fallbacks": [str(item) for item in fallbacks], "fallback_items": [asdict(item) for item in fallbacks],
-                "decisions": [asdict(item) for item in items], "considered": list(self.considered)}
+                "decisions": [asdict(item) for item in items], "considered": list(self.considered),
+                **({"collision_variant": self.collision_variant} if self.collision_variant else {})}
