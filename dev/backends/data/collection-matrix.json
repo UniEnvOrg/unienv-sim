@@ -442,19 +442,33 @@
         "masked_reset": true,
         "circle_radius_m": 0.025,
         "circle_waypoints": 36,
-        "max_position_m": 0.0008381952065974474,
-        "max_rotation_rad": 0.0006773165659978986,
+        "max_position_m": 0.0008537085959687829,
+        "max_rotation_rad": 0.000688051397446543,
         "position_tolerance_m": 0.001,
         "rotation_tolerance_rad": 0.01,
         "width_tolerance_m": 0.001,
         "widths_open_m": [
-          0.07999983429908752,
+          0.07999980449676514,
           0.040004827082157135
         ],
         "widths_closed_m": [
-          9.570655493007507e-06,
+          9.570660040481016e-06,
           0.0400010347366333
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -480,7 +494,7 @@
         "masked_reset": true,
         "circle_radius_m": 0.025,
         "circle_waypoints": 36,
-        "max_position_m": 0.0007130686426535249,
+        "max_position_m": 0.0007130142184905708,
         "max_rotation_rad": 0.0006665989640168846,
         "position_tolerance_m": 0.001,
         "rotation_tolerance_rad": 0.01,
@@ -490,9 +504,23 @@
           0.04000357165932655
         ],
         "widths_closed_m": [
-          7.140392881410662e-06,
+          7.1403910624212585e-06,
           0.040000028908252716
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     },
     "ovphysx": {
@@ -518,19 +546,33 @@
         "masked_reset": true,
         "circle_radius_m": 0.025,
         "circle_waypoints": 36,
-        "max_position_m": 0.0008381952065974474,
-        "max_rotation_rad": 0.0006773165659978986,
+        "max_position_m": 0.0008537085959687829,
+        "max_rotation_rad": 0.000688051397446543,
         "position_tolerance_m": 0.001,
         "rotation_tolerance_rad": 0.01,
         "width_tolerance_m": 0.001,
         "widths_open_m": [
-          0.07999983429908752,
+          0.07999980449676514,
           0.040004827082157135
         ],
         "widths_closed_m": [
-          9.570697329763789e-06,
+          9.570656402502209e-06,
           0.0400010347366333
-        ]
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       }
     }
   },
@@ -1208,15 +1250,57 @@
         "closure_anchor_tolerance_mm": 0.7,
         "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
-          90.87809418550896,
-          70.00994129285209,
-          46.322270214718245,
-          21.028607531998922,
-          3.999443975772135,
-          90.80163958515273
+          90.87821004704611,
+          70.01019394242874,
+          46.32218143303343,
+          21.028456915597257,
+          3.9996217999348493,
+          90.80086558985987
         ],
-        "worst_pad_symmetry_mm": 0.0019695951455784423,
-        "worst_closure_mm": 0.0002001125158777134
+        "worst_pad_symmetry_mm": 0.001372390074979779,
+        "worst_closure_mm": 0.00018979362894061473,
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_fr3_flange": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "loaded_audit": {
+          "raw_status": "incomplete",
+          "passed_checks": 202,
+          "gaps": [
+            {
+              "check": "collision_geometry",
+              "subject": "fr3__robotiq_2f85",
+              "detail": "PhysX tensor view does not expose cooked hulls",
+              "cause": "coverage"
+            },
+            {
+              "check": "collision_filter",
+              "subject": "fr3__robotiq_2f85",
+              "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+              "cause": "coverage"
+            },
+            {
+              "check": "actuator_response",
+              "subject": "asset",
+              "detail": "small-signal oracle requires a scalar tree without loop closures",
+              "cause": "coverage"
+            }
+          ]
+        }
       }
     },
     "isaaclab-newton": {
@@ -1255,13 +1339,43 @@
         "pad_centers_mm": [
           90.87839298838196,
           70.01573602844141,
-          46.328375339509414,
+          46.32838175611828,
           21.03463236280221,
-          4.015966231807652,
-          90.76940001982966
+          4.015883360352343,
+          90.76942034526608
         ],
-        "worst_pad_symmetry_mm": 0.011455834096157287,
-        "worst_closure_mm": 0.015842193399149183
+        "worst_pad_symmetry_mm": 0.011669274841529206,
+        "worst_closure_mm": 0.01580850701704712,
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_fr3_flange": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "loaded_audit": {
+          "raw_status": "incomplete",
+          "passed_checks": 442,
+          "gaps": [
+            {
+              "check": "actuator_response",
+              "subject": "asset",
+              "detail": "small-signal oracle requires a scalar tree without loop closures",
+              "cause": "coverage"
+            }
+          ]
+        }
       }
     },
     "ovphysx": {
@@ -1295,15 +1409,63 @@
         "closure_anchor_tolerance_mm": 0.7,
         "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
-          90.87816775848431,
-          70.01014145286821,
-          46.322268968546716,
-          21.028698246422596,
-          3.999621822863217,
-          90.80146687921396
+          90.87816402847514,
+          70.01028714733513,
+          46.322467626108576,
+          21.028343878348615,
+          3.999396495736357,
+          90.80140582201243
         ],
-        "worst_pad_symmetry_mm": 0.0014049908493370046,
-        "worst_closure_mm": 0.00017524218460448904
+        "worst_pad_symmetry_mm": 0.0013626621387960013,
+        "worst_closure_mm": 0.0002142415534268286,
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_fr3_flange": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "loaded_audit": {
+          "raw_status": "incomplete",
+          "passed_checks": 92,
+          "gaps": [
+            {
+              "check": "kinematics",
+              "subject": "asset",
+              "detail": "backend does not expose loaded link poses",
+              "cause": "coverage"
+            },
+            {
+              "check": "collision_geometry",
+              "subject": "fr3__robotiq_2f85",
+              "detail": "PhysX tensor view does not expose cooked hulls",
+              "cause": "coverage"
+            },
+            {
+              "check": "collision_filter",
+              "subject": "fr3__robotiq_2f85",
+              "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+              "cause": "coverage"
+            },
+            {
+              "check": "actuator_response",
+              "subject": "asset",
+              "detail": "small-signal oracle requires a scalar tree without loop closures",
+              "cause": "coverage"
+            }
+          ]
+        }
       }
     }
   },
@@ -1427,7 +1589,21 @@
           "hand_kd": 0.1,
           "thumb_home_rad": 0.263
         },
-        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       },
       "attempts": [
         "Generated USD refused the upstream FR3 controls keyframe; replaced that redundant control row with initialized position targets from identical home qpos.",
@@ -1454,7 +1630,21 @@
           "hand_kd": 0.1,
           "thumb_home_rad": 0.263
         },
-        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       },
       "attempts": [
         "Generated USD refused the upstream FR3 controls keyframe; replaced that redundant control row with initialized position targets from identical home qpos.",
@@ -1471,8 +1661,8 @@
         "realization": "generated",
         "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
         "native_max_matrix_error": {
-          "home": 1.1030381958007765e-06,
-          "articulated": 1.4337990356660946e-06
+          "home": 8.816940005402298e-07,
+          "articulated": 1.2078520141844962e-06
         },
         "affordances": {
           "pads": 12,
@@ -1481,7 +1671,21 @@
           "hand_kd": 0.1,
           "thumb_home_rad": 0.263
         },
-        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       },
       "attempts": [
         "Generated USD refused the upstream FR3 controls keyframe; replaced that redundant control row with initialized position targets from identical home qpos.",
@@ -1867,7 +2071,7 @@
       ]
     },
     "isaaclab": {
-      "status": "failed",
+      "status": "pass",
       "variant": "Isaac Lab / Kit 6.2; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
@@ -1877,24 +2081,30 @@
           "home": 7.841801361083931e-07,
           "articulated": 1.6122881500157948e-06
         },
-        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads passed; all 7 legacy drive gains and force limits checked. These checks do not validate the extra wrist payload.",
-        "massless_fixed_link": {
-          "link": "g_palm",
-          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004,
-            0.004,
-            0.004
-          ],
-          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        "scope": "Native FK, all seven legacy drive gains and force caps, and mass/inertia readback for canonical massless links. Cooked collision coverage is tracked separately in dex3-parity.json.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
       },
       "attempts": [
         "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
       ],
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      "rung": "mapped"
     },
     "isaaclab-newton": {
       "status": "pass",
@@ -1908,41 +2118,65 @@
           "home": 6.631371581855561e-07,
           "articulated": 7.666015258700476e-07
         },
-        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+        "scope": "Native FK, all seven legacy drive gains and force caps, and mass/inertia readback for canonical massless links. Cooked collision coverage is tracked separately in dex3-parity.json.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
       },
       "attempts": [
         "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
       ]
     },
     "ovphysx": {
-      "status": "failed",
+      "status": "pass",
       "variant": "Isaac Lab OvPhysX; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
         "realization": "generated",
         "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
         "native_max_matrix_error": {
-          "home": 7.841801361083931e-07,
-          "articulated": 1.6122881500157948e-06
+          "home": 8.816940005402298e-07,
+          "articulated": 1.3507012054381207e-06
         },
-        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads passed; all 7 legacy drive gains and force limits checked. These checks do not validate the extra wrist payload.",
-        "massless_fixed_link": {
-          "link": "g_palm",
-          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
-          "native_body_mass_kg": 1.0,
-          "native_body_inertia_diagonal_kg_m2": [
-            0.004,
-            0.004,
-            0.004
-          ],
-          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        "scope": "Native FK, all seven legacy drive gains and force caps, and mass/inertia readback for canonical massless links. Cooked collision coverage is tracked separately in dex3-parity.json.",
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "base": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_palm": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
         }
       },
       "attempts": [
         "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
       ],
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      "rung": "mapped"
     }
   },
   "T2": {
@@ -2868,7 +3102,7 @@
       "rung": "mapped"
     },
     "isaaclab": {
-      "status": "failed",
+      "status": "pass",
       "variant": "Isaac Lab / Kit 6.2; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
@@ -2880,21 +3114,21 @@
           "articulated": 1.2031947448642999e-06
         },
         "combined_slide_positions_mm": [
-          73.99392127990723,
+          73.99390637874603,
           39.00600224733353,
-          16.599100083112717,
-          73.9898681640625
+          16.59916341304779,
+          73.9898756146431
         ],
         "worst_finger_asymmetry_mm": 0.0,
-        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps. Native palm mass and diagonal inertia are at the shared Isaac frame floor.",
         "massless_fixed_link": {
           "link": "g_palm",
           "expected": "No authored inertial; collider-free welded TCP.",
-          "native_body_mass_kg": 1.0,
+          "native_body_mass_kg": 0.0010000000474974513,
           "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
           ]
         }
       },
@@ -2902,8 +3136,7 @@
         "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
         "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
       ],
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      "rung": "mapped"
     },
     "isaaclab-newton": {
       "status": "pass",
@@ -2944,7 +3177,7 @@
       "rung": "mapped"
     },
     "ovphysx": {
-      "status": "failed",
+      "status": "pass",
       "variant": "Isaac Lab OvPhysX; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
@@ -2956,21 +3189,21 @@
           "articulated": 1.2031947448642999e-06
         },
         "combined_slide_positions_mm": [
-          73.99392127990723,
+          73.99390637874603,
           39.00600224733353,
-          16.599100083112717,
-          73.9898681640625
+          16.59916341304779,
+          73.9898756146431
         ],
         "worst_finger_asymmetry_mm": 0.0,
-        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps. Native palm mass and diagonal inertia are at the shared Isaac frame floor.",
         "massless_fixed_link": {
           "link": "g_palm",
           "expected": "No authored inertial; collider-free welded TCP.",
-          "native_body_mass_kg": 1.0,
+          "native_body_mass_kg": 0.0010000000474974513,
           "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
           ]
         }
       },
@@ -2978,8 +3211,105 @@
         "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
         "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
       ],
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      "rung": "mapped"
+    }
+  },
+  "floating_6dof": {
+    "isaaclab": {
+      "status": "pass",
+      "rung": "verbatim",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-assets/tests/test_floating_6dof.py::test_floating_franka_hand",
+        "hold_error_m_rad": [
+          0.0008975134984752391,
+          0.0005571957660129804
+        ],
+        "tracking_error_m_rad": [
+          0.0009010493229621576,
+          0.0006025702930484764
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "standalone_hand_massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "verbatim",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-assets/tests/test_floating_6dof.py::test_floating_franka_hand",
+        "hold_error_m_rad": [
+          0.0008961102541689377,
+          0.0005525160108254573
+        ],
+        "tracking_error_m_rad": [
+          0.0009046924220744547,
+          0.0005968667211408591
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "standalone_hand_massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "verbatim",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-assets/tests/test_floating_6dof.py::test_floating_franka_hand",
+        "hold_error_m_rad": [
+          0.0008975134984752391,
+          0.0005571957660129804
+        ],
+        "tracking_error_m_rad": [
+          0.0009010493229621576,
+          0.0006025702930484764
+        ],
+        "massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          },
+          "g_world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        },
+        "standalone_hand_massless_links": {
+          "world": {
+            "mass_kg": 0.0010000000474974513,
+            "max_inertia_kg_m2": 9.999999974752427e-07
+          }
+        }
+      }
     }
   }
 }

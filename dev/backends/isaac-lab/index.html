@@ -9334,12 +9334,18 @@ pairing RTX with a physics runtime that cannot share the Kit process.</p>
 <p>The package's <a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md">validation guide</a>
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.</p>
 <h2 id="massless-fixed-links-in-physx">Massless fixed links in PhysX<a class="headerlink" href="#massless-fixed-links-in-physx" title="Permanent link">&para;</a></h2>
-<p>Tracked adapter gap: Kit and OvPhysX can assign a collider-free fixed link with
-no authored mass the default 1 kg and diagonal inertia 0.004 kg·m². This has
-been observed on the Dex3 assembly's <code>g_palm</code> TCP and on massless hand wrapper
-links in the FR3 and floating-6DoF assemblies. The shared follow-up is to author
-explicit minimal mass properties and verify native mass for those links in
-loaded parity. Newton did not add mass or inertia to Dex3's <code>g_palm</code>.</p>
+<p>A rigid body can represent a massless frame in the canonical model, such as
+Dex3's <code>g_palm</code> TCP or an empty hand wrapper. If that body owns no collider
+and has no authored <code>MassAPI</code>, the shared Isaac stage builder gives it
+0.001 kg of mass and
+1e-6 kg·m² of diagonal inertia, the same floor used by the floating-6DoF rails.
+This prevents Kit and OvPhysX from assigning their 1 kg and 0.004 kg·m² defaults.
+The same rule runs on Newton. It applies on the working stage, before cloning,
+after welding, for generated and referenced USD alike. Bodies with colliders
+retain native inertia computation, including collider mass and density.</p>
+<p>The loaded audit checks native mass and the largest absolute principal moment
+against the floor only for the frames selected by this rule. It reports unavailable readback as a coverage gap, not a
+pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
 <p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
 <h3 id="isaaclab"><code>isaaclab</code><a class="headerlink" href="#isaaclab" title="Permanent link">&para;</a></h3>
@@ -10240,6 +10246,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_render.py::test_geometric_normals</code></td>
 </tr>
 <tr>
+<td><code>rigid.massless_link_inertia</code></td>
+<td><strong>approximated</strong>: Author 0.001 kg and diagonal inertia 1e-6 kg·m² for collider-free canonical massless rigid bodies without MassAPI; preserve authored mass properties.</td>
+<td>The installed PhysX tensor view reported the native default of 1 kg and 0.004 kg·m² on empty fixed links. The loaded FR3, floating-6DoF, and Dex3 fixtures read back the shared inertial floor after stage authoring.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>PhysX accepts truly massless articulation frames without synthesizing mass or inertia.</td>
+<td><code>test_floating_6dof.py::test_floating_franka_hand</code></td>
+</tr>
+<tr>
 <td><code>asset_parity.cooked_collision_readback</code></td>
 <td><strong>refused</strong>: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.</td>
 <td>The documented and installed Isaac Sim 6.2 PhysX tensor view has no cooked hull or eligible-pair table. The independent review obtained cooked hulls and per-shape filter words through save_scene_to_repx, which invalidated live views. Disposable-stage RepX readback is deferred to the asset-import work; the eligible-pair table is still not exposed.</td>
@@ -10734,6 +10748,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
 <td>The Lab manager changes native rigid bindings, contact sensors, or its clone-plan contract.</td>
 <td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>rigid.massless_link_inertia</code></td>
+<td><strong>approximated</strong>: Use the shared Isaac USD inertial floor for collider-free canonical massless rigid bodies without MassAPI.</td>
+<td>OvPhysX returned 1 kg and 0.004 kg·m² on empty fixed links without explicit mass properties. The loaded FR3, floating-6DoF, and Dex3 fixtures now read back 0.001 kg and 1e-6 kg·m². The generic loaded audit can read this native mass and inertia, but still cannot inspect cooked hulls or filters.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>OvPhysX accepts truly massless articulation frames without synthesizing mass or inertia.</td>
+<td><code>test_floating_6dof.py::test_floating_franka_hand</code></td>
 </tr>
 <tr>
 <td><code>runtime.ovrtx_schema_order</code></td>
