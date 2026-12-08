@@ -54,7 +54,7 @@ def _check_arm(path):
         raise ValueError("ALOHA requires the audited Menagerie FR3 arm package at version 1.0.0")
 
 
-def _stage_hand(folder, menagerie, legacy):
+def _stage_hand(folder, menagerie, legacy, parity):
     vendor = legacy / "unienv_genesis_collection/assets/robots/aloha"
     source = legacy / LEGACY_MODEL
     if sha256(source.read_bytes()).hexdigest() != LEGACY_SHA256:
@@ -103,7 +103,7 @@ def _stage_hand(folder, menagerie, legacy):
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
     _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
-                                     "attribution": audit})
+                                     "attribution": audit, "parity": parity})
     _write(folder / "manifest.json", {"name": "aloha_gripper", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "gripper_base"}, "tcp": {"link": "palm"}}}})
 
@@ -112,10 +112,11 @@ def stage(arm_library: Path, menagerie: Path, legacy: Path, root: Path) -> Path:
     arm_library, menagerie, legacy, root = [p.resolve() for p in (arm_library, menagerie, legacy, root)]
     arm = arm_library / ARM
     _check_arm(arm)
+    parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     root.mkdir(parents=True)
     # The shared FR3 supplier is a verified package, not legacy geometry.
     copytree(arm, root / ARM)
-    _stage_hand(root / HAND, menagerie, legacy)
+    _stage_hand(root / HAND, menagerie, legacy, parity[HAND])
     folder = root / ASSEMBLY
     folder.mkdir(parents=True)
     # Preserve the legacy rotation, but normalize its rounded quaternion
@@ -135,7 +136,8 @@ def stage(arm_library: Path, menagerie: Path, legacy: Path, root: Path) -> Path:
                                      "licenses": {name: "Apache-2.0" for name in files},
                                      "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},
-                                     "attribution": {"parts": [ARM, HAND], "changes": "Legacy wrist-to-flange mount (unit quaternion), palm TCP and paired native position actuators."}})
+                                     "attribution": {"parts": [ARM, HAND], "changes": "Legacy wrist-to-flange mount (unit quaternion), palm TCP and paired native position actuators."},
+                                     "parity": parity[ASSEMBLY]})
     return folder
 
 
