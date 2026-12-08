@@ -9,7 +9,7 @@ from .alternatives import (
     choose,
 )
 from .contributions import SceneContributions, SceneOpenError
-from .dist import Choice, Dist, Fixed, Normal, ResampleOn, Uniform, Value
+from .dist import Choice, Dist, Fixed, Normal, PlanarPose, ResampleOn, Uniform, Value
 from .intrinsics import register_intrinsics_preset
 from .native import AfterCompile, NativeBuildContext, NativeElement
 from .parity import ParityCategory, ParityRefusal, ParityRule, ParityRules
@@ -70,6 +70,7 @@ __all__ = (
     'Dist',
     'Fixed',
     'Normal',
+    'PlanarPose',
     'ResampleOn',
     'Uniform',
     'Value',
