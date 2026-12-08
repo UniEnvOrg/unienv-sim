@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from ..assets.ir import AssetIR, JointLimits, Link, SCALAR_JOINT_TYPES
+from ..assets.ir import AssetIR, Frame, JointLimits, Link, SCALAR_JOINT_TYPES
 from ..state.kinematics import normalized_joint_axis
 from ..state.layout import joint_reference_position, joint_slices
 
@@ -16,11 +16,16 @@ def link_paths(ir, links):
     parents = {j.child: j for j in ir.joints}
     frames = {f.name: f for f in ir.frames}
     bodies = {link.name for link in ir.links}
-    if not links or len(set(links)) != len(links):
+    if not links or len({(isinstance(link, Frame), link.name if isinstance(link, Frame) else link)
+                         for link in links}) != len(links):
         raise ValueError("IK needs distinct target links")
     names, offsets, ancestors = [], [], set()
     for name in links:
-        if name in bodies:
+        if isinstance(name, Frame):
+            body, offset = name.link, (*name.origin.position, *name.origin.quat)
+            if body not in bodies:
+                raise ValueError(f"IK frame {name.name!r} names missing link {body!r}")
+        elif name in bodies:
             body, offset = name, IDENTITY
         elif name in frames:
             frame = frames[name]

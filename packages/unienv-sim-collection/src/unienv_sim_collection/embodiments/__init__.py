@@ -36,14 +36,67 @@ def _load(ref):
     return load(ref)
 
 
-def _parts(asset, rename):
-    """Walk leaf parts with their final names, even inside nested assemblies."""
+def _children(asset):
+    c = asset.composition
+    prefixes = {c.root: "", **{mount.child: mount.prefix for mount in c.mounts}}
+    for part, child in c.parts.items():
+        yield part, child, prefixes[part]
+
+
+def _parts(asset, path=(), prefix=""):
+    """Walk leaf control profiles, using the graft prefix in each namespace."""
     if asset.composition is None:
-        yield asset, rename
+        yield asset, path, prefix
         return
-    inverse = {source: name for name, source in asset.composition_names.items()}
-    for part, child in asset.composition.parts.items():
-        yield from _parts(child, lambda name: rename(inverse[part, name]))
+    for part, child, local in _children(asset):
+        yield from _parts(child, (*path, part), prefix + local)
+
+
+def _interface_frames(asset, role, stem):
+    interface = asset.interface
+    if interface is not None and interface.role == role:
+        return {name: replace(frame, name=name) for name, frame in interface.frames.items()
+                if name == stem or name.startswith(stem + "_")}
+    return {}
+
+
+def _flanges(asset, prefix=""):
+    if exports := _interface_frames(asset, "arm", "flange"):
+        return {prefix + name: name for name in exports}
+    return {name: source for _, child, local in _children(asset) for name, source in
+            _flanges(child, prefix + local).items()} if asset.composition else {}
+
+
+def _tcps(asset, path=(), prefix=""):
+    """Collect TCP exports from the inside out, tracking their EEF owner."""
+    exports = _interface_frames(asset, "eef", "tcp")
+    if asset.composition is None:
+        return [(path, prefix + "tcp", {prefix + link.name for link in asset.ir.links}, None)] if exports else []
+    rows = [row for part, child, local in _children(asset) for row in _tcps(child, (*path, part), prefix + local)]
+    if "tcp" in exports:
+        if len(rows) != 1:
+            raise ValueError(f"EEF {asset.name!r} must expose one hand or gripper profile")
+        return [(rows[0][0], prefix + "tcp", {prefix + link.name for link in asset.ir.links}, None)]
+    result = []
+    for owner, tcp, links, side in rows:
+        aliases = [f.name for f in asset.composition.frames if (f.name == "tcp" or f.name.endswith("_tcp"))
+                   and (len(rows) == 1 or prefix + f.link in links)]
+        if "tcp" in aliases:
+            aliases = ["tcp"]
+        if len(aliases) > 1:
+            raise ValueError(f"Multiple TCP exports for {tcp!r} in {asset.name!r}")
+        if aliases:
+            alias, = aliases
+            tcp, side = prefix + alias, "arm" if alias == "tcp" else alias.removesuffix("_tcp")
+        result.append((owner, tcp, links, side))
+    return result
+
+
+def _frames(asset):
+    frames = {f.name: f for f in asset.ir.frames}
+    if asset.interface is not None:
+        frames.update({name: replace(frame, name=name) for name, frame in asset.interface.frames.items()})
+    return frames
 
 
 def _identity(asset):
@@ -73,9 +126,10 @@ class Embodiment:
         if asset.composition is None:
             raise ValueError(f"Embodiment {asset.name!r} needs a composition with part interfaces")
         ir = asset.ir
-        canonical_frames = {f.name: f for f in ir.frames}
-        arm_parts, mounts, eef_parts, flanges = [], [], [], {}
-        for part, rename in _parts(asset, lambda name: name):
+        canonical_frames = _frames(asset)
+        arm_parts, mounts, eef_parts = [], [], {}
+        for part, path, prefix in _parts(asset):
+            rename = prefix.__add__
             interface = part.interface
             identity = _identity(part)
             if interface.role == "arm":
@@ -83,9 +137,6 @@ class Embodiment:
                     raise ValueError(f"No arm control profile for {identity!r}")
                 arm = ARMS[identity]
                 arm_parts.append(replace(arm, joints=tuple(map(rename, arm.joints))))
-                for local in interface.frames:
-                    if local == "flange" or local.startswith("flange_"):
-                        flanges[rename(local)] = local
             elif interface.role == "mount":
                 # A servo-actuated mount can be the TCP's motion chain without an arm.
                 drives = {a.joint for a in part.ir.actuators if a.kind == "position"}
@@ -99,32 +150,28 @@ class Embodiment:
                     gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)), pads=tuple(map(rename, gripper.pads)))
                 if hand:
                     hand = replace(hand, joints=tuple(map(rename, hand.joints)), pads={k: rename(v) for k, v in hand.pads.items()})
-                eef_parts.append((rename("tcp"), EefControl(gripper, hand)))
+                eef_parts[path] = EefControl(gripper, hand)
 
         arms, eefs, frames, flange_frames = {}, {}, {}, {}
-        # Use exported aliases when present, otherwise follow the grafted link path.
         parents = {j.child: j.parent for j in ir.joints}
-        for tcp, eef in eef_parts or [(f, None) for f in flanges]:
-            chain = [canonical_frames[tcp].link]
+        flanges = _flanges(asset)
+        targets = [(tcp, eef_parts[owner], side) for owner, tcp, _, side in _tcps(asset)]
+        for tcp, eef, side in targets or [(f, None, None) for f in flanges]:
+            target = canonical_frames[tcp]
+            chain = [target.link]
             while chain[-1] in parents:
                 chain.append(parents[chain[-1]])
             candidates = [f for f in flanges if canonical_frames[f].link in chain]
             flange = min(candidates, key=lambda f: chain.index(canonical_frames[f].link), default=None)
-            aliases = [f for f in ir.frames if (f.name == "tcp" or f.name.endswith("_tcp")) and f.link == canonical_frames[tcp].link
-                       and f.origin == canonical_frames[tcp].origin and f.name != tcp]
-            if len(aliases) > 1:
-                raise ValueError(f"Multiple exported TCP aliases for {tcp!r}")
-            alias = aliases[0].name if aliases else None
-            side = ("arm" if alias == "tcp" else alias.removesuffix("_tcp")) if alias else (
-                _side(flanges[flange]) if flange else "arm")
+            side = side or (_side(flanges[flange]) if flange else "arm")
             if side in frames:
                 raise ValueError(f"Ambiguous embodiment side {side!r}; export distinct <side>_tcp frames")
-            frames[side] = alias or tcp
+            frames[side] = tcp
             if flange:
                 flange_frames[side] = flange
             if eef:
                 eefs[side] = eef
-            ancestors, _, _ = link_paths(ir, (tcp,))
+            ancestors, _, _ = link_paths(ir, (target,))
             selected = [arm for arm in arm_parts if set(arm.joints) <= ancestors]
             if selected:
                 if len(selected) != 1:
@@ -175,7 +222,9 @@ class EmbodimentHandle:
         if action != "joint" and len(emb.arms) > 1 and solver is not None and not isinstance(solver, str):
             raise ValueError("A multi-arm embodiment needs a solver name, not one shared solver instance")
         nodes = []
-        for side, tcp in emb.frames.items():
+        frames = _frames(emb.asset)
+        for side, tcp_name in emb.frames.items():
+            tcp = frames[tcp_name]
             prefix = f"{entity}_" + (f"{side}_" if side != "arm" else "")
             arm, eef = emb.arms.get(side), emb.eefs.get(side, EefControl())
             joints, pads = (), ()
@@ -198,7 +247,7 @@ class EmbodimentHandle:
                 nodes.append(JointStateNode(world, prefix + "joints", entity, joints))
             if "tcp" in observe:
                 flange = emb.flanges.get(side)
-                links = (tcp, flange) if flange and flange != tcp else (tcp,)
+                links = (tcp, frames[flange]) if flange and flange != tcp_name else (tcp,)
                 nodes.append(LinkPoseNode(world, prefix + "tcp", entity, links, frame=frame))
             if pads and "pads" in observe:
                 contact = resolve_component(world, "Contact")

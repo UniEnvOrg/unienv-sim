@@ -18,7 +18,7 @@ solver actually used is recorded in the action metadata.
 
 from __future__ import annotations
 
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
+from unienv_sim.assets.ir import Frame, SCALAR_JOINT_TYPES
 
 from typing import Any, Literal, Mapping, Optional, Protocol, Sequence, Union, runtime_checkable
 
@@ -38,7 +38,7 @@ from .ik import PortableIK
 class Solver(Protocol):
     """A batched IK solver built from the asset IR (so its kinematics match the simulator's)."""
 
-    def setup(self, ir: Any, links: Sequence[str], joints: Sequence[str]) -> None: ...
+    def setup(self, ir: Any, links: Sequence[str | Frame], joints: Sequence[str]) -> None: ...
 
     def solve(self, target_poses: Any, q_init: Any, mask: Any = None, *,
               joint_pos: Any = None, warm_start: Any = None) -> Any:
@@ -62,6 +62,7 @@ class _ControllerKind(type(GenericNode)):
 class EEFPoseController(GenericNode, metaclass=_ControllerKind):
     """A flat batched action: xyz + rotation per link, then absolute gripper joint positions.
 
+    Pass a Frame for an explicit link-local target; string lookup is body-first.
     Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
     ``info["unreachable"]`` means the returned joint targets miss the pose tolerance, not proof that
     no other IK branch could reach it. Reported errors are per link and evaluated at commanded q.
@@ -75,7 +76,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
     pre_environment_step_priorities = {0}
     after_reset_priorities = {0}
 
-    def __init__(self, world: SimWorld, name: str, entity: str, links: Union[str, Sequence[str]],
+    def __init__(self, world: SimWorld, name: str, entity: str, links: str | Frame | Sequence[str | Frame],
                  joints: Optional[Sequence[str]] = None, *,
                  mode: Literal["absolute", "delta"] = "delta", frame: Literal["base", "world"] = "base",
                  rotation: Literal["quat_wxyz", "axis_angle"] = "axis_angle",
@@ -96,7 +97,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             raise TypeError("Expected a Solver instance, 'native', 'portable', or None")
         self.solver = PortableIK() if solver is None or isinstance(solver, str) else solver
         self.entity = entity
-        self.links = (links,) if isinstance(links, str) else tuple(links)
+        self.links = (links,) if isinstance(links, (str, Frame)) else tuple(links)
         self.joints = (joints,) if isinstance(joints, str) else (None if joints is None else tuple(joints))
         self.gripper_joints = (gripper_joints,) if isinstance(gripper_joints, str) else tuple(gripper_joints or ())
         self.mode, self.frame, self.rotation = mode, frame, rotation
@@ -152,13 +153,14 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         rotation_names = ("qw", "qx", "qy", "qz") if self.rotation == "quat_wxyz" else ("rx", "ry", "rz")
         self._pose_width = 3 + len(rotation_names)
         self._pose_size = len(self.links) * self._pose_width
-        names = [f"{link}.{key}" for link in self.links for key in ("x", "y", "z", *rotation_names)]
+        target_names = [link.name if isinstance(link, Frame) else link for link in self.links]
+        names = [f"{link}.{key}" for link in target_names for key in ("x", "y", "z", *rotation_names)]
         pose_units = ["m"] * 3 + ["1" if self.rotation == "quat_wxyz" else "rad"] * len(rotation_names)
         gripper_units = [joint_units(by_name[j].type)[0][0] for j in gripper]
         self.action_space = self._box((self._pose_size + len(gripper),), dtype, meta=action_metadata(
             control="eef_pose", mode=self.mode, frame=self.frame, rotation=self.rotation,
             names=names + list(gripper), units=pose_units * len(self.links) + gripper_units,
-            solver=getattr(self.solver, "name", type(self.solver).__name__), links=list(self.links),
+            solver=getattr(self.solver, "name", type(self.solver).__name__), links=target_names,
             joint_names=list(arm), gripper_joints=list(gripper), gripper_mode="absolute" if gripper else None,
             max_joint_speed=speed_metadata))
         saved = self.world._controller_state

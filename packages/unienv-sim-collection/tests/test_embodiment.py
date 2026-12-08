@@ -64,6 +64,9 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
             _, obs, _ = env.reset()
             xp = env.backend
             entity, grip = handle.entity, emb.eefs["arm"].gripper
+            realized = world.physics_assets[entity].composition
+            record_property("realization", realized.realization)
+            record_property("realization_reason", realized.reason)
             ir = world.asset_ir(entity)
             indices = {j.name: i for i, j in enumerate(ir.movable_joints)}  # all scalar on this robot
             gripper_ids = [indices[j] for j in grip.joints]

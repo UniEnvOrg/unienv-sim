@@ -19,6 +19,7 @@ from unienv_interface.space.space_utils.metadata_utils import (
 )
 from unienv_interface.world import WorldNode
 
+from ..assets.ir import Frame
 from ..state import fields as f
 from ..state.kinematics import compose_pose, relative_pose
 from ..state.layout import joint_slices
@@ -185,17 +186,20 @@ class JointStateNode(GenericNode):
 
 
 class LinkPoseNode(GenericNode):
-    """Position and wxyz orientation of requested links or IR frames, in world or base coordinates."""
+    """Position and wxyz orientation of requested links or IR frames, in world or base coordinates.
+
+    Pass a Frame for an explicit link-local pose; string lookup is body-first.
+    """
 
     _override_kind = "LinkPose"
     interval_fusable = True
     reads_state_after_step = True
 
-    def __init__(self, world: SimWorld, name: str, entity: str, links: Sequence[str],
+    def __init__(self, world: SimWorld, name: str, entity: str, links: str | Frame | Sequence[str | Frame],
                  frame: Literal["world", "base"] = "world"):
         super().__init__(world, name)
         self.entity = entity
-        self.links = (links,) if isinstance(links, str) else tuple(links)
+        self.links = (links,) if isinstance(links, (str, Frame)) else tuple(links)
         if frame not in {"world", "base"} or not self.links:
             raise ValueError("Links must be non-empty and frame must be 'world' or 'base'")
         self.frame = frame
@@ -211,7 +215,10 @@ class LinkPoseNode(GenericNode):
                   {frame.name: frame for frame in self.world.asset_ir(self.entity).frames})
         ids, local = [], []
         for link in self.links:
-            if link in names:
+            if isinstance(link, Frame):
+                ids.append(names.index(link.link))
+                local.append((*link.origin.position, *link.origin.quat))
+            elif link in names:
                 ids.append(names.index(link))
                 local.append((0, 0, 0, 1, 0, 0, 0))
             elif link in frames:
@@ -226,7 +233,7 @@ class LinkPoseNode(GenericNode):
         self._ids = self._array(ids, self.backend.default_index_dtype)
         self._local = self._array(local, body.dtype)
         self._mount_layout = LinkPoseBinding(tuple(ids), tuple(local), self.frame)
-        common = dict(frame=self.frame, body_names=list(self.links))
+        common = dict(frame=self.frame, body_names=[link.name if isinstance(link, Frame) else link for link in self.links])
         self.observation_space = self._dict({
             "position": self._box((len(ids), 3), dtype=body.dtype, meta=proprio_metadata(units="m", **common)),
             "orientation": self._box((len(ids), 4), dtype=body.dtype,
