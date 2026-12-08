@@ -925,16 +925,29 @@ def test_native_checkpoint_refuses_slots(world_factory):
     assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
 
 
-def test_solver_boundary_checkpoint_excludes_mutable_rigid_mass(genesis_device):
+def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
     from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim_genesis import components
     from unienv_sim_genesis._upstream import batch_checkpoint, checkpoint_arrays
 
     world = make_world(contact_scene(), physics="genesis", device=genesis_device, num_envs=2)
     try:
         initialize(world)
-        full = checkpoint_arrays(batch_checkpoint(world.native, quiet=True))["solvers"]["RigidSolver"]
+        codec = world._checkpoint_codec()
+        for _ in range(50):
+            world.step()
+        components.BodyProperties(world).set("box", "mass", [[1.75], [2.5]])
+        world.step()
+        full = checkpoint_arrays(batch_checkpoint(world.native, quiet=True))
         boundary = world.native.rigid_solver.save_checkpoint(boundary_only=True).arrays
         assert "rigid_info.qpos" in boundary
-        assert {"dyn_info.links.inertial_mass", "dyn_info.links.inertial_i"} <= full.keys() - boundary.keys()
+        assert {"dyn_info.links.inertial_mass", "dyn_info.links.inertial_i"} <= full["solvers"]["RigidSolver"].keys() - boundary.keys()
+        fast = codec._capture_scene()
+        from unienv_sim.conformance._native_state_process import _flatten
+
+        for (name, expected), (actual_name, value) in zip(_flatten(full), _flatten(fast), strict=True):
+            assert name == actual_name
+            assert expected.shape == value.shape and expected.dtype == value.dtype, name
+            assert expected.tobytes() == value.tobytes(), name
     finally:
         world.close()
