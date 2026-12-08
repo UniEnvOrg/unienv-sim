@@ -341,6 +341,7 @@ def composed_stage(handle, *, consumer, newton):
             handle.generate_composition(f"cannot reference the part USDs: {exc}")
             composition = handle.composition
         else:
+            handle.prepare()  # Record the selected reference realization without exporting the graft.
             source = stage.GetRootLayer().identifier
             return _checked(handle, stage, links, source, consumer, newton)
     source, stage = open_asset(handle)
