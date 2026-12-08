@@ -53,12 +53,12 @@ and `depth-xor` for metric depth (both bit-exact with `unienv[lossless]`);
 segmentation and other cameras stay stateless. To share an option across several
 cameras, list their names in `sources`. For lossy video or depth quantisation,
 see the [UniEnv remote codec guide](https://unienvorg.github.io/UniEnv/guides/remote-execution/).
-This requires a UniEnv client with source-scoped negotiation: an older client
-rejects the `sources` option with `ValueError`. An older server declines the
-whole ordered codec offer instead of enabling a codec on other cameras. Omit the
-option to keep all cameras stateless. `HostConfig`'s split physics/render RPCs,
-standalone `render()`, and latest-wins subscriptions do not use ordered stream
-codecs.
+This requires a UniEnv client with source-scoped negotiation. Older clients
+that support only kind-based selection reject `sources` with `ValueError`.
+An older server declines the whole ordered codec offer rather than enabling a
+codec on other cameras. Omit the option to keep all cameras stateless.
+`HostConfig`'s split physics/render RPCs, standalone `render()`, and latest-wins
+subscriptions do not use ordered stream codecs.
 
 ## Attach, assets and shutdown
 
