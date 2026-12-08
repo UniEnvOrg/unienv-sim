@@ -11,10 +11,38 @@ from ._composed import _ComposedWorld
 from .sim_world import SimWorld
 
 
+class _ControlBoundaryNode(CombinedWorldNode):
+    """Finish an opted-in task after the final sub-update, before reading results."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        post = super().get_priority_order("post_step")
+        # Append a separate marker without changing child priorities or their
+        # update-frequency counters. WorldEnv dispatches it after every update.
+        self._boundary_priority = post[-1] - 1 if post else 0
+        self._post_order = [*post, self._boundary_priority]
+        self._finish_task = None
+        self._updates_left = 0
+
+    def get_priority_order(self, phase):
+        return self._post_order if phase == "post_step" else super().get_priority_order(phase)
+
+    def post_environment_step(self, dt, *, priority=0):
+        if priority != self._boundary_priority:
+            return super().post_environment_step(dt, priority=priority)
+        if self._finish_task is not None:
+            self._updates_left -= 1
+            if self._updates_left == 0:
+                finish, self._finish_task = self._finish_task, None
+                finish()
+
+
 class _SimWorldEnv(WorldEnv):
-    def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False, remote_batching=True):
+    def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False, finish_task=None,
+                 remote_batching=True):
         super().__init__(world, node, remote_batching=remote_batching)
         self._recorders = recorders
+        self._finish_task = finish_task
         self._defer_targets, self._return_state = defer_targets, return_state
         self._inside_reset = False
         self._initializing_spaces = True
@@ -81,7 +109,15 @@ class _SimWorldEnv(WorldEnv):
         copies = [recorder.before_step(self, action) for recorder in self._recorders]
         with self.world.control_interval(self._n_world_substeps, self._update_dt,
                                          defer_targets=self._defer_targets, return_state=self._return_state):
-            result = super().step(action)
+            if self._finish_task is None:
+                result = super().step(action)
+            else:
+                self.node._updates_left = self._n_update_substeps
+                self.node._finish_task = self._finish_task
+                try:
+                    result = super().step(action)
+                finally:
+                    self.node._finish_task = None
         for recorder, recorded_action in zip(self._recorders, copies):
             recorder.after_step(recorded_action, result)
         return result
@@ -149,8 +185,10 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     for node in accepted:
         if node.control_timestep is not None and node.control_timestep > world.scene.control_dt:
             raise ValueError(f"Node {node.name!r} would change the scene control rate")
+    finish_task = next((task.control_step_finished for task in tasks if task.evaluate_at_control_boundary), None)
+    node_type = _ControlBoundaryNode if finish_task is not None else CombinedWorldNode
     if accepted:
-        combined = CombinedWorldNode("combined", accepted, direct_return=direct_return, render_mode=render_mode, root_node=clock,
+        combined = node_type("combined", accepted, direct_return=direct_return, render_mode=render_mode, root_node=clock,
                                      promote_keys={"info": ["success"]})
     else:
         combined = CombinedWorldNode("combined", [clock], direct_return=direct_return, render_mode=render_mode,
@@ -162,6 +200,6 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
 
     policies = tuple(map(fusion_policy, accepted))
     defer = all(policy.defer_targets for policy in policies)
-    snapshot = bool(recorders) or any(policy.reads_state_after_step for policy in policies)
+    snapshot = bool(recorders) or finish_task is not None or any(policy.reads_state_after_step for policy in policies)
     return _SimWorldEnv(world, combined, recorders, defer_targets=defer, return_state=snapshot,
-                        remote_batching=remote_batching)
+                        finish_task=finish_task, remote_batching=remote_batching)

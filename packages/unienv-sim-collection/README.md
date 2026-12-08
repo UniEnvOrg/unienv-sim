@@ -165,3 +165,23 @@ without changing their MJCFs or meshes; it does not download or publish assets.
 It checks the authored home, gripper widths and masked reset, and tracks the
 25 mm TCP circle at 1 mm / 10 mrad maximum error (gravity off, 36 targets,
 12 control ticks per target at 20 ms, no gain tuning).
+
+
+## Task state and success
+
+Declare a task's inputs with `Task.leaves()`: for example,
+`{"elbow": Leaf("arm", "joint_pos", ("elbow",))}`. `evaluate(state)` receives
+those keys and returns batched `TaskSignals(reward, terminated, success)`;
+it can use the pure XBArray helpers in `tasks.predicates`. To expose the same
+state to a policy, give `PrivilegedStateNode` the task and policy requests
+combined with `merge_leaves`. Names resolve at build time. Whole leaves come
+from the simulator's state snapshot; named subsets use one device gather in
+the requested order. Backends without body poses use the core FK fallback.
+
+Declare numeric or pose distributions in `Task.params`. Device values are
+available in `Task.parameters` and recorded as `task.params` in the observation;
+if present, `goal` is also published as `task.goal`. The initial draw uses the
+scene build stream, and resets use the scene reset stream only for selected
+rows. `success_hold` requires consecutive successful control steps per row;
+reading signals does not advance it, and a reset clears it only for the reset
+rows. Success, early termination and episode-step truncation are separate.

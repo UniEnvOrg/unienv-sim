@@ -109,36 +109,87 @@ def planar_axes(joint):
     return x, np.cross(normal, x), normal
 
 
-def joint_motion(joint, q, backend, device):
-    """Return packed (N, 7) origin-relative poses for the supplied movable joint coordinates."""
-    # q is already batched and on the compute device. Only static IR data uses NumPy.
-    kind = joint.type
+def _motion_constants(joint, backend, dtype, device):
+    def array(value):
+        return backend.asarray(value, dtype=dtype, device=device)
+
+    basis = None
+    if joint.type in ("prismatic", "revolute", "continuous"):
+        basis = array(normalized_joint_axis(joint))
+    elif joint.type == "planar":
+        basis = tuple(map(array, planar_axes(joint)))
+    identity = array((1., 0., 0., 0.)) if joint.type == "prismatic" else None
+    pivot = array(joint.pivot) if any(joint.pivot) and joint.type not in ("floating", "prismatic") else None
+    return basis, identity, pivot
+
+
+def _joint_motion(kind, reference, q, constants, backend, device):
+    basis, identity, pivot = constants
     if kind == "floating":
         return q
     if kind == "prismatic":
-        axis = backend.asarray(normalized_joint_axis(joint), dtype=q.dtype, device=device)
-        translation = (q - joint.default_position) * axis
-        identity = backend.asarray((1., 0., 0., 0.), dtype=q.dtype, device=device)
+        translation = (q - reference) * basis
         return backend.concat((translation, backend.broadcast_to(identity, (len(q), 4))), axis=-1)
     if kind == "planar":
-        x, y, normal = (backend.asarray(a, dtype=q.dtype, device=device) for a in planar_axes(joint))
+        x, y, normal = basis
         translation = q[:, :1] * x + q[:, 1:2] * y
         half_angle = q[:, 2:3] * .5
         rotation = backend.concat((backend.cos(half_angle), normal * backend.sin(half_angle)), axis=-1)
     elif kind in ("revolute", "continuous"):
-        axis = backend.asarray(normalized_joint_axis(joint), dtype=q.dtype, device=device)
-        half_angle = (q - joint.default_position) * .5
+        half_angle = (q - reference) * .5
         translation = backend.zeros((len(q), 3), dtype=q.dtype, device=device)
-        rotation = backend.concat((backend.cos(half_angle), axis * backend.sin(half_angle)), axis=-1)
+        rotation = backend.concat((backend.cos(half_angle), basis * backend.sin(half_angle)), axis=-1)
     elif kind == "spherical":
         translation = backend.zeros((len(q), 3), dtype=q.dtype, device=device)
         rotation = q
     else:
-        raise ValueError(f"Unknown movable joint type {kind!r} for {joint.name!r}")
-    if any(joint.pivot):
-        pivot = backend.asarray(joint.pivot, dtype=q.dtype, device=device)
+        raise ValueError(f"Unknown movable joint type {kind!r}")
+    if pivot is not None:
         translation = translation + pivot - rotate(rotation, pivot, backend)
     return backend.concat((translation, rotation), axis=-1)
+
+
+def joint_motion(joint, q, backend, device):
+    """Return packed (N, 7) origin-relative poses for the supplied movable joint coordinates."""
+    return _joint_motion(joint.type, joint.default_position, q, _motion_constants(joint, backend, q.dtype, device),
+                         backend, device)
+
+
+def bind_body_poses(ir, names, *, backend, dtype, device):
+    """Bind the requested FK paths and device constants for canonical state reads."""
+    parents = {j.child: j.parent for j in ir.joints}
+    needed = {ir.root}
+    for name in names:
+        while name not in needed:
+            needed.add(name)
+            name = parents[name]
+    columns = {ir.root: 0}
+    steps = []
+    slices = joint_slices(ir)
+    for joint in ir.joints:
+        if joint.child not in needed:
+            continue
+        columns[joint.child] = len(steps) + 1
+        origin = backend.asarray((*joint.origin.position, *joint.origin.quat), dtype=dtype, device=device)
+        motion = None
+        if joint.type != "fixed":
+            start, width, _, _ = slices[joint.name]
+            motion = (slice(start, start + width), joint.type, joint.default_position,
+                      _motion_constants(joint, backend, dtype, device))
+        steps.append((columns[joint.parent], origin, motion))
+    selected = tuple(columns[name] for name in names)
+
+    def read(root, q):
+        poses = [root]
+        for parent, origin, motion in steps:
+            child = compose_pose(poses[parent], origin, backend)
+            if motion is not None:
+                index, kind, reference, constants = motion
+                child = compose_pose(child, _joint_motion(kind, reference, q[:, index], constants, backend, device), backend)
+            poses.append(child)
+        return backend.stack(tuple(poses[i] for i in selected), axis=1)
+
+    return read
 
 
 def body_poses_from_joints(ir, root_pose, joint_pos, *, backend=NumpyComputeBackend, device=None):

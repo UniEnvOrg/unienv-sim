@@ -29,6 +29,7 @@ class TaskNode(WorldNode):
     after_reload_priorities = {0}
     after_reset_priorities = {0}
     post_environment_step_priorities = {0}
+    evaluate_at_control_boundary = False
     has_reward = True
     has_termination_signal = True
     has_truncation_signal = True
@@ -55,6 +56,11 @@ class TaskNode(WorldNode):
         self._signals = None
 
     def post_environment_step(self, dt, *, priority=0):
+        self._steps = self._steps + 1
+        self._signals = None
+
+    def control_step_finished(self):
+        """Advance an opted-in task at the result boundary of ``make_env().step()``."""
         self._steps = self._steps + 1
         self._signals = None
 

@@ -49,7 +49,8 @@ class RigidBinding:
     def _index_coordinates(self, native, ir, world, joint_names):
         """Prepare native local and solver-global gathers once per build."""
         self.links = [native.get_link(link.name) for link in ir.links]
-        self._body_indices = tuple(link.idx for link in self.links)
+        body_indices = [link.idx for link in self.links]
+        self._body_indices = body_indices[0] if len(body_indices) == 1 else self.ids(body_indices)
         self.body_ids = self.ids([link.idx_local for link in self.links])
         self.root = native.get_link(ir.root)
         self.root_index = next(i for i, link in enumerate(ir.links) if link.name == ir.root)
@@ -81,14 +82,12 @@ class RigidBinding:
         self._root_qs_global = self.root_qs + native.q_start
 
         # Singleton writes accept host scalars; cache them before the hot path.
-        # Getter tuples likewise avoid repeatedly transferring CUDA index tensors.
         def native_ids(indices):
             return indices if len(indices) != 1 else int(indices.cpu().item())
         self._write_qs = native_ids(self._qs_global)
         self._write_dofs = native_ids(self._dofs_global)
-        self._read_qs = tuple(self._qs_global.tolist())
-        self._read_dofs = tuple(self._dofs_global.tolist())
-        self._read_root_dofs = tuple(self._root_dofs_global.tolist())
+        # Genesis uses a Python integer to read a singleton column, converting a
+        # one-element tensor with .item(). Reuse the already bound write indices.
         # One solver write covers root and articulated velocities.
         self._write_root_and_joints_vel = torch.cat((self._root_dofs_global, self._dofs_global))
         # Repin uses native-local columns; the batched path uses solver-global ones.
@@ -287,15 +286,15 @@ class RigidBinding:
         body_pose = torch.cat((pos, quat), dim=-1)
         root_pose = body_pose[:, self.root_index].clone()
         native_rows = slice(None) if rows is None else rows
-        if self._read_root_dofs:
-            v = solver.get_dofs_velocity(self._read_root_dofs, rows)
+        if len(self._root_dofs_global):
+            v = solver.get_dofs_velocity(self._root_dofs_global, rows)
             twist = torch.cat((v[:, :3], rotate(root_pose[:, 3:], v[:, 3:])), dim=-1)
         else:
             twist = torch.zeros_like(root_pose[:, :6])
         data = {f.ROOT_POSE: root_pose, f.ROOT_TWIST: twist}
         if len(self.qs):
-            data[f.JOINT_POS] = solver.get_qpos(self._read_qs, rows)
-            vel = solver.get_dofs_velocity(self._read_dofs, rows)
+            data[f.JOINT_POS] = solver.get_qpos(self._write_qs, rows)
+            vel = solver.get_dofs_velocity(self._write_dofs, rows)
             data[f.JOINT_VEL] = self._free_linear_frames(vel, to_parent=True)
         data.update({key: buf.clone() if rows is None else buf[rows] for key, buf in self.targets.items()})
         data[f.BODY_POSE] = body_pose

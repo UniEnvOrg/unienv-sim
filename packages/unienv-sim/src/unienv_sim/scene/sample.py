@@ -193,17 +193,19 @@ class SceneSampler:
         episodes -= episodes != 0
         return self._phase_keys(phase, ids, episodes) ^ _field_id(("user_draw", scope))
 
-    def draw(self, dist: Dist, scope: str, mask=None, *, phase: ResampleOn = "reset") -> np.ndarray:
+    def draw(self, dist: Dist, scope: str, mask=None, *, phase: ResampleOn = "reset", pose=False) -> np.ndarray:
         """Draw packed distribution values for the selected environments.
 
         The scope identifies the stream within a phase episode. Repeating a
         call in that episode returns the same values, independent of other
         streams or of the mask, and does not advance any counters. Before the
         first sample of a phase, draws preview that phase's first episode.
-        ``Choice`` returns the selected values, as in scene fields.
+        ``Choice`` returns the selected values, as in scene fields. With
+        ``pose=True``, values are normalized xyz/wxyz poses, as for scene poses.
         """
         keys = self._draw_keys(scope, mask, phase)
-        return _draw(dist, keys, len(keys))
+        rows = _draw(dist, keys, len(keys), pose=pose)
+        return normalize_pose_rows(rows, (scope,)) if pose else rows
 
     def uniform(self, scope: str, shape: tuple[int, ...], mask=None, *, phase: ResampleOn = "reset") -> np.ndarray:
         """Draw a packed ``(n, *shape)`` array of uniforms on ``[0, 1)`` in the phase episode."""
