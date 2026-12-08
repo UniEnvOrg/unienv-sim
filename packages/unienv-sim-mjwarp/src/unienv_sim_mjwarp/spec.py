@@ -31,6 +31,11 @@ RESTITUTION_RULES = ParityRules("physics.mjwarp", (
 ))
 
 
+SPATIAL_TENDON_RULES = ParityRules("physics.mjwarp", (
+    ParityRule("physics.mjwarp.spatial_tendon.unsupported", "tendon.spatial", "refused", "reject"),
+))
+
+
 register_verbatim_asset("mjwarp", "physics", "mjcf")
 
 BACKEND = BackendSpec(

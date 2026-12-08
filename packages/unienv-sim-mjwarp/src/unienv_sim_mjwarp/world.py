@@ -57,6 +57,7 @@ from .device import Cuda
 from .render import _BATCH_LIGHTS, RayRenderer
 from .spec import BACKEND, RESTITUTION_RULES
 from .tactile import tactile
+from .tendons import validate_spatial_tendons
 
 # Data fields that feed the next solve, not its recomputable work buffers.
 _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warmstart", "ctrl",
@@ -270,6 +271,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._host = self._spec.compile()
                 self._prepare_render_model()
         m = self._host
+        if not self._render_only:
+            validate_spatial_tendons(m)
         d = mj.MjData(m)
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
