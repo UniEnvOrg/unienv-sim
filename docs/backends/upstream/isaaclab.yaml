@@ -113,10 +113,10 @@
   probe: test_deformables.py::test_deformable_surface_follows_state_and_labels
 - feature: render.rtx.deformable_shading
   rung: mapped
-  fallback: Default to flat polygonal shading. Opt in to USD vertex normals recomputed from the live canonical boundary.
-  reason: The Omniverse RTX Common reference documents OpenSubdiv refinement, not a polygonal smooth-normal switch. Installed Isaac Lab 3.0.0 PhysX DeformableObjectData in Isaac Sim 6.2 provides nodal positions and velocities, not shading normals. The optional USD normals do not change canonical depth or IDs.
+  fallback: Use native Catmull–Clark shading at per-prim refinement level zero. Set deformable_shading=flat for face normals.
+  reason: The Omniverse RTX Common reference documents OpenSubdiv refinement, and the installed Isaac Sim 6.2 geometry editor and omni.usd tests author refinementEnableOverride and refinementLevel. At zero, the tiled RTX probe interpolates shading without changing canonical depth or IDs. Isaac Lab 3.0.0 PhysX DeformableObjectData does not expose shading normals, and the adapter does not compute or upload any.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: RTX or PhysX provides a native smooth shading mode on dynamic polygonal deformable meshes without changing their geometry.
+  recheck_when: RTX per-prim refinement settings or zero-refinement normal interpolation change.
   probe: test_isaaclab.py::test_deformable_rtx_shading_pixels
 - feature: deformable.self_collision
   rung: native

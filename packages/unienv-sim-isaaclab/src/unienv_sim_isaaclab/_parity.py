@@ -35,7 +35,7 @@ RENDER_RULES = ParityRules("output", (
     ParityRule("output.isaac.deformable_warp_opacity", "deformable.opacity", "dropped", "render Warp surfaces as opaque"),
     ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD meshes and capsules in Warp"),
     ParityRule("output.isaac.deformable_warp_smooth", "deformable.shading", "refused", "Warp soft hits expose only face normals; capsules use native analytic normals"),
-    ParityRule("output.isaac.deformable_rtx_smooth", "deformable.shading", "mapped", "write area-weighted vertex normals to the RTX mirror"),
+    ParityRule("output.isaac.deformable_rtx_smooth", "deformable.shading", "mapped", "use native RTX smooth normals at zero subdivision refinement"),
     ParityRule("output.isaac.deformable_mirror", "deformable.surface", "exact", "draw canonical boundary from nodal state"),
     ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
 ))

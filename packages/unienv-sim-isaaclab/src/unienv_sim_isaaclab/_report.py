@@ -189,9 +189,9 @@ def render_decisions(world, rows, variants, sample):
                 record(rule, soft_outputs)
                 if not rgb_outputs:
                     continue
-                if variant == "rtx" and world._soft_visuals[name].smooth_faces is not None:
+                if variant == "rtx" and world.render_options.get("deformable_shading", "smooth") == "smooth":
                     record("deformable_rtx_smooth", rgb_outputs,
-                           "Software vertex normals change RGB shading, not boundary depth or labels")
+                           "RTX Catmull–Clark shading at refinement zero preserves canonical geometry")
                 if variant == "warp":
                     if spec.representation == "rod":
                         record("deformable_warp_cable_color", rgb_outputs)

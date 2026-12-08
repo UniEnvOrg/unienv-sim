@@ -138,11 +138,13 @@ dynamics across solvers.
   single synthetic triangle ID, so they cannot expose per-object segmentation.
   Split Warp deformable rendering remains refused.
 
-  Kit polygonal surfaces default to flat. For smooth RGB on cloth or volume, use
-  `render_options={"isaaclab": {"deformable_shading": "smooth"}}` in `make_world`;
-  `"flat"` requests the default explicitly. The smooth path computes area-weighted
-  vertex normals from the current positions on each render-mesh update. It does not
-  subdivide the mesh, change depth, or move labels. This extra work is opt-in.
+  Kit RTX defaults to native smooth shading on cloth and volume. The render
+  mesh uses the USD Catmull–Clark scheme with an explicit refinement level of
+  zero: RTX interpolates shading normals, but does not subdivide the triangles.
+  No adapter-computed normals are uploaded. To see the individual facets, set
+  `render_options={"isaaclab": {"deformable_shading": "flat"}}` in `make_world`.
+  Both modes preserve canonical depth and labels, and `"smooth"` requests the
+  default explicitly.
   Newton Warp accepts `"flat"` and refuses `"smooth"`: its soft-triangle ray path
   has no live vertex-normal input. Rod capsules retain their analytic normals.
 

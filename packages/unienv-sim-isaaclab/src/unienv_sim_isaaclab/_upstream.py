@@ -80,6 +80,17 @@ def cable_attachment(stage, path, curve, target, indices, offsets):
 
 
 
+def rtx_smooth_polygon_mesh(mesh):
+    """Kit's per-prim subdivision refinement override (Isaac Sim 6.2)."""
+    from pxr import Sdf, UsdGeom
+
+    prim = mesh.GetPrim()
+    if not (mesh.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.catmullClark)
+            and prim.CreateAttribute("refinementEnableOverride", Sdf.ValueTypeNames.Bool).Set(True)
+            and prim.CreateAttribute("refinementLevel", Sdf.ValueTypeNames.Int).Set(0)):
+        raise RuntimeError(f"Could not set RTX zero refinement on {prim.GetPath()}")
+
+
 def partition_light(prim, row):
     """Match the plain RTX camera partition token, not geometry's primvar."""
     from pxr import Sdf

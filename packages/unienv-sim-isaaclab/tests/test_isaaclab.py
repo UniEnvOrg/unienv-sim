@@ -1056,18 +1056,6 @@ def test_deformable_fixed_attachment_pose_refused(isaac_backend, isaac_world):
     np.testing.assert_array_equal(host(world.state()["mount"]["root_pose"]), old)
 
 
-def test_deformable_vertex_normals():
-    pytest.importorskip("torch")
-    from unienv_sim_isaaclab._deformables import vertex_normals
-
-    # Orthogonal triangles have areas 1/2 and 1. Canonical volume arrays may
-    # also contain vertices that belong to no boundary triangle.
-    positions = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 2], [1, 1, 1]], np.float32)
-    normals = vertex_normals(positions, np.array([[0, 1, 2], [0, 3, 1], [4, 4, 4]]))
-    np.testing.assert_allclose(normals[:2], np.broadcast_to([0, 2, 1], (2, 3)) / np.sqrt(5), atol=1.e-7)
-    np.testing.assert_allclose(normals[2:], [[0, 0, 1], [0, 1, 0], [0, 0, 1]])
-
-
 def test_deformable_shading_option_validation():
     from unienv_sim.errors import UnsupportedError
     from unienv_sim_isaaclab._graphics import setup
@@ -1081,9 +1069,10 @@ def test_deformable_shading_option_validation():
 
 @pytest.mark.gpu
 @pytest.mark.kit
-def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world):
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world, kind):
     from unienv_sim import (CameraSpec, ClothGrid, DeformableSpec, DistantLight, DomeLight, Intrinsics,
-                            Lighting, PhysicsSpec, Pose, SceneSpec)
+                            Lighting, PhysicsSpec, Pose, SceneSpec, VolumeGrid)
     from unienv_sim.conformance.scenes import host, initialize
     from unienv_sim.state import fields as f
 
@@ -1091,7 +1080,8 @@ def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world):
                         pose=Pose((0, 0, 1.64), (0, 1, 0, 0)), outputs=dict.fromkeys(("rgb", "depth", "seg_entity")))
     light = Lighting(lights=[DistantLight("angled", pose=Pose(quat=(.92387953, -.27059805, .27059805, 0)),
                                          illuminance=1700., cast_shadows=False)], dome=DomeLight(intensity=120.))
-    cloth = DeformableSpec("cloth", "cloth", ClothGrid((.62, .58), (8, 8)), pose=Pose((0, 0, .7)),
+    geometry = ClothGrid((.62, .58), (8, 8)) if kind == "cloth" else VolumeGrid((.62, .58, .15), (8, 8, 2))
+    cloth = DeformableSpec("cloth", kind, geometry, pose=Pose((0, 0, .7)),
                            color=(.09, .46, .93, 1.))
     scene = SceneSpec(.01, deformables=[cloth], cameras=[camera], lighting=light, physics=PhysicsSpec(gravity=(0, 0, 0)))
     frames = []
@@ -1110,18 +1100,14 @@ def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world):
             from pxr import UsdGeom
 
             mesh = UsdGeom.Mesh.Get(world.native.stage, "/World/envs/env_1/DeformableVisual0")
-            assert mesh.GetSubdivisionSchemeAttr().Get() == "none"
-            assert mesh.GetNormalsAttr().HasAuthoredValueOpinion() == (mode == "smooth")
+            assert mesh.GetSubdivisionSchemeAttr().Get() == ("none" if mode == "flat" else "catmullClark")
+            assert not mesh.GetNormalsAttr().HasAuthoredValueOpinion()
             shaded = [item for item in world.build_report()["isaac_parity"]
                       if item["rule_id"] == "output.isaac.deformable_rtx_smooth"]
-            assert len(shaded) == (mode == "smooth")
-            if mode == "smooth":
-                normals = np.asarray(mesh.GetNormalsAttr().Get()).copy()
-                assert mesh.GetNormalsInterpolation() == "vertex" and np.ptp(normals[:, 0]) > .2
-                pos[..., 2] = .7
-                world.write_state({"cloth": {f.VERTEX_POS: pos}}, mask=mask)
-                world.render_pipeline.render(["cam"], mask=mask)
-                assert np.max(abs(np.asarray(mesh.GetNormalsAttr().Get())[:, :2])) < 1.e-5
+            assert len(shaded) == (mode != "flat")
+            if mode != "flat":
+                assert mesh.GetPrim().GetAttribute("refinementEnableOverride").Get()
+                assert mesh.GetPrim().GetAttribute("refinementLevel").Get() == 0
         finally:
             world.close()
     default, flat, smooth = frames
@@ -1133,7 +1119,11 @@ def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world):
     flat_rgb = flat["rgb"][hit].astype(float)
     default_change = np.mean(abs(default["rgb"][hit] - flat_rgb))
     smooth_change = np.mean(abs(smooth["rgb"][hit] - flat_rgb))
-    assert smooth_change > max(2., 2. * default_change), (default_change, smooth_change)
+    agreement = np.mean(abs(default["rgb"][hit].astype(float) - smooth["rgb"][hit]))
+    print(f"{kind}: native smooth vs flat RGB mean absolute difference {smooth_change:.3f}; "
+          f"default vs explicit smooth {agreement:.3f}")
+    assert smooth_change > 2. and default_change > 2.
+    assert agreement < .8 * min(smooth_change, default_change), (agreement, smooth_change, default_change)
 
 
 @pytest.mark.gpu
