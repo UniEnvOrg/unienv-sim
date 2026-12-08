@@ -8838,7 +8838,11 @@
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[sim]"</span><span class="w">   </span><span class="c1"># optional: Genesis</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mjwarp[sim]"</span><span class="w">    </span><span class="c1"># optional: MuJoCo Warp</span>
 </code></pre></div>
-<p>The core needs Python 3.10 or newer (Genesis: 3.12 or newer; Genesis and MuJoCo Warp run on CUDA GPUs) and <a href="https://unienvorg.github.io/UniEnv/">UniEnv</a> 1.0.2 or newer. Optional extras of <code>unienv-sim</code>:</p>
+<p>The core needs Python 3.10 or newer (Genesis: 3.12 or newer; Genesis and MuJoCo Warp run on CUDA GPUs).
+For the nightly simulator checkout, use the current <a href="https://unienvorg.github.io/UniEnv/">UniEnv</a>
+and <a href="https://unienvorg.github.io/XBArray/">XBArray</a> main checkouts on both the client
+and any simulator host. The published dependency bounds are updated after the
+libraries are released. Optional extras of <code>unienv-sim</code>:</p>
 <table>
 <thead>
 <tr>
@@ -8985,7 +8989,7 @@
 <a id="__codelineno-3-66" name="__codelineno-3-66" href="#__codelineno-3-66"></a><span class="c1"># Segmentation ids map to entity / link names through the observation space metadata.</span>
 <a id="__codelineno-3-67" name="__codelineno-3-67" href="#__codelineno-3-67"></a><span class="n">labels</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">[</span><span class="s2">"front_cam"</span><span class="p">][</span><span class="s2">"seg_link"</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"labels"</span><span class="p">]</span>
 <a id="__codelineno-3-68" name="__codelineno-3-68" href="#__codelineno-3-68"></a><span class="n">seen</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">obs</span><span class="p">[</span><span class="s2">"front_cam"</span><span class="p">][</span><span class="s2">"seg_link"</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
-<a id="__codelineno-3-69" name="__codelineno-3-69" href="#__codelineno-3-69"></a><span class="nb">print</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">):</span> <span class="n">labels</span><span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">i</span><span class="p">)]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">})</span>    <span class="c1"># {0: 'background', 1: 'arm/base', ...}</span>
+<a id="__codelineno-3-69" name="__codelineno-3-69" href="#__codelineno-3-69"></a><span class="nb">print</span><span class="p">({</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">):</span> <span class="n">labels</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span><span class="p">)]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">})</span>    <span class="c1"># {0: 'background', 1: 'arm/base', ...}</span>
 <a id="__codelineno-3-70" name="__codelineno-3-70" href="#__codelineno-3-70"></a><span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Output:</p>

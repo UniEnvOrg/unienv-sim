@@ -5966,6 +5966,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.generic.CameraNode.stream_codec_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;stream_codec_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.generic.CameraNode.after_reload" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9847,6 +9858,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.generic.CameraNode.stream_codec_options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;stream_codec_options
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.generic.CameraNode.after_reload" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11719,6 +11741,14 @@ normalized deltas map symmetrically over ± the physical target span.</p>
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            stream_codec_options (unienv_sim.nodes.generic.CameraNode.stream_codec_options)" href="#unienv_sim.nodes.generic.CameraNode.stream_codec_options">stream_codec_options</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Lossless, per-camera defaults for UniEnv's <code>RemoteClient(stream_codecs=...)</code>.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            after_reload (unienv_sim.nodes.generic.CameraNode.after_reload)" href="#unienv_sim.nodes.generic.CameraNode.after_reload">after_reload</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -11936,6 +11966,30 @@ normalized deltas map symmetrically over ± the physical target span.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.generic.CameraNode.stream_codec_options" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">stream_codec_options</span>
+
+
+<a href="#unienv_sim.nodes.generic.CameraNode.stream_codec_options" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">stream_codec_options</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">key_interval</span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">60</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="dict">dict</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Lossless, per-camera defaults for UniEnv's <code>RemoteClient(stream_codecs=...)</code>.</p>
+<p>Call after building the env. Passing this offer opts this camera's RGB
+and metric depth leaves into <code>rgb-delta</code> and <code>depth-xor</code>. Other
+cameras and segmentation stay stateless. This is for a hosted
+<code>RemoteEnv</code>; it does not change split-renderer or simulator RPCs.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 

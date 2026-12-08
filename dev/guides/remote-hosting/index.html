@@ -1476,6 +1476,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#opt-in-to-camera-compression-on-a-hosted-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opt in to camera compression on a hosted environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attach-assets-and-shutdown" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8742,6 +8753,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#opt-in-to-camera-compression-on-a-hosted-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Opt in to camera compression on a hosted environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#attach-assets-and-shutdown" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8855,6 +8877,8 @@
 </tr>
 </tbody>
 </table>
+<p><code>make_env</code> enables UniEnv's batching of adjacent compatible remote component calls by default.
+<code>remote_batching=False</code> disables that batching but does not change the simulator host's fused control-interval RPC.</p>
 <p>Pass <code>physics_host=</code> to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles are not exposed by the proxy. For a placement-aware component lookup use <code>resolve_component(world, kind)</code> from <code>unienv_sim.plugins</code>. MuJoCo Contact and BodyProperties run on the physics host through typed adapters; unsupported components are refused rather than given a local provider. The <code>device=</code> passed to a hosted physics world selects the <strong>host</strong> physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure <code>FuncWorld</code> and JIT rollouts stay in the host process.</p>
 <p>For multiple renderer backends or to reuse configuration, put a table per backend in <code>unienv_sim.toml</code> in the task's working directory. Explicit arguments take precedence for the corresponding role. Placement is captured by <code>make_world</code>; changes to the file or working directory apply to new worlds only.</p>
 <div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="k">[hosting.blender]</span>
@@ -8862,9 +8886,33 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">startup_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">90.0</span>
 </code></pre></div>
 <p>Renderer <code>render_options</code> are sent to the render host, which selects and validates graphics paths against its own hardware before loading the renderer. For example <code>render_options={"blender": {"device": {"cycles": "nvidia:optix"}}}</code> selects OptiX in the Blender environment, not in the task interpreter. Use matching client and host checkouts for the wire contract.</p>
+<h2 id="opt-in-to-camera-compression-on-a-hosted-environment">Opt in to camera compression on a hosted environment<a class="headerlink" href="#opt-in-to-camera-compression-on-a-hosted-environment" title="Permanent link">&para;</a></h2>
+<p>UniEnv can encode the ordered observations of a hosted <code>Env</code>. After
+<code>make_env</code> has bound the camera nodes, use the selected node's lossless defaults:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_interface.remote</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteClient</span><span class="p">,</span> <span class="n">RemoteServer</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="c1"># env was built with wrist_camera_node among its observation nodes.</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="k">with</span> <span class="n">RemoteServer</span><span class="p">()</span> <span class="k">as</span> <span class="n">server</span><span class="p">:</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">server</span><span class="o">.</span><span class="n">register</span><span class="p">(</span><span class="s2">"task"</span><span class="p">,</span> <span class="n">env</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="n">address</span> <span class="o">=</span> <span class="n">server</span><span class="o">.</span><span class="n">listen</span><span class="p">(</span><span class="s2">"tcp://127.0.0.1:0"</span><span class="p">)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>    <span class="n">offer</span> <span class="o">=</span> <span class="n">wrist_camera_node</span><span class="o">.</span><span class="n">stream_codec_options</span><span class="p">()</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="k">with</span> <span class="n">RemoteClient</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">address</span><span class="p">,</span> <span class="n">stream_codecs</span><span class="o">=</span><span class="n">offer</span><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>        <span class="n">context</span><span class="p">,</span> <span class="n">observation</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">client</span><span class="o">.</span><span class="n">env</span><span class="p">(</span><span class="s2">"task"</span><span class="p">)</span><span class="o">.</span><span class="n">reset</span><span class="p">()</span>
+</code></pre></div>
+<p>The offer selects the camera's exact source name. It uses <code>rgb-delta</code> for RGB
+and <code>depth-xor</code> for metric depth (both bit-exact with <code>unienv[lossless]</code>);
+segmentation and other cameras stay stateless. To share an option across several
+cameras, list their names in <code>sources</code>. For lossy video or depth quantisation,
+see the <a href="https://unienvorg.github.io/UniEnv/guides/remote-execution/">UniEnv remote codec guide</a>.
+This requires a UniEnv client with source-scoped negotiation. Older clients
+that support only kind-based selection reject <code>sources</code> with <code>ValueError</code>.
+An older server declines the whole ordered codec offer rather than enabling a
+codec on other cameras. Omit the option to keep all cameras stateless.
+<code>HostConfig</code>'s split physics/render RPCs, standalone <code>render()</code>, and latest-wins
+subscriptions do not use ordered stream codecs.</p>
 <h2 id="attach-assets-and-shutdown">Attach, assets and shutdown<a class="headerlink" href="#attach-assets-and-shutdown" title="Permanent link">&para;</a></h2>
 <p>Start a host in its own environment:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span>host<span class="w"> </span>blender<span class="w"> </span>--address<span class="w"> </span>tcp://127.0.0.1:7400
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span>host<span class="w"> </span>blender<span class="w"> </span>--address<span class="w"> </span>tcp://127.0.0.1:7400
 </code></pre></div>
 <p>One host serves one simulator lease at a time. Call <code>world.close()</code> (or close its composed environment) to release it. For an owned process, close also joins that process. The attach endpoint uses the UniEnv RPC protocol; it is <strong>not authenticated</strong>, so use trusted peers and keep it on a private Unix socket or a loopback port (optionally with an authenticated tunnel). Exported asset files, native source files selected verbatim, and lighting textures are referenced by path. For an attached host they must be visible at the same absolute paths. Launching with Docker mounts the core export cache at the same path read-only. Include other shared absolute directories with <code>mounts=("/path/to/assets",)</code> and use <code>docker_args</code> for additional image-specific options.</p>
 <p>For NVIDIA Docker hosts, <code>HostConfig(docker="my-backend:tag", gpus="device=0")</code>
@@ -8899,14 +8947,14 @@ need conflicting simulator versions.</p>
 <p><code>HostNode(provider, name, config)</code> places an action or observation node next
 to the hosted physics World. Existing nodes passed to <code>make_env</code> still run in
  the task process, as do task rewards and termination. For example:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostConfig</span><span class="p">,</span> <span class="n">HostNode</span><span class="p">,</span> <span class="n">make_env</span><span class="p">,</span> <span class="n">make_world</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">physics_host</span><span class="o">=</span><span class="n">HostConfig</span><span class="p">())</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">HostNode</span><span class="p">(</span><span class="s2">"actuator_target"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"delta"</span><span class="p">}),</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">HostNode</span><span class="p">(</span><span class="s2">"joint_state"</span><span class="p">,</span> <span class="s2">"joints"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="s2">"arm"</span><span class="p">}),</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">HostNode</span><span class="p">(</span><span class="s2">"link_pose"</span><span class="p">,</span> <span class="s2">"tip"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"links"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"tool"</span><span class="p">]}),</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">],</span> <span class="n">direct_return</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostConfig</span><span class="p">,</span> <span class="n">HostNode</span><span class="p">,</span> <span class="n">make_env</span><span class="p">,</span> <span class="n">make_world</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">physics_host</span><span class="o">=</span><span class="n">HostConfig</span><span class="p">())</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="n">HostNode</span><span class="p">(</span><span class="s2">"actuator_target"</span><span class="p">,</span> <span class="s2">"targets"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"mode"</span><span class="p">:</span> <span class="s2">"delta"</span><span class="p">}),</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="n">HostNode</span><span class="p">(</span><span class="s2">"joint_state"</span><span class="p">,</span> <span class="s2">"joints"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="s2">"arm"</span><span class="p">}),</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">HostNode</span><span class="p">(</span><span class="s2">"link_pose"</span><span class="p">,</span> <span class="s2">"tip"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"entity"</span><span class="p">:</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"links"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"tool"</span><span class="p">]}),</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="p">],</span> <span class="n">direct_return</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 <p>The built-in IDs <code>joint_state</code>, <code>link_pose</code>, <code>root_pose</code>, <code>actuator_target</code>,
 <code>point_cloud</code> and <code>deformable_keypoints</code> use the corresponding generic node
@@ -8919,11 +8967,11 @@ otherwise share side effects.</p>
 <p>A <code>NodeVariants</code> entry can contain a <code>HostNode</code> declaration instead of a Python
 factory. The named backend must be hosted. For example, the Blender <code>render</code>
 provider below runs on the real <code>bpy.types.Scene</code>, on the host's main thread:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostNode</span><span class="p">,</span> <span class="n">NodeVariants</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">look</span> <span class="o">=</span> <span class="n">NodeVariants</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"grade"</span><span class="p">,</span> <span class="n">blender</span><span class="o">=</span><span class="n">HostNode</span><span class="p">(</span>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"studio_exposure"</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"render"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"variant"</span><span class="p">:</span> <span class="s2">"cycles"</span><span class="p">,</span> <span class="s2">"exposure_ev"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">HostNode</span><span class="p">,</span> <span class="n">NodeVariants</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">look</span> <span class="o">=</span> <span class="n">NodeVariants</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"grade"</span><span class="p">,</span> <span class="n">blender</span><span class="o">=</span><span class="n">HostNode</span><span class="p">(</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="s2">"studio_exposure"</span><span class="p">,</span> <span class="n">role</span><span class="o">=</span><span class="s2">"render"</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="p">{</span><span class="s2">"variant"</span><span class="p">:</span> <span class="s2">"cycles"</span><span class="p">,</span> <span class="s2">"exposure_ev"</span><span class="p">:</span> <span class="mf">0.5</span><span class="p">},</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="p">))</span>
 </code></pre></div>
 <p>This rebuilds a compositor subgroup with each scene and affects only the RGB
 pass of that variant. A native renderer node needs exactly one matching split
@@ -8942,16 +8990,16 @@ They cannot change the frozen canonical scene. Their private state is not
 restored by L1 checkpoint or physics-free episode replay.</p>
 <h2 id="stream-camera-observations-over-wi-fi-or-wan">Stream camera observations over Wi-Fi or WAN<a class="headerlink" href="#stream-camera-observations-over-wi-fi-or-wan" title="Permanent link">&para;</a></h2>
 <p>If a task environment is served over <a href="https://github.com/UniEnvOrg/UniEnv/blob/2912819/docs/guides/remote-execution.md#ordered-sensor-stream-codecs-opt-in">UniEnv <code>RemoteEnv</code></a>, negotiate codecs on <code>RemoteClient</code>, <strong>not</strong> on <code>HostConfig</code>. Ordered <code>step()</code>, <code>reset()</code> and <code>reload()</code> replies can use <code>stream_codecs</code>; direct <code>render()</code> calls and latest-wins subscriptions cannot.</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_interface.remote</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteClient</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">with</span> <span class="n">RemoteClient</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">address</span><span class="p">,</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">stream_codecs</span><span class="o">=</span><span class="p">{</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="s2">"image"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codec"</span><span class="p">:</span> <span class="s2">"h264"</span><span class="p">,</span> <span class="s2">"encoder"</span><span class="p">:</span> <span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"qp"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"wrist"</span><span class="p">]},</span>
-<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="s2">"depth"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codec"</span><span class="p">:</span> <span class="s2">"depth-mm"</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"wrist"</span><span class="p">]},</span>
-<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="p">},</span>
-<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
-<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">client</span><span class="o">.</span><span class="n">negotiated_stream_codecs</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_interface.remote</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteClient</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="k">with</span> <span class="n">RemoteClient</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">address</span><span class="p">,</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">stream_codecs</span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>        <span class="s2">"image"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codec"</span><span class="p">:</span> <span class="s2">"h264"</span><span class="p">,</span> <span class="s2">"encoder"</span><span class="p">:</span> <span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"qp"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"wrist"</span><span class="p">]},</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>        <span class="s2">"depth"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codec"</span><span class="p">:</span> <span class="s2">"depth-mm"</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"wrist"</span><span class="p">]},</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="p">},</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">client</span><span class="o">.</span><span class="n">negotiated_stream_codecs</span><span class="p">)</span>
 </code></pre></div>
 <p><code>sources</code> matches <code>CameraNode</code> camera names exactly, with one codec per sensor kind. H.264 is lossy; <code>encoder="auto"</code> tries NVENC and falls back to libx264 (<code>"cpu"</code> skips the GPU probe). Each batched camera leaf uses <strong>one mosaic</strong>, not one encoder per environment. Install <code>unienv[stream-video]</code> (Python 3.12+) for H.264 and <code>unienv[lossless]</code> for the Zstandard codecs on both peers. For stateless lossy RGB, use <code>compress={"image": "jpeg:90"}</code>. This can also encode eligible RGB leaves not handled by an ordered codec, including on fallback; leave it off if those leaves must stay exact.</p>
 <table>
