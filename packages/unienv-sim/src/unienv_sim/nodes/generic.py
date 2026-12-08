@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from functools import partial
 from abc import ABCMeta
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import Literal
 
 import numpy as np
@@ -26,8 +26,9 @@ from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
+from ._target_rate import bind_max_joint_speed
 from .bindings import (ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError,
-                       _ActuatorTargetLayout, _map_action)
+                       _ActuatorTargetLayout, _map_action, _map_rate_limited_action)
 
 
 class _NodeKind(ABCMeta):
@@ -275,6 +276,9 @@ class ActuatorTargetNode(GenericNode):
 
     Normalized absolute actions linearly map [-1, 1] to finite target limits;
     normalized deltas map symmetrically over ± the physical target span.
+    For position targets, ``max_joint_speed`` limits the change from the last
+    commanded target each control step, in rad/s or m/s. A map caps only the
+    named joints. ``None`` leaves targets unchanged by the rate limiter.
     """
 
     _override_kind = "ActuatorTarget"
@@ -284,12 +288,15 @@ class ActuatorTargetNode(GenericNode):
 
     def __init__(self, world: SimWorld, name: str, entity: str, joints: Sequence[str] | None = None,
                  kind: ActuatorTargetKind = "position", mode: Literal["absolute", "delta"] = "absolute",
-                 normalized: bool = False):
+                 normalized: bool = False, *, max_joint_speed: float | Mapping[str, float] | None = None):
         super().__init__(world, name)
         if kind not in {"position", "velocity", "effort"} or mode not in {"absolute", "delta"}:
             raise ValueError(f"Unknown joint action kind/mode: {kind!r}/{mode!r}")
+        if max_joint_speed is not None and kind != "position":
+            raise ValueError("max_joint_speed requires kind='position'")
         self.entity, self.joints = entity, joints
         self.kind, self.mode, self.normalized = kind, mode, normalized
+        self.max_joint_speed = max_joint_speed
         self.control_timestep = world.scene.control_dt
         self._action = None
         self._target_layout = None
@@ -301,7 +308,7 @@ class ActuatorTargetNode(GenericNode):
 
     @property
     def reads_state_after_step(self):
-        return self.mode == "delta"
+        return self.mode == "delta" or self.max_joint_speed is not None
 
     def after_reload(self, *, priority=0, mask=None):
         entity, kind, mode, normalized = self.entity, self.kind, self.mode, self.normalized
@@ -357,18 +364,23 @@ class ActuatorTargetNode(GenericNode):
             raise ValueError(f"Normalized {kind} actions require finite limits for all selected actuators")
         act_low, act_high = self._array(low, dtype), self._array(high, dtype)
         semantic = _subset_metadata(actuator_space, ids)
+        joint_names = tuple(ir.actuators[i].joint for i in ids)
+        max_change, speed_metadata = bind_max_joint_speed(self.max_joint_speed, joint_names, self.control_timestep,
+                                                         backend=self.backend, dtype=dtype, device=self.device)
         space = self._box((len(ids),), dtype=dtype,
                           low=-1.0 if normalized else act_low, high=1.0 if normalized else act_high,
                           meta=action_metadata(control="joint", mode=mode, target=kind,
                                                names=semantic.get("names"), normalized=normalized,
                                                units=semantic.get("units"),
                                                actuator_names=[ir.actuators[i].name for i in ids],
-                                               actuator_joints=[ir.actuators[i].joint for i in ids],
+                                               actuator_joints=list(joint_names), max_joint_speed=speed_metadata,
                                                range=[low, high] if normalized else None))
         mapper = partial(_map_action, backend=self.backend, device=self.device, space=space,
                          kind=kind, mode=mode, reference=reference, command_field=command_field,
                          normalized=normalized, scalar=scalar, reference_ids=reference_ids, command_ids=command_ids,
                          act_low=act_low, act_high=act_high, low=target_low, high=target_high)
+        if max_change is not None:
+            mapper = partial(_map_rate_limited_action, max_change=max_change, **mapper.keywords)
         self._target_layout = _ActuatorTargetLayout(entity, kind, ids, space, mapper)
         self._action = None
 

@@ -417,6 +417,24 @@ def test_published_recording_opens_as_one_standalone_unienv_segment(tmp_path):
         buffer.close()
 
 
+def test_recording_preserves_joint_speed_action_metadata(tmp_path):
+    from unienv_data.replay_buffer import ReplayBuffer
+    from unienv_interface.backends import NumpyComputeBackend
+
+    pytest.importorskip("h5py")
+    world = make_world(scene(), physics="reference")
+    nodes = [ActuatorTargetNode(world, "command", "arm", max_joint_speed=.4),
+             RecordingNode(world, directory=tmp_path)]
+    with make_env(world, nodes) as env:
+        env.reset()
+        env.step(np.array([[.1, .2]], dtype=np.float32))
+    packet = ReplayBuffer.load_from(nodes[1].episodes[0], backend=NumpyComputeBackend, read_only=True)
+    try:
+        assert packet.single_space["action"].metadata["max_joint_speed"] == .4
+    finally:
+        packet.close()
+
+
 def test_recording_packs_only_selected_rows(tmp_path, monkeypatch):
     pytest.importorskip('h5py')
     world = make_world(scene(), physics='reference', num_envs=4)

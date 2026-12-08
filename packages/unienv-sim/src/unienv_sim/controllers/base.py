@@ -20,10 +20,11 @@ from __future__ import annotations
 
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 
-from typing import Any, Literal, Optional, Protocol, Sequence, Union, runtime_checkable
+from typing import Any, Literal, Mapping, Optional, Protocol, Sequence, Union, runtime_checkable
 
 from unienv_interface.space.space_utils.metadata_utils import action_metadata, metadata
 
+from ..nodes._target_rate import bind_max_joint_speed, limit_target
 from ..nodes.generic import GenericNode
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
@@ -64,6 +65,9 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
     Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
     ``info["unreachable"]`` means the returned joint targets miss the pose tolerance, not proof that
     no other IK branch could reach it. Reported errors are per link and evaluated at commanded q.
+
+    ``max_joint_speed`` optionally caps the change from the last commanded joint target per
+    control step, in rad/s or m/s. A map caps only the named arm or gripper joints.
     """
 
     _override_kind = "EEFPoseController"
@@ -76,7 +80,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
                  mode: Literal["absolute", "delta"] = "delta", frame: Literal["base", "world"] = "base",
                  rotation: Literal["quat_wxyz", "axis_angle"] = "axis_angle",
                  solver: Union[Literal["native", "portable"], Solver, None] = None,
-                 gripper_joints: Optional[Sequence[str]] = None):
+                 gripper_joints: Optional[Sequence[str]] = None,
+                 max_joint_speed: float | Mapping[str, float] | None = None):
         """``solver=None``: native where the backend has a built-in controller, otherwise portable."""
         super().__init__(world, name)
         if (mode not in {"absolute", "delta"} or frame not in {"base", "world"}
@@ -96,6 +101,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         self.gripper_joints = (gripper_joints,) if isinstance(gripper_joints, str) else tuple(gripper_joints or ())
         self.mode, self.frame, self.rotation = mode, frame, rotation
         self.control_timestep = world.scene.control_dt
+        self.max_joint_speed = max_joint_speed
         self._action = self._info = None
 
     def _index(self, values):
@@ -134,6 +140,15 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         self._lo, self._hi = [self._array([getattr(limits[j], k) for j in controlled], dtype) for k in ("lower", "upper")]
         self._actuator_ids = tuple(i for i, a in enumerate(ir.actuators) if a.kind == "position" and a.joint in controlled)
         self._target_ids = self._index([controlled.index(ir.actuators[i].joint) for i in self._actuator_ids])
+        command_joints = tuple(ir.actuators[i].joint for i in self._actuator_ids)
+        self._max_change, speed_metadata = bind_max_joint_speed(
+            self.max_joint_speed, command_joints, self.control_timestep, backend=self.backend,
+            dtype=self.world.state_space[self.entity][f.ACTUATOR_TARGET_POS].dtype, device=self.device)
+        if self._max_change is not None:
+            self._command_ids = self._index(self._actuator_ids)
+            # A joint may have more than one position drive. Each drive's
+            # limit uses its own L1 history; FK and warm starts use the first.
+            self._primary_commands = self._index([command_joints.index(joint) for joint in controlled])
         rotation_names = ("qw", "qx", "qy", "qz") if self.rotation == "quat_wxyz" else ("rx", "ry", "rz")
         self._pose_width = 3 + len(rotation_names)
         self._pose_size = len(self.links) * self._pose_width
@@ -144,7 +159,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             control="eef_pose", mode=self.mode, frame=self.frame, rotation=self.rotation,
             names=names + list(gripper), units=pose_units * len(self.links) + gripper_units,
             solver=getattr(self.solver, "name", type(self.solver).__name__), links=list(self.links),
-            joint_names=list(arm), gripper_joints=list(gripper), gripper_mode="absolute" if gripper else None))
+            joint_names=list(arm), gripper_joints=list(gripper), gripper_mode="absolute" if gripper else None,
+            max_joint_speed=speed_metadata))
         saved = self.world._controller_state
         if not saved.registered(self.entity, self.name):
             space = self._box((len(arm),), dtype, meta=metadata(
@@ -229,7 +245,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         xp = self.backend
         action, self._action = self._action, None
         state = self.world.state()
-        q = state[self.entity][f.JOINT_POS]
+        entity = state[self.entity]
+        q = entity[f.JOINT_POS]
         current = q[:, self._q_ids]
         width = len(self._arm)
         if action is None:
@@ -255,6 +272,12 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             if solved.shape != q_init.shape or not bool(xp.all(xp.isfinite(solved))):
                 raise ValueError(f"IK solver must return finite joint positions with shape {q_init.shape}")
             values = xp.clip(xp.concat((solved, grip), axis=-1), self._lo, self._hi)
+        commands = values[:, self._target_ids]
+        if self._max_change is not None:
+            previous = entity[f.ACTUATOR_TARGET_POS][:, self._command_ids]
+            commands = limit_target(xp, commands, previous, self._max_change)
+            values = commands[:, self._primary_commands]
+        if action is not None:
             commanded = xp.concat((q, values), axis=-1)[:, self._replace_ids]
             root = self._array((0., 0., 0., 1., 0., 0., 0.), self._dtype)
             pose = body_poses_from_joints(self._ir, xp.broadcast_to(root, (len(q), 7)), commanded,
@@ -263,5 +286,5 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             pos = xp.sqrt(xp.sum(error[..., :3] ** 2, axis=-1))
             rot = 2 * xp.arctan2(xp.sqrt(xp.sum(error[..., 4:] ** 2, axis=-1)), xp.abs(error[..., 3]))
             self._info = self._errors(pos, rot)
-        self.world.set_actuator_targets(self.entity, "position", values[:, self._target_ids], self._actuator_ids)
+        self.world.set_actuator_targets(self.entity, "position", commands, self._actuator_ids)
         self.world._controller_state.write(self.entity, self.name, values[:, :width])
