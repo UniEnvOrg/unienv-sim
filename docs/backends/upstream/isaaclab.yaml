@@ -106,7 +106,7 @@
   probe: test_render.py::test_geometric_normals
 - feature: rigid.massless_link_inertia
   rung: approximated
-  fallback: Author 0.001 kg and diagonal inertia 1e-6 kg·m² for canonical massless rigid bodies without MassAPI; preserve authored mass properties.
+  fallback: Author 0.001 kg and diagonal inertia 1e-6 kg·m² for collider-free canonical massless rigid bodies without MassAPI; preserve authored mass properties.
   reason: The installed PhysX tensor view reported the native default of 1 kg and 0.004 kg·m² on empty fixed links. The loaded FR3, floating-6DoF, and Dex3 fixtures read back the shared inertial floor after stage authoring.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX accepts truly massless articulation frames without synthesizing mass or inertia.

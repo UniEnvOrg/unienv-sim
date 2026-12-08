@@ -165,13 +165,17 @@ def _massless_inertia(a, name, observed):
 def _static(a, model):
     for feature, why in model.get('unavailable', {}).items():
         a.item(feature, a.ir.name, 'unavailable', detail=why, ledger_key=model.get('coverage_ledger', {}).get(feature))
+    frames = model.get('empty_frames')
+    if frames is None:
+        frames = {link.name for link in a.ir.links if not link.collisions}
     for link in a.ir.links:
         if 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue
         observed = model.get('bodies', {}).get(link.name)
         i = link.inertial
         if i is None:
-            _massless_inertia(a, link.name, observed or {})
+            if link.name in frames:
+                _massless_inertia(a, link.name, observed or {})
             continue
         if observed is None:
             a.item('inertia', link.name, 'failed', detail='link missing from native mass mapping')

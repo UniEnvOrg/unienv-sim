@@ -364,7 +364,7 @@ class IsaacWorld(SimWorld, Renderer):
             if key not in self._composed_usd:
                 self._composed_usd[key] = composed_stage(handle, consumer=self.backend_name, newton=self.uses_newton)
             resolved = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
-        links, joints, mapped_restitution, mapped_groups = spawn_physics(
+        links, joints, mapped_restitution, mapped_groups, empty_frames = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
@@ -415,7 +415,7 @@ class IsaacWorld(SimWorld, Renderer):
                }) if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
-        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies)
+        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames)
         sensor_links = links if articulated else {ir.root: links[ir.root]}
         self._sensor_paths[name] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
 

@@ -231,7 +231,8 @@ def _isaac(world, entity):
         joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids)}
     elif index.joint_names:
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
-    return dict(result, bodies=bodies, joints=joints, float32_inertia=True)
+    return dict(result, bodies=bodies, joints=joints, float32_inertia=True,
+                empty_frames=world._rigids[entity].empty_frames)
 
 
 def _newton_collisions(world, native, index):

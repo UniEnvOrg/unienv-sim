@@ -589,6 +589,36 @@ def _author_gravity(consumer, ir, links, prims, disable_gravity, *, newton):
             prim.CreateAttribute("physxRigidBody:disableGravity", Sdf.ValueTypeNames.Bool, custom=False).Set(True)
 
 
+def _owns_collider(body):
+    prims = iter(Usd.PrimRange(body, Usd.TraverseInstanceProxies()))
+    for prim in prims:
+        if prim != body and prim.HasAPI(UsdPhysics.RigidBodyAPI):
+            prims.PruneChildren()
+        elif prim.HasAPI(UsdPhysics.CollisionAPI):
+            return True
+    return False
+
+
+def _author_frame_inertia(ir, links):
+    # Inspect the working stage after welding. A native collider can supply
+    # mass or density even when the canonical link has no inertial.
+    frames = set()
+    for link in ir.links:
+        if link.inertial is not None:
+            continue
+        body = links[link.name]
+        if (not body.HasAPI(UsdPhysics.RigidBodyAPI) or body.HasAPI(UsdPhysics.MassAPI)
+                or _owns_collider(body)):
+            continue
+        frames.add(link.name)
+        floor = MINIMAL_LINK_INERTIAL
+        mass = UsdPhysics.MassAPI.Apply(body)
+        mass.CreateMassAttr(floor.mass)
+        mass.CreateCenterOfMassAttr(Gf.Vec3f(*floor.com))
+        mass.CreateDiagonalInertiaAttr(Gf.Vec3f(*floor.inertia[:3]))
+    return frozenset(frames)
+
+
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
@@ -628,21 +658,11 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)
-    # On the working stage, after welding/classification and before cloning.
-    # A bare rigid-body frame otherwise acquires PhysX's 1 kg default mass.
-    for link in handle.ir.links:
-        if link.inertial is None:
-            prim = links[link.name]
-            if prim.HasAPI(UsdPhysics.RigidBodyAPI) and not prim.HasAPI(UsdPhysics.MassAPI):
-                floor = MINIMAL_LINK_INERTIAL
-                mass = UsdPhysics.MassAPI.Apply(prim)
-                mass.CreateMassAttr(floor.mass)
-                mass.CreateCenterOfMassAttr(Gf.Vec3f(*floor.com))
-                mass.CreateDiagonalInertiaAttr(Gf.Vec3f(*floor.inertia[:3]))
+    empty_frames = _author_frame_inertia(handle.ir, links)
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    return links, joints, mapped, groups
+    return links, joints, mapped, groups, empty_frames
 
 
 def _copy_material_binding(stage, file, source, target):
