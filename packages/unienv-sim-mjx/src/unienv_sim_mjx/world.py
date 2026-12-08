@@ -220,7 +220,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             return restore_checkpoint_solver_fields(data, solver)
 
         self._restore_data = jax.jit(jax.vmap(rebuild))
-        self._checkpoint = Checkpoint(self, host, self._checkpoint_payload())
+        self._checkpoint = Checkpoint(self)
         self._apply_sample(self.sampled_scene(), None)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
@@ -352,7 +352,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if len(ids) != self.batch_size:
             payload = self._gather_packed(payload, ids)
         # Immutable JAX arrays are safe snapshots until a later state replaces them.
-        return self._checkpoint.pack({**payload, "controllers": self.native_controller_arrays(mask)}, len(ids))
+        return self._checkpoint.pack({**payload, "controllers": self.native_controller_arrays(mask)})
 
     def _checkpoint_payload(self):
         state = self._require_state()

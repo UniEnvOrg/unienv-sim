@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+import logging
 
 import numpy as np
 from unienv_interface.backends import serialize_dtype
@@ -75,6 +76,9 @@ class StateReplay:
                 if name not in self.world.physics_assets or fingerprint(self.world.physics_assets[name].ir) != asset["content_hash"]:
                     raise ValueError(f"Incompatible replay asset {name!r}: canonical content hash differs")
             self._checked_handles = self.world.physics_assets
+        self._check_render()
+
+    def _check_render(self):
         snapshot = self.episode.initial
         if self.restore_render and "render" in snapshot:
             if self.world.render_pipeline is None:
@@ -110,7 +114,7 @@ def _check_native_schema(source, target, path="_native"):
 
 
 class NativeReplay(StateReplay):
-    """Seek a native episode in a compiled same-backend world without stepping."""
+    """Seek native arrays in a caller-supplied world without stepping or checking scene identity."""
 
     def preflight(self):
         world = self.world
@@ -126,12 +130,12 @@ class NativeReplay(StateReplay):
             raise NativeStateMismatch("schema", "Episode has no native L2 recording")
         space = world.native_state_space
         metadata = space.metadata.to_dict()
-        for field, reason in (("backend", "backend"), ("engine_versions", "engine_version"),
-                              ("whole_batch", "layout"), ("batch_size", "batch"), ("fingerprint", "fingerprint")):
-            if expected.get(field) != metadata.get(field):
-                raise NativeStateMismatch(reason, f"Native replay {field} differs", path=field)
-        _check_native_schema(self.episode.buffer.single_space["state"]["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
-        self._check_sources()
+        source_space = self.episode.buffer.single_space["state"]["native"]
+        _check_native_schema(source_space[f.NATIVE], singleton_space(space)[f.NATIVE])
+        if expected.get("engine_versions") != metadata.get("engine_versions"):
+            logging.getLogger(__name__).warning("Native replay engine versions differ: recorded %s, destination %s",
+                                                expected.get("engine_versions"), metadata.get("engine_versions"))
+        self._check_render()
         self._native_space, self._native_preflight = space, key
         return space
 

@@ -77,7 +77,7 @@
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: physics.native_state
   rung: exact
-  fallback: Use public mj_saveModel for model identity, mj_getState/mj_setState for integration and retain last-solve sensor inputs separately from forwarded kinematics.
+  fallback: Use public mj_getState/mj_setState for integration and retain last-solve sensor inputs separately from forwarded kinematics.
   reason: MuJoCo 4.0.1 portable state and tested sensors reproduce bitwise in a never-stepped process. The simulation guide documents that derived solver outputs describe the pre-integration pose; mj_forward after restore alone would change those observations.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: The integration-state flags or Batch API change.

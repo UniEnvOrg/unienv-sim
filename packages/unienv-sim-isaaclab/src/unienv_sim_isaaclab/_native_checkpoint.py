@@ -1,13 +1,10 @@
 """Isaac Lab 3 / Newton 1.6 public State, Control and Model checkpoint boundary."""
-import json
-from dataclasses import asdict
-from hashlib import sha256
 from importlib.metadata import version
 
 import torch
 import warp as wp
 from newton import JointType, ModelFlags
-from unienv_sim.world.native_checkpoint import NativeCheckpoint, native_layout_signature
+from unienv_sim.world.native_checkpoint import NativeCheckpoint
 
 from ._newton_upstream import checkpoint_solver_arrays
 from .components import _contact_sample
@@ -25,7 +22,7 @@ _PARAMETERS = (
 class NewtonCheckpoint(NativeCheckpoint):
     """A replicated rigid restart with a checked MJWarp warm-start path."""
 
-    def __init__(self, world, asset_digests):
+    def __init__(self, world):
         self.world = world
         self.manager = world.native.physics_manager
         self.model = self.manager.get_model()
@@ -40,22 +37,11 @@ class NewtonCheckpoint(NativeCheckpoint):
         first = len(joint_types) // self.n
         free = [int(starts[i]) for i, kind in enumerate(joint_types[:first]) if kind == int(JointType.FREE)]
         self.free = world._ids_tensor([i + j for i in free for j in range(3)]).reshape(-1, 3)
-        self.solver, capacities = checkpoint_solver_arrays(self.manager, self.n)
+        self.solver = checkpoint_solver_arrays(self.manager, self.n)
         if not self.solver:
             raise ValueError("Newton checkpoint needs the verified rigid MJWarp warm-start path")
-        layout = self.layout()
         engines = {k: version(k) for k in ('isaaclab', 'newton', 'mujoco', 'mujoco-warp', 'warp-lang')}
-        signature = {
-            "engines": engines, "simulator": world.backend_name, "assets": asset_digests,
-            "dt": world.world_timestep, "options": world.options, "capacities": capacities,
-            "layout": native_layout_signature(layout),
-            "bindings": [(k, b.fixed, asdict(b.index), [asdict(a) for a in b.ir.actuators])
-                         for k, b in world._rigids.items()],
-            "slots": world.slot_modes,
-            "sensors": [(e.name, e.kind, e.data) for e in world.scene.native_elements if e.recordable],
-        }
-        digest = sha256(json.dumps(signature, sort_keys=True, separators=(',', ':')).encode()).digest()
-        super().__init__(world, digest, engines, format_version=3, rung='approximated')
+        super().__init__(world, engines, rung='approximated')
 
     def _replicated(self, array):
         owners = wp.to_torch(array) if array.size else torch.empty(0, device=self.world.device)
@@ -113,7 +99,7 @@ class NewtonCheckpoint(NativeCheckpoint):
         retained = self.world._checkpoint_contact_rows[rows, None, None]
         payload['solved_sensors'] = {k: torch.where(retained, saved[rows], read(rows))
                                      for k, (read, saved) in self.world._checkpoint_imus.items()}
-        return self.pack(payload, len(rows))
+        return self.pack(payload)
 
     def restore(self, fields, rows, mask):
         w = self.world

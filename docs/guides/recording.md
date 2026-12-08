@@ -72,14 +72,14 @@ with Episode(path) as ep:
         image = renderer.seek(0)["front"]["rgb"][0]
 ```
 
-A different initial rigid-pose draw or seed does not by itself change the model. Build-time topology, flex rest placement,
-solver capacities, compiled visuals and sensor declarations can still change it.
-`NativeReplay` checks the recorded backend, model fingerprint, versions, and native field schema before
-restoring a frame. Rebuild the same observation declarations: they identify the last-solve fields
-that must be preserved instead of recomputed. The last solver sample is available to sensors when the backend's
-[native-state coverage](../concepts/state.md#native-checkpoints) permits it. `StateReplay` and the action
-replay gate require a portable packet. For native-only playback, `EpisodeRenderer` gets portable geometry
-from the supplied `NativeReplay` and restores the camera/light packet itself.
+`NativeReplay` loads native arrays as-is and checks the destination's field schema and index bounds,
+not the scene, assets or solver options. The backend and engine versions in the manifest are informational;
+a version difference can warn but does not prevent replay. Use the same scene and backend: a different
+scene with a compatible array layout can load but gives undefined physics. Rebuild the same observation and
+controller declarations so the expected leaves exist. The last solver sample is available to sensors when the
+[backend supports it](../concepts/state.md#native-checkpoints). `StateReplay` and the action replay gate require
+a portable packet. `EpisodeRenderer` uses `NativeReplay` to derive portable geometry and restores the
+camera/light packet separately.
 
 ## Action replay and the task gate
 

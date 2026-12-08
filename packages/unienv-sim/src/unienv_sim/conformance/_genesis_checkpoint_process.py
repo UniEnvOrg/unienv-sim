@@ -19,8 +19,6 @@ def main(mode, path, device):
     scene = replace(contact_scene(), robots=[arm])
     if mode == "different_model":
         scene = replace(scene, physics=PhysicsSpec(gravity=(0., 0., -8.)))
-    if mode == "different_mount":
-        scene = replace(scene, robots=[replace(scene.robots[0], fixed_base=False)])
     source = mode == "capture"
     size = 3 if mode == "different_batch" else 2
     world = make_world(scene, physics="genesis", device=device, num_envs=size, seed=41 if source else 19)
@@ -49,7 +47,6 @@ def main(mode, path, device):
             assert np.isfinite(host(touch.get_observation()["points"])).any()
             assert abs(host(imu.get_observation()["specific_force"])[:, 2]).max() > 5
             record = immutable({"native": world.native_state(), "current": read()})
-            record["fingerprint"] = np.asarray(world.native_state_space.metadata["fingerprint"])
             for i in range(8):
                 world.step()
                 record.update(immutable({f"step_{i}": read()}))
@@ -61,19 +58,19 @@ def main(mode, path, device):
         spec = world.native_state_space
         assert spec.metadata["whole_batch"] and spec.metadata["batch_size"] == size
         fill_from_space(data["native"], spec)
-        if mode != "restore":
-            if mode == "different_batch":
-                assert spec.metadata["fingerprint"] == data["fingerprint"].item()
-            else:
-                assert spec.metadata["fingerprint"] != data["fingerprint"].item()
+        assert "fingerprint" not in spec.metadata
+        if mode == "different_batch":
             try:
                 world.write_native_state(data["native"])
-            except ValueError:
+            except NativeStateMismatch as exc:
+                assert exc.reason == "schema"
                 assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
             else:
-                raise AssertionError("Incompatible Genesis packet was accepted")
+                raise AssertionError("Genesis packet with the wrong batch shape was accepted")
             return
-        assert spec.metadata["fingerprint"] == data["fingerprint"].item()
+        if mode == "different_model":
+            world.write_native_state(data["native"])  # same arrays, different authored gravity
+            return
         try:
             world.write_native_state(data["native"], [True, False])
         except UnsupportedError as exc:
@@ -81,29 +78,18 @@ def main(mode, path, device):
         else:
             raise AssertionError("Genesis accepted a masked restore")
         assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
-        token = data["native"][f.NATIVE]["genesis"]["layout"]
-        token[0, 0] ^= 1
+        rigid = data["native"][f.NATIVE]["genesis"]["batch"]["scene"]["solvers"]["RigidSolver"]
+        field = "collider_state.contact_data.geom_a"
+        old = rigid[field].flat[0].copy()
+        rigid[field].flat[0] = 9999
         try:
             world.write_native_state(data["native"])
-        except ValueError as exc:
-            assert "environment layout differs" in str(exc)
+        except NativeStateMismatch as exc:
+            assert exc.reason == "index" and exc.path.endswith(field)
         else:
-            raise AssertionError("Genesis accepted a foreign layout token")
+            raise AssertionError("Genesis accepted an out-of-range geometry index")
         assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
-        token[0, 0] ^= 1
-        rigid = data["native"][f.NATIVE]["genesis"]["batch"]["scene"]["solvers"]["RigidSolver"]
-        for field, corrupt in (("rigid_info.qpos", np.nan), ("dyn_info.links.inertial_mass", -1.)):
-            leaf = rigid[field]
-            old = leaf.flat[-1].copy()
-            leaf.flat[-1] = corrupt
-            try:
-                world.write_native_state(data["native"])
-            except NativeStateMismatch as exc:
-                assert exc.reason == "values" and exc.path.endswith(field)
-            else:
-                raise AssertionError(f"Genesis accepted invalid {field}")
-            assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
-            leaf.flat[-1] = old
+        rigid[field].flat[0] = old
         world.write_native_state(data["native"])
         for label in ("current", *(f"step_{i}" for i in range(8))):
             want = dict(_flatten(data[label]))

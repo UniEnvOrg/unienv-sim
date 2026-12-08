@@ -604,8 +604,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Restore checked controller leaves after the native backend commits."""
         from ..state.fields import CONTROLLER
 
-        _, commit = self.stage_controller_write({entity: {CONTROLLER: fields} for entity, fields in values.items()}, mask)
-        return commit
+        _, updates = self._controller_state.stage({entity: {CONTROLLER: fields} for entity, fields in values.items()},
+                                                  mask, native=True)
+        return lambda: self._controller_state.commit(updates)
 
     @property
     @abstractmethod

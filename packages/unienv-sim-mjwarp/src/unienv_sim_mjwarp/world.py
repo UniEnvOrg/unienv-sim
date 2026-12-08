@@ -223,8 +223,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._checkpoint_sensors = {}
             self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
             self._prepare_sensor_frames()
-            self._checkpoint = Checkpoint(self, m, self._checkpoint_layout(),
-                                          capacities={key: self.options[key] for key in _CAPACITY & self.options.keys()})
+            self._checkpoint = Checkpoint(self)
             self._capture_graphs()
             self._launch(self._graphs["pose"])
 
@@ -554,7 +553,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
         layout = self._checkpoint_layout()
         layout["solved_sensors"] = {k: sensor() for k, sensor in self._checkpoint_sensors.items()}
-        return self._checkpoint.pack(copy(layout), self.batch_size if mask is None else len(rows))
+        return self._checkpoint.pack(copy(layout))
 
     def _checkpoint_layout(self):
         return {

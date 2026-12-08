@@ -83,7 +83,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
         self._native_checkpoint = None
-        self._native_asset_digests = {}
 
     @property
     def native(self):
@@ -292,7 +291,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._splat_poses = {}
         self._did_step = False
         self._native_checkpoint = None
-        self._native_asset_digests = {}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._checkpoint_contacts = {}
         self._checkpoint_imus = {}
@@ -313,10 +311,6 @@ class IsaacWorld(SimWorld, Renderer):
         from ._usd import attach_visuals, set_pose, spawn_physics
 
         ir = handle.ir
-        if not self.uses_kit:
-            from unienv_sim.assets.ir import file_hash
-
-            self._native_asset_digests[name] = file_hash(handle.file("usd"))
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
@@ -832,7 +826,7 @@ class NewtonWorld(IsaacWorld):
             from ._native_checkpoint import NewtonCheckpoint
 
             try:
-                self._native_checkpoint = NewtonCheckpoint(self, self._native_asset_digests)
+                self._native_checkpoint = NewtonCheckpoint(self)
             except (AttributeError, ValueError) as error:
                 self._require_native_state(f"unsupported public Newton checkpoint layout: {error}")
         return self._native_checkpoint

@@ -197,7 +197,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if "JointTorque" in derived:
             observed.add("qfrc_actuator")
         self._native_sensor_data = {k: np.empty_like(self._sim.sensor_field(k)) for k in sorted(observed)}
-        self._checkpoint = Checkpoint(self, m, self._checkpoint_layout())
+        self._checkpoint = Checkpoint(self)
         self._build_state_spaces()
         self._apply_properties(getattr(self, "_build_properties", ()))
         apply_native_overrides(self, sample)
@@ -398,7 +398,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         for group in ("values", "controllers"):
             payload[group] = {k: {field: v[ids] for field, v in item.items()}
                               for k, item in payload[group].items()}
-        return self._checkpoint.pack(payload, len(ids))
+        return self._checkpoint.pack(payload)
 
     def _checkpoint_layout(self):
         size = mj.mj_stateSize(self._host, mj.mjtState.mjSTATE_INTEGRATION)

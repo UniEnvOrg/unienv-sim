@@ -496,7 +496,12 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
     try:
         with Episode(recorder.episodes[0]) as episode:
             assert "physics" not in episode.buffer.single_space["state"].keys()
-            assert episode.metadata["native_state"]["backend"] == "mujoco"
+            metadata = episode.metadata["native_state"]
+            assert metadata["backend"] == "mujoco"
+            assert "fingerprint" not in metadata and "mujoco" in metadata["engine_versions"]
+            # Neither version provenance nor asset hashes gate native playback.
+            metadata["engine_versions"] = {"mujoco": "0.0.0"}
+            episode.metadata["assets"]["physics"]["arm"]["content_hash"] = "not-the-same-asset"
             with pytest.raises(ValueError, match="NativeReplay"):
                 StateReplay(target, episode)
             replay = NativeReplay(target, episode, env_index=2, restore_render=False)
@@ -510,8 +515,7 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             with EpisodeRenderer(episode, "reference-camera", native_replay=replay) as renderer:
                 assert renderer.seek(1)["front"]["rgb"].shape == (1, 24, 32, 3)
 
-            # Same scene identity alone is not enough: the replay must also
-            # implement every declared core-controller leaf.
+            # Native replay still needs every declared core-controller leaf.
             template = target.state_space["arm"]["actuator_target_pos"]
             target._controller_state.register("arm", "extra", template, np.zeros(template.shape, dtype=template.dtype))
             from unienv_sim import NativeStateMismatch

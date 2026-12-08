@@ -57,7 +57,7 @@ The `joint_pos` metadata carries `joint_names` and `joint_slices`, `name -> [q_s
 | --- | --- | --- |
 | **L0** kinematic | Root poses and twists, joint positions and velocities, body poses, slot choices, deformable vertices, particles | Yes |
 | **L1** actuation | L0 plus actuator targets and controller state | Yes |
-| **L2** native | Backend-specific integration buffers, model parameters, adapter and controller state | No, same compiled model and engine versions only |
+| **L2** native | Backend-specific integration buffers, model parameters, adapter and controller state | No; use the same scene and backend |
 
 `select(state, "L0")` and `select(state, "L1")` (in `unienv_sim.state`) return the part of a state at a level, sharing the arrays.
 
@@ -67,25 +67,20 @@ After compiling a local physics world, `world.native_state_space` describes its 
 `world.native_state(mask)` captures only `{"_native": {backend: …}}`, without constructing L0/L1 or
 transferring physics arrays to host memory. `world.write_native_state(packet, mask)` restores the packed rows.
 `world.state()` then derives L0/L1 when requested. `state(include_native=True)` is a compatibility alias
-for returning both trees; prefer the native-only call in a capture loop. An older live-world checkpoint with a
-random UUID cannot be read by the new format.
+for returning both trees; prefer the native-only call in a capture loop. Older native packets with extra
+identity leaves do not match this array schema.
 
-The checkpoint fingerprint covers the native model, compiler/solver options, canonical actuator and slot
-layout, per-row parameter schema and engine versions. It excludes the environment count, seed and runtime poses.
-Geometry that is baked into the model, such as a flex rest placement, remains part of its identity.
-MuJoCo and MJX include the compiled model options; MJWarp also includes its contact, CCD and Jacobian
-capacities. Genesis fingerprints compiled solver options independently of the indivisible batch layout.
-Newton fingerprints configured solver options and exposed per-world constraint capacities. A compatible
-second process can restore a saved batch. On row-addressable backends the destination can have another
-batch size if the mask selects the same number of rows. Genesis exposes a single indivisible record
-with `whole_batch: true` and `batch_size` metadata; the fingerprint is independent of batch size,
-but the payload cannot be resized or masked. The checkpoint carries a `controllers` tree; construct the same controllers and
-sensor declarations before building the replay world. Scene files alone do not instantiate task code.
-Controller and solved-sensor layouts are validated separately from the compiled-model fingerprint. Mismatched
-packets or invalid integration/model values raise `NativeStateMismatch` before any write. Its `reason` and
-`path` distinguish model, layout, format, schema and value errors. Observation leaves can retain documented
-NaN or infinity sentinels. Native field names are backend-specific. Keys containing `/` or `%` are escaped as `%2F` and `%25`
-so they remain single components when written to HDF5.
+Native state is loaded as-is. The caller is responsible for rebuilding the same scene and backend,
+including the solver options, assets, sensors and controllers. The loader does not compare scene or model
+identity, engine versions, or physics values. Loading a packet into a different scene with the same
+array schema can succeed and gives undefined physics, not an error.
+
+The loader checks the packet's keys, array shapes, dtypes and indices used to address storage before
+writing. These errors raise `NativeStateMismatch`, with a `reason` and `path` for diagnosis. For
+row-addressable backends the destination may have a different batch size if the mask selects the
+same number of rows. Genesis exposes a single indivisible record with `whole_batch: true` and
+`batch_size` metadata; its arrays must fit the destination batch. See the table for backend capability
+limits. Keys containing `/` or `%` are escaped as `%2F` and `%25` for HDF5 path components.
 
 | Backend | Native restore |
 | --- | --- |
@@ -104,7 +99,8 @@ native state raises `UnsupportedError` with a `world.native.state` decision. See
 `python scripts/benchmark_native_state.py BACKEND` runs a box/floor contact scene with an actuated arm.
 These are median warm end-to-end calls, in microseconds per **batch** (32 environments, three runs of
 250 steps; CPU for MuJoCo, RTX PRO 6000 Blackwell Max-Q for the GPU backends). Bytes are per environment
-per frame, before storage compression. Timings exclude compilation and I/O. See the [raw samples](../backends/data/native-state.json).
+per frame, before storage compression. Timings exclude compilation and I/O and were measured before removing identity and semantic checks.
+See the [raw samples](../backends/data/native-state.json).
 
 | Backend | Step + `native_state()`, before → after (µs) | Step + `state()`, after (µs) | Native restore + `state()`, after (µs) | Portable B | Native B, before → after |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -128,18 +124,16 @@ forward pass, then overlays the saved last solve without changing the integratio
 uses the fused upstream boundary read for eligible rigid batches, but keeps the entire upstream layout,
 including solver workspace. Capture is about 2× faster on CPU and 3× on CUDA than the unfused path in
 this fixture, and still slower than portable state. Its 431,886-byte packet is indivisible: bytes per
-environment is an amortized value. Restore still uses the scene-level API that restores solver flags and
-refreshes sensor/recorder lifecycle, not a bare boundary tensor load. The CPU restore measurement also
-includes the new packet validation and is slower than before; the faster capture does not speed up restore.
+environment is an amortized value. Restore uses the scene-level API that restores solver flags and
+refreshes sensor/recorder lifecycle, not a bare boundary tensor load.
 
 **Why restore costs more.** A 200-iteration Python profile of repeated restores of the same 32-row packet
-showed that the difference is not all forward physics. MuJoCo CPU spent about 0.31 ms per restore in native
+(before simplifying prewrite checks) showed that the difference is not all forward physics. MuJoCo CPU spent about 0.31 ms per restore in native
 `Batch.forward`, 0.23 ms in packet validation (including schema traversal), and then performed the same
 portable FK as an ordinary state read. MJWarp spent about 0.48 ms in validation (including the identity
 check), 0.21 ms in per-leaf writes and 0.20 ms assembling the layout/views. The queued pose refresh
 is needed, but its Python launch overhead was only about 0.04 ms. Caching the schema/views and batching
-copies could reduce the overhead; validation of a foreign packet and refreshing the derived transforms
-are still required. Profile intervals are instrumented and are not directly comparable with the benchmark table.
+copies could reduce the overhead; array schema/index checks and derived transform refreshes remain. Profile intervals are instrumented and are not directly comparable with the benchmark table.
 
 ### Snapshot ablation
 

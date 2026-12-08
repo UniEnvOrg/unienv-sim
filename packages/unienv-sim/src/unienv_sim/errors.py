@@ -12,7 +12,7 @@ class UnienvSimError(Exception):
 
 
 class NativeStateMismatch(UnienvSimError, ValueError):
-    """A native packet does not match the destination or contains invalid values."""
+    """A native packet has an incompatible array schema or an out-of-range index."""
 
     def __init__(self, reason, message, *, path=None):
         super().__init__(message)

@@ -872,6 +872,6 @@ def test_native_checkpoint_refuses_unrecordable_physics_callback(world_factory):
     world = world_factory(contact_scene())
     world.scene.add(NativeElement("custom", "genesis:physics", "callback", callback=lambda ctx, el: None))
     initialize(world)
-    with pytest.raises(UnsupportedError, match="cannot fingerprint unrecordable physics callbacks") as exc:
+    with pytest.raises(UnsupportedError, match="cannot capture effects of unrecordable physics callbacks") as exc:
         world.native_state()
     assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"

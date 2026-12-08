@@ -178,7 +178,7 @@ class StatePacking:
         elif self.scene.slots or self._soft:
             detail = "requires a rigid scene without slots: Genesis 1.4.6 cannot export soft entities or restore adapter slot metadata"
         elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):
-            detail = "cannot fingerprint unrecordable physics callbacks"
+            detail = "cannot capture effects of unrecordable physics callbacks"
         else:
             return
         raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",

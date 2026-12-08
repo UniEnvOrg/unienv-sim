@@ -100,9 +100,10 @@ class EpisodeRenderer:
                                   slot_modes=episode.metadata["slot_modes"])
         self.world, self.cameras = world, tuple(outputs)
         try:
-            for name, data in episode.metadata["assets"]["physics"].items():
-                if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
-                    raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
+            if native_replay is None:
+                for name, data in episode.metadata["assets"]["physics"].items():
+                    if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
+                        raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
             world._playback_space = batch_space(episode.state_space, 1) if native_replay is None else batch_space(
                 singleton_space(native_replay.world.state_space), 1)
             world._packet = self._physics_packet(episode.initial)

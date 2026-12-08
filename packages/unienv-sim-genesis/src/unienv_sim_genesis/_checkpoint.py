@@ -1,20 +1,13 @@
-"""Stable adapter identity and opaque whole-batch Genesis 1.4.6 checkpoint."""
-import json
-from dataclasses import asdict
-from hashlib import sha256
+"""Opaque whole-batch Genesis 1.4.6 checkpoint."""
 from importlib.metadata import version
 
 import torch
-from unienv_sim.errors import NativeStateMismatch
-from unienv_sim.assets._resources import fingerprint
 from unienv_sim.world.native_checkpoint import NativeCheckpoint
 
-from ._logging import physics_backend
-from ._native_options import SOFT_GROUPS
 from ._upstream import (
     batch_checkpoint,
     checkpoint_arrays,
-    checkpoint_environment_layout,
+    checkpoint_index_limits,
     checkpoint_template,
     BoundaryCheckpoint,
     restore_batch_checkpoint,
@@ -48,34 +41,26 @@ class GenesisCheckpoint(NativeCheckpoint):
         self.template = checkpoint_template(snapshot)
         checkpoint_layout = checkpoint_arrays(snapshot)
         self.boundary = BoundaryCheckpoint(self.scene, checkpoint_layout)
-        # The full build snapshot is retained as a validation reference for
-        # massless links and the disabled placeholders omitted by fused saves.
+        self.index_limits = checkpoint_index_limits(self.scene, checkpoint_layout["solvers"].get("RigidSolver", {}))
         self.solver_layout = _map(checkpoint_layout, lambda a: a.unsqueeze(0))
-        layout = checkpoint_environment_layout(snapshot)
         engines = {name: version(name) for name in ("genesis-world", "quadrants", "torch")}
-        options = {name: getattr(self.scene.options, name).model_dump(mode="json")
-                   for name in ("sim", "rigid", *SOFT_GROUPS, "coupler")}
-        entities = {obj.name: obj for obj in (*world.scene.robots, *world.scene.objects)}
-        signature = {"format": 2, "backend": "genesis", "engine_versions": engines,
-                     "target": str(physics_backend(world.device)),
-                     "precision": str(world.state_space[next(iter(entities))]["root_pose"].dtype) if entities else None,
-                     "options": options, "mesh_collision": world.options.get("mesh_collision", {}),
-                     "n_native_entities": len(self.scene.entities),
-                     "entities": [(name, fingerprint(bind.ir),
-                                   getattr(entities[name], "fixed_base", getattr(entities[name], "fixed", False)),
-                                   asdict(bind.index),
-                                   [(i, field, tuple(a.shape[1:]), str(a.dtype))
-                                    for (i, field), a in sorted(bind.drive_overrides.items())])
-                                  for name, bind in world._rigids.items()],
-                     "sensor_choices": world.sensor_selections,
-                     "native": [(el.name, el.kind, el.data) for el, _, role, _, _ in world.native_inputs.bindings
-                                if role == "physics"]}
-        # Model identity excludes layout, but restore also binds a packet to
-        # the destination environment layout (same count and spacing).
-        digest = sha256(json.dumps(signature, sort_keys=True, separators=(",", ":")).encode()).digest()
-        layout_hash = sha256(json.dumps(layout, sort_keys=True, separators=(",", ":")).encode()).digest()
-        self.layout_token = torch.tensor(list(layout_hash), dtype=torch.uint8, device=world.device)[None]
-        super().__init__(world, digest, engines, format_version=2, whole_batch=True)
+        super().__init__(world, engines, whole_batch=True)
+
+    def valid_indices(self, path, array, packet):
+        if path[:4] == ("batch", "scene", "solvers", "RigidSolver"):
+            field = path[-1]
+            if field in ("dyn_info.equalities.eq_obj1id", "dyn_info.equalities.eq_obj2id"):
+                import genesis as gs
+
+                kind = packet["batch"]["scene"]["solvers"]["RigidSolver"]["dyn_info.equalities.eq_type"]
+                solver = self.scene.rigid_solver
+                upper = torch.where(kind == int(gs.EQUALITY_TYPE.JOINT), solver.n_joints, solver.n_links)
+                return (array >= -1) & ((array < upper) | (upper == 0) & (array == 0))
+            limits = self.index_limits.get(field)
+            if limits is not None:
+                low, high = limits
+                return (array >= low) & (array <= high)
+        return None
 
     def _adapter(self):
         w = self.world
@@ -88,7 +73,7 @@ class GenesisCheckpoint(NativeCheckpoint):
     def layout(self):
         batch = {"scene": self.solver_layout, **_map(self._adapter(), lambda a: a.unsqueeze(0)),
                  "sensor_samples": {k: r.saved.unsqueeze(0) for k, r in self.world._checkpoint_readings.items()}}
-        return {"layout": self.layout_token, "batch": batch}
+        return {"batch": batch}
 
     def capture(self):
         arrays = self.boundary.capture()
@@ -96,13 +81,11 @@ class GenesisCheckpoint(NativeCheckpoint):
         sensors = {k: r().clone().unsqueeze(0) for k, r in self.world._checkpoint_readings.items()}
         batch = {"scene": _map(arrays, lambda a: a.unsqueeze(0)),
                  **adapter, "sensor_samples": sensors}
-        return self.pack({"layout": self.layout_token.clone(), "batch": batch}, 1)
+        return self.pack({"batch": batch})
 
     def restore(self, packet):
         w = self.world
         payload = self.validate(packet, 1, self.layout(), lambda a: torch.as_tensor(a, device=w.device))
-        if not torch.equal(payload["layout"], self.layout_token):
-            raise NativeStateMismatch("layout", "genesis: native checkpoint environment layout differs", path="layout")
         payload = _map(payload["batch"], lambda a: a[0])
         commit = w.stage_native_controller_write(payload.pop("controllers"))
         restore_batch_checkpoint(self.scene, payload.pop("scene"), self.template)

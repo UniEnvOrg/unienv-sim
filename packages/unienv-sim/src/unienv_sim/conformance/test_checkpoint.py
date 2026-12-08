@@ -78,16 +78,12 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     world.write_state(world.state(empty, include_native=True), empty)
     initialize(world)
     before = world.state(include_native=True)
-    foreign = world.native_state()
-    identity = foreign[f.NATIVE][sim_backend]["model"]
-    # Mutating a packet's identity in-place must not change the live codec or
-    # any other checkpoint. JAX snapshots are immutable; edit a host copy.
-    if hasattr(identity, "at"):
-        identity = host(identity).copy()
-        foreign[f.NATIVE][sim_backend]["model"] = identity
-    identity[0, 0] ^= 1
-    with pytest.raises(ValueError, match="compiled model"):
-        world.write_native_state(foreign)
+    malformed = world.native_state()
+    malformed[f.NATIVE][sim_backend].pop("integration")
+    from unienv_sim import NativeStateMismatch
+
+    with pytest.raises(NativeStateMismatch, match="incompatible checkpoint keys"):
+        world.write_native_state(malformed)
     _assert_tree(world.state(include_native=True), before)
     world.write_state(all_saved)
     _assert_tree(world.state(), {key: value for key, value in all_saved.items() if key != f.NATIVE})
@@ -130,23 +126,7 @@ def test_native_checkpoint_refuses_sleeping(create_world, sim_backend):
     assert refused.value.items[0].rule_id == "world.native.state"
 
 
-def test_mjwarp_native_checkpoint_fingerprints_capacity(create_world, sim_backend):
-    if sim_backend != "mjwarp":
-        pytest.skip("MJWarp capacity options")
-    from unienv_sim import NativeStateMismatch
-    from .scenes import contact_scene
-
-    with_capacity = initialize(create_world(contact_scene(), num_envs=2, options={"njmax": 6}))
-    default = initialize(create_world(contact_scene(), num_envs=2))
-    assert with_capacity.native_state_space.metadata["fingerprint"] != default.native_state_space.metadata["fingerprint"]
-    before = default.state()
-    with pytest.raises(NativeStateMismatch) as refused:
-        default.write_native_state(with_capacity.native_state())
-    assert refused.value.reason == "fingerprint"
-    _assert_tree(default.state(), before)
-
-
-def test_native_checkpoint_rejects_invalid_values(create_world, sim_backend, physics):
+def test_native_checkpoint_validates_schema_and_indices(create_world, sim_backend, physics):
     if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
         pytest.skip("MuJoCo-family native leaves")
     from dataclasses import replace
@@ -156,22 +136,47 @@ def test_native_checkpoint_rejects_invalid_values(create_world, sim_backend, phy
     slot = ObjectSlot("options", [ObjectSpec("a", asset("box.urdf")), ObjectSpec("b", asset("box.urdf"))],
                       p=[1., 0.], mode="reload" if sim_backend == "mjx" else "park")
     world = initialize(create_world(replace(arm_scene(), slots=[slot]), num_envs=2))
-    before = world.state()
-    for path, replacement in ((("integration",), np.nan) if sim_backend == "mujoco" else
-                              (("integration", "qpos"), np.nan),
-                              (("parameters", "body_mass"), -1.), (("parameters", "geom_friction"), -.5),
-                              (("parameters", "body_inertia"), -1.)) + ((("choices", "options"), 99),) * (sim_backend != "mjx"):
-        packet = world.native_state()
+    before = world.native_state()
+    assert "fingerprint" not in world.native_state_space.metadata
+    assert not {"model", "version"} & before[f.NATIVE][sim_backend].keys()
+
+    def replace_leaf(packet, path, change):
         group = packet[f.NATIVE][sim_backend]
         for part in path[:-1]:
             group = group[part]
-        edit = host(group[path[-1]]).copy()
-        edit.flat[-1] = replacement
-        group[path[-1]] = edit
+        group[path[-1]] = change(host(group[path[-1]]).copy())
+
+    params = ("parameters", "body_mass")
+    indices = ("last_solve", "contact", "geom") if sim_backend == "mjx" else ("choices", "options")
+    for path, change, reason in ((params, lambda a: a[..., :-1], "schema"),
+                                 (params, lambda a: a.astype(np.int32), "schema"),
+                                 (indices, lambda a: np.full_like(a, 999), "index")):
+        packet = world.native_state()
+        replace_leaf(packet, path, change)
         with pytest.raises(NativeStateMismatch) as refused:
             world.write_native_state(packet)
-        assert refused.value.reason == "values" and refused.value.path.endswith(".".join(path))
-        _assert_tree(world.state(), before)
+        assert refused.value.reason == reason and refused.value.path.endswith(".".join(path))
+        _assert_tree(world.native_state(), before)
+
+    # Non-physical floats in fields that are not indices are passed through.
+    space = world.state_space["arm"][f.ACTUATOR_TARGET_POS]
+    world._controller_state.register("arm", "raw", space, world.backend.zeros(space.shape, dtype=space.dtype,
+                                                                            device=world.device))
+    packet = world.native_state()
+    replace_leaf(packet, ("controllers", "arm", "raw"), lambda a: np.full_like(a, np.nan))
+    world.write_native_state(packet)
+    assert np.isnan(host(world.native_state()[f.NATIVE][sim_backend]["controllers"]["arm"]["raw"])).all()
+
+
+def test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema(create_world, sim_backend):
+    if sim_backend != "mjwarp":
+        pytest.skip("MJWarp capacity options")
+    from .scenes import contact_scene
+
+    source = initialize(create_world(contact_scene(), num_envs=2, options={"njmax": 6}))
+    target = initialize(create_world(contact_scene(), num_envs=2))
+    target.write_native_state(source.native_state())
+    _assert_tree(target.state(), source.state())
 
 
 def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
@@ -235,7 +240,7 @@ def test_genesis_native_checkpoint_cross_process(sim_backend, physics, tmp_path,
 
     path = str(tmp_path / "genesis.npz")
     device = os.environ.get("UNIENV_GENESIS_TEST_DEVICE", "cpu")
-    for mode in ("capture", "restore", "different_model", "different_mount", "different_batch"):
+    for mode in ("capture", "restore", "different_model", "different_batch"):
         result = subprocess.run([sys.executable, "-m", "unienv_sim.conformance._genesis_checkpoint_process",
                                  mode, path, device], capture_output=True, text=True, timeout=240., check=False)
         assert result.returncode == 0, f"{mode}: {result.stdout}{result.stderr}"
