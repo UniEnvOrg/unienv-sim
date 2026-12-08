@@ -24,7 +24,7 @@ print(record.episodes)
 
 Each completed row has its own on-disk buffer. Masked resets close only the selected rows; they do not split another row's episode. An episode can end at a reset, reload, termination, truncation or close. No empty episode is published. Step `i` stores the **action applied** and the **resulting** state, reward, termination/truncation, `success` and `info`; the initial state is in the once-per-episode record. `observations=True` stores non-image observations; a string or sequence selects top-level keys. `level="L0"` means kinematics/geometry, while L1 additionally captures portable actuation and controller state. `level="L2"` adds a same-backend native checkpoint.
 
-The episode manifest records the versioned frozen `SceneSpec` and element ownership, asset content hashes and selected sources, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
+The episode manifest records the versioned frozen `SceneSpec` and element ownership, selected asset sources and (for portable recordings only) asset content hashes, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is **not** a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. `include_render=False` opts out. Unsupported `info` objects must be made JSON-compatible; non-finite floats are tagged. Per-step `info` is limited to 16,384 JSON characters.
 
 ## State replay and rendering without physics
 
@@ -93,7 +93,7 @@ contact = Contact(physics_world, "contact", "box", native_force=True)
 With the default lazy contact reducer, step + L2 capture was 2.37 ms versus 0.85 ms for step + portable
 state in the 32-environment review fixture. With the dense sensor it was 0.43 ms versus 0.94 ms. L2 recording
 never enables it automatically: the sensor changes what the simulator computes in every step and does not
-cover flex, park slots or late-bound components. This guidance is for MuJoCo CPU, not Genesis's `native_force` option.
+cover flex, park slots or late-bound components. In a 32-environment CPU fixture, the dense sensor added about **6 µs per step** (+2.5%, 235 → 241 µs). This guidance is for MuJoCo CPU, not Genesis's `native_force` option.
 
 ## Action replay and the task gate
 

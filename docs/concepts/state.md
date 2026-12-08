@@ -99,10 +99,10 @@ native state raises `UnsupportedError` with a `world.native.state` decision. See
 `python scripts/benchmark_native_state.py BACKEND` runs a box/floor contact scene with an actuated arm.
 These are median warm end-to-end calls, in microseconds per **batch** (32 environments, three runs of
 250 steps; CPU for MuJoCo, RTX PRO 6000 Blackwell Max-Q for the GPU backends). Bytes are per environment
-per frame, before storage compression. Timings exclude compilation and I/O and were measured before removing identity and semantic checks.
+per frame, before storage compression. Timings exclude compilation and I/O. The historical restore column includes the earlier validation overhead; it is an upper-bound reference for comparison, not a measurement of the current path.
 See the [raw samples](../backends/data/native-state.json).
 
-| Backend | Step + `native_state()`, before → after (µs) | Step + `state()`, after (µs) | Native restore + `state()`, after (µs) | Portable B | Native B, before → after |
+| Backend | Step + `native_state()`, before → after (µs) | Step + `state()`, after (µs) | Native restore + `state()`, historical (µs) | Portable B | Native B, before → after |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | mujoco (default Contact) | 2,281.23 → 2,293.22 | 828.42 | 1,257.87 | 364 | 2,498 → 2,418 |
 | mujoco (dense Contact opt-in) | 2,281.23 → 412.94 | 953.99 | 1,247.53 | 364 | 2,498 → 2,082 |
@@ -128,10 +128,9 @@ environment is an amortized value. Restore uses the scene-level API that restore
 refreshes sensor/recorder lifecycle, not a bare boundary tensor load.
 
 **Why restore costs more.** A 200-iteration Python profile of repeated restores of the same 32-row packet
-(before simplifying prewrite checks) showed that the difference is not all forward physics. MuJoCo CPU spent about 0.31 ms per restore in native
+using the earlier validation path showed that the difference is not all forward physics. MuJoCo CPU spent about 0.31 ms per restore in native
 `Batch.forward`, 0.23 ms in packet validation (including schema traversal), and then performed the same
-portable FK as an ordinary state read. MJWarp spent about 0.48 ms in validation (including the identity
-check), 0.21 ms in per-leaf writes and 0.20 ms assembling the layout/views. The queued pose refresh
+portable FK as an ordinary state read. MJWarp spent about 0.48 ms in the earlier validation path, 0.21 ms in per-leaf writes and 0.20 ms assembling the layout/views. The queued pose refresh
 is needed, but its Python launch overhead was only about 0.04 ms. Caching the schema/views and batching
 copies could reduce the overhead; array schema/index checks and derived transform refreshes remain. Profile intervals are instrumented and are not directly comparable with the benchmark table.
 

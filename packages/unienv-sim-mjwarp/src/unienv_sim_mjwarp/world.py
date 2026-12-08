@@ -222,6 +222,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._apply_scene_properties(self.sampled_scene(), None)
             self._checkpoint_sensors = {}
             self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
+            self._native_sensor_rows_dirty = False
             self._prepare_sensor_frames()
             self._checkpoint = Checkpoint(self)
             self._capture_graphs()
@@ -359,7 +360,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     bind_tactile_reader = tactile
 
     def step(self):
-        self._native_sensor_rows.zero_()
+        if self._native_sensor_rows_dirty:
+            self._native_sensor_rows.zero_()
+            self._native_sensor_rows_dirty = False
         if "step" not in self._graphs:
             # CUDA capture records launches without executing them. Launch the
             # recorded graph exactly once below, as with eager capture.
@@ -378,7 +381,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         else:
             self._reset_mask.copy_(self._mask(mask))
             self._contact[self._reset_mask] = torch.nan
-        self._native_sensor_rows[self._reset_mask] = False
+        if self._native_sensor_rows_dirty:
+            self._native_sensor_rows[self._reset_mask] = False
+            if mask is None:
+                self._native_sensor_rows_dirty = False
         self._launch(self._graphs["reset"])
         self._invalidate_render_transforms()
         self._cached = None
@@ -602,6 +608,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
         restore(layout, payload)
         self._native_sensor_rows[rows] = True
+        self._native_sensor_rows_dirty = True
         for parts in self._slots.values():
             for part in parts:
                 self._set_visibility(part, rows)
@@ -693,7 +700,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._put(self._data_view("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
         self._data_view("qacc_warmstart")[rows] = 0
         self._contact[rows] = torch.nan
-        self._native_sensor_rows[rows] = False
+        if self._native_sensor_rows_dirty:
+            self._native_sensor_rows[rows] = False
+            if mask is None:
+                self._native_sensor_rows_dirty = False
         self._launch(self._graphs["pose"])
         self._invalidate_render_transforms()
         self._cached = None

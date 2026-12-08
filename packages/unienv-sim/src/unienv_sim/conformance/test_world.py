@@ -325,6 +325,10 @@ def test_randomized_slot_and_choice_pose_build(create_world, sim_backend, physic
     actual = host(world.state()["slot"][f.ROOT_POSE])
     np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0.)
     assert np.ptp(actual[:, 0]) > 0 and np.ptp(actual[:, 1]) > 0
+    world.step()
+    stepped = host(world.state()["slot"][f.ROOT_POSE])
+    assert np.isfinite(stepped).all()
+    np.testing.assert_allclose(stepped[:, :2], expected[:, :2], atol=1e-6, rtol=0.)
 
 
 def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, physics):
