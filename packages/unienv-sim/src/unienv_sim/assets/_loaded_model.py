@@ -275,6 +275,10 @@ def stepped_contact_evidence(world, entity):
         if backend == 'genesis':
             contacts = world._rigids[entity].native.get_contacts(is_padded=True, exclude_self_contact=False)
             return {'engine': backend, 'active_contacts': int(np.count_nonzero(array(contacts['valid_mask'])))}
+        if backend == 'isaaclab-newton':
+            from unienv_sim_isaaclab._upstream import audit_newton_contacts
+
+            return audit_newton_contacts(world)
     except (ImportError, AttributeError, IndexError, KeyError, TypeError, ValueError):
         return None  # If the API cannot prove absence, don't certify the mismatch.
     if backend != 'isaaclab':

@@ -1,5 +1,30 @@
 """Version-sensitive Isaac Lab / Isaac Sim APIs and native audit observations."""
 
+def audit_newton_contacts(world):
+    """Read the completed step via Lab's public, sensor-populated contact buffer."""
+    import numpy as np
+
+    if not world.native_element('loaded_parity_contacts'):
+        return None
+    buffer = world.native.physics_manager.get_contacts()
+    if buffer is None or buffer.force is None:
+        return None
+    count = int(buffer.rigid_contact_count.numpy()[0])
+    if not 0 <= count <= min(buffer.rigid_contact_max, 16_384):
+        return None
+    if count == 0:
+        return {'engine': 'newton', 'reported_pairs': 0, 'active_contacts': 0, 'strongest_contacts': []}
+    force = buffer.force[:count].numpy()[:, :3]
+    if not np.isfinite(force).all():
+        return None
+    magnitudes = np.linalg.norm(force, axis=-1)
+    active = np.flatnonzero(magnitudes > 1e-4)
+    shapes = (buffer.rigid_contact_shape0[:count].numpy(), buffer.rigid_contact_shape1[:count].numpy())
+    return {'engine': 'newton', 'reported_pairs': count, 'active_contacts': len(active),
+            'strongest_contacts': [{'shape_ids': [int(ids[i]) for ids in shapes], 'force_n': float(magnitudes[i])}
+                                   for i in sorted(active, key=lambda i: magnitudes[i], reverse=True)[:4]]}
+
+
 def vertex_attachment(stage, path, sim_mesh, link, indices, positions):
     """Author explicit (not proximity-selected) vertex-to-link constraints.
 

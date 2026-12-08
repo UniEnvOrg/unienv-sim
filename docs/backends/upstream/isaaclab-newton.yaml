@@ -184,11 +184,12 @@
   rung: refused
   fallback: Report the canonical drive comparison and an observation gap; do not infer that a response mismatch is due to solver regularization.
   reason: >-
-    Isaac Lab's public NewtonManager state and contact getters do not expose a synchronized, same-pose
-    native constraint system. The old private bridge resolved several mismatches, including RBY1a's
-    0.01228 m/s measured response versus the ideal 0.02037 m/s, but cannot be used as stable evidence.
+    Isaac Lab's public NewtonManager does not expose a synchronized, same-pose native constraint system.
+    A registered contact sensor does enable the public per-contact force buffer after a solved step; a
+    nonzero force disproves the contact-free premise of the actuator oracle, but does not explain a
+    contact-free mismatch such as RBY1a's 0.01228 m/s measured response versus the ideal 0.02037 m/s.
   checked_with: {newton: '1.6.1', isaaclab: '3.0.0'}
-  recheck_when: Newton exposes a public same-pose constraint readback and certified stepped contacts.
+  recheck_when: Newton exposes a public same-pose constraint readback.
   probe: null
 
 

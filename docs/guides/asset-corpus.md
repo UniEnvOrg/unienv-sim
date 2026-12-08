@@ -197,7 +197,8 @@ coverage causes are:
 | --- | --- |
 | `oracle_pinned_build_unavailable` | A scene wrapper loaded, but the separate fixed-base build needed for the scalar actuator probe could not be initialized. The refusal is recorded independently of the unpinned world. |
 | `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
-| `oracle_contact_at_all_poses` | Native contact was observed at every tested admissible baseline pose. A mismatching perturbed step that makes contact remains a failure; its contact evidence is retained. |
+| `oracle_contact_at_all_poses` | Native contact was observed at every tested admissible baseline pose. |
+| `oracle_perturbed_contact` | Newton's public contact buffer reported a nonzero individual solver force on the perturbed step. The free-space response comparison is unavailable, not an explained approximation or pass; the report retains the out-of-gate residual and force evidence. |
 | `oracle_no_interior_command` / `oracle_signal_below_resolution` | No safe small-signal command exists, or its predicted response is too small. |
 | `oracle_unrepresented_native_drive` | An active native-only drive (such as a plugin) has no verifiable neutral command in the scalar oracle. |
 | `inconsistent_step_duration` | The native baseline and excitations ran for different elapsed times and cannot be subtracted. |

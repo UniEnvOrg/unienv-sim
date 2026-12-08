@@ -873,20 +873,19 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
     # cannot overcome a dry-friction bound within this perturbation, the
     # probe has inadequate signal rather than evidence of a changed drive.
     rest, dt = step()
-    if a.backend == 'isaaclab' and stepped_contacts is not None:
-        # PhysX exposes solved contact forces, not the contact Jacobian at
-        # the written state. Certify only positive contact observations; a
-        # zero net force does not prove that a pose was contact-free.
+    if a.backend in ('isaaclab', 'isaaclab-newton') and stepped_contacts is not None:
+        # Search poses by observed baseline force, not by agreement with
+        # the oracle. A zero net force does not certify contact absence.
         trials = []
         for attempt in range(9):
             readback = stepped_contacts()
             trials.append({'attempt': attempt, 'q': q[0].tolist(), 'observation': readback})
-            if not readback or not readback['net_normal_force_n']:
+            if not readback or not (readback.get('net_normal_force_n') or readback.get('strongest_contacts')):
                 break
             if attempt == 8:
                 a.evidence['actuator_probe_stepped_contacts'] = trials
                 a.item('actuator_response', entity, 'unavailable', cause='oracle_contact_at_all_poses',
-                       detail='PhysX solved nonzero net normal forces at all deterministic interior baseline poses; '
+                       detail='Native solver reported nonzero contact forces at every admissible interior baseline pose; '
                               'the scalar oracle does not model those contact impulses')
                 return
             candidate = interior_pose(q, jitter=True)
@@ -897,7 +896,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             if candidate is None:
                 a.evidence['actuator_probe_stepped_contacts'] = trials
                 a.item('actuator_response', entity, 'unavailable', cause='oracle_contact_at_all_poses',
-                       detail='PhysX solved nonzero normal forces before exhaustion of admissible interior poses')
+                       detail='Native solver reported nonzero contact forces before exhaustion of admissible interior poses')
                 return
             q[:] = candidate
             # Refresh independent inertia and the baseline at this pose; do
@@ -990,6 +989,12 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                     mismatch['native_impedance_rows'] = len(regularization['jacobian'])
                     mismatch['native_impedance_verified'] = explain is not None
                 a.evidence.setdefault('actuator_probe_mismatches', {})[d.name] = mismatch
+                if a.backend == 'isaaclab-newton' and perturbed_contacts and perturbed_contacts.get('strongest_contacts'):
+                    a.item('actuator_response', d.name, 'unavailable', cause='oracle_perturbed_contact',
+                           expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
+                           detail='A measured per-contact solver force invalidates the contact-free oracle',
+                           explanation=perturbed_contacts)
+                    continue
             else:
                 mismatch = None
             if (explain and mismatch is not None and _contact_free(baseline_contacts)
@@ -1068,7 +1073,7 @@ def _rigid_probe_options(backend, ir):
     return {'option': {'noslip_iterations': 3}}
 
 
-def _observe_actuators(a, world, initial, *, host, seed, kit_contacts):
+def _observe_actuators(a, world, initial, *, host, seed, contact_sensor):
     adapter = world._composed_world
 
     def read(op, local):
@@ -1077,14 +1082,28 @@ def _observe_actuators(a, world, initial, *, host, seed, kit_contacts):
     _step_response(a, world, 'asset', initial, read('contacts', contact_evidence), seed=seed,
                    neutralize=read('neutral_drives', neutralize_unprobed_drives),
                    stepped_contacts=read('stepped_contacts', stepped_contact_evidence)
-                   if kit_contacts or a.backend != 'isaaclab' else None)
+                   if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else None)
 
 
-def _kit_probe_sensors(enabled):
+def _probe_sensors(backend, ir, enabled):
     from .. import NativeElement
 
-    return (NativeElement('loaded_parity_contacts', 'isaaclab:physics', 'sensor',
-                          {'type': 'contact_group', 'entity': 'asset', 'bodies': None}),) if enabled else ()
+    if not enabled or len(ir.links) > 96:
+        return ()
+    if backend == 'isaaclab':
+        bodies = None
+    elif backend == 'isaaclab-newton':
+        # One ordinary sensor enables the public per-pair buffer for the
+        # entire world. No need to allocate a Lab sensor on every link.
+        mobile = set(ir.mobile_links) if ir.scene_base else {link.name for link in ir.links}
+        first = next((link.name for link in ir.links if link.name in mobile and link.collisions), None)
+        if first is None:
+            return ()
+        bodies = (first,)
+    else:
+        return ()
+    return (NativeElement('loaded_parity_contacts', f'{backend}:physics', 'sensor',
+                          {'type': 'contact_group', 'entity': 'asset', 'bodies': bodies}),)
 
 
 def _pinned_actuator_probe(a, asset, backend, *, device, host, seed):
@@ -1098,9 +1117,9 @@ def _pinned_actuator_probe(a, asset, backend, *, device, host, seed):
     # entity pins it without re-exporting the asset or losing native settings.
     pinned = asset if a.ir.scene_base is None else Asset(ir)
     probe = Audit(backend, ir, a.tol)
-    kit_contacts = backend == 'isaaclab' and len(ir.links) <= 96
+    sensors = _probe_sensors(backend, ir, True)
     scene = SceneSpec(.01, robots=[RobotSpec('asset', pinned)], physics=PhysicsSpec(gravity=(0., 0., 0.)),
-                      native_elements=_kit_probe_sensors(kit_contacts))
+                      native_elements=sensors)
     audit_world = None
     a.evidence['actuator_probe_pin'] = {'joint': a.ir.scene_base, 'mode': 'separate_fixed_base_build',
                                        'coordinate': 'joint' if a.ir.scene_base is not None else 'entity_root'}
@@ -1109,7 +1128,7 @@ def _pinned_actuator_probe(a, asset, backend, *, device, host, seed):
                                  options=_rigid_probe_options(backend, ir))
         initialize(audit_world, seed=seed)
         _observe_actuators(probe, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
-                           kit_contacts=kit_contacts)
+                           contact_sensor=bool(sensors))
     except HostCallUncertain:
         raise
     except Exception as exc:
@@ -1151,10 +1170,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     scalar_types = {'revolute', 'continuous', 'prismatic'}
     pin = ((free_base or asset.ir.scene_base is not None) and bool(asset.ir.actuators) and not asset.ir.loop_closures
            and all(j.type in scalar_types for j in movable_joints if j.name != asset.ir.scene_base))
-    observe_stepped = (backend == 'isaaclab' and not pin and bool(asset.ir.actuators) and not asset.ir.loop_closures
-                       and len(asset.ir.links) <= 96 and all(j.type in scalar_types for j in movable_joints))
+    sensors = _probe_sensors(backend, asset.ir, not pin and bool(asset.ir.actuators) and not asset.ir.loop_closures
+                             and all(j.type in scalar_types for j in movable_joints))
     scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
-                      native_elements=_kit_probe_sensors(observe_stepped), **kwargs)
+                      native_elements=sensors, **kwargs)
     # Disposable Kit RepX is terminal. Take the additional observation before
     # opening the main world so the hosted simulator owns just one lease.
     if pin:
@@ -1199,7 +1218,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                   ('collision_geometry', lambda: _collisions(a, model, seed))]
         if not pin:
             checks.append(('actuator_response', lambda: _observe_actuators(
-                a, world, state, host=host, seed=seed, kit_contacts=observe_stepped)))
+                a, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
         for name, check in checks:
             try:
                 check()
