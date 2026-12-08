@@ -58,6 +58,8 @@ def _verified(envelope, tier, parent):
             raise ValueError(f"Verification is not bound to the staged {key}")
     if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
         raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
+    if report.get("gates", {}).get("G7", {}).get("status") == "deferred":
+        raise ValueError("G7 is deferred; publish requires verify --backends all")
     if report.get("ok") is not True or set(report["gates"]) != set(GATES) or any(
             row["status"] != ("skipped" if key == "G7" and sidecar["kind"] in NO_PHYSICS else "passed")
             for key, row in report["gates"].items()):
