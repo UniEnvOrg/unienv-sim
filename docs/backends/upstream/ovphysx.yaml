@@ -5,6 +5,13 @@
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: The Lab manager changes native rigid bindings, contact sensors, or its clone-plan contract.
   probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: rigid.massless_link_inertia
+  rung: approximated
+  fallback: Use the shared Isaac USD inertial floor for canonical massless rigid bodies without MassAPI.
+  reason: OvPhysX returned 1 kg and 0.004 kg·m² on empty fixed links without explicit mass properties. The loaded FR3, floating-6DoF, and Dex3 fixtures now read back 0.001 kg and 1e-6 kg·m². The generic loaded audit can read this native mass and inertia, but still cannot inspect cooked hulls or filters.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: OvPhysX accepts truly massless articulation frames without synthesizing mass or inertia.
+  probe: test_floating_6dof.py::test_floating_franka_hand
 - feature: runtime.ovrtx_schema_order
   rung: mapped
   fallback: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.
