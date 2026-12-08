@@ -326,7 +326,11 @@ def _verbatim_composite(handle, backend, *, visit_source=lambda path, child, par
     part_roots = {name: part.ir.root for name, part in composition.parts.items()}
     mount_edges = {j.child: j for j in ir.joints if j.type == "fixed" and
                    composition.names[j.parent][0] != composition.names[j.child][0]}
-    for name, part in composition.parts.items():
+    # The recipe's mapping may be serialized in any key order. Attach in
+    # graft order so every named mount parent exists before its children.
+    order = dict.fromkeys(composition.names[link.name][0] for link in ir.links)
+    for name in order:
+        part = composition.parts[name]
         source = None if part.composition is not None and part.composition.realization == "verbatim" else part.file("mjcf")
         key = f"{prefix}{name}"
         child = (_verbatim_composite(part, backend, visit_source=visit_source, prefix=f"{key}/")
