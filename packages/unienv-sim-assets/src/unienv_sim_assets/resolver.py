@@ -70,12 +70,15 @@ def _download(repo, filename, revision, token, destination):
         raise _gated(repo) from exc
     except RevisionNotFoundError as exc:
         raise IntegrityError(f"Missing revision {repo}@{revision} for {filename}") from exc
-    except (HfHubHTTPError, RemoteEntryNotFoundError, RepositoryNotFoundError, FileNotFoundError) as exc:
-        raise PackageNotFound(f"{repo}@{revision}: {filename} not found") from exc
     except HfHubHTTPError as exc:
-        if exc.response is not None and exc.response.status_code in (401, 403):
+        status = getattr(exc.response, "status_code", None)
+        if status in (401, 403):
             raise PermissionError(f"Access denied to {repo}@{revision}: {filename}") from exc
+        if status == 404 or isinstance(exc, (RemoteEntryNotFoundError, RepositoryNotFoundError)):
+            raise PackageNotFound(f"{repo}@{revision}: {filename} not found") from exc
         raise
+    except FileNotFoundError as exc:
+        raise PackageNotFound(f"{repo}@{revision}: {filename} not found") from exc
 
 
 def _metadata(repo, filename, revision, token):
