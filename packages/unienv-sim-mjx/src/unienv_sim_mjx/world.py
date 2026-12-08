@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 from ._jax import jax, jnp  # isort: skip
 # isort: split
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 import mujoco as mj
 import numpy as np
@@ -75,11 +75,6 @@ def _bucket_ids(ids, size):
         return ids
     xp = jnp if isinstance(ids, jax.Array) else np
     return xp.pad(ids, (0, capacity - n), constant_values=size)
-
-
-def _packed_count(values):
-    shape = values.shape if hasattr(values, "shape") else np.shape(values)
-    return shape[0] if shape else None
 
 
 @jax.jit
@@ -408,9 +403,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         must match the mask; numeric contents are trusted. This is a physics method:
         it does not run environment nodes or recorder hooks.
         """
-        commands = tuple(commands)
-        packed_n = _packed_count(commands[0][2]) if commands else None
-        rows = self._row_ids(mask, packed_n)
+        rows = self._row_ids(mask)
         fields = tuple(tuple(field) for field in fields)
         for entity, key in fields:
             self.func_world.state_space[entity][key]
@@ -437,16 +430,12 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             raise ValueError(f"mjx: expected boolean mask of shape ({self.batch_size},)")
         return flag
 
-    def _row_ids(self, mask, n=None):
+    def _row_ids(self, mask):
         if not isinstance(mask, jax.Array):
             return self.env_ids(mask)
         flag = self._mask(mask)
         # A compact result has a data-dependent shape. Only its cardinality
         # crosses to Python; the mask and actual row indices stay on device.
-        if n is not None:
-            if not 0 <= n <= self.batch_size:
-                raise ValueError(f"mjx: packed rows must not exceed batch size {self.batch_size}")
-            return _device_row_ids(flag)[0][:n]
         indices, count = _device_row_ids(flag)
         return indices[:int(count)]
 
@@ -544,9 +533,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if f.NATIVE in fields:
             self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
             return
-        packed_n = next((_packed_count(v) for part in fields.values() for v in part.values()
-                         if not isinstance(v, Mapping)), None)
-        ids = self._row_ids(mask, packed_n)
+        ids = self._row_ids(mask)
         if not len(ids):
             return
         fields, commit = self.stage_controller_write(fields, mask)
@@ -575,7 +562,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                              actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
         if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
-        rows = self._row_ids(mask, _packed_count(values))
+        rows = self._row_ids(mask)
         _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
         value = self._packed(values, rows, (len(ids),), self._dtype)
         if len(rows) and len(ids):
