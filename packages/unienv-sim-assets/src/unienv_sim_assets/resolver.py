@@ -310,6 +310,8 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
         exact = str(AssetRef(ref.id, str(version), local=True))
         return _Candidate(ResolvedPackage(exact, id, version, "local", "", digest, tier, licenses, path), parts,
                           hashes=hashes)
+    except PermissionError:
+        raise  # LicensePolicyError is an access denial, not corrupt metadata.
     except (OSError, TypeError, ValueError) as exc:
         raise IntegrityError(f"Invalid local package {path}: {exc}") from exc
 
