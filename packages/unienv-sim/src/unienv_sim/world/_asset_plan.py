@@ -17,7 +17,7 @@ from ..assets.runtime_overrides import (
 from ..errors import UnsupportedError
 from ..plugins.registry import load_symbol
 from ..scene.alternatives import SelectionError, check_override_keys
-from ..state.layout import slot_entity, split_slot_assets
+from ..state.layout import slot_asset_key, slot_entity, split_slot_assets
 from .build_report import OVERRIDE_RULES
 from .backdrop import BACKDROP, BackdropPlan, instance_backdrop, resolve_backdrop
 
@@ -203,7 +203,7 @@ def _check_physics_assets(spec, handles, scene):
 
     fixed = {e.name: e.fixed_base for e in scene.robots}
     fixed.update((e.name, e.fixed) for e in scene.objects)
-    fixed.update((f'{slot.name}/{choice.name}', choice.fixed) for slot in scene.slots for choice in slot.choices)
+    fixed.update((slot_asset_key(slot.name, choice.name), choice.fixed) for slot in scene.slots for choice in slot.choices)
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
         caps = spec.physics.capabilities

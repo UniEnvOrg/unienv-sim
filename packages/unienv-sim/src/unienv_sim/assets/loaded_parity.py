@@ -927,9 +927,61 @@ def _rigid_probe_options(backend, ir):
     return {'option': {'noslip_iterations': 3}}
 
 
+def _observe_actuators(a, world, initial, *, host, seed, kit_contacts):
+    adapter = world._composed_world
+
+    def read(op, local):
+        return lambda: adapter._loaded_parity('asset', op) if host is not None else local(adapter, 'asset')
+
+    _step_response(a, world, 'asset', initial, read('contacts', contact_evidence), seed=seed,
+                   neutralize=read('neutral_drives', neutralize_unprobed_drives),
+                   stepped_contacts=read('stepped_contacts', stepped_contact_evidence)
+                   if kit_contacts or a.backend != 'isaaclab' else None)
+
+
+def _kit_probe_sensors(enabled):
+    from .. import NativeElement
+
+    return (NativeElement('loaded_parity_contacts', 'isaaclab:physics', 'sensor',
+                          {'type': 'contact_group', 'entity': 'asset', 'bodies': None}),) if enabled else ()
+
+
+def _pinned_actuator_probe(a, backend, *, device, host, seed):
+    """An independent pinned build, never a mutation of the main parity world."""
+    from .. import Asset, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from ..conformance.scenes import initialize
+    from ..remote.launch import HostCallUncertain
+
+    ir = a.ir.with_pinned_scene_base()
+    probe = Audit(backend, ir, a.tol)
+    kit_contacts = backend == 'isaaclab' and len(ir.links) <= 96
+    scene = SceneSpec(.01, robots=[RobotSpec('asset', Asset(ir))], physics=PhysicsSpec(gravity=(0., 0., 0.)),
+                      native_elements=_kit_probe_sensors(kit_contacts))
+    audit_world = None
+    a.evidence['actuator_probe_pin'] = {'joint': a.ir.scene_base, 'mode': 'separate_fixed_base_build'}
+    try:
+        audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
+                                 options=_rigid_probe_options(backend, ir))
+        initialize(audit_world, seed=seed)
+        _observe_actuators(probe, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
+                           kit_contacts=kit_contacts)
+    except HostCallUncertain:
+        raise
+    except Exception as exc:
+        a.item('actuator_response', 'asset', 'unavailable', cause='oracle_pinned_build_unavailable',
+               detail=f'Audit-only pinned build: {type(exc).__name__}: {exc}')
+    finally:
+        if audit_world is not None:
+            audit_world.close()
+    a.counts.update(probe.counts)
+    a.items.extend(probe.items)
+    a.evidence.update(probe.evidence)
+    a.missing_coverage |= probe.missing_coverage
+
+
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None, disposable=False):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
-    from .. import NativeElement, ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from .. import ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
     from ..remote.launch import HostCallUncertain
     from ..conformance.scenes import initialize
@@ -949,9 +1001,15 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     observe_stepped = (backend == 'isaaclab' and bool(asset.ir.actuators) and not asset.ir.loop_closures
                        and len(asset.ir.links) <= 96
                        and all(j.type in ('revolute', 'continuous', 'prismatic') for j in asset.ir.movable_joints))
-    elements = (NativeElement('loaded_parity_contacts', 'isaaclab:physics', 'sensor',
-                              {'type': 'contact_group', 'entity': 'asset', 'bodies': None}),) if observe_stepped else ()
-    scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), native_elements=elements, **kwargs)
+    scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
+                      native_elements=_kit_probe_sensors(observe_stepped), **kwargs)
+    pin = (asset.ir.scene_base is not None and bool(asset.ir.actuators) and not asset.ir.loop_closures
+           and all(j.type in ('revolute', 'continuous', 'prismatic')
+                   for j in asset.ir.movable_joints if j.name != asset.ir.scene_base))
+    # Disposable Kit RepX is terminal. Take the additional observation before
+    # opening the main world so the hosted simulator owns just one lease.
+    if pin:
+        _pinned_actuator_probe(a, backend, device=device, host=host, seed=seed)
     world = None
     try:
         probe_options = _rigid_probe_options(backend, asset.ir)
@@ -985,17 +1043,13 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
                      'unavailable_cause': {'model': 'unexplained'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
-        for name, check in [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)),
-                            ('model', lambda: _static(a, model)),
-                            ('collision_geometry', lambda: _collisions(a, model, seed)),
-                            ('actuator_response', lambda: _step_response(a, world, 'asset', state,
-                                lambda: adapter._loaded_parity('asset', 'contacts') if host is not None
-                                else contact_evidence(adapter, 'asset'), seed=seed,
-                                neutralize=lambda: adapter._loaded_parity('asset', 'neutral_drives') if host is not None
-                                else neutralize_unprobed_drives(adapter, 'asset'),
-                                stepped_contacts=(lambda: (adapter._loaded_parity('asset', 'stepped_contacts')
-                                                  if host is not None else stepped_contact_evidence(adapter, 'asset')))
-                                if observe_stepped or backend != 'isaaclab' else None))]:
+        checks = [('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)),
+                  ('model', lambda: _static(a, model)),
+                  ('collision_geometry', lambda: _collisions(a, model, seed))]
+        if not pin:
+            checks.append(('actuator_response', lambda: _observe_actuators(
+                a, world, state, host=host, seed=seed, kit_contacts=observe_stepped)))
+        for name, check in checks:
             try:
                 check()
             except HostCallUncertain:

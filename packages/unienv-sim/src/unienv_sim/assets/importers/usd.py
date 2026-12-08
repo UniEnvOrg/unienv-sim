@@ -182,7 +182,9 @@ class _Reader:
         p, g = self.p, self.g
         names = {"world"}
         annotated = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
-        if len(annotated) == 1 and annotated[0].IsA(g.Xformable) and not annotated[0].HasAPI(p.RigidBodyAPI):
+        if (len(annotated) == 1 and annotated[0].IsA(g.Xformable) and not annotated[0].HasAPI(p.RigidBodyAPI)
+                and all(prim.GetParent() == annotated[0].GetParent() for prim in self.prims
+                        if prim.GetCustomDataByKey('unienvSimLink') or prim.HasAPI(p.RigidBodyAPI))):
             # One asset-scoped root, never collapse the roots of a multi-asset scene.
             prim, = annotated
             self.link_names.pop(self.world)

@@ -178,7 +178,10 @@ initial build/reset time and median synchronized step time and compares solver
 pieces from terminal RepX. Its full-vertex coverage and excess distances are
 necessary conditions, not proof of equivalence for a union of hulls. The Spot,
 Panda hand, and Flexiv examples remained above 1 mm with decomposition, so it
-is not the automatic replacement for an over-budget hull.
+is not the automatic replacement for an over-budget hull. `--mode sdf` probes
+signed distances directly from the live GPU solver, including interior/exterior
+points. The tuned 384-voxel probe reduced the Spot surface residual to 0.575 mm,
+but the signed-distance residual remained 1.573 mm; the default is unchanged.
 
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;
@@ -187,6 +190,7 @@ coverage causes are:
 
 | Cause | Meaning |
 | --- | --- |
+| `oracle_pinned_build_unavailable` | A scene wrapper loaded, but the separate fixed-base build needed for the scalar actuator probe could not be initialized. The refusal is recorded independently of the unpinned world. |
 | `oracle_joint_topology` / `oracle_singular_inertia` | The actuator oracle needs a nonsingular scalar tree and does not model loop closures. |
 | `oracle_contact_at_all_poses` | Native contact was observed at every tested admissible baseline pose. A mismatching perturbed step that makes contact remains a failure; its contact evidence is retained. |
 | `oracle_no_interior_command` / `oracle_signal_below_resolution` | No safe small-signal command exists, or its predicted response is too small. |

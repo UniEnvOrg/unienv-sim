@@ -431,6 +431,40 @@ def _restore_plane_geometry(stage, links, handle):
                 collider.RemoveAPI(UsdPhysics.MeshCollisionAPI)
 
 
+def _static_articulation_planes(stage, base, ir, links, prims):
+    """Newton attaches analytic planes only to static frames, even on a fixed articulation."""
+    anchored = {ir.root}
+    for joint in ir.joints:
+        if joint.type == 'fixed' and joint.parent in anchored:
+            anchored.add(joint.child)
+    cache = UsdGeom.XformCache()
+    scope_path = Sdf.Path(base + '/StaticColliders')
+    moves = {}
+    for link in sorted(anchored):
+        for source in Usd.PrimRange(links[link]):
+            if not source.IsA(UsdGeom.Plane) or not source.HasAPI(UsdPhysics.CollisionAPI):
+                continue
+            if not moves:
+                UsdGeom.Xform.Define(stage, scope_path)
+            path = scope_path.AppendChild(f'Plane{len(moves)}')
+            dest = stage.DefinePrim(path, 'Plane')
+            dest.GetReferences().AddInternalReference(source.GetPath())
+            xf = UsdGeom.Xformable(dest)
+            matrix = cache.GetLocalToWorldTransform(source) * cache.GetLocalToWorldTransform(stage.GetPrimAtPath(scope_path)).GetInverse()
+            op = xf.AddTransformOp(opSuffix='staticPlane')
+            op.Set(matrix)
+            xf.SetXformOpOrder([op])
+            UsdPhysics.CollisionAPI.Apply(dest)
+            source.RemoveAPI(UsdPhysics.CollisionAPI)
+            moves[source.GetPath()] = path
+    if not moves:
+        return
+    for prim in (*prims, *(stage.GetPrimAtPath(path) for path in moves.values())):
+        if prim.HasAPI(UsdPhysics.FilteredPairsAPI):
+            rel = UsdPhysics.FilteredPairsAPI(prim).GetFilteredPairsRel()
+            rel.SetTargets([moves.get(path, path) for path in rel.GetTargets()])
+
+
 def _hide_physics_visuals(prims):
     # Trust the render role for visuals, never duplicate physics-source visuals.
     for p in prims:
@@ -468,6 +502,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         _finalize_rigid(canonical_root, mobile_links, roots, fixed and scene_base is None)
         joints = {}
     _restore_plane_geometry(stage, links, handle)
+    if newton and fixed and articulated and scene_base is None:
+        _static_articulation_planes(stage, base, ir, links, prims)
     if fixed and not articulated and scene_base is None:
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:

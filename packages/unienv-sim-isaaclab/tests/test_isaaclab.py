@@ -988,6 +988,24 @@ def test_repx_plane_and_mesh_scale_use_the_native_local_axes(tmp_path):
     assert omitted['filter_words'][1] == 200
 
 
+
+def test_repx_shape_named_static_actors_keep_native_pose_and_filter(tmp_path):
+    from unienv_sim_isaaclab._repx import read_shapes
+
+    path = tmp_path / 'native.repx'
+    path.write_text('''<PhysXCollection version="5.9.2">
+      <PxRigidStatic><Name>/asset/world/floor</Name><GlobalPose>0 0 0 1 2 3 4</GlobalPose>
+        <Shapes><PxShape><Name>/asset/world/floor</Name><LocalPose>0 0 0 1 0 0 .25</LocalPose>
+        <SimulationFilterData>0 4 8 0</SimulationFilterData><Flags>eSIMULATION_SHAPE</Flags>
+        <Geometry><PxBoxGeometry><HalfExtents>1 1 1</HalfExtents></PxBoxGeometry></Geometry>
+        </PxShape></Shapes></PxRigidStatic></PhysXCollection>''')
+    result = read_shapes(path, {'/asset/world': 'world'},
+                         static_links={'/asset/world': ('world', np.array([2., 3., 3., 1., 0., 0., 0.]))})
+    shape, = result['geoms']['world']
+    assert shape['position'] == [0, 0, 1.25]
+    assert shape['filter_words'] == [0, 4, 8, 0]
+
+
 @pytest.mark.gpu
 @pytest.mark.kit
 def test_physx_disposable_repx_traces_welded_shape_to_link(tmp_path, isaac_backend, isaac_world):

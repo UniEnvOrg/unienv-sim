@@ -206,10 +206,7 @@ class Binding:
         if f.JOINT_POS in patch:
             q = patch[f.JOINT_POS]
             if not self.scalar:
-                coords = self.body_to_joint.values()
-                qi, _, _, _ = self.slices[self.ir.scene_base] if self.scene_base else (q.shape[1], 0, 0, 0)
-                blocks = [q[:, start - (7 if start > qi else 0):start - (7 if start > qi else 0) + nq]
-                          for start, nq, _, _ in coords]
+                blocks = q.split([nq for _, nq, _, _ in self.body_to_joint.values()], dim=1)
                 q = torch.cat([rotation_vector(block) if block.shape[1] == 4 else block for block in blocks], dim=1)
             self.native.write_joint_position_to_sim_index(position=q.contiguous(), joint_ids=self.dofs, env_ids=rows)
         if f.JOINT_VEL in patch:

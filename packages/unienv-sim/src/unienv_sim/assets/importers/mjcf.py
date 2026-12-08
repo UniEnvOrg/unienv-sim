@@ -224,7 +224,7 @@ class _Reader:
         if not explicit_tree and links[0] is world and (wrapper := find_scene_base(world.name, links, joints)) is not None:
             scene_base = wrapper[0].name
             self.f.add("info", "MJCF_SCENE_FREE_BASE", "a free root separates the moving asset from anchored scenery",
-                       self.loc("body", 0), "Preserve the scenery's contact graph when composing these as separate entities.")
+                       self.loc("body", 0), "Keep the world root anchored; the free coordinate places its mobile subtree.")
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance, scene_base=scene_base)
         return self.f.result(ir)

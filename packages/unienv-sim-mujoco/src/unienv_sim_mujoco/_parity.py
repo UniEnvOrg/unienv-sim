@@ -45,37 +45,36 @@ def constraint_rows(mj, model, data, dofs):
                                 zip(kind[live], data.efc_frictionloss[live])]}
 
 
-def authored_model(ir):
+
+def authored_model(ir, *, fixed=False):
     """Independently compile the original MJCF, never the adapter's export."""
-    import mujoco
+    import mujoco as mj
 
     src = ir.provenance
     if src is None or src.source_format != 'mjcf' or not src.source_path:
         return None
     try:
-        return mujoco.MjModel.from_xml_path(src.source_path)
-    except (ValueError, OSError):
+        if not fixed:
+            return mj.MjModel.from_xml_path(src.source_path)
+        source = mj.MjSpec.from_file(src.source_path)
+        free = [j for j in source.joints if j.type == mj.mjtJoint.mjJNT_FREE]
+        if len(free) > 1:
+            return None
+        if free:
+            # The public spec preserves the joint's authored body-to-parent
+            # pose. Keyframes authored for the free topology no longer fit.
+            for key in list(source.keys):
+                source.delete(key)
+            source.delete(free[0])
+        return source.compile()
+    except (OSError, ValueError):
         return None
 
 
 def authored_rows(ir, q, root, *, fixed):
     import mujoco as mj
 
-    model = authored_model(ir)
-    # Conditioning the original source on the same fixed base is essential:
-    # free-base generalized inertia changes MuJoCo's diagonal resistance.
-    if model is not None and fixed and np.any(model.jnt_type == mj.mjtJoint.mjJNT_FREE):
-        try:
-            source = mj.MjSpec.from_file(ir.provenance.source_path)
-            frees = [j for j in source.joints if j.type == mj.mjtJoint.mjJNT_FREE]
-            if len(frees) != 1:
-                return None
-            for key in list(source.keys):
-                source.delete(key)
-            source.delete(frees[0])
-            model = source.compile()
-        except (OSError, ValueError):
-            return None
+    model = authored_model(ir, fixed=fixed)
     if model is None or model.nv > 256:
         return None
     data = mj.MjData(model)

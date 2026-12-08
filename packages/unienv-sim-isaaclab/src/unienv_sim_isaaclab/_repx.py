@@ -69,7 +69,7 @@ def _shape(node, meshes):
     return geometry(kind, pose[:3], pose[3:], size=size, vertices=vertices)
 
 
-def read_shapes(path, owners):
+def read_shapes(path, owners, *, static_links=None):
     """Read named simulation shapes; ownership is known before exporting RepX."""
     if path.stat().st_size > _MAX_REPX_BYTES:
         raise ValueError('RepX snapshot exceeds audit budget')
@@ -88,19 +88,35 @@ def read_shapes(path, owners):
             if identifier in meshes:
                 raise ValueError(f'Duplicate RepX mesh id {identifier}')
             meshes[identifier] = _values(node, 'points', None).reshape(-1, 3)
+    from unienv_sim.state.kinematics import compose_pose, relative_pose
+
+    static_links = static_links or {}
     geoms, filters, seen = {link: [] for link in owners.values()}, [], set()
     for actor in root.iter():
-        if actor.tag not in _ACTORS or actor.findtext('Name') not in owners:
+        owner = actor.findtext('Name') if actor.tag in _ACTORS else None
+        if owner is None:
             continue
-        owner = actor.findtext('Name')
+        static_pose = None
+        if owner in owners:
+            link = owners[owner]
+        elif actor.tag == 'PxRigidStatic' and (parent := owner.rpartition('/')[0]) in static_links:
+            # When a collider has no rigid-body API, PhysX gives the native
+            # actor the collider's own path. Transform its measured pose into
+            # the canonical link frame; do not substitute the authored shape.
+            link, frame = static_links[parent]
+            static_pose = relative_pose(frame, _pose(actor, 'GlobalPose'))
+        else:
+            continue
         if owner in seen:
             raise ValueError(f'Duplicate RepX physics owner {owner}')
         seen.add(owner)
-        link = owners[owner]
         for node in actor.findall('./Shapes/PxShape'):
             if 'eSIMULATION_SHAPE' not in node.findtext('Flags', '').replace('|', ' ').split():
                 continue
             shape = _shape(node, meshes)
+            if static_pose is not None:
+                pose = compose_pose(static_pose, np.r_[shape['position'], shape['quaternion']])
+                shape['position'], shape['quaternion'] = pose[:3].tolist(), pose[3:].tolist()
             name = node.findtext('Name')
             words = _values(node, 'SimulationFilterData', 4, int).tolist()
             shape['filter_words'] = words
@@ -121,7 +137,20 @@ def snapshot_disposable_kit_world(world, entity):
     bind = world._rigids[entity]
     stage = world.native.stage
     owners = {world.numbered_path(pattern, 0): link for link, pattern in world.sensor_paths(entity).items()}
-    welded = {}
+    welded, static_links = {}, {}
+    if bind.scene_base:
+        # Native env_0 may have a nonzero placement. Use the instantiated USD
+        # link frame to express each native static actor locally.
+        from pxr import UsdGeom
+        from unienv_sim.assets._kinematics import quaternion
+
+        cache = UsdGeom.XformCache()
+        for path, link in owners.items():
+            if link not in bind.anchored:
+                continue
+            frame = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path))
+            static_links[path] = (link, np.r_[np.asarray(frame.ExtractTranslation()),
+                                             quaternion(np.asarray(frame.ExtractRotationMatrix()).T)])
     if bind.welded_static:
         from pxr import Usd, UsdGeom, UsdPhysics
         from unienv_sim.assets._kinematics import quaternion
@@ -158,7 +187,7 @@ def snapshot_disposable_kit_world(world, entity):
         path = Path(directory) / 'snapshot.repx'
         if not get_physx_interface().save_scene_to_repx(str(path)):
             raise RuntimeError('PhysX failed to save the disposable scene to RepX')
-        observed = read_shapes(path, owners)
+        observed = read_shapes(path, owners, static_links=static_links)
     from unienv_sim.assets.exporters.primitives import usd_identifier
     from unienv_sim.state.kinematics import compose_pose
 
