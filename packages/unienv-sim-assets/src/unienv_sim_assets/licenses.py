@@ -5,7 +5,7 @@ from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Mapping
 
-from unienv_sim.assets.manifest import license_tier as license_tier, package_tier as package_tier
+from unienv_sim.assets.manifest import Tier as Tier, license_tier as license_tier, package_tier as package_tier
 from unienv_sim.errors import UnienvSimError
 
 from .spec import _mapping, _sha, _string, tomllib
