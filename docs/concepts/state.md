@@ -99,7 +99,7 @@ native state raises `UnsupportedError` with a `world.native.state` decision. See
 `python scripts/benchmark_native_state.py BACKEND` runs a box/floor contact scene with an actuated arm.
 These are median warm end-to-end calls, in microseconds per **batch** (32 environments, three runs of
 250 steps; CPU for MuJoCo, RTX PRO 6000 Blackwell Max-Q for the GPU backends). Bytes are per environment
-per frame, before storage compression. Timings exclude compilation and I/O. The historical restore column includes the earlier validation overhead; it is an upper-bound reference for comparison, not a measurement of the current path.
+per frame, before storage compression. Timings exclude compilation and I/O. The historical restore column preserves the original paired measurements before validation was simplified. Current-path spot checks below use a separate run.
 See the [raw samples](../backends/data/native-state.json).
 
 | Backend | Step + `native_state()`, before → after (µs) | Step + `state()`, after (µs) | Native restore + `state()`, historical (µs) | Portable B | Native B, before → after |
@@ -126,6 +126,13 @@ including solver workspace. Capture is about 2× faster on CPU and 3× on CUDA t
 this fixture, and still slower than portable state. Its 431,886-byte packet is indivisible: bytes per
 environment is an amortized value. Restore uses the scene-level API that restores solver flags and
 refreshes sensor/recorder lifecycle, not a bare boundary tensor load.
+
+On the current MuJoCo-family path, the same benchmark measured `write_native_state()` + `state()` at
+**1.23 ms** (MuJoCo CPU, default Contact), **1.33 ms** (dense Contact), **1.24 ms** (MJWarp CUDA) and
+**6.17 ms** (MJX CUDA). The latter GPU measurements were on a shared machine; MJWarp ran on an RTX 3080.
+Do not read these as speedup ratios against the historical table. In a separate controlled review isolating
+`write_native_state()` without `state()`, the fastest MJWarp round fell from **2.44 ms** to **0.55 ms**,
+and MJX fell from **10.60 ms** to **5.04 ms** after removing the semantic checks.
 
 **Why restore costs more.** A 200-iteration Python profile of repeated restores of the same 32-row packet
 using the earlier validation path showed that the difference is not all forward physics. MuJoCo CPU spent about 0.31 ms per restore in native
