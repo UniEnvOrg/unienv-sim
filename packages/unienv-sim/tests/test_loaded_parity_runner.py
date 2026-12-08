@@ -158,8 +158,9 @@ def test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction(dry_frict
     from unienv_sim.assets.loaded_parity import _rigid_probe_options, run_loaded
     from unienv_sim.plugins import get_backend
 
-    get_backend('mujoco')
     mujoco = pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    get_backend('mujoco')
     ir = AssetIR('slide', 'base', (Link('base'), Link('carriage', Inertial(1., inertia=(.01, .01, .01, 0, 0, 0)))),
                  (Joint('slide', 'prismatic', 'base', 'carriage', axis=(1., 0., 0.), friction=dry_friction),))
     options = _rigid_probe_options('mujoco', ir)
