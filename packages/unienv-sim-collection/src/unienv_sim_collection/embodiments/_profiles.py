@@ -75,6 +75,10 @@ EEFS: Mapping[str, EefControl] = {
         joints=tuple(f"{finger}j{i}" for finger in _ALLEGRO_FINGERS for i in range(4)),
         pads={name: name for name in _ALLEGRO_PADS},
     )),
+    "leap_v1": EefControl(hand=HandProfile(
+        joints=tuple(f"{finger}_{joint}" for finger in ("if", "mf", "rf") for joint in ("mcp", "rot", "pip", "dip"))
+        + ("th_cmc", "th_axl", "th_mcp", "th_ipl"),
+        pads={f"{finger}_ds": f"{finger}_ds" for finger in ("if", "mf", "rf", "th")})),
     "dex3": EefControl(hand=HandProfile(joints=_DEX3_JOINTS, pads={name: name for name in _DEX3_PADS})),
     "franka_hand": EefControl(gripper=GripperProfile(
         joints=("finger_joint1", "finger_joint2"), scale=(-.02, -.02), offset=(.02, .02),
