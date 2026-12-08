@@ -97,7 +97,8 @@ def test_unknown_asset_scheme_lists_installed_resolvers(resolver):
 
 
 @pytest.mark.parametrize("metadata, error", [(None, "package must be an object"),
-                                             ({"ref": 7}, "package.ref must be a nonempty reference string")])
+                                             ({"ref": 7}, "package.ref must be a URI with a scheme"),
+                                             ({"ref": "no-scheme-ref"}, "package.ref must be a URI with a scheme")])
 def test_manifest_validates_package_envelope(tmp_path, metadata, error):
     path, data = package(tmp_path)
     data["package"] = metadata

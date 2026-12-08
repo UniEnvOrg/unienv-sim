@@ -14,7 +14,6 @@ from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
-import re
 import warnings
 
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
@@ -28,6 +27,7 @@ from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
 from .ir import AssetIR
+from .manifest import _ASSET_SCHEME
 from .mesh_options import MeshImport
 from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
@@ -49,9 +49,6 @@ def _discover():
             families.setdefault(family, []).append(name)
     families = {name: tuple(dict.fromkeys(members)) for name, members in families.items()}
     return tuple(dict.fromkeys((*_BUILTIN_BACKENDS, *installed))), families, {name: value.spec for name, value in installed.items()}
-
-
-_ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
 
 def _resolve_ref(uri, scheme, package):

@@ -10,6 +10,9 @@ from types import MappingProxyType
 from ..scene.alternatives import Alternative, Alternatives
 
 
+_ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
+
+
 @dataclass(frozen=True)
 class AssetManifest:
     path: Path
@@ -47,8 +50,11 @@ def read_manifest(path):
         package = data.get("package")
         if "package" in data and not isinstance(package, dict):
             raise ValueError("package must be an object")
-        if package is not None and "ref" in package and (not isinstance(package["ref"], str) or not package["ref"]):
-            raise ValueError("package.ref must be a nonempty reference string")
+        if package is not None and "ref" in package:
+            ref = package["ref"]
+            match = _ASSET_SCHEME.match(ref) if isinstance(ref, str) else None
+            if not match or match.end() == len(ref):
+                raise ValueError("package.ref must be a URI with a scheme and nonempty target")
 
         def resolve(name):
             if not isinstance(name, str) or not name or "\\" in name or ":" in name:
