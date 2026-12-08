@@ -47,6 +47,18 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: Scene-data publication or the capsule label naming convention changes.
   probe: test_isaaclab.py::test_deformable_warp_rgb_depth
+- feature: render.warp.split_cloth_surface
+  rung: refused
+  fallback: Use fused Newton Warp for cloth depth, or split Kit RTX for depth and IDs.
+  reason: >-
+    Isaac Lab 3.0.0's NewtonWarpRenderer.render (newton_warp_renderer.py:627–638) reads geometry from
+    its SceneDataProvider into the Newton particle buffer at the physics clone plan's geometry_offsets.
+    The UniEnv split Warp route has no independent bridge from MuJoCo cloth vertices to that buffer.
+    This is distinct from the fused soft-triangle ID limitation: a depth-only cloth request is already refused
+    with MuJoCo 4.1.0 as the physics backend.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The Newton Warp adapter can bind and update cloth geometry independently of the Newton physics clone plan.
+  probe: test_isaaclab.py::test_deformable_warp_segmentation_refused
 - feature: render.warp.deformable_segmentation
   rung: refused
   fallback: Request a different renderer for cloth or volume IDs; Warp supports rod IDs.
