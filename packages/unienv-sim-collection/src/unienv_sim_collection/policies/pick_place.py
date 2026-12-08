@@ -5,6 +5,7 @@ from math import isfinite
 from unienv_sim.state.kinematics import compose_pose
 
 from .grasp import _rank
+from .grasp_providers import GraspTable
 from .move_object import move_object
 from .obs import PoseObservation, _path, _read
 from .program import (
@@ -32,7 +33,7 @@ class _ForceCheck:
 @dataclass(frozen=True)
 class _Grasp:
     obj: object
-    table: object
+    table: GraspTable
     choices: object
     joint_pos: object
     reach: object
@@ -45,8 +46,14 @@ class _Grasp:
     def bind(self, policy, arms):
         xp, device, n = policy.backend, policy.device, policy.batch_size
         table = self.table
-        if (not xp.is_backendarray(table.values) or xp.device(table.values) != xp.device(policy._identity)
-                or table.values.ndim != 3 or table.values.shape[-1] != 11):
+        if not isinstance(table, GraspTable):
+            raise TypeError("Prepare a GraspTable at build with GraspCache.table()")
+        if table.values.ndim != 3:
+            raise ValueError("GraspTable.values must have shape [assets, candidates, 11]")
+        a, k, fields = table.values.shape
+        if (not a or not k or fields != 11 or table.counts.shape != (a,) or table.quaternion.shape != (a, k, 4)
+                or any(not xp.is_backendarray(leaf) or xp.device(leaf) != xp.device(policy._identity)
+                       for leaf in (table.values, table.counts, table.quaternion))):
             raise ValueError("GraspTable and policy must be built on the same backend and device")
         if self.arm not in arms:
             raise ValueError(f"Unknown grasp arm {self.arm!r}")
@@ -163,7 +170,7 @@ class _BoundGrasp:
         return lambda obs, state: self.pose(obs, state, setback)
 
 
-def grasp(obj, provider, *, pad_force, gripper, arm="arm", asset_choice=None, joint_pos=None, reach=None,
+def grasp(obj, provider: GraspTable, *, pad_force, gripper, arm="arm", asset_choice=None, joint_pos=None, reach=None,
           attempts=4, filter=None, cost=None, min_force=.1, min_pads=2, pregrasp=.075,
           open_seconds=.3, close_seconds=.45, check_seconds=.2, rerank_on_retry=False, **motion):
     """Return a grasp graph. ``provider`` is a P2 GraspTable prepared at build.
@@ -193,7 +200,7 @@ def grasp(obj, provider, *, pad_force, gripper, arm="arm", asset_choice=None, jo
     return Graph(phases, {a.name: b.name for a, b in zip(phases, phases[1:])}, {"grasped": "open"}, grasp_binding=binding)
 
 
-def pick_place(obj, provider, *, gripper, goal=Obs("goal"), arm="arm", lift=.10, retreat=.08,
+def pick_place(obj, provider: GraspTable, *, gripper, goal=Obs("goal"), arm="arm", lift=.10, retreat=.08,
                release_seconds=.45, place_clearance=.008, lower_speed=.09, grasp_options=None, **motion):
     """Grasp, lift, transfer above the T2 goal, lower, release and retreat.
 
