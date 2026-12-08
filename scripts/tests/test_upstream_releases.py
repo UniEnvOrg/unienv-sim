@@ -12,7 +12,7 @@ releases = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(releases)
 
 
-def test_stable_non_yanked_pypi_versions_and_deduplicated_sources(monkeypatch):
+def test_stable_non_yanked_pypi_versions_and_deduplicated_sources(monkeypatch, tmp_path):
     requests = []
 
     def open_url(req, *, timeout):
@@ -22,9 +22,21 @@ def test_stable_non_yanked_pypi_versions_and_deduplicated_sources(monkeypatch):
                                                       "9": [{"yanked": True}], "20": []}}))
 
     monkeypatch.setattr(releases, "urlopen", open_url)
-    lines = releases.release_check_lines({"a": {"My_Package": "2.9"}, "b": {"my-package": "2.10.0"}}, timeout=2)
+    upstream = tmp_path / "upstream"
+    upstream.mkdir()
+    sharp_bits = tmp_path / "sharp-bits"
+    sharp_bits.mkdir()
+    (upstream / "a.yaml").write_text("- feature: cap\n  reason: >-\n    The cap is imposed by My_Package.\n")
+    (upstream / "b.yaml").write_text("- feature: cap\n  reason: Missing support in another-my-package.\n"
+                                     "  checked_with: {my-package: '2.9'}\n")
+    (sharp_bits / "c.yaml").write_text("- route: render\n  evidence: Probe of my-package.\n")
+    versions = {"a": {"My_Package": "2.9"}, "b": {"my-package": "2.9"},
+                "c": {"my-package": "2.9"}, "d": {"my-package": "2.10.0"}}
+    lines = releases.release_check_lines(versions, timeout=2, docs=tmp_path)
     assert requests == ["https://pypi.org/pypi/my-package/json"]
-    assert lines == ["a: My_Package 2.9 → 2.10; new release → rescan docs/backends/upstream/a.yaml"]
+    assert lines == ["a: My_Package 2.9 → 2.10; new release → rescan docs/backends/upstream/a.yaml",
+                     "b: my-package 2.9 → 2.10",
+                     "c: my-package 2.9 → 2.10; new release → rescan docs/backends/upstream/c.yaml"]
 
 
 def test_git_tag_source_uses_only_versioned_stable_tags(monkeypatch):
@@ -36,8 +48,8 @@ def test_git_tag_source_uses_only_versioned_stable_tags(monkeypatch):
 
     monkeypatch.setattr(releases.subprocess, "check_output", ls_remote)
     monkeypatch.setattr(releases, "urlopen", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("queried PyPI for Git source")))
-    assert releases.release_check_lines({"demo": {"sim": "1"}}, git_sources={"sim": ("https://example.test/sim.git", "v*")}) == [
-        "demo: sim 1 → 1.2; new release → rescan docs/backends/upstream/demo.yaml"]
+    assert releases.release_check_lines({"demo": {"mujoco": "1"}}, git_sources={"mujoco": ("https://example.test/sim.git", "v*")}) == [
+        "demo: mujoco 1 → 1.2; new release → rescan docs/backends/upstream/demo.yaml"]
 
 
 def test_lookup_failure_is_advisory_and_preserves_other_updates(monkeypatch):
@@ -49,6 +61,6 @@ def test_lookup_failure_is_advisory_and_preserves_other_updates(monkeypatch):
     monkeypatch.setattr(releases, "_latest_pypi", lookup)
     assert releases.release_check_lines({"demo": {"offline": "1", "online": "1"}}) == [
         "offline: upstream release check unavailable (TimeoutError: request took too long)",
-        "demo: online 1 → 2; new release → rescan docs/backends/upstream/demo.yaml",
+        "demo: online 1 → 2",
     ]
     assert releases.release_check_lines({}) == []
