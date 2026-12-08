@@ -403,8 +403,11 @@ def _check_composite(spec, handle, backend, *, path=None, transport_losses=()):
     diffs = () if matching else (
         f"native explicit contact pairs differ: expected {declared!r}, got {realized!r}",)
     inputs = (composition.input_fingerprints(), source_fingerprint(path, actual) if path is not None else None)
+    # Native MJCF packs joints depth-first, but Part.bind gathers qpos/qvel
+    # and body IDs in canonical name order. Compare that portable layout.
     handle.record_composition_check(certify_realization(composition, actual, backend, toolchain=(backend, mj.__version__),
-                                                        inputs=inputs, native_differences=diffs, transport_losses=transport_losses))
+                                                        inputs=inputs, native_differences=diffs, transport_losses=transport_losses,
+                                                        state_by_name=True))
 
 def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity=False, record_option=lambda item: None):
     from .scaling import scale_spec

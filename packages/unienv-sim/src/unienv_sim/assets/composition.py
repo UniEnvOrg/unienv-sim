@@ -467,8 +467,12 @@ class CompositionMismatch(AssetError):
 
 
 def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, toolchain=(), transport_losses=(),
-                      inputs=(), native_differences=()) -> ConsistencyReport:
-    """Compare native structure, collision eligibility and keys against the graft."""
+                      inputs=(), native_differences=(), state_by_name=False) -> ConsistencyReport:
+    """Compare native structure, collision eligibility and keys against the graft.
+
+    Only adapters that bind every portable state row by name may opt into
+    comparing the bound order instead of the raw native order.
+    """
     from . import _stat_cache as cache
     from ._consistency import compare_cached, compare_features
     from .asset import ConsistencyReport
@@ -476,6 +480,9 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
     from .source_selection import comparison_source
 
     realized, joint_aliases = comparison_source(graft, realized, {}, {})
+    if state_by_name:
+        realized = _portable_state_order(graft, rename_ir(realized, joint_aliases, {}))
+        joint_aliases = {}
     skip_velocity = {loss.item for loss in transport_losses if loss.feature == "joint_velocity_limit"}
     if skip_velocity:
         # These are explicitly reported by the ordinary MJCF exporter;
@@ -485,7 +492,7 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
         graft = replace_ir(graft, joints=tuple(
             replace(j, limits=replace(j.limits, velocity=None)) if j.name in skip_velocity and j.limits else j
             for j in graft.joints))
-    identity = json.dumps((6, graft.to_dict(), realized.to_dict(), dict(names), toolchain, inputs, native_differences),
+    identity = json.dumps((6, graft.to_dict(), realized.to_dict(), dict(names), toolchain, inputs, native_differences, state_by_name),
                           sort_keys=True, separators=(",", ":"))
     file = cache.entry(cache.cache_dir("composition-consistency"), identity)
     cached = cache.read(file)
@@ -517,20 +524,39 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
     return ConsistencyReport("composition", not problems, tuple(problems))
 
 
-def certify_realization(composition, actual, label, **check_options):
+def certify_realization(composition, actual, label, *, state_by_name=False, **check_options):
     """Check a native readback and apply the composition's build/replay policy."""
     from warnings import warn
 
-    report = check_realization(composition.ir, actual, composition.names, **check_options)
+    report = check_realization(composition.ir, actual, composition.names, state_by_name=state_by_name, **check_options)
     if not report.ok:
         message = f"{label}: realization of {composition.ir.name!r} differs from its graft: {'; '.join(report.problems)}"
         if composition.replaying:
             normalized = _comparison_for_replay(composition.ir, actual)
+            if state_by_name:
+                normalized = _portable_state_order(composition.ir, normalized)
             _check_state_layout(_state_layout(composition.ir), normalized, composition.ir.name)
         elif composition.strict:
             raise CompositionMismatch(message)
         warn(message, UserWarning, stacklevel=3)
     return report
+
+
+def _portable_state_order(expected, actual):
+    """Reorder name-bound native readback without accepting missing or duplicate rows."""
+    from ._resources import replace_ir
+
+    def ordered(reference, values):
+        found = {value.name: value for value in values}
+        if len(found) == len(values) == len(reference) and found.keys() == {row.name for row in reference}:
+            return tuple(found[row.name] for row in reference)
+        return None
+
+    links = ordered(expected.links, actual.links)
+    joints = ordered(expected.joints, actual.joints)
+    if links is None or joints is None:
+        return actual  # Leave mismatches for the strict comparisons.
+    return replace_ir(actual, links=links, joints=joints)
 
 
 def _comparison_for_replay(expected, actual):

@@ -379,6 +379,8 @@ def _checked(handle, stage, links, source, consumer, newton):
                                  not prim.HasAPI(UsdPhysics.RigidBodyAPI) or
                                  not UsdPhysics.RigidBodyAPI(prim).GetRigidBodyEnabledAttr().Get() or
                                  UsdPhysics.RigidBodyAPI(prim).GetKinematicEnabledAttr().Get()))
+    # Binding resolves native joints and bodies by name. USD readback can
+    # enumerate a branched articulation in a different order from the graft.
     handle.record_composition_check(certify_realization(composition, actual, consumer, toolchain=(consumer, Usd.GetVersion()),
-        inputs=composition.input_fingerprints(), native_differences=differences))
+        inputs=composition.input_fingerprints(), native_differences=differences, state_by_name=True))
     return source, stage
