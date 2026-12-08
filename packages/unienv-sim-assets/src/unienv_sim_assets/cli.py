@@ -27,6 +27,8 @@ def _parser():
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
     p.add_argument("--create-repo", action="store_true")
+    p.add_argument("--human-validated", action="store_true", help="explicitly attest to a human-validated major release")
+    p.add_argument("--approver", help="public approver name or role to record with --human-validated")
     y = commands.add_parser("yank", help="Flag an exact version without deleting its files")
     y.add_argument("ref")
     y.add_argument("--reason", required=True)
@@ -46,7 +48,8 @@ def _parser():
 def _show(plan):
     # Show the parity summary before asking for approval; raw runner output is local.
     print(json.dumps({**plan, **({"packages": [{key: package[key] for key in
-                       ("id", "version", "digest", "tier", "licenses", "parity")} for package in plan["packages"]]}
+                       ("id", "version", "digest", "tier", "licenses", "parity", "human_validated", "approver")
+                       if key in package} for package in plan["packages"]]}
                        if "packages" in plan else {})}, indent=2), flush=True)
 
 
@@ -76,7 +79,8 @@ def main(argv=None):
             return int(not all(report["ok"] for report in reports))
         elif args.command == "publish":
             plan = release.publish(args.staging, catalog=catalog, dry_run=args.dry_run,
-                                   create_repo=args.create_repo, approve=_approve)
+                                   create_repo=args.create_repo, approve=_approve,
+                                   human_validated=args.human_validated, approver=args.approver)
             if args.dry_run:
                 _show(plan)
             else:

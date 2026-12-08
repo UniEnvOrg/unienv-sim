@@ -20,7 +20,7 @@ cleared for the port; it does not apply to Wuji2.
 
 ## Resolving packages
 
-`lock(["objects/ycb/cup@^1.2"])` reads the registry index and the selected
+`lock(["objects/ycb/cup@^0.1"])` reads the registry index and the selected
 release sidecars, returning exact refs without downloading any archives; local
 locks use version metadata without hashing payloads. Already stored Hub digest
 pins need no metadata download.
@@ -64,6 +64,18 @@ solid union remains within tolerance; an unverified union requires `major`.
 `BumpTolerances` can tighten, but not loosen, the default version bounds.
 The comparison covers portable IR, not compiled simulator parameters: native
 bytes that change without an IR difference are reported as a `revision`.
+
+### Versioning before validation
+
+New packages start at `0.1.0`, the default if `package.toml` omits `version`.
+A caret on major zero stays in the specified minor: `^0.3` selects `0.3.x`,
+and `^0.3.1` starts at `0.3.1`. Before 1.0, a breaking change bumps the minor;
+other changes that need a bump increment the patch. The first stable release
+is an explicit `1.0.0` after human validation and user approval. Publishing
+any `X.0.0` with `X ≥ 1` requires `--human-validated --approver "PUBLIC NAME OR ROLE"`
+and the usual publish confirmation. The flag and the approver text are public
+in the released sidecar; the CLI never derives the approver from an account.
+
 ## Staging, verifying and releasing
 
 Use `unienv-sim-assets[publish]` and run from the package directory (or pass
@@ -74,7 +86,7 @@ unienv-sim-assets stage objects/ycb/example --out staging --target dir:///tmp/as
 unienv-sim-assets verify staging --backends all --target dir:///tmp/assets-public
 unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-public --dry-run
 unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-public
-unienv-sim-assets yank objects/ycb/example@1.0.0 --reason 'Superseded' --target dir:///tmp/assets-public
+unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target dir:///tmp/assets-public
 ```
 
 - **Stage** copies `repo:` and `intake:` files (supply `--intake PATH`), checks
@@ -99,7 +111,8 @@ unienv-sim-assets yank objects/ycb/example@1.0.0 --reason 'Superseded' --target 
   each envelope has its own digest-bound report.
 - **Publish** and **yank** show their plan and require explicit confirmation;
   `--dry-run` never creates a repo, commits, or tags. Use the same target for
-  verification and release. A changed index requires verification again.
+  verification and release. A changed index or older verify-report schema
+  requires verification again.
   An interrupted `dir://` publish can resume from byte-identical unindexed
   version directories; the atomic index swap is the commit point. On the Hub,
   the tag is prepared and checked for readability before the compare-and-set

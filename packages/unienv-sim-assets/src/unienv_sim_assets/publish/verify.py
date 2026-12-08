@@ -13,7 +13,7 @@ from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
 from ..spec import _variants, package_digest, package_json, read_lock, read_spec
 from . import checks, parity
-from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, public_only, staged, write
+from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import TOOLCHAIN, pack_tree, record
 from .stage import manifest_document, sidecar_manifest
 
@@ -86,12 +86,10 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
     tier = catalog.tier
     versions = snapshot.index["packages"].get(spec.id, {})
     tolerances = bump.BumpTolerances(**spec.parity.get("tolerances", {}))
-    if not versions:
-        if str(spec.version) != "1.0.0":
-            raise ValueError("First published version must be 1.0.0")
+    previous_version, declared = checks.version_transition(versions, spec.version)
+    if previous_version is None:
         return {"required": "none", "previous": None}
-    old = max(versions, key=lambda v: (Version.parse(v).precedence, v))
-    declared = checks.declared_bump(old, str(spec.version))
+    old = str(previous_version)
     ref = str(AssetRef(spec.id, old, REPOS[tier], versions[old]["digest"]))
     prior, metadata = catalog.locate(ref, work, published=True)
     if sidecar["kind"] != metadata["kind"]:
@@ -103,9 +101,10 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
 
         previous = Asset.load(catalog.recipe_tree(prior, metadata, work))
         result = asdict(bump.required_bump(previous, asset, tolerances=tolerances))
-    if bump._RANK[result["required"]] > bump._RANK[declared]:
-        raise ValueError(f"Needs {result['required']} bump from {old}, declared {declared}: {result['findings']}")
-    return {**result, "previous": ref, "declared": declared}
+    required = bump.release_bump(result["required"], previous_version)
+    if bump._RANK[required] > bump._RANK[declared]:
+        raise ValueError(f"Needs {required} bump from {old}, declared {declared}: {result['findings']}")
+    return {**result, "compatibility_required": result["required"], "required": required, "previous": ref, "declared": declared}
 
 
 def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None):
@@ -133,7 +132,7 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
-        write(staging / REPORT, {"schema": 1, "ok": all(r["ok"] for r in reports), "repo": catalog.tier,
+        write(staging / REPORT, {"schema": VERIFY_REPORT_SCHEMA, "ok": all(r["ok"] for r in reports), "repo": catalog.tier,
                                  "index_parent": snapshot.parent, "packages": reports})
     return reports
 
@@ -291,7 +290,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
     write(envelope / SIDECAR, sidecar)
     report = {k: sidecar[k] for k in ("id", "version", "kind", "digest", "tier", "licenses", "file_licenses",
                                       "attribution", "physics_class", "parity", "variants", "parts")}
-    report.update(schema=1, repo=catalog.tier, index_parent=snapshot.parent, backends=list(backends), gates=gates,
+    report.update(schema=VERIFY_REPORT_SCHEMA, repo=catalog.tier, index_parent=snapshot.parent, backends=list(backends), gates=gates,
                   ok=all(gate["status"] in {"passed", "skipped"} for gate in gates.values()),
                   reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", "reports/loaded.json"))
                            if (envelope / name).is_file()},

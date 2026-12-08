@@ -99,9 +99,9 @@ def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
         (package / name).write_bytes(data)
     path = package / "model.gltf"
     (package / "manifest.json").write_text('{"sources":{"*":"model.gltf"}}')
-    (package / "package.json").write_text('{"id":"objects/fixture/mesh","version":"1.0.0","licenses":{"**":"MIT"}}')
+    (package / "package.json").write_text('{"id":"objects/fixture/mesh","version":"0.1.0","licenses":{"**":"MIT"}}')
     monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(root))
-    pkg = replace(record, ref="local://objects/fixture/mesh@1.0.0", obb=None)
+    pkg = replace(record, ref="local://objects/fixture/mesh@0.1.0", obb=None)
     asset = Asset.load(path)
     doc = json.loads(path.read_text())
     primitive = doc["meshes"][0]["primitives"][0]
@@ -145,8 +145,8 @@ def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
             '</geometry></collision></link></robot>')
     (variants / "manifest.json").write_text(json.dumps({"sources": {"*": {"options": [
         {"priority": i, "name": size, "file": f"{size}.urdf"} for i, size in enumerate(("small", "large"))]}}}))
-    (variants / "package.json").write_text('{"id":"objects/fixture/sizes","version":"1.0.0","licenses":{"**":"MIT"}}')
-    ref = "local://objects/fixture/sizes@1.0.0"
+    (variants / "package.json").write_text('{"id":"objects/fixture/sizes","version":"0.1.0","licenses":{"**":"MIT"}}')
+    ref = "local://objects/fixture/sizes@0.1.0"
     small, large = (Asset.load(ref, canonical_option=size) for size in ("small", "large"))
     assert small.manifest.resolved_digest == large.manifest.resolved_digest
     assert len(memo.candidates(small).width) == 16

@@ -11,7 +11,7 @@ try:
 except ModuleNotFoundError:  # Python 3.10
     import tomli as tomllib
 
-from .ref import Version, _package_id, _SHA256, _version_spec, parse_ref
+from .ref import INITIAL_VERSION, Version, _package_id, _SHA256, _version_spec, parse_ref
 
 
 _ROBOT_PARTS = {"arms": "arm", "eefs": "eef", "mounts": "mount", "bases": "base"}
@@ -192,7 +192,7 @@ def read_spec(path: Path) -> PackageSpec:
 
 def _parse_spec(data) -> PackageSpec:
     id = _package_id(data.get("id"))
-    version = Version.parse(_string(data.get("version"), "version"))
+    version = Version.parse(_string(data["version"], "version")) if "version" in data else INITIAL_VERSION
     kind = _string(data.get("kind"), "kind")
     _check_id_kind(id, kind)
     external = data.get("external", [])

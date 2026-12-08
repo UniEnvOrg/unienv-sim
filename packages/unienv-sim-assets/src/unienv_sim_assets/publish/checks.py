@@ -11,7 +11,7 @@ from unienv_sim.assets._resources import dependencies, references, resolve
 from unienv_sim.assets.asset import _read
 
 from ..licenses import LicensePolicyError, file_license, read_denylist
-from ..ref import Version
+from ..ref import INITIAL_VERSION, Version
 from ..spec import _path
 from .common import NO_PHYSICS
 
@@ -217,8 +217,17 @@ def privacy(tree, paths):
                         raise ValueError(f"Private path, user or host in {name!r}")
 
 
-def declared_bump(old, new):
-    a, b = Version.parse(old), Version.parse(new)
-    if b.precedence <= a.precedence:
+def version_transition(versions, new: Version):
+    """Check the declared release against the target index, independently of verification evidence."""
+    if not versions:
+        if new != INITIAL_VERSION:
+            raise ValueError(f"First published version must be {INITIAL_VERSION}")
+        return None, "none"
+    old = max(map(Version.parse, versions), key=lambda v: (v.precedence, str(v)))
+    if new.precedence <= old.precedence:
         raise ValueError(f"{new} must be newer than published {old}")
-    return "major" if b.major != a.major else "minor" if b.minor != a.minor else "revision" if b.patch != a.patch else "none"
+    if old.major == 0 and new.major > 0 and new != Version(1, 0, 0):
+        raise ValueError("Leaving 0.x requires an explicit, human-validated 1.0.0 release")
+    declared = ("major" if new.major != old.major else "minor" if new.minor != old.minor
+                else "revision" if new.patch != old.patch else "none")
+    return old, declared

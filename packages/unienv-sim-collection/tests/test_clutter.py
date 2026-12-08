@@ -24,7 +24,7 @@ def _objects(tmp_path, monkeypatch, *, native_mjcf=False):
         pkg = f"objects/fixture/box_{i}"
         part = tmp_path / pkg
         part.mkdir(parents=True)
-        (part / "package.json").write_text(json.dumps({"id": pkg, "version": "1.0.0", "licenses": {"**": "MIT"},
+        (part / "package.json").write_text(json.dumps({"id": pkg, "version": "0.1.0", "licenses": {"**": "MIT"},
             "metadata": {"obb": [[.02, -.01, 0], [x, y, .04], [1, 0, 0, 0]], "radius": np.hypot(x, y) / 2}}))
         if native_mjcf and i == 0:
             # Match native GSO-style MJCF transport and exercise a shared

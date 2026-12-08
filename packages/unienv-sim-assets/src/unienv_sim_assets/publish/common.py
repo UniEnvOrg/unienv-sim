@@ -10,6 +10,7 @@ REPOS = {"public": PUBLIC, "nc": NC}
 NO_PHYSICS = {"hdri", "texture", "layout"}
 SIDECAR = "sidecar.json"
 REPORT = "verify-report.json"
+VERIFY_REPORT_SCHEMA = 2
 LOCK = "package.lock.json"
 
 

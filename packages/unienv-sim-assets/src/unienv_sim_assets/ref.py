@@ -46,6 +46,9 @@ class Version:
         return f"{self.major}.{self.minor}.{self.patch}{pre}{build}"
 
 
+INITIAL_VERSION = Version(0, 1, 0)
+
+
 def _version_spec(spec):
     if spec.startswith("^"):
         value = spec[1:]
@@ -82,7 +85,8 @@ class AssetRef:
             return value == version
         if kind == "prefix":
             return (value.major, value.minor) == (version.major, version.minor)
-        return version.major == value.major and version.precedence >= value.precedence
+        return (version.major == value.major and (value.major != 0 or version.minor == value.minor)
+                and version.precedence >= value.precedence)
 
     def __str__(self):
         prefix = "local://" if self.local else f"hf://{self.repo}/" if self.repo is not None else ""

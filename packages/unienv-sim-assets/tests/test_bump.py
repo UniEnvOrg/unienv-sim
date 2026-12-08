@@ -5,7 +5,8 @@ import pytest
 from unienv_sim import Asset, Pose
 from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Joint, Link
 from unienv_sim.assets.ir import TriangleMesh
-from unienv_sim_assets.bump import required_bump
+from unienv_sim_assets.bump import release_bump, required_bump
+from unienv_sim_assets.ref import Version
 
 
 @pytest.mark.parametrize(("change", "rung"), [("same", "none"), ("fk", "major"), ("split", "minor"),
@@ -49,3 +50,10 @@ def test_required_bump_version_table(change, rung):
         assert any("Hausdorff" in row.detail and "union unverified" in row.detail for row in report.findings)
     elif change == "mesh_approximation":
         assert any("relative volume change 0.555556" in row.detail for row in report.findings)
+
+
+@pytest.mark.parametrize("finding,pre1", [("major", "minor"), ("minor", "revision"),
+                                          ("revision", "revision"), ("none", "none")])
+def test_release_bump_before_validation(finding, pre1):
+    assert release_bump(finding, Version.parse("0.3.4")) == pre1
+    assert release_bump(finding, Version.parse("1.3.4")) == finding

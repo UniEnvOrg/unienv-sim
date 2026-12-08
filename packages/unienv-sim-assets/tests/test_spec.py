@@ -8,9 +8,9 @@ from unienv_sim_assets.spec import package_digest, package_json, read_lock, read
 
 REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 HASH = "a" * 64
-PART = f"hf://unienv-sim-assets/robots/parts/eefs/gripper@1.0.0#sha256:{HASH}"
+PART = f"hf://unienv-sim-assets/robots/parts/eefs/gripper@0.1.0#sha256:{HASH}"
 SPEC = f'''id = "robots/parts/eefs/gripper"
-version = "1.0.0"
+version = "0.1.0"
 kind = "eef"
 [interface]
 role = "eef"
@@ -51,7 +51,7 @@ def test_read_package_spec(tmp_path):
     path.write_text(SPEC)
     spec = read_spec(path)
     assert spec.id == "robots/parts/eefs/gripper" and spec.kind == "eef"
-    assert str(spec.version) == "1.0.0"
+    assert str(spec.version) == "0.1.0"
     assert spec.sources["mjx"] == {"file": "simpler.xml", "strict": False}
     assert spec.variants["mjx"]["found"]["rev"] == REV
     assert spec.variants["ovphysx:physics"]["generated"]["params"] == {"max_vertices": 64}
@@ -72,7 +72,7 @@ version = "1.2.3"
 kind = "assembled"
 [composition]
 root = "arm"
-parts = {arm = "robots/parts/arms/arm@^1", eef = "robots/parts/eefs/gripper@^1"}
+parts = {arm = "robots/parts/arms/arm@^0.1", eef = "robots/parts/eefs/gripper@^0.1"}
 mounts = [{child = "eef", parent = "arm", at = "flange", prefix = "g_"}]
 ''')
     spec = read_spec(path)
@@ -81,7 +81,7 @@ mounts = [{child = "eef", parent = "arm", at = "flange", prefix = "g_"}]
 
 
 @pytest.mark.parametrize("old,new,error", [("robots/parts/eefs/gripper", "robots/eefs/gripper", "does not match"),
-                                           ("1.0.0", "1.0", "semantic version"),
+                                           ("0.1.0", "0.1", "semantic version"),
                                            (REV, "main", "full Git commit"),
                                            ("repo:files/simpler.xml", "repo:../secret.xml", "relative POSIX")])
 def test_reject_invalid_spec(tmp_path, old, new, error):
@@ -126,7 +126,7 @@ def test_read_lock(tmp_path):
     assert parsed.external["menagerie"].rev == REV
     assert parsed.external["menagerie"].files == {"gripper.xml": HASH}
     assert parsed.parts == data["parts"]
-    data["parts"] = {"eef": "robots/parts/eefs/gripper@^1"}
+    data["parts"] = {"eef": "robots/parts/eefs/gripper@^0.1"}
     lock.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="exact part reference"):
         read_lock(lock)

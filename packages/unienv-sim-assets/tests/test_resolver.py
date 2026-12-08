@@ -18,6 +18,7 @@ import pytest
 from unienv_sim_assets import GatedAccessRequired, IntegrityError, LicensePolicy, LicensePolicyError, PackageNotFound
 from unienv_sim_assets import lock, resolve, resolve_uri
 from unienv_sim_assets import store
+from unienv_sim_assets.ref import Version, parse_ref
 from unienv_sim_assets.resolver import NC, PUBLIC
 from unienv_sim_assets.spec import package_digest
 
@@ -210,7 +211,7 @@ def test_install_removes_archive_and_preserves_hf_cache(fake, monkeypatch, tmp_p
 
 def test_gated_and_public_only_apply_to_each_part(fake):
     _, nc = fake.version("1.2.0", repo=NC)
-    _, recipe = fake.version("1.0.0", id="robots/assembled/recipe", parts={"part": nc})
+    _, recipe = fake.version("0.1.0", id="robots/assembled/recipe", parts={"part": nc})
     fake.gated.add(NC)
     with pytest.raises(GatedAccessRequired, match=f"datasets/{NC}.*HF_TOKEN"):
         resolve(nc)
@@ -250,3 +251,15 @@ def test_local_root_is_read_in_place(fake, monkeypatch, tmp_path):
     assert result.path == path and result.ref == f"local://{ID}@1.2.2"
     assert resolve(f"{ID}@^1.2").path == path
     assert sorted(path.iterdir()) == before and not (tmp_path / "store").exists()
+
+
+def test_pre1_caret_stays_in_the_selected_minor(fake):
+    _, zero = fake.version("0.3.0")
+    _, patch = fake.version("0.3.2")
+    fake.version("0.4.0")
+    fake.version("0.9.0")
+    for suffix in ("^0.3", "^0.3.1"):
+        ref = f"{ID}@{suffix}"
+        assert lock([ref]) == {ref: patch}
+    assert not parse_ref(f"{ID}@^0.3.1").matches(Version.parse("0.3.0"))
+    assert resolve(zero).version == Version.parse("0.3.0")
