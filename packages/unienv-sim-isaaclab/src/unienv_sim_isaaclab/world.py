@@ -90,6 +90,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
         self._native_checkpoint = None
+        self._kit_env_cloner = None
 
     @property
     def native(self):
@@ -147,7 +148,14 @@ class IsaacWorld(SimWorld, Renderer):
         sim, self._sim = self._sim, None
         try:
             self._mirror.close_writer()
-            type(sim).clear_instance()
+            try:
+                if self._kit_env_cloner is not None:
+                    from ._upstream import unregister_kit_rigid
+
+                    unregister_kit_rigid(self._kit_env_cloner, _ENV0)
+            finally:
+                self._kit_env_cloner = None
+                type(sim).clear_instance()
         finally:
             self._rigids = {}
             self._deformables.clear()
@@ -451,15 +459,22 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         from isaaclab.cloner import replicate
 
-        # Register native sites before replication. PhysX's replicator cannot
-        # clone a surface or volume deformable. Only those Kit scenes need USD
-        # parsing instead; the per-clone group policy applies in either mode.
-        replicate(self._clone_plan, replicate_physics=not (self.uses_kit and self._soft_cfgs))
+        # PhysX's Lab cloner replicates assets individually with useEnvIds=False.
+        # Keep one USD collision group per clone. Rigid-only scenes additionally
+        # use Sim's whole-environment replicator and its native broad-phase IDs;
+        # deformables are not supported by either native replicator.
+        kit_deformables = self.uses_kit and bool(self._soft_cfgs)
+        batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not kit_deformables
+        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or kit_deformables))
         if self.uses_kit and self.batch_size > 1 and (self._entries or self._soft_cfgs):
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
                               [_ENV.format(i) for i in range(self.batch_size)])
+        if batched_kit_rigids:
+            from ._upstream import replicate_kit_rigid
+
+            self._kit_env_cloner = replicate_kit_rigid(self._sim.stage, _ENV, self.batch_size)
         if self.uses_kit and self._soft_cfgs:
             for spec in self.scene.deformables:
                 if spec.attachments:

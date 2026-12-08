@@ -79,6 +79,36 @@ def cable_attachment(stage, path, curve, target, indices, offsets):
         and prim.CreateAttribute("physics:attachmentEnabled", Sdf.ValueTypeNames.Bool).Set(True))
 
 
+def replicate_kit_rigid(stage, env_template, count):
+    """Use the public Isaac Sim 6.2 cloner's physics environment IDs."""
+    from unienv_sim.errors import unsupported
+
+    from ._parity import PHYSICS_RULES
+
+    try:
+        from omni.kit.app import get_app
+
+        manager = get_app().get_extension_manager()
+        if not manager.is_extension_enabled("isaacsim.core.cloner"):
+            manager.set_extension_enabled_immediate("isaacsim.core.cloner", True)
+        from isaacsim.core.cloner import Cloner
+
+        paths = [env_template.format(row) for row in range(count)]
+        cloner = Cloner(stage=stage)
+        cloner.replicate_physics(paths[0], paths, paths[0].rsplit("/", 1)[0],
+                                  env_template.partition("{}")[0], enable_env_ids=True)
+    except (ImportError, AttributeError, RuntimeError, TypeError) as exc:
+        message = ("Batched rigid Kit worlds need Isaac Sim's isaacsim.core.cloner with native environment IDs; "
+                   "install the supported Isaac Sim runtime or use num_envs=1")
+        raise unsupported(PHYSICS_RULES, "physics.isaac.clone_replication.unsupported", "scene/clones", message,
+                          consumer="isaaclab:physics", role="physics") from exc
+    return cloner
+
+
+def unregister_kit_rigid(cloner, source):
+    # The public clone operation can unregister without cloning a new prim.
+    cloner.clone(source, [source], replicate_physics=False, unregister_physics_replication=True)
+
 
 def rtx_smooth_polygon_mesh(mesh):
     """Kit's per-prim subdivision refinement override (Isaac Sim 6.2)."""

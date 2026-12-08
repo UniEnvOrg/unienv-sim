@@ -13,6 +13,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed", "joint.velocity_limit", "mapped", "set native physical velocity cap"),
     ParityRule("physics.isaac.kp", "actuator.kp", "mapped", "apply per-row explicit portable servo"),
     ParityRule("physics.isaac.kd", "actuator.kd", "mapped", "apply per-row explicit portable servo"),
+    ParityRule("physics.isaac.clone_replication.unsupported", "collision.clone_isolation", "refused", "require native environment IDs or a single clone"),
     ParityRule("physics.isaac.clone_groups.unsupported", "collision.clone_isolation", "refused", "preserve native collision policies"),
     ParityRule("physics.isaac.joint_dynamics.unsupported", "joint.dynamics", "refused", "reject joint dynamics"),
     ParityRule("physics.isaac.coupling.unsupported", "joint.coupling", "refused", "reject joint coupling"),

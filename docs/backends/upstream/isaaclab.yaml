@@ -155,10 +155,10 @@
   probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
 - feature: physics.clone_isolation
   rung: mapped
-  fallback: Use one inverted group per environment and retain native replication for rigid scenes. Lower portable intra-asset group exclusions to explicit shape pairs.
-  reason: The Isaac Lab 3.0.0 InteractiveScene documentation and installed filter_collisions use a scene-level env group. On Isaac Sim 6.2 a tiled RTX frame followed by close triggered contact loss in the next stage when colliders belonged to multiple groups. The independent elimination probe kept replication enabled and restored same-clone contact by lowering to one group per clone. The underlying lifecycle fault was not isolated.
+  fallback: Use one inverted group per environment and retain native whole-environment replication with explicit PhysX environment IDs for rigid scenes. Lower portable intra-asset group exclusions to explicit shape pairs.
+  reason: Isaac Sim 6.2 documents and ships Cloner.replicate_physics(enable_env_ids=True). The installed Lab 3.0.0 per-asset context passes useEnvIds=False; with one inverted group per clone the RTX-close contact test passed, but fixed-plane, welded-support, prismatic and actuator tests failed on row 1. Whole-environment replication with IDs passes the targeted matrix. The exact post-RTX lifecycle fault was not isolated.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: Isaac Sim preserves same-clone contacts with multiple authored groups after reopening a rendered stage.
+  recheck_when: Isaac Lab exposes native environment IDs for its public cloner or its per-asset replication preserves clone-local rigid behavior in the full adapter suite.
   probe: test_isaaclab.py::test_kit_same_clone_contacts_after_rtx_close
 - feature: physics.native_usd_clone_groups
   rung: refused

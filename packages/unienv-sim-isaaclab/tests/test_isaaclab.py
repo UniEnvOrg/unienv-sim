@@ -110,6 +110,15 @@ def test_overlapping_clones_do_not_collide(isaac_backend, isaac_world):
     world = isaac_world(SceneSpec(.02, objects=[ObjectSpec("box", asset("box.urdf"))]),
                        physics=backend, num_envs=2, options={"env_spacing": .05})
     initialize(world)
+    if backend == "isaaclab":
+        # Separate USD groups remain authored while native PhysX environment
+        # IDs isolate the rigid clones, even with overlapping coordinates.
+        stage = world.native.stage
+        scene = stage.GetPrimAtPath(world.native.cfg.physics_prim_path)
+        assert scene.GetAttribute("physxScene:envIdInBoundsBitCount").Get() == 4
+        assert stage.GetPrimAtPath("/World/UniEnvCollisionGroups/group0")
+        assert stage.GetPrimAtPath("/World/UniEnvCollisionGroups/group1")
+        assert world._kit_env_cloner is not None
     for _ in range(5):
         world.step()
     np.testing.assert_allclose(host(world.state()["box"]["root_twist"])[:, :2], 0., atol=1.e-5)

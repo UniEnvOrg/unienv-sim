@@ -249,18 +249,20 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 
 ## Kit / PhysX parity
 
-- **Clone collision isolation (mapped):** Kit uses one inverted collision
-  group per environment and leaves Lab's native replication enabled in rigid
-  scenes. Deformable scenes still parse authored USD clones: Isaac Sim 6.2's
-  native replicator explicitly refuses surface and volume deformables. After
-  rendering and closing a tiled RTX stage, opening a new stage with multiple
-  groups per collider could disable same-environment contacts. The independent
-  probe isolated the one-group policy, not a change to replication mode, as
-  the effective workaround. Portable exclusions use `PhysicsFilteredPairsAPI`.
-  Batched verbatim USD with its own group graph is refused; use one environment
-  or express the exclusions in portable IR. See the
-  [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering)
-  and Isaac Lab 3.0.0 `filter_collisions`.
+- **Clone collision isolation (mapped):** Kit uses one inverted USD collision
+  group per clone. Rigid-only batches keep native PhysX replication through
+  Isaac Sim 6.2's `Cloner.replicate_physics(enable_env_ids=True)`, which assigns
+  collision IDs to the whole environment. Lab 3.0.0's per-asset replicator
+  disables those IDs; with that route, even a single USD collision group per
+  clone left clone 1 failing fixed support, prismatic and actuator tests. The
+  environment-ID route passes those probes and also preserves contact in a
+  second world after RTX closes. This does not identify the internal cause of
+  the original post-RTX bug. Deformable scenes still parse authored USD clones
+  because native PhysX replication rejects their schemas. Portable exclusions
+  use `PhysicsFilteredPairsAPI`. Batched verbatim USD with its own group graph
+  still requires one environment or portable IR exclusions. See the
+  [Isaac Sim Cloner API](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.cloner/docs/index.html)
+  and the [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering).
 - **Lighting (mapped):** the RTX camera partition token also isolates distant,
   sphere, spot, rectangle and disk lights. The dome and visible sky are shared.
   An all-row light edit at 256 environments added about 104 ms to the next
