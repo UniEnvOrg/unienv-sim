@@ -70,11 +70,31 @@ def _config():
             previews.store_root(pick("render_store", previews.STORE_ENV)))
 
 
-def _title(package_id):
-    words = package_id.rsplit("/", 1)[-1].split("__")
-    pretty = lambda w: " ".join(t.upper() if any(c.isdigit() for c in t) else t.capitalize()
-                                for t in w.split("_"))
-    return " × ".join(map(pretty, words))
+def _title(metadata):
+    """An explicit name or description; for an opaque catalogue code, its annotations' shared phrase."""
+    extra = metadata.get("metadata") or {}
+    for value in (metadata.get("name"), extra.get("name"), metadata.get("description"), extra.get("description")):
+        if isinstance(value, str) and value.strip():
+            return value.strip()[0].upper() + value.strip()[1:]
+    slug = metadata["id"].rsplit("/", 1)[-1]
+    if "_" not in slug and any(c.isdigit() for c in slug) and (phrase := _shared_phrase(extra.get("language_annotations") or [])):
+        return phrase[0].upper() + phrase[1:]
+    pretty = lambda w: " ".join(t.upper() if any(c.isdigit() for c in t) else t.capitalize() for t in w.split("_"))
+    return " × ".join(map(pretty, slug.split("__")))
+
+
+def _shared_phrase(annotations):
+    """The longest run of two or more words that appears in at least two annotations."""
+    seen, best = {}, ""
+    for i, text in enumerate(annotations):
+        words = text.lower().split()
+        for n in range(2, len(words) + 1):
+            for k in range(len(words) - n + 1):
+                seen.setdefault(" ".join(words[k:k + n]), set()).add(i)
+    for phrase, where in seen.items():
+        if len(where) > 1 and (len(phrase.split()), len(phrase)) > (len(best.split()), len(best)):
+            best = phrase
+    return best
 
 
 def _section(metadata):
@@ -155,7 +175,7 @@ def _licences(package, parts):
 
 
 def _media(package, digest, store, slug):
-    title = _title(package.metadata["id"])
+    title = _title(package.metadata)
     tabs, frames, missing = [], [], []
     for i, (name, renderer) in enumerate(previews.RENDERERS.items()):
         files = previews.outputs(store, digest, name, animated=True) if store and digest else {}
@@ -222,7 +242,10 @@ def _card(package, by_ref, published, store, matrix):
     badges.append('<span class="av-badge av-badge--published">Published</span>' if published else
                   '<span class="av-badge av-badge--staged" title="Staged locally; not on the Hub yet">Staged · not published</span>')
     annotations = (meta.get("metadata") or {}).get("language_annotations") or []
-    subtitle = f'<p class="av-sub">{escape(annotations[-1])}</p>' if annotations else ""
+    title = _title(meta)
+    short = [a for a in annotations if len(a) <= 48 and a.lower() != title.lower()]
+    note = next((a for a in reversed(short) if title.lower() in a.lower()), short[-1] if short else "")
+    subtitle = f'<p class="av-sub">{escape(note)}</p>' if note else ""
     attribution = meta.get("attribution") or {}
     if attribution.get("url"):
         rev = attribution.get("rev", "")
@@ -236,9 +259,9 @@ def _card(package, by_ref, published, store, matrix):
         parity = '<div class="av-parity"><div class="av-label">Loaded parity (G7)</div><p class="av-empty">No parity rows recorded yet.</p></div>'
     summary = (f'<p class="av-licence-line"><span class="av-label">Licences</span> {escape(", ".join(sorted(labels)))}</p>'
                if labels else '<p class="av-missing-data">No licence data</p>')
-    search = " ".join([pid, _title(pid), *annotations, tier_name]).lower()
+    search = " ".join([pid, title, *annotations, tier_name]).lower()
     return (f'<article class="av-card" id="{slug}" data-av-card data-kind="{_section(meta)}" data-search="{escape(search)}">'
-            f'{media}<div class="av-body"><header class="av-head"><h3 class="av-title">{escape(_title(pid))}</h3>'
+            f'{media}<div class="av-body"><header class="av-head"><h3 class="av-title">{escape(title)}</h3>'
             f'<span class="av-version" title="Exact version">v{escape(meta["version"])}</span></header>'
             f'<code class="av-id">{escape(pid)}</code>{subtitle}<div class="av-badges">{"".join(badges)}</div>'
             f'{_snippet(package, tier, published)}{summary}{parity}'
