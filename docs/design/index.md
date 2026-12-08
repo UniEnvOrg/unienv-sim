@@ -440,27 +440,49 @@ A physics-only backend that wants visuals for its own debug viewer asks for `pro
 
 ### Versioned asset packages (our asset library's standard)
 
-This is a publishing standard for **our own** hosted asset library (ported from `unienv-genesis`, published on Hugging Face), not a feature of unienv-sim: it lives in the asset library's repository and tooling. unienv-sim provides only the generic pieces it uses: loading a package from a path or manifest, and the consistency checks that compare two versions of an asset. The library's packages carry a `major.minor.revision` version, like a software package, with fixed rules for what each level may change. The rules protect what users depend on: kinematics (state layout, replay), collision geometry (behavior) and element structure (segmentation labels, collision identities).
+The monorepo's `packages/unienv-sim-assets` owns the versioned asset library and its `hf` and `local` resolver plugins. Core reads `manifest.json` (canonical and per-backend sources, licences, optional package and composition metadata) and delegates URI resolution; it does not download packages. The library keeps authoring metadata in `package.toml` and uses `package.lock.json` for file hashes, pinned external revisions and part refs, and a content digest. Sources include hand-authored backend files where useful; generated IR and simulator exports are not distributed.
 
-| Bump | Kinematics | Collision | Visual | Dynamics parameters |
+Package IDs are relative to `library/`: `robots/parts/{arms,eefs,mounts,bases}/<id>` for robot parts, and the flat `robots/assembled/<id>` for assemblies. Versions are `major.minor.revision`, separate from the manifest schema:
+
+| Bump | Kinematics | Collision shape | Visual shape | Dynamics |
 | --- | --- | --- | --- | --- |
-| **revision** `x.y.Z` | identical | same elements per link (count, names, order); each element the same shape within tolerance (e.g. a tuned or simplified collision mesh) | same elements per link; each element the same shape within tolerance (more or less detailed meshes, smaller files); textures and materials free | each within 5% of the previous value (mass, inertia, joint damping / friction / armature, actuator gains, contact parameters) |
-| **minor** `x.Y.0` | identical | elements may be added, removed or split (e.g. a different convex decomposition), as long as each link's collision union keeps its shape within tolerance | anything | anything |
-| **major** `X.0.0` | anything | anything | anything | anything |
+| **Revision** `x.y.Z` | Unchanged | Same ordered elements per link, each within tolerance | Same ordered elements per link, each within tolerance; materials and textures may change | Each scalar changes by at most 5% relative to its previous value; zero stays zero |
+| **Minor** `x.Y.0` | Unchanged | Each link's collision union within tolerance; elements may be split or merged | Unrestricted | Unrestricted |
+| **Major** `X.0.0` | Unrestricted | Unrestricted | Unrestricted | Unrestricted |
 
-- **Kinematics identical** means the same joint and link names, tree, joint types, axes and limits, and forward kinematics at random configurations equal within floating-point tolerance.
-- **Dynamics parameters within 5%** means every scalar (and each component of vectors and matrices such as inertia) differs by at most 5% relative to the previous version's value; a parameter that was zero must stay zero, and a larger change requires a minor bump.
-- **Same shape within tolerance** means a two-sided Hausdorff distance of at most **max(1 cm, 2% of the link's size)** and a volume within **5%** of the previous version's. A package may tighten these in its manifest, never loosen them.
-- **Publishing checks the bump.** The library's publish script and CI on the asset repository diff the new version against the latest published one with the consistency checks, compute the smallest bump the changes require, and refuse to publish a version that is too small. The diff and parity results go into the package's changelog. Per-backend variants inside a package follow the same rules.
-- **Consequences for users:** a revision keeps every segmentation label at every level and every collision identity; a minor bump keeps entity and link labels but may change collision identities and visual-level labels; L1 state replay needs the same major version (kinematics), and a different minor or revision is allowed and reported (with a warning when the recording uses `seg_visual`).
+Kinematics covers joint and link names, the tree, joint types, axes, position limits and FK within floating-point tolerance. The shape tolerance is a two-sided Hausdorff distance of **max(1 cm, 2% of the link's size)** and a volume change of at most **5%**. These rules also apply to backend variants. A revision preserves visual element IDs; a minor can change them while retaining link IDs. Replay checks the actual state layout, not the package's version number.
 
-```python
-Asset.load("hf://unienv/robots/franka_robotiq@1.2")     # latest 1.2.x
-Asset.load("hf://unienv/robots/franka_robotiq@^1.2")    # latest 1.x at or above 1.2
-Asset.load("hf://unienv/robots/franka_robotiq@1.2.4")   # exact
-```
+#### Resolve, lock and work offline
 
-The `hf://…@spec` references are resolved by a small resolver plugin shipped with the asset library, not by the core. Each published version is an immutable tag on the Hugging Face repository. The resolved exact version and content hash go into the build report and every recording, and the local cache keys everything by exact version and hash.
+- `Asset.load("hf://unienv-sim-assets/robots/parts/arms/fr3@^1.2")` illustrates a Hub selector: `1.2` selects a `1.2.x` release, `^1.2` selects a compatible `1.x` release at or above `1.2`, and `1.2.4` selects an exact version. A short selector such as `robots/parts/arms/fr3@^1.2` is accepted by `unienv_sim_assets.load`; it searches the public repo, then the non-commercial repo if allowed, then local roots. `local://<id>@<spec>` reads the configured roots in `UNIENV_SIM_ASSETS_LOCAL` (or `library/`) in place.
+- `unienv_sim_assets.lock(refs)` resolves selectors from the index and release sidecars without fetching archives. Hub refs include the exact version and `#sha256:<digest>`; local refs get an exact version but no digest pin. Ranges skip yanked versions; exact pins may still resolve them. `UNIENV_SIM_ASSETS_POLICY=public-only` also checks the parts of an assembly. Non-commercial gated downloads require accepting the repo's terms and setting `HF_TOKEN`.
+- `resolve` verifies archive and file SHA-256 hashes, including pinned external files, before atomically installing the extracted version under `<cache>/packages/<repo>/<id>/<version>/`. It removes the downloaded archives. Online, a damaged cache entry can be repaired; offline, `resolve(..., offline=True)` (or `HF_HUB_OFFLINE=1`) uses only complete cached Hub versions and fails if the required package is unavailable. Explicit `local://` refs still work offline. `resolve(..., strict=True)` also hashes the cached files on reuse.
+
+#### Package provenance
+
+`build_report()["assets_provenance"]` records one row per consumer and entity, with `ref`, `id`, `version`, `digest`, `tier`, `licenses` and `attribution` where available. A directory loaded by path reads licence and attribution declarations from `package.toml`, or from `package.json` if TOML is absent, without verifying a package identity. A composite's `parts` map gives the same evidence for each part. Hub refs preserve the verified identity; local digests describe the files used and do not pin replay. Recordings retain the build report. `export_lerobot` collects licences and attribution into `meta/info.json` and the dataset card, with `non_commercial: true` if an asset or part is non-commercial. For older episodes it uses licence evidence in the saved scene, without resolving live packages. See [Recording and replay](../guides/recording.md).
+
+### Composed robots
+
+`Asset.compose(Composition(...), name=...)` makes one entity from a tree of parts. Each part owns its sources and a `PartInterface`. An assembly manifest can reference a JSON recipe instead of supplying a canonical model file.
+
+| Role | Required interface | May attach to |
+| --- | --- | --- |
+| Arm | Root link and `flange` or `flange_<side>` | Root, base `mount*`, or mount `child*` |
+| End effector (`eef`) | `mount` and `tcp` | Root, arm `flange*`, or mount `child*` |
+| Mount | `parent` and `child` or `child_<name>` | Root, arm `flange*`, base `mount*`, or mount `child*` |
+| Base | `mount` or `mount_<name>` | Root only |
+
+The canonical graft preserves the root's native origin, prefixes mounted part names, adds one fixed joint per mount, and merges keyframes and collision filtering. Colliders welded across a part boundary share one rigid island and do not collide with each other. An EEF can be the root without a synthetic arm: its `mount` and `tcp` stay exposed and `RobotSpec.base_pose` and `fixed_base` place it like any other root asset. For driven pose control, the [`floating_6dof` mount](../guides/eef-control.md#a-gripper-without-an-arm) has a fixed world root, three position-driven slides and three position-driven local rotations. Its near-massless moving links have small positive inertia, no visuals or colliders, and no mocap weld. Mount the EEF at the last link's `child` frame.
+
+| Consumer | Realization, in order |
+| --- | --- |
+| MuJoCo, MJWarp, MJX | Supplied composed MJCF; otherwise native parts attached in memory with `MjSpec.attach` when applicable; otherwise one MJCF generated from the graft. |
+| Isaac Kit PhysX, Newton, OvPhysX | Supplied composed USD; otherwise an anonymous stage referencing part USDs under mount Xforms, with fixed joints, one articulation root (on the base prim for OvPhysX), and filters from the graft; otherwise one USD generated from the graft. |
+| Genesis | One URDF + GLB from the graft, with the usual export loss report. |
+| Renderers | Graft the role-selected visual sources and use the normal render export path. |
+
+MuJoCo-family and Isaac native realizations are read back and checked at build time against the graft's kinematics, collision eligibility and other native model data. A strict mismatch raises `CompositionMismatch`; `strict=False` reports a warning. If a generated physics graft cannot preserve a selected part's native semantics, the backend refuses with `asset.composition.inexact_graft`. Recordings keep the recipe and part refs: replay uses the recorded recipe and warns about drift when the rebuilt state layout is compatible.
 
 ### Loose meshes as assets
 
@@ -487,28 +509,9 @@ Asset.load("mug.obj", mesh=MeshImport(
 
 Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks. Corpus discovery deliberately does not treat every robot side mesh as an independent asset: add a source with explicit patterns, for example `--source gso-mesh=/path/to/mujoco_scanned_objects --pattern 'gso-mesh=models/Perricone_MD_Neuropeptide_Facial_Conformer/model.obj'`. The default density is 1000 kg/m³; `primitive_fit` uses a bounding box. If neither the surface nor its hull encloses volume (for example, a plane), no inertia is inferred and the scene must use a fixed object. Use explicit `up` and `unit` for DAE as well; the mesh importer does not automatically apply COLLADA asset metadata. FBX files must first be converted to GLB or OBJ in Blender.
 
-### Hosted assets: sources only, everything derived is cached locally
+### Derived asset cache
 
-The assets we host (the library ported from `unienv-genesis`, the conformance assets) are stored as **their source files plus a small manifest**, never as IR or per-simulator exports. Parsing to IR is cheap (about 55 ms warm with the IR cache, well under a second cold for most robots), and derived files go stale whenever a converter or simulator version changes.
-
-```
-robots/franka_robotiq/
-  manifest.json     # per-backend source map, canonical key, licenses, file hashes
-  franka_robotiq.xml, franka_robotiq_mjx.xml, franka_robotiq.usd, franka_robotiq.urdf, meshes/, textures/
-```
-
-```json
-{"canonical": "*",
- "sources": {"*": "franka_robotiq.xml",
-             "mjx": {"file": "franka_robotiq_mjx.xml", "strict": false},
-             "isaac": "franka_robotiq.usd",
-             "genesis": "franka_robotiq.urdf"}}
-```
-
-- **Different versions of one robot are normal.** The manifest is the per-backend source map (keys, lookup order, canonical source and consistency checks as in "Asset sources" above). Examples: an MJX-specific MJCF with simpler collisions and contacts (`strict: false`, so the deliberate difference is recorded, not an error), and a USD authored for PhysX for a Franka with a Robotiq gripper, since PhysX can't express the canonical model's coupling. A variant can also be a ranked `Alternatives` when the capability check should decide.
-- **Sharing**: add a backend-specific source only where one shared source would lose fidelity on that backend.
-- **Local cache** in the user's cache folder for the OS (through `platformdirs`: `~/.cache/unienv_sim` on Linux, honoring `XDG_CACHE_HOME`; `~/Library/Caches/unienv_sim` on macOS; `%LOCALAPPDATA%\unienv_sim\Cache` on Windows), or `UNIENV_SIM_CACHE` for a shared location such as a lab file system or a Docker image, holds the IR cache and every export. Not the temp folder: many systems clear it on reboot (and some keep it in RAM), which would bring cold builds back after every restart. Entries unused for 30 days are deleted automatically: "unused" is a last-use time the cache records itself (file access times are often not updated), the sweep runs at most once a day when the cache is first touched, under a lock and in a background thread, and `UNIENV_SIM_CACHE_MAX_AGE_DAYS` changes the age (0 or less turns it off, e.g. for a curated shared cache). The key covers source file hashes, converter version, exporter options and the target simulator's version, so an upgrade never reuses a stale export. Writes are atomic with per-entry locks (many processes load the same assets at once); `python -m unienv_sim assets warm <package> --backends ...` pays the cold cost ahead of a session, including native caches the simulators keep (convex decompositions, Genesis's mesh cache); `python -m unienv_sim assets prune --max-size ...` evicts least recently used entries.
-- **CI** runs the full parity checks on hosted assets from their sources and keeps the results as CI artifacts, so a broken asset is caught before publishing.
+Installed source packages and derived IR and exports share the OS cache root (`~/.cache/unienv_sim` on Linux, honoring `XDG_CACHE_HOME`, or the path set by `UNIENV_SIM_CACHE`). Export keys include source content, converter, options and simulator version. Entries unused for 30 days expire by default; `UNIENV_SIM_CACHE_MAX_AGE_DAYS` changes that limit (`0` disables expiry). `python -m unienv_sim assets warm <package> --backends ...` prebuilds backend artifacts; `python -m unienv_sim assets prune --max-size ...` evicts the least recently used complete cache entries, including installed source packages.
 
 ### Robustness: diagnostics and the asset corpus
 
@@ -1164,7 +1167,7 @@ Every environment reports `info["success"]`: a boolean of shape (N,), **separate
 | Recorded | Contents |
 | --- | --- |
 | Per step | The action, the observations chosen for recording, the L0 / L1 state dictionary, and `info` (including `success`). |
-| Per episode | The SceneSpec, the hashes of the resolved assets, the per-env seeds, the physics and render backends with their versions, and the outcome. |
+| Per episode | The SceneSpec, the build report (including asset identity and licences), the per-env seeds, the physics and render backends with their versions, and the outcome. |
 | Images | Only when asked for (stored as video), since state plus scene can regenerate them. |
 
 Recordings use UniEnvPy's existing replay buffers and storage, which already carry spaces and metadata, and export to LeRobot through the existing `unienv_data` writer. Two kinds of replay:
@@ -1193,7 +1196,7 @@ unienv-sim/
   packages/
     unienv-sim/src/unienv_sim/
       scene/          SceneSpec, specs, distributions, slots
-      assets/         asset IR, importers (USD, URDF, MJCF, glTF), exporters, cache, parity checks
+      assets/         asset IR, composition, importers, exporters, cache, parity checks
       state/          state spaces, the compatibility rule, forward kinematics
       world/          World and Renderer interfaces, make_world, pairing and sync, render pipeline
       nodes/          generic nodes, task base, recording
@@ -1204,6 +1207,8 @@ unienv-sim/
       conformance/    pytest plugin, reference scenes and assets
     unienv-sim-mujoco/    unienv-sim-mjwarp/    unienv-sim-genesis/
     unienv-sim-isaaclab/  unienv-sim-blender/   unienv-sim-mjx/
+    unienv-sim-assets/       versioned asset library and resolvers
+    unienv-sim-collection/   object catalogue and affordances
   docs/
 ```
 
@@ -1224,7 +1229,7 @@ unienv-sim/
 | --- | --- | --- |
 | Canonical interchange file format | (a) USD + glTF + sidecar, (b) MJCF via mjSpec, (c) URDF + GLB + sidecar, (d) IR JSON + mesh files | Decided: (d). The IR round-trips through JSON, so IR JSON plus its mesh / texture files is a lossless store with no sidecar. USD is the main export format (Isaac, Newton, exchange); MuJoCo gets MJCF generated through `mjSpec`; Genesis, PyRoki and cuRobo get URDF + GLB. Any format works as input. |
 | Where SceneSpec lives | New package, or inside UniEnvPy | Decided: the new `unienv-sim` repository; UniEnvPy stays simulator-free. |
-| Repository layout | One repository per backend, or one repository with a package per backend | Decided: one repository, `unienv-sim`, with a package per backend, all registered as plugins and released together. No code moves in from `unienv-genesis`, `unienv-mjwarp` or `unienv-isaacsim` until feature parity: the physics and rendering adaptors for those backends are done in `unienv-sim`. |
+| Repository layout | One repository per backend, or one repository with a package per backend | Decided: one `unienv-sim` monorepo, with core and a plugin package per backend. `unienv-sim-assets` owns the asset library, licence policy and resolver plugins; `unienv-sim-collection` owns the object catalogue. The portable asset IR and composition live in core. |
 | Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Decided: the backend's built-in controller; PyRoki where there is none and for parity; cuRobo for planning. |
 | Drift tolerance | Report only, absolute thresholds, or regression thresholds | Decided: report per backend pair and reference scene; CI fails when a drift metric is at least **10% higher than in the last release**, ignoring values below a small numerical floor so float noise can't trigger it. Contact-rich scenes compared by outcome distributions over many seeds. |
 | MJX path | A normal World, a FuncWorld, or both; JAX or Warp implementation underneath | Decided: MuJoCo Warp and MJX are separate packages with their own implementations; **MuJoCo Warp first**. MJX later, as a FuncWorld on the JAX implementation, used statefully through `FuncWorldBasedWorld`. |
@@ -1262,9 +1267,9 @@ unienv-sim/
 | Scene editing by nodes | Frozen at `make_world`; editable at any time; contributions at construction only | Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at `make_env` / first build / `freeze_scene()`, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred. |
 | Blender recording export | Add a shot IR; bake renderer placement; export only pixels | Decided: consume canonical L0 packets through `EpisodeRenderer` and bake the Blender renderer's placement into editable transforms and native Geometry Nodes animation bakes. An explicit shared layout offsets each env; direct lights are linked per row, and `sim/` is verifiable while users edit surrounding Blender data directly. Pack bakes by default; very large bakes can use a native relative bundle. A local Blender interpreter can reopen disk-backed episodes from a different Python environment. |
 | Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
-| Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location. |
+| Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: `unienv-sim-assets` resolves sources-only packages with manifests and digest pins. The verified local source store supports offline builds; derived IR and exports use separate, content-addressed entries under the same cache root. |
 | Feature parity | Per-feature ad hoc fallbacks, or one policy | Decided: one ladder (native → exact → mapped → baked → approximated → dropped → refused) with a rule table per domain; every rung below native is a reported `FallbackItem` with its category; meaning-changing rules are opt-in; derived artifacts are cached; conformance checks exact and mapped claims and measures approximations. |
-| Asset versions (our library) | Unversioned, or semantic versions with checked rules | Decided, as our asset library's own standard (its repository and tooling, not unienv-sim): `major.minor.revision`; a revision keeps kinematics, element structure and shapes (within max(1 cm, 2% of link size) Hausdorff and 5% volume) and may change textures, mesh detail and dynamics parameters within 5%; a minor may change visual geometry freely and collision elements as long as each link's collision union keeps its shape; a major is anything. Publishing computes the required bump and refuses a smaller one. |
+| Asset versions (our library) | Unversioned, or semantic versions with checked rules | Decided: `unienv-sim-assets` uses `major.minor.revision`, independent of the core manifest schema. A revision preserves kinematics, element structure and shape within tolerance; a minor preserves kinematics and each link's collision union within tolerance; a major has no compatibility guarantee. |
 
 ---
 
