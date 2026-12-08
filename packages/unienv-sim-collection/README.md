@@ -187,7 +187,10 @@ The stage copies only local legacy data and records variant provenance. The
 legacy Robotiq mesh dependencies are **local-only**: the cleared Menagerie
 licence does not cover these unverified cached bytes. Before any publish, A6
 must source a licensed Robotiq dependency closure and rerun the acceptance
-against it. This command does not download or publish anything.
+against it. That pilot also stages the legacy arm as
+`local://robots/parts/arms/fr3_legacy_local@1.0.0`, not the audited Menagerie
+`robots/parts/arms/fr3`. Stage into a new directory if you have an older E2
+library. This command does not download or publish anything.
 
 `test_robotiq.py --collection-backend=<name>` checks actual loaded pad poses and
 loop gaps across the open/close sweep. Set `UNIENV_SIM_E2_STAGED_LIBRARY` to

@@ -997,7 +997,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "verbatim",
         "realization_reason": "Exact four-bar closure under the legacy implicitfast/elliptic/impratio=10 scene; only the documented sweep and loaded grasp are claimed.",
         "closure_anchor_tolerance_mm": 0.1,
@@ -1054,7 +1054,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "verbatim",
         "realization_reason": "Exact four-bar closure under the legacy implicitfast/elliptic/impratio=10 scene; only the documented sweep and loaded grasp are claimed.",
         "closure_anchor_tolerance_mm": 0.1,
@@ -1107,7 +1107,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "verbatim",
         "realization_reason": "Verbatim MJCF with simplified EEF collision hulls only; point equalities, coupling and actuation unchanged.",
         "closure_anchor_tolerance_mm": 0.7,
@@ -1156,7 +1156,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "generated",
         "realization_reason": "Generated URDF transports the tree. Genesis reconstructs both point connections and the 1:1 driver equality from IR; passive joint springs are not imported and the fixed-tendon drive is reduced to its equivalent drive on the equality manifold.",
         "closure_anchor_tolerance_mm": 0.7,
@@ -1202,7 +1202,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "supplied",
         "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
         "closure_anchor_tolerance_mm": 0.7,
@@ -1247,7 +1247,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "supplied",
         "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
         "closure_anchor_tolerance_mm": 0.7,
@@ -1289,7 +1289,7 @@
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
         "realization": "supplied",
         "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
         "closure_anchor_tolerance_mm": 0.7,
