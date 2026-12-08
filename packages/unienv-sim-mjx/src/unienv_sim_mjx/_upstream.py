@@ -10,20 +10,20 @@ from unienv_sim.errors import UnienvSimError
 @lru_cache(maxsize=1)
 def _supported_data_layout():
     try:
-        return version("mujoco-mjx") == "4.0.1"
+        return version("mujoco-mjx") == "4.1.0"
     except PackageNotFoundError:
         return False
 
 
 def derived_data(data, key):
-    """Read the 4.0.1 migration path named by MJX's own deprecation warning.
+    """Read the 4.1.0 migration path named by MJX's own deprecation warning.
 
     No Warp contact layout is used here. MJX does not publish replacements
     for the JAX contact enumeration and tendon Jacobian, or postconstraint
     reaction wrenches. Fail closed on any other wheel or layout.
     """
     if not _supported_data_layout():
-        raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.0.1")
+        raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.1.0")
     if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "ten_J"}:
         raise UnienvSimError(f"mjx: no verified accessor for derived field {key!r}")
     if key != "cfrc_int" and data.impl.value != "jax":
@@ -31,7 +31,7 @@ def derived_data(data, key):
     try:
         return getattr(data._impl, key)
     except AttributeError as exc:
-        raise UnienvSimError(f"mjx: 4.0.1 no longer exposes the verified derived field {key!r}") from exc
+        raise UnienvSimError(f"mjx: 4.1.0 no longer exposes the verified derived field {key!r}") from exc
 
 
 def data_field(data, key):
@@ -52,7 +52,7 @@ def checkpoint_solver_fields(data, *, position=False, wrench=False, friction=Tru
 
 def restore_checkpoint_solver_fields(data, fields):
     # Data.tree_replace is the public PyTree helper. The paths into the JAX
-    # implementation payload are specific to the pinned mujoco-mjx 4.0.1.
+    # implementation payload are specific to the pinned mujoco-mjx 4.1.0.
     updates = {f"_impl.{name}": value for name, value in fields.items() if name != "contact"}
     updates.update((f"_impl.contact.{name}", value) for name, value in fields["contact"].items())
     return data.tree_replace(updates)

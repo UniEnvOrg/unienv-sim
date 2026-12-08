@@ -59,7 +59,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "5"
+    version = "6"
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -76,7 +76,7 @@ class MJCFImporter:
             import mujoco
         except (ImportError, OSError) as exc:
             findings.add("error", "MJCF_MUJOCO_UNAVAILABLE", str(exc), None,
-                         "Install unienv-sim[mjcf] (requires MuJoCo 4).")
+                         "Install unienv-sim[mjcf] (requires MuJoCo 4.1).")
             findings.check()
         reader = _Reader(findings, mujoco, track_inputs=track_inputs)
         try:
@@ -151,6 +151,7 @@ class _Reader:
     def load(self):
         self.started_ns = time_ns()
         self.index_xml()
+        self.f.check()
         try:
             self.spec = self.mj.MjSpec.from_file(str(self.f.path))
             self.model = self.spec.compile()
@@ -172,7 +173,7 @@ class _Reader:
             else:
                 loc = Location(name or "mujoco", line_no)
             self.f.add("error", "MJCF_COMPILE_ERROR", "MuJoCo rejected the MJCF specification", loc,
-                       "Correct the reported element or dependency and retry with MuJoCo 4. For an include fragment, load its top-level model.",
+                       "Correct the reported element or dependency and retry with MuJoCo 4.1. For an include fragment, load its top-level model.",
                        native=reason)
             self.f.check()
         m = self.model
@@ -273,6 +274,13 @@ class _Reader:
                 known_custom = item.tag == "custom" and len(item) and all(
                     field.tag == "text" and field.get("name") == "unienv_sim_explicit_world_tree" for field in item)
                 generated_flex = item.tag == "flex" and owner is not None and owner.tag == "deformable"
+                if item.tag in {"geom", "flex", "flexcomp", "contact"} and "solmix" in item.attrib:
+                    self.f.add("error", "MJCF_REMOVED_SOLMIX", "MuJoCo 4.1 removed per-geom and per-flex solmix", loc,
+                               "Remove the attribute. Use the scene-wide option.solmix (average or series); "
+                               "use an explicit contact pair or priority to retain particular pair behavior.")
+                if item.tag == "option" and item.attrib.keys() & {"solmix", "fricmix"}:
+                    self.f.add("warning", "MJCF_SCENE_CONTACT_MIX", "Scene-wide contact mixing is not an asset property", loc,
+                               "Set option.solmix and option.fricmix in PhysicsSpec.backends for the destination backend.")
                 if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex):
                     self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
 
@@ -422,7 +430,7 @@ class _Reader:
             params = ContactParams(float(m.geom_friction[i, 0]), backends={"mujoco": {
                 "friction": vec(m.geom_friction[i]), "solref": vec(m.geom_solref[i]), "solimp": vec(m.geom_solimp[i]),
                 "condim": int(m.geom_condim[i]), "margin": float(m.geom_margin[i]), "gap": float(m.geom_gap[i]),
-                "priority": int(m.geom_priority[i]), "solmix": float(m.geom_solmix[i]),
+                "priority": int(m.geom_priority[i]),
             }})
             collisions.append(CollisionGeom(name, shape, pose, params, (group,), source=self.f.source(self.current)))
         if m.geom_group[i] < 3:

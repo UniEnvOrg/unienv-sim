@@ -75,5 +75,5 @@ BACKEND = BackendSpec(
     parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES', 'unienv_sim_mjwarp.spec:RESTITUTION_RULES'),
     native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
-    verified_with={"mujoco": "4.0.1", "mujoco-warp": "4.0.1", "warp-lang": "1.19.0"},
+    verified_with={"mujoco": "4.1.0", "mujoco-warp": "4.1.0", "warp-lang": "1.19.0"},
 )

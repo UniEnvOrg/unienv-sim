@@ -20,6 +20,7 @@ from .model import mj
 
 ENUMS = {'cone': ('mjtCone', 'mjCONE_', 'ConeType'), 'jacobian': ('mjtJacobian', 'mjJAC_', 'JacobianType'),
           'integrator': ('mjtIntegrator', 'mjINT_', 'IntegratorType'), 'solver': ('mjtSolver', 'mjSOL_', 'SolverType'),
+          'fricmix': ('mjtFricMix', 'mjFRICMIX_', 'FricMix'), 'solmix': ('mjtSolMix', 'mjSOLMIX_', 'SolMix'),
           'disableflags': ('mjtDisableBit', 'mjDSBL_', 'DisableBit'), 'enableflags': ('mjtEnableBit', 'mjENBL_', 'EnableBit')}
 
 

@@ -356,7 +356,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if d.naconmax and m.ngeom:
             c = d.contact
             wp.launch(kernels.contact_sum, d.naconmax, [m.opt.cone, c.frame, c.friction, c.dim, c.efc_address,
-                c.worldid, c.adhesion, c.geom, d.efc.force, d.njmax, d.nacon, m.geom_bodyid, self._wp_contact])
+                c.worldid, c.adhesion, c.geom, d.efc.force, d.nacon, m.geom_bodyid, self._wp_contact])
         self._refresh_poses()
 
     def sensor_field(self, key: str) -> torch.Tensor:

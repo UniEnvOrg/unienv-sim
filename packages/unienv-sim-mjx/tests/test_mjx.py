@@ -543,8 +543,8 @@ def test_mjx_warp_native_renderer_produces_rgb_and_metric_depth():
     np.testing.assert_allclose(depth[:, 8, 12], 1.75, atol=.01)
 
 
-def test_mjx_warp_public_render_context_does_not_clip_foreground():
-    """4.0.1 upstream gap: discarding this hit cannot expose the target behind it."""
+def test_mjx_warp_public_render_context_clips_model_wide():
+    """The native 4.1 renderer traverses past geometry in front of znear."""
     _require_mjx_warp()
     import mujoco
     from mujoco import mjx
@@ -570,8 +570,12 @@ def test_mjx_warp_public_render_context_does_not_clip_foreground():
         return depth.reshape(2, 16, 24)
 
     assert host.vis.map.znear * host.stat.extent == pytest.approx(.5)
-    # Both center rays hit the foreground at .15 m rather than the target at 1.75 m.
-    np.testing.assert_allclose(draw(rows, ctx.pytree())[:, 8, 12], .15, atol=.01)
+    # The foreground at .15 m is ignored rather than masking the target.
+    np.testing.assert_allclose(draw(rows, ctx.pytree())[:, 8, 12], 1.75, atol=.01)
+    host.vis.map.zfar = 1.
+    far_ctx = mjx.create_render_context(host, nworld=2, devices=['cuda:0'],
+                                        render_rgb=False, render_depth=True)
+    np.testing.assert_array_equal(draw(rows, far_ctx.pytree())[:, 8, 12], 0.)
 
 
 @pytest.mark.parametrize('impl,x64', [('jax', True), ('jax', False), ('warp', False)])
@@ -695,7 +699,7 @@ def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
     monkeypatch.setattr(_upstream, 'version', lambda _: '4.1.0')
     _upstream._supported_data_layout.cache_clear()
     try:
-        with pytest.raises(UnienvSimError, match='only for mujoco-mjx 4.0.1'):
+        with pytest.raises(UnienvSimError, match='only for mujoco-mjx 4.1.0'):
             _upstream.derived_data(object(), 'contact')
     finally:
         _upstream._supported_data_layout.cache_clear()

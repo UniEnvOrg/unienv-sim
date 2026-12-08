@@ -37,7 +37,7 @@ from ._upstream import mjw
 from .kernels import offset_ray_origins, pack_camera
 from .splats import splat_groups
 
-_RENDER_DATA = ("geom_xpos", "geom_xmat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
+_RENDER_DATA = ("geom_xpos", "geom_xquat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
 _BATCH_LIGHTS = ("light_diffuse", "light_specular", "light_ambient", "light_active", "light_cutoff", "light_exponent")
 _RENDER_MODEL = ("geom_rgba", *_BATCH_LIGHTS)
 
@@ -310,7 +310,7 @@ class RayRenderer:
         for p, index, gids, local in self._render_geoms:
             pose = compose_pose(self._part_poses(p, rows)[:, index, None, :], local, self.backend)
             self._put(out["geom_xpos"], rows, gids, pose[..., :3])
-            self._put(out["geom_xmat"], rows, gids, _matrix(pose[..., 3:]))
+            self._put(out["geom_xquat"], rows, gids, pose[..., 3:])
         for name in requests:
             pose = self._camera_pose_samples[name][rows]
             if name in self._mounts:
