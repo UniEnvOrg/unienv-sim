@@ -1,0 +1,12 @@
+- route: blender.cycles
+  what: Blender's native spot size limits the portable cone half-angle.
+  impact: A spot outside the native range is refused rather than clamped. The composer binds the verified RNA domain at build and never queries it during capture.
+  guidance: Author and edit spot cones within the native range. On the verified Blender version the minimum half-angle is 0.5°.
+  status: refused
+  evidence: test_build_contract.py::test_blender_rejects_clamps_before_render
+- route: blender.eevee
+  what: EEVEE uses the same native spot size domain as Cycles.
+  impact: An out-of-range runtime edit is rejected before changing portable state; no scratch light is created in a frame update.
+  guidance: Keep the portable spot half-angle within the native RNA range.
+  status: refused
+  evidence: test_build_contract.py::test_blender_rejects_clamps_before_render

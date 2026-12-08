@@ -333,6 +333,7 @@
     }
   },
   "physics_adapter_keys": [
+    "runtime_body_properties",
     "cone",
     "debug_checks",
     "defer_step_graph",

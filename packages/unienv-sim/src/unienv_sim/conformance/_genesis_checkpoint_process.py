@@ -21,7 +21,8 @@ def main(mode, path, device):
         scene = replace(scene, physics=PhysicsSpec(gravity=(0., 0., -8.)))
     source = mode == "capture"
     size = 3 if mode == "different_batch" else 2
-    world = make_world(scene, physics="genesis", device=device, num_envs=size, seed=41 if source else 19)
+    world = make_world(scene, physics="genesis", device=device, num_envs=size, seed=41 if source else 19,
+                       options={"runtime_body_properties": True})
     imu = IMUNode(world, "imu", mount=("box", "box"))
     touch = resolve_component("genesis", "Contact")(world, "touch", "box", points=4)
     env = make_env(world, [imu, touch])

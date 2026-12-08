@@ -1,16 +1,32 @@
 """Shared photometric targets and renderer-variant lighting provenance."""
 import math
+from contextlib import closing
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from unienv_sim import (Alternative, Alternatives, Background, DistantLight, DomeLight, Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
+from unienv_sim import (
+    Alternative,
+    Alternatives,
+    Background,
+    DistantLight,
+    DomeLight,
+    Lighting,
+    ObjectSpec,
+    PointLight,
+    Pose,
+    SceneSpec,
+    SelectionError,
+    SpotLight,
+    Uniform,
+    make_world,
+)
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
 
-from .helpers import physics_for_render, lighting_camera
+from .helpers import lighting_camera, physics_for_render
 from .parity_evidence import claim
 from .scenes import grey_card, host, initialize
 
@@ -228,6 +244,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
 def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants):
     if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family HDR fallback")
+    from unienv_sim.errors import UnsupportedError
     from unienv_sim.world.light_texture import generated_texture
     from unienv_sim.world.lighting import direction
 
@@ -243,6 +260,8 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
     for variant, caps in variants.items():
         if "texture" in caps.dome:
             continue
+        # A hidden dome uses only the cached reduction; its native light
+        # writes don't need the visible-sky opt-in.
         dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False)
         scene = SceneSpec(.02, cameras=[lighting_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
         world = initialize(_make_world(scene, sim_backend, num_envs=2))
@@ -262,3 +281,34 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
                     [np.sin(theta)*np.cos(phi+rotation), np.sin(theta)*np.sin(phi+rotation), np.cos(theta)], atol=2e-6)
         finally:
             world.close()
+        route = f"{sim_backend}.{variant}"
+        if route in {"mujoco.gl", "mjwarp.raytrace"}:
+            visible = replace(scene, lighting=replace(scene.lighting, dome=replace(dome, visible=True)))
+            with closing(_make_world(visible, sim_backend)) as world:
+                initialize(world)
+                pipe = world.render_pipeline
+                with pytest.raises(UnsupportedError, match="runtime_control=True"):
+                    pipe.set_dome(rotation=np.pi/2)
+                assert "rotation" not in pipe.render_state()["options"]["0"]["dome"]
+                with pytest.raises(UnsupportedError, match="runtime_control=True"):
+                    pipe.write_render_state({"options": {"0": {"dome": {"rotation": 0.}}}})
+            # A horizontal camera sees the asymmetric map at the equator.
+            sectors = np.zeros((16, 32, 3), np.float32)
+            sectors[:, :8, 0] = sectors[:, 8:16, 1] = sectors[:, 16:24, 2] = sectors[:, 24:, :2] = 12.
+            camera = replace(visible.cameras[0], pose=Pose((0., 0., 2.)))
+            varying = replace(visible, cameras=[camera], lighting=replace(visible.lighting,
+                              dome=replace(visible.lighting.dome, texture=generated_texture(sectors, exr=False),
+                                           rotation=Uniform(0., 6.))))
+            with pytest.warns(UserWarning, match="dome rotation resampling on masked reload"):
+                world = _make_world(varying, sim_backend)
+                initialize(world, seed=2)
+            with closing(world):
+                before = world.sampled_scene().values["_lighting"]["options"]["0"]["dome"]["rotation"].copy()
+                frame0 = host(world.render_pipeline.render(["camera"])["camera"]["rgb"]).copy()
+                world.reload(seed=5, mask=[True])
+                world.reload_stage2()
+                world.after_reload()
+                after = world.sampled_scene().values["_lighting"]["options"]["0"]["dome"]["rotation"]
+                assert not np.array_equal(after, before)
+                frame1 = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])
+                assert not np.array_equal(frame1, frame0)

@@ -14,6 +14,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
 
+from ._asset_parity import native_drive
 
 # These callers already share tensor rank: retain the single Torch cross kernel.
 rotate = partial(rotate_vectors, cross_product=torch.linalg.cross)
@@ -116,7 +117,7 @@ class RigidBinding:
             effort = limit(a.effort_limit, getattr(limits, "effort", None))
             vel = limit(a.velocity_limit, getattr(limits, "velocity", None))
             self._validate_bounds(a, vel)
-            simple = counts[a.joint] == 1 and a.effort_bias == 0 and (a.kind != "velocity" or (a.kp == 0 and a.joint not in sampled_kp))
+            simple = native_drive(a, counts, sampled_kp)
             if simple:
                 kp, kd = (a.kp, a.kd) if a.kind != "effort" else (0., 0.)
                 native.set_dofs_kp([kp], (dof,))
@@ -179,18 +180,6 @@ class RigidBinding:
         # can violate the first one, especially with signed transmission gains.
         lo, hi = cls._command_bounds(a, velocity_limit, ctrl_range, value=value)
         return value.clamp(lo, hi)
-
-    def validate_sampled_bounds(self, rows):
-        for _, drives in self.native_drives.items():
-            for i, _, vel in drives:
-                self._validate_drive(i, vel, rows)
-        for drives in self.force_drives.values():
-            for i, _, vel in drives:
-                self._validate_drive(i, vel, rows)
-
-    def _validate_drive(self, i, vel, rows):
-        self._validate_bounds(self.ir.actuators[i], self.drive_value(i, "velocity_limit", vel, rows),
-                              self.drive_value(i, "ctrl_range", None, rows))
 
     def drive_value(self, index, field, nominal, rows):
         array = self.drive_overrides.get((index, field))

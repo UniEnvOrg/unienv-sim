@@ -32,6 +32,8 @@ links in the FR3 and floating-6DoF assemblies. The shared follow-up is to author
 explicit minimal mass properties and verify native mass for those links in
 loaded parity. Newton did not add mass or inertia to Dex3's `g_palm`.
 
+<!-- generated sharp bits -->
+
 ## Choose a Newton renderer
 
 ```python

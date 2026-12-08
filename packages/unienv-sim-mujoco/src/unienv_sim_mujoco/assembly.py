@@ -14,7 +14,7 @@ from unienv_sim.state.layout import slot_asset_key, slot_entity, split_asset_key
 from unienv_sim.world.segmentation import BACKDROP
 
 from .model import Part, attach_physics, native_spec
-from .scaling import check_built_scale, sampled_scale, scale_spec, validate_scene_scales
+from .scaling import sampled_scale, scale_spec, validate_scene_scales
 
 
 @dataclass
@@ -140,14 +140,13 @@ def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: boo
                     yield part, choices.get(split_asset_key(part.key)[1], {})
 
 
-def iter_sampled_properties(world, sample: SceneSample, backend: str, *, part_order: bool = False,
-                            sampled_choices_only: bool = False) -> Iterator[tuple[Part, str, object]]:
+def iter_sampled_properties(world, sample: SceneSample, *, part_order: bool = False,
+                            sampled_choices_only: bool = False, fields=None, fixed=False) -> Iterator[tuple[Part, str, object]]:
     """Yield active property writes in the adapter's established sample order."""
     for part, values in _sampled_parts(world, sample, part_order=part_order, sampled_choices_only=sampled_choices_only):
-        # Warp also checks the compiled scale of sampled but inactive choices.
-        if part.present or sampled_choices_only:
-            check_built_scale(part, values, backend)
         if part.present:
             for prop in ("mass", "friction", "restitution"):
+                if fields is not None and (((part.key, prop) in fields) == fixed):
+                    continue
                 if prop in values and values[prop][0] is not None:
                     yield part, prop, values[prop]

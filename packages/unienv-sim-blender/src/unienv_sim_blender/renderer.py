@@ -410,7 +410,6 @@ class BlenderRenderer(Renderer):
                 self._bpy.data.lights.remove(light)
 
     def update_render_lighting(self, sample):
-        self._validate_lights(sample)
         self._sample.values['_lighting'] = sample.values['_lighting']
         self._rig_cache.clear()
 

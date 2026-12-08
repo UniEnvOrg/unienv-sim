@@ -24,7 +24,8 @@ def _assert_tree(a, b, *, atol=0):
 def test_native_checkpoint_branch(create_world, sim_backend, physics):
     if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
         pytest.skip("native checkpoints not claimed")
-    world = create_world(arm_scene(), num_envs=2)
+    options = {"runtime_body_properties": True} if sim_backend in {"mujoco", "mjwarp", "mjx"} else {}
+    world = create_world(arm_scene(), num_envs=2, options=options)
 
     def filtered_servo(ctx, element):
         # Add an unbound native actuator to exercise activation memory without
@@ -130,12 +131,15 @@ def test_native_checkpoint_validates_schema(create_world, sim_backend, physics):
     if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
         pytest.skip("MuJoCo-family native leaves")
     from dataclasses import replace
+
     from unienv_sim import NativeStateMismatch, ObjectSlot, ObjectSpec
+
     from .scenes import asset
 
     slot = ObjectSlot("options", [ObjectSpec("a", asset("box.urdf")), ObjectSpec("b", asset("box.urdf"))],
                       p=[1., 0.], mode="reload" if sim_backend == "mjx" else "park")
-    world = initialize(create_world(replace(arm_scene(), slots=[slot]), num_envs=2))
+    options = {"runtime_body_properties": True} if sim_backend in {"mujoco", "mjwarp", "mjx"} else {}
+    world = initialize(create_world(replace(arm_scene(), slots=[slot]), num_envs=2, options=options))
     before = world.native_state()
     assert "fingerprint" not in world.native_state_space.metadata
     assert not {"model", "version"} & before[f.NATIVE][sim_backend].keys()

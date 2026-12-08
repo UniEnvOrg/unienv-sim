@@ -6,6 +6,7 @@ repo_name: UniEnvOrg/unienv-sim
 
 exclude_docs: |
   gen_ref_pages.py
+  sharp_bits.py
   gen_support_matrix.py
 
 theme:
@@ -55,6 +56,9 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/UniEnvOrg
+
+hooks:
+  - docs/sharp_bits.py
 
 plugins:
   - search

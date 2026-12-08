@@ -160,6 +160,9 @@ def test_sampled_velocity_limit_clamps_native_drive(create_world, physics):
         RobotSpec("slide", mechanism(kind="velocity", kd=3.), overrides=patch)]), num_envs=3, seed=8)
     initialize(world)
     speed = world.sampled_scene().values["slide"]["overrides"]["actuators"]["slide"]["velocity_limit"]
+    if world.backend_name == "genesis":
+        # Command bounds are adapter buffers, not native DOF parameter writes.
+        assert world.native.rigid_solver.get_dofs_kp().ndim == 1
     world.set_actuator_targets("slide", "velocity", [[3.]] * 3)
     world.step()
     np.testing.assert_allclose(host(world.state()["slide"]["joint_vel"])[:, 0],

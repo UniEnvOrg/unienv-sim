@@ -9,6 +9,7 @@ import trimesh
 from unienv_sim.viz._geometry import surfaces
 
 from unienv_sim.scene.spec import DistantLight
+from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 from unienv_sim.world.segmentation import SEG_OUTPUTS
@@ -19,6 +20,13 @@ from ._pinhole import Pinhole, _light_dict
 
 # A different world alone does not isolate the shared native EGL display.
 LIVE_EGL_RASTERS = WeakSet()
+LIVE_MUTABLE_BATCH = WeakSet()
+
+
+def refuse_mutable_batch_with_egl():
+    raise GraphicsUnavailable("Genesis Madrona (batch) runtime lighting cannot rebuild while a Genesis EGL raster "
+                              "renderer is open in the same process (EGL_BAD_CONTEXT). Use static batch lighting "
+                              "or put Madrona and raster in separate simulator host processes.")
 
 
 class Raster(Pinhole):
@@ -70,6 +78,10 @@ class Raster(Pinhole):
         return {**raster_metadata(scene, self.cameras.world.graphics_paths[self.name][0]),
                 "deformable_shading": self.cameras.deformable_shading}
 
+    def prepare_scene(self, scene):
+        if self.cameras.world.graphics_paths[self.name][0] == "opengl-egl" and LIVE_MUTABLE_BATCH:
+            refuse_mutable_batch_with_egl()
+
     def finalize(self, scene):
         fix_raster_materials(scene)
         for group in (self.native, self.debug_cameras):
@@ -78,6 +90,8 @@ class Raster(Pinhole):
 
     def register(self, metadata):
         if metadata.get("render_api") == "opengl-egl":
+            if LIVE_MUTABLE_BATCH:
+                refuse_mutable_batch_with_egl()
             LIVE_EGL_RASTERS.add(self)
 
     def release(self):

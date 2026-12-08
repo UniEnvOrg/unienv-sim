@@ -3,6 +3,7 @@
 import numpy as np
 from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.state.layout import slot_asset_key
+from unienv_sim.world._runtime_writes import scale_refusal
 
 from .model import mj
 
@@ -26,8 +27,7 @@ def validate_scene_scales(scene, backend):
         if isinstance(value, Fixed):
             value = value.value
         if isinstance(value, Dist):
-            raise ValueError(f"{backend}: ObjectSpec.scale on {key!r} is structural; per-environment distributions "
-                             "are unsupported (use one uniform scale per build)")
+            raise scale_refusal(backend, key)
         _factor(value, key, backend)
 
 
@@ -39,11 +39,6 @@ def sampled_scale(key, values, backend):
     if not np.all(packed == scale):
         raise ValueError(f"{backend}: ObjectSpec.scale on {key!r} cannot differ across environments")
     return scale
-
-
-def check_built_scale(part, values, backend):
-    if "scale" in values and sampled_scale(part.key, values, backend) != part.scale:
-        raise ValueError(f"{backend}: changing ObjectSpec.scale on {part.key!r} requires a full reload")
 
 
 def _rescale_fixed_tendon(spec, tendon, wraps, slide_factors):

@@ -4,7 +4,18 @@ import math
 import numpy as np
 import pytest
 
-from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec, Uniform, make_world
+from unienv_sim import (
+    CameraSpec,
+    DistantLight,
+    DomeLight,
+    Intrinsics,
+    Lighting,
+    ObjectSpec,
+    Pose,
+    SceneSpec,
+    Uniform,
+    make_world,
+)
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb, srgb_to_linear
 from unienv_sim.world.lighting import saturation_luminance
@@ -91,7 +102,7 @@ def test_runtime_light_photometry(sim_backend, render_role, split, tmp_path, rec
 def _check_runtime_light_photometry(sim_backend, variants, split, tmp_path, metrics):
     cameras = [CameraSpec(v, (64, 64), Intrinsics(64., 64., 32., 32.), pose=Pose((0, 0, 2), (0, 1, 0, 0)),
                           outputs={"rgb": f"{sim_backend}.{v}"}) for v in variants]
-    sun = DistantLight("sun", illuminance=450., angle=0., cast_shadows=False)
+    sun = DistantLight("sun", illuminance=450., angle=0., cast_shadows=False, runtime_control="batch" in variants)
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "runtime-card.urdf")], cameras=cameras,
                       lighting=Lighting(dome=None, lights=[sun]))
     world = make_world(scene, physics="reference" if split else sim_backend, render=sim_backend, num_envs=2, seed=48)
@@ -131,7 +142,7 @@ def _check_runtime_light_photometry(sim_backend, variants, split, tmp_path, metr
         world.reset()
         np.testing.assert_allclose(pipe.light("sun")["illuminance"], 900.)
         initialize(world)
-        np.testing.assert_allclose(pipe.light("sun")["illuminance"], 450.)
+        np.testing.assert_allclose(pipe.light("sun")["illuminance"], 900. if sun.runtime_control else 450.)
         pipe.write_render_state(snap)
         for variant, value in brightness().items():
             np.testing.assert_allclose(value, after[variant], atol=7.)
@@ -152,6 +163,15 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
     try:
         initialize(world)
         pipe = world.render_pipeline
+        if sim_backend == "mjwarp" and "raytrace" in variants:
+            before = host(pipe.render(["raytrace"])["raytrace"]["rgb"]).copy()
+            sky = world._rigs[0].background
+            contexts = dict(world._contexts)
+            pipe.set_dome(rotation=np.pi / 2)
+            np.testing.assert_array_equal(host(pipe.render(["raytrace"])["raytrace"]["rgb"]), before)
+            assert world._rigs[0].background == sky
+            assert world._contexts.keys() == contexts.keys()
+            assert all(world._contexts[key] is value for key, value in contexts.items())
         pipe.set_dome(color=(1., .05, .05), intensity=170.)
         red_frames = pipe.render(list(variants))
         for v, images in red_frames.items():
@@ -175,6 +195,7 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
 
 def test_runtime_material_base_color_is_row_local(sim_backend, render_role):
     from unienv_sim.plugins import resolve_component
+
     from .scenes import assert_equal
 
     if "VisualMaterials" not in render_role.components:

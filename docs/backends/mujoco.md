@@ -10,6 +10,8 @@ pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo == 4.1.0
 
 The entry point is light: discovery does not import MuJoCo or create a graphics context.
 
+<!-- generated sharp bits -->
+
 ## Physics
 
 - Multi-env stepping uses MuJoCo's persistent native batch (`mujoco.batch.Batch`) with its C++ worker pool. `threads` overrides the automatic worker count.

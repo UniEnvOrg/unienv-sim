@@ -45,6 +45,8 @@ State replay compares per-env spaces with `check_compatible()` before writes, in
 
 `EpisodeRenderer` composes only the selected renderer roles. It takes batched L0 poses, uses canonical FK when necessary, restores camera/light values and builds the same render pipeline as split rendering. The source physics simulator is never constructed or stepped; renderers may still use their own internal dependencies. `outputs={"front": {"rgb": None, "depth": None}}` requests passes beyond RGB. Capabilities and fallback policies still apply, and native physics or fused-only compositor contributions are not replayed. Use a `HostConfig` for Blender's Python environment as for any split renderer.
 
+If the renderer requires an opt-in to rebuild lighting resources, replay checks the recorded lighting when it opens. A static field equal to the built scene needs no update. A differing or randomized field requires enabled runtime control on that renderer; otherwise opening fails before the first seek.
+
 To bake editable animation instead of rendering frames, see [Edit a recording in Blender](blender-recording-export.md).
 
 `Viewer.from_episode(ep, port=8080)` opens a frame slider, with `-1` for the initial state. It can display saved RGB or accept `renderer=playback` for fresh camera images. The caller owns both the `Episode` and the optional `EpisodeRenderer`; keep them open until the viewer closes.

@@ -10,6 +10,8 @@ pip install -e "packages/unienv-sim-mjwarp[sim]"   # mujoco 4.1.0, mujoco-warp 4
 
 The tested stack is MuJoCo 4.1.0, MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA PyTorch. Without the `sim` extra the package is enough for discovery. No OpenGL context is used. The backend returns **PyTorch tensors on its CUDA device**; write tasks with the world's array backend (`self.backend` in a node).
 
+<!-- generated sharp bits -->
+
 ## The Getting Started scene on MuJoCo Warp
 
 ```python

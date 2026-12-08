@@ -35,6 +35,8 @@ to `false` before the first JAX GPU operation to prevent preallocation, or to
 `true` before starting Python to restore JAX's preallocation.
 
 
+<!-- generated sharp bits -->
+
 ## Stateful and functional paths
 
 ```python

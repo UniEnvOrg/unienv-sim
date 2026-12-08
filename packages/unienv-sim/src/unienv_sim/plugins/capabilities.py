@@ -147,6 +147,8 @@ class LightingCapabilities:
     uniform_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
     #: Native angular profile relative to the portable cosine-power cone.
     spot_profile: Literal["cosine_power", "cutoff", "inner_outer"] = "cosine_power"
+    #: Native bounds of editable angular fields, in portable degrees.
+    light_angle_limits: Tuple[Tuple[LightKind, str, float, float], ...] = field(default=(), kw_only=True)
     #: A single shared shadow switch for all lights of the supported types.
     shared_shadow_switch: bool = False
     #: Optional restriction on which native light types honor emitter size.

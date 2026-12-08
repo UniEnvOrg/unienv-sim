@@ -1,16 +1,34 @@
 """Regression tests for Genesis-specific translations."""
-from dataclasses import replace
 import subprocess
 import sys
-
-from genesis_test_helpers import box_link as _link
+from dataclasses import replace
 
 import numpy as np
 import pytest
-
-from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import (Actuator, AssetIR, CollisionGeom, Joint,
-                              JointLimits, Link, LoopClosure, PBRMaterial, Tendon)
+from genesis_test_helpers import box_link as _link
+from unienv_sim import (
+    Asset,
+    CameraSpec,
+    Intrinsics,
+    ObjectSlot,
+    ObjectSpec,
+    Pose,
+    RobotSpec,
+    SceneSpec,
+    make_env,
+    make_world,
+)
+from unienv_sim.assets import (
+    Actuator,
+    AssetIR,
+    CollisionGeom,
+    Joint,
+    JointLimits,
+    Link,
+    LoopClosure,
+    PBRMaterial,
+    Tendon,
+)
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
@@ -74,7 +92,8 @@ def built(tmp_path_factory, genesis_device):
                           mode="park", pose=Pose((-.6, 0., .1)))],
         cameras=[CameraSpec("top", (96, 96), Intrinsics(80, 84, 45, 47), pose=Pose((0., 0., 2.), (0., 1., 0., 0.)),
                             outputs=dict.fromkeys(("rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class")))])
-    world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=4)
+    world = make_world(scene, physics="genesis", num_envs=3, device=device, seed=4,
+                       options={"runtime_body_properties": True})
     contact = resolve_component("genesis", "Contact")(world, "contact", "box", ["cube"])
     props = resolve_component("genesis", "BodyProperties")(world)
     env = make_env(world, [contact]); env.reset()
@@ -331,7 +350,7 @@ def test_infinite_plane_uses_native_collision_and_no_stdout(capfd, caplog, genes
 
 
 def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_device, world_factory):
-    from unienv_sim.conformance.helpers import G, MASS, sensor_case
+    from unienv_sim.conformance.helpers import MASS, G, sensor_case
     from unienv_sim.nodes import TactileNode
 
     pytest.importorskip("genesis")

@@ -44,7 +44,12 @@ Edit values on `world.render_pipeline`; the next render uses the new values with
 
 `set_light(name, power=..., mask=...)` (or `illuminance` for a distant light) edits the named source, even if the renderer substitutes another light type. `light(name)` returns the current source values; if selected options disagree, it returns one mapping per option index. `set_dome(intensity=..., rotation=..., color=...)` updates the dome, including a key light extracted as a fallback. Values may be fixed or sampled from core-seeded distributions. Partial masks and per-row light values are rejected if an affected variant shares its lighting across environments. Light types, names and textures cannot be changed this way.
 
-Camera edits last until the camera's `resample_on` event (reset by default); light edits last until reload. Set `runtime_control=True` on a camera, light or dome to retain its current value through both. `render_state()` and `write_render_state()` capture and restore the current values. See [Recording and Replay](../guides/recording.md) to store them with physics state. Runtime control works with local fused and split renderers; the composer does not yet support remote hosts.
+Camera edits last until the camera's `resample_on` event (reset by default); light edits last until reload. Set `runtime_control=True` on a camera, light or dome to retain its current value through both. `render_state()` and `write_render_state()` capture and restore writable values. Fields that would rebuild resources without opt-in are not part of the snapshot. See [Recording and Replay](../guides/recording.md) to store them with physics state. Runtime control works with local fused and split renderers; the composer does not yet support remote hosts.
+
+When an edit has to rebuild renderer resources, opt in before building with `runtime_control=True`. This includes
+Madrona lights, Nyx domes, visible domes on MuJoCo GL or MJWarp, and Filament changes that replace its image light
+or sky cubemap. Native edits, such as changing only Filament dome intensity with no sky, do not require the flag.
+A refused edit does not change the retained rig. An authored distribution is itself an opt-in on reload; a visible-sky distribution that replaces a cubemap warns at build. Constant sky yaw does not change the native sky.
 
 ```python
 --8<-- "examples/runtime_render_control.py"

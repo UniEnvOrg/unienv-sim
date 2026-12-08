@@ -43,6 +43,8 @@ _CYCLES = RenderCapabilities(
                                   soft_shadows=True, background=frozenset({"color", "texture"}),
                                   dome=frozenset({"uniform", "texture"}), texture_dome_shadows="toggle",
                                   uniform_dome_shadows="always", spot_profile="inner_outer",
+                                  # bpy Light RNA spot_size is a full angle and SunLight.angle is a diameter.
+                                  light_angle_limits=(("spot", "cone_angle", .5, 90.), ("distant", "angle", 0., 180.)),
                                   per_env=frozenset({"lights", "background", "dome"})),
 )
 _EEVEE = replace(_CYCLES, renderers=("eevee",),

@@ -69,6 +69,47 @@ def _stack_rows(rows):
     return np.concatenate(rows, axis=0)
 
 
+def _check_render_column(episodes, frame_packet, address, built):
+    """Compare only the requested host columns; never decode recorded video."""
+    path = ("render", "options", *address)
+
+    def value(packet):
+        for key in path:
+            if not isinstance(packet, Mapping) or key not in packet:
+                return None
+            packet = packet[key]
+        return packet
+
+    present = False
+    for source, expected in zip(episodes, built, strict=True):
+        initial = value(source.initial if frame_packet is None else frame_packet(source, None))
+        if initial is not None:
+            present = True
+            if not np.array_equal(initial, expected):
+                return False
+        if frame_packet is None and hasattr(source, "buffer"):
+            try:
+                column = source.buffer.get_column(("state", *path))
+            except KeyError:
+                continue
+            try:
+                for start in range(0, len(column), 1024):
+                    data = column[start:start + 1024]
+                    present = True
+                    if not np.all(data == expected):
+                        return False
+            finally:
+                column.close()
+            continue
+        for i in range(len(source)):
+            data = value(source.frame(i)["state"] if frame_packet is None else frame_packet(source, i))
+            if data is not None:
+                present = True
+                if not np.array_equal(data, expected):
+                    return False
+    return True if present else None
+
+
 def restore_effective_asset_irs(world):
     """Reproduce uniform recorded instance scale for the playback renderer or viewer."""
     from ..assets.scaling import scale_ir
@@ -159,6 +200,8 @@ class EpisodeRenderer:
             world._scene_values = _stack_rows(rows)
             if len(self.episodes) == 1:
                 restore_effective_asset_irs(world)
+            world.render_pipeline._bind_replay_lighting(
+                lambda address, built: _check_render_column(self.episodes, frame_packet, address, built))
             world.render_pipeline._build(world.sampled_scene())
             world._compiled = True  # render resources only
         except BaseException:

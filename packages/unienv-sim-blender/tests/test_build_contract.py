@@ -30,6 +30,19 @@ def test_blender_rejects_clamps_before_render(bpy, bad, field):
             initialize(world)
     finally:
         world.close()
+    if bad == 'spot':
+        scene = SceneSpec(.02, cameras=[cam], lighting=Lighting(lights=[SpotLight('narrow', cone_angle=20.)]))
+        world = cpu_world(scene)
+        try:
+            initialize(world)
+            pipe = world.render_pipeline
+            with pytest.raises(ValueError, match="cone_angle.*native range"):
+                pipe.set_light('narrow', cone_angle=.1)
+            np.testing.assert_equal(pipe.light('narrow')['cone_angle'], [20.])
+            pipe.set_light('narrow', cone_angle=.5)
+            np.testing.assert_equal(pipe.light('narrow')['cone_angle'], [.5])
+        finally:
+            world.close()
 
 
 @pytest.mark.parametrize('fx', [.5, 1., 2., 50.])

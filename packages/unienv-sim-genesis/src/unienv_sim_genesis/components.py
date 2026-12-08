@@ -3,21 +3,24 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 import genesis as gs
 import numpy as np
 import torch
 from scipy.spatial.transform import Rotation
-
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
-from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
-from unienv_sim.components.contracts import refuse_contact_partner, select_contact_bodies
+from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract
+from unienv_sim.components.contracts import Contact as ContactContract
+from unienv_sim.components.contracts import (
+    refuse_contact_partner,
+    select_contact_bodies,
+)
 from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
-from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
-
-from collections.abc import Sequence
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer
 
 from ._checkpoint import SolvedReading
 from ._rigid import rotate
@@ -247,8 +250,16 @@ class BodyProperties(BodyPropertiesContract):
                 result[select] = _get(bind, prop, chosen)
         return result
 
+    @staticmethod
+    def bind_writers(world):
+        writers = bind_property_writers(world, BodyProperties(world)._write_enabled, cheap=("friction",), paid=("mass",))
+        writers["restitution"] = lambda *_args: BodyProperties._check("restitution")
+        return writers
+
     def set(self, entity: str, prop: str, values: torch.Tensor | np.ndarray | Sequence, mask: Mask = None) -> None:
-        self._check(prop)
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         rows = self.world._rows(mask)
         values = self.world._array(values)
         ir = self.world.asset_ir(entity)
@@ -261,9 +272,12 @@ class BodyProperties(BodyPropertiesContract):
 
 
 def _get(bind, prop, rows):
-    if prop == "mass":
-        return bind.native.get_links_mass(bind.body_ids, rows)
     solver = bind.world.native.rigid_solver
+    if prop == "mass":
+        if solver.is_links_info_batched:
+            return bind.native.get_links_mass(bind.body_ids, rows)
+        ids = tuple(link.idx for link in bind.links)
+        return solver.get_links_mass(ids).reshape(1, -1).expand(len(rows), -1)
     columns = []
     for link in bind.links:
         ids = bind.ids([geom.idx for geom in link.geoms])
@@ -288,7 +302,7 @@ def _set(bind, prop, values, rows):
             solver.set_geoms_friction_ratio(ratio.contiguous(), ids, rows)
 
 
-def apply_sampled_properties(world, sample, rows):
+def apply_sampled_properties(world, sample, rows, *, build=False):
     """Apply scene object shorthands, independently for every built variant."""
     values = sample.values
     assets = list((obj.name, values[obj.name]) for obj in world.scene.objects if obj.name in values)
@@ -299,10 +313,11 @@ def apply_sampled_properties(world, sample, rows):
         bind = world._rigids.get(name)
         if bind is None:
             continue
-        if "scale" in data and world._scale(name, data) != world.built_asset_scales[name]:
-            raise ValueError(f"Genesis object {name!r} needs a full reload to change scale")
         if "mass" in data:
-            bind.native.set_mass(world._array(data["mass"]), rows)
+            if (name, "mass") in world._dynamic_properties or world._reset_fixed_mass:
+                bind.native.set_mass(world._array(data["mass"]), rows)
+            elif build:
+                bind.native.set_mass(float(data["mass"][0]))
         if "friction" in data:
             _set(bind, "friction", world._array(data["friction"])[:, None].expand(-1, len(bind.links)), rows)
 
@@ -347,8 +362,3 @@ def apply_sampled_overrides(world, sample, rows):
             for i, actuator in enumerate(bind.ir.actuators):
                 if actuator.joint == target:
                     bind.set_sampled_drive(i, field, world._array(value), rows)
-
-    for bind in {bind for _, bind, entry, _ in writes if entry.field in {"velocity_limit", "ctrl_range"}}:
-        # Validate after applying both sampled fields: the new pair may be
-        # valid even though one new field with the old other one was not.
-        bind.validate_sampled_bounds(rows)

@@ -3,16 +3,12 @@ import numpy as np
 
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 
-from ._scale import scene_scales
 from .components import BodyProperties
 
 
 def apply_sampled_overrides(world, sample, mask=None):
     body_properties = BodyProperties(world)
     rows = world._rows(mask)
-    requested = scene_scales(world.scene, world.backend_name)
-    if requested != world._scales:
-        raise ValueError(f"{world.backend_name}: changing ObjectSpec.scale requires a full reload")
     for name, bind in world._rigids.items():
         asset_key = name
         if name in world._slot_sources:

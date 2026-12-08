@@ -3,20 +3,21 @@
 import numpy as np
 import torch
 import warp as wp
+from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE,
     DIRECT_RESTITUTION_STIFFNESS,
     direct_restitution_damping,
 )
-from unienv_interface.space import BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer
 from unienv_sim_mujoco.assembly import iter_sampled_properties
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
-    declare_partner_sensor,
     body_contact_geoms,
     contact_geoms,
+    declare_partner_sensor,
     read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
@@ -25,9 +26,18 @@ from ._upstream import mjw
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
-BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref", "geom_solimp",
-    "body_subtreemass", "body_invweight0", "dof_invweight0", "tendon_invweight0", "actuator_acc0",
-    "cam_pos0", "cam_poscom0", "cam_mat0", "light_pos0", "light_poscom0", "light_dir0")
+BATCHED_CONSTANTS = {"body_subtreemass", "body_invweight0", "dof_invweight0", "tendon_invweight0", "actuator_acc0",
+    "cam_pos0", "cam_poscom0", "cam_mat0", "light_pos0", "light_poscom0", "light_dir0"}
+PROPERTY_FIELDS = {"mass": {"body_mass", "body_inertia"}, "friction": {"geom_friction"},
+                   "restitution": {"geom_solref", "geom_solimp"}}
+
+
+def _read_rows(w, field, rows):
+    values = wp.to_torch(getattr(w._model, field))
+    if field in w._property_fields:
+        return values[rows]
+    n = w.batch_size if isinstance(rows, slice) else len(rows)
+    return values.expand(n, *values.shape[1:])
 
 
 class Contact(FamilyContact):
@@ -105,19 +115,26 @@ class BodyProperties(FamilyBodyProperties):
         for p, match, ids in self._parts(entity, prop, rows, n):
             for i, bid in enumerate(p.index.native_body_ids):
                 if prop == "mass":
-                    result[match, i] = wp.to_torch(w._model.body_mass)[ids, bid] if bid >= 0 else 0.
+                    result[match, i] = _read_rows(w, "body_mass", ids)[:, bid] if bid >= 0 else 0.
                 else:
                     gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
                     if prop == "friction":
-                        value = wp.to_torch(w._model.geom_friction)[ids][:, gids, 0]
+                        value = _read_rows(w, "geom_friction", ids)[:, gids, 0]
                     else:
-                        value = read_restitution(wp.to_torch(w._model.geom_solref)[ids][:, gids],
+                        value = read_restitution(_read_rows(w, "geom_solref", ids)[:, gids],
                                                 w.world_subtimestep, w.backend)
                     # A scalar coefficient is undefined for heterogeneous geoms.
                     result[match, i] = torch.where((value == value[:, :1]).all(dim=1), value[:, 0], torch.nan)
         return result
 
+    @staticmethod
+    def bind_writers(world):
+        return bind_property_writers(world, BodyProperties(world, "__writer")._write_enabled, paid=PROPERTY_FIELDS)
+
     def set(self, entity, prop, values, mask=None):
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         w = self.world
         rows = w._rows(mask)
         n = w.batch_size if mask is None else len(rows)
@@ -172,7 +189,7 @@ def _set(w, writes):
 def apply_scene_properties(w, sample, mask):
     rows = w._rows(mask)
     writes = []
-    for p, prop, sampled in iter_sampled_properties(w, sample, "mjwarp", sampled_choices_only=True):
+    for p, prop, sampled in iter_sampled_properties(w, sample, sampled_choices_only=True, fields=w._sampled_property_fields):
         bids = [bid for bid in p.index.native_body_ids if bid >= 0]
         value = w._tensor(sampled, torch.float32)
         if prop == "mass":

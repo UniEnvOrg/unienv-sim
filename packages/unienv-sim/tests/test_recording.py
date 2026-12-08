@@ -8,7 +8,9 @@ from unienv_sim import (
     Asset,
     AssetIR,
     CameraSpec,
+    DomeLight,
     Intrinsics,
+    Lighting,
     NativeNode,
     NodeVariants,
     ObjectSlot,
@@ -16,6 +18,8 @@ from unienv_sim import (
     Pose,
     RobotSpec,
     SceneSpec,
+    Uniform,
+    UnsupportedError,
     make_env,
     make_world,
 )
@@ -76,7 +80,12 @@ def task_env(spec, *, num_envs=1, physics="reference", record=None, video=()):
 @pytest.fixture
 def demo(tmp_path):
     pytest.importorskip("h5py")
-    env, recorder = task_env(scene(), record=tmp_path)
+    from unienv_sim.world.light_texture import generated_texture
+
+    spec = scene()
+    texture = generated_texture(np.ones((4, 8, 3), dtype=np.float32), exr=False)
+    spec.lighting = Lighting(dome=DomeLight(texture=texture), lights=())
+    env, recorder = task_env(spec, record=tmp_path)
     try:
         env.reset()
         env.world.render_pipeline.set_camera_pose("front", Pose((.45, 0, 0)))
@@ -234,7 +243,7 @@ notices = ["NOTICE"]
     assert all(f"{key}: {json.dumps(info[key])}" in card for key in ("licenses", "attribution", "non_commercial"))
 
 
-def test_state_preflight_and_render_only(demo):
+def test_state_preflight_and_render_only(demo, monkeypatch):
     env, _ = task_env(demo.scene(), num_envs=2)
     try:
         replay = StateReplay(env.world, demo, env_index=1)
@@ -255,6 +264,37 @@ def test_state_preflight_and_render_only(demo):
         assert renderer.world.render_pipeline.camera_pose("front")[0, 0] == pytest.approx(.45)
         with pytest.raises(RuntimeError, match="no physics"):
             renderer.world.step()
+
+    pytest.importorskip("mujoco")
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    try:
+        gl = EpisodeRenderer(demo, "mujoco.gl")
+    except GraphicsUnavailable as exc:
+        pytest.skip(str(exc))
+    with gl:
+        assert gl.seek(None)["front"]["rgb"].shape == (1, 24, 32, 3)
+        assert gl.seek(0)["front"]["rgb"].dtype == np.uint8
+        np.testing.assert_allclose(gl.world.render_pipeline.camera_pose("front")[0, 0], .45)
+        with pytest.raises(UnsupportedError, match="runtime_control=True"):
+            gl.world.render_pipeline.set_dome(rotation=0.)  # snapshot no-op does not enable manual writes
+
+    def mismatched(source, index):
+        packet = source.initial if index is None else source.frame(index)["state"]
+        if index == 0:
+            packet["render"]["options"]["0"]["dome"]["rotation"] = .5
+        return packet
+
+    with pytest.raises(UnsupportedError, match="dome rotation") as changed:
+        EpisodeRenderer(demo, "mujoco.gl", frame_packet=mismatched)
+    assert changed.value.items[0].rule_id == "world.runtime_write.lighting"
+
+    varied = demo.scene()
+    varied.lighting.dome.rotation = Uniform(0., 1.)
+    monkeypatch.setattr(demo, "scene", lambda: varied)
+    with pytest.warns(UserWarning, match="masked reload"):
+        with pytest.raises(UnsupportedError, match="dome rotation"):
+            EpisodeRenderer(demo, "mujoco.gl")
 
 
 def test_action_replay_and_noop_negative_control(demo):

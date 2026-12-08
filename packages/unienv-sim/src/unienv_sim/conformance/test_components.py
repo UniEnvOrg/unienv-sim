@@ -64,7 +64,8 @@ def test_contact_lifecycle_space_and_mask(create_world, sim_backend, physics):
 def test_body_properties(create_world, sim_backend, physics):
     if "BodyProperties" not in physics.components:
         pytest.skip("BodyProperties not claimed")
-    world = initialize(create_world(contact_scene(), num_envs=3))
+    options = {"runtime_body_properties": True} if sim_backend in {"genesis", "mujoco", "mjwarp", "mjx"} else {}
+    world = initialize(create_world(contact_scene(), num_envs=3, options=options))
     props = resolve_component(sim_backend, "BodyProperties")(world, "props")
     mask = np.array([True, False, True])
     assert_close(props.get("box", "mass", mask), [[2.], [2.]])
@@ -100,7 +101,8 @@ def test_body_properties(create_world, sim_backend, physics):
 def test_body_restitution_changes_bounce(create_world, sim_backend, physics, record_property):
     if "BodyProperties" not in physics.components:
         pytest.skip("BodyProperties not claimed")
-    world = initialize(create_world(contact_scene(), num_envs=1))
+    options = {"runtime_body_properties": True} if sim_backend in {"genesis", "mujoco", "mjwarp", "mjx"} else {}
+    world = initialize(create_world(contact_scene(), num_envs=1, options=options))
     props = resolve_component(sim_backend, "BodyProperties")(world, "props")
     pose = host(world.state()["box"]["root_pose"]).copy()
     pose[:, 2] = .6

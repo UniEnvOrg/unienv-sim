@@ -16,25 +16,35 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.arrays import host_array
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import rotate, body_poses_from_joints
+from unienv_sim.state.kinematics import body_poses_from_joints, rotate
 from unienv_sim.state.layout import (
     quaternion_slices,
     resolve_actuator_ids,
     split_slot_assets,
 )
-from unienv_sim.state.slots import assign_active_choices, set_empty_slot_pose, slot_choice_out_of_range
+from unienv_sim.state.slots import (
+    assign_active_choices,
+    set_empty_slot_pose,
+    slot_choice_out_of_range,
+)
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world._runtime_writes import batched_body_properties, dynamic_body_properties, runtime_body_properties_option
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim_mujoco.contacts import (
-    PARKED_PAIR_MARGIN, check_warp_state, direct_restitution_mask, parked_pair_groups,
-    uses_pyramidal_newton, warn_warp_contact_conditioning,
-)
 from unienv_sim_mujoco.assembly import attach_entities
+from unienv_sim_mujoco.components import apply_fixed_properties
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
+from unienv_sim_mujoco.contacts import (
+    PARKED_PAIR_MARGIN,
+    check_warp_state,
+    direct_restitution_mask,
+    parked_pair_groups,
+    uses_pyramidal_newton,
+    warn_warp_contact_conditioning,
+)
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.model import mj
 from unienv_sim_mujoco.options import (
@@ -43,7 +53,11 @@ from unienv_sim_mujoco.options import (
     observe,
     physics_options,
 )
-from unienv_sim_mujoco.overrides import bind_native_overrides, prepare_native_drives
+from unienv_sim_mujoco.overrides import (
+    CONSTANT_FIELDS,
+    bind_native_overrides,
+    prepare_native_drives,
+)
 from unienv_sim_mujoco.scaling import validate_scene_scales
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
@@ -51,7 +65,9 @@ from . import kernels
 from ._parts import WarpFlex, WarpPart
 from ._upstream import mjw
 from .components import (
-    BATCHED_PROPERTIES,
+    BATCHED_CONSTANTS,
+    PROPERTY_FIELDS,
+    BodyProperties,
     apply_native_overrides,
     apply_scene_properties,
 )
@@ -177,7 +193,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return self._tensor(a, torch.long)
 
     def _bind_part(self, part):
-        part.bind(self._host)
         part.qidx, part.vidx = self._indexer(part.q), self._indexer(part.v)
         bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
         part.bidx = self._indexer(np.maximum(bids, 0))
@@ -278,6 +293,12 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         m = self._host
         if not self._render_only:
             validate_spatial_tendons(m)
+            for part in self._parts.values():
+                part.bind(m)
+            self._dynamic_properties = dynamic_body_properties(self.scene)
+            apply_fixed_properties(self, m)
+            self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
+            self._property_writers = BodyProperties.bind_writers(self)
         d = mj.MjData(m)
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
@@ -285,13 +306,20 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             flex.q_flat = self._indexer(flex.q.ravel())
             flex.v_flat = self._indexer(flex.v.ravel())
             flex.origin_gpu = self._tensor(flex.origin, torch.float32)
-        fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
+        fields = set()
+        if not self._render_only:
+            fields = bind_native_overrides(self, m)
+            for prop in batched_body_properties(self.scene, self):
+                fields.update(PROPERTY_FIELDS[prop])
+            if fields & CONSTANT_FIELDS:
+                fields.update(BATCHED_CONSTANTS)
         if not self._render_only and "park" in self.slot_modes.values():
             fields.add("geom_margin")
             if m.npair:
                 fields.add("pair_margin")
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
+        self._property_fields = frozenset(fields)
         self._checkpoint_fields = sorted(fields)
         if "render" in self.roles:
             fields.update(("geom_rgba", *_BATCH_LIGHTS))

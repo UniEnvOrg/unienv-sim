@@ -1059,6 +1059,7 @@
     "mesh_collision",
     "nyx_denoise",
     "nyx_spp",
+    "runtime_body_properties",
     "sap_self_contact",
     "substeps",
     "timestep"

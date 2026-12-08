@@ -15,7 +15,11 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.assets.asset import Assets
-from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, validate_contact_endpoints
+from unienv_sim.components.contracts import (
+    contact_entity_kinds,
+    contact_partner,
+    validate_contact_endpoints,
+)
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
@@ -24,17 +28,25 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.slots import validate_slot_rows
 from unienv_sim.state.spaces import deformable_state_space
+from unienv_sim.world._runtime_writes import batched_body_properties, dynamic_body_properties, runtime_body_properties_option
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
+from unienv_sim_mujoco.components import apply_fixed_properties
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
-from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.contacts import (
-    body_contact_geoms, direct_restitution_mask, warn_warp_contact_conditioning,
+    body_contact_geoms,
+    direct_restitution_mask,
+    warn_warp_contact_conditioning,
 )
-from unienv_sim_mujoco.native_elements import add_partner_sensors, contact_body_names, partner_reader
+from unienv_sim_mujoco.flex import attach_flexes, configure_flex
+from unienv_sim_mujoco.native_elements import (
+    add_partner_sensors,
+    contact_body_names,
+    partner_reader,
+)
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -48,15 +60,24 @@ from unienv_sim_mujoco.overrides import (
 )
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
-from ._upstream import checkpoint_solver_fields, data_field, restore_checkpoint_solver_fields
+from ._upstream import (
+    checkpoint_solver_fields,
+    data_field,
+    restore_checkpoint_solver_fields,
+)
 from .cache import configure_compilation_cache
-from .components import property_columns
+from .components import PROPERTY_FIELDS, BodyProperties, property_columns
 from .functional import MjxFuncWorld, put_properties
-from .sensors import add_net_contact_sensors, motion, size_contact_sensors, tactile, wrench
+from .sensors import (
+    add_net_contact_sensors,
+    motion,
+    size_contact_sensors,
+    tactile,
+    wrench,
+)
 from .spec import BACKEND, RESTITUTION_RULES
 
-_MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
-                "tendon_invweight0"}
+_CONSTANT_OUTPUTS = {"body_invweight0", "body_subtreemass", "dof_invweight0", "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
 
 # The MJX Data equivalents of MuJoCo's mjSTATE_INTEGRATION flags. Forward
@@ -157,6 +178,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._host = None
         self._cached = self._space = self._index = None
         self._contact_cache = None
+        self._property_nodes = {}
 
     # WorldEnv checks periods before the scene is compiled. SimWorld already
     # knows the period; the generic adapter would delegate to a not-yet-built model.
@@ -251,6 +273,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return names
 
     def compile(self) -> None:
+        self._property_nodes.clear()
         prepare_native_drives(self)
         net_force_names = (add_net_contact_sensors(self._spec, self._contact_body_names(),
                                                    self._capacity["naconmax"], constraints=self._capacity["njmax"])
@@ -272,7 +295,17 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                            for name in net_force_names)
         for p in self._parts.values():
             p.bind(host)
-        fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref", "geom_solimp"}
+        self._dynamic_properties = dynamic_body_properties(self.scene)
+        apply_fixed_properties(self, host)
+        self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
+        self._property_writers = BodyProperties.bind_writers(self)
+        fields = bind_native_overrides(self, host)
+        for prop in batched_body_properties(self.scene, self):
+            fields.update(PROPERTY_FIELDS[prop])
+        if fields & _CHANGED_INERTIA:
+            fields.update(_CONSTANT_OUTPUTS)
+        if "geom_solref" in fields:
+            fields.add("geom_solimp")
         for flex in self._flexes.values():
             flex.bind(host)
             if flex.equalities:
@@ -290,9 +323,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
-                                           params, self.device, self._substeps, capacity=self._capacity,
+                                           params, self.device, self._substeps, batch_size=self.batch_size, capacity=self._capacity,
                                            flexes=self._flexes, contact_sensors=net_forces,
                                            debug_checks=self._debug_checks)
+        self.func_world.property_writes = runtime_body_properties_option(self)
         self.func_world.contact_entity_kinds = contact_entity_kinds(self.scene)
         self.func_world.contact_partners = {request: partner_reader(host, groups, self.backend, self.device, self.batch_size)
                                            for request, groups in partner_groups.items()}
@@ -592,7 +626,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         ids = sample.env_ids
         writes = []
         host = self._host
-        for p, prop, sampled in iter_sampled_properties(self, sample, BACKEND.name):
+        for p, prop, sampled in iter_sampled_properties(self, sample, fields=self._sampled_property_fields):
             bids = np.asarray(p.index.native_body_ids)
             value = np.asarray(sampled, dtype=float)
             if prop == "mass":
@@ -625,6 +659,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._cached = None
 
     def close(self) -> None:
+        self._property_nodes.clear()
         SimWorld.close(self)
         self._cached = self.world_state = self.func_world = self._spec = self._host = None
         self._contact_cache = None

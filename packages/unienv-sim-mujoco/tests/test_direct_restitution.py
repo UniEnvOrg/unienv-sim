@@ -45,6 +45,8 @@ def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, 
     if backend.startswith('mjx.'):
         options['impl'] = backend.rsplit('.', 1)[1]
         backend = 'mjx'
+    if backend in {'mjx', 'mjwarp'}:
+        options['runtime_body_properties'] = True
     world = initialize(make_world(scene, physics=backend, num_envs=len(coefficients), options=options))
     try:
         props = resolve_component(backend, 'BodyProperties')(world, 'restitution')

@@ -9,7 +9,7 @@ import numpy as np
 
 from ..assets.source_selection import consumer_keys, installed_keys
 from ..errors import UnsupportedError, unsupported
-from ..plugins.registry import load_symbol, get_backend
+from ..plugins.registry import get_backend, load_symbol
 from ..plugins.spec import BackendSpec
 from ..plugins.upstream import version_report
 from ..remote.launch import HostConfig
@@ -19,6 +19,8 @@ from ..scene.sample import mask_ids
 from ..scene.spec import CameraOutput, _group_physics_options
 from ..state.arrays import to_numpy
 from ._asset_plan import _plan_assets, _unique
+from ._routes import plan_routes
+from .backdrop import instance_backdrop
 from .build_report import (
     DEFORMABLE_RULES,
     OUTPUT_RULES,
@@ -27,16 +29,14 @@ from .build_report import (
     deformable_adapter_decisions,
     output_id,
 )
-from .native_elements import plan_native
-from .plans import NativePlan, PhysicsPlan, _configure_render
-from ._routes import plan_routes
-from .backdrop import instance_backdrop
 from .capabilities import RenderCapabilities, resolve_slot_modes
 from .graphics import device_kind
 from .lighting import ResolvedLighting, renderer_lighting_rules, resolve
+from .native_elements import plan_native
 from .native_options import physics_options, validate_sections
 from .native_options import render_groups as resolve_native_render
 from .pipeline import RenderPipeline
+from .plans import NativePlan, PhysicsPlan, _configure_render
 from .sim_world import SimWorld
 
 
@@ -469,6 +469,10 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
     hosts = _resolve_hosts(placement, spec, render)
     scene, options = _plan_options(scene, spec, render, options)
     assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    if simulate:
+        from ._runtime_writes import check_physics_writes
+
+        check_physics_writes(scene, spec.name, assets.override_plans, options.physics, modes)
     native = _plan_native(scene, spec, render, assets, hosts)
     for check in checks:
         check(scene, assets.handles[spec.name][0])

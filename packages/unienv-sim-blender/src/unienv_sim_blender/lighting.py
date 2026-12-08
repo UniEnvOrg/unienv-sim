@@ -124,7 +124,7 @@ def set_rna(owner, label, **fields):
             raise ValueError(f"{label}: Blender cannot represent {field}={value!r} (RNA returned {actual!r})")
 
 
-def set_light(native, light, exposure):
+def set_light(native, light, exposure, *, validate=True):
     fields = dict(color=light.color, use_shadow=light.cast_shadows)
     # Work in exposure-normalized linear units, not lamp electrical watts.
     scale = 1. / saturation_luminance(exposure)
@@ -145,7 +145,11 @@ def set_light(native, light, exposure):
     # Cycles ignores this EEVEE setting. EEVEE can sample the authored emitter
     # extent across render samples instead of casting only a hard center shadow.
     native.use_shadow_jitter = light.cast_shadows
-    set_rna(native, f"Light {light.name!r}", **fields)
+    if validate:
+        set_rna(native, f"Light {light.name!r}", **fields)
+    else:
+        for field, value in fields.items():
+            setattr(native, field, value)
 
 
 class BakedWorldLighting:

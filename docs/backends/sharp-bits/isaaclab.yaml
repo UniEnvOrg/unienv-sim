@@ -1,0 +1,14 @@
+- route: isaaclab
+  what: Rescaling collision geometry and inertia requires a full stage rebuild and cooking, not a per-row transform edit.
+  impact: Warm full builds include unchanged cached assets, not the cost of first-use cooking.
+  benchmarks:
+    isaaclab.rebuild: [reload_all, step_ms]
+  guidance: Set a fixed uniform scale per build. For row-local changes author several pre-scaled park choices instead of a scale distribution.
+  status: refused
+  evidence: test_scale.py::test_uniform_object_scale_collision_and_mass
+- route: isaaclab.rtx
+  what: Native DLAA denoises RGB. Teleports and resets clear colour history and accumulate new subframes without physics stepping.
+  impact: RGB capture needs additional GPU frames. Depth and segmentation are unaffected. Render targets with an atlas dimension below 64 pixels do not use DLAA.
+  guidance: Use separate depth or segmentation outputs if photometric RGB is not needed. Check the BuildReport for small tiled RGB targets.
+  status: default
+  evidence: test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport

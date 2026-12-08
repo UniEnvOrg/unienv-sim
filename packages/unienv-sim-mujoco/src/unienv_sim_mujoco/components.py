@@ -9,6 +9,10 @@ from unienv_sim.assets.exporters.mjcf import (
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.scene import NativeElement
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer
+
+from .assembly import iter_sampled_properties
+from .model import mj
 
 from .contacts import (
     FamilyBodyProperties,
@@ -125,7 +129,14 @@ class BodyProperties(FamilyBodyProperties):
                 values[take, j] = _get(self.world, selected, bid, prop)
         return values
 
+    @staticmethod
+    def bind_writers(world):
+        return bind_property_writers(world, BodyProperties(world, "__writer")._write_enabled, cheap=("friction", "restitution"), paid=("mass",))
+
     def set(self, entity, prop, values, mask=None):
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         world = self.world
         parts, rows = self._parts(entity), world.env_ids(mask)
         values = np.asarray(values, dtype=float)
@@ -216,3 +227,35 @@ def object_property(world, part, prop, values, rows):
             raise ValueError(f"mujoco: no contact geoms on {part.key!r} for {prop}")
         values = np.broadcast_to(values[:, None], (len(rows), len(bids)))
     _edit(world, prop, ((rows, bids, values),))
+
+
+def apply_fixed_properties(world, model):
+    """Apply fixed ObjectSpec shorthands to the shared template before native batching."""
+    mass_changed = False
+    for part, prop, sampled in iter_sampled_properties(world, world.sampled_scene(), fields=world._dynamic_properties,
+                                                       fixed=True):
+        value = float(sampled[0])
+        if not np.isfinite(value) or value < 0 or (prop == "restitution" and value >= 1):
+            raise ValueError(f"{world.backend_name}: invalid {prop} on {part.key!r}")
+        bids = [bid for bid in part.index.native_body_ids if bid >= 0]
+        if prop == "mass":
+            total = float(model.body_mass[bids].sum())
+            if total <= 0 or value <= 0:
+                raise ValueError(f"{world.backend_name}: {part.key!r} mass needs positive mass and native inertia")
+            if total != value:
+                model.body_mass[bids] *= value / total
+                model.body_inertia[bids] *= value / total
+                mass_changed = True
+        else:
+            bodies = [bid for bid in bids if len(body_contact_geoms(model, bid))]
+            if not bodies:
+                raise ValueError(f"{world.backend_name}: no contact geometry for {part.key!r}.{prop}")
+            for bid in bodies:
+                gids = contact_geoms(model, bid, prop, world.backend_name)
+                if prop == "friction":
+                    model.geom_friction[gids, 0] = value
+                else:
+                    model.geom_solref[gids] = -DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping(value, world.world_subtimestep)
+                    model.geom_solimp[gids] = DIRECT_RESTITUTION_IMPEDANCE
+    if mass_changed:
+        mj.mj_setConst(model, mj.MjData(model))

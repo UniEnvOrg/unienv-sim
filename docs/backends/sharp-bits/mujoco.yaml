@@ -1,0 +1,49 @@
+- route: mujoco
+  what: Mass, center of mass, inertia or armature writes refresh dependent model constants with mj_setConst.
+  impact: Only selected native models are updated. Without a distribution or an enabled setter there is no constant refresh.
+  benchmarks:
+    mujoco.mass: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
+    mujoco.baseline: [reset_all, step_ms]
+  guidance: Build with runtime_body_properties=True for ad hoc mass edits. Keep resample_on="reset" only when you need new draws each episode. Use "build" for per-build draws or "reload" for per-reload draws.
+  status: opt-in
+  evidence: test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows
+- route: mujoco
+  what: Prebuilt park slots update collision and CPU batch contact signatures when the active choice changes.
+  impact: A two-choice fixture compares reset, direct choice switch and step.
+  benchmarks:
+    mujoco.park: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
+  guidance: Use park for row-local geometry changes. Avoid redrawing the choice on every reset unless needed. With no slots no parking work or storage is used.
+  status: opt-in
+  evidence: test_world.py::test_park_slots
+- route: mujoco
+  what: A reload-mode slot changes one topology for the whole batch. Object scale changes the compiled geometry and inertias.
+  impact: Masked reload cannot change shared topology. A full reload compiles the selected model.
+  benchmarks:
+    mujoco.rebuild: [reload_all, step_ms]
+  guidance: Use a fixed uniform scale or pre-scaled park choices for per-environment variety. Do not use a scale distribution.
+  status: refused
+  evidence: test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload
+- route: mujoco.gl
+  what: Changing a visible dome projects and uploads a sky cubemap. An unchanged rig reuses its sky pixels.
+  impact: A constant sky ignores yaw. A fresh yaw of a 512×256 texture replaces its sky pixels.
+  benchmarks:
+    mujoco.dome-mujoco.gl: [edit_and_capture_all, step_and_capture_all, step_ms]
+  guidance: Author runtime_control=True before manually editing the visible dome. An authored distribution opts in to this cost on masked reload. For live lighting with a fixed sky, use a separate background.
+  status: opt-in
+  evidence: test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key
+- route: mujoco.filament
+  what: Tint and textured-dome yaw can build a new image light. Intensity can reuse that light, but an existing sky then needs a compensated cubemap.
+  impact: The fixture uses a 512×256 texture. A fixed rig reuses its resources.
+  benchmarks:
+    mujoco.dome-mujoco.filament: [edit_and_capture_all, step_and_capture_all, step_ms]
+  guidance: Declare runtime_control=True on the dome before edits that rebuild resources. Use a dome with no displayed sky for native intensity-only changes.
+  status: opt-in
+  evidence: test_render.py::test_env_map_illuminates_geometry
+- route: mujoco
+  what: Native checkpoint restore writes packed integration and row-local model state.
+  impact: Restoring state and selected model layers does more work than a step.
+  benchmarks:
+    mujoco.checkpoint: [restore_all, restore_masked, step_ms]
+  guidance: Record portable L0 when native integration state is not needed.
+  status: default
+  evidence: test_checkpoint.py::test_native_checkpoint_branch

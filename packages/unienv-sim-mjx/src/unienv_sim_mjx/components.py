@@ -4,14 +4,20 @@ import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
+from unienv_sim.assets.exporters.mjcf import (
+    DIRECT_RESTITUTION_IMPEDANCE,
+    DIRECT_RESTITUTION_STIFFNESS,
+    direct_restitution_damping,
+)
+from unienv_sim.components.contracts import (
+    contact_partner,
+    refuse_contact_partner,
+    select_contact_bodies,
+    validate_contact_endpoints,
+)
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.state.arrays import host_array
-from unienv_sim.components.contracts import (
-    contact_partner, refuse_contact_partner, select_contact_bodies, validate_contact_endpoints,
-)
-from unienv_sim.assets.exporters.mjcf import (
-    DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
-)
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer, require_body_property_layout
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
@@ -145,6 +151,10 @@ class Contact(FamilyContact):
         return {"net_force": result if mask is None else result[self.world._row_ids(mask)]}
 
 
+PROPERTY_FIELDS = {"mass": {"body_mass", "body_inertia"}, "friction": {"geom_friction"},
+                   "restitution": {"geom_solref", "geom_solimp"}}
+
+
 def _columns(host, bids, prop):
     if prop == "mass":
         return [("body_mass", (int(bid),)) for bid in bids]
@@ -192,16 +202,11 @@ def property_columns(host, bids, prop, values):
     return writes
 
 
-class FuncBodyProperties(FuncWorldNode):
-    """Pure property operations with full-batch values and masks, for one topology.
-
-    Bind via ``FuncBodyProperties(func_world, entity, prop)``. Like other functional
-    inputs, callers must respect the property domain; use BodyProperties for packed
-    writes. A body with mixed geom coefficients reads as NaN for that property.
-    """
+class _BodyPropertyBinding(FuncWorldNode):
+    """Native body indices and cached operations for one topology."""
 
     def __init__(self, world, entity, prop, *, name="body_properties"):
-        self.world, self.prop, self.name = world, prop, name
+        self.world, self.entity, self.prop, self.name = world, entity, prop, name
         p = _part(world, entity)
         if not p.present:
             raise ValueError(f"mjx: {entity!r} is not built in the current reload")
@@ -218,7 +223,11 @@ class FuncBodyProperties(FuncWorldNode):
     def get(self, state):
         values = []
         for bid, (name, idx) in zip(self.bids, self.columns):
-            x = state.parameters[name][(slice(None), *idx)]
+            if name in state.parameters:
+                x = state.parameters[name][(slice(None), *idx)]
+            else:
+                shared = getattr(self.world.model, name)[idx]
+                x = jnp.broadcast_to(shared, (self.world.batch_size, *shared.shape))
             if self.prop == "mass":
                 values.append(x if bid >= 0 else jnp.zeros_like(x))
             else:
@@ -242,6 +251,15 @@ class FuncBodyProperties(FuncWorldNode):
             params = self.world._update_constants(result.parameters, mask)
             result = result._replace(parameters=params)
         return result
+
+
+class FuncBodyProperties(_BodyPropertyBinding):
+    """A functional body-property writer for a world built with runtime_body_properties."""
+
+    def __init__(self, world, entity, prop, *, name="body_properties"):
+        if not world.property_writes:
+            require_body_property_layout("mjx", entity, prop)
+        super().__init__(world, entity, prop, name=name)
 
     def set(self, state, values, mask=None):
         expected = (self.world.batch_size, len(self.bids))
@@ -267,17 +285,33 @@ class FuncBodyProperties(FuncWorldNode):
 class BodyProperties(FamilyBodyProperties):
     backend_label = "mjx"
 
+    @staticmethod
+    def bind_writers(world):
+        return bind_property_writers(world, BodyProperties(world, "__writer")._write_enabled, paid=PROPERTY_FIELDS)
+
+    def _func(self, entity, prop):
+        # The closure is a JIT cache key. Cache it per built topology, across
+        # provider instances, so later writes do not compile a new executable.
+        w = self.world
+        key = entity, prop
+        if key not in w._property_nodes:
+            w._property_nodes[key] = _BodyPropertyBinding(w.func_world, entity, prop)
+        return w._property_nodes[key]
+
     def get(self, entity, prop, mask=None):
         w = self.world
-        func = FuncBodyProperties(w.func_world, entity, prop)
+        func = self._func(entity, prop)
         value = func.get(w._require_state())
         if mask is not None:
             value = value[w._row_ids(mask)]
         return value
 
     def set(self, entity, prop, values, mask=None):
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         w = self.world
-        func = FuncBodyProperties(w.func_world, entity, prop)
+        func = self._func(entity, prop)
         ids = w._row_ids(mask)
         if (host := host_array(values)) is not None and host.shape == (len(ids), len(func.bids)):
             _validate_host_properties(w._host, func.bids, prop, host)

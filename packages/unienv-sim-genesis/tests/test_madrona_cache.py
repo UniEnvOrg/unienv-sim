@@ -3,7 +3,6 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-
 from unienv_sim_genesis import _madrona_cache as cache
 
 
@@ -40,11 +39,16 @@ def test_madrona_cache_scopes_native_root_and_restores_it_on_error(tmp_path, mon
     assert os.environ.get(cache._CACHE_ENV) == old
 
 
-def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypatch, caplog):
+def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypatch):
     torch = pytest.importorskip('torch')
     pytest.importorskip('genesis')
     from genesis.vis import batch_renderer
-    from unienv_sim_genesis._render.batch import Batch, _MADRONA_REBUILD_WARN_AFTER
+    from unienv_sim import DistantLight
+    from unienv_sim.plugins.capabilities import LightingCapabilities
+    from unienv_sim.world._runtime_writes import RuntimeWriteWarning
+    from unienv_sim.world.graphics import GraphicsUnavailable
+    from unienv_sim_genesis._render.batch import Batch
+    from unienv_sim_genesis._render.raster import Raster
     from unienv_sim_genesis.world import GenesisWorld
 
     props = SimpleNamespace(major=8, minor=6, multi_processor_count=68)
@@ -71,7 +75,10 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
                                _geom_retriever=Retriever(object(), 'geom'))
     scene = SimpleNamespace(visualizer=SimpleNamespace(batch_renderer=renderer), build=build,
                             options=SimpleNamespace(coupler=None), rigid_solver=None)
-    world = SimpleNamespace(_scene=scene, _cameras=SimpleNamespace(variants={'batch'}), device='cuda:0', batch_size=2)
+    world = SimpleNamespace(_scene=scene, _cameras=SimpleNamespace(variants={'batch'}), device='cuda:0', batch_size=2,
+                            graphics_paths={}, lighting=lambda _: plan)
+    plan = SimpleNamespace(selection=SimpleNamespace(value=SimpleNamespace(
+        lights=(DistantLight('key', runtime_control=True),), dome=None)), capabilities=LightingCapabilities())
     class CameraOwner:
         pass
 
@@ -80,13 +87,26 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
     batch = Batch(cameras, scene, None)
     rig = SimpleNamespace(lights=())
     GenesisWorld._build_native_scene(world)
-    batch.finalize(scene)
-    for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
+    with pytest.warns(RuntimeWriteWarning, match='96 MiB') as warnings:
+        batch.finalize(scene)
+    assert len(warnings) == 1
+    for _ in range(10):
         before = renderer._geom_retriever
         batch.apply_lighting(scene, rig)
         assert renderer._geom_retriever is not before
         assert vars(renderer._geom_retriever) == vars(before)
         assert os.environ[cache._CACHE_ENV] == '/legacy'
-    assert built == [{'n_envs': 2}] + [{}] * (_MADRONA_REBUILD_WARN_AFTER + 2)
-    warnings = [r.message for r in caplog.records if 'runtime lighting rebuilds' in r.message]
-    assert len(warnings) == 1 and '96 MiB' in warnings[0]
+    assert built == [{'n_envs': 2}] + [{}] * 10
+
+    raster = Raster(cameras, scene, None)
+    egl = {"render_api": "opengl-egl"}
+    raster.register(egl)
+    with pytest.raises(GraphicsUnavailable, match="EGL_BAD_CONTEXT"):
+        batch.register({})
+    raster.release()
+    batch.register({})
+    with pytest.raises(GraphicsUnavailable, match="EGL_BAD_CONTEXT"):
+        raster.register(egl)
+    batch.release()
+    raster.register(egl)
+    raster.release()
