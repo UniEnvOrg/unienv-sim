@@ -168,14 +168,32 @@ def parked_pair_groups(model, parts):
     return tuple((keys, np.asarray(ids, dtype=np.intp)) for keys, ids in groups.items())
 
 
+def declare_partner_sensor(world, name, entity, bodies, partner):
+    from unienv_sim.components.contracts import refuse_contact_partner
+    from unienv_sim.scene import NativeElement
+
+    ordinary = {item.name for item in (*world.scene.robots, *world.scene.objects)}
+    if entity not in ordinary or partner[0] not in ordinary:
+        refuse_contact_partner(world.backend_name, name, "Contact partner needs two ordinary rigid selectors (not slots or deformables)")
+    channel = f"_contact_partner_{name.encode().hex()}"
+    element = NativeElement(channel, f"{world.backend_name}:physics", "sensor", {
+        "type": "partner_net_contact", "entity": entity, "bodies": bodies, "partner": partner,
+    })
+    if element not in world.scene.native_elements:
+        if world.scene_frozen:
+            refuse_contact_partner(world.backend_name, name, "declare Contact partner before freezing the scene")
+        world.scene.add_native_element(element, owner=name)
+    return channel
+
+
 class FamilyContact(ContactContract):
     """Store selectors and schedule rebinding for native contact components."""
 
     after_reload_priorities = {-50}
     accepts_body_string = False
 
-    def __init__(self, world, name: str, entity: str, bodies: Sequence[str] | None = None):
-        self.world, self.name, self.entity = world, name, entity
+    def __init__(self, world, name: str, entity: str, bodies: Sequence[str] | None = None, *, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
         if self.accepts_body_string and isinstance(bodies, str):
             bodies = (bodies,)
         self.bodies = None if bodies is None else tuple(bodies)

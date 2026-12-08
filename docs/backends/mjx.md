@@ -89,7 +89,9 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   through these body operations. Warp `Contact` reads native world-frame
   `<contact reduce="netforce">` sensors. Create the `Contact` component before
   the first build; for `FuncContact`, call `declare_contact(world, entity, bodies=None)`
-  from `unienv_sim_mjx.components` before compilation. Only requested bodies
+  from `unienv_sim_mjx.components` before compilation. Pass the same `partner=(entity, bodies)`
+  to both `declare_contact` and `FuncContact` when filtering on Warp. On JAX, `FuncContact` builds a
+  geom mask over solved contact arrays and needs no declaration. Only requested bodies
   get sensors. `contact_sensor_maxmatch` is sized from the solver capacities.
   As in stock MJX, size the global `naconmax` and per-world `njmax` adapter
   options for your workload. Forces are returned as reported by upstream,

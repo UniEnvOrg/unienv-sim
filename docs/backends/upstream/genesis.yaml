@@ -688,3 +688,14 @@
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
   recheck_when: Nyx selects deformable normals from the public surface settings.
   probe: test_deformables.py::test_nyx_refuses_flat_deformable_shading
+- feature: physics.contact_partner_filter
+  rung: native
+  fallback: Omit native_force=True to use the native rigid solver query for a partner.
+  reason: >-
+    Installed `RigidEntity.get_contacts(with_entity=..., is_padded=True)` selects the counterpart and
+    exposes solved world forces for both sides with global link IDs and a device validity mask. The
+    padded mode needs no host contact count. The separate `gs.sensors.ContactForce` has no partner selector;
+    UniEnv refuses combining it with a partner. Optional `points` remain unfiltered.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis exposes a counterpart in ContactForce or changes the padded rigid query.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask

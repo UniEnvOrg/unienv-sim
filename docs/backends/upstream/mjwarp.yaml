@@ -148,3 +148,13 @@
   checked_with: {mujoco-warp: '4.1.0', warp-lang: '1.19.0'}
   recheck_when: The native batched constant recomputation scheme or its exposed groups change.
   probe: null
+- feature: physics.contact_partner_filter
+  rung: native
+  fallback: Set nconmax and njmax for the expected contact load, as for unfiltered Contact.
+  reason: >-
+    The installed `mujoco_warp/_src/sensor.py` implements both body sides in `_contact_match_builder`
+    and world-frame `netforce` in `_sensor_contact`. UniEnv authors body-pair sensors and sizes the native
+    match buffer at build. Only the requested counterpart shapes contribute; solver-capacity truncation is unchanged.
+  checked_with: {mujoco: '4.1.0', mujoco-warp: '4.1.0', warp-lang: '1.19.0'}
+  recheck_when: Warp changes its body-pair matching, net-force reduction or match buffer.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask

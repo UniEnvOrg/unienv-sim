@@ -145,7 +145,8 @@ def _contact_group(context, element_name, data):
     from isaaclab.utils import instantiate
 
     world = context.world
-    if context.role != "physics" or data.keys() != {"type", "entity", "bodies"}:
+    required = {"type", "entity", "bodies"}
+    if context.role != "physics" or required - data.keys() or data.keys() - (required | {"partner"}):
         raise ValueError("Contact group requires entity and bodies in the physics role")
     entity = data["entity"]
     paths = world.sensor_paths(entity)
@@ -160,13 +161,33 @@ def _contact_group(context, element_name, data):
         if not matches:
             raise ValueError(f"Unknown contact body {pattern!r} for {entity!r}")
         selected.update(matches)
+    partner = data.get("partner")
+    filtered = partner is not None
+    if filtered:
+        from unienv_sim.components.contracts import contact_partner
+
+        other, names = contact_partner(partner)
+        targets = world.sensor_paths(other)
+        if targets is None:
+            raise ValueError(f"Contact partner {other!r} requires an ordinary rigid entity")
+        names = tuple(targets) if names is None else names
+        if unknown := set(names) - targets.keys():
+            raise ValueError(f"Unknown contact partner bodies for {other!r}: {sorted(unknown)}")
     result = {}
     for name, path in paths.items():
-        if name in selected:
-            if world.uses_kit:
-                world.activate_contact(path)
-            result[name] = world.track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
+        if name not in selected:
+            continue
+        filters = [targets[target] for target in names if targets[target] != path] if filtered else []
+        if filtered and not filters:
+            result[name] = None  # no other body can contribute a force on this one
+            continue
+        if world.uses_kit:
+            world.activate_contact(path)
+        # Newton's body expressions resolve to the native counterpart shape
+        # tables; Kit resolves the prim filters in its PhysX tensor view.
+        cfg = ContactSensorCfg(prim_path=path, filter_prim_paths_expr=filters)
+        result[name] = world.track_native_sensor(instantiate(cfg))
     if not world.uses_kit:
-        world._checkpoint_contacts[element_name] = (tuple(result.values()),
+        world._checkpoint_contacts[element_name] = (tuple(result.values()), filtered,
             world._zeros(world.batch_size, len(result), 3))
     return result

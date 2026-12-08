@@ -190,3 +190,22 @@
   checked_with: {mujoco: '4.1.0', mujoco-mjx: '4.1.0', jax: '0.12.1'}
   recheck_when: MJX changes its native tendon geometry or cable solver.
   probe: null
+- feature: physics.contact_partner_filter.warp
+  rung: native
+  fallback: Declare the partner before building the functional world, just as for unfiltered FuncContact on Warp.
+  reason: >-
+    The installed `mujoco/mjx/third_party/mujoco_warp/_src/sensor.py` implements the native exact body-pair
+    match and `netforce` reduction. `FuncContact` and the stateful component read the same sensor values on device.
+  checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
+  recheck_when: MJX-Warp changes contact matching, capacity or public sensor output.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: physics.contact_partner_filter.jax
+  rung: exact
+  fallback: For a native pair sensor instead of filtering solved contact arrays, select impl=warp on CUDA.
+  reason: >-
+    Installed `mujoco/mjx/_src/io.py::_put_model_jax` rejects CONTACT with BODY matching and separately rejects
+    `netforce`. UniEnv instead gathers the opposite geom with a build-time mask before summing the same solved
+    MJX contact-force vectors used by unfiltered `Contact`. This changes neither collisions nor forces.
+  checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
+  recheck_when: MJX-JAX supports both native BODY matching and netforce in contact sensors.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask

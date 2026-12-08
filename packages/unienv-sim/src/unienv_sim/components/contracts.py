@@ -1,4 +1,4 @@
-"""Component contracts (version 1.0). Backends subclass these; generic code and tasks depend only on them.
+"""Versioned component contracts. Backends subclass these; generic code and tasks depend only on them.
 
 Arrays are on the world's backend / device; the first axis is the environment; ``mask`` selects
 environments (``None``: all) and values passed for a mask hold the selected rows in env order.
@@ -7,7 +7,7 @@ environments (``None``: all) and values passed for a mask hold the selected rows
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import Any, ClassVar, Literal, Mapping, Optional
+from typing import Any, ClassVar, Literal, Mapping, Optional, Sequence
 
 from .base import Component
 
@@ -15,10 +15,44 @@ from .base import Component
 class Contact(Component):
     """Physics. Observation: ``net_force`` (N, B, 3), the net contact force on each of the selected
     bodies of ``entity`` in the world frame; optional ``points`` (contact positions and normals, per body
-    frame). Values are NaN until the first physics step after a build / reset / state write."""
+    frame). Values are NaN until the first physics step after a build / reset / state write.
+
+    ``partner=(entity, bodies)`` restricts only ``net_force`` to that rigid entity's canonical bodies.
+    ``bodies=None`` on the partner selects all its bodies. After a solve, a selected pair that does
+    not touch contributes zero. The binding is fixed for the build and does not affect collisions.
+    """
     kind: ClassVar[str] = "Contact"
-    contract_version: ClassVar[str] = "1.0"
+    contract_version: ClassVar[str] = "1.1"
     role = "physics"
+
+    def __init__(self, world, name: str, entity: str, bodies: Sequence[str] | None = None, *,
+                 partner: tuple[str, Sequence[str] | None] | None = None):
+        self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
+        self.partner = contact_partner(partner)
+        if self.partner is not None and not world.capabilities.contact_partner_filter:
+            refuse_contact_partner(world.backend_name, name, "the backend does not declare contact_partner_filter")
+
+
+def contact_partner(value):
+    """Normalize a build-time selector for native and functional components."""
+    if value is None:
+        return None
+    if not isinstance(value, (tuple, list)) or len(value) != 2 or not isinstance(value[0], str) or not value[0]:
+        raise ValueError("Contact partner must be (entity, bodies or None)")
+    entity, bodies = value
+    if bodies is not None:
+        if isinstance(bodies, str) or not isinstance(bodies, Sequence) or any(not isinstance(b, str) for b in bodies):
+            raise ValueError("Contact partner bodies must be a sequence of canonical body names or None")
+        bodies = tuple(dict.fromkeys(bodies))
+    return entity, bodies
+
+
+def refuse_contact_partner(backend, name, detail):
+    from ..errors import unsupported
+    from ..world.build_report import WORLD_RULES
+
+    raise unsupported(WORLD_RULES, "world.contact_partner.unsupported", f"component/{name}",
+                      f"{backend}: {detail}", consumer=f"{backend}:physics", role="physics")
 
 
 class IMU(Component):

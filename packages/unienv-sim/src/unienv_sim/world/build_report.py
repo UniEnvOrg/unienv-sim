@@ -37,6 +37,7 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.contact_partner.unsupported", "physics.contact_partner_filter", "refused", "reject unavailable partner filter"),
     ParityRule("world.native.batch_checkpoint", "physics.native_batch_checkpoint", "refused", "require whole-batch checkpoint support"),
     ParityRule("world.native.state", "physics.native_state", "refused", "native state unavailable"),
     ParityRule("world.native.binding", "physics.native_binding", "refused", "native binding unavailable"),

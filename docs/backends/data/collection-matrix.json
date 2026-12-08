@@ -130,5 +130,140 @@
       "status": "pending",
       "code": "OvX"
     }
+  },
+  "C5": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": null,
+        "contact": "Default solver settings; boxes separated by 0.5 m",
+        "controller": null
+      },
+      "evidence": {
+        "test": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask",
+        "envs": 3,
+        "floor_force_matches_unfiltered_atol_N": 0.002,
+        "non_touching_force_N": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": null,
+        "contact": "Default solver settings; boxes separated by 0.5 m",
+        "controller": null
+      },
+      "evidence": {
+        "test": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask",
+        "envs": 3,
+        "floor_force_matches_unfiltered_atol_N": 0.002,
+        "non_touching_force_N": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MJX-JAX 4.1.0 (CPU)",
+      "tuning": {
+        "gains": null,
+        "contact": "Default solver settings; boxes separated by 0.5 m",
+        "controller": null
+      },
+      "evidence": {
+        "test": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask",
+        "envs": 3,
+        "floor_force_matches_unfiltered_atol_N": 0.002,
+        "non_touching_force_N": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "alternate_variant": {
+          "variant": "MJX-Warp 4.1.0 (CUDA)",
+          "rung": "native",
+          "funcnode_jit_matches_adapter": true,
+          "non_touching_force_N": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": null,
+        "contact": "Default solver settings; boxes separated by 0.5 m",
+        "controller": null
+      },
+      "evidence": {
+        "test": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask",
+        "envs": 3,
+        "floor_force_matches_unfiltered_atol_N": 0.002,
+        "non_touching_force_N": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "tuning": {
+        "gains": null,
+        "contact": "Default solver settings; boxes separated by 0.5 m",
+        "controller": null
+      },
+      "evidence": {
+        "test": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask",
+        "envs": 3,
+        "floor_force_matches_unfiltered_atol_N": 0.002,
+        "non_touching_force_N": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "gains": null,
+        "contact": "Default solver settings; boxes separated by 0.5 m",
+        "controller": null
+      },
+      "evidence": {
+        "test": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask",
+        "envs": 3,
+        "floor_force_matches_unfiltered_atol_N": 0.002,
+        "non_touching_force_N": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "ovphysx": {
+      "pending": "OvX"
+    }
   }
 }

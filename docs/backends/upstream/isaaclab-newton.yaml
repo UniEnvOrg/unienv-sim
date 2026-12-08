@@ -205,3 +205,23 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The Warp camera exposes a light visibility pass for independent clone light directions or a public per-clone multi-light scene.
   probe: test_isaaclab.py::test_warp_reports_dropped_cast_shadow
+- feature: physics.contact_partner_filter
+  rung: native
+  fallback: Use an ordinary rigid scene with the Newton solver's native contact sensors.
+  reason: >-
+    Installed Isaac Lab `NewtonManager.add_contact_sensor` supplies `counterpart_bodies` to Newton's
+    `SensorContact`. Installed `newton/_src/sensors/sensor_contact.py` assigns the counterpart shapes to
+    per-world columns and accumulates both normal and friction forces. UniEnv sums the selected columns.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: Isaac Lab changes the body-to-shape filters or Newton changes counterpart force output.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: physics.contact_partner_filter.coupled
+  rung: refused
+  fallback: Remove deformables to use the rigid Newton solver, or select a backend with filtered rigid queries in mixed scenes.
+  reason: >-
+    Installed Isaac Lab `NewtonManager.add_contact_sensor` refuses its coupled solver because contact forces
+    live in per-entry buffers. UniEnv refuses the partner setup at freeze rather than interpreting an
+    incomplete force buffer.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: Isaac Lab supports native contact sensors in the coupled Newton solver.
+  probe: null

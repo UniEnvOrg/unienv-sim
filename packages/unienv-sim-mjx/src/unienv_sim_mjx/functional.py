@@ -438,12 +438,19 @@ class MjxFuncWorld(FuncWorld):
             values = select_rows(ctrl[:, aid], values, mask)
         return state._replace(data=state.data.replace(ctrl=ctrl.at[:, aid].set(values)))
 
-    def _net_contact(self, d):
-        contacts = derived_data(d, "contact")  # MJX 4.0.1 JAX DataImpl, not the Warp representation
+    def _net_contact(self, d, partner_geoms=None):
+        contacts = derived_data(d, "contact")  # JAX DataImpl, not the Warp representation
         result = jnp.zeros((self.model.nbody, 3), dtype=d.qpos.dtype)
         for ids, world in jax_contact_forces(self.model, d, contacts):
-            b1, b2 = jnp.asarray(self.model.geom_bodyid)[contacts.geom[ids]].T
-            result = result.at[b1].add(-world).at[b2].add(world)
+            geoms = contacts.geom[ids]
+            b1, b2 = jnp.asarray(self.model.geom_bodyid)[geoms].T
+            if partner_geoms is None:
+                result = result.at[b1].add(-world).at[b2].add(world)
+            else:
+                xp = self.backend
+                hit1, hit2 = partner_geoms[geoms].T
+                result = result.at[b1].add(xp.where(hit2[:, None], -world, 0.))
+                result = result.at[b2].add(xp.where(hit1[:, None], world, 0.))
         return result
 
     def contact_reader(self, ids):

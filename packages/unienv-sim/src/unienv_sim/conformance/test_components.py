@@ -4,41 +4,59 @@ import numpy as np
 import pytest
 from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
-from unienv_sim import make_env
+from unienv_sim import ObjectSpec, Pose, make_env
 from unienv_sim.plugins import resolve_component
 
-from .scenes import assert_close, assert_equal, contact_scene, host, initialize
+from .scenes import assert_close, assert_equal, asset, contact_scene, host, initialize
 
 
 def test_contact_lifecycle_space_and_mask(create_world, sim_backend, physics):
     if "Contact" not in physics.components:
         pytest.skip("Contact not claimed")
-    world = create_world(contact_scene(), num_envs=3)
+    scene = contact_scene()
+    scene.objects.append(ObjectSpec("other", asset("box.urdf"), pose=Pose((.5, 0, .13))))
+    world = create_world(scene, num_envs=3)
     cls = resolve_component(sim_backend, "Contact")
     c = cls(world, "touch", entity="box", bodies=["box"])
-    env = make_env(world, [c])
+    nodes = [c]
+    if physics.capabilities.contact_partner_filter:
+        nodes.extend((cls(world, "floor_force", entity="box", partner=("floor", None)),
+                      cls(world, "other_force", entity="box", partner=("other", ["box"]))))
+    env = make_env(world, nodes, direct_return=len(nodes) == 1)
+
+    def touch(obs):
+        return obs if len(nodes) == 1 else obs["touch"]
+
     try:
         _, obs, _ = env.reset()
-        space = env.observation_space["net_force"]
+        space = touch(env.observation_space)["net_force"]
         validate_metadata(env.observation_space)
         assert space.metadata["frame"] == "world"
         assert tuple(space.metadata["units"]) == ("N", "N", "N")
         assert space.shape == (3, 1, 3)
-        assert np.isnan(host(obs["net_force"])).all()
+        assert np.isnan(host(touch(obs)["net_force"])).all()
         for _ in range(round(.5 / world.world_timestep)):
             world.step()
         force = host(c.get_observation()["net_force"])
         assert np.isfinite(force).all()
         assert np.any(np.abs(force) > 1e-3)
+        if len(nodes) > 1:
+            floor, other = nodes[1:]
+            floor_force = host(floor.get_observation()["net_force"]).copy()
+            assert_close(floor_force, force, atol=.002)
+            assert_equal(other.get_observation()["net_force"], np.zeros_like(force))
         mask = np.array([True, False, True])
         saved = host(world.state(mask=mask)["box"]["root_pose"]).copy()
         world.write_state({"box": {"root_pose": saved}}, mask)
         assert np.isnan(host(c.get_observation()["net_force"])[mask]).all()
         assert_equal(c.get_observation()["net_force"][~mask], force[~mask])
+        if len(nodes) > 1:
+            assert np.isnan(host(floor.get_observation(mask=mask)["net_force"])).all()
+            assert_equal(floor.get_observation(mask=~mask)["net_force"], floor_force[~mask])
         world.step()
         _, obs, _ = env.reset(mask=mask)
-        assert obs["net_force"].shape == (2, 1, 3)
-        assert np.isnan(host(obs["net_force"])).all()
+        assert touch(obs)["net_force"].shape == (2, 1, 3)
+        assert np.isnan(host(touch(obs)["net_force"])).all()
     finally:
         env.close()
 

@@ -5,6 +5,7 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.errors import UnienvSimError
+from unienv_sim.components.contracts import contact_partner, refuse_contact_partner
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
 )
@@ -32,25 +33,48 @@ def _contact_space(world, names, dtype):
         metadata=metadata("contact_force", frame="world", units=["N"] * 3, body_names=list(names)))}, device=device)
 
 
-def declare_contact(world, entity, bodies=None):
+def declare_contact(world, entity, bodies=None, *, partner=None):
     """Reserve Warp contact sensors before a functional rollout is compiled."""
     bodies = None if bodies is None else tuple(bodies)
+    partner = contact_partner(partner)
     if not getattr(world, "scene_frozen", True):
-        world.bind_on_freeze(lambda backend: backend.declare_contact(entity, bodies))
+        world.bind_on_freeze(lambda backend: backend.declare_contact(entity, bodies, partner=partner))
     else:
-        world.declare_contact(entity, bodies)
+        world.declare_contact(entity, bodies, partner=partner)
 
 
 class FuncContact(FuncWorldNode):
     """Pure Contact node, exposing world-frame force on canonical bodies."""
 
-    def __init__(self, world, name, entity, bodies=None):
+    def __init__(self, world, name, entity, bodies=None, *, partner=None):
         self.world, self.name = world, name
+        self.partner = contact_partner(partner)
         p = _part(world, entity)
         names = p.index.body_names if bodies is None else tuple(bodies)
         self.ids = np.asarray([p.index.native_body_ids[p.index.body_names.index(b)] for b in names], dtype=int)
         self.observation_space = _contact_space(world, names, world.model.qpos0.dtype)
-        if world._warp:
+        if not world._warp:
+            self._net_contact = world._contacts
+            if self.partner is not None:
+                other, links = self.partner
+                q = _part(world, other)
+                names = q.index.body_names if links is None else links
+                bids = [q.index.native_body_ids[q.index.body_names.index(b)] for b in names]
+                geoms = jax.device_put(np.isin(world.host_template.geom_bodyid, bids), world.device)
+                self._net_contact = jax.jit(jax.vmap(lambda data: world._net_contact(data, geoms)))
+        elif self.partner is not None:
+            key = (entity, None if bodies is None else tuple(bodies), self.partner)
+            if key not in world.contact_partners:
+                refuse_contact_partner("mjx", name, "declare_contact(..., partner=...) before compiling MJX-Warp")
+            read = world.contact_partners[key]
+
+            def sample(data, valid, rows):
+                force = read(lambda: data.sensordata, rows)
+                return world.backend.where(valid[rows, None, None], force, float("nan"))
+
+            self._read = jax.jit(sample)
+            self._rows = jax.device_put(np.arange(world.batch_size, dtype=np.int32), world.device)
+        else:
             missing = [bid for bid in self.ids if bid >= 0 and world._contact_sensor_addresses[bid] < 0
                        and len(body_contact_geoms(world.host_template, bid))]
             if missing:
@@ -68,7 +92,7 @@ class FuncContact(FuncWorldNode):
     def get_observation(self, world_state, node_state=None):
         if self.world._warp:
             return {"net_force": self.read_warp(world_state, self._rows)}
-        force = self.world._contacts(world_state.data)[:, np.maximum(self.ids, 0)]
+        force = self._net_contact(world_state.data)[:, np.maximum(self.ids, 0)]
         valid = world_state.contact_valid[:, None, None] & (self.ids >= 0)[None, :, None]
         return {"net_force": jnp.where(valid, force, jnp.nan)}
 
@@ -78,16 +102,22 @@ class FuncContact(FuncWorldNode):
 
 
 class Contact(FamilyContact):
-    def __init__(self, world, name, entity, bodies=None):
-        super().__init__(world, name, entity, bodies)
-        declare_contact(world, entity, self.bodies)
+    def __init__(self, world, name, entity, bodies=None, *, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
+        declare_contact(world, entity, self.bodies, partner=self.partner)
 
     def after_reload(self, *, priority=-50, mask=None):
-        self.functional = FuncContact(self.world.func_world, self.name, self.entity, self.bodies)
+        self.functional = FuncContact(self.world.func_world, self.name, self.entity, self.bodies, partner=self.partner)
         self.observation_space = self.functional.observation_space
 
     def get_observation(self, mask=None):
         state = self.world._require_state()
+        if self.partner is not None:
+            if self.world.func_world._warp and mask is not None:
+                rows = jax.device_put(np.asarray(self.world.env_ids(mask), dtype=np.int32), self.world.device)
+                return {"net_force": self.functional.read_warp(state, rows)}
+            result = self.functional.get_observation(state)
+            return result if mask is None else {"net_force": result["net_force"][self.world.env_ids(mask)]}
         if self.world.func_world._warp:
             if mask is not None:
                 rows = jax.device_put(np.asarray(self.world.env_ids(mask), dtype=np.int32), self.world.device)
