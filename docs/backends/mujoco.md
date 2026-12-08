@@ -5,7 +5,7 @@ For native settings, see the generated [MuJoCo](native-options/mujoco.md) option
 `unienv-sim-mujoco` runs [MuJoCo](https://mujoco.org) 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.
 
 ```bash
-pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo >= 4.0.1, < 5
+pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo == 4.1.0
 ```
 
 The entry point is light: discovery does not import MuJoCo or create a graphics context.
@@ -40,6 +40,20 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 - Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.
 - **Lighting.** Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes and approximates dome occlusion with screen-space ambient occlusion. It has a conservative four-light limit. Use [ranked lighting rigs](../concepts/lighting-and-alternatives.md) to select separately for the two variants.
 - **Materials.** Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. Filament interprets material color factors (including deformable RGBA) as linear, like classic GL; color textures keep their declared color space. Its PBR lighting need not match classic GL's legacy shading. The geometric camera contract is the same on both variants.
+
+### Native 4.1 cameras and tendons
+
+Native free and tracking orthographic views now use `visual/global/fovy` in degrees;
+zoom scales the view height. A fixed orthographic camera still uses `camera/fovy`
+in length units. Native Filament supports fisheye and lens distortion. The portable
+`CameraSpec` uses pinhole intrinsics; it does not expose these lens models.
+
+Native MJCF spatial tendons can wrap over consecutive cylindrical idlers or use a
+multi-turn spool. A spatial tendon with `springlength="0 L"` and positive `L` now
+pulls only; the spring and damper together produce no force while slack. To retain
+the old spring/damper behavior above a small positive threshold, follow the upstream
+migration and author `springlength="1e-6 L"` explicitly. MuJoCo and both MJX
+implementations support the new behavior. Standalone Warp 4.1.0 does not.
 
 ## Measurements
 
@@ -91,17 +105,20 @@ MuJoCo, MJWarp and both MJX implementations use `solref = (-100, -(1+e)/physics_
 `solimp = (0.995, 0.995, 0.001, 0.5, 2)` for the portable coefficient `e`.
 The batched impact probe covers `0.1` through `0.99`, sphere and box faces,
 rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
-At equal native `priority`, two portable geoms mix as **max(e)**: the
-[MuJoCo contact mix](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#contact-parameters)
+At equal native `priority`, two portable geoms mix as **max(e)** with the default mixing options: the
+[MuJoCo contact mix](https://mujoco.readthedocs.io/en/4.1.0/modeling.html#contact-parameters)
 takes the componentwise minimum of the negative `solref` values. A zero-e floor
 therefore does not absorb a high-e ball. Different priorities select one geom;
 authored explicit pairs override geom settings. A portable direct geom supplies
 `solref` against an ordinary positive-format geom, but the impedance can still
-mix. This is not a cross-backend material-combine policy.
+mix. This is not a cross-backend material-combine policy. Per-geom and per-flex `solmix`
+were removed in 4.1. Use the scene-wide `option.solmix` and `option.fricmix` native settings
+on MuJoCo and MJX. The standalone MuJoCo Warp 4.1.0 wheel does not consume nondefault
+mixing modes.
 
 Rebound still depends on contact geometry, the cone and solve precision. MJWarp
 and MJX-Warp map restitution under elliptic and approximate it under pyramidal.
-With Warp 4.0.1's float32 **Newton** solver and the **pyramidal** cone,
+With Warp's float32 **Newton** solver and the **pyramidal** cone,
 contact weights grow as `impratio / μ²`. Low sliding friction can make the
 Cholesky solve non-finite even without restitution. MJWarp and MJX-Warp warn
 at build for potential rigid contacts below the heuristic

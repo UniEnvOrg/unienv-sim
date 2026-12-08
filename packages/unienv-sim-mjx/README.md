@@ -9,7 +9,7 @@ thread the `MjxState` pytree through `jax.jit` and `jax.lax.scan`.
 
 ## Install
 
-Python ≥3.11; MuJoCo / `mujoco-mjx` 4.0.1. From a checkout:
+Python ≥3.11; MuJoCo / `mujoco-mjx` 4.1.0. From a checkout:
 
 ```sh
 pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/unienv-sim-mjx[sim]'
@@ -17,7 +17,7 @@ pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/un
 
 Use the current UniEnvPy checkout for masked functional adapters. For NVIDIA
 CUDA, install a matching JAX CUDA build separately (the tested build is
-`jax[cuda13]==0.12.0.1`). Select a single GPU on mixed-generation machines:
+`jax[cuda13]==0.12.1`). Select a single GPU on mixed-generation machines:
 
 ```sh
 CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false python examples/first_scene_mjx.py
@@ -27,13 +27,13 @@ CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false python examples/first
 install without `[sim]` still supports lightweight discovery. Rendering needs a
 separate renderer plugin and its native dependencies.
 
-For native CUDA Warp physics, install the upstream `mujoco-mjx[warp]==4.0.1`
+For native CUDA Warp physics, install the upstream `mujoco-mjx[warp]==4.1.0`
 runtime and pass `options={"adapter": {"impl": "warp"}}`. The Warp path supports
 zero-DOF worlds, additional collision pairs and rods/cloth/volumes with canonical
 vertex state. It has canonical snapshots but no packed native L2 checkpoint or
 JAX differentiation. Keep a separate renderer for cameras: MJX-Warp's public
 renderer does not honor the portable perspective near-plane clipping contract
-in 4.0.1.
+in 4.1.0.
 
 ## APIs
 

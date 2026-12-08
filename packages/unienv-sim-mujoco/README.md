@@ -18,7 +18,7 @@ world.close()
 
 ## Physics
 
-Multi-env stepping uses MuJoCo 4.0.1's persistent native `mujoco.batch.Batch`,
+Multi-env stepping uses MuJoCo's persistent native `mujoco.batch.Batch`,
 including its C++ worker pool and batched array views. `threads` overrides the
 automatic count (roughly one worker per 8 rows up to 64 and the process's CPU
 affinity). Other options: `timestep`, `substeps`, `iterations`, `integrator`

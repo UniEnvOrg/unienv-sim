@@ -1,8 +1,8 @@
 # UniEnv Sim: MuJoCo Warp
 
 Install `unienv-sim-mjwarp[sim]` on the CUDA simulation host. Installing without the
-extra is sufficient for plugin discovery. The tested stack is MuJoCo 4.0.1,
-MuJoCo Warp 4.0.1, warp-lang 1.19.0 and CUDA-capable PyTorch. No OpenGL context
+extra is sufficient for plugin discovery. The tested stack is MuJoCo 4.1.0,
+MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA-capable PyTorch. No OpenGL context
 is used for rendering.
 
 ```python
