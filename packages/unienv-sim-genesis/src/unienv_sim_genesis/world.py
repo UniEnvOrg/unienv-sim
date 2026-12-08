@@ -488,6 +488,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
                         pos = self._cameras.transform(name, rows)[..., :3, 3]
                         if not bool((pos.abs().amax(-1) + self._cameras.far(name) < _PARK_ENVELOPE).all()):
                             raise ValueError(f"Genesis camera {name!r} leaves the park visibility safety envelope; use reload")
+        if full and "physics" in self.roles and not self.hosted_physics:
+            self._prepare_batch_checkpoint()
         return super()._finish_build(full=full)
 
     def _mounted_camera(self, mount, local, rows):

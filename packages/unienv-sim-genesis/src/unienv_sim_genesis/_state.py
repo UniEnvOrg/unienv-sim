@@ -161,7 +161,7 @@ class StatePacking:
         self._scene.save_checkpoint(path)
 
     def _prepare_batch_checkpoint(self):
-        """Resolve eligibility and bind the layout once, on first unmasked L2 use."""
+        """Resolve eligibility and bind the local L2 layout at the full-build boundary."""
         from ._checkpoint import GenesisCheckpoint
         from ._upstream import batch_checkpoint
 
@@ -188,8 +188,6 @@ class StatePacking:
             # device mask to decide whether it happens to select every row.
             detail = "requires all rows: omit mask; Genesis 1.5 masked reset does not retain last-solve observations"
         else:
-            if self._batch_codec is None and self._batch_checkpoint_refusal is None:
-                self._prepare_batch_checkpoint()
             detail = self._batch_checkpoint_refusal
         if detail is not None:
             raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
@@ -255,7 +253,6 @@ class StatePacking:
                         assign=lambda choice, flag, i: torch.where(flag, i, choice))
             changes[name] = chosen
         return changes
-
 
     def _apply_updates(self, updates, changes, rows, mask):
         for name, data in updates.items():

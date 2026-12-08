@@ -731,7 +731,7 @@ def test_checkpoint_layout_error_is_cached_as_a_native_only_refusal(world_factor
     monkeypatch.setattr(_checkpoint, "checkpoint_capture", fail_layout)
     world = initialize(world_factory(contact_scene()))
     world.step()
-    assert "box" in world.state() and not calls
+    assert "box" in world.state() and len(calls) == 1
     for request in (lambda: world.native_state_space, world.native_state, lambda: world.write_native_state({})):
         with pytest.raises(UnsupportedError, match="incompatible checkpoint layout") as exc:
             request()
