@@ -62,7 +62,17 @@ _ALLEGRO_PADS = tuple(f"{finger}_{segment}" for finger in _ALLEGRO_FINGERS for s
 _DEX3_JOINTS = ("thumb_0", "thumb_1", "thumb_2", "index_0", "index_1", "middle_0", "middle_1")
 _DEX3_PADS = ("thumb_distal", "index_distal", "middle_distal")
 
+_WUJI2_FINGERS = ("thumb", "index", "middle", "ring", "pinky")
+_WUJI2 = EefControl(hand=HandProfile(
+    joints=("thumb_cmc_flex", "thumb_cmc_abd", "thumb_mcp", "thumb_ip") + tuple(
+        f"{finger}_{axis}" for finger in _WUJI2_FINGERS[1:] for axis in ("mcp_flex", "mcp_abd", "pip", "dip")),
+    pads={f"{finger}_{part}": f"{finger}_{part}" for finger in _WUJI2_FINGERS for part in ("distal", "tip_sensor_frame")},
+))
+
 EEFS: Mapping[str, EefControl] = {
+    # Wuji2 family selects by side: same frame names, mirrored palms (right wrist-relative TCP is left rotated 180° about z).
+    "wuji2_right": _WUJI2,
+    "wuji2_left": _WUJI2,
     "aloha_gripper": EefControl(gripper=GripperProfile(
         joints=("left_finger_joint", "right_finger_joint"), scale=(-.0175, -.0175), offset=(.0195, .0195),
         width=.074, depth=.04, finger_width=.0092, finger_thickness=.0012,

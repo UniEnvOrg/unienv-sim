@@ -442,6 +442,51 @@ contact-free measurements. Seed-0 rows affected by
 are incomplete, not passes. The loaded Isaac palm is checked against the
 [shared massless-link floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 
+### FR3 × Wuji Hand 2.2
+
+Stage both bare 2.2 hands and the right-hand FR3 assembly into a new local
+library. Use an existing audited FR3 stage, a local Wuji vendor Git object
+store containing `4feaeb69bac8e06325b090abfbb3d784a5a9194a`, and the legacy
+UniEnv Genesis checkout:
+
+```sh
+python -m unienv_sim_collection.stage_wuji2 /tmp/allegro-library /path/to/wuji-description /path/to/unienv-genesis /tmp/wuji2-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/wuji2-library
+```
+
+Use `fr3("wuji2")`, or load the exact local stage with
+`Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@0.1.0")`.
+`fr3__wuji2` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
+can use `wuji2_left` and `wuji2_right`, both exposing `mount` (wrist mount)
+and `tcp` (the physical palm frame), with identity attachment offsets.
+The white vendor `l_mount`/`r_mount` is the actual mounting link, with an
+active collider using its pinned STL. Its 69 g mass and inertia come from the
+matching `inertial` element in the pinned vendor MJCF, not a mesh density fit.
+The legacy TCP bases are mirrored: relative to the wrist mount, the right TCP
+is rotated 180° about z from the left. The joint and pad names agree. The home,
+20 legacy controller gains and the vendor position/effort limits are authored
+in the staged MJCFs. Visuals use metallic–roughness PBR for satin aluminium,
+matte black and white plastics, and elastomer sensor pads. Scalar finishes
+and their provenance are recorded in the part metadata; there are no textures
+or collision changes in this material pass.
+
+The 54 mesh paths point to verbatim MIT-licensed 2.2 STL bytes (`LICENSE-Wuji`),
+with pinned external references and per-file hashes. UniEnv's adaptations
+and recipe are Apache-2.0 (`LICENSE-UniEnv`, `NOTICE`). The stage does not
+use first-generation Wuji data, cover/glove assets or folded derivatives.
+It does not download or publish anything.
+
+Set `UNIENV_SIM_E3_WUJI2_LIBRARY=/tmp/wuji2-library` and run
+`test_wuji2.py --collection-backend=<name>` for B7 legacy FK, home, pad,
+mount, gains and limit acceptance. The collection matrix records the right
+FR3 assembly and the bare left hand. `wuji2-parity.json` records standard
+seed-0 loaded parity for all three packages. MJX-JAX passes native FK
+acceptance. Both bare hands passed loaded parity; the left needed the longer
+3600 s deadline for compile-heavy MJX audits. The assembly hit the standard
+900 s deadline, and its retry was stopped before the 24 GB RSS ceiling.
+Both raw attempts are recorded under `gave_up`; no collision variant is
+shipped for compilation time alone.
+
 ## Grasp candidates and ranked reset rows
 
 Install the `grasps` extra for the host geometry provider. `GeometryGraspProvider` generates
