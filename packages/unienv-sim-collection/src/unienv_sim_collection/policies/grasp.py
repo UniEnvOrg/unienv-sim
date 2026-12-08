@@ -49,8 +49,16 @@ def rank_grasps(xp, table, asset_idx, obj_pose, tcp_pose, *, k=4, filter=None, c
         raise ValueError("k must be a positive integer")
     if temperature is not None and (not isfinite(temperature) or temperature < 0 or (temperature > 0 and rng is None)):
         raise ValueError("temperature must be nonnegative; positive temperature requires an RNG")
+    return _rank(xp, table, asset_idx, obj_pose, tcp_pose, k=k, filter=filter, cost=cost,
+                 reach=reach, temperature=temperature, rng=rng)
+
+
+def _rank(xp, table, asset_idx, obj_pose, tcp_pose, *, k, filter=None, cost=None,
+          reach=None, temperature=None, rng=None, exclude=None):
     view = world_grasps(xp, table, asset_idx, obj_pose)
     valid = view.valid if filter is None else view.valid & filter(xp, view)
+    if exclude is not None:
+        valid = valid & ~exclude
     if reach is None:
         pos, rot = pose_error(xp, tcp_pose[:, None, :], view.tcp)
         error = pos + rot

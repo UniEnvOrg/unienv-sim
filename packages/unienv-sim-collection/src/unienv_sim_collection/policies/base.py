@@ -3,17 +3,35 @@
 from collections.abc import Mapping
 from math import cos, isfinite, sqrt
 
-from xbarray import ComputeBackend
-
+import numpy as np
 from unienv_interface.policy import FuncPolicy, FuncPolicyBasedPolicy
 from unienv_interface.space import DictSpace
 from unienv_sim.scene.spec import Pose
 from unienv_sim.state.kinematics import compose_pose, relative_pose
+from xbarray import ComputeBackend
 
 from .motion import canonical_quat, pose_error, step_toward
 from .obs import ActionMap, ObsMap, _path, _pose, _read, _world_tcp
-from .program import (MOVE, REPEAT, Carry, Check, EntryTCP, Fn, Graph, Hold, MoveTo,
-                      Obs, Repeat, Slot, World, _NO_DEADLINE, _TICKS_PER_SECOND, compile_graph)
+from .program import (
+    _NO_DEADLINE,
+    _TICKS_PER_SECOND,
+    MOVE,
+    REPEAT,
+    Carry,
+    Check,
+    EntryTCP,
+    Fn,
+    Graph,
+    Hold,
+    MoveTo,
+    Obs,
+    Repeat,
+    Slot,
+    World,
+    _GraspTarget,
+    _Raised,
+    compile_graph,
+)
 
 _IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
 _HANDOFF_DISTANCE = .05  # m
@@ -66,7 +84,8 @@ class RefFuncPolicy(FuncPolicy):
     Only the bound pose/gripper leaves (not the whole observation) are retained in state. Fn and
     Check callbacks are pure batched functions and must be defined for all rows, even when their
     phase is inactive. Poses, offsets and motion limits use metres, radians and seconds. Reset
-    accepts a full observation batch, with a mask if only some rows start a new episode.
+    accepts a full observation batch. Grasp graphs also accept UniEnv's packed
+    observations when a mask selects only some rows.
     ``dt`` is in seconds (less than 2,147 s per step); ``t`` and ``settled`` count int32 microseconds.
     """
 
@@ -109,6 +128,11 @@ class RefFuncPolicy(FuncPolicy):
         self._rows = xp.arange(n, dtype=xp.default_index_dtype, device=device)
         self._slots = {name: i for i, name in enumerate(obs.slots)}
         self._slot_readers = tuple(self._bind_world(path) for path in obs.slots.values())
+        binding = self.program.graph.grasp_binding
+        self._grasp = None if binding is None else binding.bind(self, arms)
+        if self._grasp is not None:
+            retry = [isinstance(phase, Check) and phase.retry for phase in phases]
+            self._retry_phases = xp.asarray(retry + [False, False], dtype=xp.bool, device=device)
         self._targets, self._carries, self._checks = [], [], []
         arm_ids, offsets = [], []
         for i, phase in enumerate(phases):
@@ -131,9 +155,10 @@ class RefFuncPolicy(FuncPolicy):
             else:
                 self._targets.append(self._bind_target(target, arm) if target is not None else self._idle_target)
             if isinstance(phase, Check):
-                if not callable(phase.predicate):
+                check = phase.predicate if self._grasp is None else self._grasp.bind_check(phase.predicate, observation_space)
+                if not callable(check):
                     raise TypeError(f"Expected a predicate for phase {phase.name!r}")
-                self._checks.append((i, phase.predicate))
+                self._checks.append((i, check))
             arm_ids.append(arm)
             offsets.append(self._pose_array(phase.offset if isinstance(phase, MoveTo) else _IDENTITY))
         self._arm_table = xp.asarray(arm_ids + [0, 0], dtype=xp.default_index_dtype, device=device)
@@ -202,6 +227,12 @@ class RefFuncPolicy(FuncPolicy):
         if isinstance(target, Obs):
             reader = self._bind_world(target.path)
             return lambda o, st: reader(xp, o)
+        if isinstance(target, _GraspTarget) and self._grasp is not None:
+            return self._grasp.target(target.setback)
+        if isinstance(target, _Raised):
+            read = self._bind_target(target.target, arm)
+            dz = xp.asarray((0., 0., target.dz, 0., 0., 0., 0.), dtype=self._dtype, device=self.device)
+            return lambda o, st: read(o, st) + dz
         if isinstance(target, Fn) and callable(target.fn):
             return lambda o, st: target.fn(xp, o, st)
         raise TypeError(f"Invalid pose target {target!r}")
@@ -283,7 +314,7 @@ class RefFuncPolicy(FuncPolicy):
                 for _, part, table, active in self._grip]
         return {**state, "cmd": cmd, "carry": carry, "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
 
-    def initial(self, context, observation, *, seed=None):
+    def _initial_motion(self, observation):
         xp, n = self.backend, self.batch_size
         tcp, base = self._measure(observation)
         grip = self._measure_grip(observation)
@@ -295,12 +326,43 @@ class RefFuncPolicy(FuncPolicy):
                                              cmd=tcp, entry=tcp, grip=grip, carry=self._identity, slots=slots,
                                              timeout=phase < 0, repeat_id=phase), phase >= 0)
 
+    def initial(self, context, observation, *, seed=None):
+        fresh = self._initial_motion(observation)
+        if self._grasp is not None:
+            fresh = self._grasp.reset(fresh, observation)
+        return fresh
+
     def reset(self, state, context, observation, *, seed=None, mask=None):
-        fresh = self.initial(context, observation, seed=seed)
         if mask is None:
-            return fresh
-        mask = self.backend.asarray(mask, dtype=self.backend.bool, device=self.device)
-        return {k: _select(self.backend, mask, value, state[k]) for k, value in fresh.items()}
+            return self.initial(context, observation, seed=seed)
+        xp = self.backend
+        if self._grasp is None:
+            fresh = self._initial_motion(observation)
+            mask = xp.asarray(mask, dtype=xp.bool, device=self.device)
+            return {k: _select(xp, mask, value, state[k]) for k, value in fresh.items()}
+
+        # UniEnv supplies packed observations on a masked reset. Preserve the
+        # full-batch phase kernel by repeating a selected row into the unused
+        # positions; these are discarded below. Ranking sees just the packed rows.
+        device_mask = xp.asarray(mask, dtype=xp.bool, device=self.device)
+        if isinstance(mask, (np.ndarray, list, tuple)):
+            rows = xp.asarray(np.flatnonzero(mask), dtype=xp.default_index_dtype, device=self.device)
+        else:
+            rows, = xp.nonzero(device_mask)
+        if rows.shape[0] == 0:
+            return state
+        if self._grasp.obj(xp, observation).shape[0] != self.batch_size:
+            packed_id = xp.maximum(xp.cumulative_sum(xp.astype(device_mask, xp.default_index_dtype)) - 1, 0)
+
+            def expand(tree):
+                if isinstance(tree, Mapping):
+                    return {key: expand(value) for key, value in tree.items()}
+                return xp.take(tree, packed_id, axis=0) if xp.is_backendarray(tree) and tree.ndim else tree
+
+            observation = expand(observation)
+        fresh = self._initial_motion(observation)
+        merged = {k: _select(xp, device_mask, value, state[k]) for k, value in fresh.items()}
+        return self._grasp.reset(merged, observation, previous=state, mask=device_mask, rows=rows)
 
     def _target_pose(self, observation, state):
         xp, p = self.backend, state["phase"]
@@ -355,6 +417,9 @@ class RefFuncPolicy(FuncPolicy):
         timeout = table["timeout"][p]
         expired = (timeout != _NO_DEADLINE) & (t >= timeout) & ~ok
         next_p = xp.where(ok, table["ok"][p], xp.where(expired, table["fail"][p], p))
+        if self._grasp is not None:
+            current, exhausted = self._grasp.advance(current, obs, expired & self._retry_phases[p])
+            next_p = xp.where(exhausted, program.failure, next_p)
         entering = ok | expired  # explicit self-edges restart dwell, timer and entry capture
         return self._enter(obs, {**current, "phase": next_p, "entry": _select(xp, entering, tcp, state["entry"]),
                                  "t": xp.where(entering, 0, xp.where(p < program.success, t, state["t"])),
@@ -391,9 +456,11 @@ class RefFuncPolicy(FuncPolicy):
 
     def status(self, state):
         phase = state["phase"]
-        return dict(phase=phase, success=phase == self.program.success, failure=phase == self.program.failure,
-                    timeout=state["timeout"])
-
+        result = dict(phase=phase, success=phase == self.program.success, failure=phase == self.program.failure,
+                      timeout=state["timeout"])
+        if self._grasp is not None:
+            result.update(retry=state["retry"], candidate=state["candidate"])
+        return result
 
     def _frames(self, state, observation):
         if self._motion:
@@ -403,6 +470,8 @@ class RefFuncPolicy(FuncPolicy):
             for _, arms, _ in self._output:
                 for i in range(arms.start, arms.stop):
                     yield state["cmd"][:, i], None, .6
+            if self._grasp is not None:
+                yield self._grasp.pose(observation, state), state["candidate"] >= 0, .8
 
 
 def _action_leaves(action, path=()):

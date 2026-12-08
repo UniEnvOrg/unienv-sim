@@ -6,9 +6,8 @@ from math import inf, isfinite
 from types import MappingProxyType
 from typing import Callable, TypeAlias
 
-from xbarray import ComputeBackend
-
 from unienv_sim.scene.spec import Pose
+from xbarray import ComputeBackend
 
 from .obs import Path, PoseObservation
 
@@ -40,7 +39,18 @@ class Fn:
     fn: Callable
 
 
-PoseTarget: TypeAlias = World | Slot | Obs | EntryTCP | Fn
+@dataclass(frozen=True)
+class _GraspTarget:
+    setback: float = 0.
+
+
+@dataclass(frozen=True)
+class _Raised:
+    target: object
+    dz: float
+
+
+PoseTarget: TypeAlias = World | Slot | Obs | EntryTCP | Fn | _GraspTarget | _Raised
 
 
 @dataclass(frozen=True)
@@ -98,6 +108,7 @@ class Check:
     name: str
     predicate: Callable
     timeout: float
+    retry: bool = False  # advance the candidate when this check expires
 
 
 @dataclass(frozen=True)
@@ -116,6 +127,7 @@ class Graph:
     on_success: Mapping[str, str] = field(default_factory=dict)
     on_failure: Mapping[str, str] = field(default_factory=dict)
     initial: str | None = None
+    grasp_binding: object | None = field(default=None, repr=False)
 
     def __post_init__(self):
         phases = tuple(self.phases)
@@ -144,7 +156,7 @@ class Graph:
             return {name(src): name(dst) for src, dst in mapping.items()}
 
         return Graph([replace(p, name=name(p.name)) for p in self.phases],
-                     edges(self.on_success), edges(self.on_failure), name(self.initial))
+                     edges(self.on_success), edges(self.on_failure), name(self.initial), self.grasp_binding)
 
     def then(self, other: "Graph", *, via: str | None = None) -> "Graph":
         """Append a graph after success, or route one named phase's success to it."""
@@ -156,8 +168,10 @@ class Graph:
                 ok[name] = other.initial
             if via is None and fail.get(name) == SUCCESS:
                 fail[name] = other.initial
+        if self.grasp_binding is not None and other.grasp_binding is not None:
+            raise ValueError("Compose independent grasps with Combined")
         return Graph((*self.phases, *other.phases), ok | other.on_success,
-                     fail | other.on_failure, self.initial)
+                     fail | other.on_failure, self.initial, self.grasp_binding or other.grasp_binding)
 
 
 MOVE, HOLD, CHECK, REPEAT, TERMINAL = range(5)

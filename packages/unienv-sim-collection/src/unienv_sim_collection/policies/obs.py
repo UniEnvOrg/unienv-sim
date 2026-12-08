@@ -95,6 +95,8 @@ class ActionMap:
     ``{(): ('arm',)}`` is the default for a single EEF Box. Controller leaves may be nested
     paths. An integrated gripper uses the first arm name for its observed joint positions;
     pose phases can set all those absolute targets to one value or pass one per joint.
+    A separate, normalized gripper action uses ``grippers={path: arm}`` and does
+    not require an observation unless the program must hold an initial command.
     Repeat-only programs need no motion bindings.
     """
 
