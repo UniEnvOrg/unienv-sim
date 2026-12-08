@@ -12,7 +12,7 @@ from unienv_sim.scene import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 
 from ..state import Leaf, _bind_leaves, _read_leaves
 
-__all__ = ["Task", "TaskSignals", "ReachTask", "ObjectRelocateTask"]
+__all__ = ["ObjectRelocateTask", "OpenArticulatedJointTask", "ReachTask", "Task", "TaskSignals"]
 
 
 def _is_pose(dist):
@@ -96,6 +96,7 @@ class Task(TaskNode):
             spaces["goal"] = self._param_spaces["goal"]
         self.observation_space = DictSpace(xp, spaces, device=self.device)
         self.parameters = {k: self._param(v, k) for k, v in draws.items()}
+        self._apply_parameters(self.parameters, None)
         TaskNode.after_reset(self, priority=priority)
         self._held = xp.zeros_like(self._steps)
         # Validate the user-provided signal layout once, before rollout.
@@ -113,6 +114,7 @@ class Task(TaskNode):
         if mask is None:
             self.parameters = {k: self._param(v, k) for k, v in self._draw(phase).items()}
             self._held = xp.zeros_like(self._held)
+            self._apply_parameters(self.parameters, None)
         else:
             self._held = xp.where(xp.asarray(mask, device=self.device), 0, self._held)
             if self._distributions:
@@ -120,8 +122,12 @@ class Task(TaskNode):
                 host = np.zeros(self.world.batch_size, dtype=bool)
                 host[ids] = True
                 rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=self.device)
-                self.parameters = {k: xp.at(self.parameters[k])[rows].set(self._param(v, k), copy=True)
-                                   for k, v in self._draw(phase, host).items()}
+                packed = {k: self._param(v, k) for k, v in self._draw(phase, host).items()}
+                self._apply_parameters(packed, host)
+                self.parameters = {k: xp.at(self.parameters[k])[rows].set(v, copy=True) for k, v in packed.items()}
+
+    def _apply_parameters(self, packed, mask):
+        """Optional state initialization from the same packed draws exposed in params."""
 
     def get_observation(self):
         out = {"params": self.parameters}
@@ -155,4 +161,5 @@ class Task(TaskNode):
         return self._signals
 
 
+from .articulated import OpenArticulatedJointTask
 from .tabletop import ObjectRelocateTask, ReachTask

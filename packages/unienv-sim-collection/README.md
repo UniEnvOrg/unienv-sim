@@ -351,6 +351,31 @@ The B7 fixtures in `tests/test_tabletop_tasks.py` use the FR3 and Franka Hand
 sources selected via `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` and a local public
 block catalogue. They test the task signals, not controller performance.
 
+### Opening a fixture joint
+
+```python
+from unienv_sim.scene import Uniform
+from unienv_sim_collection.tasks import OpenArticulatedJointTask
+
+# drawer is an existing named fixture; pull can be an IR frame or link.
+task = OpenArticulatedJointTask(world, robot, "drawer", "slide", "pull",
+                                initial=Uniform(0.05, 0.2), target=Uniform(0.6, 0.9),
+                                success_hold=2)
+```
+
+The joint must be a hinge or slide with finite limits. The lower limit is
+closed unless `open_direction=-1` selects the upper limit. Omitting `handle`
+uses the joint's child link. `task.params` records the sampled `initial` and
+`target` fractions; `open_fraction` and `handle_pose` show the current opening
+and world-frame handle pose. The task's reset write leaves unselected rows
+bit-for-bit unchanged. Other DOFs of selected rows are preserved subject to
+backend normalization (MuJoCo may renormalize ball/free-joint quaternions;
+observed change was at most one float32 ULP). After each control step, reward
+is the current fraction, and success requires reaching `target - tol` for
+`success_hold` consecutive steps. Custom C3 distributions must always draw
+scalar fractions in `[0, 1]`; only the build draw and declared support are
+checked. Keep `initial` below the success band if opening motion is required.
+
 ### FR3 × ALOHA right ViperX gripper
 
 Stage a new local library from the audited FR3 stage above, a Menagerie Git
