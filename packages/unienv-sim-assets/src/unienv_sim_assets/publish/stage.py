@@ -1,0 +1,158 @@
+"""Materialize the locked plain tree and pack our files (never upstream bytes)."""
+from dataclasses import asdict, replace
+from pathlib import Path
+import shutil
+from tempfile import TemporaryDirectory
+
+from unienv_sim.assets.manifest import package_tier, read_manifest
+
+from .. import external, store
+from ..licenses import LicensePolicyError
+from ..ref import parse_ref
+from ..spec import _package_id, package_digest, package_json, read_lock, read_spec
+from . import checks
+from .common import LOCK, SIDECAR, exact, public_only, write
+from .pack import TOOLCHAIN, pack_tree, record
+
+
+def sidecar_manifest(manifest, sidecar):
+    key = exact(sidecar)
+    package = {field: sidecar[field] for field in ("id", "version", "tier", "digest", "attribution")}
+    return {**manifest, "package": {**package, **({"ref": key} if key else {})}}
+
+
+def manifest_document(spec, hashes, labels):
+    return {"version": 1, "sources": spec.sources, "hashes": dict(hashes), "licenses": labels,
+            **({"composition": "composition.json"} if spec.composition is not None else {}),
+            **({"interface": spec.interface} if spec.interface is not None else {})}
+
+
+def _inputs(spec, author, intake, tree):
+    our, upstream, external_rows, locked = {}, {}, [], {}
+    for name, source in spec.files.items():
+        scheme, rel = source.split(":", 1)
+        base = author if scheme == "repo" else intake
+        if base is None:
+            raise ValueError(f"{name} needs --intake")
+        path = base / rel
+        if not path.resolve().is_relative_to(base) or not store._regular(path) or any(
+                (base / parent).is_symlink() for parent in Path(rel).parents):
+            raise ValueError(f"Expected a plain {scheme} input file: {rel}")
+        dest = tree / name
+        store._file_path(name)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, dest)
+        our[name] = record(dest)
+    old = read_lock(author / LOCK) if (author / LOCK).exists() else None
+    for item in spec.external:
+        previous = old.external.get(item.name) if old else None
+        if previous is not None and previous.rev == item.rev:
+            files = list(external.external_files(item, previous))
+            if not files:
+                raise ValueError(f"Empty external lock for {item.name}")
+        else:
+            files = [(name, (Path(item.mount) / name).as_posix(), None) for name in external.list_external(item)]
+        hashes = {}
+        for name, dest, expected in files:
+            store._file_path(dest)
+            if dest in our or dest in upstream:
+                raise ValueError(f"Duplicate package file {dest}")
+            path = tree / dest
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with external.open_external(item, name) as stream, path.open("xb") as output:
+                digest, size = store._hashed(stream, output)
+            if expected is not None and digest != expected:
+                raise ValueError(f"External {item.name}/{name} differs from its lock")
+            hashes[name] = digest
+            upstream[dest] = {"sha256": digest, "size": size}
+        locked[item.name] = {"rev": item.rev, "files": hashes}
+        external_rows.append({**asdict(item), "files": hashes})
+    return our, upstream, external_rows, locked
+
+
+def stage(ids, *, library, intake, out, catalog):
+    library, out = library.resolve(), out.resolve()
+    intake = intake.resolve() if intake else None
+    specs = {}
+    for id in ids:
+        author = library / _package_id(id)
+        if not author.resolve().is_relative_to(library):
+            raise ValueError(f"Package outside library: {id}")
+        spec = read_spec(author / "package.toml")
+        if id != spec.id:
+            raise ValueError(f"Package id {spec.id!r} differs from its library path {id!r}")
+        specs[id] = spec
+    done = {}
+    out.mkdir(parents=True, exist_ok=True)
+
+    def one(id, visiting):
+        if id in visiting:
+            raise ValueError(f"Cyclic staged composition at {id}")
+        if id in done:
+            return
+        spec = specs[id]
+        for text in (spec.composition or {}).get("parts", {}).values():
+            part = parse_ref(text)
+            if part.id in specs and part.matches(specs[part.id].version):
+                one(part.id, visiting | {id})
+        author, version = library / id, out / id / str(spec.version)
+        if version.exists():
+            raise ValueError(f"Staging already exists: {version}; use a fresh output directory")
+        with TemporaryDirectory(dir=out, prefix=".stage-") as tmp:
+            envelope = Path(tmp) / "version"
+            tree = envelope / "tree"
+            tree.mkdir(parents=True)
+            our, upstream, external_rows, locked = _inputs(spec, author, intake, tree)
+            generated = {"manifest.json", "package.json"} | ({"composition.json"} if spec.composition is not None else set())
+            if generated.intersection(our.keys() | upstream.keys()):
+                raise ValueError("A source file uses a generated metadata path")
+            store._check_paths(our.keys() | upstream.keys() | generated)
+            parts = {}
+            part_labels = set()
+            if spec.composition is not None:
+                parts = {name: catalog.select(text) for name, text in spec.composition["parts"].items()}
+                for ref in parts.values():
+                    _, part = catalog.locate(ref, Path(tmp))
+                    part_labels.update(part["licenses"])
+                write(tree / "composition.json", {**spec.composition, "parts": parts})
+                our["composition.json"] = record(tree / "composition.json")
+            licences = checks.labels(spec, our.keys() | upstream.keys() | generated)
+            labels = set(licences.values()) | part_labels
+            tier = package_tier(labels)
+            if tier == "nc" and public_only():
+                raise LicensePolicyError("public-only policy refuses NC packages")
+            (tree / "package.json").write_bytes(package_json(replace(spec, licenses=licences)))
+            our["package.json"] = record(tree / "package.json")
+            hashes = {p: r["sha256"] for p, r in (our | upstream).items()}
+            manifest = manifest_document(spec, hashes, {p: licences[p] for p in hashes if p in licences})
+            write(tree / "manifest.json", manifest)
+            our["manifest.json"] = record(tree / "manifest.json")
+            hashes["manifest.json"] = our["manifest.json"]["sha256"]
+            digest = package_digest(hashes)
+            sidecar = {"schema": 1, "id": id, "version": str(spec.version), "kind": spec.kind, "tier": tier,
+                       "licenses": sorted(labels), "file_licenses": licences, "attribution": spec.attribution,
+                       "interface": spec.interface, "composition": store.read_json(tree / "composition.json") if spec.composition is not None else None,
+                       "variants": spec.variants, "parts": parts, "external": external_rows,
+                       "digest": digest, "files": our, "parity": {}, "physics_class": None, "packing": TOOLCHAIN}
+            try:
+                checks.closure(read_manifest(tree), hashes)
+                scratch = catalog.recipe_tree(tree, sidecar, Path(tmp))
+                sidecar["physics_class"] = checks.physics_class(checks.canonical(scratch, spec.kind, hashes))
+            except Exception:
+                # Keep broken candidates stageable so verify can name the gate.
+                pass
+            sidecar["manifest"] = sidecar_manifest(manifest, sidecar)
+            sidecar["archives"] = pack_tree(tree, our, envelope)
+            write(envelope / SIDECAR, sidecar)
+            lock = {"files": {p: r["sha256"] for p, r in our.items()}, "parts": parts, "external": locked, "digest": digest}
+            write(envelope / LOCK, lock)
+            shutil.copyfile(author / "package.toml", envelope / "package.toml")
+            version.parent.mkdir(parents=True, exist_ok=True)
+            envelope.rename(version)
+            write(author / LOCK, lock)
+        catalog.add(version, sidecar)
+        done[id] = version
+
+    for id in ids:
+        one(id, set())
+    return list(done.values())

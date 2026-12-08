@@ -1,4 +1,5 @@
 """Verified, disposable package storage. No downloader writes into a published version."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 from hashlib import sha256
 import json
@@ -27,14 +28,18 @@ def repo_store(repo):
     return cache_home() / "packages" / repo
 
 
-def read_json(path):
+def parse_json(payload):
     def pairs(items):
         result = dict(items)
         if len(result) != len(items):
             raise ValueError("duplicate JSON object key")
         return result
 
-    return json.loads(Path(path).read_text(encoding="utf-8"), object_pairs_hook=pairs)
+    return json.loads(payload, object_pairs_hook=pairs)
+
+
+def read_json(path):
+    return parse_json(Path(path).read_text(encoding="utf-8"))
 
 
 def _size(value):
@@ -295,6 +300,26 @@ def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, stric
     start_expiry(cache_home())
 
 
+def extract_archives(inventory, target, archive_file):
+    """Verify and extract the exact archived subset of an inventory."""
+    seen = set()
+    for name, expected in inventory.archives.items():
+        with archive_file(name) as archive, archive.open("rb") as stream:
+            actual = _hashed(stream, limit=expected.size)
+            if actual != (expected.sha256, expected.size):
+                raise IntegrityError(f"SHA-256 or size mismatch for archive {name!r}")
+            _extract(archive, target, inventory.files, seen)
+    if seen != inventory.files.keys():
+        raise IntegrityError(f"Archive is missing entries: {sorted(inventory.files.keys() - seen)}")
+
+
+def fetch_externals(inventory, target, *, open_file):
+    for spec, locked in inventory.external.values():
+        for source, dest, expected in external_files(spec, locked):
+            with open_file(spec, source) as stream:
+                _copy(stream, target / dest, expected)
+
+
 def _install(path, digest, sidecar, inventory, fetch, validate, *, replacing=False):
     with lock(cache_home() / "packages" / ".extract.lock"):
         tmp = cache_home() / "packages" / ".tmp"
@@ -305,24 +330,17 @@ def _install(path, digest, sidecar, inventory, fetch, validate, *, replacing=Fal
             work = Path(directory)
             target = work / "extracted"
             target.mkdir()
-            seen = set()
+            @contextmanager
+            def archive_file(name):
+                archive = fetch(name, work / "download")
+                if not archive.resolve().is_relative_to(work / "download") or not _regular(archive):
+                    raise IntegrityError("Archive download did not return a temporary regular file")
+                yield archive
+                archive.unlink()
+
             try:
-                for name, expected in inventory.archives.items():
-                    archive = fetch(name, work / "download")
-                    if not archive.resolve().is_relative_to(work / "download") or not _regular(archive):
-                        raise IntegrityError("Archive download did not return a temporary regular file")
-                    with archive.open("rb") as stream:
-                        actual = _hashed(stream, limit=expected.size)
-                    if actual != (expected.sha256, expected.size):
-                        raise IntegrityError(f"SHA-256 or size mismatch for archive {name!r}")
-                    _extract(archive, target, inventory.files, seen)
-                    archive.unlink()
-                if seen != inventory.files.keys():
-                    raise IntegrityError(f"Archive is missing entries: {sorted(inventory.files.keys() - seen)}")
-                for spec, locked in inventory.external.values():
-                    for source, dest, expected in external_files(spec, locked):
-                        with open_external(spec, source) as stream:
-                            _copy(stream, target / dest, expected)
+                extract_archives(inventory, target, archive_file)
+                fetch_externals(inventory, target, open_file=open_external)
                 validate(target)
                 (target / SIDECAR).write_text(json.dumps(sidecar), encoding="utf-8")
                 (target / STAMP).write_text(json.dumps({"digest": digest, "files": _file_stats(target)}), encoding="utf-8")

@@ -43,7 +43,7 @@ An interrupted repair swap is completed under the same release lock before a res
 
 The sidecar `files` map lists archive members; `external` entries carry their
 usual `name`, `url`, `rev`, `path`, `mount` and `include` fields plus a locked
-`files` map of upstream-path-relative SHA-256 hashes. Only those locked GitHub
+`files` map of upstream-path-relative SHA-256 hashes. Only those locked GitHub or HF dataset
 files are fetched at the pinned commit. `PackageLock.all_files()` applies the
 mounts and rejects collisions before computing the digest of all package files.
 The archive manifest can hold an exact version ref but cannot include its own
@@ -64,3 +64,88 @@ solid union remains within tolerance; an unverified union requires `major`.
 `BumpTolerances` can tighten, but not loosen, the default version bounds.
 The comparison covers portable IR, not compiled simulator parameters: native
 bytes that change without an IR difference are reported as a `revision`.
+## Staging, verifying and releasing
+
+Use `unienv-sim-assets[publish]` and run from the package directory (or pass
+`--library PATH`). For a local release rehearsal:
+
+```sh
+unienv-sim-assets stage objects/ycb/example --out staging --target dir:///tmp/assets-public
+unienv-sim-assets verify staging --backends all --target dir:///tmp/assets-public
+unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-public --dry-run
+unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-public
+unienv-sim-assets yank objects/ycb/example@1.0.0 --reason 'Superseded' --target dir:///tmp/assets-public
+```
+
+- **Stage** copies `repo:` and `intake:` files (supply `--intake PATH`), checks
+  external pins, writes `library/<id>/package.lock.json`, and creates a fresh
+  `staging/<id>/<version>/` envelope. `tree/` is the plain manifest directory;
+  `package.toml`, the lock, archives and `sidecar.json` are beside it, not in
+  it. The archived manifest has no self-referential digest; the sidecar copy
+  carries the exact, digest-pinned published ref. Stage one release's parts
+  and composites together, or pin a part already in the target index. Only
+  `stage` writes staged ZIPs. `zip-v1` records the packer format/version and
+  build/runtime zlib versions; split parts are independently readable ZIPs.
+- **Verify** records G1–G12 against a target index snapshot. It uses the core
+  parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
+  environments. Use `--backends all` for a publishable physics package; a
+  selection is useful for diagnosis only. Core's raw portable and loaded
+  outputs live under the envelope's `reports/`. Verification of an assembled
+  package uses a scratch recipe with verified local paths so core can test a
+  same-release part without a real publish. It does not alter the pinned recipe.
+  Top-level `verify-report.json` summarizes a multi-package staging directory;
+  each envelope has its own digest-bound report.
+- **Publish** and **yank** show their plan and require explicit confirmation;
+  `--dry-run` never creates a repo, commits, or tags. Use the same target for
+  verification and release. A changed index requires verification again.
+  Without `--target`, `--repo public|nc` selects the corresponding Hub dataset.
+  Use `--create-repo` only for an approved first publish; the NC dataset must
+  be auto-gated. With `dir://`, the path is the selected repo's root; pass
+  `--peer-target dir://PATH` when a recipe also uses parts from the other tier.
+  `UNIENV_SIM_ASSETS_POLICY=public-only` refuses NC content. A yank only updates
+  the index; exact versions remain available. The Python resolver APIs above
+  remain the interfaces for consumer resolution, materialization and locks.
+- **Licences**: `unienv-sim-assets licenses RECORDING_OR_JSON --out NEW_DIRECTORY`
+  writes `NOTICE` and `licenses.json` using recording/scene/build provenance,
+  including NC restrictions and composition parts. `--offline` uses cached
+  package files when fetching the named notices.
+
+`[licenses]` rules apply in author order to every file, including generated
+JSON metadata. Vetted upstream GitHub folders (`github:org/name`) and HF
+**dataset** folders (`hf://datasets/org/name`) use full commit revisions.
+The initial stage lists the pinned folder and locks the included files; at
+that revision, subsequent stages use exactly that locked list. Review an
+updated lock when changing the upstream selection. External bytes are in
+`tree/`, never the ZIP. Set `[attribution]` `notices` to package-relative
+licence and NOTICE paths, `text` to the required attribution (including any
+modification attribution), and `modified` to modified paths, including
+sources produced by variant generators.
+
+`[parity.triage.<backend>]` supplements the loaded report, not its pass/fail
+result. A refusal can declare `cause = "upstream"` and `reference`, or
+`cause = "adapter_refusal"` and `tracking`. A time-boxed failure can use
+`status = "gave_up"` and `give_up = {reason = {...}, attempts = [...], hours = ...}`.
+The reason records `kind` (`upstream` or `unknown`), `detail`, and the upstream
+`reference` if applicable. Each attempt records `remedy`, `variant`, `params`,
+`result`, and `evidence`. At least one real loaded pass is always required for
+physics packages. Use `[parity.tolerances]` only to tighten G8's A3 bounds.
+
+### Published files and viewer contract
+
+The dataset has `index.json` plus `packages/<id>/<version>/sidecar.json` and
+`package.zip` (or `package.<n>.zip` when split). The unsplit asset contributes
+exactly two files to its release commit. The index's `release` pins a Hub tag;
+`dir://` reads immutable version paths directly. The content `digest` covers
+all plain-tree files, including externals; neither parity output nor packing
+metadata affects it. `sidecar.json` and each `verify-report.json` identify the
+`id`, `version`, `kind`, `tier`, `digest`, SPDX/LicenseRef `licenses`, exact
+`file_licenses`, `attribution`, and backend-keyed `parity`. A physics package's
+published `parity` has seven named backend rows. `variant` is the selected
+source key (`"*"` for the default); `null` means no selection was reported,
+for example when a backend refused before building. Non-physics packages have
+empty parity and skip G7. The normalized rows include `status`, `rung`, `cause`,
+`evidence`, `tracking`, `give_up`, and `admissible`. Raw verification reports
+are staging evidence, not additional files in the published version.
+
+The version-relative **`renders/`** directory is reserved for A8's renderer
+images and metadata. A4 creates no renders and does not put them in archives.
