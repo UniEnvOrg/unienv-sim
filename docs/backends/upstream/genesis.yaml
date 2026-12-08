@@ -219,15 +219,6 @@
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Raster exposes driver metadata or a public scoped context.
   probe: test_render.py::test_projection_metric_depth_and_labels
-- feature: render.raster.jit_env_active
-  rung: mapped
-  fallback: >-
-    Pad the raster JIT active-environment array for uninstanced soft primitives.
-  reason: >-
-    The JIT sizes the array by the largest instanced primitive; all-soft scenes can index beyond it.
-  checked_with: {genesis-world: '1.5.0'}
-  recheck_when: Raster JIT sizes env_active from the actual environment count.
-  probe: test_deformables.py::test_deformable_render_honors_live_state
 - feature: render.raster.material_fixups
   rung: mapped
   fallback: >-
