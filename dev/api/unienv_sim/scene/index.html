@@ -20508,12 +20508,14 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
 
 
 <a href="#unienv_sim.scene.SceneSampler.draw" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">draw</span><span class="p">(</span><span class="n">dist</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Dist (unienv_sim.scene.dist.Dist)" href="dist/#unienv_sim.scene.dist.Dist">Dist</a></span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            ResampleOn
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">draw</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">dist</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Dist (unienv_sim.scene.dist.Dist)" href="dist/#unienv_sim.scene.dist.Dist">Dist</a></span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            ResampleOn
 
 
   
       module-attribute
-   (unienv_sim.scene.dist.ResampleOn)" href="dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s1">'reset'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span>
+   (unienv_sim.scene.dist.ResampleOn)" href="dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s2">"reset"</span><span class="p">,</span> <span class="n">pose</span><span class="o">=</span><span class="kc">False</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -20523,7 +20525,8 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
 call in that episode returns the same values, independent of other
 streams or of the mask, and does not advance any counters. Before the
 first sample of a phase, draws preview that phase's first episode.
-<code>Choice</code> returns the selected values, as in scene fields.</p>
+<code>Choice</code> returns the selected values, as in scene fields. With
+<code>pose=True</code>, values are normalized xyz/wxyz poses, as for scene poses.</p>
 
 
     </div>

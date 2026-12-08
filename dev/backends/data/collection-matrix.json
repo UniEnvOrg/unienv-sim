@@ -533,5 +533,243 @@
         ]
       }
     }
+  },
+  "T1": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ],
+        "two_subupdate_final_reward": 0.5
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ],
+        "cuda_sync": {
+          "torch_sync_debug_iterations": 20,
+          "cupti_scoped_samples": 10,
+          "host_waits": 0
+        }
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ],
+        "cuda_sync": {
+          "torch_sync_debug_iterations": 20,
+          "cupti_scoped_samples": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0,
+          "fixtures": ["arm", "single fixed box"]
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ],
+        "cuda_sync": {
+          "torch_sync_debug_iterations": 20,
+          "cupti_scoped_samples": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "gains": "conformance arm defaults",
+        "contact": "zero gravity",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tasks.py::test_task_and_narrow_observation",
+        "envs": 2,
+        "narrow_matches_full": true,
+        "masked_parameters_preserved": true,
+        "success_hold_steps": 2,
+        "success_after_masked_reset": [
+          [
+            false,
+            false
+          ],
+          [
+            false,
+            true
+          ],
+          [
+            true,
+            true
+          ]
+        ]
+      }
+    }
   }
 }
