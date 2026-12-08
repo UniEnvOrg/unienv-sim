@@ -29,6 +29,11 @@ def _leaf(tree, path):
     return tree
 
 
+def _ignore_recorded_field(_label):
+    # The playback build already established that every value equals native state.
+    pass
+
+
 def _rows(value, field, label, ids, total, *, snapshot=False):
     shape = _SHAPES.get(field, ())
     value = value.value if isinstance(value, Fixed) else value
@@ -123,6 +128,7 @@ class RuntimeRenderControl:
                      "See the backend’s Sharp bits.", RuntimeWriteWarning, stacklevel=3)
         self._lighting_refusals = {path: partial(self._refuse_lighting_edit, route)
                                    for path, route in refusals.items()}
+        self._lighting_snapshot_routes = self._lighting_refusals
         self._lighting_targets = {}
         self._lighting_shared = {}
         self._light_indices = {}
@@ -182,6 +188,28 @@ class RuntimeRenderControl:
                           f"{route}: changing {label} rebuilds renderer resources. Declare runtime_control=True "
                           "on the emitter before building or use a different renderer. See the backend’s Sharp bits.",
                           consumer=route, role="render")
+
+    def _bind_replay_lighting(self, matches):
+        """Bind static recording columns to no-op restores at playback build."""
+        routes = dict(self._lighting_refusals)
+        live = self.world._scene_values["_lighting"]["options"]
+        for address, refuse in self._lighting_refusals.items():
+            index, part, *suffix = address
+            rig = self._authored_options[index]
+            spec = rig.dome if part == "dome" else next(light for light in rig.lights if light.name == suffix[0])
+            field = suffix[-1]
+            if not hasattr(spec, field):
+                continue
+            same = matches(address, _leaf(live, address))
+            if same is None:  # This recording carries no such column.
+                continue
+            label = "dome" if part == "dome" else f"light {suffix[0]!r}"
+            # Refuse authored variation on a paid restore route that was not
+            # enabled. Masked *sampling* remains a separate build-bound path.
+            if not same or _varying_fields(spec, (field,)):
+                refuse(f"{label} {field}")
+            routes[address] = _ignore_recorded_field
+        self._lighting_snapshot_routes = routes
 
     def _require_runtime_sample(self):
         if not self.world._compiled:
@@ -296,6 +324,7 @@ class RuntimeRenderControl:
         world = self.world
         tree = world._scene_values
         dist, targets = {}, {}
+        routes = self._lighting_snapshot_routes if snapshot else self._lighting_refusals
         for path, value in paths.items():
             field = path[-1]
             if path[0] != "_lighting":
@@ -317,8 +346,9 @@ class RuntimeRenderControl:
                     raise ValueError(f"Not a runtime lighting field: {'.'.join(path)}")
                 if spec is None or not hasattr(spec, field):
                     raise ValueError(f"{label} has no field {field!r} in lighting option index {path[2]}")
-                if (refuse := self._lighting_refusals.get(path[2:])) is not None:
-                    refuse(label)
+                if (route := routes.get(path[2:])) is not None:
+                    route(label)  # Build-bound refusal or constant replay no-op.
+                    continue
             if snapshot:
                 try:
                     _leaf(tree, path)

@@ -50,7 +50,13 @@ def _measurements(benchmarks, data):
                 value = result[field] if field in {"step_ms", "mutable_model_bytes"} else result["measurements_ms"][field]
                 if type(value) not in (int, float) or not isfinite(value) or value < 0:
                     raise ValueError(f"{case}[{n}].{field} must be a nonnegative finite number")
-                values.append(f"{value:.4g} {unit}")
+                note = f"{value:.4g} {unit}"
+                if (spread := result.get("spread_ms", {}).get(field)) is not None:
+                    lo, q1, q3, hi = (spread[k] for k in ("min_ms", "q1_ms", "q3_ms", "max_ms"))
+                    if not 0 <= lo <= q1 <= value <= q3 <= hi < float("inf") or spread["samples"] < 2:
+                        raise ValueError(f"{case}[{n}].{field}: inconsistent sample spread")
+                    note += f" (IQR {q1:.4g}–{q3:.4g}, range {lo:.4g}–{hi:.4g} ms; n={spread['samples']})"
+                values.append(note)
             lines.append(f"`{case}` · {field.replace('_', ' ')}: {' / '.join(values)}")
     return lines
 

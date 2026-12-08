@@ -44,7 +44,7 @@
       "warp-lang": "1.17.0"
     }
   },
-  "method": "Warm median ms, 7 samples (3 for renderer rebuilds and full reloads), device-fenced. Contact box and floor plus an actuated arm; render cases add one 32x32 RGB camera. Mask selects alternating rows, including one row at N=1. Full reload is timed after the same asset cache is warm. Capture numbers include rendering, not just a setter. Process peaks are observed totals, not per-field allocation sizes. Mass cases enable runtime_body_properties explicitly; their GPU recheck used the RTX 3080. All other GPU measurements used the RTX PRO 6000.",
+  "method": "Warm median ms, 7 samples (3 for renderer rebuilds and full reloads), device-fenced. Contact box and floor plus an actuated arm; render cases add one 32x32 RGB camera. Mask selects alternating rows, including one row at N=1. Full reload is timed after the same asset cache is warm. Capture numbers include rendering, not just a setter. Process peaks are observed totals, not per-field allocation sizes. Mass cases enable runtime_body_properties explicitly; their GPU recheck used the RTX 3080. The MJX JAX mass row at N=64 was repeated on the RTX PRO 6000 using 31 samples; its median is reported with IQR and range. All other GPU cases used the RTX PRO 6000.",
   "measurements": {
     "mujoco.mass": {
       "1": {
@@ -327,16 +327,47 @@
         }
       },
       "64": {
-        "step_ms": 2.825553,
+        "step_ms": 2.839332,
         "measurements_ms": {
-          "reset_all": 16.791856,
-          "reset_masked": 43.234551,
-          "setter_all": 2.071776,
-          "setter_masked": 5.080818
+          "reset_all": 15.738782,
+          "reset_masked": 42.548054,
+          "setter_all": 2.175692,
+          "setter_masked": 7.532587
         },
+        "spread_ms": {
+          "reset_all": {
+            "max_ms": 16.90485,
+            "min_ms": 15.258309,
+            "q1_ms": 15.577527,
+            "q3_ms": 15.875894,
+            "samples": 31
+          },
+          "reset_masked": {
+            "max_ms": 48.569758,
+            "min_ms": 41.561199,
+            "q1_ms": 42.292707,
+            "q3_ms": 42.763171,
+            "samples": 31
+          },
+          "setter_all": {
+            "max_ms": 6.761585,
+            "min_ms": 1.988241,
+            "q1_ms": 2.074477,
+            "q3_ms": 2.359157,
+            "samples": 31
+          },
+          "setter_masked": {
+            "max_ms": 12.713351,
+            "min_ms": 5.370039,
+            "q1_ms": 6.929634,
+            "q3_ms": 8.418795,
+            "samples": 31
+          }
+        },
+        "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
         "peak": {
-          "rss_gb": 2.793,
-          "gpu_mib": 782
+          "rss_gb": 2.95,
+          "gpu_mib": 1258
         }
       },
       "1024": {

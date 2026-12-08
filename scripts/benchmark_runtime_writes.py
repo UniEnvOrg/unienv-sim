@@ -45,7 +45,7 @@ def fence(world):
         torch.cuda.synchronize(world.device)
 
 
-def measure(world, fn, count):
+def measure(world, fn, count, *, stats=None):
     fn()  # Exclude the first graph capture, JIT compile and renderer warm-up.
     fence(world)
     values = []
@@ -54,6 +54,10 @@ def measure(world, fn, count):
         fn()
         fence(world)
         values.append((perf_counter_ns() - t) / 1e6)
+    if stats is not None:
+        q1, q3 = np.percentile(values, [25, 75])
+        stats.update(samples=count, min_ms=round(min(values), 6), q1_ms=round(float(q1), 6),
+                     q3_ms=round(float(q3), 6), max_ms=round(max(values), 6))
     return round(median(values), 6)
 
 
@@ -122,7 +126,8 @@ def run(args, result, tmp):
         result["measurements_ms"] = timings = {}
 
         def time(name, fn, count=args.samples):
-            timings[name] = measure(world, fn, count)
+            stats = result.setdefault("spread_ms", {}).setdefault(name, {})
+            timings[name] = measure(world, fn, count, stats=stats)
             print(f"{args.backend} {args.case} N={args.envs} {name}: {timings[name]:.6f} ms", flush=True)
 
         if args.case in {"baseline", "enabled", "mass", "contact", "park"}:
