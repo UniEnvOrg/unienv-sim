@@ -87,7 +87,6 @@ class MjxFuncWorld(FuncWorld):
         self.entities, self.aliases, self.slot_choice = entities, aliases, choice
         self.flexes = flexes or {}
         self.batch_size = batch_size
-        self.parameter_fields = frozenset(parameters)
         self.world_subtimestep = float(host.opt.timestep)
         self.world_timestep = self.world_subtimestep * substeps
         self.substeps = substeps

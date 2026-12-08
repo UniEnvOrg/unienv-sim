@@ -8,7 +8,7 @@ from unienv_sim.errors import unsupported
 from unienv_sim.plugins import get_backend
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.world._runtime_writes import (
-    object_specs,
+    dynamic_body_properties,
     runtime_body_properties_option,
 )
 from unienv_sim.world.build_report import DEFORMABLE_RULES
@@ -74,8 +74,7 @@ def scene_options(world, scene, physics, gs, options, soft):
         'gravity': tuple(scene.physics.gravity)}, 'sim')
     rigid = source.get('rigid', {})
     bindings = world.physics_plan.override_bindings if physics else {}
-    needs_links = physics and (runtime_body_properties_option(world) or any(
-        obj.mass is not None for _, obj in object_specs(scene)) or
+    needs_links = physics and (runtime_body_properties_option(world) or any(field == "mass" for _, field in dynamic_body_properties(scene)) or
         any(b.scope == 'link' for plan in bindings.values() for b in plan))
     needs_dofs = any(plan and writes_dof_info(world.asset_ir(key), plan) for key, plan in bindings.items())
     opts['rigid_options'] = option(gs.options.RigidOptions, {

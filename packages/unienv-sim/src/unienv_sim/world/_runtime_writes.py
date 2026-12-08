@@ -1,4 +1,5 @@
 """Freeze-time policy for runtime field writes (never invoked by step or reset)."""
+from functools import partial
 from warnings import warn
 
 from ..errors import unsupported
@@ -25,6 +26,8 @@ def scale_refusal(backend, key):
 
 def check_physics_writes(scene, backend, bindings, options, slot_modes):
     family = {"mujoco", "mjwarp", "mjx"}
+    if backend in family | {"genesis"}:
+        _body_properties_option(backend, options)
     reset_entities = {key for key, obj in object_specs(scene) if obj.resample_on == "reset"}
     reset_entities.update(robot.name for robot in scene.robots if robot.resample_on == "reset")
     # One build warning covers every expensive reset field on this physics route.
@@ -60,23 +63,49 @@ def check_physics_writes(scene, backend, bindings, options, slot_modes):
         warn(f"{backend}: {' '.join(notes)} See the backend’s Sharp bits.", RuntimeWriteWarning, stacklevel=3)
 
 
-def runtime_body_properties_option(world):
-    value = world.options.get("runtime_body_properties", False)
+def _body_properties_option(backend, options):
+    value = options.get("runtime_body_properties", False)
     if type(value) is not bool:
-        raise ValueError(f"{world.backend_name}: runtime_body_properties must be a bool")
+        raise ValueError(f"{backend}: runtime_body_properties must be a bool")
     return value
+
+
+def runtime_body_properties_option(world):
+    return _body_properties_option(world.backend_name, world.options)
 
 
 def require_body_property_layout(backend, entity, field):
     raise unsupported(WORLD_RULES, "world.runtime_write.layout", f"entity/{entity}/{field}",
-                      f"{backend}: writing BodyProperties.{field} on {entity!r} needs native batch storage; "
-                      "declare the property in the scene or build with options={'runtime_body_properties': True}. "
+                      f"{backend}: writing BodyProperties.{field} on {entity!r} requires build option "
+                      "runtime_body_properties=True. Authored values do not enable ad hoc setters. "
                       "See the backend’s Sharp bits.", subject=entity, consumer=f"{backend}:physics", role="physics")
 
 
-def authored_body_properties(scene, world):
-    """Object shorthands are row-packed even when their authored value is fixed."""
+def bind_property_writers(world, write, *, cheap=(), paid=()):
+    """Select actual setter/refusal callables once for this build, not from native storage."""
+    enabled = runtime_body_properties_option(world)
+
+    def refuse(prop, entity, *_args, **_kwargs):
+        require_body_property_layout(world.backend_name, entity, prop)
+
+    return {prop: partial(write if prop in cheap or enabled else refuse, prop) for prop in (*cheap, *paid)}
+
+
+def body_property_writer(world, field):
+    try:
+        return world._property_writers[field]
+    except KeyError as exc:
+        raise ValueError(f"{world.backend_name}: unknown BodyProperties property {field!r}") from exc
+
+
+def dynamic_body_properties(scene):
+    """Only distributions that can differ per row need authored batch storage."""
+    return frozenset((key, field) for key, obj in object_specs(scene)
+                     for field in ("mass", "friction", "restitution")
+                     if isinstance(getattr(obj, field), Dist) and not isinstance(getattr(obj, field), Fixed))
+
+
+def batched_body_properties(scene, world):
     if runtime_body_properties_option(world):
         return {"mass", "friction", "restitution"}
-    return {field for _, obj in object_specs(scene) for field in ("mass", "friction", "restitution")
-            if getattr(obj, field) is not None}
+    return {field for _, field in dynamic_body_properties(scene)}

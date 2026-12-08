@@ -29,9 +29,10 @@ from unienv_sim.state.slots import (
 )
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
-from unienv_sim.world._runtime_writes import authored_body_properties
+from unienv_sim.world._runtime_writes import batched_body_properties, dynamic_body_properties, runtime_body_properties_option
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco.assembly import attach_entities
+from unienv_sim_mujoco.components import apply_fixed_properties
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
@@ -66,6 +67,7 @@ from ._upstream import mjw
 from .components import (
     BATCHED_CONSTANTS,
     PROPERTY_FIELDS,
+    BodyProperties,
     apply_native_overrides,
     apply_scene_properties,
 )
@@ -190,7 +192,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return self._tensor(a, torch.long)
 
     def _bind_part(self, part):
-        part.bind(self._host)
         part.qidx, part.vidx = self._indexer(part.q), self._indexer(part.v)
         bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
         part.bidx = self._indexer(np.maximum(bids, 0))
@@ -291,6 +292,12 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         m = self._host
         if not self._render_only:
             validate_spatial_tendons(m)
+            for part in self._parts.values():
+                part.bind(m)
+            self._dynamic_properties = dynamic_body_properties(self.scene)
+            apply_fixed_properties(self, m)
+            self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
+            self._property_writers = BodyProperties.bind_writers(self)
         d = mj.MjData(m)
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
@@ -301,7 +308,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         fields = set()
         if not self._render_only:
             fields = bind_native_overrides(self, m)
-            for prop in authored_body_properties(self.scene, self):
+            for prop in batched_body_properties(self.scene, self):
                 fields.update(PROPERTY_FIELDS[prop])
             if fields & CONSTANT_FIELDS:
                 fields.update(BATCHED_CONSTANTS)

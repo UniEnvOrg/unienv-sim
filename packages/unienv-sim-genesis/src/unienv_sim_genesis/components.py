@@ -20,7 +20,7 @@ from unienv_sim.components.contracts import (
 )
 from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
-from unienv_sim.world._runtime_writes import require_body_property_layout
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer
 
 from ._checkpoint import SolvedReading
 from ._rigid import rotate
@@ -250,10 +250,16 @@ class BodyProperties(BodyPropertiesContract):
                 result[select] = _get(bind, prop, chosen)
         return result
 
+    @staticmethod
+    def bind_writers(world):
+        writers = bind_property_writers(world, BodyProperties(world)._write_enabled, cheap=("friction",), paid=("mass",))
+        writers["restitution"] = lambda *_args: BodyProperties._check("restitution")
+        return writers
+
     def set(self, entity: str, prop: str, values: torch.Tensor | np.ndarray | Sequence, mask: Mask = None) -> None:
-        self._check(prop)
-        if prop == "mass" and not self.world.native.rigid_solver.is_links_info_batched:
-            require_body_property_layout("genesis", entity, prop)
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         rows = self.world._rows(mask)
         values = self.world._array(values)
         ir = self.world.asset_ir(entity)
@@ -296,7 +302,7 @@ def _set(bind, prop, values, rows):
             solver.set_geoms_friction_ratio(ratio.contiguous(), ids, rows)
 
 
-def apply_sampled_properties(world, sample, rows):
+def apply_sampled_properties(world, sample, rows, *, build=False):
     """Apply scene object shorthands, independently for every built variant."""
     values = sample.values
     assets = list((obj.name, values[obj.name]) for obj in world.scene.objects if obj.name in values)
@@ -308,7 +314,10 @@ def apply_sampled_properties(world, sample, rows):
         if bind is None:
             continue
         if "mass" in data:
-            bind.native.set_mass(world._array(data["mass"]), rows)
+            if (name, "mass") in world._dynamic_properties or world._reset_fixed_mass:
+                bind.native.set_mass(world._array(data["mass"]), rows)
+            elif build:
+                bind.native.set_mass(float(data["mass"][0]))
         if "friction" in data:
             _set(bind, "friction", world._array(data["friction"])[:, None].expand(-1, len(bind.links)), rows)
 

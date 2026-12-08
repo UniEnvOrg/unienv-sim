@@ -139,10 +139,12 @@ def _sampled_parts(world, sample, *, part_order: bool, sampled_choices_only: boo
 
 
 def iter_sampled_properties(world, sample: SceneSample, *, part_order: bool = False,
-                            sampled_choices_only: bool = False) -> Iterator[tuple[Part, str, object]]:
+                            sampled_choices_only: bool = False, fields=None, fixed=False) -> Iterator[tuple[Part, str, object]]:
     """Yield active property writes in the adapter's established sample order."""
     for part, values in _sampled_parts(world, sample, part_order=part_order, sampled_choices_only=sampled_choices_only):
         if part.present:
             for prop in ("mass", "friction", "restitution"):
+                if fields is not None and (((part.key, prop) in fields) == fixed):
+                    continue
                 if prop in values and values[prop][0] is not None:
                     yield part, prop, values[prop]

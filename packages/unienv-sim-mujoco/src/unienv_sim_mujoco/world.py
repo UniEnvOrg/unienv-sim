@@ -34,7 +34,7 @@ from .bindings import (
     build_state_spaces,
 )
 from .checkpoint import Checkpoint
-from .components import object_property
+from .components import BodyProperties, object_property
 from .flex import attach_flexes, configure_flex
 from .model import Part, mj
 from .options import apply_physics_options, new_spec, observe, physics_options
@@ -152,6 +152,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def _compile_physics(self, m):
         # Set clamp/bias flags on the template before Batch takes its model copy.
+        self._property_writers = BodyProperties.bind_writers(self)
         fields = bind_native_overrides(self, m)
         self._sim = simulation_rows(m, self.batch_size, self._threads)
         self._parked = [()] * self.batch_size

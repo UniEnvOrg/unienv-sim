@@ -570,6 +570,7 @@ def test_raster_survives_refused_madrona_rebuild(genesis_device):
 def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
     from unienv_sim import DistantLight, Lighting
     from unienv_sim.conformance.scenes import asset
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
     def build(variant):
         return make_world(SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
@@ -587,6 +588,13 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
     try:
         initialize(batch)
         baseline = rgb(batch)
+        blocked = build('raster')
+        try:
+            if blocked.graphics_paths['raster'][0] == 'opengl-egl':
+                with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
+                    initialize(blocked)
+        finally:
+            blocked.close()
         batch.render_pipeline.set_light('key', illuminance=50.)
         assert np.any(rgb(batch) != baseline)
         assert batch._cameras.rebuild_count == 1

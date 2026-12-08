@@ -574,7 +574,8 @@ def test_hosted_mujoco_components_and_placement():
     from unienv_sim.plugins import resolve_component
 
     pytest.importorskip("mujoco")
-    w = make_world(contact_scene(), physics="mujoco", physics_host=HostConfig(), num_envs=2)
+    w = make_world(contact_scene(), physics="mujoco", physics_host=HostConfig(), num_envs=2,
+                   options={"runtime_body_properties": True})
     try:
         with pytest.raises(ValueError, match="unavailable with hosted physics"):
             resolve_component(w, "VisualMaterials")

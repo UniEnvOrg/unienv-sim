@@ -28,9 +28,10 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.slots import validate_slot_rows
 from unienv_sim.state.spaces import deformable_state_space
-from unienv_sim.world._runtime_writes import authored_body_properties
+from unienv_sim.world._runtime_writes import batched_body_properties, dynamic_body_properties, runtime_body_properties_option
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
+from unienv_sim_mujoco.components import apply_fixed_properties
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
@@ -65,7 +66,7 @@ from ._upstream import (
     restore_checkpoint_solver_fields,
 )
 from .cache import configure_compilation_cache
-from .components import PROPERTY_FIELDS, property_columns
+from .components import PROPERTY_FIELDS, BodyProperties, property_columns
 from .functional import MjxFuncWorld, put_properties
 from .sensors import (
     add_net_contact_sensors,
@@ -293,8 +294,12 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                            for name in net_force_names)
         for p in self._parts.values():
             p.bind(host)
+        self._dynamic_properties = dynamic_body_properties(self.scene)
+        apply_fixed_properties(self, host)
+        self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
+        self._property_writers = BodyProperties.bind_writers(self)
         fields = bind_native_overrides(self, host)
-        for prop in authored_body_properties(self.scene, self):
+        for prop in batched_body_properties(self.scene, self):
             fields.update(PROPERTY_FIELDS[prop])
         if fields & _CHANGED_INERTIA:
             fields.update(_CONSTANT_OUTPUTS)
@@ -320,6 +325,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                            params, self.device, self._substeps, batch_size=self.batch_size, capacity=self._capacity,
                                            flexes=self._flexes, contact_sensors=net_forces,
                                            debug_checks=self._debug_checks)
+        self.func_world.property_writes = runtime_body_properties_option(self)
         self.func_world.contact_entity_kinds = contact_entity_kinds(self.scene)
         self.func_world.contact_partners = {request: partner_reader(host, groups, self.backend, self.device, self.batch_size)
                                            for request, groups in partner_groups.items()}
@@ -619,7 +625,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         ids = sample.env_ids
         writes = []
         host = self._host
-        for p, prop, sampled in iter_sampled_properties(self, sample):
+        for p, prop, sampled in iter_sampled_properties(self, sample, fields=self._sampled_property_fields):
             bids = np.asarray(p.index.native_body_ids)
             value = np.asarray(sampled, dtype=float)
             if prop == "mass":

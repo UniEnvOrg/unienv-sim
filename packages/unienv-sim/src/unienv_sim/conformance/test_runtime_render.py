@@ -163,6 +163,15 @@ def test_runtime_dome_tint(sim_backend, render_role, tmp_path):
     try:
         initialize(world)
         pipe = world.render_pipeline
+        if sim_backend == "mjwarp" and "raytrace" in variants:
+            before = host(pipe.render(["raytrace"])["raytrace"]["rgb"]).copy()
+            sky = world._rigs[0].background
+            contexts = dict(world._contexts)
+            pipe.set_dome(rotation=np.pi / 2)
+            np.testing.assert_array_equal(host(pipe.render(["raytrace"])["raytrace"]["rgb"]), before)
+            assert world._rigs[0].background == sky
+            assert world._contexts.keys() == contexts.keys()
+            assert all(world._contexts[key] is value for key, value in contexts.items())
         pipe.set_dome(color=(1., .05, .05), intensity=170.)
         red_frames = pipe.render(list(variants))
         for v, images in red_frames.items():

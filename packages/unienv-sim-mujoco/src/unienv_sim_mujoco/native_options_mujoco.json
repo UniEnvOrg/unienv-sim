@@ -339,6 +339,7 @@
     "integrator",
     "iterations",
     "render_gpu",
+    "runtime_body_properties",
     "substeps",
     "threads",
     "timestep"

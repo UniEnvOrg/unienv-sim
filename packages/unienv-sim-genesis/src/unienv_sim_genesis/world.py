@@ -22,7 +22,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import mounted_camera_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_slot_assets
 from unienv_sim.world import Renderer, SimWorld
-from unienv_sim.world._runtime_writes import scale_refusal
+from unienv_sim.world._runtime_writes import dynamic_body_properties, runtime_body_properties_option, scale_refusal
 from unienv_sim.world.index import IndexMaps
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.sim_world import Role
@@ -44,7 +44,7 @@ from ._segmentation import source_visuals
 from ._soft import SoftScene
 from ._state import StatePacking
 from ._upstream import is_initialized
-from .components import apply_sampled_overrides, apply_sampled_properties
+from .components import BodyProperties, apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
 
@@ -387,8 +387,11 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._combined_drives = tuple(bind for bind in self._rigids.values() if bind.force_drives)
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._space, self._index = self._schemas()
+        self._property_writers = BodyProperties.bind_writers(self)
         sample, rows = self.sampled_scene(), self._rows(None)
-        self._apply_properties(sample, rows)
+        self._dynamic_properties = dynamic_body_properties(self.scene)
+        self._reset_fixed_mass = runtime_body_properties_option(self)
+        self._apply_properties(sample, rows, build=True)
         self._place_beams(sample, rows)
         if self._has_park:
             self._parking.bind(self)
@@ -458,8 +461,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         if self._cameras:
             self._cameras.update(sample, rows)
 
-    def _apply_properties(self, sample, rows):
-        apply_sampled_properties(self, sample, rows)
+    def _apply_properties(self, sample, rows, *, build=False):
+        apply_sampled_properties(self, sample, rows, build=build)
         apply_sampled_overrides(self, sample, rows)
 
     def read_mount_motion(self, entity, link):

@@ -53,7 +53,7 @@ def main(mode, backend, path):
     arm = replace(arm_scene().robots[0], base_pose=pose)
     scene = replace(tactile_scene, robots=[arm], slots=[slot])
     size = 2 if mode in ("capture", "ablate") else 3
-    options = {"runtime_body_properties": True} if backend in {"mjwarp", "mjx"} else {}
+    options = {"runtime_body_properties": True} if backend in {"mujoco", "mjwarp", "mjx"} else {}
     world = make_world(scene, physics=backend, num_envs=size, seed=11 if mode in ("capture", "ablate") else 93,
                        options=options)
     imu = IMUNode(world, "imu", mount=("box", "box"))

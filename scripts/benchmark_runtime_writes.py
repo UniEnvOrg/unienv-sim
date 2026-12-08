@@ -99,7 +99,7 @@ def run(args, result, tmp):
         register(OVPHYSX)
     scene = fixture(args.case, args.backend, tmp)
     options = {"impl": args.impl} if args.impl else {}
-    if args.case == "enabled":
+    if args.case == "enabled" or (args.case == "mass" and args.backend in {"mujoco", "mjwarp", "mjx"}):
         options["runtime_body_properties"] = True
     if args.backend == "ovphysx" and args.case == "contact":
         options["runtime_materials_on_cpu"] = True

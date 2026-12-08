@@ -131,7 +131,7 @@ def resolve_backdrop_source(option, caps):
         return None
     # Dome tint is applied separately when materializing its implicit background.
     return Background(color=dome.color if dome.texture is None else None, texture=dome.texture,
-                      rotation=dome.rotation, intensity=dome.intensity, layout=dome.layout)
+                      rotation=0. if dome.texture is None else dome.rotation, intensity=dome.intensity, layout=dome.layout)
 
 
 def _shadows(caps, kind):
@@ -393,7 +393,11 @@ def _apply(lighting, caps, *, report=None):
                       if item.subject_id != "dome" or item.rule_id not in {
                           "lighting.shadows", "lighting.dome.ambient", "lighting.dome.key", "lighting.dome.ambient+key"})
     background = rules.sky
+    if background is not None and background.texture is None:
+        background = replace(background, rotation=0.)
     dome = lighting.dome
+    if dome is not None and dome.texture is None:
+        dome = replace(dome, rotation=0.)
     native_coupled = rules.native_coupled
     if background is not None and not native_coupled:
         if rules.bake_gradient:

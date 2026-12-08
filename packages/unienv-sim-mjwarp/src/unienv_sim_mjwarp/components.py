@@ -10,7 +10,7 @@ from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_STIFFNESS,
     direct_restitution_damping,
 )
-from unienv_sim.world._runtime_writes import require_body_property_layout
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer
 from unienv_sim_mujoco.assembly import iter_sampled_properties
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
@@ -127,10 +127,15 @@ class BodyProperties(FamilyBodyProperties):
                     result[match, i] = torch.where((value == value[:, :1]).all(dim=1), value[:, 0], torch.nan)
         return result
 
+    @staticmethod
+    def bind_writers(world):
+        return bind_property_writers(world, BodyProperties(world, "__writer")._write_enabled, paid=PROPERTY_FIELDS)
+
     def set(self, entity, prop, values, mask=None):
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         w = self.world
-        if prop in PROPERTY_FIELDS and not PROPERTY_FIELDS[prop] <= w._property_fields:
-            require_body_property_layout("mjwarp", entity, prop)
         rows = w._rows(mask)
         n = w.batch_size if mask is None else len(rows)
         values = w._tensor(values, torch.float32)
@@ -184,7 +189,7 @@ def _set(w, writes):
 def apply_scene_properties(w, sample, mask):
     rows = w._rows(mask)
     writes = []
-    for p, prop, sampled in iter_sampled_properties(w, sample, sampled_choices_only=True):
+    for p, prop, sampled in iter_sampled_properties(w, sample, sampled_choices_only=True, fields=w._sampled_property_fields):
         bids = [bid for bid in p.index.native_body_ids if bid >= 0]
         value = w._tensor(sampled, torch.float32)
         if prop == "mass":

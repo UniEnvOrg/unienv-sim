@@ -1,5 +1,7 @@
 """Tests limited to the MuJoCo representation; portable tests live in the kit."""
 
+from contextlib import closing
+
 import numpy as np
 import pytest
 from unienv_sim import (
@@ -114,8 +116,15 @@ def test_batched_properties_scale_inertia_without_private_models():
     from unienv_sim import Uniform
     from unienv_sim.conformance.scenes import contact_scene
 
+    from unienv_sim.errors import UnsupportedError
+
     scene = contact_scene()
-    world = initialize(make_world(scene, physics="mujoco", num_envs=3))
+    with closing(initialize(make_world(scene, physics="mujoco", num_envs=3))) as default:
+        props = resolve_component("mujoco", "BodyProperties")(default, "properties")
+        with pytest.raises(UnsupportedError, match="runtime_body_properties=True"):
+            props.set("box", "mass", [[5.]], [False, True, False])
+        assert default.native_batch.expanded("body_mass") is None
+    world = initialize(make_world(scene, physics="mujoco", num_envs=3, options={"runtime_body_properties": True}))
     try:
         base = world.native_model(0)
         batch = world.native_batch
@@ -234,7 +243,7 @@ def test_unparking_after_mass_randomization_restores_floor_contact():
 def test_legacy_native_shares_both_unedited_and_equal_models_until_write():
     from unienv_sim.conformance.scenes import contact_scene
 
-    world = initialize(make_world(contact_scene(), physics="mujoco", num_envs=6))
+    world = initialize(make_world(contact_scene(), physics="mujoco", num_envs=6, options={"runtime_body_properties": True}))
     try:
         props = resolve_component("mujoco", "BodyProperties")(world, "properties")
         props.set("box", "mass", [[5.], [5.]], [False, True, False, False, True, False])
@@ -288,7 +297,8 @@ def test_live_mass_edit_refreshes_constants_and_contact_trajectory(num_envs):
 
     from unienv_sim.conformance.scenes import contact_scene
 
-    world = initialize(make_world(contact_scene(), physics="mujoco", num_envs=num_envs, seed=91))
+    world = initialize(make_world(contact_scene(), physics="mujoco", num_envs=num_envs, seed=91,
+                                  options={"runtime_body_properties": True}))
     try:
         if num_envs > 1:
             with pytest.warns(RuntimeWarning, match="switches to per-row MjData"):

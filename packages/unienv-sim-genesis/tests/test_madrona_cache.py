@@ -46,7 +46,9 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
     from unienv_sim import DistantLight
     from unienv_sim.plugins.capabilities import LightingCapabilities
     from unienv_sim.world._runtime_writes import RuntimeWriteWarning
+    from unienv_sim.world.graphics import GraphicsUnavailable
     from unienv_sim_genesis._render.batch import Batch
+    from unienv_sim_genesis._render.raster import Raster
     from unienv_sim_genesis.world import GenesisWorld
 
     props = SimpleNamespace(major=8, minor=6, multi_processor_count=68)
@@ -95,3 +97,16 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
         assert vars(renderer._geom_retriever) == vars(before)
         assert os.environ[cache._CACHE_ENV] == '/legacy'
     assert built == [{'n_envs': 2}] + [{}] * 10
+
+    raster = Raster(cameras, scene, None)
+    egl = {"render_api": "opengl-egl"}
+    raster.register(egl)
+    with pytest.raises(GraphicsUnavailable, match="EGL_BAD_CONTEXT"):
+        batch.register({})
+    raster.release()
+    batch.register({})
+    with pytest.raises(GraphicsUnavailable, match="EGL_BAD_CONTEXT"):
+        raster.register(egl)
+    batch.release()
+    raster.register(egl)
+    raster.release()

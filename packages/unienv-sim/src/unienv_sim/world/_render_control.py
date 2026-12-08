@@ -1,5 +1,6 @@
 """Renderer-independent runtime state, expressed in the authored rig's physical units."""
 from collections.abc import Mapping
+from functools import partial
 from warnings import warn
 
 import numpy as np
@@ -17,7 +18,7 @@ from ..scene.sample import (
 from ..state.arrays import to_numpy
 from ._runtime_writes import RuntimeWriteWarning
 from .build_report import WORLD_RULES
-from .lighting import adapt_light, resolve_backdrop_source
+from .lighting import _varying_fields, adapt_light, light_kind, resolve_backdrop_source
 
 _SHAPES = {"pose": (7,), "color": (3,), "size": (2,)}
 
@@ -68,20 +69,23 @@ class RuntimeRenderControl:
                 self._plans_by_option.setdefault(str(plan.selection.index), []).append((backend, variant, plan))
 
         # These routes retain mutable native resources only for author-declared emitters.
-        self._rebuild_lighting = {}
-        warned = set()
+        refusals = {}
+        self._runtime_bounds = {}
+        warnings = {}
         for index, plans in self._plans_by_option.items():
             rig = self._authored_options[index]
             for backend, variant, plan in plans:
                 if (backend, variant) == ("genesis", "batch"):
                     for light in rig.lights:
                         if not light.runtime_control and self._has_direct(light.name, plan):
-                            self._rebuild_lighting[index, "lights", light.name] = "genesis.batch"
+                            refusals.update({(index, "lights", light.name, f): "genesis.batch" for f in LIGHT_FIELDS})
                     if rig.dome is not None and not rig.dome.runtime_control and self._draws_dome(plan):
-                        self._rebuild_lighting[index, "dome"] = "genesis.batch"
+                        fields = DOME_FIELDS if rig.dome.texture is not None else ("color", "intensity")
+                        refusals.update({(index, "dome", f): "genesis.batch" for f in fields})
                 if ((backend, variant) == ("genesis", "nyx") and rig.dome is not None
                         and not rig.dome.runtime_control and self._draws_dome(plan)):
-                    self._rebuild_lighting[index, "dome"] = "genesis.nyx"
+                    fields = DOME_FIELDS if rig.dome.texture is not None else ("color", "intensity")
+                    refusals.update({(index, "dome", f): "genesis.nyx" for f in fields})
                 route = f"{backend}.{variant}"
                 if rig.dome is None or not self._draws_dome(plan):
                     continue
@@ -102,23 +106,82 @@ class RuntimeRenderControl:
                     cost = "projects a cubemap and rebuilds the ray context (~0.17 s for textured yaw)"
                 if not fields:
                     continue
-                if not rig.dome.runtime_control:
-                    for field in fields:
-                        self._rebuild_lighting[index, "dome", field] = route
-                elif route not in warned:
-                    warned.add(route)
-                    warn(f"{route}: a new dome {', '.join(fields)} {cost}. See the backend’s Sharp bits.",
-                         RuntimeWriteWarning, stacklevel=3)
+                note = warnings.setdefault(route, (cost, set(), set()))
+                if rig.dome.runtime_control:
+                    note[1].update(fields)
+                else:
+                    refusals.update({(index, "dome", field): route for field in fields})
+                    note[2].update(_varying_fields(rig.dome, (*fields, "texture")))
+        for route, (cost, manual, authored) in warnings.items():
+            if manual or authored:
+                why = []
+                if authored:
+                    why.append(f"authored dome {', '.join(sorted(authored))} resampling on masked reload")
+                if manual:
+                    why.append(f"manual dome {', '.join(sorted(manual))} editing")
+                warn(f"{route}: {', and '.join(why)} activates a write that {cost}. "
+                     "See the backend’s Sharp bits.", RuntimeWriteWarning, stacklevel=3)
+        self._lighting_refusals = {path: partial(self._refuse_lighting_edit, route)
+                                   for path, route in refusals.items()}
+        self._lighting_targets = {}
+        self._lighting_shared = {}
+        self._light_indices = {}
+        self._dome_options = []
+        for index, plans in self._plans_by_option.items():
+            rig = self._authored_options[index]
+            if any(self._draws_dome(plan) for _, _, plan in plans):
+                self._dome_options.append(index)
+            for light in rig.lights:
+                self._light_indices.setdefault(light.name, []).append(index)
+            for backend, variant, plan in plans:
+                caps = plan.capabilities
+                renderer = self.renderer_for_route((backend, variant))
+                for light in rig.lights:
+                    if not self._has_direct(light.name, plan):
+                        continue
+                    refused = () if plan.option_rules is None else tuple(
+                        item for item in plan.option_rules(plan.selection.value, edited_light=light)
+                        if item.category == "refused")
+                    shared = refused or ("lights" if "lights" not in caps.per_env else None)
+                    for field in LIGHT_FIELDS:
+                        if not hasattr(light, field):
+                            continue
+                        self._bind_lighting_target((index, "lights", light.name, field), renderer, plan, shared)
+                    for kind, field, lo, hi in caps.light_angle_limits:
+                        if kind == light_kind(light):
+                            address = (index, "lights", light.name, field)
+                            a, b = self._runtime_bounds.get(address, (-float("inf"), float("inf")))
+                            self._runtime_bounds[address] = max(a, lo), min(b, hi)
+                if self._draws_dome(plan):
+                    for field in DOME_FIELDS:
+                        if field == "rotation" and rig.dome.texture is None:
+                            continue  # A constant sky has no yaw or native update.
+                        required = ["dome"]
+                        if self._draws_dome_background(plan):
+                            required.append("background")
+                        if rig.dome.texture is not None and "texture" not in caps.dome and "distant" in caps.lights:
+                            required.append("lights")
+                        reason = next((kind for kind in required if kind not in caps.per_env), None)
+                        self._bind_lighting_target((index, "dome", field), renderer, plan, reason)
+                    if rig.dome.texture is not None:
+                        self._bind_lighting_target((index, "dome", "texture"), renderer, plan, None)
+                if rig.background is not None and plan.backdrop_background is None:
+                    for field in ("texture", "rotation", "intensity") if rig.background.texture is not None else ("intensity",):
+                        self._bind_lighting_target((index, "background", field), renderer, plan, None)
+        drawn_lights = {key[2] for key in self._lighting_targets if key[1] == "lights"}
+        self._light_indices = {name: indices for name, indices in self._light_indices.items() if name in drawn_lights}
 
-    def _lighting_rebuild_route(self, path):
-        return self._rebuild_lighting.get(path[2:]) or self._rebuild_lighting.get(path[2:-1])
+    def _bind_lighting_target(self, address, renderer, plan, shared):
+        self._lighting_targets.setdefault(address, set()).add(renderer)
+        if shared:
+            self._lighting_shared.setdefault(address, (plan.selection.consumer, shared))
 
-    def _require_lighting_mutable(self, path, label):
-        if (route := self._lighting_rebuild_route(path)) is not None:
-            raise unsupported(WORLD_RULES, "world.runtime_write.lighting", f"lighting/{label}",
-                              f"{route}: changing {label} rebuilds renderer resources. Declare runtime_control=True "
-                              "on the emitter before building or use a different renderer. See the backend’s Sharp bits.",
-                              consumer=route, role="render")
+    @staticmethod
+    def _refuse_lighting_edit(route, label):
+        raise unsupported(WORLD_RULES, "world.runtime_write.lighting", f"lighting/{label}",
+                          f"{route}: changing {label} rebuilds renderer resources. Declare runtime_control=True "
+                          "on the emitter before building or use a different renderer. See the backend’s Sharp bits.",
+                          consumer=route, role="render")
 
     def _require_runtime_sample(self):
         if not self.world._compiled:
@@ -150,11 +213,10 @@ class RuntimeRenderControl:
         return SceneSample("build", rows, {"_lighting": self.world._scene_values["_lighting"]})
 
     def _light_options(self, name):
-        options = [index for index in self._plans_by_option
-                   if any(light.name == name for light in self._authored_options[index].lights)]
-        if not any(self._has_direct(name, plan) for i in options for _, _, plan in self._plans_by_option[i]):
-            raise ValueError(f"No renderer draws light {name!r}")
-        return options
+        try:
+            return self._light_indices[name]
+        except KeyError as exc:
+            raise ValueError(f"No renderer draws light {name!r}") from exc
 
     def light(self, name):
         """Copy current source values. If options disagree, return a map keyed by option index."""
@@ -177,33 +239,23 @@ class RuntimeRenderControl:
     def set_dome(self, *, mask=None, **values):
         """Edit intensity in nits/texel, rotation about +Z in radians, and linear RGB tint."""
         self._require_runtime_sample()
-        sample = self._lighting_sample()
-        indices = []
-        for index, plans in self._plans_by_option.items():
-            if self._authored_options[index].dome is None:
-                continue
-            for _, _, plan in plans:
-                rigs = plan.batch(sample)
-                visible = self._draws_dome_background(plan)
-                authored_names = {light.name for light in plan.selection.value.lights}
-                if any(r.dome is not None or (visible and r.background is not None)
-                       or any(light.name not in authored_names for light in r.lights) for r in rigs):
-                    indices.append(index)
-                    break
+        indices = self._dome_options
         if not indices:
             raise ValueError("No renderer draws a dome")
         self._write_runtime({("_lighting", "options", index, "dome", field): value
                              for index in indices for field, value in values.items()}, self.world.env_ids(mask))
 
     def render_state(self, mask=None):
-        """Snapshot of camera offsets and numeric source lighting fields; each leaf is (N, ...)."""
+        """Snapshot of camera offsets and writable source lighting fields; each leaf is (N, ...)."""
         self._require_runtime_sample()
         ids = self.world.env_ids(mask)
         source = self.world._scene_values["_lighting"]["options"]
         return {"cameras": {name: self.world._scene_values[name]["pose"][ids].copy() for name in self._cameras},
-                "options": {index: {"lights": {name: {k: v[ids].copy() for k, v in fields.items() if k in LIGHT_FIELDS}
+                "options": {index: {"lights": {name: {k: v[ids].copy() for k, v in fields.items() if k in LIGHT_FIELDS
+                                                        and (index, "lights", name, k) not in self._lighting_refusals}
                                                for name, fields in option["lights"].items()},
-                                    "dome": {k: v[ids].copy() for k, v in option["dome"].items() if k in DOME_FIELDS}}
+                                    "dome": {k: v[ids].copy() for k, v in option["dome"].items() if k in DOME_FIELDS
+                                             and (index, "dome", k) not in self._lighting_refusals}}
                             for index, option in source.items()}}
 
     def validate_render_state(self, snapshot, mask=None):
@@ -243,7 +295,7 @@ class RuntimeRenderControl:
             return
         world = self.world
         tree = world._scene_values
-        dist, targets, specs, rebuilds = {}, {}, {}, set()
+        dist, targets = {}, {}
         for path, value in paths.items():
             field = path[-1]
             if path[0] != "_lighting":
@@ -265,9 +317,8 @@ class RuntimeRenderControl:
                     raise ValueError(f"Not a runtime lighting field: {'.'.join(path)}")
                 if spec is None or not hasattr(spec, field):
                     raise ValueError(f"{label} has no field {field!r} in lighting option index {path[2]}")
-                specs[path] = spec
-                if self._lighting_rebuild_route(path) is not None:
-                    rebuilds.add(path)
+                if (refuse := self._lighting_refusals.get(path[2:])) is not None:
+                    refuse(label)
             if snapshot:
                 try:
                     _leaf(tree, path)
@@ -282,10 +333,14 @@ class RuntimeRenderControl:
             for path, (label, stream) in targets.items():
                 a, broadcast = _rows(draws.get(stream, paths[path]), path[-1], label, ids, world.batch_size,
                                      snapshot=snapshot)
-                if path in rebuilds and not np.array_equal(_leaf(tree, path)[ids], a):
-                    self._require_lighting_mutable(path, label)
-                if path in specs and (not broadcast or len(ids) != world.batch_size):
-                    self._check_shared_lighting(path, label, specs[path], ids, a, snapshot)
+                if (bounds := self._runtime_bounds.get(path[2:])) is not None:
+                    lo, hi = bounds
+                    if np.any((a < lo) | (a > hi)):
+                        raise ValueError(f"{label} {path[-1]} is outside the native range [{lo:g}, {hi:g}]")
+                shared = self._lighting_shared.get(path[2:])
+                if shared is not None and (not broadcast or len(ids) != world.batch_size):
+                    if not snapshot or not np.array_equal(_leaf(tree, path)[ids], a):
+                        self._refuse_partial_lighting(label, *shared)
                 edits[path] = a
             return edits
 
@@ -308,13 +363,8 @@ class RuntimeRenderControl:
                     if route is not None:
                         self._runtime_dirty.setdefault(self.renderer_for_route(route), set()).add(name)
             else:
-                index = path[2]
-                for backend, variant, plan in self._plans_by_option.get(index, ()):
-                    if (path[3] == "dome" and self._draws_dome(plan)) or (
-                        path[3] == "lights" and adapt_light(specs[path], plan.capabilities, lambda _item: None) is not None
-                    ):
-                        renderer = self.renderer_for_route((backend, variant))
-                        self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
+                for renderer in self._lighting_targets.get(path[2:], ()):
+                    self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
         self._runtime_used = True
 
     @staticmethod
@@ -333,36 +383,11 @@ class RuntimeRenderControl:
         sky = resolve_backdrop_source(rig, caps) if rig.background is None else None
         return sky is not None and ("color" in caps.background or (sky.texture is not None and "texture" in caps.background))
 
-    def _check_shared_lighting(self, path, label, spec, ids, rows, snapshot):
-        # Full replay of the same broadcast is allowed. For partial snapshots,
-        # restoring an unchanged value does not introduce any variation.
-        if snapshot and np.array_equal(_leaf(self.world._scene_values, path)[ids], rows):
-            return
-        for _, _, plan in self._plans_by_option.get(path[2], ()):
-            caps = plan.capabilities
-            part = path[3]
-            if part == "lights":
-                if adapt_light(spec, caps, lambda _item: None) is None:
-                    continue
-                # These are already normalized host rows; no renderer or device queries.
-                if (plan.option_rules is not None
-                        and (len(ids) != self.world.batch_size or (len(rows) > 1 and np.any(rows != rows[0])))):
-                    items = tuple(item for item in plan.option_rules(plan.selection.value, edited_light=spec)
-                                  if item.category == "refused")
-                    if items:
-                        raise UnsupportedError(f"{plan.selection.consumer}: {label}: {items[0].detail}", items=items)
-            if part == "dome" and not self._draws_dome(plan):
-                continue
-            required = [part]
-            if part == "dome":
-                if self._draws_dome_background(plan) and (path[-1] != "rotation" or spec.texture is not None):
-                    required.append("background")
-                if spec.texture is not None and "texture" not in caps.dome and "distant" in caps.lights:
-                    required.append("lights")  # the extracted key is a direct light
-            missing = next((kind for kind in required if kind not in caps.per_env), None)
-            if missing is not None:
-                raise ValueError(f"{plan.selection.consumer}: {label} does not support per-environment edits "
-                                 f"(per_env.{missing})")
+    @staticmethod
+    def _refuse_partial_lighting(label, consumer, shared):
+        if isinstance(shared, tuple):
+            raise UnsupportedError(f"{consumer}: {label}: {shared[0].detail}", items=shared)
+        raise ValueError(f"{consumer}: {label} does not support per-environment edits (per_env.{shared})")
 
     def _preserve_runtime(self, sample, previous):
         # Use the retained values even for an initial distribution that has not
@@ -371,6 +396,13 @@ class RuntimeRenderControl:
             if c.runtime_control and name in previous and name in sample.values:
                 sample.values[name]["pose"] = previous[name]["pose"][sample.env_ids].copy()
         if "_lighting" in sample.values and "_lighting" in previous:
+            if sample.phase == "reload" and len(sample.env_ids) != self.world.batch_size:
+                old_options = previous["_lighting"]["options"]
+                options = sample.values["_lighting"]["options"]
+                # A fixed shared source may have been edited on all rows. A
+                # masked reload cannot restore just part of that global value.
+                for address in self._lighting_shared:
+                    _leaf(options, address[:-1])[address[-1]] = _leaf(old_options, address)[sample.env_ids].copy()
             for index, rig in self._authored_options.items():
                 current = sample.values["_lighting"]["options"][index]
                 old = previous["_lighting"]["options"][index]
@@ -385,26 +417,14 @@ class RuntimeRenderControl:
         """Synchronize lighting after a masked reload, including fixed spec values."""
         if sample.phase != "reload" or "_lighting" not in sample.values:
             return
-        dirty = set()
-        for index, option in sample.values["_lighting"]["options"].items():
-            for backend, variant, plan in self._plans_by_option.get(index, ()):
-                rig = plan.selection.value
-                sources = [(("lights", light.name), light, f"light {light.name!r}", LIGHT_FIELDS)
-                           for light in rig.lights
-                           if adapt_light(light, plan.capabilities, lambda _item: None) is not None]
-                if self._draws_dome(plan):
-                    sources.append((("dome",), rig.dome, "dome", DOME_FIELDS))
-                for suffix, spec, label, fields in sources:
-                    values = _leaf(option, suffix)
-                    for field in values.keys() & set(fields):
-                        path = ("_lighting", "options", index, *suffix, field)
-                        if np.array_equal(_leaf(self.world._scene_values, path)[sample.env_ids], values[field]):
-                            continue
-                        if len(sample.env_ids) != self.world.batch_size:
-                            self._check_shared_lighting(path, label, spec, sample.env_ids, values[field], snapshot=True)
-                        dirty.add(self.renderer_for_route((backend, variant)))
-        for renderer in dirty:
-            self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
+        # Composition already validated distribution support and bound the
+        # consumers. Only queue writes for the fields that changed.
+        live = self.world._scene_values["_lighting"]["options"]
+        drawn = sample.values["_lighting"]["options"]
+        for address, renderers in self._lighting_targets.items():
+            if not np.array_equal(_leaf(live, address)[sample.env_ids], _leaf(drawn, address)):
+                for renderer in renderers:
+                    self._runtime_dirty.setdefault(renderer, set()).add("_lighting")
 
     def _runtime_updates(self, renderer):
         dirty = self._runtime_dirty.get(renderer, ())

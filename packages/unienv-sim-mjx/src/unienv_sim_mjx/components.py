@@ -17,7 +17,7 @@ from unienv_sim.components.contracts import (
 )
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.state.arrays import host_array
-from unienv_sim.world._runtime_writes import require_body_property_layout
+from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer, require_body_property_layout
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
@@ -202,13 +202,8 @@ def property_columns(host, bids, prop, values):
     return writes
 
 
-class FuncBodyProperties(FuncWorldNode):
-    """Pure property operations with full-batch values and masks, for one topology.
-
-    Bind via ``FuncBodyProperties(func_world, entity, prop)``. Like other functional
-    inputs, callers must respect the property domain; use BodyProperties for packed
-    writes. A body with mixed geom coefficients reads as NaN for that property.
-    """
+class _BodyPropertyBinding(FuncWorldNode):
+    """Native body indices and cached operations for one topology."""
 
     def __init__(self, world, entity, prop, *, name="body_properties"):
         self.world, self.entity, self.prop, self.name = world, entity, prop, name
@@ -257,9 +252,16 @@ class FuncBodyProperties(FuncWorldNode):
             result = result._replace(parameters=params)
         return result
 
+
+class FuncBodyProperties(_BodyPropertyBinding):
+    """A functional body-property writer for a world built with runtime_body_properties."""
+
+    def __init__(self, world, entity, prop, *, name="body_properties"):
+        if not world.property_writes:
+            require_body_property_layout("mjx", entity, prop)
+        super().__init__(world, entity, prop, name=name)
+
     def set(self, state, values, mask=None):
-        if not PROPERTY_FIELDS[self.prop] <= self.world.parameter_fields:
-            require_body_property_layout("mjx", self.entity, self.prop)
         expected = (self.world.batch_size, len(self.bids))
         if not isinstance(values, jax.core.Tracer) and (host := host_array(values)) is not None and host.shape == expected:
             # Unselected rows are outside the write's value domain. If row
@@ -283,13 +285,17 @@ class FuncBodyProperties(FuncWorldNode):
 class BodyProperties(FamilyBodyProperties):
     backend_label = "mjx"
 
+    @staticmethod
+    def bind_writers(world):
+        return bind_property_writers(world, BodyProperties(world, "__writer")._write_enabled, paid=PROPERTY_FIELDS)
+
     def _func(self, entity, prop):
         # The closure is a JIT cache key. Cache it per built topology, across
         # provider instances, so later writes do not compile a new executable.
         w = self.world
         key = entity, prop
         if key not in w._property_nodes:
-            w._property_nodes[key] = FuncBodyProperties(w.func_world, entity, prop)
+            w._property_nodes[key] = _BodyPropertyBinding(w.func_world, entity, prop)
         return w._property_nodes[key]
 
     def get(self, entity, prop, mask=None):
@@ -301,9 +307,10 @@ class BodyProperties(FamilyBodyProperties):
         return value
 
     def set(self, entity, prop, values, mask=None):
+        return body_property_writer(self.world, prop)(entity, values, mask)
+
+    def _write_enabled(self, prop, entity, values, mask=None):
         w = self.world
-        if prop in PROPERTY_FIELDS and not PROPERTY_FIELDS[prop] <= w.func_world.parameter_fields:
-            require_body_property_layout("mjx", entity, prop)
         func = self._func(entity, prop)
         ids = w._row_ids(mask)
         if (host := host_array(values)) is not None and host.shape == (len(ids), len(func.bids)):

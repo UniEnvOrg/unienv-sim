@@ -6,6 +6,7 @@ import pytest
 from unienv_interface.world import FuncWorldBasedWorld, FuncWorldNodeBasedNode
 from unienv_sim import (
     CameraSpec,
+    Fixed,
     Intrinsics,
     ObjectSlot,
     ObjectSpec,
@@ -89,6 +90,21 @@ def test_pure_rollout_matches_adapter_and_masked_lifecycle():
 
 @pytest.mark.parametrize("cone", ["pyramidal", "elliptic"])
 def test_functional_contact_and_body_properties(cone):
+    from contextlib import closing
+
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.plugins import resolve_component
+
+    scene = contact_scene()
+    scene.objects[1].mass = Fixed(1.4)
+    with closing(initialize(make_world(scene, physics="mjx", num_envs=2))) as default:
+        props = resolve_component(default, "BodyProperties")(default, "properties")
+        np.testing.assert_allclose(props.get("box", "mass"), 1.4)
+        assert "body_mass" not in default.world_state.parameters
+        with pytest.raises(UnsupportedError, match="runtime_body_properties=True"):
+            FuncBodyProperties(default.func_world, "box", "friction")
+        with pytest.raises(UnsupportedError, match="runtime_body_properties=True"):
+            props.set("box", "mass", [[3.], [3.]])
     world = initialize(make_world(contact_scene(), physics="mjx", num_envs=3, options={"adapter": {"cone": cone, "runtime_body_properties": True}}))
     try:
         pure = world.func_world
