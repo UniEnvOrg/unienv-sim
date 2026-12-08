@@ -283,9 +283,18 @@ class FuncBodyProperties(FuncWorldNode):
 class BodyProperties(FamilyBodyProperties):
     backend_label = "mjx"
 
+    def _func(self, entity, prop):
+        # The closure is a JIT cache key. Cache it per built topology, across
+        # provider instances, so later writes do not compile a new executable.
+        w = self.world
+        key = entity, prop
+        if key not in w._property_nodes:
+            w._property_nodes[key] = FuncBodyProperties(w.func_world, entity, prop)
+        return w._property_nodes[key]
+
     def get(self, entity, prop, mask=None):
         w = self.world
-        func = FuncBodyProperties(w.func_world, entity, prop)
+        func = self._func(entity, prop)
         value = func.get(w._require_state())
         if mask is not None:
             value = value[w._row_ids(mask)]
@@ -295,7 +304,7 @@ class BodyProperties(FamilyBodyProperties):
         w = self.world
         if prop in PROPERTY_FIELDS and not PROPERTY_FIELDS[prop] <= w.func_world.parameter_fields:
             require_body_property_layout("mjx", entity, prop)
-        func = FuncBodyProperties(w.func_world, entity, prop)
+        func = self._func(entity, prop)
         ids = w._row_ids(mask)
         if (host := host_array(values)) is not None and host.shape == (len(ids), len(func.bids)):
             _validate_host_properties(w._host, func.bids, prop, host)

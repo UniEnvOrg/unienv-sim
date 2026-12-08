@@ -177,6 +177,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._host = None
         self._cached = self._space = self._index = None
         self._contact_cache = None
+        self._property_nodes = {}
 
     # WorldEnv checks periods before the scene is compiled. SimWorld already
     # knows the period; the generic adapter would delegate to a not-yet-built model.
@@ -270,6 +271,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return names
 
     def compile(self) -> None:
+        self._property_nodes.clear()
         prepare_native_drives(self)
         net_force_names = (add_net_contact_sensors(self._spec, self._contact_body_names(),
                                                    self._capacity["naconmax"], constraints=self._capacity["njmax"])
@@ -650,6 +652,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._cached = None
 
     def close(self) -> None:
+        self._property_nodes.clear()
         SimWorld.close(self)
         self._cached = self.world_state = self.func_world = self._spec = self._host = None
         self._contact_cache = None
