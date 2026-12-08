@@ -81,6 +81,15 @@ def test_fr3_aloha_gripper(collection_backend, monkeypatch, record_property):
         selection = world.physics_assets[entity]
         record_property("realization", selection.composition.realization)
         record_property("reason", selection.composition.reason)
+        part = selection.composition.parts["eef_arm"]
+        if backend == "mjx":
+            manifest = json.loads((root / HAND / "manifest.json").read_text())
+            assert manifest["sources"]["mjx"]["strict"] is False
+            assert part.source_key == "mjx" and part.input_path.name == "aloha_mjx.xml"
+            assert part.consistency.collision_variant and not part.consistency.native_differences
+            record_property("variant", "mjx (strict=false)")
+        else:
+            assert part.source_key != "mjx"
         np.testing.assert_allclose(host(world.state()[entity][fields.JOINT_POS])[0], home, atol=3e-5)
         selected = world.asset_ir(entity)
         if backend in _ISAAC:

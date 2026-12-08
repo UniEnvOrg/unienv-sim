@@ -54,6 +54,54 @@ def _check_arm(path):
         raise ValueError("ALOHA requires the audited Menagerie FR3 arm package at version 1.0.0")
 
 
+def _mjx_hulls(folder, doc):
+    """Retain source support vertices until the replacement hull is within budget."""
+    import numpy as np
+    from scipy.spatial import ConvexHull
+    import trimesh
+
+    asset = doc.find("asset")
+    meshes = {mesh.get("name"): mesh.get("file") for mesh in asset.findall("mesh")}
+    grid = np.arange(32)
+    phi = np.pi * (3 - np.sqrt(5)) * grid
+    z = 1 - (2 * grid + 1) / len(grid)
+    radius = np.sqrt(1 - z*z)
+    directions = np.vstack((np.column_stack((radius*np.cos(phi), radius*np.sin(phi), z)), np.eye(3), -np.eye(3)))
+    for pad in PADS:
+        geom = doc.find(f"./worldbody/body/body[@name='{pad}']/geom[@class='aloha_collision']")
+        name = geom.get("mesh")
+        source = meshes[name]
+        points = trimesh.load_mesh(folder / source).convex_hull.vertices
+        original = ConvexHull(points)
+        vertices = points[np.unique(np.argmax(points @ directions.T, axis=0))]
+        while True:
+            simplified = ConvexHull(vertices)
+            hull = trimesh.Trimesh(vertices=vertices, faces=simplified.simplices, process=False)
+            hull.fix_normals()
+            # The reduced hull lies inside the original. Convexity of distance
+            # to it bounds the error over the original by its vertex maximum.
+            distances = trimesh.proximity.closest_point_naive(hull, points)[1]
+            worst = int(np.argmax(distances))
+            if distances[worst] < .00075 and simplified.volume > .96 * original.volume:
+                break
+            # The last comparison can only stall if the geometry tooling
+            # could not certify the current hull; fail closed in that case.
+            point = points[worst]
+            if np.any(np.all(vertices == point, axis=1)):
+                raise ValueError(f"Cannot simplify the ALOHA {pad} hull within the required bounds")
+            vertices = np.vstack((vertices, point))
+        file = f"mjx_{pad}.obj"
+        (folder / file).write_text(
+            f"# UniEnv: simplified collision convex hull from {VENDOR_PATH}/{source}@{MENAGERIE_REV}\n"
+            + trimesh.exchange.obj.export_obj(hull), encoding="utf-8")
+        ET.SubElement(asset, "mesh", name=f"{name}_mjx", file=file)
+        geom.set("mesh", f"{name}_mjx")
+    doc.getroot().insert(0, ET.Comment(f" UniEnv: simplified only the two finger collision hulls for MJX; modified from {LEGACY_MODEL}@{UNIENV_REV}. "))
+    path = folder / "aloha_mjx.xml"
+    path.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
+    return path
+
+
 def _stage_hand(folder, menagerie, legacy, parity):
     vendor = legacy / "unienv_genesis_collection/assets/robots/aloha"
     source = legacy / LEGACY_MODEL
@@ -93,7 +141,8 @@ def _stage_hand(folder, menagerie, legacy, parity):
         ET.SubElement(contact, "exclude", body1="gripper_base", body2=pad)
     path = folder / "aloha_gripper.xml"
     path.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
-    resources = resource_files(path)
+    variant = _mjx_hulls(folder, doc)
+    resources = resource_files(path) | resource_files(variant)
     if any(not dep.is_relative_to(folder) or not dep.is_file() for dep in resources.values()):
         raise ValueError("Staged ALOHA has an incomplete resource closure")
     files = {*resources, folder / "LICENSE-UniEnv", folder / "LICENSE-Trossen", folder / "NOTICE"}
@@ -103,8 +152,14 @@ def _stage_hand(folder, menagerie, legacy, parity):
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
     _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
-                                     "attribution": audit, "parity": parity})
-    _write(folder / "manifest.json", {"name": "aloha_gripper", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
+                                     "attribution": audit, "parity": parity,
+                                     "variants": {"mjx": {
+                                         "limit": "MJX-JAX finger mesh contacts remain engaged after the reopen command.",
+                                         "generated": {"tool": "unienv_sim_collection.stage_aloha", "version": "1",
+                                                       "params": {"seed_directions": 38, "max_vertex_distance_m": .00075,
+                                                                  "min_volume_ratio": .96}}}}})
+    _write(folder / "manifest.json", {"name": "aloha_gripper", "sources": {"*": path.name, "mjx": {"file": variant.name, "strict": False}},
+                                     "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "gripper_base"}, "tcp": {"link": "palm"}}}})
 
 
