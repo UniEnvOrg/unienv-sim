@@ -37,8 +37,28 @@ def _sky_ktx(rgb, gain):
     return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
 
 
+def _flex_attributes(vertices, faces, two_sided, smooth):
+    tri = vertices[faces].astype(np.float32)
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    if smooth:
+        # One area-weighted normal per simulation vertex; UV seams never
+        # enter the topology. Rebuild from current positions, not rest pose.
+        vn = np.column_stack([np.bincount(faces.ravel(), np.repeat(value, 3), minlength=len(vertices))
+                              for value in normal.T]).astype(np.float32)
+        vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-20)
+        normals = vn[faces]
+    else:
+        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-20)
+        normals = np.broadcast_to(normal[:, None], tri.shape)
+    if two_sided:
+        tri = np.concatenate((tri, tri[:, ::-1]))
+        normals = np.concatenate((normals, -normals[:, ::-1]))
+    count = 3 * len(tri)
+    return tri.tobytes() + normals.tobytes() + np.zeros((count, 2), np.float32).tobytes(), count
+
+
 class Filament:
-    def __init__(self, model, option, gpu, device, flexes=()):
+    def __init__(self, model, option, gpu, device, flexes=(), *, smooth=False):
         from mujoco import mjrf
 
         self.api = mjrf
@@ -71,10 +91,10 @@ class Filament:
                 continue
             radius = model.flex_radius[flex.id]
             _, f = surface_mesh(flex.rest, flex.origin, radius)
-            # Flat face normals, with explicit backfaces for thin cloth.
-            if flex.spec.representation == "cloth":
-                f = np.concatenate((f, f[:, ::-1]))
-            n = f.size
+            # Separate fronts and backs so opposite normals on thin cloth
+            # never cancel. Smooth mode still needs adapter-generated normals.
+            two_sided = flex.spec.representation == "cloth"
+            n = f.size * (2 if two_sided else 1)
             api = self.api
             attrs = [api.VertexAttribute(usage=getattr(api.VertexAttributeUsage, "VERTEX_ATTRIBUTE_USAGE_"+usage),
                                          type=api.VertexAttributeType.VERTEX_ATTRIBUTE_TYPE_FLOAT3)
@@ -88,21 +108,17 @@ class Filament:
             drawable = self.context.create_renderable(api.RenderableParams(cast_shadow=True, receive_shadow=True))
             drawable.set_material(api.Material(color=np.asarray(flex.spec.color, np.float32),
                                     roughness=.8, segmentation_id=model.ngeom + flex.id + 1))
-            self._flex.append((flex, radius, f, config, mesh, drawable))
+            self._flex.append((flex, radius, f, two_sided, smooth, config, mesh, drawable))
 
     def _update_flex(self, data):
-        for flex, radius, faces, config, mesh, drawable in self._flex:
+        for flex, radius, faces, two_sided, smooth, config, mesh, drawable in self._flex:
             vertices, _ = surface_mesh(flex.rest, data.flexvert_xpos[flex.vertices], radius)
-            tri = vertices[faces].astype(np.float32)
-            normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-            normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-20)
-            packed = (tri.tobytes() + np.broadcast_to(normal[:, None], tri.shape).tobytes()
-                      + np.zeros((faces.size, 2), np.float32).tobytes())
+            packed, count = _flex_attributes(vertices, faces, two_sided, smooth)
             upload = self.api.MeshData(compute_bounds=True)
             upload.set_vertices(config, packed)
-            upload.set_indices(config, np.arange(faces.size, dtype=np.uint32).tobytes())
+            upload.set_indices(config, np.arange(count, dtype=np.uint32).tobytes())
             mesh.upload(upload)
-            drawable.set_mesh(mesh, 0, faces.size)
+            drawable.set_mesh(mesh, 0, count)
             if flex.id not in self._flex_added:
                 self.scene.add_renderable(drawable)
                 self._flex_added.add(flex.id)

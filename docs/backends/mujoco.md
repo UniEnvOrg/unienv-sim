@@ -71,6 +71,16 @@ See the [support matrix](support-matrix.md#mujoco) for the latest report.
 MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.conformance --backend mujoco --report mujoco.json
 ```
 
+### Deformable display normals
+
+Classic GL uses MuJoCo's native smooth flex skin for cloth and volume. Rods
+rendered as native capsules already have smooth curved normals. Filament
+keeps flat shading by default: its custom flex draw consumes normals supplied
+by the adapter, so smoothing requires accumulating new normals from the live
+vertices at every draw. Set `render_options={"mujoco": {"deformable_shading": "smooth"}}`
+to opt in to that work on Filament, or use `"flat"` to show facets on GL.
+These modes do not modify physics state.
+
 ### Restitution across MuJoCo-family solvers
 
 MuJoCo, MJWarp and both MJX implementations use `solref = (-100, -(1+e)/physics_dt)` and

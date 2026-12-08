@@ -363,7 +363,9 @@ class RayRenderer:
                 cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
                 render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
                 render_seg=[bool(SEG_OUTPUTS.intersection(keys)) for _, keys in signature], render_skybox=self._has_skybox,
-                use_shadows=self._shadows, **params)
+                # In 4.0.1 this flag smooths the extrusion of the cloth shell,
+                # not the geometric normal returned at each ray/triangle hit.
+                flex_render_smooth=True, use_shadows=self._shadows, **params)
             # MJWarp reads per-pixel origin offsets only when this static flag
             # is enabled. Rays remain perspective; shift their origins onto the
             # optical near plane so a clipped foreground cannot occlude the scene.

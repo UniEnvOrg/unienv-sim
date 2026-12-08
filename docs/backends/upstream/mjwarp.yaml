@@ -101,3 +101,15 @@
   checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
   recheck_when: A portable sleeping checkpoint layout is verified.
   probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping
+- feature: deformable.smooth_display_normals
+  rung: refused
+  fallback: Route smooth cloth and volume RGB to a split GL or Blender renderer; retain MJWarp physics.
+  reason: >-
+    The [MJWarp 4.0.1 guide](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [MuJoCo 4.0.1 release notes](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe ray rendering and flex support.
+    In installed 4.0.1 `create_render_context`, `flex_render_smooth` controls vertex offsets in
+    `_update_flex_2d_face_points`, not lighting. `ray_flex_with_bvh` returns the triangle normal from
+    `wp.mesh_query_ray`; the public renderer offers no interpolated flex normal stream or RGB shader override.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: Native flex ray hits can interpolate vertex normals for shading.
+  probe: null

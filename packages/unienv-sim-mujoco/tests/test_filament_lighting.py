@@ -76,3 +76,40 @@ def test_filament_directional_bulb_softens_shadow_vulkan():
         return np.count_nonzero((value > 16) & (value < .85 * value.max()))
 
     assert midtones(soft) > midtones(hard) + 100
+
+
+@pytest.mark.parametrize('variant', ['gl', 'filament'])
+def test_deformable_shading_default_and_override_pixels(variant):
+    from unienv_sim import ClothGrid, DeformableSpec, PhysicsSpec
+
+    cloth = DeformableSpec('cloth', 'cloth', ClothGrid((.62, .58), (8, 8)), pose=Pose((0, 0, .7)),
+                           color=(.34, .66, .93, 1.))
+    camera = CameraSpec('cam', (144, 128), Intrinsics(148., 148., 71.5, 63.5),
+                        pose=Pose((0., 0., 1.64), (0., 1., 0., 0.)),
+                        outputs=dict.fromkeys(('rgb', 'seg_link'), f'mujoco.{variant}'))
+    scene = SceneSpec(.01, deformables=[cloth], cameras=[camera], physics=PhysicsSpec(gravity=(0, 0, 0)))
+    images = {}
+    for mode in ('default', 'flat', 'smooth'):
+        options = {'device': {variant: ('gpu:opengl' if variant == 'gl' else 'gpu:vulkan')}}
+        if mode != 'default':
+            options['deformable_shading'] = mode
+        try:
+            world = make_world(scene, physics='mujoco', render_options={'mujoco': options})
+        except GraphicsUnavailable as exc:
+            if environ.get('UNIENV_SIM_REQUIRE_GPU') == '1':
+                raise
+            pytest.skip(str(exc))
+        try:
+            initialize(world)
+            pos = world.state()['cloth']['vertex_pos'].copy()
+            pos[..., 2] += .092 * np.sin(12 * pos[..., 0] + .46) * np.cos(8 * pos[..., 1] - .31)
+            world.write_state({'cloth': {'vertex_pos': pos}})
+            outputs = world.render_pipeline.render(['cam'])['cam']
+            frame = outputs['rgb'][0].copy()
+            assert np.count_nonzero(outputs['seg_link']) > 4000
+            images[mode] = frame
+        finally:
+            world.close()
+    np.testing.assert_array_equal(images['default'], images['smooth' if variant == 'gl' else 'flat'])
+    delta = np.abs(images['smooth'].astype(np.int16) - images['flat']).max(axis=-1)
+    assert np.count_nonzero(delta[36:92, 35:110] > 4) > 500

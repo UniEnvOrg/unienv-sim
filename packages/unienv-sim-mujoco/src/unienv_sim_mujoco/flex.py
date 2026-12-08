@@ -143,7 +143,7 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, fl
         collide = int(not render_only)
         mjs.add_flex(name=name, dim=rest.elements.shape[1]-1, elem=rest.elements.ravel(),
                      vertbody=vertbody, vert=np.zeros(origin.size), contype=collide, conaffinity=collide,
-                     rgba=d.color, flatskin=1, friction=(d.friction if d.friction is not None else 1., .005, .0001),
+                     rgba=d.color, friction=(d.friction if d.friction is not None else 1., .005, .0001),
                      selfcollide=mj.mjtFlexSelf.mjFLEXSELF_AUTO if d.self_collision and collide else mj.mjtFlexSelf.mjFLEXSELF_NONE,
                      **options)
         anchors = []

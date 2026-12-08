@@ -134,3 +134,15 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: MuJoCo documents a transferable fixed-size checkpoint for plugins and sleeping trees.
   probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping
+- feature: deformable.display_normals
+  rung: mapped
+  fallback: Use the native smooth GL flex skin, or opt in to adapter-computed smooth normals in Filament.
+  reason: >-
+    The [MuJoCo 4.0.1 flex reference](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#deformable-flex-flatskin)
+    and [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) distinguish flex skins and rendering paths.
+    Installed `mjvisualize.h` exposes `mjVIS_FLEXSKIN`; 4.0.1 `mjv_updateActiveFlex` computes live normals for the
+    2D and 3D GL skin. The installed `mjrf.MeshData` API on the Filament path accepts explicit vertex normals;
+    it does not generate those normals for the adapter's flex mesh. Flat remains the Filament default.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Filament renders native smooth MuJoCo flexes directly.
+  probe: test_filament_lighting.py::test_deformable_shading_default_and_override_pixels

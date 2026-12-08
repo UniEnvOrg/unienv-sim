@@ -151,3 +151,12 @@ python scripts/calibrate_deformables.py mjwarp cloth_sag cloth_drape \
 Use `CalibrationResult.apply(material)` to install a fit explicitly. The report stores the
 reference and residual and does not change authored SI values. Volume and particle fixtures do
 not yet have a cross-backend fit against their designated Genesis reference.
+
+### Deformable display normals
+
+MJWarp 4.0.1 ray hits shade cloth and volume triangles with geometric face
+normals. `create_render_context(flex_render_smooth=True)` rounds the *shape*
+of the extruded cloth rim; it does not interpolate the normals used for
+lighting. Rods use native analytic capsules. For smooth cloth or volume RGB,
+use a split render route such as `mujoco.gl` or Blender; the Warp physics can
+stay unchanged.

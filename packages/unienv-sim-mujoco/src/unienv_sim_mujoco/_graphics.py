@@ -59,7 +59,7 @@ finally:
             return "Mesa lavapipe ICD is not installed"
         return vulkan_unavailable(device, options.get("render_gpu"))
 
-    paths = configure_graphics(backend, variants, options, available=available, extra_options=("render_gpu",))
+    paths = configure_graphics(backend, variants, options, available=available, extra_options=("render_gpu", "deformable_shading"))
     if "gl" in paths:
         api = paths["gl"][0]
         configure_gl_loader(backend, api, check_loaded=lambda platform: _check_mujoco_platform(backend, api, platform),
