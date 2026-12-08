@@ -23,6 +23,8 @@ The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/ma
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 
+<!-- generated sharp bits -->
+
 ## Choose a Newton renderer
 
 ```python

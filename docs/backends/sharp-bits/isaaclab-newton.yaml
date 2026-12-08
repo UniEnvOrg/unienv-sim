@@ -1,12 +1,32 @@
 - route: isaaclab-newton
   what: Restitution edits stage per-shape solref and notify the solver of changed shape properties. Device tensors stay on device.
-  impact: See isaaclab-newton.contact in data/runtime-writes.json. The 1024-row setter takes about 0.93 ms versus 0.39 ms for a step. No writer work for unedited shapes.
+  impact: The unchanged solver pays no writer work for unedited shapes.
+  benchmarks:
+    isaaclab-newton.contact: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
   guidance: Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.
   status: opt-in
   evidence: test_isaaclab.py::test_newton_solref_restitution_rebound
 - route: isaaclab-newton.ovrtx
   what: An asynchronous camera queue drains and primes the whole render product on reset, even for a partial mask.
-  impact: See isaaclab-newton.camera-reset-async and isaaclab-newton.camera-reset-sync in data/runtime-writes.json. At 1024 rows the masked reset took 5.58 ms async versus 5.11 ms sync for the 32×32 depth fixture.
+  impact: The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.
+  benchmarks:
+    isaaclab-newton.camera-reset-sync: [reset_all, reset_masked, step_ms]
+    isaaclab-newton.camera-reset-async: [reset_all, reset_masked, step_ms]
   guidance: Keep synchronous capture for immediate frames. Async is opt-in; its reset cannot preserve a queued frame from before reset.
   status: opt-in
   evidence: test_isaaclab.py::test_ovrtx_async_latency
+- route: isaaclab-newton
+  what: Replacing the rigid topology builds fresh Newton solver buffers. A native checkpoint instead restores into an existing matching build.
+  impact: The warm build and whole-batch native restore are separate operations; restoring a checkpoint does not change topology.
+  benchmarks:
+    isaaclab-newton.rebuild: [reload_all, step_ms]
+    isaaclab-newton.checkpoint: [restore_all, step_ms]
+  guidance: Keep topology fixed when resuming native state. Use portable state for cross-backend transfer.
+  status: default
+  evidence: test_isaaclab.py::test_native_state_public_restore
+- route: isaaclab-newton.warp
+  what: Warp's native triangle hits on cloth and volume are flat and do not carry the authored RGB colour.
+  impact: Cloth and volume keep depth and geometric normals, but render neutral in RGB; per-deformable IDs are unavailable for those surfaces.
+  guidance: Choose OVRTX for coloured deformables and IDs, allowing for its documented curved-surface visibility approximation.
+  status: default
+  evidence: test_isaaclab.py::test_deformable_warp_rgb_depth

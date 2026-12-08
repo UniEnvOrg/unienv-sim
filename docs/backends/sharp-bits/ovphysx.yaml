@@ -1,12 +1,26 @@
 - route: ovphysx
   what: Runtime friction/restitution component access uses a CPU-only shape view. Authored native materials do not require runtime access.
-  impact: See ovphysx.contact in data/runtime-writes.json. At 1024 rows the all-row friction setter takes about 2.09 ms including the CPU transfer; one step takes about 5.33 ms. An undeclared scene with no opt-in creates no material views.
+  impact: A scene with no opt-in or runtime draws creates no material views.
+  benchmarks:
+    ovphysx.contact: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
+    ovphysx.baseline: [reset_all, step_ms]
   guidance: Use a native authored material or a build-only draw. Set runtime_materials_on_cpu=True only when ad hoc component reads/writes are needed. Declare reset draws only for episodes that need them.
   status: opt-in
   evidence: test_components.py::test_body_properties
 - route: ovphysx.ovrtx
   what: Asynchronous camera reset drains the whole render product even for one selected row.
-  impact: See ovphysx.camera-reset-async and ovphysx.camera-reset-sync in data/runtime-writes.json. At 1024 rows the masked reset took 6.27 ms async versus 5.98 ms sync; smaller differences varied in sign across fixtures.
+  impact: The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.
+  benchmarks:
+    ovphysx.camera-reset-sync: [reset_all, reset_masked, step_ms]
+    ovphysx.camera-reset-async: [reset_all, reset_masked, step_ms]
   guidance: Use synchronous capture for immediate frames and to avoid queue drains. The async reset is required for a fresh first observation.
   status: opt-in
   evidence: test_isaaclab.py::test_ovrtx_async_latency
+- route: ovphysx
+  what: Changing authored rigid geometry creates a new USD stage and cooks collision geometry.
+  impact: The fixture measures warm whole-world reload. It is not a masked state operation.
+  benchmarks:
+    ovphysx.rebuild: [reload_all, step_ms]
+  guidance: Keep geometry fixed between resets or use prebuilt choices.
+  status: default
+  evidence: test_scale.py::test_uniform_object_scale_collision_and_mass

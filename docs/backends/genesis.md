@@ -14,6 +14,8 @@ The renderer stack uses the newest mutually compatible releases: Nyx plugin/SDK 
 
 Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. On NVIDIA, use `CUDA_VISIBLE_DEVICES` to control which GPUs PyTorch sees before starting the process; on AMD use `ROCR_VISIBLE_DEVICES`. Genesis initialization and its global seed are process-wide.
 
+<!-- generated sharp bits -->
+
 ## Kernel cache and startup
 
 The first build for a new kernel configuration can take minutes. Genesis's `Scene.build()` allocates the solver and resets it, executes a first simulation step to compile the solver kernels, then prepares the visualizer. Both the build/reset phase and the first step can trigger JIT work. This is separate from loading the asset and exporting or parsing its URDF.

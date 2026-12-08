@@ -1,18 +1,35 @@
 - route: mjwarp
   what: Body mass, friction and restitution writes need independent model rows. Inertial edits recompute derived constants with mjwarp.set_const.
-  impact: See mjwarp.baseline, mjwarp.enabled and mjwarp.mass in data/runtime-writes.json. At 1024 rows the fixture uses 896 KiB of mutable model buffers with setter enablement, none without it. Other model fields stay shared.
+  impact: Without draws or setter enablement, the model fields stay shared. An authored distribution allocates only its field group.
+  benchmarks:
+    mjwarp.mass: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
+    mjwarp.baseline: [mutable_model_bytes, reset_all, step_ms]
+    mjwarp.enabled: [mutable_model_bytes, reset_all, step_ms]
   guidance: Author a distribution to allocate just its field group. For direct BodyProperties use without an authored property, build with runtime_body_properties=True. Keep resample_on="reset" only when new draws are needed every episode.
   status: opt-in
   evidence: test_checkpoint.py::test_native_checkpoint_branch
 - route: mjwarp
   what: Scale is compiled into native MuJoCo and Warp models and cannot be changed for selected rows.
-  impact: A full reload compiles the model and rebuilds CUDA data; prebuilt park choices instead store each geometry once in the model.
+  impact: A full reload recompiles the model and rebuilds CUDA data; prebuilt park choices instead store each geometry once.
+  benchmarks:
+    mjwarp.rebuild: [reload_all, step_ms]
   guidance: Use a fixed build scale or pre-scaled park choices. Do not randomize scale.
   status: refused
   evidence: test_scale.py::test_uniform_object_scale_collision_and_mass
 - route: mjwarp.raytrace
   what: A visible dome edit replaces the shared sky cubemap and invalidates just the ray contexts, not physics graphs.
-  impact: See mjwarp.dome-mjwarp.raytrace in data/runtime-writes.json. A fresh textured yaw adds roughly 164–168 ms to the next capture. A fixed sky does not invalidate the contexts.
-  guidance: Declare runtime_control=True before editing a visible dome. Use a separate fixed background for live lighting without a sky rebuild.
+  impact: A fixed sky reuses its ray contexts. A textured sky edit incurs projection and a CUDA wait at capture.
+  benchmarks:
+    mjwarp.dome-mjwarp.raytrace: [edit_and_capture_all, step_and_capture_all, step_ms]
+  guidance: Declare runtime_control=True before editing a visible dome. An authored distribution opts in to this cost on masked reload. Use a separate fixed background for live lighting without a sky rebuild.
   status: opt-in
   evidence: test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key
+- route: mjwarp
+  what: Switching a prebuilt park choice or restoring a native checkpoint updates native batch buffers.
+  impact: Park keeps the scene compiled. A native checkpoint includes more than portable L0 state.
+  benchmarks:
+    mjwarp.park: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
+    mjwarp.checkpoint: [restore_all, restore_masked, step_ms]
+  guidance: Keep the choice fixed between episodes unless geometry needs to change. Use L0 where native integration state is not needed.
+  status: default
+  evidence: test_checkpoint.py::test_native_checkpoint_branch

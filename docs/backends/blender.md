@@ -4,6 +4,8 @@ For native settings, see the generated [Blender](native-options/blender.md) opti
 
 `unienv-sim-blender` is a render-only plugin. Choose `blender.cycles` for path-traced frames or `blender.eevee` for rasterized frames. Pair either with a physics world or re-render a [state recording](../guides/recording.md). The `bpy` 5.3 pip module is available only for Python 3.13. MuJoCo, MJWarp and MJX also support Python 3.13: use one environment and process to record, open the HDF5 episode and export with Blender. Use [remote hosting](../guides/remote-hosting.md) when the physics backend pins a different Python version (for example, Isaac Sim). See the package README for installation.
 
+<!-- generated sharp bits -->
+
 ## Drawing hardware and output arrays
 
 Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CUDA or OptiX, AMD HIP, Intel oneAPI, or Apple Metal; CUDA, OptiX and CPU passed conformance here. EEVEE uses the graphics backend configured in the Blender host process: Vulkan is verified, OpenGL is not. A request for a different EEVEE path fails and names the host's configured backend.

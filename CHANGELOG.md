@@ -6,7 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
-- **Runtime writes**: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or `runtime_body_properties=True`. Expensive reset distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's `runtime_control=True`; native light edits stay available without opt-in.
+- **Runtime writes**: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or `runtime_body_properties=True`. Ad hoc writes to paid body-property fields require `runtime_body_properties=True`; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's `runtime_control=True`; native light edits stay available without opt-in.
 
 - **Runtime validation:** GPU state, actuator and property writes no longer synchronize to scan numeric inputs; callers must supply valid values and restore only trusted native packets. Genesis checks park safety at build, not every tick or frame. Host inputs retain numeric validation before upload. Newton restitution maps device coefficients to contact damping on the device, without validating their contents.
 
