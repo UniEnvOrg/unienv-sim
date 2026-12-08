@@ -4,7 +4,6 @@ import math
 from unienv_sim.world.build_report import DEFORMABLE_RULES, output_id
 
 from ._contact import REBOUND_NOTE, REBOUND_PROBE
-from ._deformables import physx_contact_radius
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
 
@@ -29,7 +28,13 @@ def physics_decisions(world):
                                       consumer=consumer, role="physics", detail=detail)
 
     for spec in world.scene.deformables:
-        radius = physx_contact_radius(spec) if world.uses_kit else None
+        radius = None
+        if world.uses_kit:
+            # Report providers can also be loaded by a hosted renderer's
+            # physics client, where neither Torch nor Isaac is required.
+            from ._deformables import physx_contact_radius
+
+            radius = physx_contact_radius(spec)
         if spec.self_collision:
             detail = "non-adjacent capsule contact" if spec.representation == "rod" else "VBD scene-wide particle contact"
             if world.uses_kit and spec.representation == "volume":
