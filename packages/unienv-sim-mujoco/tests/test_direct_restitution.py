@@ -152,26 +152,30 @@ def test_mjcf_export_reports_replacement_of_authored_impedance(tmp_path):
     np.testing.assert_allclose(native.geom_solimp[0], [.995, .995, .001, .5, 2.])
 
 
-@pytest.mark.parametrize(('priority', 'pair', 'warns'), [(0, '', False), (2, '', True),
-    (0, '<pair geom1="floor" geom2="box" friction=".01 .01 .005 .0001 .0001"/>', True),
-    (2, '<pair geom1="floor" geom2="box" condim="1"/>', False)])
-def test_warp_conditioning_warning_uses_mixed_pair_friction(priority, pair, warns):
+@pytest.mark.parametrize(('fricmix', 'floor_mu', 'priority', 'pair', 'expected'), [
+    ('max', .5, 0, '', None), ('max', .5, 2, '', .01),
+    ('min', .5, 0, '', .01), ('min', .5, -1, '', None),
+    ('geometric', .5, 0, '', None), ('geometric', .04, 0, '', .02),
+    ('geometric', .5, 0, '<pair geom1="floor" geom2="box" friction=".01 .01 .005 .0001 .0001"/>', .01),
+    ('min', .5, 2, '<pair geom1="floor" geom2="box" condim="1"/>', None),
+])
+def test_warp_conditioning_warning_uses_mixed_pair_friction(fricmix, floor_mu, priority, pair, expected):
     import warnings
 
     import mujoco as mj
     from unienv_sim_mujoco.contacts import warn_warp_contact_conditioning
 
-    model = mj.MjModel.from_xml_string(f"""<mujoco><worldbody>
-      <geom name="floor" type="plane" size="1 1 .1" friction=".5"/>
+    model = mj.MjModel.from_xml_string(f"""<mujoco><option fricmix="{fricmix}"/><worldbody>
+      <geom name="floor" type="plane" size="1 1 .1" friction="{floor_mu}"/>
       <body pos="0 0 .4"><freejoint/>
       <geom name="box" type="box" size=".2 .2 .2" friction=".01" priority="{priority}"/>
       </body></worldbody><contact>{pair}</contact></mujoco>""")
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         warn_warp_contact_conditioning(model, 'warp')
-    assert len(caught) == int(warns)
-    if warns:
-        assert 'mix to sliding friction 0.01' in str(caught[0].message)
+    assert len(caught) == int(expected is not None)
+    if expected is not None:
+        assert f'mix to sliding friction {expected:g}' in str(caught[0].message)
         assert 'elliptic' in str(caught[0].message)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')

@@ -162,12 +162,12 @@
   rung: mapped
   fallback: Read native per-body world-frame net-force sensors from public sensordata.
   reason: >-
-    The [4.0.1 XML reference](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#sensor-contact) defines `reduce="netforce"`
+    The [4.1 XML reference](https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#sensor-contact) defines `reduce="netforce"`
     in the global frame. The installed Warp sensor honors `body2` for force on the selected body. The adapter
     compiles only requested bodies' sensors and sizes `contact_sensor_maxmatch` from the solver capacities.
-    Installed public `mjx.Data` and the [MJX 4.0.1 documentation](https://mujoco.readthedocs.io/en/4.0.1/mjx.html)
-    expose `sensordata`, not Warp contact or constraint occupancy. Users set `naconmax` and `njmax`; there
-    are no adapter-side overflow checks, and upstream warnings pass through unchanged.
-  checked_with: {mujoco-mjx: '4.0.1'}
-  recheck_when: A public upstream overflow notification becomes available (check the MuJoCo Warp 4.1 port).
+    Standalone Warp 4.1 exposes [`Data.overflow`](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection)
+    and enables native warnings by default; MJX-Warp's bundled solver holds a bitmask on the implementation payload,
+    not the common public `mjx.Data` fields. The adapters leave upstream warnings enabled and do not poll overflow.
+  checked_with: {mujoco-mjx: '4.1.0'}
+  recheck_when: MJX exposes a public overflow notification, or the upstream contact sensor no longer needs a match cap.
   probe: test_mjx.py::test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row

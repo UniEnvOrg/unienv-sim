@@ -72,8 +72,8 @@ def uses_pyramidal_newton(model):
 def low_friction_pairs(model, floor):
     """Screen potential rigid contacts using the compiled model's public fields.
 
-    Only pairs that could mix below the floor are enumerated: a low-friction
-    geom can win by priority, or both geoms must be low at equal priority.
+    At least one geom must be below the floor, even with geometric or minimum
+    mixing. Priority still takes precedence over the scene-wide mixing rule.
     Broad phase, parked rows and subsequently edited friction are not modeled.
     """
     from .model import mj
@@ -98,7 +98,13 @@ def low_friction_pairs(model, floor):
     indices = np.arange(model.ngeom) if low.any() else None
     for a in np.flatnonzero(low):
         lower = (priority < priority[a]) & (dim[a] > 1)
-        equal = (priority == priority[a]) & (sliding < floor) & (indices > a)
+        if model.opt.fricmix == mj.mjtFricMix.mjFRICMIX_MIN:
+            mixed = np.minimum(sliding[a], sliding)
+        elif model.opt.fricmix == mj.mjtFricMix.mjFRICMIX_GEOMETRIC:
+            mixed = np.sqrt(max(sliding[a], 0.) * np.maximum(sliding, 0.))
+        else:
+            mixed = np.maximum(sliding[a], sliding)
+        equal = (priority == priority[a]) & (mixed < floor) & (~low | (indices > a))
         equal &= (dim > 1) | (dim[a] > 1)
         eligible = (lower | equal) & (((group[a] & accepts) | (accepts[a] & group)) != 0)
         eligible &= (weld[a] != weld) & ((dofs[a] != 0) | (dofs != 0))
@@ -109,7 +115,7 @@ def low_friction_pairs(model, floor):
         for b in np.flatnonzero(eligible):
             if tuple(sorted((a, b))) in explicit or (min(body[a], body[b]) << 16) + max(body[a], body[b]) in excluded:
                 continue
-            yield int(a), int(b), float(sliding[a] if priority[a] > priority[b] else max(sliding[a], sliding[b]))
+            yield int(a), int(b), float(sliding[a] if lower[b] else mixed[b])
 
 
 def warn_warp_contact_conditioning(model, backend):
