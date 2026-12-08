@@ -1,5 +1,6 @@
 """Small, programmatically authored fixtures; no downloaded models required."""
 import json
+from dataclasses import replace
 from multiprocessing import get_context
 import shutil
 from xml.etree import ElementTree as ET
@@ -177,6 +178,13 @@ def test_mjcf_thickens_planar_collision_but_does_not_change_visual_faces(tmp_pat
         assert d.code == "MJCF_COLLISION_MESH_REPAIRED"
         assert (d.file, d.line, d.column, d.element) == (source.file, 3, 6, source.element_path)
         assert "at least 4 vertices required" in d.native[0].text
+        # Position keys also need a model compile. It must still use the same
+        # native repair path rather than rejecting the planar collider.
+        keyed = replace(ir, keyframes={"home": {}}, default_keyframe=None)
+        result = get_exporter("mjcf").export(keyed, tmp_path / "with-keys", role="physics")
+        assert [d.code for d in result.diagnostics] == ["MJCF_COLLISION_MESH_REPAIRED"]
+        loaded = Asset.load(result.path).ir
+        assert loaded.keyframes == {"home": {}} and loaded.default_keyframe is None
 
 
 def test_mjcf_preserves_tensor_precision_and_clamps_only_roundoff_at_triangle_boundary(tmp_path):

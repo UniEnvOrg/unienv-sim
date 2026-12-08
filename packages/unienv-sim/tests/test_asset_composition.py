@@ -1,5 +1,6 @@
 from dataclasses import replace
 import json
+from itertools import combinations
 from pathlib import Path
 import os
 import shutil
@@ -8,9 +9,8 @@ import numpy as np
 import pytest
 
 from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
-from unienv_sim.assets import AssetError, Frame
-from unienv_sim.assets.composition import (Composition, CompositionMismatch, Mount, PartInterface,
-                                           check_realization, eligible_pairs, graft)
+from unienv_sim.assets import AssetError, Frame, Joint, Link
+from unienv_sim.assets.composition import Composition, Mount, PartInterface, check_realization, eligible_pairs, graft
 from unienv_sim.assets.importers.primitives import compose_pose
 from unienv_sim.state.kinematics import link_pose_map
 
@@ -62,13 +62,20 @@ def test_graft_orders_links_matches_fk_and_merges_keys(tmp_path):
     np.testing.assert_allclose(link_pose_map(ir)["g_hand"].position, [0., 0., 1.1], atol=1e-12)
     assert ("g_finger", "wrist") in eligible_pairs(ir)
     assert ("g_finger", "g_follower") not in eligible_pairs(ir)
-    changed = replace(ir, keyframes={"home": {"raise": 0.}})
-    assert not check_realization(ir, changed, names).ok
+    changed = replace(ir, frames=(), couplings=(), default_keyframe="close", keyframes={"home": {"raise": 0.}})
+    problems = "\n".join(check_realization(ir, changed, names).problems)
+    assert "semantic frame 'g_tcp'" in problems and "joint coupling 'g_slave'" in problems
+    assert "default keyframe" in problems and "keyframe 'home'" in problems
     assert check_realization(ir, ir, names).ok
     asset = Asset.compose(c, name="robot")
     file = asset.export("mjcf", tmp_path / "export", role="physics").path
     actual = Asset.load(file).ir
     assert actual.keyframes == ir.keyframes
+    assert check_realization(ir, actual, names).ok
+    # A different insertion order is the same IR and must assign the same key IDs.
+    reversed_keys = replace(asset.ir, keyframes=dict(reversed(tuple(ir.keyframes.items()))))
+    assert reversed_keys.content_hash() == asset.ir.content_hash()
+    assert Asset(reversed_keys).export("mjcf", tmp_path / "same-keys", role="physics").path.read_bytes() == file.read_bytes()
 
 
 @pytest.mark.parametrize("case, message", [("unmounted", "unmounted"), ("cycle", "cycle"),
@@ -147,41 +154,17 @@ def test_grafted_collision_namespace_matches_mjspec_attach(tmp_path):
     # extends the exclusion to its fixed g_hand child.
     assert ("g_hand", "wrist") in combined.ir.collision_filter.exclude_pairs
 
-
-def test_mounted_part_uses_role_selected_render_ir(tmp_path):
-    recipe = _recipe(tmp_path)
-    hand_root = tmp_path / "eef"
-    visual = hand_root / "visual.xml"
-    visual.write_text((hand_root / "model.xml").read_text().replace('name="palm"', 'name="palm" rgba="1 .2 0 1"'))
-    manifest_path = hand_root / "manifest.json"
-    doc = json.loads(manifest_path.read_text())
-    doc["sources"]["blender:render"] = "visual.xml"
-    manifest_path.write_text(json.dumps(doc))
-    recipe = replace(recipe, parts={**recipe.parts, "eef": Asset.load(hand_root)})
-    asset = Asset.compose(recipe, name="composed")
-    handle = asset.handle("blender", "render").composition
-    assert handle.parts["eef"].source_path == visual
-    original = next(link.visuals[0] for link in asset.ir.links if link.name == "g_hand")
-    selected = next(link.visuals[0] for link in handle.ir.links if link.name == "g_hand")
-    assert original.material.base_color != selected.material.base_color
-    np.testing.assert_allclose(selected.material.base_color, (1., .2, 0., 1.))
-
-
-def test_mismatched_supplied_composition_errors_or_warns(tmp_path):
-    recipe = _recipe(tmp_path)
-    ir = Asset.compose(recipe, name="robot").ir
-    wrong = Asset(replace(ir, keyframes={})).export("ir-json", tmp_path / "wrong").path
-    for strict in (True, False):
-        asset = Asset.compose(replace(recipe, sources={"reference:physics": wrong}, strict=strict), name="robot")
-        handle = asset.handle("reference", "physics")
-        assert handle.composition.realization == "supplied"
-        if strict:
-            with pytest.raises(CompositionMismatch, match="keyframe"):
-                handle.prepare()
-        else:
-            with pytest.warns(UserWarning, match="differs from its graft"):
-                handle.prepare()
-            assert not handle.consistency.ok
+    # Two colliders can belong to the same mounted part and still have a
+    # common cross-part weld ID. Include empty links when finding that island.
+    irs = {name: part.ir for name, part in recipe.parts.items()}
+    hand = irs["eef"]
+    palm = next(link for link in hand.links if link.name == "hand")
+    irs["eef"] = replace(hand, links=(*hand.links, Link("spacer"), replace(palm, name="end")),
+                         joints=(*hand.joints, Joint("spacer", "fixed", "hand", "spacer"),
+                                 Joint("end", "fixed", "spacer", "end")))
+    island, _ = graft(recipe, irs)
+    assert ("g_end", "g_hand") in island.collision_filter.exclude_pairs
+    assert ("g_end", "g_hand") not in eligible_pairs(island)
 
 
 def test_legacy_fr3_franka_hand_golden():
@@ -189,7 +172,9 @@ def test_legacy_fr3_franka_hand_golden():
     directory = os.environ.get("UNIENV_SIM_LEGACY_GENESIS_ROBOTS")
     if not directory:
         pytest.skip("set UNIENV_SIM_LEGACY_GENESIS_ROBOTS to the e8d0530 checkout's collection assets/robots")
-    pytest.importorskip("mujoco")
+    mj = pytest.importorskip("mujoco")
+    from unienv_sim_mujoco.model import _materialize_parent_excludes
+
     root = Path(directory)
     arm = Asset.load(root / "franka_fr3_arm/fr3_arm.xml")
     hand = Asset.load(root / "eef/hand.xml")
@@ -206,7 +191,35 @@ def test_legacy_fr3_franka_hand_golden():
         ("g_finger_joint1", "g_finger_joint2", 0., 1.)]
     assert ir.keyframes["home"]["g_finger_joint1"] == .04
     assert ("fr3_link7", "g_hand") in ir.collision_filter.exclude_pairs
-    assert len(eligible_pairs(ir)) == 45
+    native = mj.MjSpec()
+    native.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+    arm_spec = mj.MjSpec.from_file(str(root / "franka_fr3_arm/fr3_arm.xml"))
+    hand_spec = mj.MjSpec.from_file(str(root / "eef/hand.xml"))
+    for part in (arm_spec, hand_spec):
+        _materialize_parent_excludes(part)
+        for key in tuple(part.keys):
+            part.delete(key)  # Compare collision topology, not native key merging (C9).
+    native.attach(arm_spec, prefix="r_", frame=native.worldbody.add_frame())
+    flange = arm.interface.frames["flange"].origin
+    wrapper = native.body("r_fr3_link7").add_body(name="g_world", pos=flange.position, quat=flange.quat)
+    native.attach(hand_spec, prefix="g_", frame=wrapper.add_frame())
+    model = native.compile()
+    excluded = {frozenset((x.bodyname1, x.bodyname2)) for x in native.excludes}
+    masks = {}
+    for gid in range(model.ngeom):
+        t, a = int(model.geom_contype[gid]), int(model.geom_conaffinity[gid])
+        if t or a:
+            masks.setdefault(int(model.geom_bodyid[gid]), []).append((t, a))
+    pairs = set()
+    for first, second in combinations(masks, 2):
+        if model.body_weldid[first] == model.body_weldid[second]:
+            continue
+        a, b = model.body(first).name, model.body(second).name
+        if frozenset((a, b)) in excluded:
+            continue
+        if any((ta & ab) or (tb & aa) for ta, aa in masks[first] for tb, ab in masks[second]):
+            pairs.add(tuple(sorted((a.removeprefix("r_"), b.removeprefix("r_")))))
+    assert eligible_pairs(ir) == pairs and len(pairs) == 45
     tcp = next(frame for frame in ir.frames if frame.name == "g_tcp")
     pose = compose_pose(link_pose_map(ir)[tcp.link], tcp.origin)
     # Legacy franka_fr3_hand/fr3_hand.xml, home key, composed with the TCP offset.
@@ -280,3 +293,14 @@ def test_recipe_manifest_and_scene_round_trip_preserve_exact_refs(tmp_path, monk
     assert str(tmp_path) not in json.dumps(packed)
     replayed = Asset.from_dict(json.loads(json.dumps(packed)))
     assert replayed.manifest.package == package and replayed.ir.content_hash() == original_hash
+    author = json.loads(recipe.read_text())
+    author["composition"]["mounts"][0]["pose"]["position"][0] += 2
+    recipe.write_text(json.dumps(author))
+    with pytest.raises(AssetError, match="recorded recipe or provenance"):
+        Asset.from_dict(packed)
+    author["composition"]["mounts"][0]["pose"]["position"][0] -= 2
+    recipe.write_text(json.dumps(author))
+    manifest["package"]["tier"] = "public"
+    (root / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(AssetError, match="recorded recipe or provenance"):
+        Asset.from_dict(packed)

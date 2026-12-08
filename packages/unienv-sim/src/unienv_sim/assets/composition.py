@@ -87,14 +87,15 @@ def _cross_part_weld_pairs(links, joints, owners, root):
     islands = {root: root}
     for joint in joints:
         islands[joint.child] = islands[joint.parent] if joint.type == "fixed" else joint.child
-    colliders = {}
+    members, colliders = {}, {}
     for link in links:
+        island = islands[link.name]
+        members.setdefault(island, set()).add(owners[link.name])
         if link.collisions:
-            colliders.setdefault(islands[link.name], []).append(link.name)
-    for island in colliders.values():
-        for a, b in combinations(island, 2):
-            if owners[a] != owners[b]:
-                yield tuple(sorted((a, b)))
+            colliders.setdefault(island, []).append(link.name)
+    for island, bodies in colliders.items():
+        if len(members[island]) > 1:
+            yield from (tuple(sorted(pair)) for pair in combinations(bodies, 2))
 
 
 def _collision_filter(irs, prefixes, mount_pairs):
@@ -408,7 +409,7 @@ def _merge_keyframes(c, irs, prefixes):
             raise AssetError("Composition default_keyframe must be a nonempty name")
         names.setdefault(c.default_keyframe, None)
     result = {}
-    for key in names:
+    for key in sorted(names):
         merged = {}
         for part, ir in irs.items():
             table = keys[part]
@@ -427,10 +428,11 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap) -> Cons
     from . import _stat_cache as cache
     from ._consistency import compare_cached, compare_features
     from .asset import ConsistencyReport
+    from ._rename import rename_ir
     from .source_selection import comparison_source
 
     realized, joint_aliases = comparison_source(graft, realized, {}, {})
-    identity = json.dumps((2, graft.to_dict(), realized.to_dict(), dict(names)), sort_keys=True, separators=(",", ":"))
+    identity = json.dumps((3, graft.to_dict(), realized.to_dict(), dict(names)), sort_keys=True, separators=(",", ":"))
     file = cache.entry(cache.cache_dir("composition-consistency"), identity)
     cached = cache.read(file)
     if isinstance(cached, list) and all(isinstance(item, str) for item in cached):
@@ -447,6 +449,10 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap) -> Cons
     for a, b in sorted(expected ^ actual):
         status = "missing" if (a, b) in expected else "unexpected"
         problems.append(f"{status} eligible collision pair {a!r}, {b!r} ({owner(a, b)})")
+    realized = rename_ir(realized, joint_aliases, {})
+    problems.extend(_semantic_differences(graft, realized))
+    if graft.default_keyframe != realized.default_keyframe:
+        problems.append(f"default keyframe: expected {graft.default_keyframe!r}, got {realized.default_keyframe!r}")
     for key in sorted(graft.keyframes.keys() | realized.keyframes.keys()):
         left, right = graft.keyframes.get(key), realized.keyframes.get(key)
         if (left is None or right is None or left.keys() != right.keys()
@@ -454,6 +460,42 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap) -> Cons
             problems.append(f"keyframe {key!r}: expected {left!r}, got {right!r}")
     cache.write(file, problems)
     return ConsistencyReport("composition", not problems, tuple(problems))
+
+
+def _semantic_differences(expected, actual):
+    def close(a, b):
+        return isclose(a, b, rel_tol=1e-5, abs_tol=1e-7)
+
+    def same_pose(a, b):
+        return (all(close(x, y) for x, y in zip(a.position, b.position)) and
+                any(all(close(x, sign * y) for x, y in zip(a.quat, b.quat)) for sign in (1, -1)))
+
+    def same_coupling(a, b):
+        return (a.leader == b.leader and close(a.offset, b.offset)
+                and (a.leader is None or close(a.multiplier, b.multiplier)))
+
+    def same_closure(a, b):
+        if (a.link_a, a.link_b) == (b.link_b, b.link_a):
+            b = replace(b, link_a=b.link_b, link_b=b.link_a, anchor_a=b.anchor_b, anchor_b=b.anchor_a)
+        if (a.link_a, a.link_b, a.kind) != (b.link_a, b.link_b, b.kind):
+            return False
+        if a.kind == "point":
+            return all(close(x, y) for pa, pb in ((a.anchor_a, b.anchor_a), (a.anchor_b, b.anchor_b))
+                       for x, y in zip(pa.position, pb.position))
+        return same_pose(compose_pose(a.anchor_a, inverse(a.anchor_b)),
+                         compose_pose(b.anchor_a, inverse(b.anchor_b)))
+
+    for field, label, key, equal in (
+        ("frames", "semantic frame", lambda x: x.name, lambda a, b: a.link == b.link and same_pose(a.origin, b.origin)),
+        ("couplings", "joint coupling", lambda x: x.follower, same_coupling),
+        ("loop_closures", "loop closure", lambda x: x.name, same_closure),
+    ):
+        before, after = ({key(x): x for x in getattr(ir, field)} for ir in (expected, actual))
+        # Realizations can have extra sites (e.g. generated closure anchors).
+        keys = before.keys() if field == "frames" else before.keys() | after.keys()
+        for name in sorted(keys):
+            if name not in before or name not in after or not equal(before[name], after[name]):
+                yield f"{label} {name!r}: missing or differs from the graft"
 
 
 def decode_interface(data):
@@ -487,7 +529,7 @@ def _document(c):
             "sources": encode(c.sources, Mapping[str, AssetSourceValue]), "strict": c.strict}
 
 
-def _from_document(data):
+def _from_document(data, *, parts=None, sources=None):
     from ..scene._codec import decode
     from ..scene.spec import AssetSourceValue
     from .asset import Asset
@@ -496,8 +538,11 @@ def _from_document(data):
         return Asset.load(value) if isinstance(value, str) else Asset.from_dict(value)
 
     interface = data.get("interface")
-    return Composition(data["root"], {name: part(value) for name, value in data["parts"].items()},
+    if parts is None:
+        parts = {name: part(value) for name, value in data["parts"].items()}
+    return Composition(data["root"], parts,
                        decode(data["mounts"], tuple[Mount, ...]), decode(data.get("frames", []), tuple[Frame, ...]),
                        data.get("keyframes", {}), data.get("default_keyframe", "home"),
                        decode_interface(interface) if interface is not None else None,
-                       decode(data.get("sources", {}), Mapping[str, AssetSourceValue]), data.get("strict", True))
+                       decode(data.get("sources", {}), Mapping[str, AssetSourceValue]) if sources is None else sources,
+                       data.get("strict", True))

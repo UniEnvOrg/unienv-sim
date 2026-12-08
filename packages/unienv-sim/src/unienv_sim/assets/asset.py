@@ -469,6 +469,20 @@ class Asset:
             if package is not None and not isinstance(package, Mapping):
                 raise AssetError("Asset package must be an object")
             source = _resolve_ref(ref, match[1].lower(), package)
+            if "composition" in data:
+                from .composition import _from_document
+
+                resolved = cls.load(source)
+                document = resolved.to_dict()
+                if (document.get("ref") != ref or document.get("package") != package or
+                        document.get("composition") != data["composition"]):
+                    raise AssetError(f"Resolved assembled package {ref!r} differs from the recorded recipe or provenance")
+                recipe = _from_document(data["composition"], parts=resolved.composition.parts,
+                                        sources=resolved.manifest.sources)
+                asset = cls.compose(recipe, name=data["name"], overrides=overrides)
+                asset._manifest = resolved.manifest
+                asset._strict_sources = dict(data.get("strict_sources", {}))
+                return asset
         else:
             from ..scene._codec import decode
 

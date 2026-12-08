@@ -60,7 +60,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "7"  # read named scalar position keyframes
+    version = "8"  # retain an explicitly absent default keyframe
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -237,6 +237,8 @@ class _Reader:
                                  Location(f"mujoco/keyframe/key[{i}]"))
         default_key = self.spec.text("unienv_sim_default_keyframe")
         default_name = default_key.data if default_key is not None else "home"
+        if self.spec.text("unienv_sim_no_default_keyframe") is not None:
+            default_name = None
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt,
                      provenance=self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version),
@@ -293,7 +295,8 @@ class _Reader:
                     self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
                 known_custom = item.tag == "custom" and len(item) and all(
                     field.tag == "text" and field.get("name") in {
-                        "unienv_sim_explicit_world_tree", "unienv_sim_default_keyframe"} for field in item)
+                        "unienv_sim_explicit_world_tree", "unienv_sim_default_keyframe",
+                        "unienv_sim_no_default_keyframe"} for field in item)
                 generated_flex = item.tag == "flex" and owner is not None and owner.tag == "deformable"
                 if item.tag in {"geom", "flex", "flexcomp", "contact"} and "solmix" in item.attrib:
                     self.f.add("error", "MJCF_REMOVED_SOLMIX", "MuJoCo 4.1 removed per-geom and per-flex solmix", loc,
