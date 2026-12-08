@@ -74,12 +74,37 @@ def _pose(pos, quat):
     return Pose(p, tuple(x / length for x in q))
 
 
-def _part(folder, key, kind, sources, interface):
+def _genesis_base_hulls(folder, canonical):
+    """Keep the two MJCF convex contact hulls on Genesis' standalone base route."""
+    import trimesh
+
+    doc = deepcopy(canonical)
+    assets, body = doc.find("asset"), doc.find("./worldbody/body")
+    for index, geom in enumerate(body.findall("geom")):
+        source = assets.find(f"mesh[@name='{geom.get('mesh')}']")
+        mesh_name, path = source.get("name") + "_collision_hull", Path(source.attrib["file"])
+        hull = trimesh.load_mesh(folder / path).convex_hull
+        hull_path = path.with_suffix(".hull.obj")
+        (folder / hull_path).write_text(hull.export(file_type="obj"), encoding="utf-8")
+        attrs = {"scale": source.attrib["scale"]} if "scale" in source.attrib else {}
+        ET.SubElement(assets, "mesh", name=mesh_name, file=hull_path.as_posix(), **attrs)
+        collision = deepcopy(geom)
+        # Preserve rendering and the canonical computed inertia in the
+        # original geom. The two collision proxies contribute no mass.
+        collision.attrib.update(mesh=mesh_name, name=f"base_hull_{index}", group="3", mass="0")
+        body.append(collision)
+        geom.attrib.update(contype="0", conaffinity="0")
+    file = "genesis.xml"
+    (folder / file).write_bytes(ET.tostring(doc, encoding="utf-8") + b"\n")
+    return file
+
+
+def _part(folder, key, kind, sources, interface, *, variants=None):
     manifest = dict(name=key.rsplit("/", 1)[1], sources=sources, interface=asdict(interface))
-    _package(folder, key, kind, manifest)
+    _package(folder, key, kind, manifest, variants=variants)
 
 
-def _package(folder, key, kind, manifest):
+def _package(folder, key, kind, manifest, *, variants=None):
     (folder / "LICENSE-Tianji-Marvin").write_text(
         "Asset identifier: LicenseRef-Tianji-Marvin\n"
         "Tianji Marvin geometry is attributed to Tianji and distributed with permission\n"
@@ -92,7 +117,8 @@ def _package(folder, key, kind, manifest):
     parity = json.loads(_PARITY.read_text(encoding="utf-8")) if _PARITY.is_file() else {}
     _write(folder / "package.json", {"id": key, "kind": kind, "version": VERSION, "licenses": {"**": LICENSE},
                                     "attribution": {"source": "Tianji Marvin CCS 696 via lab collaboration, UniEnv legacy collection",
-                                                    "notice": "LICENSE-Tianji-Marvin"}, "parity": parity.get(key, {})})
+                                                    "notice": "LICENSE-Tianji-Marvin"}, "parity": parity.get(key, {}),
+                                    **({"variants": variants} if variants else {})})
 
 
 def stage(legacy: Path, library: Path) -> Path:
@@ -132,7 +158,14 @@ def stage(legacy: Path, library: Path) -> Path:
         src.copy_xml(legacy_file, doc, folder / "model.xml")
         if key == STAND:
             (folder / "SOURCE.txt").write_bytes(src.read("tianji_marvin_stand/SOURCE.txt"))
-        _part(folder, key, kind, {"*": "model.xml", "*:render": "model.xml"}, PartInterface(kind, frames))
+        sources, variants = {"*": "model.xml", "*:render": "model.xml"}, None
+        if key == BASE:
+            sources["genesis"] = {"file": _genesis_base_hulls(folder, doc), "strict": False}
+            variants = {"genesis": {"limit": "The default static Genesis route decomposes each concave visual mesh; "
+                                             "the original MJCF uses one convex collider per mesh.",
+                                    "generated": {"tool": "unienv_sim_collection.stage_marvin", "version": "1",
+                                                  "params": {"hull": "full", "count": 2}}}}
+        _part(folder, key, kind, sources, PartInterface(kind, frames), variants=variants)
 
     folder = library / DUAL
     folder.mkdir(parents=True)
