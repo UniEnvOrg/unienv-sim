@@ -802,7 +802,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         n = self.batch_size if mask is None else len(rows)
         value = self._tensor(values, torch.float32)
         if value.shape != (n, len(targets)):
-            raise ValueError("mjwarp: targets must be finite and match selected environment / actuator counts")
+            raise ValueError("mjwarp: targets must match selected environment / actuator counts")
         if not targets or not n:
             return
         idx = self._tensor(targets, torch.long)

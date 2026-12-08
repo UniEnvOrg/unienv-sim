@@ -765,13 +765,10 @@ class IsaacWorld(SimWorld, Renderer):
             self._target_ids[key] = plan
         ids, cols, all_columns = plan
         rows = self._rows(mask)
-        # Invalid public inputs must still fail synchronously before mutation.
-        # torch._assert_async on CUDA would instead poison the CUDA context.
-        message = "Expected finite actuator values with shape (selected rows, selected actuators)"
         host = not isinstance(values, torch.Tensor) or values.device.type == "cpu"
         values = torch.as_tensor(values, dtype=torch.float32) if host else self._array(values)
         if values.shape != (len(rows), len(ids)):
-            raise ValueError(message)
+            raise ValueError("Expected actuator values with shape (selected rows, selected actuators)")
         values = values.to(self.device) if host else values
         if len(rows) and ids:
             self._cache = None
