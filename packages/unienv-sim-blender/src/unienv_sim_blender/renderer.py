@@ -266,6 +266,10 @@ class BlenderRenderer(Renderer):
 
     def _build_deformables(self, scene, visual_assets):
         bpy = self._bpy
+        shading = self.render_options.get('deformable_shading', 'smooth')
+        if shading not in ('smooth', 'flat'):
+            raise ValueError('blender: deformable_shading must be smooth or flat')
+        smooth = shading == 'smooth'
         for spec in scene.deformables:
             rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
             radius = spec.material.radius or .005
@@ -273,7 +277,9 @@ class BlenderRenderer(Renderer):
             particle = spec.representation == 'particles'
             if not particle:
                 vertices, faces = surface_mesh(rest, rest.vertices, radius)
-                mesh.from_pydata(vertices.tolist(), [], faces.tolist())
+                # The mesh retains its indexed topology. Blender recomputes
+                # normals after deformation; UV/texture seams don't mark sharp edges.
+                mesh.from_pydata(vertices.tolist(), [], faces.tolist(), shade_flat=not smooth)
                 mesh.update()
             obj = bpy.data.objects.new(f'UniEnvVisual{len(self._ids_by_object):08d}', mesh)
             self._scene.collection.objects.link(obj)
@@ -286,7 +292,8 @@ class BlenderRenderer(Renderer):
                                             if self.segmentation is not None else 0 for level in ('entity', 'link', 'visual')}
             if particle:
                 liquid = spec.particle_kind == 'liquid'
-                self._particles[spec.name] = make_particle_surface(bpy, obj, material, spec.max_particles, radius, liquid)
+                self._particles[spec.name] = make_particle_surface(bpy, obj, material, spec.max_particles, radius, liquid,
+                                                                   smooth=smooth)
                 self._particle_fallbacks.append(_ParticleFallback(spec.name, liquid, radius))
             else:
                 self._deformables[spec.name] = _Deformable(obj, rest, radius)

@@ -80,14 +80,17 @@ def _rows(episode_or_batch, envs):
     return ids, rows
 
 
-def _open_playback(rows, variant, frame_packet=None):
+def _open_playback(rows, variant, frame_packet=None, *, deformable_shading='smooth'):
     first = rows[0]
     selector = f'blender.{variant}'
     authored = first.scene().cameras
     camera = CameraSpec(_FALLBACK_CAMERA, (640, 480), Intrinsics(480., 480., 319.5, 239.5),
                         pose=Pose((0, 0, 5), (0, 1, 0, 0)), outputs={'rgb': selector})
+    settings = {'deformable_shading': deformable_shading}
+    if variant == 'cycles':
+        settings['device'] = {'cycles': 'cpu'}
     return EpisodeRenderer(first, selector, outputs={c.name: {'rgb': selector} for c in (authored or (camera,))},
-                           render_options={'blender': {'device': {'cycles': 'cpu'}}} if variant == 'cycles' else None,
+                           render_options={'blender': settings},
                            batch=rows, frame_packet=frame_packet, fallback_camera=camera, local=True)
 
 
@@ -152,7 +155,7 @@ def _set_range(scene, frames, dt):
 
 
 def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2., variant='cycles', frame_packet=None,
-                 pack_caches=True, host=None):
+                 pack_caches=True, deformable_shading='smooth', host=None):
     """Bake an episode or aligned batch to `.blend` without running physics.
 
     ``envs`` selects global IDs; the source can be a single episode, a sequence,
@@ -164,6 +167,7 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
     Pass ``host=HostConfig(interpreter=...)`` to bake disk-backed episodes
     in another local Python process, or configure ``hosting.blender``.
     ``pack_caches=False`` keeps native GN bakes in a relative bundle.
+    Use ``deformable_shading='flat'`` to preview the deforming faces.
     """
     if variant not in {'cycles', 'eevee'}:
         raise ValueError('Blender recording export requires cycles or eevee')
@@ -180,7 +184,7 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
         if frame_packet is not None:
             raise ValueError('A custom frame_packet needs local bpy; hosted export reopens disk-backed Episodes')
         result = _run_host(config, 'export', rows, path, ids=ids, layout=layout, spacing=spacing,
-                           variant=variant, pack_caches=pack_caches)
+                           variant=variant, pack_caches=pack_caches, deformable_shading=deformable_shading)
         return BlendExport(path, tuple(result['envs']), result['frames'], result['seconds'],
                            result['blend_bytes'], result['cache_bytes'])
     selected = np.zeros(max(ids) + 1, dtype=bool)
@@ -192,7 +196,8 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
     frames = len(rows[0]) + 1
     path.parent.mkdir(parents=True, exist_ok=True)
     cache_bytes = 0
-    with TemporaryDirectory(prefix='.unienv-blend-', dir=path.parent) as temporary, _open_playback(rows, variant, frame_packet) as playback:
+    with (TemporaryDirectory(prefix='.unienv-blend-', dir=path.parent) as temporary,
+          _open_playback(rows, variant, frame_packet, deformable_shading=deformable_shading) as playback):
         folder = Path(temporary)
         directory = None if pack_caches else folder / relative
         renderer = playback.world.render_pipeline.renderer_for_route(('blender', variant))

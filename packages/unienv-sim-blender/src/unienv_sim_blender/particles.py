@@ -28,7 +28,7 @@ class ParticleSurface:
         self.mesh.update()
 
 
-def make_particle_surface(bpy, obj, material, capacity, radius, liquid):
+def make_particle_surface(bpy, obj, material, capacity, radius, liquid, *, smooth):
     mesh = obj.data
     mesh.vertices.add(capacity)
     active = mesh.attributes.new('unienv_particle_active', 'BOOLEAN', 'POINT')
@@ -67,9 +67,15 @@ def make_particle_surface(bpy, obj, material, capacity, radius, liquid):
         realize = new('GeometryNodeRealizeInstances')
         link(instances.outputs['Instances'], realize.inputs['Geometry'])
         geometry = realize.outputs['Geometry']
+    # Evaluate on the reconstructed geometry, after the bake's point samples
+    # and particle selection are read. The output has no authored sharp faces.
+    shade = new('GeometryNodeSetShadeSmooth')
+    shade.domain = 'FACE'
+    shade.inputs['Shade Smooth'].default_value = smooth
+    link(geometry, shade.inputs['Geometry'])
     tint = new('GeometryNodeSetMaterial')
     tint.inputs['Material'].default_value = material
-    link(geometry, tint.inputs['Geometry'])
+    link(shade.outputs['Geometry'], tint.inputs['Geometry'])
     link(tint.outputs['Geometry'], sink.inputs['Geometry'])
     mesh.update()
     return ParticleSurface(mesh, obj, active, capacity)
