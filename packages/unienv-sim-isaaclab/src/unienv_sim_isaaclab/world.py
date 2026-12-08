@@ -141,6 +141,7 @@ class IsaacWorld(SimWorld, Renderer):
         return mask.nonzero().flatten()
 
     def _drop(self):
+        self._built_visual_assets = {}
         if self._sim is None:
             return
         sim, self._sim = self._sim, None
@@ -218,6 +219,7 @@ class IsaacWorld(SimWorld, Renderer):
         if not self.uses_kit and "physics" in roles:
             _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
+        self._built_visual_assets = visual_assets
         physics = launch(uses_kit=self.uses_kit, device=self.device,
                          options=self.options if "physics" in roles else None,
                          physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,

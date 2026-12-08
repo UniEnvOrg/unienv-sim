@@ -146,7 +146,7 @@ def _rtx_decisions(world, variant, sample):
     if world.batch_size > 1:
         for light in world.lighting(variant).at(sample).lights:
             yield item("rtx_light_partition", f"light/{light.name}", "omni:scenePartition=env_i per cloned USD light")
-    for entity, handle in world.visual_assets.items():
+    for entity, handle in world._built_visual_assets.items():
         for link in handle.ir.links:
             for visual in link.visuals:
                 material = visual.material
