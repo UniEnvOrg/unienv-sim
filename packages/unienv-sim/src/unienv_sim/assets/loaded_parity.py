@@ -274,9 +274,13 @@ def collision_hull_metrics(expected, actual, before, after):
     try:
         u, v = cloud(expected, before), cloud(actual, after)
         h1, h2 = ConvexHull(u), ConvexHull(v)
-        distance = _hull_distance(u, v, h1, h2, 0)
+        multi = len(before) > 1 or len(after) > 1
+        distance = None if multi else _hull_distance(u, v, h1, h2, 0)
     except (QhullError, ValueError, OSError, ImportError) as exc:
         return {**metrics, "unavailable": str(exc)}
+    if multi:
+        return {**metrics, "canonical_envelope_volume_m3": float(h1.volume), "variant_envelope_volume_m3": float(h2.volume),
+                "unavailable": "piecewise distance unmeasured; volumes are convex envelopes, not collider-set volumes"}
     return {**metrics, "canonical_hull_volume_m3": float(h1.volume), "variant_hull_volume_m3": float(h2.volume),
             "max_sampled_signed_distance_difference_m": distance}
 

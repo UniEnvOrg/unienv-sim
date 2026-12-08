@@ -95,8 +95,11 @@ def test_manifest_check_and_persist(tmp_path):
     variant.write_text(sphere.replace('mass value="1"', 'mass value="2"'))
     with pytest.warns(UserWarning, match="ASSET_INCONSISTENT"):
         inertial_variant = Asset.load(path)
-    with pytest.raises(SelectionError, match="mass"):
-        inertial_variant.handle("reference", "physics").prepare()
+    generated = inertial_variant.handle("reference", "physics")
+    generated.prepare()
+    assert generated.ir.links[0].inertial.mass == 1.
+    assert isinstance(generated.ir.links[0].collisions[0].geometry, Sphere)
+    assert generated.consistency.ok and not generated.consistency.native_differences
     canonical.write_text("modified")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         Asset.load(path)
