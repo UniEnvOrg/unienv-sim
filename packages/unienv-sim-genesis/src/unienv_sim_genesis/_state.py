@@ -22,7 +22,6 @@ from unienv_sim.world.sim_world import ActuatorTargetKind
 
 from ._park import _PARK_ENVELOPE
 from ._soft import read_mpm_native, stage_mpm_native
-from ._checkpoint import GenesisCheckpoint
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
 
@@ -167,42 +166,50 @@ class StatePacking:
         """Write a Genesis .gstraj snapshot (native scene only, not adapter state)."""
         self._scene.save_checkpoint(path)
 
-    def _require_batch_checkpoint(self, mask):
+    def _prepare_batch_checkpoint(self):
+        """Resolve eligibility and bind the checkpoint layout at build time."""
+        from ._checkpoint import GenesisCheckpoint
+        from ._upstream import batch_checkpoint
+
+        if self.scene.slots or self._soft:
+            self._batch_checkpoint_refusal = "requires a rigid scene without slots: Genesis 1.5 cannot export soft entities or restore adapter slot metadata"
+        elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):
+            self._batch_checkpoint_refusal = "cannot capture effects of unrecordable physics callbacks"
+        else:
+            try:
+                snapshot = batch_checkpoint(self.native)
+            except gs.GenesisException as exc:
+                self._batch_checkpoint_refusal = f"cannot export this native scene: {exc}"
+            else:
+                self._batch_codec = GenesisCheckpoint(self, snapshot)
+
+    def _checkpoint_codec(self, mask=None):
         from unienv_sim.errors import unsupported
         from unienv_sim.world.build_report import WORLD_RULES
 
         if "physics" not in self.roles or self.hosted_physics or not self._compiled:
             self._require_native_state(implemented=False)
-        if mask is not None and len(self._rows(mask)) != self.batch_size:
-            detail = "requires all rows: Genesis 1.5 masked reset does not retain last-solve observations"
-        elif self.scene.slots or self._soft:
-            detail = "requires a rigid scene without slots: Genesis 1.5 cannot export soft entities or restore adapter slot metadata"
-        elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):
-            detail = "cannot capture effects of unrecordable physics callbacks"
-        else:
-            return
-        raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
-                          f"genesis: native batch checkpoint {detail}", consumer="genesis:physics", role="physics")
-
-    def _checkpoint_codec(self):
-        if self._batch_codec is None:
-            self._batch_codec = GenesisCheckpoint(self)
+        detail = self._batch_checkpoint_refusal
+        if mask is not None:
+            # A whole-batch packet needs no row selection. Never inspect a
+            # device mask to decide whether it happens to select every row.
+            detail = "requires all rows: omit mask; Genesis 1.5 masked reset does not retain last-solve observations"
+        if detail is not None:
+            raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
+                              f"genesis: native batch checkpoint {detail}", consumer="genesis:physics", role="physics")
         return self._batch_codec
 
     @property
     def native_state_space(self):
         """One indivisible checkpoint record, not one row per environment."""
-        self._require_batch_checkpoint(None)
         codec = self._checkpoint_codec()
         return codec.space(codec.layout())
 
     def native_state(self, mask=None):
-        self._require_batch_checkpoint(mask)
-        return self._checkpoint_codec().capture()
+        return self._checkpoint_codec(mask).capture()
 
     def write_native_state(self, fields, mask=None):
-        self._require_batch_checkpoint(mask)
-        self._checkpoint_codec().restore(fields)
+        self._checkpoint_codec(mask).restore(fields)
 
     def write_state(self, fields: StateDict, mask: Mask = None) -> None:
         write_native = None

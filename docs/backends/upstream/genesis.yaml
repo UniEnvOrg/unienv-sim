@@ -101,7 +101,7 @@
   reason: >-
     Genesis exposes no public post-build light update or handle to its live Madrona adapter, so UniEnv Sim uses a
     synchronous rebuild. Installed 1.5.0 vis/batch_renderer.py leaves its one-shot geometry retriever built
-    after destroy; verify the retriever type and replace it, without changing the old build flag or cache.
+    after destroy; verify the retriever type at build and bind a factory for a fresh retriever without changing the old build flag or cache.
     See the [BatchRenderer reference](https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html).
     In a historical fixed-light-count probe on an RTX 3080, re-calling the public gs-madrona adapter init
     took 3.4 to 4.5 ms per update; the probe reached the adapter through a private Genesis handle.
@@ -270,8 +270,9 @@
     shared camera rendering. Installed gs-nyx 0.1.12 nyx_py_renderer.pyi documents public sync_lights,
     replace_scene and BridgeSceneDesc. The plugin documents its UUID list in NyxPyRenderer.build but does
     not publicly expose the native bridge or a same-tick cache invalidator. The adapter checks its bridge type
-    and the existing stale flag before using them; public update_camera_pose would detach the camera.
-    Reject scene replacement with native DynamicTexture staging because the SDK would invalidate imported buffers.
+    and the existing stale flag at build, where it also prepares the static bridge references. Public update_camera_pose
+    would detach the camera. At build, mark scene replacement unavailable if the scene uses native DynamicTexture
+    staging; the SDK would invalidate imported buffers.
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
   recheck_when: The plugin exposes public scene replacement with buffer rebinding and same-tick invalidation.
   probe: test_runtime_render.py::test_runtime_dome_tint
@@ -511,7 +512,7 @@
   probe: test_deformables.py::test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched
 - feature: adapter.masked_checkpoint
   rung: refused
-  fallback: Use portable masked state or the existing masked MPM stress packet; do not apply a whole-batch checkpoint to a mask.
+  fallback: Use portable masked state or the existing masked MPM stress packet; omit the mask when loading a whole-batch checkpoint.
   reason: >-
     Installed 1.5.0 Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row.
     Reset omits INFO, restarts the global step cursor, and zeros the selected simulation clocks. In the

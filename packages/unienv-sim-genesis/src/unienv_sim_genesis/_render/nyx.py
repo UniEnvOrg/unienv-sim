@@ -14,7 +14,7 @@ from unienv_sim.world.lighting import candela
 
 from .._graphics import nyx_vendor
 from .._native_options import nyx_settings
-from .._upstream import (apply_nyx_lighting, install_nyx_recon, invalidate_nyx, nyx_render_device,
+from .._upstream import (bind_nyx_lighting, install_nyx_recon, nyx_render_device,
                          set_nyx_light_units, set_nyx_pose)
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
@@ -170,18 +170,18 @@ class Nyx(CameraAdapter):
                 "render_vendor": "AMD" if family == "amd:hip" else "NVIDIA"}
 
     def finalize(self, scene):
-        if not any(not b.mesh for b in self.cameras.world._soft.values()):
-            return
-        install_nyx_recon(next(iter(self.native.values())))
+        camera = next(iter(self.native.values()))
+        self._invalidate, self._apply_lighting = bind_nyx_lighting(camera, scene)
+        if any(not b.mesh for b in self.cameras.world._soft.values()):
+            install_nyx_recon(camera)
 
     def apply_lighting(self, scene, rig):
-        camera = next(iter(self.native.values()))
         lights = self._nyx_lights(rig)
         if self._lighting.dome == rig.dome and len(self._lighting.lights) == len(lights):
-            apply_nyx_lighting(camera, scene, lights, (), replace_scene=False)
+            self._apply_lighting(lights, (), replace_scene=False)
         else:
             envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
-            apply_nyx_lighting(camera, scene, lights, envs, replace_scene=True)
+            self._apply_lighting(lights, envs, replace_scene=True)
         self._lighting = rig
 
     def geometry_changed(self):
@@ -199,7 +199,7 @@ class Nyx(CameraAdapter):
             set_nyx_pose(self.native[name], current)
         if self._geometry_dirty:
             # Writes can change poses without advancing the native render tick.
-            invalidate_nyx(next(iter(self.native.values())))
+            self._invalidate()
             self._geometry_dirty = False
         for name, _ in group:
             # A later lighting edit can release Nyx's imported Vulkan storage.

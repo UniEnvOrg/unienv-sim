@@ -5,7 +5,6 @@ import torch
 from unienv_sim.world.native_checkpoint import NativeCheckpoint
 
 from ._upstream import (
-    batch_checkpoint,
     checkpoint_arrays,
     checkpoint_capture,
     checkpoint_index_limits,
@@ -32,10 +31,9 @@ class SolvedReading:
 
 
 class GenesisCheckpoint(NativeCheckpoint):
-    def __init__(self, world):
+    def __init__(self, world, snapshot):
         self.world = world
         self.scene = world.native
-        snapshot = batch_checkpoint(self.scene, quiet=True)
         self.template = checkpoint_template(snapshot)
         checkpoint_layout = checkpoint_arrays(snapshot)
         self.index_limits = checkpoint_index_limits(self.scene, checkpoint_layout["solvers"].get("RigidSolver", {}))

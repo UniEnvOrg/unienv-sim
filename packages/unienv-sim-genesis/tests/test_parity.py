@@ -624,7 +624,7 @@ def test_transport_restores_known_contact_and_refuses_unknown_native_settings(ge
         world.close()
 
 
-def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
+def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, monkeypatch):
     from dataclasses import replace
 
     import genesis as gs
@@ -635,6 +635,13 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
 
     assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
     world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+    from unienv_sim_genesis import _upstream
+
+    assert world._batch_codec is not None  # the first native call does not prepare the layout
+    def unexpected_export(*args, **kwargs):
+        pytest.fail("native state checked compatibility after build")
+
+    monkeypatch.setattr(_upstream, "batch_checkpoint", unexpected_export)
     world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
     for _ in range(40):
         world.step()
@@ -648,6 +655,16 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
     before = world.state()
     with pytest.raises(UnsupportedError, match="requires all rows"):
         world.write_state(saved, mask)
+    # Even an all-true device mask must not launch a reduction to detect that.
+    import torch
+
+    device_mask = torch.ones(2, dtype=torch.bool, device=world.device)
+    with monkeypatch.context() as patch:
+        from unienv_sim_genesis.world import GenesisWorld
+
+        patch.setattr(GenesisWorld, "_rows", unexpected_export)
+        with pytest.raises(UnsupportedError, match="omit mask"):
+            world.write_native_state(saved, device_mask)
     _assert_tree(world.state(), before)
     path = tmp_path / "native.gstraj"
     world.save_native_checkpoint(path)
@@ -938,7 +955,7 @@ def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
             world.step()
         components.BodyProperties(world).set("box", "mass", [[1.75], [2.5]])
         world.step()
-        full = checkpoint_arrays(batch_checkpoint(world.native, quiet=True))
+        full = checkpoint_arrays(batch_checkpoint(world.native))
         boundary = world.native.rigid_solver.save_checkpoint(boundary_only=True).arrays
         assert "rigid_info.qpos" in boundary
         assert {"dyn_info.links.inertial_mass", "dyn_info.links.inertial_i"} <= full["solvers"]["RigidSolver"].keys() - boundary.keys()

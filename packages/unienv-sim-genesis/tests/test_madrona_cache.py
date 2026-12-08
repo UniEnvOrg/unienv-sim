@@ -80,6 +80,7 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
     batch = Batch(cameras, scene, None)
     rig = SimpleNamespace(lights=())
     GenesisWorld._build_native_scene(world)
+    batch.finalize(scene)
     for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
         before = renderer._geom_retriever
         batch.apply_lighting(scene, rig)
