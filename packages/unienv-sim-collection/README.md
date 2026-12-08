@@ -406,3 +406,32 @@ rows. It returns ordered object-local candidate indices (`-1` for empty or unava
 `world_grasps` projects candidates at the object's current pose; `ReachScorer` adds bounded
 batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
 regenerate candidates, or transfer values to the host.
+
+## Rigid keypoint tracking
+
+Install `unienv-sim-collection[keypoints]`. Route both `depth` and `seg_link`
+on a scene camera, then include a tracker in `make_env`:
+
+```python
+from unienv_sim_collection.sensors.keypoints import KeypointTrackerNode
+
+tracks = KeypointTrackerNode(world, "tracks", "wrist", max_points=64,
+                             entities=("target", "object_slot"))
+```
+
+The tracker samples eligible surface pixels on reset (only in reset rows),
+then follows those same points in their canonical link frames. It returns
+`points_2d` (`N × P × 2`, x/y pixels), `points_world` (`N × P × 3`, metres),
+and a boolean `visibility` mask (`N × P`). Visibility requires a matching
+link label and metric depth at the projection. A point hidden by another
+surface remains tracked; unused points and inactive slot choices are zero
+and invisible. Increase `depth_tolerance` from its default of 0.02 m if the
+renderer temporally reconstructs depth.
+
+The tracker requests a fresh camera frame at each control step. Tracking adds
+no host transfers of its own, but inherits the camera route's costs (for
+example, [MJX with split MuJoCo rendering](../../docs/backends/mjx.md#rendering-and-performance)).
+Fixed and link-mounted cameras are supported, including reset-sampled camera
+offsets. Do not write the tracked camera's offset during an episode; cameras
+marked `runtime_control=True` are refused at build. To change the reset pixel
+selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).

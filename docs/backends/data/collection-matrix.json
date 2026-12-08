@@ -3584,5 +3584,172 @@
         }
       }
     }
+  },
+  "S6": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "mujoco.filament",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 3.918660466034494e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "parked only in selected row",
+        "depth_tolerance_m": 0.02
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "mjwarp.raytrace",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 3.094787562724616e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "parked only in selected row",
+        "depth_tolerance_m": 0.02,
+        "tracker_sync_probe": {
+          "scope": "Cold world-state read, link poses, projection and visibility; camera capture excluded",
+          "sync_debug_iterations": 20,
+          "cupti_scopes": 10,
+          "cuda_wait_calls": 0,
+          "host_device_transfers": 0
+        }
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "mujoco.filament (split from CUDA MJX-JAX)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 3.918660466034494e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "not applicable: slot.unsupported (C4 park)",
+        "depth_tolerance_m": 0.02,
+        "camera_transport": "The split camera already synchronizes GPU poses to host; see docs/backends/mjx.md#rendering-and-performance. The tracker adds no readback."
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "genesis.raster",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 2.727700604238721e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "parked only in selected row",
+        "depth_tolerance_m": 0.02,
+        "camera_transport": "Inherited OpenGL camera readback; see docs/backends/genesis.md.",
+        "tracker_sync_probe": {
+          "scope": "Cold world-state read, link poses, projection and visibility; camera capture excluded",
+          "sync_debug_iterations": 20,
+          "cupti_scopes": 10,
+          "cuda_wait_calls": 0,
+          "host_device_transfers": 0
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "isaaclab.rtx",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 7.3585694776922735e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "parked only in selected row",
+        "depth_tolerance_m": 0.08,
+        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target."
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "isaaclab-newton.warp",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 6.621520618684157e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "parked only in selected row",
+        "depth_tolerance_m": 0.02,
+        "tracker_sync_probe": {
+          "scope": "Cold world-state read, link poses, projection and visibility; camera capture excluded",
+          "sync_debug_iterations": 20,
+          "cupti_scopes": 10,
+          "cuda_wait_calls": 0,
+          "host_device_transfers": 0
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "ovphysx.ovrtx",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_keypoints.py::test_rigid_keypoints",
+        "max_error_px": 7.3585694776922735e-06,
+        "tracked_visible_after_motion": [
+          12,
+          12
+        ],
+        "tracked_visible_after_occlusion": [
+          0,
+          12
+        ],
+        "rows_reseeded_by_masked_reset": 1,
+        "slot_mask": "parked only in selected row",
+        "depth_tolerance_m": 0.08,
+        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target."
+      }
+    }
   }
 }
