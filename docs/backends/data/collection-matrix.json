@@ -1306,5 +1306,308 @@
         "worst_closure_mm": 0.00017524218460448904
       }
     }
+  },
+  "S3": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0,
+          "compiled_contact_masks_zero": true,
+          "gso_jenga_probe": "verbatim MJCF; 33 native geoms, 1 visible; all contact masks zero"
+        },
+        "clutter": {
+          "envs": 64,
+          "resets": 1000,
+          "count_probabilities": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "count_histogram": [
+            6430,
+            12780,
+            19344,
+            25446
+          ],
+          "overlaps": 0,
+          "unique_choices": true,
+          "masked_rows_only": true,
+          "placement_writes_per_reset": 1
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0,
+          "compiled_contact_masks_zero": true
+        },
+        "clutter": {
+          "envs": 64,
+          "resets": 1000,
+          "count_probabilities": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "count_histogram": [
+            6430,
+            12780,
+            19344,
+            25446
+          ],
+          "overlaps": 0,
+          "unique_choices": true,
+          "masked_rows_only": true,
+          "placement_writes_per_reset": 1
+        }
+      }
+    },
+    "mjx": {
+      "status": "refused",
+      "rung": "refused",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0,
+          "compiled_contact_masks_zero": true
+        },
+        "clutter_refusal": "empty heterogeneous park slots unavailable; no substitution"
+      },
+      "code": "slot.unsupported"
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0
+        },
+        "clutter": {
+          "envs": 64,
+          "resets": 1000,
+          "count_probabilities": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "count_histogram": [
+            6430,
+            12780,
+            19344,
+            25446
+          ],
+          "overlaps": 0,
+          "unique_choices": true,
+          "masked_rows_only": true,
+          "placement_writes_per_reset": 1
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0
+        },
+        "clutter": {
+          "envs": 64,
+          "resets": 1000,
+          "count_probabilities": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "count_histogram": [
+            6430,
+            12780,
+            19344,
+            25446
+          ],
+          "overlaps": 0,
+          "unique_choices": true,
+          "masked_rows_only": true,
+          "placement_writes_per_reset": 1
+        }
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0
+        },
+        "clutter": {
+          "envs": 64,
+          "resets": 1000,
+          "count_probabilities": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "count_histogram": [
+            6430,
+            12780,
+            19344,
+            25446
+          ],
+          "overlaps": 0,
+          "unique_choices": true,
+          "masked_rows_only": true,
+          "placement_writes_per_reset": 1
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "backend defaults, zero gravity",
+        "controller": "none",
+        "min_clutter_gap_m": 0.01,
+        "max_tries": 64
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_clutter.py",
+        "seed": 3133,
+        "public_only_local_catalogue": true,
+        "visual_props": {
+          "status": "pass",
+          "envs": 4,
+          "active_per_row": 2,
+          "fixed_and_collision_free": true,
+          "masked_rows_only": true,
+          "writes_on_step": 0
+        },
+        "clutter": {
+          "envs": 64,
+          "resets": 1000,
+          "count_probabilities": [
+            0.1,
+            0.2,
+            0.3,
+            0.4
+          ],
+          "count_histogram": [
+            6430,
+            12780,
+            19344,
+            25446
+          ],
+          "overlaps": 0,
+          "unique_choices": true,
+          "masked_rows_only": true,
+          "placement_writes_per_reset": 1
+        }
+      }
+    }
   }
 }
