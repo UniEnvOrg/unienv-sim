@@ -350,3 +350,40 @@ Both tasks evaluate these conditions at the end of each control step.
 The B7 fixtures in `tests/test_tabletop_tasks.py` use the FR3 and Franka Hand
 sources selected via `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` and a local public
 block catalogue. They test the task signals, not controller performance.
+
+### FR3 × ALOHA right ViperX gripper
+
+Stage a new local library from the audited FR3 stage above, a Menagerie Git
+object store containing the same pin, and the legacy UniEnv Genesis checkout:
+
+```sh
+python -m unienv_sim_collection.stage_aloha /tmp/allegro-library /path/to/mujoco_menagerie /path/to/unienv-genesis /tmp/aloha-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/aloha-library
+```
+
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__aloha_gripper@1.0.0")`.
+Staging the MJX variant needs the core mesh tooling (`numpy`, `scipy` and
+`trimesh`). This stages the right gripper only. The six original meshes and
+the upstream terms on the derived MJCF are BSD-3-Clause (`LICENSE-Trossen`);
+UniEnv's changes and recipe are Apache-2.0 (`LICENSE-UniEnv`, `NOTICE`).
+Staging verifies the exact cached mesh blobs and the supplier FR3 manifest.
+It does not download or publish anything.
+
+The legacy base and finger collision hulls overlap and bind the slides. The
+staged MJCF added base↔finger exclusions (not present upstream at
+`98a70c569c4c1b6da467a20012f766ee1f8dc521`); see the `E3_aloha_gripper`
+baseline in `docs/backends/data/collection-matrix.json`. Finger-to-finger
+and external contacts remain enabled, and both legacy 2000/124 position
+drives and their 1:1 coupling remain authored. The action commands 74 mm at −1 and 4 mm at +1 (sum of the
+two slide targets); the pads touch before the 4 mm commanded end, so this
+is not the measured gap between the pads. MJX selects a `strict=false`
+collision-only variant: the two finger meshes use reduced convex hulls to
+prevent a pad-to-hull contact from pinning the fingers closed on reopening.
+The visible meshes, pad spheres, exclusions, inertia, coupling and gains are
+unchanged.
+
+Set `UNIENV_SIM_E3_ALOHA_LIBRARY=/tmp/aloha-library` and run
+`test_aloha_gripper.py --collection-backend=<name>` for the B7 acceptance.
+The collection matrix records baseline and corrected loaded evidence. Kit and
+OvPhysX pass the FK and finger sweep but give the massless palm extra inertia;
+this is a [tracked Isaac adapter gap](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
