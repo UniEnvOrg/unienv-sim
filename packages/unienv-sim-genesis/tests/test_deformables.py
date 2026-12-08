@@ -397,3 +397,57 @@ def test_mpm_attachment_stiffness_validation(invalid):
     material = replace(spec.material, overrides={"genesis": {"solver": "mpm", "attachment_stiffness": invalid}})
     with pytest.raises(ValueError, match="attachment_stiffness.*finite positive"):
         _material(replace(spec, material=material))
+
+
+def test_raster_deformable_shading_pixels_and_flat_override(world_factory, tmp_path):
+    from PIL import Image
+    from unienv_sim import DistantLight, DomeLight, Lighting
+
+    light = Lighting(lights=[DistantLight("angled", pose=Pose(quat=(.9238795325, -.2705980501, .2705980501, 0)),
+                                         illuminance=1700., cast_shadows=False)], dome=DomeLight(intensity=120.))
+    deformable = DeformableSpec("patch", "cloth", ClothGrid((.62, .58), (8, 8)), pose=Pose((0., 0., .7)),
+                                color=(.34, .66, .93, 1.))
+    outputs = dict.fromkeys(("rgb", "depth", "seg_entity"), "genesis.raster")
+    camera = CameraSpec("cam", (240, 216), Intrinsics(248., 248., 120., 108.),
+                        pose=Pose((0., 0., 1.64), (0., 1., 0., 0.)), outputs=outputs)
+    scene = SceneSpec(.01, deformables=[deformable], cameras=[camera], lighting=light,
+                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    results = {}
+    for mode in (None, "smooth", "flat"):
+        options = {} if mode is None else {"deformable_shading": mode}
+        world = world_factory(scene, render="genesis", render_options={"genesis": options})
+        initialize(world)
+        try:
+            pipe = world.render_pipeline
+            # Render once before deforming; require normals to follow the live
+            # geometry, not just the initial normals used to create the mesh.
+            pipe.render(["cam"])
+            vertices = host(world.state()["patch"][f.VERTEX_POS]).copy()
+            x, y = vertices[..., 0], vertices[..., 1]
+            vertices[..., 2] += .092 * np.sin(12 * x + .46) * np.cos(8 * y - .31) + .035 * np.sin(17 * y)
+            world.write_state({"patch": {f.VERTEX_POS: vertices}})
+            results[mode] = {key: host(value)[0].copy() for key, value in pipe.render(["cam"])["cam"].items()}
+            assert pipe.output_metadata("cam", "rgb")["deformable_shading"] == (mode or "smooth")
+            Image.fromarray(results[mode]["rgb"]).save(tmp_path / f"genesis-raster-{mode or 'default'}.png")
+        finally:
+            world.close()
+
+    default, smooth, flat = (results[k] for k in (None, "smooth", "flat"))
+    np.testing.assert_array_equal(default["rgb"], smooth["rgb"])
+    np.testing.assert_array_equal(smooth["seg_entity"], flat["seg_entity"])
+    np.testing.assert_allclose(smooth["depth"], flat["depth"], atol=1e-5, rtol=0)
+    cloth = smooth["seg_entity"] > 0
+    assert np.count_nonzero(cloth) > 1_000
+    contrast = np.abs(smooth["rgb"].astype(float) - flat["rgb"])[cloth]
+    assert np.count_nonzero(contrast.max(axis=-1) >= 3) > 500
+    assert contrast.mean() > 2.
+
+
+@pytest.mark.gpu
+@pytest.mark.nyx
+def test_nyx_refuses_flat_deformable_shading(world_factory):
+    patch = DeformableSpec("patch", "cloth", ClothGrid((.3, .3), (4, 4)), pose=Pose((0., 0., 1.)))
+    camera = CameraSpec("cam", (32, 32), Intrinsics(32., 32., 16., 16.), outputs={"rgb": "genesis.nyx"})
+    scene = SceneSpec(.01, deformables=[patch], cameras=[camera])
+    with pytest.raises(ValueError, match="flat deformable shading is only supported by raster"):
+        initialize(world_factory(scene, render="genesis", render_options={"genesis": {"deformable_shading": "flat"}}))

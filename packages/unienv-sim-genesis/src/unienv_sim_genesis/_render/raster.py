@@ -67,7 +67,8 @@ class Raster(Pinhole):
             self.debug_cameras[name] = scene.add_camera(**options, debug=True)
 
     def graphics_metadata(self, scene):
-        return raster_metadata(scene, self.cameras.world.graphics_paths[self.name][0])
+        return {**raster_metadata(scene, self.cameras.world.graphics_paths[self.name][0]),
+                "deformable_shading": self.cameras.deformable_shading}
 
     def finalize(self, scene):
         world = self.cameras.world

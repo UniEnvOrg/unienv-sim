@@ -244,7 +244,9 @@ class SoftScene:
             variants = cameras.variants if cameras else set()
             if not mesh and model == "pbd" and "nyx" in variants:
                 raise ValueError(f"genesis.nyx: PBD liquid {spec.name!r} does not have a Nyx surface; use SPH/MPM or raster")
-            surface = gs.surfaces.Default(color=spec.color, smooth=not mesh, double_sided=spec.representation == "cloth")
+            smooth = cameras.deformable_shading == "smooth" if "raster" in variants else not mesh
+            surface = gs.surfaces.Default(color=spec.color, smooth=smooth,
+                                          double_sided=spec.representation == "cloth")
             beam = None
             if spec.representation == "rod":
                 beam = Beam(spec, entry.rest, folder, entry.material, surface, scene, _posed_points)

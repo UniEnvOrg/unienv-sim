@@ -1,5 +1,10 @@
 # Genesis deformables and particles
 
+Raster uses Genesis's native smooth normals by default. For faceted faces, pass
+`render_options={"genesis": {"deformable_shading": "flat"}}`. Nyx retains its native
+appearance; its dynamic meshes do not expose a portable flat override.
+
+
 The adapter targets Genesis 1.5.0. State is in world coordinates and uses the
 shared canonical vertex order or fixed-capacity particle slots. The backend
 preserves cloth and volume simulation topology and particle numbering; rods use a separate FEM beam mesh. A repack into

@@ -461,11 +461,11 @@
   rung: exact
   fallback: Check the storage bounds of indices and counts in the rigid checkpoint before loading arrays.
   reason: >-
-    [Genesis 1.4.5 checkpoint docs](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html)
-    document the scene-level load; the [1.4.6 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6)
-    retains solver snapshots. Installed 1.4.6 RigidSolver.save_checkpoint exposes flat array keys, including topology and
-    contact indices described in utils/array_class.py. The adapter checks addressing bounds, not physics values or scene identity.
-  checked_with: {genesis-world: '1.4.6'}
+    [Genesis 1.5.0 checkpoint docs](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
+    document the scene-level load; the [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0)
+    retains solver snapshots. Installed 1.5.0 RigidSolver.save_checkpoint exposes flat array keys, including topology and
+    contact indices described in engine/solvers/rigid/{data.py,collider/data.py,constraint/data.py}. The adapter checks addressing bounds, not physics values or scene identity.
+  checked_with: {genesis-world: '1.5.0'}
   recheck_when: Genesis provides checked array-level restore or changes the rigid checkpoint schema.
   probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
 - feature: adapter.batch_checkpoint.boundary
@@ -648,3 +648,26 @@
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: The solver publishes a stable selective API for MPM stress state or supports native masked checkpoint replay.
   probe: test_deformables.py::test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched
+- feature: deformable.raster.display_normals
+  rung: native
+  fallback: Use the public Default surface with smooth normals for deformables; select flat explicitly for raster.
+  reason: >-
+    The installed Genesis 1.5.0 genesis/options/surfaces.py exposes Default.smooth. Its rasterizer_context.py
+    forwards the flag for dynamic meshes and refreshes position and normal buffers as vertices move.
+    The [1.5.0 surface guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/surfaces_textures.html)
+    and [v1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0) cover the surface API and render pipeline.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis changes the dynamic mesh surface or normal update API.
+  probe: test_deformables.py::test_raster_deformable_shading_pixels_and_flat_override
+- feature: deformable.nyx.flat_shading
+  rung: refused
+  fallback: Retain the native Nyx appearance, or route RGB to Genesis raster and request flat shading there.
+  reason: >-
+    The [Genesis 1.5.0 Nyx rendering guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/nyx_renderer.html)
+    and [Nyx 0.1.12 changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html)
+    do not expose a deformable normal policy. Installed gs-nyx-plugin 0.1.12 nyx_scene_exporter.py sets
+    InstanceAsset.smooth from the particle reconstruction route and assigns False in its FEM instance setup;
+    neither setting reads Genesis Surface.smooth. A portable flat override cannot be guaranteed through this path.
+  checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+  recheck_when: Nyx selects deformable normals from the public surface settings.
+  probe: test_deformables.py::test_nyx_refuses_flat_deformable_shading
