@@ -187,7 +187,7 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         out.loss("tendon", t.name, "no standard UsdPhysics tendon")
     for c in ir.couplings:
         out.loss("joint_coupling", c.follower, "no standard UsdPhysics joint coupling")
-    collisions(stage, base, ir.collision_filter, paths, shape_groups)
+    collisions(stage, base, ir, paths, shape_groups)
     return paths
 
 
@@ -370,9 +370,10 @@ def collision_geometry(stage, out, path, geom):
     return geo
 
 
-def collisions(stage, base, filt, links, shapes):
+def collisions(stage, base, ir, links, shapes):
     from pxr import UsdPhysics
 
+    filt = ir.collision_filter
     pairs = {name: set() for name in links}
     excluded = set(filt.exclude_pairs)
     if not filt.parent_child_collisions:
