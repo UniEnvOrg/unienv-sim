@@ -284,3 +284,16 @@
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
   recheck_when: OVRTX honors two-sided USD visibility across deforming triangles and front and back views agree with canonical ray intersections after indexed vertex writes.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
+- feature: lighting.dome.orientation
+  rung: baked
+  fallback: Losslessly reindex the lat-long texels into a separate cached EXR. The native dome still lights the scene and uses the authored +Z rotation.
+  reason: >-
+    Newton OVRTX renders an unconverted asymmetric map with X reflected, while north and south already match.
+    The installed stack honors the USD rotations but ignores negative scale for dome orientation;
+    a 180-degree Y rotation swaps the poles. The public UsdLux orientation controls and
+    the [Kit 110 migration notes](https://docs.omniverse.nvidia.com/kit/docs/kit-manual/latest/guide/migration_110.html)
+    describe basis changes, not a reflection. The reindexed four sectors and two poles match
+    the portable convention at both zero and +90 degrees in the manual six-view probe.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: The renderer honors a reflected dome transform, exposes a native longitude reflection, or changes its UsdLux dome basis.
+  probe: null

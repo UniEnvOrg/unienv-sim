@@ -12,10 +12,10 @@ requires-python = ">=3.10"
 dependencies = ["unienv-sim==0.0.1"]
 
 [project.optional-dependencies]
-newton = ["isaaclab[ovrtx]==3.0.0", "unienv-sim[mesh]==0.0.1"]
+newton = ["isaaclab[ovrtx]==3.0.0", "unienv-sim[hdr,mesh]==0.0.1"]
 newton-warp = ["isaaclab==3.0.0", "unienv-sim[mesh]==0.0.1"]
-kit = ["isaaclab[isaacsim]==3.0.0", "unienv-sim[mesh]==0.0.1"]
-ovphysx = ["isaaclab[ovphysx,ovrtx]==3.0.0", "unienv-sim[mesh]==0.0.1"]
+kit = ["isaaclab[isaacsim]==3.0.0", "unienv-sim[hdr,mesh]==0.0.1"]
+ovphysx = ["isaaclab[ovphysx,ovrtx]==3.0.0", "unienv-sim[hdr,mesh]==0.0.1"]
 
 [project.entry-points."unienv_sim.backends"]
 isaaclab = "unienv_sim_isaaclab.spec:KIT"

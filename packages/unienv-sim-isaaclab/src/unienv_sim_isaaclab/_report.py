@@ -211,6 +211,13 @@ def render_decisions(world, rows, variants, sample):
                         for output, renderer in routes if renderer == variant]
         rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
                        if ("rgb", variant) in routes]
+        if rgb_outputs and variant in {"rtx", "ovrtx"}:
+            dome = world.lighting(variant).at(sample).dome
+            if dome is not None and dome.texture is not None and dome.layout == "latlong":
+                item = RENDER_RULES.decide("output.isaac.dome_latlong_orientation", "dome", role="render",
+                                          consumer=f"{world.backend_name}.{variant}",
+                                          detail="reflect native dome X; preserve the poles and positive world-Z rotation")
+                rows.append({**item.to_metadata(), "outputs": rgb_outputs})
         if soft_outputs:
             names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
                            else (world._soft_cfgs, f"deformable_{variant}"))
