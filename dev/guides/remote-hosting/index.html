@@ -9020,6 +9020,12 @@ known full-batch <code>world.record_state(level="L1")</code> from the same build
 history or mutable component parameters absent from the checkpoint. An owned split-renderer lease can
 be rebuilt with <code>world.render_pipeline.restart_renderer(backend, variant=None)</code>; it syncs current physics
 on the next render. Use external supervision and a fresh lease for attached hosts.</p>
+<p>Hosted physics runs the same initial-state writes as local physics, using the
+retained build sample, compiled state space and effective asset scales. It
+completes those writes before reporting build decisions. For park-mode slots,
+the host returns the simulator's off-scene poses once; subsequent client resets
+use those poses rather than a generic park height. This requires wire version 20
+on both client and host.</p>
 <p>Ranked asset sources use the same backend, role, and variant keys as local rendering.
 The composer resolves each choice against the canonical asset and sends the host only
 file references and selection metadata. If variants of one backend select different
