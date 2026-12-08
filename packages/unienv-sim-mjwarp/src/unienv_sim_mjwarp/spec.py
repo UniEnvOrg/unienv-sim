@@ -1,6 +1,6 @@
 """Lightweight declarations for plugin discovery."""
 
-from unienv_sim.assets.loss_policy import register_verbatim_asset
+from unienv_sim.assets.loss_policy import register_verbatim_asset, register_verbatim_composition
 from unienv_sim.plugins import (
     BackendSpec,
     Graphics,
@@ -37,6 +37,7 @@ SPATIAL_TENDON_RULES = ParityRules("physics.mjwarp", (
 
 
 register_verbatim_asset("mjwarp", "physics", "mjcf")
+register_verbatim_composition("mjwarp", "physics", "mjcf")
 
 BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},

@@ -1,7 +1,7 @@
 """MJX capabilities, discoverable without importing JAX or MuJoCo."""
 from dataclasses import replace
 
-from unienv_sim.assets.loss_policy import register_verbatim_asset
+from unienv_sim.assets.loss_policy import register_verbatim_asset, register_verbatim_composition
 from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole
 from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
@@ -9,6 +9,7 @@ from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
 _NATIVE_SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 register_verbatim_asset("mjx", "physics", "mjcf")
+register_verbatim_composition("mjx", "physics", "mjcf")
 
 RESTITUTION_RULES = ParityRules("physics.mjx", (
     ParityRule("physics.mjx.restitution.mapped", "physics.restitution", "mapped", "solve direct solref"),

@@ -6,8 +6,8 @@ from .family_spec import default_gl
 
 default_gl()
 import mujoco as mj
-from unienv_sim.assets.importers.mjcf import is_virtual_link
-from unienv_sim.assets.exporters.mjcf import direct_restitution_damping
+from unienv_sim.assets.importers.mjcf import is_virtual_link, read_spec
+from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_damping
 from .segmentation import canonical_geom_name
 import numpy as np
 from unienv_sim.state.kinematics import relative_pose
@@ -231,11 +231,133 @@ def _materialize_parent_excludes(spec):
                 spec.add_exclude(bodyname1=first, bodyname2=second)
 
 
+def _merge_part(spec, child, frame, prefix, world_name):
+    first_exclude, first_eq = len(spec.excludes), len(spec.equalities)
+    spec.attach(child, prefix=prefix, frame=frame)
+    for exclude in spec.excludes[first_exclude:]:
+        for field in ("bodyname1", "bodyname2"):
+            if getattr(exclude, field) == "world":
+                setattr(exclude, field, world_name)
+    for eq in spec.equalities[first_eq:]:
+        if eq.objtype == mj.mjtObj.mjOBJ_BODY:
+            if eq.name1 == "world":
+                eq.name1 = world_name
+            if eq.name2 in ("world", ""):
+                eq.name2 = world_name
+
+
+def _strip_part_keys(spec):
+    for key in tuple(spec.keys):
+        spec.delete(key)
+    for name in ("unienv_sim_default_keyframe", "unienv_sim_no_default_keyframe", "unienv_sim_explicit_world_tree"):
+        if (text := spec.text(name)) is not None:
+            spec.delete(text)
+
+
+def _body_pose(spec, body):
+    quat = (body.quat if body.alt.type == mj.mjtOrientation.mjORIENTATION_QUAT else
+            spec.resolve_orientation(body.compiler.degree, body.compiler.eulerseq, body.alt))
+    return np.r_[body.pos, quat]
+
+
+def _verbatim_composite(handle, backend):
+    """Attach each selected native part once, keeping one collision namespace."""
+    from unienv_sim.assets.composition import CompositionMismatch
+    from .composition_overrides import apply_composition_overrides
+    from .options import new_spec
+
+    composition = handle.composition
+    ir = composition.unpatched_ir
+    spec = new_spec()
+    spec.modelname = ir.name
+    part_roots = {name: part.ir.root for name, part in composition.parts.items()}
+    mount_edges = {j.child: j for j in ir.joints if j.type == "fixed" and
+                   composition.names[j.parent][0] != composition.names[j.child][0]}
+    for name, part in composition.parts.items():
+        source = None if part.composition is not None and part.composition.realization == "verbatim" else part.file("mjcf")
+        child = _verbatim_composite(part, backend) if source is None else native_spec(source)
+        if source is not None and part.overrides != type(part.overrides)():
+            apply_composition_overrides(child, part.unpatched_part_ir(), part.selected_part_ir(), part.overrides)
+        _materialize_parent_excludes(child)
+        _strip_part_keys(child)
+        # Map the composed root back to the selected part's native coordinate.
+        local = part_roots[name]
+        root_name = next(link.name for link in ir.links if composition.names[link.name] == (name, local))
+        prefix = root_name.removesuffix(local)
+        root = child.body(local)
+        if root is None:
+            raise CompositionMismatch(f"{backend}: composition part {name!r} has no native root {local!r}")
+        # Attach children to the body of the graft's fixed mount joint. Keep
+        # a world-root child as an actual named fixed body, not a fused frame.
+        mount = mount_edges.get(root_name)
+        parent = spec.worldbody if mount is None else spec.body(mount.parent)
+        pose = np.array((0., 0., 0., 1., 0., 0., 0.) if mount is None else (*mount.origin.position, *mount.origin.quat))
+        if root == child.worldbody:
+            if mount is not None:
+                parent = parent.add_body(name=root_name, pos=pose[:3], quat=pose[3:])
+            frame = parent.add_frame()
+            world_name = parent.name
+        else:
+            # The source top-level body defines the part's origin, not a
+            # second transform on top of the mount pose.
+            from unienv_sim.state.kinematics import compose_pose
+
+            inv = relative_pose(_body_pose(child, root), np.array([0., 0., 0., 1., 0., 0., 0.]))
+            transform = compose_pose(pose, inv)
+            frame = parent.add_frame(pos=transform[:3], quat=transform[3:])
+            world_name = parent.name
+            for joint in tuple(root.joints):
+                if joint.type == int(mj.mjtJoint.mjJNT_FREE) and not any(j.name == joint.name for j in part.ir.joints):
+                    child.delete(joint)
+        _merge_part(spec, child, frame, prefix, world_name)
+
+    if handle.overrides != type(handle.overrides)():
+        apply_composition_overrides(spec, ir, composition.ir, handle.overrides)
+    ir = composition.ir
+    # Parts can expose frames entirely in their manifests. Preserve native
+    # sites if present; a disagreeing site must be caught by the check.
+    for frame in ir.frames:
+        if spec.site(frame.name) is None:
+            spec.body(frame.link).add_site(name=frame.name, pos=frame.origin.position, quat=frame.origin.quat)
+    excludes = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
+    for a, b in ir.collision_filter.exclude_pairs:
+        if frozenset((a, b)) not in excludes:
+            spec.add_exclude(bodyname1=a, bodyname2=b)
+    if ir.keyframes:
+        add_position_keyframes(spec, spec.compile(), ir.keyframes, ir.default_keyframe)
+    return spec
+
+
+def _check_composite(spec, composition, backend, *, transport_losses=()):
+    from warnings import warn
+    from unienv_sim.assets.composition import (CompositionMismatch, at_default_keyframe, check_realization,
+                                              _check_state_layout, _state_layout)
+
+    actual = at_default_keyframe(read_spec(spec))
+    report = check_realization(composition.ir, actual, composition.names, toolchain=(backend, mj.__version__),
+                               transport_losses=transport_losses)
+    if not report.ok:
+        message = f"{backend}: realization of {composition.ir.name!r} differs from its graft: {'; '.join(report.problems)}"
+        if composition.replaying:
+            _check_state_layout(_state_layout(composition.ir), actual, composition.ir.name)
+        elif composition.strict:
+            raise CompositionMismatch(message)
+        warn(message, UserWarning, stacklevel=3)
+
+
 def attach_physics(parent, path, part, pose, handle, *, backend):
     from .scaling import scale_spec
 
-    child = native_spec(path)
-    part.generated_geom_names = path != handle.source_path
+    composition = handle.composition
+    if composition is not None and composition.realization == "verbatim":
+        child = _verbatim_composite(handle, backend)
+        _check_composite(child, composition, backend)
+        handle.prepare()
+    else:
+        child = native_spec(path)
+        if composition is not None and composition.realization == "generated":
+            _check_composite(child, composition, backend, transport_losses=handle.loss("mjcf").entries)
+    part.generated_geom_names = path is not None and path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
     if parent.option.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
@@ -263,8 +385,12 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
     native_root = part.body_map.get(part.ir.root, part.ir.root)
     root = child.body(native_root)
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""
-    for key in list(child.keys):
-        child.delete(key)  # canonical initial state, not asset-global keyframes
+    if composition is not None:
+        _strip_part_keys(child)
+        child.nkey = 0
+    else:
+        for key in list(child.keys):
+            child.delete(key)  # canonical initial state, not asset-global keyframes
     _rewrite_free_joints(child, part, root)
     _restore_virtual_inertials(child, part)
     wrapper = parent.worldbody.add_body(name=part.wrapper, mocap=part.fixed, pos=pose[:3], quat=pose[3:])
@@ -279,19 +405,7 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
         offset = relative_pose(np.r_[root.pos, quat], np.array([0., 0, 0, 1, 0, 0, 0]))
         frame.pos, frame.quat = offset[:3], offset[3:]
     # World-level excludes/actuators/assets must come with the tree, not just its bodies.
-    first_exclude, first_eq = len(parent.excludes), len(parent.equalities)
-    parent.attach(child, prefix=part.prefix, frame=frame)
-    if part.root_name:
-        for exclude in parent.excludes[first_exclude:]:
-            for field in ("bodyname1", "bodyname2"):
-                if getattr(exclude, field) == "world":
-                    setattr(exclude, field, part.wrapper)
-        for eq in parent.equalities[first_eq:]:
-            if eq.objtype == mj.mjtObj.mjOBJ_BODY:
-                if eq.name1 == "world":
-                    eq.name1 = part.wrapper
-                if eq.name2 in ("world", ""):
-                    eq.name2 = part.wrapper
+    _merge_part(parent, child, frame, part.prefix, part.wrapper if part.root_name else "world")
 
 
 def _rewrite_free_joints(child, part, root):

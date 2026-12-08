@@ -64,7 +64,7 @@ def _rescale_fixed_tendon(spec, tendon, wraps, slide_factors):
         tendon.wrap_joint(name, coef / slide_factors.get(name, 1.))
 
 
-def scale_spec(spec, scale, key):
+def scale_spec(spec, scale, key, *, preserve_density=True):
     """Scale the in-memory native asset, including authored MJCF fields not in IR.
 
     Density is conserved: mass scales by s³ and inertia by s⁵. For
@@ -75,8 +75,8 @@ def scale_spec(spec, scale, key):
         return
     if spec.hfields or any(g.type == mj.mjtGeom.mjGEOM_SDF for g in spec.geoms):
         raise ValueError(f"MuJoCo asset {key!r}: scaling height fields or SDF geoms is unsupported")
-    mass_scale = scale**3
-    inertia_scale = scale**5
+    mass_scale = scale**3 if preserve_density else 1.
+    inertia_scale = mass_scale * scale**2
     for body in spec.bodies:
         body.pos[:] *= scale
         body.ipos[:] *= scale
@@ -100,6 +100,8 @@ def scale_spec(spec, scale, key):
         geom.mass *= mass_scale  # unset (NaN) keeps density-derived mass
         if geom.typeinertia == mj.mjtGeomInertia.mjINERTIA_SHELL or geom.meshname in shell_meshes:
             geom.density *= scale
+        if not preserve_density:
+            geom.density /= scale**3
     for pair in spec.pairs:
         pair.margin *= scale
         pair.gap *= scale

@@ -7,7 +7,7 @@ from pathlib import Path, PurePath
 import numpy as np
 
 from ..assets.export_cache import export_cached
-from ..assets.asset import _FORMATS, Assets, _format
+from ..assets.asset import _FORMATS, Asset, Assets, _format
 from ..assets.convert import LossEntry, LossReport, get_exporter
 from ..assets.exporters.ir_json import read
 from ..assets.overrides import AssetOverrides
@@ -35,6 +35,14 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
         for name, handle in assets.items():
             if id(handle) in by_handle:
                 docs[name] = by_handle[id(handle)]
+                continue
+            if (targets and handle.composition is not None and handle.composition.realization == "verbatim"):
+                # The ordinary scene document strips assets. Reuse the complete
+                # recipe record here instead of writing an MJCF graft to disk.
+                handle.prepare()
+                docs[name] = {"composition": handle.composition_document(), "backend": spec.name,
+                              "graft": handle.ir.content_hash()}
+                by_handle[id(handle)] = docs[name]
                 continue
             # A prepared ranked handle is already bound to this consumer and
             # target. Probing a different target can pick a different option.
@@ -64,6 +72,8 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
 
 
 class FileHandle:
+    composition = None
+
     def __init__(self, doc, load_ir):
         self._doc = doc
         self._load_ir = load_ir
@@ -117,7 +127,25 @@ def open_assets(archive):
             irs[path] = read(path).ir
         return irs[path]
 
-    return tuple(Assets({name: FileHandle(doc, load) for name, doc in archive[role].items()}, role)
+    handles = {}
+
+    def open_handle(doc, role):
+        if "composition" not in doc:
+            return FileHandle(doc, load)
+        cache_key = id(doc), role
+        if cache_key in handles:
+            return handles[cache_key]
+        asset = Asset.from_dict(doc["composition"], replaying=False)
+        handle = asset.handle(doc["backend"], role)
+        handle.prepare()
+        if handle.ir.content_hash() != doc["graft"] or handle.composition.realization != "verbatim":
+            from ..assets.composition import CompositionMismatch
+
+            raise CompositionMismatch(f"Host resolved a different composition for {asset.name!r}; check shared assets and versions")
+        handles[cache_key] = handle
+        return handle
+
+    return tuple(Assets({name: open_handle(doc, role) for name, doc in archive[role].items()}, role)
                  for role in ("physics", "render"))
 
 

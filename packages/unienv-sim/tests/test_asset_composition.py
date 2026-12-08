@@ -1,6 +1,5 @@
 from dataclasses import replace
 import json
-from itertools import combinations
 from pathlib import Path
 import os
 import shutil
@@ -167,14 +166,19 @@ def test_grafted_collision_namespace_matches_mjspec_attach(tmp_path):
     assert ("g_end", "g_hand") not in eligible_pairs(island)
 
 
-def test_legacy_fr3_franka_hand_golden():
+@pytest.mark.parametrize("backend", ["mujoco", "mjwarp", "mjx"])
+def test_legacy_fr3_franka_hand_golden(backend, monkeypatch):
     # The legacy model and mesh files are not redistributed in these tests.
     directory = os.environ.get("UNIENV_SIM_LEGACY_GENESIS_ROBOTS")
     if not directory:
         pytest.skip("set UNIENV_SIM_LEGACY_GENESIS_ROBOTS to the e8d0530 checkout's collection assets/robots")
-    mj = pytest.importorskip("mujoco")
-    from unienv_sim_mujoco.model import _materialize_parent_excludes
+    pytest.importorskip("mujoco")
+    from unienv_sim import RobotSpec, make_world
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_mujoco import model as assembly
 
+    if backend != "mujoco" and not os.getenv("UNIENV_SIM_REQUIRE_GPU"):
+        pytest.skip("set UNIENV_SIM_REQUIRE_GPU=1 for GPU composition acceptance")
     root = Path(directory)
     arm = Asset.load(root / "franka_fr3_arm/fr3_arm.xml")
     hand = Asset.load(root / "eef/hand.xml")
@@ -183,7 +187,8 @@ def test_legacy_fr3_franka_hand_golden():
     hand._interface = PartInterface("eef", {"mount": Frame("mount", "hand"),
                                            "tcp": Frame("tcp", "hand", Pose((0, 0, .1114)))})
     recipe = Composition("arm", {"arm": arm, "hand": hand}, (Mount("hand", "arm", "flange", prefix="g_"),))
-    ir = Asset.compose(recipe, name="fr3_hand").ir
+    asset = Asset.compose(recipe, name="fr3_hand")
+    ir = asset.ir
     assert len(ir.links) == len(arm.ir.links) + len(hand.ir.links)
     assert len(ir.joints) == len(arm.ir.joints) + len(hand.ir.joints) + 1
     assert len(ir.actuators) == len(arm.ir.actuators) + len(hand.ir.actuators)
@@ -191,35 +196,25 @@ def test_legacy_fr3_franka_hand_golden():
         ("g_finger_joint1", "g_finger_joint2", 0., 1.)]
     assert ir.keyframes["home"]["g_finger_joint1"] == .04
     assert ("fr3_link7", "g_hand") in ir.collision_filter.exclude_pairs
-    native = mj.MjSpec()
-    native.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
-    arm_spec = mj.MjSpec.from_file(str(root / "franka_fr3_arm/fr3_arm.xml"))
-    hand_spec = mj.MjSpec.from_file(str(root / "eef/hand.xml"))
-    for part in (arm_spec, hand_spec):
-        _materialize_parent_excludes(part)
-        for key in tuple(part.keys):
-            part.delete(key)  # Compare collision topology, not native key merging (C9).
-    native.attach(arm_spec, prefix="r_", frame=native.worldbody.add_frame())
-    flange = arm.interface.frames["flange"].origin
-    wrapper = native.body("r_fr3_link7").add_body(name="g_world", pos=flange.position, quat=flange.quat)
-    native.attach(hand_spec, prefix="g_", frame=wrapper.add_frame())
-    model = native.compile()
-    excluded = {frozenset((x.bodyname1, x.bodyname2)) for x in native.excludes}
-    masks = {}
-    for gid in range(model.ngeom):
-        t, a = int(model.geom_contype[gid]), int(model.geom_conaffinity[gid])
-        if t or a:
-            masks.setdefault(int(model.geom_bodyid[gid]), []).append((t, a))
-    pairs = set()
-    for first, second in combinations(masks, 2):
-        if model.body_weldid[first] == model.body_weldid[second]:
-            continue
-        a, b = model.body(first).name, model.body(second).name
-        if frozenset((a, b)) in excluded:
-            continue
-        if any((ta & ab) or (tb & aa) for ta, aa in masks[first] for tb, ab in masks[second]):
-            pairs.add(tuple(sorted((a.removeprefix("r_"), b.removeprefix("r_")))))
-    assert eligible_pairs(ir) == pairs and len(pairs) == 45
+    observed = []
+    read = assembly.read_spec
+
+    def read_back(spec):
+        actual = read(spec)
+        observed.append(eligible_pairs(actual))
+        assert actual.keyframes == ir.keyframes
+        return actual
+
+    monkeypatch.setattr(assembly, "read_spec", read_back)
+    world = make_world(SceneSpec(.02, robots=[RobotSpec("robot", asset, fixed_base=True)]), physics=backend,
+                       device=None if backend == "mujoco" else "cuda:0")
+    try:
+        initialize(world)
+        assert world.physics_assets["robot"].composition.realization == "verbatim"
+        assert observed == [eligible_pairs(ir)] and len(observed[0]) == 45
+        world.step()
+    finally:
+        world.close()
     tcp = next(frame for frame in ir.frames if frame.name == "g_tcp")
     pose = compose_pose(link_pose_map(ir)[tcp.link], tcp.origin)
     # Legacy franka_fr3_hand/fr3_hand.xml, home key, composed with the TCP offset.
@@ -293,3 +288,126 @@ def test_recipe_manifest_and_scene_round_trip_preserve_exact_refs(tmp_path, monk
     assert str(tmp_path) not in json.dumps(packed)
     replayed = Asset.from_dict(json.loads(json.dumps(packed)))
     assert replayed.manifest.package == package and replayed.ir.content_hash() == original_hash
+
+def test_mujoco_composite_generated_and_checked(tmp_path, monkeypatch):
+    from unienv_sim import RobotSpec, make_world
+    from unienv_sim.assets.composition import CompositionMismatch
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim_mujoco import model
+
+    recipe = _recipe(tmp_path)
+    directory = tmp_path / "mixed-arm"
+    directory.mkdir()
+    (directory / "arm.urdf").write_text('''<robot name="arm"><link name="root"/>
+      <link name="wrist"><inertial><mass value="1"/><inertia ixx=".1" ixy="0" ixz="0" iyy=".1" iyz="0" izz=".1"/></inertial>
+        <collision name="wrist_shape"><geometry><box size=".2 .2 .2"/></geometry></collision></link>
+      <joint name="raise" type="prismatic"><parent link="root"/><child link="wrist"/>
+        <axis xyz="0 0 1"/><limit lower="-1" upper="1" effort="1" velocity="1"/></joint></robot>''')
+    (directory / "manifest.json").write_text(json.dumps({"sources": {"*": "arm.urdf"}, "interface":
+        {"role": "arm", "frames": {"flange": _frame("wrist", (0, 0, 1))}}}))
+    mixed = replace(recipe, parts={**recipe.parts, "arm": Asset.load(directory)})
+
+    def world_for(c):
+        asset = Asset.compose(c, name="composed")
+        return make_world(SceneSpec(.02, robots=[RobotSpec("robot", asset, fixed_base=True)]), physics="mujoco")
+
+    world = world_for(mixed)
+    try:
+        initialize(world)
+        handle = world.physics_assets["robot"]
+        assert handle.composition.realization == "generated" and not handle.native
+        assert any(item.feature == "joint_velocity_limit" for item in handle.loss("mjcf").entries)
+        np.testing.assert_allclose(world.state()["robot"]["joint_pos"][0], [0., .04, .04], atol=1e-6)
+    finally:
+        world.close()
+
+    # A native spring is carried by the verbatim path, but is lost by the
+    # portable import and must block generation if the other part is URDF.
+    source = tmp_path / "eef" / "model.xml"
+    original = source.read_text()
+    source.write_text(original.replace('name="jaw" type="slide"', 'name="jaw" type="slide" stiffness="10"'))
+    inexact = replace(mixed, parts={**mixed.parts, "eef": Asset.load(source.parent)})
+    world = world_for(inexact)
+    try:
+        with pytest.raises(SelectionError) as caught:
+            initialize(world)
+        assert caught.value.items[0].rule_id == "asset.composition.inexact_graft"
+    finally:
+        world.close()
+
+    # A supplied composed MJCF wins over otherwise-verbatim parts.
+    supplied = Asset.compose(recipe, name="supplied").export("mjcf", tmp_path / "supplied", role="physics").path
+    world = world_for(replace(recipe, sources={"mujoco:physics": supplied}))
+    try:
+        initialize(world)
+        handle = world.physics_assets["robot"]
+        assert handle.composition.realization == "supplied" and handle.source_path == supplied
+    finally:
+        world.close()
+
+    from unienv_sim.assets.overrides import AssetOverrides, GeomOverride
+
+    source = tmp_path / "arm" / "model.xml"
+    aliased_file = tmp_path / "aliases.xml"
+    aliased_file.write_text(source.read_text().replace('name="wrist"', 'name="renamed_wrist"'))
+    aliased = Asset.load({"*": source, "mujoco:physics": aliased_file},
+                         body_map={"mujoco:physics": {"renamed_wrist": "wrist"}})
+    aliased._interface = recipe.parts["arm"].interface
+    grouped = AssetOverrides(geoms={"g_finger/g_pad": GeomOverride(groups=("private",))})
+    for c, overrides, reason in (
+        (replace(recipe, parts={**recipe.parts, "arm": aliased}), None, "native aliases"),
+        (recipe, grouped, "shared collider groups"),
+    ):
+        asset = Asset.compose(c, name="fallback", overrides=overrides)
+        world = make_world(SceneSpec(.02, robots=[RobotSpec("robot", asset, fixed_base=True)]), physics="mujoco")
+        try:
+            initialize(world)
+            row = world.build_report()["assets"]["mujoco:physics"]["robot"]
+            assert any(d["rule_id"] == "asset.composition.generated" and reason in d["detail"] for d in row["decisions"])
+        finally:
+            world.close()
+
+    real_read_spec = model.read_spec
+
+    def drift(spec):
+        actual = real_read_spec(spec)
+        return replace(actual, frames=tuple(f for f in actual.frames if f.name != "g_tcp"))
+
+    monkeypatch.setattr(model, "read_spec", drift)
+    for strict in (True, False):
+        world = world_for(replace(recipe, strict=strict))
+        try:
+            context = (pytest.raises(CompositionMismatch, match="g_tcp") if strict else
+                       pytest.warns(UserWarning, match="g_tcp"))
+            with context:
+                initialize(world)
+        finally:
+            world.close()
+
+
+def test_mujoco_composite_second_build_reuses_check(tmp_path, monkeypatch):
+    from unienv_sim import RobotSpec, make_world
+    from unienv_sim.assets import composition
+    from unienv_sim.conformance.scenes import initialize
+
+    monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "cache"))
+    recipe = _recipe(tmp_path)
+    asset = Asset.compose(recipe, name="cached")
+    scene = SceneSpec(.02, robots=[RobotSpec("robot", asset, fixed_base=True)])
+    first = make_world(scene, physics="mujoco")
+    try:
+        initialize(first)
+    finally:
+        first.close()
+
+    def unexpected_check(*args):
+        pytest.fail("second build missed the realization cache")
+
+    monkeypatch.setattr(composition, "_semantic_differences", unexpected_check)
+    second = make_world(scene, physics="mujoco")
+    try:
+        initialize(second)
+        assert second.physics_assets["robot"].composition.realization == "verbatim"
+    finally:
+        second.close()

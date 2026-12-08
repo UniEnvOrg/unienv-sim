@@ -68,6 +68,10 @@ class CompositionHandle:
     names: NameMap
     ir: AssetIR
     realization: Literal["supplied", "verbatim", "generated"]
+    strict: bool = True
+    replaying: bool = False
+    unpatched_ir: AssetIR | None = None
+    reason: str = ""
 
 
 _MJCF_GROUP = re.compile(r"mjcf:([0-9a-f]+)/([0-9a-f]+)")
@@ -369,18 +373,24 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
     filt = replace(filt, exclude_pairs=tuple(dict.fromkeys((*filt.exclude_pairs, *welded))))
     keyframes = _merge_keyframes(c, ordered, prefixes)
     default_keyframe = c.default_keyframe if c.default_keyframe in keyframes else None
-    if default_keyframe is not None:
-        initial = keyframes[default_keyframe]
-        # Keep FK identical for any absolute joint coordinates when moving the
-        # IR reference from the source q0 to the composed default keyframe.
-        joints = [replace(j, origin=compose_pose(j.origin, joint_motion_pose(j, initial[j.name])),
-                          default_position=initial[j.name])
-                  if j.name in initial and j.default_position != initial[j.name] else j for j in joints]
     ir = AssetIR(root.name, root.root, tuple(links), tuple(joints), tuple(frames), tuple(actuators), tuple(couplings),
                  tuple(closures), tuple(tendons), filt, keyframes=keyframes, default_keyframe=default_keyframe)
+    ir = at_default_keyframe(ir)
     if c.interface is not None:
         _validate_interface(c.root, c.interface, ir)
     return bind(ir, resources) if resources else ir, names
+
+
+def at_default_keyframe(ir):
+    """Express joint origins at the default key without changing absolute-coordinate FK."""
+    from ._resources import replace_ir
+
+    if ir.default_keyframe is None:
+        return ir
+    initial = ir.keyframes[ir.default_keyframe]
+    return replace_ir(ir, joints=tuple(replace(j, origin=compose_pose(j.origin, joint_motion_pose(j, initial[j.name])),
+                                              default_position=initial[j.name])
+                                     if j.name in initial and j.default_position != initial[j.name] else j for j in ir.joints))
 
 
 def _merge_keyframes(c, irs, prefixes):
@@ -423,7 +433,7 @@ class CompositionMismatch(AssetError):
     """A native realization failed its build-time check against the graft."""
 
 
-def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap) -> ConsistencyReport:
+def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, toolchain=(), transport_losses=()) -> ConsistencyReport:
     """Compare native structure, collision eligibility and keys against the graft."""
     from . import _stat_cache as cache
     from ._consistency import compare_cached, compare_features
@@ -432,7 +442,16 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap) -> Cons
     from .source_selection import comparison_source
 
     realized, joint_aliases = comparison_source(graft, realized, {}, {})
-    identity = json.dumps((4, graft.to_dict(), realized.to_dict(), dict(names)), sort_keys=True, separators=(",", ":"))
+    skip_velocity = {loss.item for loss in transport_losses if loss.feature == "joint_velocity_limit"}
+    if skip_velocity:
+        # These are explicitly reported by the ordinary MJCF exporter;
+        # the realization check should not turn that same loss into a refusal.
+        from ._resources import replace_ir
+
+        graft = replace_ir(graft, joints=tuple(
+            replace(j, limits=replace(j.limits, velocity=None)) if j.name in skip_velocity and j.limits else j
+            for j in graft.joints))
+    identity = json.dumps((5, graft.to_dict(), realized.to_dict(), dict(names), toolchain), sort_keys=True, separators=(",", ":"))
     file = cache.entry(cache.cache_dir("composition-consistency"), identity)
     cached = cache.read(file)
     if isinstance(cached, list) and all(isinstance(item, str) for item in cached):
@@ -560,13 +579,13 @@ def _document(c):
             "sources": encode(c.sources, Mapping[str, AssetSourceValue]), "strict": c.strict}
 
 
-def _from_document(data):
+def _from_document(data, *, replaying=True):
     from ..scene._codec import decode
     from ..scene.spec import AssetSourceValue
     from .asset import Asset
 
     def part(value):
-        return Asset.load(value) if isinstance(value, str) else Asset.from_dict(value)
+        return Asset.load(value) if isinstance(value, str) else Asset.from_dict(value, replaying=replaying)
 
     interface = data.get("interface")
     return Composition(data["root"], {name: part(value) for name, value in data["parts"].items()},

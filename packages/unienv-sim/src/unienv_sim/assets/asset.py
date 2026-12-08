@@ -462,10 +462,10 @@ class Asset:
         return form
 
     @classmethod
-    def from_dict(cls, data: dict) -> "Asset":
+    def from_dict(cls, data: dict, *, replaying=True) -> "Asset":
         overrides = AssetOverrides.from_dict(data["overrides"]) if "overrides" in data else None
         if "composition" in data:
-            return cls._replay_composition(data, overrides)
+            return cls._replay_composition(data, overrides, replaying=replaying)
         if "ir" in data:
             return cls(AssetIR.from_dict(data["ir"]), overrides=overrides)
         canonical = data.get("canonical", "*")
@@ -488,12 +488,12 @@ class Asset:
                         mesh=MeshImport(**data["mesh"]) if "mesh" in data else None)
 
     @classmethod
-    def _replay_composition(cls, data, overrides):
+    def _replay_composition(cls, data, overrides, *, replaying):
         from .composition import _check_state_layout, _from_document
         from .manifest import read_manifest
 
         recorded = data["composition"]
-        recipe = _from_document(recorded)
+        recipe = _from_document(recorded, replaying=replaying)
         manifest = None
         asset = cls.compose(replace(recipe, sources={}), name=data["name"], overrides=overrides)
         if "ref" not in data:
@@ -545,7 +545,7 @@ class Asset:
         _check_state_layout(data.get("composition_layout"), asset.ir, asset.name)
         asset._manifest = manifest
         asset._strict_sources = dict(data.get("strict_sources", {}))
-        asset._replaying_composition = True
+        asset._replaying_composition = replaying
         return asset
 
     def _restore_composed_sources(self, recorded, root=None):
@@ -664,6 +664,7 @@ class AssetHandle:
         self._asset, self._backend, self._role, self._key = asset, backend, role, key
         self._keys = keys
         self._variant = variant
+        self._composition_part = False
         self._results = {}
         self._reports = {}
         if asset.composition is not None:
@@ -751,6 +752,9 @@ class AssetHandle:
             items.extend(diagnostic_fallbacks(source.diagnostics, self.role, **args))
         if result is not None:
             items.extend(diagnostic_fallbacks(result.diagnostics, self.role, **args))
+        if self.role == "physics" and (composition := self.composition) is not None:
+            items.append(ASSET_RULES.decide(f"asset.composition.{composition.realization}", self._asset.name,
+                                          detail=composition.reason, role=self.role, consumer=self._consumer))
         diagnostics = self._asset.diagnostics if portable_import else self._asset._patched[1]
         items.extend(diagnostic_fallbacks(diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
@@ -774,7 +778,9 @@ class AssetHandle:
 
     def _record_explicit(self, target, path, result, source, native, *, proxy=False):
         path = path or self._asset._canonical_path
-        reason = f"explicit source key {self._key!r}" if self._key else "canonical source"
+        reason = (f"explicit source key {self._key!r}" if self._key else
+                  "verbatim composition" if native and source is None and self.composition is not None else
+                  "canonical source")
         check = self._check_source(source, path, native=native)
         if check is not None and not check.ok and self.composition is None:
             items = tuple(self._refusal("canonical_mismatch", detail, path) for detail in check.problems)
@@ -816,6 +822,17 @@ class AssetHandle:
     def selections(self) -> Mapping[str, AssetSelection]:
         return MappingProxyType(self._reports)
 
+    def unpatched_part_ir(self) -> AssetIR:
+        """Native part IR before this handle's portable overrides are applied."""
+        if self.source_path is None or self.source_path == self._asset._canonical_path:
+            return self._asset._canonical_ir
+        source = self._asset._alternative_imports[self.source_path]
+        return self._converted_ir(source, self.source_path, native=True, apply_patches=False)[0]
+
+    def composition_document(self) -> dict:
+        """Serialize this composite using the same recipe and asset refs as recordings."""
+        return self._asset.to_dict()
+
     @property
     def composition(self) -> CompositionHandle | None:
         return self._composition_handle
@@ -829,17 +846,33 @@ class AssetHandle:
 
         parts = {name: asset.handle(self._backend, self.role, variant=self._variant) for name, asset in recipe.parts.items()}
         for part in parts.values():
+            part._composition_part = self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf")
             part.prepare()
-        ir, names = graft(recipe, {name: part._role_ir() for name, part in parts.items()})
-        def native_format(part):
-            path = part.source_path or part._asset._canonical_path
-            return _format(path) if path is not None else None
+        ir, names = graft(recipe, {name: part.selected_part_ir() for name, part in parts.items()})
+        def group_override(overrides):
+            filt = overrides.collision_filter
+            return ((filt is not None and (filt.groups or filt.group_exclusions)) or
+                    any(geom.groups is not None for geom in overrides.geoms.values()))
 
-        realization = "generated"
+        def non_verbatim(name, part):
+            if part.composition is not None and part.composition.realization == "verbatim":
+                return None
+            if not part.native or not verbatim_composition(self._backend, self.role, part.selected_target):
+                return f"part {name!r} has no role-selected native source"
+            if any(a != b for aliases in (part.body_map, part.joint_map) for a, b in aliases.items()):
+                return f"part {name!r} uses native aliases"
+            if group_override(part.overrides):
+                return f"part {name!r} changes collider groups"
+            return None
+
         if self._key is not None:
-            realization = "supplied"
-        elif all(verbatim_composition(self._backend, self.role, native_format(part)) for part in parts.values()):
-            realization = "verbatim"
+            realization, reason = "supplied", f"selected composed source {self._key!r}"
+        elif group_override(self.overrides):
+            realization, reason = "generated", "composition overrides change the shared collider groups"
+        elif (reason := next((why for name, part in parts.items() if (why := non_verbatim(name, part))), None)) is not None:
+            realization = "generated"
+        else:
+            realization, reason = "verbatim", "all parts can be attached from their selected native sources"
         if realization == "generated" and self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf"):
             for name, part in parts.items():
                 path = part.source_path or part._asset._canonical_path
@@ -853,8 +886,11 @@ class AssetHandle:
                     item = ASSET_RULES.decide("asset.composition.inexact_graft", name, detail=detail,
                                               consumer=self._consumer, role=self.role)
                     raise SelectionError(detail, items=(item,))
-        ir, _ = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides)
-        return CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization)
+        raw = replace_ir(ir, name=self._asset.name)
+        ir, _ = apply_overrides(raw, self.overrides)
+        return CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization,
+                                 self._asset._strict_sources.get(self._key, recipe.strict), self._asset._replaying_composition,
+                                 raw, reason)
 
     def _check_composition(self, source, path):
         from .composition import CompositionMismatch, _check_state_layout, _state_layout, check_realization
@@ -874,7 +910,8 @@ class AssetHandle:
             self._composition_checks[path] = report
         return report
 
-    def _role_ir(self):
+    def selected_part_ir(self):
+        """The role-selected part IR, including overrides and native aliases."""
         if self.composition is not None or self._selected_ir is not None or self._key is None:
             return self.ir
         path = self.source_path
@@ -937,7 +974,7 @@ class AssetHandle:
         return bool(not convert and target and not proxy and target == _format(path)
                     and (not accepted or target in accepted))
 
-    def _converted_ir(self, source, path, *, native=False, collision_variant=False):
+    def _converted_ir(self, source, path, *, native=False, collision_variant=False, apply_patches=True):
         resolver = None if native else self._material_resolver
         if path == self._asset._canonical_path or source is None:
             if (composition := self.composition) is not None:
@@ -965,7 +1002,10 @@ class AssetHandle:
             from .repair import repair_inertia
 
             ir, repairs = repair_inertia(ir)
-        ir, diagnostics = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides, material_resolver=resolver)
+        ir = replace_ir(ir, name=self._asset.name)
+        if not apply_patches:
+            return ir, repairs
+        ir, diagnostics = apply_overrides(ir, self.overrides, material_resolver=resolver)
         return ir, (*repairs, *diagnostics)
 
     def _select(self, target, proxy):
@@ -1051,7 +1091,8 @@ class AssetHandle:
         elif self.composition is not None and self.composition.realization == "verbatim":
             # A native composition adapter attaches the parts directly; do
             # not pre-export a generated file that it won't consume.
-            self._record_explicit(None, None, None, None, True)
+            self._used_native = True
+            self._record_explicit(target, None, None, None, True)
         elif target and self.ir.deformable_rest is None:
             path = self.source_path
             native = _format(path) if path is not None else None
@@ -1113,7 +1154,7 @@ class AssetHandle:
         verbatim = verbatim_asset(self._backend, self.role, native)
         # A lone canonical file normally uses the overridden IR. Opt into a
         # verbatim load only when doing so would not skip authored patches.
-        implicit_native = verbatim and self._asset.ir is self._asset._canonical_ir
+        implicit_native = verbatim and (self._asset.ir is self._asset._canonical_ir or self._composition_part)
         use_native = ((supplied is not None or implicit_native) and path is not None
                       and self._is_native(path, native, proxy) and self._asset._repair is None)
         if use_native and not (source and _missing_native_texture(source)):

@@ -34,6 +34,7 @@ from ..ir import (
     PBRMaterial,
     SCALAR_JOINT_TYPES,
     Plane,
+    Provenance,
     Sphere,
     Tendon,
     VisualGeom,
@@ -50,6 +51,24 @@ from .primitives import (
     vec,
 )
 
+def read_spec(spec) -> AssetIR:
+    """Read the compiled canonical IR of an in-memory MuJoCo spec, without XML serialization."""
+    import mujoco
+
+    reader = _Reader(Findings(Path(spec.modelfiledir or ".") / "<in-memory-mjcf>"), mujoco)
+    reader.spec = spec
+    try:
+        reader.model = spec.compile()
+        ir = reader.read_compiled().ir
+        # Relative mesh and texture references are rooted at the spec's model
+        # directory, not at the caller's current working directory.
+        return ir
+    except AssetError:
+        raise
+    except (ValueError, OSError) as exc:
+        raise AssetError(f"Cannot read composed MJCF spec {spec.modelname!r}: {exc}") from exc
+
+
 _VIRTUAL_LINK_PREFIX = "__mj_intermediate_"
 
 
@@ -60,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "8"  # retain an explicitly absent default keyframe
+    version = "9"  # recognize legacy pose metadata as authoring-only
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -177,6 +196,9 @@ class _Reader:
                        "Correct the reported element or dependency and retry with MuJoCo 4.1. For an include fragment, load its top-level model.",
                        native=reason)
             self.f.check()
+        return self.read_compiled(file_backed=True)
+
+    def read_compiled(self, *, file_backed=False):
         m = self.model
         self.paths = m.paths
         self.spec_by_id = {kind: {item.id: item for item in getattr(self.spec, attr)}
@@ -239,9 +261,12 @@ class _Reader:
         default_name = default_key.data if default_key is not None else "home"
         if self.spec.text("unienv_sim_no_default_keyframe") is not None:
             default_name = None
+        importer = f"mjcf+mujoco-{self.mj.__version__}"
+        version = MJCFImporter.version
+        provenance = (self.f.provenance("mjcf", importer, version) if file_backed else
+                      Provenance(str(self.f.path), "mjcf", "", importer, version))
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
-                     tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt,
-                     provenance=self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version),
+                     tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance,
                      keyframes=keys, default_keyframe=default_name if default_name in keys else None)
         return self.f.result(ir)
 
@@ -294,9 +319,10 @@ class _Reader:
                 if item.tag in {"plugin", "extension", "attach", "model"}:
                     self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
                 known_custom = item.tag == "custom" and len(item) and all(
-                    field.tag == "text" and field.get("name") in {
-                        "unienv_sim_explicit_world_tree", "unienv_sim_default_keyframe",
-                        "unienv_sim_no_default_keyframe"} for field in item)
+                    (field.tag == "text" and field.get("name") in {
+                        "unienv_sim_explicit_world_tree", "unienv_sim_default_keyframe", "unienv_sim_no_default_keyframe"})
+                    or (field.tag == "numeric" and field.get("name") in {"mount_pos", "mount_quat"})
+                    for field in item)
                 generated_flex = item.tag == "flex" and owner is not None and owner.tag == "deformable"
                 if item.tag in {"geom", "flex", "flexcomp", "contact"} and "solmix" in item.attrib:
                     self.f.add("error", "MJCF_REMOVED_SOLMIX", "MuJoCo 4.1 removed per-geom and per-flex solmix", loc,
