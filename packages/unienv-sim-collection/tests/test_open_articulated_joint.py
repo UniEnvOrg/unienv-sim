@@ -3,9 +3,17 @@ from contextlib import closing
 
 import numpy as np
 import pytest
-
 from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, make_env, make_world
-from unienv_sim.assets import AssetIR, Box, CollisionGeom, Frame, Inertial, Joint, JointLimits, Link
+from unienv_sim.assets import (
+    AssetIR,
+    Box,
+    CollisionGeom,
+    Frame,
+    Inertial,
+    Joint,
+    JointLimits,
+    Link,
+)
 from unienv_sim.conformance.scenes import arm_scene, host
 from unienv_sim.scene import PhysicsSpec, Uniform
 from unienv_sim.state import fields as f
@@ -29,9 +37,11 @@ def _drawer():
 @pytest.mark.b7
 def test_open_articulated_joint(collection_backend, record_property):
     arm = arm_scene().robots[0]
-    spec = SceneSpec(.02, robots=[arm, RobotSpec("drawer", _drawer(), base_pose=Pose((1., 0., 0.)),
-                                                initial_joint_positions={"second_slide": .06})],
-                     physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    # Four physics updates per control step, with identical settings on B7.
+    timing = {collection_backend: {"adapter": {"timestep": .005}}}
+    drawer = RobotSpec("drawer", _drawer(), base_pose=Pose((1., 0., 0.)),
+                       initial_joint_positions={"second_slide": .06})
+    spec = SceneSpec(.02, robots=[arm, drawer], physics=PhysicsSpec(gravity=(0., 0., 0.), backends=timing))
     device = None if collection_backend == "mujoco" else "cuda:0"
     with closing(make_world(spec, physics=collection_backend, num_envs=2, device=device, seed=391)) as world:
         # The robot is not used to teleport or drive the drawer. This task is
@@ -67,8 +77,9 @@ def test_open_articulated_joint(collection_backend, record_property):
             q[:, col] = .1 - .4 * requested
             q[:, other] = [-.09, .17]
             world.write_state({"drawer": {f.JOINT_POS: q}})
-            _, reward, terminated, _, info = env.step(None)
+            obs, reward, terminated, _, info = env.step(None)
             np.testing.assert_allclose(host(reward), requested, atol=5e-6)
+            np.testing.assert_allclose(host(obs["open_fraction"]), host(reward), atol=5e-7)
             np.testing.assert_array_equal(host(info["success"]), [False, False])
             np.testing.assert_array_equal(host(terminated), [False, False])
             np.testing.assert_array_equal(host(task.get_info()["success"]), [False, False])

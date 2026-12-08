@@ -3765,5 +3765,238 @@
         "min_same_link_depth_gap_m": 0.290000319480896
       }
     }
+  },
+  "T3": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409214370823447,
+          0.12925333020794616
+        ],
+        "masked_reset_fraction": [
+          0.13610813019802695
+        ],
+        "unselected_joint_state": [
+          -0.1795758455991745,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989396214485168,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409213840961456,
+          0.1292533278465271
+        ],
+        "masked_reset_fraction": [
+          0.1361081302165985
+        ],
+        "unselected_joint_state": [
+          -0.1795758306980133,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989395618438721,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409213840961456,
+          0.1292533278465271
+        ],
+        "masked_reset_fraction": [
+          0.1361081302165985
+        ],
+        "unselected_joint_state": [
+          -0.1795758306980133,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989395618438721,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409213840961456,
+          0.1292533278465271
+        ],
+        "masked_reset_fraction": [
+          0.1361081302165985
+        ],
+        "unselected_joint_state": [
+          -0.1795758306980133,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989395618438721,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Kit 6.2.0.0 PhysX (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409213840961456,
+          0.1292533278465271
+        ],
+        "masked_reset_fraction": [
+          0.1361081302165985
+        ],
+        "unselected_joint_state": [
+          -0.1795758306980133,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989395618438721,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409213840961456,
+          0.1292533278465271
+        ],
+        "masked_reset_fraction": [
+          0.1361081302165985
+        ],
+        "unselected_joint_state": [
+          -0.1795758306980133,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989395618438721,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_open_articulated_joint.py::test_open_articulated_joint",
+        "fixture": "Two-slide fixed drawer, bounded -0.3..0.1 m active slide opening toward the lower limit.",
+        "envs": 2,
+        "physics_dt_s": 0.005,
+        "control_dt_s": 0.02,
+        "tuning": "None; identical fixture, C3 draws and thresholds across engines.",
+        "build_fraction": [
+          0.16409213840961456,
+          0.1292533278465271
+        ],
+        "masked_reset_fraction": [
+          0.1361081302165985
+        ],
+        "unselected_joint_state": [
+          -0.1795758306980133,
+          -0.09000000357627869
+        ],
+        "final_progress": [
+          0.6989395618438721,
+          0.1361081302165985
+        ],
+        "success_after_hold": [
+          true,
+          false
+        ],
+        "unselected_state_bitwise_retained": true
+      }
+    }
   }
 }

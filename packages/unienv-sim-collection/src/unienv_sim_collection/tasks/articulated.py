@@ -4,14 +4,13 @@ from numbers import Real
 
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
-
 from unienv_sim.errors import unsupported
 from unienv_sim.scene import Choice, Fixed, Normal, Uniform
 from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
 
-from ..state import Leaf, _bind_leaves, _read_leaves
+from ..state import Leaf, _binding
 from . import Task, TaskSignals
 from .predicates import open_fraction
 
@@ -29,7 +28,8 @@ def _check_fraction_dist(name, dist):
         values = (dist.low, dist.high)
     else:
         raise TypeError(f"{name} needs a bounded scalar Fixed, Choice, Uniform or clipped Normal")
-    if not len(values) or any(not isinstance(value, Real) or not 0 <= value <= 1 for value in values):
+    if not len(values) or any(isinstance(value, bool) or not isinstance(value, Real) or not 0 <= value <= 1
+                              for value in values):
         raise ValueError(f"{name} must draw scalar fractions in [0, 1]")
     if isinstance(dist, (Uniform, Normal)) and dist.low > dist.high:
         raise ValueError(f"{name} must have ordered bounds")
@@ -89,23 +89,25 @@ class OpenArticulatedJointTask(Task):
             raise ValueError(f"Joint {self._fixture}/{self._joint} needs finite, distinct hinge or slide limits")
         self._closed, self._opened = (limits.lower, limits.upper) if self._direction == 1 else (limits.upper, limits.lower)
         space = world.state_space[self._fixture]
-        if f.JOINT_POS not in space.keys() or self._joint not in space[f.JOINT_POS].metadata["joint_slices"]:
-            self._refuse_layout(f"Backend {world.backend_name!r} did not expose canonical joint position for {self._joint!r}")
-        q, nq, _, _ = space[f.JOINT_POS].metadata["joint_slices"][self._joint]
-        if nq != 1:
+        q_space = space[f.JOINT_POS] if f.JOINT_POS in space.keys() else None
+        joint_slice = None if q_space is None else q_space.metadata.get("joint_slices", {}).get(self._joint)
+        if joint_slice is None or joint_slice[1] != 1:
             self._refuse_layout(f"Backend {world.backend_name!r} did not expose a scalar joint for {self._joint!r}")
-        self._column = slice(q, q + nq)
-        self._q_dtype = space[f.JOINT_POS].dtype
+        self._column = slice(joint_slice[0], joint_slice[0] + 1)
+        self._q_dtype = q_space.dtype
 
         handle = joint.child if self._handle is None else self._handle
         frame = next((frame for frame in ir.frames if frame.name == handle), None)
         link = handle if frame is None else frame.link
         if link not in {link.name for link in ir.links}:
             raise ValueError(f"Fixture {self._fixture!r} has no handle link or frame {handle!r}")
-        _, self._handle_readers = _bind_leaves(world, {"handle": Leaf(self._fixture, f.BODY_POSE, (link,))})
+        _, read = _binding(world, Leaf(self._fixture, f.BODY_POSE, (link,)))
         dtype = space[f.ROOT_POSE].dtype
-        self._handle_local = None if frame is None else xp.asarray(
-            (*frame.origin.position, *frame.origin.quat), dtype=dtype, device=self.device)
+        if frame is None:
+            self._read_handle = lambda state: read(state)[:, 0]
+        else:
+            local = xp.asarray((*frame.origin.position, *frame.origin.quat), dtype=dtype, device=self.device)
+            self._read_handle = lambda state: compose_pose(read(state)[:, 0], local, xp)
         super().after_reload(priority=priority, mask=mask)
         spaces = {key: self.observation_space[key] for key in self.observation_space.keys()}
         spaces["open_fraction"] = BoxSpace(xp, shape=(world.batch_size,), dtype=self._q_dtype, low=0., high=1.,
@@ -133,10 +135,7 @@ class OpenArticulatedJointTask(Task):
     def get_observation(self):
         state = self.world.state()
         fraction = self._fraction(self._readers["joint_pos"](state))
-        handle = _read_leaves(self._handle_readers, state)["handle"][:, 0]
-        if self._handle_local is not None:
-            handle = compose_pose(handle, self._handle_local, self.backend)
-        return {**super().get_observation(), "open_fraction": fraction, "handle_pose": handle}
+        return {**super().get_observation(), "open_fraction": fraction, "handle_pose": self._read_handle(state)}
 
     def evaluate(self, state):
         fraction = self._fraction(state["joint_pos"])
