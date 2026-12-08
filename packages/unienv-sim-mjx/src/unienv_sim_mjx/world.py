@@ -186,7 +186,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                      self.options.get("option", {}), BACKEND.name, native=mjx)
         self._parts, self._ordinary, self._slots, _, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
-            render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx")
+            render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx",
+            record_option=lambda key, item: self._parity.add(item, scope=f"entity/{key}"))
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, 'mjx', False)
         configure_flex(self._spec, self._flexes, self.options)
         self._record_built_assets()

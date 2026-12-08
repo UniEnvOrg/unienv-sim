@@ -1,23 +1,30 @@
 """B7: exercise the staged closed-chain 2F-85 through one normalized gripper action."""
 from contextlib import closing
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
+import shutil
+from xml.etree import ElementTree as ET
 
 import numpy as np
 import pytest
 
-from unienv_sim import Pose, SceneSpec, make_world
-from unienv_sim.assets._kinematics import matrix
+from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+from unienv_sim.assets._kinematics import compose, matrix
+from unienv_sim.assets.composition import CompositionMismatch
 from unienv_sim.conformance.scenes import host, initialize
+from unienv_sim.plugins import resolve_component
 from unienv_sim.scene import PhysicsSpec
+from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import Embodiment, GripperActionNode
 from unienv_sim_collection.stage_robotiq import ASSEMBLY, ROBOTIQ
 
 _ISAAC = {"isaaclab", "isaaclab-newton", "ovphysx"}
+_LEGACY_OPTIONS = {"integrator": "implicitfast", "cone": "elliptic", "impratio": 10.}
 
 
 def _library(tmp_path):
@@ -56,6 +63,44 @@ def _geometry(world, entity, ir, state, backend):
     return float(right[0] - left[0]), float(symmetry), float(max(residuals))
 
 
+def _loaded_grasp(emb, backend, device, directory, record_property):
+    # Start at a pre-grasp, with a freely falling 20 g payload in the opening.
+    # The cube is not supported or moved by any other body or controller.
+    local_pose = Pose((0., 0., .153))
+    base = link_pose_map(emb.asset.ir)["g_base"]
+    start = compose(base, local_pose)
+    path = directory / "payload.xml"
+    path.write_text('<mujoco><worldbody><body name="block"><geom name="cube" type="box" '
+                    'size=".019 .009 .009" mass=".02" friction=".7 .005 .0001"/>'
+                    '</body></worldbody></mujoco>', encoding="utf-8")
+    world = make_world(SceneSpec(.02, objects=(ObjectSpec("payload", str(path), pose=start),),
+                                 physics=PhysicsSpec(backends={backend: {"option": _LEGACY_OPTIONS}})),
+                       physics=backend, device=device)
+    with closing(world):
+        robot = emb.robot_spec()
+        robot = replace(robot, initial_joint_positions={**robot.initial_joint_positions,
+                        "g_left_driver_joint": .45, "g_right_driver_joint": .45})
+        world.scene.add_robot(robot)
+        entity = robot.name
+        pads = ("g_left_pad", "g_right_pad")
+        contact = resolve_component(backend, "Contact")(world, "loaded_pad_contact", entity, pads, partner=("payload", None))
+        initialize(world, seed=0)
+        contact.after_reload()
+        drive = GripperActionNode(world, "grasp", entity, emb.eefs["arm"].gripper)
+        drive.after_reload()
+        drive.set_next_action([[1.]])
+        drive.pre_environment_step(world.world_timestep)
+        for _ in range(round(.45 / world.world_timestep)):
+            world.step()
+        state = world.state()
+        forces = np.linalg.norm(host(contact.get_observation()["net_force"])[0], axis=1)
+        slip = np.linalg.norm(host(state["payload"][fields.ROOT_POSE])[0, :3] - start.position)
+        gap = _geometry(world, entity, emb.asset.ir, state[entity], backend)[2]
+        record_property("loaded_grasp", {"mass_g": 20, "pad_forces_n": forces.tolist(), "displacement_mm": 1e3 * float(slip),
+                                         "closure_gap_mm": 1e3 * gap})
+        assert np.min(forces) > .1 and slip < .025 and gap < .0007, (forces, slip, gap)
+
+
 @pytest.mark.b7
 def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_property):
     library = _library(tmp_path)
@@ -78,12 +123,24 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     assert len(robot.couplings) == 1
     # Newton benefits from a smaller solver step on the combined drive and loop.
     options = {"timestep": .002} if backend == "isaaclab-newton" else None
-    scene = SceneSpec(.02, physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    native_options = {backend: {"option": _LEGACY_OPTIONS}} if backend in ("mujoco", "mjwarp") else {}
+    scene = SceneSpec(.02, physics=PhysicsSpec(gravity=(0., 0., 0.), backends=native_options))
     world = make_world(scene, physics=backend, device=device, options=options)
     with closing(world):
         handle = emb.attach(world)
         initialize(world, seed=0)
         selection = world.physics_assets[handle.entity]
+        report = world.build_report()
+        asset_report = report["assets"][f"{backend}:physics"][handle.entity]
+        if native_options:
+            option = report["native_options"]["physics"]["effective"]["option"]
+            assert option["integrator"] == "implicitfast" and option["cone"] == "elliptic"
+            assert option["impratio"] == pytest.approx(10.)
+            record_property("native_options", {key: option[key] for key in _LEGACY_OPTIONS})
+        if backend in ("mjx", "genesis"):
+            decisions = asset_report["parts"]["eef_arm"]["decisions"]
+            expected = "asset.collision_variant" if backend == "mjx" else "asset.joint_passive_force.dropped"
+            assert any(row["rule_id"] == expected and row["category"] == "approximated" for row in decisions)
         realization = selection.composition.realization
         record_property("realization", realization)
         part = selection.composition.parts["eef_arm"]
@@ -119,3 +176,20 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         assert symmetries.max() < .0005, symmetries
         ceiling = .0001 if backend in ("mujoco", "mjwarp") else .0007
         assert closure_errors.max() < ceiling, closure_errors
+
+    if native_options:
+        _loaded_grasp(emb, backend, device, tmp_path, record_property)
+    if backend == "mjx":
+        broken = tmp_path / "missing-closure"
+        shutil.copytree(library, broken)
+        variant = broken / ROBOTIQ / "model_mjx.xml"
+        xml = ET.parse(variant)
+        equality = xml.find("equality")
+        equality.remove(equality.find("connect[@name='left_four_bar']"))
+        xml.write(variant, encoding="utf-8")
+        monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(broken))
+        malformed = Embodiment.from_assembled(f"local://{ASSEMBLY}@1.0.0")
+        with closing(make_world(scene, physics=backend, device=device)) as world:
+            malformed.attach(world)
+            with pytest.raises(CompositionMismatch, match="left_four_bar"):
+                initialize(world, seed=0)

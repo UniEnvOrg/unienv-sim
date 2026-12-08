@@ -258,7 +258,26 @@ def asset_report(self):
     return report
 
 
-def _asset_provenance(asset):
+def _selected_parts(handle):
+    # A supplied composite is loaded as one artifact: its recipe parts are
+    # provenance, not selected physics/render files. Do not resolve new sources
+    # while reporting a failed build.
+    if getattr(handle, "provenance", None) is None:
+        return {}
+    composition = getattr(handle, "composition", None)
+    return composition.parts if composition is not None and composition.realization != "supplied" else {}
+
+
+def _selection_metadata(report, handle):
+    row = report.to_metadata()
+    selected = {name: _selection_metadata(part.provenance, part)
+                for name, part in _selected_parts(handle).items() if part.provenance is not None}
+    if selected:
+        row["parts"] = selected
+    return row
+
+
+def _asset_provenance(asset, handle=None):
     from ..assets.manifest import license_labels
 
     manifest = asset.manifest if asset is not None else None
@@ -276,7 +295,10 @@ def _asset_provenance(asset):
     if local.get("tier") == "nc" or row["tier"] is None:
         row["tier"] = local.get("tier")
     if asset is not None and asset.composition is not None:
-        row["parts"] = {name: _asset_provenance(part) for name, part in asset.composition.parts.items()}
+        selected = _selected_parts(handle)
+        row["parts"] = {name: _asset_provenance(part, selected.get(name)) for name, part in asset.composition.parts.items()}
+    if (report := getattr(handle, "provenance", None)) is not None:
+        row["source_key"] = report.source_key
     return row
 
 
@@ -284,7 +306,7 @@ def _assets_provenance(world):
     consumers = [(f"{world.backend_name}:physics", world.physics_assets)]
     if world.render_pipeline is not None:
         consumers.extend(world.render_pipeline._routed_visual_assets())
-    return {consumer: {name: _asset_provenance(getattr(handle, "_asset", None)) for name, handle in assets.items()}
+    return {consumer: {name: _asset_provenance(getattr(handle, "_asset", None), handle) for name, handle in assets.items()}
             for consumer, assets in consumers if assets}
 
 
@@ -330,8 +352,13 @@ def _physics_build_evidence(self, full):
 def _record_asset_decisions(self):
     if self.render_pipeline is not None:
         self.render_pipeline._record_asset_decisions()
-    for entity, handle in self.physics_assets.items():
+    def record(entity, handle):
         self._parity.add_asset(entity, getattr(handle, "selections", {}).values())
+        for part, selected in _selected_parts(handle).items():
+            record(f"{entity}/part/{part}", selected)
+
+    for entity, handle in self.physics_assets.items():
+        record(entity, handle)
 
 
 def _record_build_decisions(self, *, full=True):
@@ -385,6 +412,9 @@ def build_report(self):
         fallbacks = ([item.to_metadata() for item in ledger.deformable_plan(subject)] if planned
                      else ledger.records(role="physics", subject_id=subject, fallbacks_only=True))
         deformables[name] = {**row, **ledger.deformable_provenance.get(name, {}), "fallbacks": fallbacks}
+    handles = {f"{self.backend_name}:physics": self.physics_assets}
+    if pipeline is not None:
+        handles.update(pipeline._routed_visual_assets())
     return self._parity.snapshot(
         native_elements=self.native_inputs.report, sensors=self._sensor_choices, native_options=options,
         native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
@@ -397,7 +427,8 @@ def build_report(self):
         lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}
                   for consumer, selected in pipeline.lighting_report().items()}
         if pipeline is not None else {},
-        assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}
+        assets={consumer: {entity: _selection_metadata(selection, handles.get(consumer, {}).get(entity))
+                           for entity, selection in rows.items()}
                 for consumer, rows in assets.items()}, materials=materials,
         assets_provenance=_assets_provenance(self),
         backdrop=pipeline.backdrop_report() if pipeline is not None else {},
