@@ -1,74 +1,82 @@
-"""Native Blender PC2 point caches with a recoverable, packed copy in the blend."""
+"""Stage canonical XYZ samples into Blender's native Geometry Nodes bakes."""
 
-import base64
-import hashlib
-from pathlib import Path
 from struct import pack
-import zlib
 
 import numpy as np
 
-_PREFIX = 'UniEnv PC2/'
+CACHE_MODIFIER = 'UniEnv packed geometry'
 
 
 class PointCache:
     def __init__(self, path, count, frames):
         self.path = path
         self.count = count
+        self.frames = frames
         self.stream = path.open('wb')
         self.stream.write(pack('<12siiffi', b'POINTCACHE2\0', 1, count, 1., 1., frames))
 
     def append(self, vertices):
         xyz = np.ascontiguousarray(vertices, dtype='<f4')
         if xyz.shape != (self.count, 3) or not np.isfinite(xyz).all():
-            raise ValueError('PC2 requires a fixed number of finite XYZ positions')
+            raise ValueError('Geometry bake requires a fixed number of finite XYZ positions')
         self.stream.write(memoryview(xyz).cast('B'))
 
     def close(self):
         self.stream.close()
 
-    def finish(self, bpy, obj, relative_path):
+    def finish(self, bpy, obj, directory, relative):
         self.close()
-        modifier = obj.modifiers.new('UniEnv point cache', 'MESH_CACHE')
-        obj.modifiers.move(len(obj.modifiers) - 1, 0)
-        modifier.cache_format = 'PC2'
-        modifier.interpolation = 'NONE'
-        modifier.frame_start = 1.
-        modifier.filepath = '//' + relative_path
-        payload = self.path.read_bytes()
-        text = bpy.data.texts.new(_PREFIX + self.path.stem)
-        text.use_fake_user = True
-        text.write(relative_path + '\n' + hashlib.sha256(payload).hexdigest() + '\n' +
-                   base64.b64encode(zlib.compress(payload, level=1)).decode('ascii'))
-        return text
+        # Blender's bake operator evaluates the entire scene on each frame.
+        # Use an isolated, animation-free staging object so the cost is linear
+        # in the number of exported surfaces. PC2 is solely a temporary input.
+        scene = bpy.data.scenes.new('UniEnv geometry bake staging')
+        scratch = bpy.data.objects.new('UniEnv bake input', obj.data)
+        scene.collection.objects.link(scratch)
+        scene.frame_start, scene.frame_end = 1, self.frames
+        src = scratch.modifiers.new('Temporary sample input', 'MESH_CACHE')
+        src.cache_format = 'PC2'
+        src.frame_start = 1.
+        src.interpolation = 'NONE'
+        src.filepath = str(self.path)
+        geom = scratch.modifiers.new(CACHE_MODIFIER, 'NODES')
+        geom.node_group = _bake_group(bpy)
+        bake = geom.bakes[0]
+        bake.bake_mode = 'ANIMATION'
+        bake.use_custom_simulation_frame_range = True
+        bake.frame_start, bake.frame_end = 1, self.frames
+        bake.bake_target = 'PACKED' if directory is None else 'DISK'
+        if directory is not None:
+            bake.use_custom_path = True
+            bake.directory = geom.bake_directory = str(directory)
+        try:
+            with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0], active_object=scratch, object=scratch):
+                result = bpy.ops.object.geometry_node_bake_single(session_uid=scratch.session_uid,
+                                                                 modifier_name=geom.name, bake_id=bake.bake_id)
+                if 'FINISHED' not in result:
+                    raise RuntimeError(f'Blender could not bake {obj.name}: {result}')
+                if directory is not None:
+                    bake.directory = geom.bake_directory = '//' + relative
+                # The native copy operator carries the packed Bake data with
+                # the modifier. Run on the intended source and destination only.
+                with bpy.context.temp_override(selected_objects=[scratch, obj], selected_editable_objects=[scratch, obj]):
+                    copied = bpy.ops.object.modifier_copy_to_selected(modifier=geom.name)
+                    if 'FINISHED' not in copied or CACHE_MODIFIER not in obj.modifiers:
+                        raise RuntimeError(f'Blender could not install the bake on {obj.name}: {copied}')
+            obj.modifiers.move(len(obj.modifiers) - 1, 0)
+        finally:
+            bpy.data.objects.remove(scratch, do_unlink=True)
+            bpy.data.scenes.remove(scene)
 
 
-def restore_point_caches(path):
-    """After opening the export in Blender, restore missing relative PC2 files.
-
-    This is explicit, does not run on file-open, and never replaces an existing
-    (possibly edited) cache. ``path`` is the opened .blend's path.
-    """
-    import bpy
-
-    root = Path(path).resolve().parent
-    written = []
-    for text in bpy.data.texts:
-        if not text.name.startswith(_PREFIX):
-            continue
-        relative, digest, encoded = text.as_string().split('\n', 2)
-        name = Path(relative)
-        if name.is_absolute() or len(name.parts) != 2 or '..' in name.parts or name.suffix != '.pc2':
-            raise ValueError(f'Invalid embedded point-cache path {relative!r}')
-        target = root / name
-        if not target.resolve().is_relative_to(root):
-            raise ValueError(f'Point cache must stay underneath the export directory: {relative!r}')
-        if not target.exists():
-            data = zlib.decompress(base64.b64decode(encoded, validate=True))
-            if hashlib.sha256(data).hexdigest() != digest:
-                raise ValueError(f'Embedded point cache checksum mismatch: {relative!r}')
-            target.parent.mkdir(exist_ok=True)
-            with target.open('xb') as f:
-                f.write(data)
-            written.append(target)
-    return tuple(written)
+def _bake_group(bpy):
+    group = bpy.data.node_groups.new('UniEnv baked geometry', 'GeometryNodeTree')
+    group.use_fake_user = True
+    for side in ('INPUT', 'OUTPUT'):
+        group.interface.new_socket(name='Geometry', socket_type='NodeSocketGeometry', in_out=side)
+    inp = group.nodes.new('NodeGroupInput')
+    bake = group.nodes.new('GeometryNodeBake')
+    bake.bake_items.new('GEOMETRY', 'Geometry')
+    out = group.nodes.new('NodeGroupOutput')
+    group.links.new(inp.outputs['Geometry'], bake.inputs['Geometry'])
+    group.links.new(bake.outputs['Geometry'], out.inputs['Geometry'])
+    return group

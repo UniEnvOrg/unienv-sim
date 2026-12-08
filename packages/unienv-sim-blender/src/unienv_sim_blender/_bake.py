@@ -3,11 +3,13 @@
 from hashlib import sha256
 from urllib.parse import quote
 
+from unienv_sim.world.graphics import GraphicsUnavailable
+
 import numpy as np
 
 from ._frame_sink import LIVE
 from ._point_cache import PointCache
-from .lighting import BakedWorldLighting
+from .lighting import BakedWorldLighting, environment_sun_threshold, set_environment_shadows
 
 
 class PlacedRow:
@@ -83,16 +85,28 @@ class BakeSink:
         self._previous_rotations = {}
         self._particle_masks = {}
         self._world_lighting = None
+        self._lit_rows = set()
+        self._previous_world = None
 
     def bind_light(self, obj, name):
-        self.row.link(obj, ('lights', name), unique_data=True)
+        self._lit_rows.add(self.row.id)
+        if len(self._lit_rows) > 63:
+            raise GraphicsUnavailable('Blender 5.3 supports at most 63 linked rows with direct lights; '
+                                      'export smaller env subsets or use only a dome for larger grids')
+        target = self.row.link(obj, ('lights', name), unique_data=True)
+        target.light_linking.receiver_collection = self.row.collection
+        target.light_linking.blocker_collection = self.row.collection
 
     def target(self, obj):
         return self.row.objects[obj]
 
     def visibility(self, obj, active):
         target = self.target(obj)
-        target.hide_render = target.hide_viewport = not active
+        hidden = not active
+        if target.hide_render != hidden:
+            target.hide_render = hidden
+        if target.hide_viewport != hidden:
+            target.hide_viewport = hidden
         for key in ('hide_render', 'hide_viewport'):
             target.keyframe_insert(key, frame=self.frame)
 
@@ -138,17 +152,33 @@ class BakeSink:
             if hasattr(target.data, key):
                 target.data.keyframe_insert(key, frame=self.frame)
 
-    def world_lighting(self, renderer, rig):
+    def world_lighting(self, renderer, rig, variant):
         if self._world_lighting is None:
             self._world_lighting = BakedWorldLighting(renderer.native, rig, renderer._environment)
         self._world_lighting.keyframe(rig, self.frame)
+        authored = renderer.lighting(variant).selection.value.dome
+        dome = rig.dome
+        key = dome, rig.exposure_ev100
+        if key == self._previous_world:
+            return
+        if (variant == 'eevee' and dome is not None and dome.texture is not None
+                and authored is not None and authored.cast_shadows is True):
+            threshold = environment_sun_threshold(dome.texture, dome.layout)
+        else:
+            threshold = None
+        options = renderer.render_plan.requested_options.get(variant, {}).get('eevee', {})
+        set_environment_shadows(renderer.native, variant, dome, authored, options, threshold=threshold,
+                                exposure=rig.exposure_ev100)
+        self._previous_world = key
 
     def close(self):
         for cache in self.caches.values():
             cache.close()
 
-    def finish(self, bpy, relative):
-        return {cache.finish(bpy, obj, f'{relative}/{cache.path.name}') for obj, cache in self.caches.items()}
+    def finish(self, bpy, directory, relative):
+        for obj, cache in self.caches.items():
+            name = cache.path.stem
+            cache.finish(bpy, obj, None if directory is None else directory / name, f'{relative}/{name}')
 
 
 class OverviewSink:

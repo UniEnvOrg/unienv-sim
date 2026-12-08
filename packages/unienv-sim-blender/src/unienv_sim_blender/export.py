@@ -1,29 +1,33 @@
 """Export canonical episode frames to an ordinary editable Blender scene."""
 
-from collections.abc import Mapping
-from contextlib import ExitStack
-import os
-from dataclasses import dataclass
 import json
 import math
+import os
+import subprocess
+from collections.abc import Mapping
+from contextlib import ExitStack
+from dataclasses import asdict, dataclass
+from errno import EACCES, ENOSYS, ENOTSUP, EPERM, EXDEV
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from shutil import copyfile, copyfileobj, rmtree
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from time import perf_counter
 
 import numpy as np
 
 from unienv_sim import CameraSpec, Intrinsics, Pose
+from unienv_sim.recording import Episode
 from unienv_sim.recording.render import EpisodeRenderer
+from unienv_sim.remote.launch import by_backend
 from unienv_sim.viz.layout import env_layout
+from unienv_sim.world.graphics import GraphicsUnavailable
 
 from ._bake import BakeSink, PlacedRow
-from ._point_cache import restore_point_caches
+from ._point_cache import CACHE_MODIFIER
 from .renderer import BlenderRenderer
 
 _MANIFEST = 'UniEnv Recording'
 _FALLBACK_CAMERA = 'unienv_overview'
-
-
 
 
 @dataclass(frozen=True)
@@ -41,7 +45,8 @@ class BlendExport:
 
     @property
     def bytes_per_env_frame(self):
-        return self.blend_bytes / (len(self.envs) * self.frames)
+        """Average size of the complete export, including any external bake."""
+        return (self.blend_bytes + self.cache_bytes) / (len(self.envs) * self.frames)
 
 
 def _rows(episode_or_batch, envs):
@@ -102,7 +107,7 @@ def _place_frame(playback, renderer, placed, sink, variant, index):
             renderer._set_camera(camera, pose, obj=row.cameras[name], sink=sink)
         rig = renderer._apply_rig(variant, env, sink=sink, world=False, light_objects=row.lights)
         if env == 0:
-            sink.world_lighting(renderer, rig)
+            sink.world_lighting(renderer, rig, variant)
 
 
 def _build_rows(playback, renderer, ids, offsets):
@@ -118,10 +123,12 @@ def _build_rows(playback, renderer, ids, offsets):
         low, high = xyz.min(axis=0), xyz.max(axis=0)
         playback.fallback_view = (low + high) / 2
         playback.fallback_view[2] += np.linalg.norm(high - low)
+    # Intrinsics are static per camera name; only per-row poses are keyed.
+    cameras = {name: template_camera.data.copy() for name in renderer._cameras}
     for row in placed:
         row.bindings()
-        for name in renderer._cameras:
-            obj = bpy.data.objects.new(name, template_camera.data.copy())
+        for name, data in cameras.items():
+            obj = bpy.data.objects.new(name, data)
             row.collection.objects.link(obj)
             row.link(obj, ('cameras', name))
             row.cameras[name] = obj
@@ -144,7 +151,8 @@ def _set_range(scene, frames, dt):
     scene.frame_start, scene.frame_end = 1, frames
 
 
-def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2., variant='cycles', frame_packet=None):
+def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2., variant='cycles', frame_packet=None,
+                 pack_caches=True, host=None):
     """Bake an episode or aligned batch to `.blend` without running physics.
 
     ``envs`` selects global IDs; the source can be a single episode, a sequence,
@@ -153,17 +161,28 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
     ``frame_packet(source, frame_index)`` may supply L0 ``physics`` and optional
     ``render`` snapshots from another replay implementation; ``None`` denotes
     the initial state. The default reads an Episode's canonical packets.
+    Pass ``host=HostConfig(interpreter=...)`` to bake disk-backed episodes
+    in another local Python process, or configure ``hosting.blender``.
+    ``pack_caches=False`` keeps native GN bakes in a relative bundle.
     """
-    if variant != 'cycles':
-        raise ValueError('Blender recording export currently requires Cycles; live overview also supports EEVEE')
+    if variant not in {'cycles', 'eevee'}:
+        raise ValueError('Blender recording export requires cycles or eevee')
     start = perf_counter()
     path = Path(path).expanduser().resolve()
     if path.suffix.lower() != '.blend':
         raise ValueError('Blender export path must end in .blend')
     relative = path.stem + '-cache'
-    if path.exists() or (path.parent / relative).exists():
+    if path.exists() or (not pack_caches and (path.parent / relative).exists()):
         raise FileExistsError(path)
     ids, rows = _rows(episode_or_batch, envs)
+    config = _export_host(host)
+    if config is not None:
+        if frame_packet is not None:
+            raise ValueError('A custom frame_packet needs local bpy; hosted export reopens disk-backed Episodes')
+        result = _run_host(config, 'export', rows, path, ids=ids, layout=layout, spacing=spacing,
+                           variant=variant, pack_caches=pack_caches)
+        return BlendExport(path, tuple(result['envs']), result['frames'], result['seconds'],
+                           result['blend_bytes'], result['cache_bytes'])
     selected = np.zeros(max(ids) + 1, dtype=bool)
     selected[list(ids)] = True
     offsets = env_layout(selected, layout=layout, spacing=spacing)
@@ -175,13 +194,12 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
     cache_bytes = 0
     with TemporaryDirectory(prefix='.unienv-blend-', dir=path.parent) as temporary, _open_playback(rows, variant, frame_packet) as playback:
         folder = Path(temporary)
-        directory = folder / relative
-        directory.mkdir()
+        directory = None if pack_caches else folder / relative
         renderer = playback.world.render_pipeline.renderer_for_route(('blender', variant))
         if not isinstance(renderer, BlenderRenderer):
             raise TypeError('Blender recording export must run inside the Blender Python environment')
         bpy, scene = renderer._bpy, renderer.native
-        sink = BakeSink(directory, frames)
+        sink = BakeSink(folder, frames)
         _set_range(scene, frames, dt)
         with ExitStack() as cleanup:
             cleanup.callback(sink.close)
@@ -191,13 +209,13 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
             for n in range(frames):
                 sink.frame = n + 1
                 _place_frame(playback, renderer, placed, sink, variant, None if n == 0 else n - 1)
-            texts = sink.finish(bpy, relative)
+            sink.finish(bpy, directory, relative)
             for row in placed:
                 for light in row.lights:
                     for coll in tuple(row.lights[light].users_collection):
                         coll.objects.unlink(row.lights[light])
             manifest = bpy.data.texts.new(_MANIFEST)
-            manifest.write(json.dumps({'version': 1, 'envs': ids, 'offsets': offsets, 'variant': variant,
+            manifest.write(json.dumps({'version': 2, 'pack_caches': pack_caches, 'envs': ids, 'offsets': offsets, 'variant': variant,
                                        'frames': frames, 'control_dt': dt, 'frame_time': '(frame - 1) * control_dt',
                                        'entities': list(rows[0].scene().entity_names())}, indent=2))
             manifest.use_fake_user = True
@@ -216,21 +234,36 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
             if any(obj.library or (obj.data and obj.data.library) for obj in scene.objects):
                 raise ValueError('The export contains non-local Blender objects or geometry')
             output = folder / path.name
-            bpy.data.libraries.write(str(output), {scene, manifest, *texts}, path_remap='NONE', compress=True)
+            bpy.data.libraries.write(str(output), {scene, manifest}, path_remap='NONE', compress=True, fake_user=True)
         with ExitStack() as rollback:
-            if any(directory.iterdir()):
-                cache_bytes = sum(x.stat().st_size for x in directory.iterdir())
+            if directory is not None and directory.is_dir():
+                cache_bytes = sum(x.stat().st_size for x in directory.rglob('*') if x.is_file())
                 published = path.parent / relative
-                published.mkdir()  # never replace a concurrent export's cache directory
-                rollback.callback(published.rmdir)
-                for file in directory.iterdir():
-                    target = published / file.name
-                    os.link(file, target)
-                    rollback.callback(target.unlink)
-            os.link(output, path)  # atomic publish, fails if another writer won
+                published.mkdir()  # refuse to overwrite another bake
+                rollback.callback(rmtree, published)
+                for entry in directory.iterdir():
+                    entry.rename(published / entry.name)
+            _publish(output, path)
             rollback.pop_all()
     return BlendExport(path, ids, frames, perf_counter() - start, path.stat().st_size, cache_bytes)
 
+
+def _publish(source, destination):
+    try:
+        os.link(source, destination)
+    except OSError as exc:
+        if exc.errno not in {EACCES, ENOSYS, ENOTSUP, EPERM, EXDEV}:
+            raise
+        # FAT and some mounted filesystems do not implement hard links.
+        # Exclusive create retains the no-clobber contract; remove our own
+        # incomplete output on error. Other writers' files stay untouched.
+        with source.open('rb') as incoming, destination.open('xb') as outgoing:
+            try:
+                copyfileobj(incoming, outgoing)
+            except BaseException:
+                outgoing.close()
+                destination.unlink()
+                raise
 
 
 def _pack_local_assets(scene):
@@ -268,9 +301,6 @@ class _NoTransform:
         pass
 
 
-
-
-
 class BlendMismatch(ValueError):
     """The exported sim collection no longer matches its episode."""
 
@@ -281,12 +311,41 @@ def _same(received, expected, subject):
 
 
 class _VerifySink:
-    def __init__(self, path, scene, objects):
-        self.path, self.scene, self.objects = path, scene, objects
+    def __init__(self, scene, objects, pack_caches):
+        self.scene, self.objects = scene, objects
+        self.pack_caches = pack_caches
+        self._depsgraph = None
         self.touched = set()
         self.row = None
         self.frame = 1
         self._channels = {}
+
+    def prepare_frame(self, frame):
+        self.frame = frame
+        if self._surfaces:
+            with self._bpy.context.temp_override(scene=self.scene, view_layer=self.scene.view_layers[0]):
+                self.scene.frame_set(frame)
+                self._depsgraph = self._bpy.context.evaluated_depsgraph_get()
+
+    def prepare_surfaces(self, bpy):
+        self._bpy = bpy
+        self._surfaces = []
+        for obj in self.objects.values():
+            mod = obj.modifiers.get(CACHE_MODIFIER)
+            if mod is None:
+                continue
+            bake = mod.bakes[0] if mod.type == 'NODES' and len(mod.bakes) == 1 else None
+            if (bake is None or bake.bake_mode != 'ANIMATION' or not mod.show_viewport or not mod.show_render
+                    or bake.bake_target != ('PACKED' if self.pack_caches else 'DISK')
+                    or (bake.frame_start, bake.frame_end) != (1, self.scene.frame_end)):
+                raise BlendMismatch(f'{obj.name}: geometry bake is missing or its timing changed')
+            # Read the canonical point stream, not the particle instances or
+            # isosurface built by the following modifier. These are throwaway
+            # verification objects loaded from the file, never live edits.
+            for other in obj.modifiers:
+                if other != mod:
+                    other.show_viewport = False
+            self._surfaces.append(obj)
 
     def bind_light(self, obj, name):
         self.row.link(obj, ('lights', name), unique_data=True)
@@ -308,7 +367,11 @@ class _VerifySink:
 
         if owner not in self._channels:
             ad = owner.animation_data
+            if ad and (ad.drivers or ad.nla_tracks or ad.action_influence != 1. or ad.action_blend_type != 'REPLACE'):
+                raise BlendMismatch(f'{owner.name}: animation overrides alter baked channels')
             bag = action_get_channelbag_for_slot(ad.action, ad.action_slot) if ad and ad.action and ad.action_slot else None
+            if bag and any(fc.modifiers or fc.mute for fc in bag.fcurves):
+                raise BlendMismatch(f'{owner.name}: muted or modified baked channels')
             self._channels[owner] = ({(fc.data_path, fc.array_index): (fc, frozenset(float(k.co.x) for k in fc.keyframe_points))
                                       for fc in bag.fcurves} if bag else {})
         channels = self._channels[owner]
@@ -331,38 +394,27 @@ class _VerifySink:
         target = self.target(obj)
         # Blender object channels store TRS, not affine shear. Compare the
         # same channel projection used by the bake sink, not matrix_world.
+        if target.rotation_mode != 'QUATERNION':
+            raise BlendMismatch(f'{target.name}: rotation mode differs from the bake')
         loc, quat, scale = matrix.decompose()
         _same(self._animated(target, 'location', keyed=True), loc, f'{target.name} location at frame {self.frame}')
         _same(self._animated(target, 'scale', keyed=True), scale, f'{target.name} scale at frame {self.frame}')
         _same(abs(np.dot(self._animated(target, 'rotation_quaternion', keyed=True), quat)), 1., f'{target.name} rotation at frame {self.frame}')
         _same(target.delta_location, (0., 0., 0.), f'{target.name} delta location')
+        _same(target.delta_rotation_quaternion, (1., 0., 0., 0.), f'{target.name} delta rotation')
         _same(target.delta_scale, (1., 1., 1.), f'{target.name} delta scale')
         if target.constraints:
             raise BlendMismatch(f'{target.name}: constraints alter baked channels')
 
     def _points(self, target, vertices):
-        from struct import unpack
-
-        mod = next((m for m in target.modifiers if m.type == 'MESH_CACHE'), None)
-        if mod is None or mod.cache_format != 'PC2' or not mod.show_viewport or not mod.show_render:
-            raise BlendMismatch(f'{target.name} has no relative PC2 mesh cache')
-        if (mod.frame_start, mod.frame_scale, mod.play_mode, mod.time_mode, mod.factor) != (1., 1., 'SCENE', 'FRAME', 1.):
-            raise BlendMismatch(f'{target.name}: mesh-cache timing was edited')
-        path = (self.path.parent / mod.filepath[2:]).resolve() if mod.filepath.startswith('//') else Path(
-            self.row.renderer._bpy.path.abspath(mod.filepath)).resolve()
-        if not path.is_relative_to(self.path.parent):
-            raise BlendMismatch(f'{target.name}: PC2 lies outside the export directory')
-        try:
-            with path.open('rb') as file:
-                magic, version, count, start, step, frames = unpack('<12siiffi', file.read(32))
-                if (magic, version, count, start, step, frames) != (
-                        b'POINTCACHE2\0', 1, len(vertices), 1., 1., self.scene.frame_end):
-                    raise BlendMismatch(f'{target.name}: invalid PC2 header')
-                file.seek(32 + (self.frame - 1) * count * 12)
-                received = np.fromfile(file, dtype='<f4', count=count*3).reshape(count, 3)
-        except (OSError, ValueError) as exc:
-            raise BlendMismatch(f'{target.name}: cannot read PC2 for frame {self.frame}') from exc
-        _same(received, vertices, f'{target.name} cache vertices at frame {self.frame}')
+        if target.modifiers.get(CACHE_MODIFIER) is None:
+            raise BlendMismatch(f'{target.name} has no Geometry Nodes bake')
+        evaluated = target.evaluated_get(self._depsgraph).data
+        if len(evaluated.vertices) != len(vertices):
+            raise BlendMismatch(f'{target.name}: geometry point count differs at frame {self.frame}')
+        xyz = np.empty((len(vertices), 3), dtype=np.float32)
+        evaluated.vertices.foreach_get('co', xyz.ravel())
+        _same(xyz, vertices, f'{target.name} baked vertices at frame {self.frame}')
 
     def surface(self, obj, vertices):
         self._points(self.target(obj), vertices)
@@ -380,7 +432,7 @@ class _VerifySink:
         bits[:, 0] = active
         self._points(mask, bits)
 
-    def world_lighting(self, renderer, rig):
+    def world_lighting(self, renderer, rig, variant):
         # World shading is scene-wide and not inside the verified sim tree.
         pass
 
@@ -395,35 +447,55 @@ class _VerifySink:
                 _same(self._animated(target.data, key, keyed=True), getattr(obj.data, key), f'{target.name}.{key} at frame {self.frame}')
 
 
-def verify_blend(path, episode, *, frame_packet=None):
+def verify_blend(path, episode, *, frame_packet=None, host=None):
     """Check baked transforms, lights, visibility and point-cache rows against L0.
 
     Import the scene as local data for verification, then dispose of it. The
-    original file and all edits outside `sim` are left untouched. Missing PC2
-    sidecars are not silently repaired (use ``restore_point_caches`` first).
+    original file and all edits outside `sim` are left untouched. Verification
+    reads the saved file, not the unsaved edits in the current session.
     """
+    path = Path(path).expanduser().resolve()
+    config = _export_host(host)
+    if config is not None:
+        if frame_packet is not None:
+            raise ValueError('A custom frame_packet needs local bpy; hosted verification reopens disk-backed Episodes')
+        ids, rows = _rows(episode, None)
+        return _run_host(config, 'verify', rows, path, ids=ids)
     import bpy
 
-    path = Path(path).expanduser().resolve()
     data_names = BlenderRenderer.data_collections
     before = {name: {block.as_pointer() for block in getattr(bpy.data, name)} for name in data_names}
     try:
-        with bpy.data.libraries.load(str(path)) as (source, dest):
-            dest.scenes = source.scenes
-            dest.texts = [name for name in source.texts if name == _MANIFEST or name.startswith(_MANIFEST + '.')]
+        with ExitStack() as scratch:
+            source_path = path
+            if bpy.data.filepath and Path(bpy.data.filepath).resolve() == path:
+                # Use the same directory so native // bake paths keep working.
+                temp = scratch.enter_context(NamedTemporaryFile(suffix='.blend', dir=path.parent, delete=False))
+                source_path = Path(temp.name)
+                scratch.callback(source_path.unlink, missing_ok=True)
+                temp.close()
+                copyfile(path, source_path)
+            with bpy.data.libraries.load(str(source_path)) as (source, dest):
+                dest.scenes = source.scenes
+                dest.texts = [name for name in source.texts if name == _MANIFEST or name.startswith(_MANIFEST + '.')]
         scenes = [s for s in dest.scenes if s is not None and s.get('unienv_recording')]
         texts = [t for t in dest.texts if t is not None and t.get('unienv_recording')]
         if len(scenes) != 1 or len(texts) != 1:
             raise BlendMismatch('Expected one UniEnv recording scene and manifest')
         scene, manifest = scenes[0], json.loads(texts[0].as_string())
-        if manifest.get('version') != 1:
+        if manifest.get('version') != 2:
             raise BlendMismatch('Unsupported Blender export manifest')
         ids, rows = _rows(episode, manifest['envs'])
         dt = float(rows[0].metadata['timing']['control_dt'])
         frames = len(rows[0]) + 1
         if not (scene.frame_start == 1 and scene.frame_end == frames == manifest['frames']):
             raise BlendMismatch('Frame range differs from the episode')
+        if scene.frame_step != 1 or (scene.render.frame_map_old, scene.render.frame_map_new) != (100, 100):
+            raise BlendMismatch('Frame remap or step differs from the episode')
         _same(scene.render.fps_base / scene.render.fps, dt, 'Frame period')
+        if manifest.get('frame_time') != '(frame - 1) * control_dt':
+            raise BlendMismatch('Manifest frame-to-time mapping differs from the episode')
+        _same(manifest.get('control_dt', 0.), dt, 'Manifest frame period')
         sim = [c for c in scene.collection.children if c.get('unienv_recording')]
         if len(sim) != 1:
             raise BlendMismatch('Expected the sim collection')
@@ -446,10 +518,16 @@ def verify_blend(path, episode, *, frame_packet=None):
             renderer = playback.world.render_pipeline.renderer_for_route(('blender', variant))
             with renderer.native_changes():
                 placed = _build_rows(playback, renderer, ids, offsets)
-                sink = _VerifySink(path, scene, objects)
+                sink = _VerifySink(scene, objects, manifest['pack_caches'])
+                sink.prepare_surfaces(bpy)
                 for n in range(frames):
-                    sink.frame = n + 1
+                    sink.prepare_frame(n + 1)
                     for i, root in roots.items():
+                        if root.rotation_mode != 'XYZ' or root.constraints or root.parent is not None:
+                            raise BlendMismatch(f'Env {i} root placement was altered')
+                        _same(root.delta_location, (0., 0., 0.), f'Env {i} delta translation')
+                        _same(root.delta_rotation_euler, (0., 0., 0.), f'Env {i} delta rotation')
+                        _same(root.delta_scale, (1., 1., 1.), f'Env {i} delta scale')
                         _same(sink._animated(root, 'location'), offsets[i], f'Env {i} layout')
                         _same(sink._animated(root, 'scale'), (1., 1., 1.), f'Env {i} layout scale')
                         _same(sink._animated(root, 'rotation_euler'), (0., 0., 0.), f'Env {i} layout rotation')
@@ -462,4 +540,64 @@ def verify_blend(path, episode, *, frame_packet=None):
     return True
 
 
-__all__ = ('BlendExport', 'BlendMismatch', 'export_blend', 'restore_point_caches', 'verify_blend')
+def _export_host(host):
+    if host is None or host is False:
+        try:
+            import bpy  # noqa: F401
+        except (ImportError, OSError) as exc:
+            if host is False:  # Explicit local execution, including in the child process.
+                raise GraphicsUnavailable('Local Blender export requires bpy 5.3 in this interpreter') from exc
+        else:
+            return None
+    config = by_backend('blender', host)
+    if config and config.interpreter and not (config.address or config.docker or config.env):
+        return config
+    raise GraphicsUnavailable('Blender recording export needs bpy 5.3 on Python 3.13 or '
+                              'host=HostConfig(interpreter="/path/to/blender-env/bin/python")')
+
+
+def _run_host(host, operation, rows, path, *, ids, **options):
+    if not all(isinstance(row, Episode) for row in rows):
+        raise TypeError('A hosted Blender export requires disk-backed Episode objects')
+    if isinstance(layout := options.get('layout'), Mapping):
+        options['layout'] = {int(i): list(offset) for i, offset in layout.items()}
+    with TemporaryDirectory(prefix='unienv-blend-host-') as tmp:
+        request = Path(tmp) / 'request.json'
+        response = Path(tmp) / 'response.json'
+        request.write_text(json.dumps(dict(operation=operation, path=str(path), ids=ids, options=options,
+            episodes=[str(row.path.resolve()) for row in rows])), encoding='utf-8')
+        command = [host.interpreter, '-m', 'unienv_sim_blender._export_worker', str(request), str(response)]
+        proc = subprocess.run(command, capture_output=True, text=True, timeout=host.call_timeout, check=False)
+        if not response.is_file():
+            raise RuntimeError(f'Blender export host failed ({proc.returncode}):\n{proc.stderr[-8192:]}')
+        reply = json.loads(response.read_text(encoding='utf-8'))
+    if proc.returncode or 'error' in reply:
+        kind, message = reply.get('error', ('RuntimeError', proc.stderr[-8192:]))
+        error = {'BlendMismatch': BlendMismatch, 'FileExistsError': FileExistsError, 'ValueError': ValueError,
+                 'GraphicsUnavailable': GraphicsUnavailable}.get(kind, RuntimeError)
+        raise error(message)
+    return reply['result']
+
+
+def _worker(request, response):
+    work = json.loads(Path(request).read_text(encoding='utf-8'))
+    try:
+        with ExitStack() as stack:
+            rows = {i: stack.enter_context(Episode(path)) for i, path in zip(work['ids'], work['episodes'])}
+            if work['operation'] == 'export':
+                options = work['options']
+                if isinstance(layout := options['layout'], dict):
+                    options['layout'] = {int(i): v for i, v in layout.items()}
+                result = asdict(export_blend(rows, work['path'], host=False, **options))
+                result['path'] = str(result['path'])
+            elif work['operation'] == 'verify':
+                result = verify_blend(work['path'], rows, host=False)
+            else:
+                raise ValueError('Unknown Blender export operation')
+        reply = {'result': result}
+    except Exception as exc:
+        reply = {'error': (type(exc).__name__, str(exc))}
+    Path(response).write_text(json.dumps(reply), encoding='utf-8')
+
+
+__all__ = ('BlendExport', 'BlendMismatch', 'export_blend', 'verify_blend')

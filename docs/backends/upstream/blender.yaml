@@ -66,3 +66,24 @@
   checked_with: {bpy: '5.3.0'}
   recheck_when: The public headless bpy API exposes render-pass pixels directly, including exact Cryptomatte IDs and metadata.
   probe: null
+- feature: recording.geometry_cache
+  rung: mapped
+  fallback: Bake canonical positions and particle activity into packed Geometry Nodes geometry, or a native relative cache directory.
+  reason: >-
+    The [Blender 4.3 release notes](https://developer.blender.org/docs/release_notes/4.3/geometry_nodes/#packed-bakes)
+    describe native packed bakes. Installed bpy 5.3.0 exposes `NodesModifierBake.bake_target` and the
+    `geometry_node_bake_single` operator; both PACKED and DISK reproduce recorded points after move and save.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: Blender changes the packed-bake or relative external playback API.
+  probe: test_export.py::test_geometry_bake_round_trip_is_movable_and_survives_resave
+- feature: recording.per_env_light_linking
+  rung: mapped
+  fallback: Link each direct light to its environment collection; use smaller lit subsets if the scene would exceed 63 linked sets.
+  reason: >-
+    The [Blender 5.0 manual](https://docs.blender.org/manual/en/5.0/render/lights/light_linking.html) documents Cycles and EEVEE
+    object light linking, and the [Cycles 4.0 notes](https://developer.blender.org/docs/release_notes/4.0/cycles/) introduce it.
+    Installed bpy 5.3.0 uses the `Object.light_linking` receiver and blocker collections. The installed engine reports its
+    64-set limit (including the default) when evaluating larger grids; a shared World is still scene-wide.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: Blender supports more linking sets or per-environment World shaders.
+  probe: test_export.py::test_export_pixels_match_the_live_blender_renderer

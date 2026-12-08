@@ -8,7 +8,7 @@ from unienv_sim.world.light_texture import latlong_directions, linear_texture, s
 from unienv_sim.world.lighting import candela, radiance_gain, saturation_luminance
 
 
-def _background_node(tree, item, exposure, image, *, animate=False):
+def _background_node(tree, item, exposure, image, *, animate=False, camera_sky=False):
     node = tree.nodes.new('ShaderNodeBackground')
     if item is None:
         node.inputs['Strength'].default_value = 0.
@@ -27,7 +27,17 @@ def _background_node(tree, item, exposure, image, *, animate=False):
             rotation.rotation_type = 'Z_AXIS'
             rotation.inputs['Angle'].default_value = -item.rotation
             tree.links.new(vec.outputs['Generated'], rotation.inputs['Vector'])
-            tree.links.new(rotation.outputs['Vector'], env.inputs['Vector'])
+            direction = rotation.outputs['Vector']
+            if camera_sky:
+                # Cycles maps U = .5 - azimuth / 2pi; the live camera sky
+                # samples U = .5 + azimuth / 2pi. Negate world Y after the
+                # authored Z rotation. Leave the native lighting rays alone.
+                flip = tree.nodes.new('ShaderNodeVectorMath')
+                flip.operation = 'MULTIPLY'
+                flip.inputs[1].default_value = (1., -1., 1.)
+                tree.links.new(direction, flip.inputs[0])
+                direction = flip.outputs['Vector']
+            tree.links.new(direction, env.inputs['Vector'])
         mul = tree.nodes.new('ShaderNodeMixRGB')
         mul.blend_type = 'MULTIPLY'
         mul.inputs[0].default_value = 1.
@@ -146,14 +156,17 @@ class BakedWorldLighting:
         tree = scene.world.node_tree
         tree.nodes.clear()
         self.sources = []
-        for item in (rig.dome, rig.background):
-            node = _background_node(tree, item, rig.exposure_ev100, image, animate=True)
+        for i, item in enumerate((rig.dome, rig.background)):
+            node = _background_node(tree, item, rig.exposure_ev100, image, animate=True, camera_sky=i == 1)
             color = node.inputs['Color']
             tint = color.links[0].from_node.inputs[2] if color.is_linked else color
             rotation = None
             if color.is_linked:
                 tex = color.links[0].from_node.inputs[1].links[0].from_node
-                rotation = tex.inputs['Vector'].links[0].from_node.inputs['Angle']
+                direction = tex.inputs['Vector'].links[0].from_node
+                if i == 1:
+                    direction = direction.inputs[0].links[0].from_node
+                rotation = direction.inputs['Angle']
             self.sources.append((node.inputs['Strength'], tint, rotation))
         out = tree.nodes.new('ShaderNodeOutputWorld')
         path = tree.nodes.new('ShaderNodeLightPath')

@@ -29,13 +29,14 @@ class CanonicalEpisode:
         return len(self.frames)
 
 
-def _record(*, num_envs=1, steps=2, deformables=()):
+def _record(*, num_envs=1, steps=2, deformables=(), lighting=None, resolution=(48, 32), focal=45., camera_pose=Pose()):
     # Exercise the storage-independent replay path with canonical L0 packets.
     # The hosted round trip below separately exercises on-disk HDF5 episodes.
-    camera = CameraSpec('main', (48, 32), Intrinsics(45, 45, 23.5, 15.5), outputs={'rgb': 'reference-camera'},
-                        pose=Pose((0, 0, 0)))
+    w, h = resolution
+    camera = CameraSpec('main', resolution, Intrinsics(focal, focal, (w-1)/2, (h-1)/2),
+                        outputs={'rgb': 'reference-camera'}, pose=camera_pose)
     scene = SceneSpec(.04, cameras=[camera], objects=[ObjectSpec('box', asset('box.urdf'), pose=Pose((0, 0, 1)))],
-                      lighting=Lighting(lights=[DistantLight('key', illuminance=1000.)]), deformables=deformables)
+                      lighting=lighting or Lighting(lights=[DistantLight('key', illuminance=1000.)]), deformables=deformables)
     world = make_world(SceneSpec(scene.control_dt, cameras=scene.cameras, objects=scene.objects, lighting=scene.lighting),
                        physics='reference', render='reference-camera', num_envs=num_envs, seed=8)
     env = make_env(world, [])
@@ -102,6 +103,8 @@ def test_export_16_grid_uses_linked_meshes_and_recorded_frame_rate(bpy, tmp_path
         assert len(sim.children) == 16
         meshes = [o.data for o in sim.all_objects if o.type == 'MESH']
         assert len(meshes) == 16 and len(set(meshes)) == 1
+        cameras = [o.data for o in sim.all_objects if o.type == "CAMERA"]
+        assert len(cameras) == 16 and len(set(cameras)) == 1
         assert tuple(scene.objects['env_015'].location) == (6., 6., 0.)
     finally:
         bpy.data.scenes.remove(scene)
@@ -133,77 +136,136 @@ def test_reopened_export_outside_sim_edits_pass_and_sim_edit_fails(bpy, tmp_path
         verify_blend(changed, episode)
 
 
-def test_native_point_cache_round_trip_and_embedded_recovery(tmp_path):
-    from unienv_sim import ClothGrid, DeformableSpec
-    from unienv_sim_blender.export import verify_blend
-    import os
+@pytest.mark.parametrize('packed', [True, False])
+def test_geometry_bake_round_trip_is_movable_and_survives_resave(tmp_path, packed):
+    import shutil
     import subprocess
     import sys
+
+    from unienv_sim import ClothGrid, DeformableSpec
+    from unienv_sim_blender.export import verify_blend
 
     cloth = DeformableSpec('cloth', 'cloth', ClothGrid((.28, .28), (4, 4)), pose=Pose((0, 0, .8)))
     episode, = _record(deformables=[cloth])
     path = tmp_path / 'cloth.blend'
-    result = export_blend(episode, path)
-    assert result.cache_bytes > 0
+    result = export_blend(episode, path, pack_caches=packed)
+    assert (result.cache_bytes == 0) == packed
+    assert result.bytes_per_env_frame == (result.blend_bytes + result.cache_bytes) / result.frames
+    assert not list(tmp_path.rglob('*.pc2'))
     assert verify_blend(path, episode)
-    cache, = list((tmp_path / 'cloth-cache').glob('*.pc2'))
-    payload = cache.read_bytes()
-    cache.unlink()
-    script = '''
+    moved = tmp_path / 'moved'
+    moved.mkdir()
+    shutil.move(path, moved / path.name)
+    if not packed:
+        assert list((tmp_path / 'cloth-cache').rglob('*.blob'))
+        shutil.move(tmp_path / 'cloth-cache', moved / 'cloth-cache')
+    path = moved / path.name
+    script = """
 import bpy, numpy as np, sys
-from unienv_sim_blender.export import restore_point_caches
 path = sys.argv[-1]
 bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
-assert len(restore_point_caches(path)) == 1
 scene = bpy.context.scene
 obj = next(o for o in scene.objects if o.get('unienv_path') == 'cloth/surface')
 assert not obj.data.shape_keys
+assert [m.type for m in obj.modifiers] == ['NODES']
 positions = []
 for f in (1, 3):
     scene.frame_set(f)
     data = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
     positions.append(np.array([tuple(v.co) for v in data.vertices]))
 assert (positions[1][:,2] - positions[0][:,2]).mean() > .3, positions
-'''
-    subprocess.run([sys.executable, '-c', script, str(path)], check=True, timeout=30, env=os.environ.copy())
-    assert cache.read_bytes() == payload
+scene.collection.objects.link(bpy.data.objects.new('Freely edited', None))
+bpy.context.preferences.filepaths.save_version = 0
+bpy.ops.wm.save_as_mainfile(filepath=path)
+"""
+    subprocess.run([sys.executable, '-c', script, str(path)], check=True, timeout=30)
     assert verify_blend(path, episode)
 
 
-def test_export_pixels_match_the_live_blender_renderer(tmp_path):
+def _draw_export(path, target, *frames):
     import subprocess
     import sys
+
+    script = '''
+import bpy, sys
+from pathlib import Path
+path, target, *frames = sys.argv[1:]
+bpy.ops.wm.open_mainfile(filepath=path, load_ui=False, use_scripts=False)
+scene = bpy.context.scene
+scene.render.image_settings.file_format = 'PNG'
+scene.render.image_settings.color_mode = 'RGB'
+for frame in map(int, frames):
+    scene.frame_set(frame)
+    scene.render.filepath = str(Path(target) / f'{frame}.png')
+    bpy.ops.render.render(write_still=True)
+'''
+    result = subprocess.run([sys.executable, '-c', script, str(path), str(target), *map(str, frames)],
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stdout + result.stderr
     from PIL import Image
+
+    return [np.asarray(Image.open(target / f'{frame}.png').convert('RGB')) for frame in frames]
+
+
+@pytest.mark.parametrize('num_envs', [4, 16])
+@pytest.mark.parametrize('variant', ['cycles', pytest.param('eevee', marks=pytest.mark.blender_gpu)])
+def test_export_pixels_match_the_live_blender_renderer(tmp_path, num_envs, variant, request):
+    if variant == 'eevee':
+        request.getfixturevalue('blender_gpu')
+    from unienv_sim import Background
     from unienv_sim.recording.render import EpisodeRenderer
 
-    episode, = _record()
-    target = tmp_path / 'pixels.blend'
-    export_blend(episode, target)
-    with EpisodeRenderer(episode, 'blender.cycles', render_options={'blender': {'device': {'cycles': 'cpu'}}},
-                         local=True) as playback:
-        expected = playback.seek(1)['main']['rgb'][0]
-    png = tmp_path / 'frame.png'
-    script = '''
-import bpy,sys
-bpy.ops.wm.open_mainfile(filepath=sys.argv[-2], load_ui=False)
-s = bpy.context.scene
-s.frame_set(3)
-s.render.image_settings.file_format = 'PNG'
-s.render.image_settings.color_mode = 'RGBA'
-s.render.filepath = sys.argv[-1]
-bpy.ops.render.render(write_still=True)
-'''
-    subprocess.run([sys.executable, '-c', script, str(target), str(png)], check=True, timeout=60, capture_output=True)
-    rgba = np.asarray(Image.open(png))
-    actual = np.where(rgba[..., 3:] > 0, rgba[..., :3], 0)
-    # The independent Cycles draws use different sampling seeds and PNG
-    # dithers. Require sub-one-level average error and matching silhouette.
+    light = Lighting(lights=[DistantLight('key', illuminance=5000., pose=Pose(quat=(0., 1., 0., 0.)))],
+                     dome=None, background=Background(color=(0., 0., 0.)))
+    source = _record(num_envs=num_envs, lighting=light, resolution=(144, 112), focal=160.)
+    single, batch = tmp_path / 'single.blend', tmp_path / 'batch.blend'
+    export_blend(source[0], single, variant=variant)
+    export_blend(source, batch, spacing=5., variant=variant)
+    baseline = _draw_export(single, tmp_path, 1, 2, 3)
+    tiled = _draw_export(batch, tmp_path, 1, 2, 3)
+    selectors = {'blender': {'device': {'cycles': 'cpu'}}} if variant == 'cycles' else None
+    with EpisodeRenderer(source[0], f'blender.{variant}', render_options=selectors, local=True) as playback:
+        for i, (a, b) in enumerate(zip(baseline, tiled)):
+            expected = playback.seek(None if i == 0 else i - 1)['main']['rgb'][0]
+            foreground = expected.max(axis=-1) > 12
+            assert foreground.sum() > 250 and expected[foreground].mean() > 20
+            delta = np.abs(b.astype(float) - expected)
+            assert delta.mean() < 1.2 and np.quantile(delta, .99) < 12
+            assert abs(float(b[foreground].mean()) - float(a[foreground].mean())) < 3.
+            b_fg = b.max(axis=-1) > 12
+            assert np.count_nonzero(foreground & b_fg) / np.count_nonzero(foreground | b_fg) > .94
+
+
+@pytest.mark.parametrize('variant', ['cycles', pytest.param('eevee', marks=pytest.mark.blender_gpu)])
+def test_export_camera_sky_uses_live_latlong_orientation(tmp_path, variant, request):
+    if variant == 'eevee':
+        request.getfixturevalue('blender_gpu')
+    from PIL import Image
+    from unienv_sim import Background
+    from unienv_sim.recording.render import EpisodeRenderer
+
+    # Smooth asymmetric longitudinal and vertical bands isolate addressing
+    # from Blender's pixel jitter and texture-filter differences.
+    x = np.arange(256) * (2 * np.pi / 256)
+    y = np.arange(128)[:, None]
+    rgb = np.empty((128, 256, 3), dtype=np.uint8)
+    rgb[..., 0] = 108 + 90 * np.sin(x + .3)
+    rgb[..., 1] = 140 + 55 * np.cos(x - .6)
+    rgb[..., 2] = y
+    path = tmp_path / 'sky.png'
+    Image.fromarray(rgb).save(path)
+    light = Lighting(lights=[], dome=None, background=Background(texture=str(path), rotation=.43, intensity=120.))
+    episode, = _record(lighting=light, resolution=(96, 64), focal=65., camera_pose=Pose(quat=(.70710678, 0, .70710678, 0)))
+    target = tmp_path / 'sky.blend'
+    export_blend(episode, target, variant=variant)
+    selectors = {'blender': {'device': {'cycles': 'cpu'}}} if variant == 'cycles' else None
+    with EpisodeRenderer(episode, f'blender.{variant}', render_options=selectors, local=True) as playback:
+        expected = playback.seek(0)['main']['rgb'][0]
+    path.unlink()  # the scene must carry its own image
+    actual, = _draw_export(target, tmp_path, 2)
     delta = np.abs(actual.astype(float) - expected)
-    assert delta.mean() < .9 and np.quantile(delta, .99) < 4 and delta.max() <= 12
-    expected_shape = expected[..., 0].astype(float) - expected[..., 2] > 12
-    actual_shape = actual[..., 0].astype(float) - actual[..., 2] > 12
-    assert expected_shape.sum() >= 20
-    assert np.count_nonzero(expected_shape & actual_shape) / np.count_nonzero(expected_shape | actual_shape) > .85
+    assert np.ptp(expected[..., 0]) > 25
+    assert delta.mean() < 1.5 and np.quantile(delta, .99) < 6, (delta.mean(), np.quantile(delta, .99))
 
 
 def test_live_overview_leaves_standard_camera_unchanged():
@@ -234,7 +296,7 @@ def test_live_overview_leaves_standard_camera_unchanged():
         env.close()
 
 
-def test_particle_activity_round_trips_in_separate_mesh_cache(tmp_path):
+def test_particle_activity_round_trips_in_geometry_bake(tmp_path):
     import subprocess
     import sys
     from unienv_sim import DeformableSpec, ParticleBlock
@@ -344,6 +406,14 @@ def test_mujoco_hdf5_episode_exports_and_verifies_in_blender(tmp_path, blender_h
         env.close()
     recording, = recorder.episodes
     assert (recording / 'storage.hdf5').is_file()
+    from unienv_sim.recording import Episode
+    from unienv_sim_blender.export import verify_blend
+
+    hosted_path = tmp_path / 'hosted-recording.blend'
+    with Episode(recording) as episode:
+        report = export_blend(episode, hosted_path, host=blender_host)
+        assert report.path == hosted_path and report.frames == 4
+        assert verify_blend(hosted_path, episode, host=blender_host)
     path = tmp_path / 'mujoco-recording.blend'
     script = '''
 import sys
@@ -376,3 +446,89 @@ with Episode(recording) as episode:
                             capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
     assert path.is_file()
+
+
+def test_verify_open_saved_scene_rejects_animation_overrides(bpy, tmp_path):
+    import subprocess
+    import sys
+
+    from unienv_sim_blender.export import BlendMismatch, verify_blend
+
+    episode, = _record()
+    path = tmp_path / 'base.blend'
+    export_blend(episode, path)
+    script = '''
+import bpy, sys
+from pathlib import Path
+base = Path(sys.argv[-1])
+bpy.context.preferences.filepaths.save_version = 0
+for edit in ['untouched', 'remap', 'step', 'driver', 'influence', 'nla', 'rotation']:
+    bpy.ops.wm.open_mainfile(filepath=str(base), load_ui=False)
+    scene = bpy.context.scene
+    obj = next(o for o in scene.objects if o.type == 'MESH')
+    if edit == 'untouched':
+        scene.collection.objects.link(bpy.data.objects.new('Outside sim', None))
+    elif edit == 'remap':
+        scene.render.frame_map_new = 50
+    elif edit == 'step':
+        scene.frame_step = 2
+    elif edit == 'driver':
+        obj.driver_add('location', 0).driver.expression = '1.5'
+    elif edit == 'influence':
+        obj.animation_data.action_influence = .5
+    elif edit == 'nla':
+        anim = obj.animation_data
+        anim.nla_tracks.new().strips.new('Extra', 1, anim.action)
+    elif edit == 'rotation':
+        obj.rotation_mode = 'XYZ'
+    bpy.context.preferences.filepaths.save_version = 0
+    bpy.ops.wm.save_as_mainfile(filepath=str(base.with_stem(edit)))
+'''
+    subprocess.run([sys.executable, '-c', script, str(path)], check=True, timeout=30)
+    # Verification inside the very session in which the edited file is open.
+    # Preserve the test runner's existing Blender session via a subprocess.
+
+    check = '''
+import bpy, runpy, sys
+from pathlib import Path
+from unienv_sim_blender.export import verify_blend
+source, edited = sys.argv[1:]
+episode, = runpy.run_path(source)['_record']()
+bpy.ops.wm.open_mainfile(filepath=edited, load_ui=False)
+assert verify_blend(edited, episode)
+assert 'Outside sim' in bpy.context.scene.objects
+assert Path(bpy.data.filepath) == Path(edited)
+'''
+    subprocess.run([sys.executable, '-c', check, __file__, str(path.with_stem('untouched'))], check=True, timeout=30)
+    for edit, reason in [('remap', 'remap'), ('step', 'step'), ('driver', 'animation overrides'),
+                         ('influence', 'animation overrides'), ('nla', 'animation overrides'),
+                         ('rotation', 'rotation mode')]:
+        with pytest.raises(BlendMismatch, match=reason):
+            verify_blend(path.with_stem(edit), episode)
+
+
+def test_cannot_export_more_direct_light_rows_than_cycles_links(bpy, tmp_path):
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    path = tmp_path / 'too-many.blend'
+    with pytest.raises(GraphicsUnavailable, match='63 linked rows'):
+        export_blend(_record(num_envs=64, steps=1), path)
+    assert not path.exists()
+
+
+def test_publish_without_hardlinks_does_not_clobber(tmp_path, monkeypatch):
+    import errno
+    from unienv_sim_blender import export
+
+    def no_links(*_):
+        raise OSError(errno.ENOTSUP, 'filesystem without hard links')
+
+    monkeypatch.setattr(export.os, 'link', no_links)
+    source, dest = tmp_path / 'staged.blend', tmp_path / 'published.blend'
+    source.write_bytes(b'first')
+    export._publish(source, dest)
+    assert dest.read_bytes() == b'first'
+    source.write_bytes(b'second')
+    with pytest.raises(FileExistsError):
+        export._publish(source, dest)
+    assert dest.read_bytes() == b'first'

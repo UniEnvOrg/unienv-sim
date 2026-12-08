@@ -2,9 +2,10 @@
 
 Bake the recording once, then edit the `.blend` with `bpy`. No simulator, shot
 spec, translation layer, or background server is needed to work on the result.
-Use a Python 3.13 environment with `bpy` 5.3. Installing `unienv-sim-blender`
-includes the core `hdf5` storage extra; no video extras are needed to open
-an `Episode` and export it.
+The `bpy` 5.3 pip module requires Python 3.13. MuJoCo, MJWarp and MJX also
+support Python 3.13: you can record, reopen and export in the same process.
+Installing `unienv-sim-blender` includes the core `hdf5` storage extra; no
+video extras are needed to open an `Episode` and export it.
 
 For a Python environment that does not already have `bpy`, install the
 `unienv-sim-blender[sim]` extra. For the standalone Blender 5.3 app, install
@@ -29,13 +30,34 @@ with Episode("runs/env-0-…") as episode:
     print(report.seconds_per_env_frame, report.bytes_per_env_frame)
 ```
 
+If your recording process uses another Python (for example, Isaac Sim or the
+Python 3.12 `unienv-sim` environment), install `unienv-sim-blender[sim]` in a
+separate Python 3.13 environment and point the export at its interpreter:
+
+```python
+from unienv_sim import HostConfig
+from unienv_sim.recording import Episode
+from unienv_sim_blender.export import export_blend, verify_blend
+
+host = HostConfig(interpreter="/opt/blender-env/bin/python", call_timeout=600.)
+with Episode("runs/env-0-…") as episode:
+    report = export_blend(episode, "preview.blend", host=host)
+    assert verify_blend(report.path, episode, host=host)
+```
+
+The local child process reopens the same on-disk recording; it does not send
+HDF5 objects through RPC, run physics, or require a persistent server. Both
+interpreters must be able to read the recording and its assets. With no local
+`bpy`, an interpreter in `[hosting.blender]` in `unienv_sim.toml` can supply the
+same default. Network and Docker hosts are not part of this export API.
+
 Pass a sequence of open episodes, one aligned segment per environment, or a
 mapping from environment ID to episode. Select a subset with `envs=[1, 4, 7]`.
 The episodes must share the scene, slot modes, time step, and length. Use
 `layout="grid"`, `layout="row"`, or a mapping from global env IDs to XYZ offsets
 in metres; `spacing=2.0` is the default. Geometry is linked across environments
-when possible; Blender object channels carry per-row scale. Point-cached
-meshes are unique per environment. An export will not overwrite an existing
+when possible; Blender object channels carry per-row scale. Cameras of the
+same name share their calibration. Baked deformable meshes are unique per row. An export will not overwrite an existing
 file. Frame 1 is the pre-action state; frame `n+2` is recorded step `n`. The
 `UniEnv Recording` text block lists entities, offsets, and the time mapping.
 
@@ -61,27 +83,40 @@ bpy.ops.render.render(write_still=True)
 ```
 
 Or use `blender -b preview.blend -o /absolute/path/preview- -F PNG -f 20`.
-Use Save As to preserve the original. `verify_blend` checks the baked local
-channels and point-cache samples against replay, without saving or changing
-unrelated data. It isn't a pixel verifier for user-edited lighting, meshes,
-materials, or compositor effects.
+Save normally or use Save As to preserve the original. `verify_blend` reads
+the saved file, even when it is open in the current Blender session. It checks
+baked transforms, visibility, light channels, point samples, and scene timing.
+Drivers, NLA, action overrides, rotation-mode edits and frame remapping in the
+recorded channels fail verification. It does not certify material, mesh
+appearance, camera optics or arbitrary production edits.
 
-### Point caches and portability
+### Geometry caches and portability
 
-The export packs Blender image assets. Blender 5.3 cannot pack Mesh Cache PC2
-files via `pack_all()`. Keep the sibling `preview-cache/` directory with the file
-for immediate playback. A compressed copy of each cache is embedded as inert
-text in the `.blend`; if the sidecars are lost, open the file and explicitly
-call `restore_point_caches(bpy.data.filepath)` from `unienv_sim_blender.export`.
-The helper restores missing sidecars locally and does not replace edited ones.
-No scripts run automatically when opening the file. The particle activity mask
-uses a second point cache so inactive particle slots do not produce geometry.
+The default is a single movable `.blend` with local images and native
+[packed Geometry Nodes bakes](https://developer.blender.org/docs/release_notes/4.3/geometry_nodes/#packed-bakes)
+for deformable surfaces and particle positions/activity. The samples survive
+ordinary saves and reopen without scripts, sidecars, or a recovery step.
+For very large caches, use `pack_caches=False`: keep the native
+`preview-cache/` directory next to `preview.blend` when moving or sharing it.
+The relative bundle works with `verify_blend`; it uses Blender's native bake
+format, not PC2.
 
-The exported scene uses Cycles. Its environment is scene-wide and follows the
-first selected row's dome and background; direct lights are baked per row and
-all rows' lights illuminate the shared scene. To reproduce one environment's
-camera lighting without spill from its neighbors, export just that environment.
-The default camera uses the first selected row's first recorded camera.
+The export defaults to Cycles. Pass `variant="eevee"` for the raster preview
+engine with working Blender graphics. In both engines, direct lights are linked to their own environment
+collection, including their shadow blockers; the shared World still uses the
+first selected row's dome and camera sky. Indirect light can still bounce
+between physically nearby rows; choose spacing accordingly. The default
+camera is the first selected row's first recorded camera. Blender 5.3 reserves
+one of its 64 linking sets for the default; export at most 63 directly lit
+rows at once. Larger grids work with no direct lights, or export lit subsets.
+This limit is enforced rather than silently rendering unlinked lights. See the
+[light linking manual](https://docs.blender.org/manual/en/5.0/render/lights/light_linking.html)
+and [Cycles 4.0 release notes](https://developer.blender.org/docs/release_notes/4.0/cycles/);
+Blender 5.3 reports the 64-set cap when evaluating the linked scene.
+EEVEE supports object light linking; this does not isolate the global World
+or screen-space indirect lighting. Its export sky uses the camera branch of
+the Light Path node, with the [EEVEE shader limitations](https://docs.blender.org/manual/en/5.3/render/eevee/limitations/nodes_support.html)
+in reflections and refractions.
 
 ### Other L0 replay sources
 
@@ -91,6 +126,7 @@ optional `"render"` parameters in the episode format. `index=None` means the
 initial packet; other indices start at zero. The source supplies the same scene,
 canonical asset fingerprints, sampled values, and timing as an `Episode`; the
 exporter does not need native solver memory or a running physics simulator.
+Custom callbacks are local; the hosted path only accepts disk-backed `Episode`s.
 
 ## Live overview
 
@@ -111,15 +147,19 @@ cameras retain ordinary per-environment placement and masks.
 
 ### Example cost
 
-Blender 5.3, CPU baking (no rendering): one moving box, one camera and one light,
-31 frames. The 16-row cloth case additionally bakes a 4 × 4 cloth mesh per row.
-These include asset setup and packing, but not recording input generation.
+Blender 5.3, CPU baking without rendering. Rigid rows hold one moving box and
+one camera; the 256-row case has no direct lights. The cloth cases add a
+40 × 40 vertex surface per environment. These timings include scene setup,
+baking and save, but not generating the recording.
 
-| Rows | Scene | Export time | .blend | ms / env-frame | .blend bytes / env-frame |
-| ---: | --- | ---: | ---: | ---: | ---: |
-| 1 | Box, cold process | 0.83 s | 74,622 B | 26.84 | 2,407 |
-| 16 | Linked box copies, warm | 0.40 s | 120,144 B | 0.81 | 242 |
-| 16 | Linked boxes + cloth, warm | 0.41 s | 130,288 B | 0.83 | 263 |
+| Rows × frames | Contents | Seconds | .blend | External cache | ms / env-frame | Total bytes / env-frame |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| 1 × 31 | Box (cold process) | 0.66 | 74,671 B | — | 21.13 | 2,409 |
+| 16 × 31 | Linked boxes and lights | 0.24 | 117,476 B | — | 0.49 | 237 |
+| 256 × 31 | Linked boxes, dome only | 2.08 | 505,473 B | — | 0.26 | 64 |
+| 16 × 101 | Boxes and packed cloth | 2.66 | 2,026,066 B | — | 1.64 | 1,254 |
+| 16 × 101 | Boxes and external cloth | 2.61 | 259,556 B | 35,314,416 B | 1.61 | 22,014 |
 
-The last case also produces 95,744 B of PC2 sidecars. Total measured process
-peak RSS was 344 MiB. These are small fixtures, not bounds for scene complexity.
+Peak RSS in this run was 513 MiB. The input cloth motion is smooth; compressed
+`.blend` size depends on the trajectory, and the external format also includes
+native frame metadata. These measurements are not size or time bounds.
