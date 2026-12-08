@@ -263,11 +263,9 @@ def _kinematic_planes(root):
         UsdGeom.Cube(prim).CreateSizeAttr(1.)
 
 
-def _newton_collision_groups(stage, links, prims, ir):
-    # Newton maps USD collection membership to integer groups, where unequal
-    # positive IDs never interact. That is not the USD filtered-groups graph.
-    # Keep generated colliders in the default group and lower the requested
-    # compatibility graph to exact per-shape filters. Leave native USD alone.
+def _lower_collision_groups(stage, links, prims, ir):
+    # Preserve authored exclusions without assigning each collider to a second group.
+    # All pair edits are within the prototype, so cloning remains linear in the batch.
     filt = ir.collision_filter
     if filt.group_exclusions:
         records = []
@@ -276,7 +274,7 @@ def _newton_collision_groups(stage, links, prims, ir):
                 path = links[link.name].GetPath().AppendChild(f"C{i}_{usd_identifier(geom.name)}")
                 prim = stage.GetPrimAtPath(path)
                 if not prim or not prim.HasAPI(UsdPhysics.CollisionAPI):
-                    raise ValueError(f"Expected a generated Newton collider at {path}")
+                    raise ValueError(f"Expected a generated collider at {path}")
                 groups = frozenset(geom.groups) | frozenset(
                     name for name, members in filt.groups.items()
                     if link.name in members or f"{link.name}/{geom.name}" in members)
@@ -331,7 +329,7 @@ def _prepare_asset_prim(stage, base, handle, pose, newton):
 
 
 def _tune_newton_colliders(stage, links, prims, ir):
-    _newton_collision_groups(stage, links, prims, ir)
+    _lower_collision_groups(stage, links, prims, ir)
     for p in prims:
         api = UsdPhysics.MeshCollisionAPI(p)
         if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
@@ -440,13 +438,24 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, overrides=()):
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, overrides=()):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
     if newton and not handle.native:
         _tune_newton_colliders(stage, links, prims, handle.ir)
+    if isolate_clones and not newton:
+        if not handle.native:
+            _lower_collision_groups(stage, links, prims, handle.ir)
+        elif any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
+            from unienv_sim.errors import UnsupportedError
+            from unienv_sim.world.build_report import DEFORMABLE_RULES
+
+            message = "isaaclab: batched deformables need an inverted environment collision graph; supplied USD contains native collision groups"
+            item = DEFORMABLE_RULES.decide("deformable.clone_isolation.unsupported", base, consumer="isaaclab:physics",
+                                          role="physics", detail=message)
+            raise UnsupportedError(message, items=(item,))
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed)

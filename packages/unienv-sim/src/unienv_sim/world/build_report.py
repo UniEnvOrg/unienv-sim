@@ -37,6 +37,7 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.native.batch_checkpoint", "physics.native_batch_checkpoint", "refused", "require whole-batch checkpoint support"),
     ParityRule("world.native.binding", "physics.native_binding", "refused", "native binding unavailable"),
     ParityRule("world.reload.unsupported", "physics.masked_reload", "refused", "reject masked reload"),
     ParityRule("world.host.conflict", "world.host", "refused", "require one host for fused roles"),
@@ -51,8 +52,39 @@ DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.rest.procedural", "deformable.rest", "baked", "materialize procedural rest geometry"),
     ParityRule("deformable.calibration", "deformable.calibration", "approximated", "fit native parameters",
                requires_opt_in=True),
+    ParityRule("deformable.rod.beam", "deformable.rod", "approximated", "sweep centreline into a solid FEM beam"),
     ParityRule("deformable.rod.axial", "deformable.axial_elasticity", "approximated", "preserve rest segment lengths"),
+    ParityRule("deformable.attachment.vertex", "deformable.attachment", "mapped", "pin mesh vertices to the link"),
+    ParityRule("deformable.attachment.pbd", "deformable.attachment", "mapped", "bind particle slots to a rigid link"),
+    ParityRule("deformable.attachment.mpm", "deformable.attachment", "approximated", "bind particle slots with damped springs"),
     ParityRule("deformable.material.pbd", "deformable.material", "approximated", "map to PBD edge and bend compliance"),
+    ParityRule("deformable.state.canonical", "deformable.state", "exact", "transfer canonical nodal state"),
+    ParityRule("deformable.state.cable", "deformable.state", "approximated", "project segment poses and velocities onto canonical vertices"),
+    ParityRule("deformable.material.cable", "deformable.material", "mapped", "map cable diameter, density and elastic moduli"),
+    ParityRule("deformable.cable.self_contact", "deformable.self_collision", "approximated", "retain capsule collision filtering"),
+    ParityRule("deformable.cable.friction", "deformable.friction", "approximated", "set the Newton default shape friction"),
+    ParityRule("deformable.material.cable_damping", "deformable.damping", "mapped", "map damping to stretch, shear, bend and twist"),
+    ParityRule("deformable.attachment.cable_pin", "deformable.attachments", "native", "pin specified cable vertices to static Xforms"),
+    ParityRule("deformable.attachment.nodal_pin", "deformable.attachments", "mapped", "set kinematic targets for named vertices"),
+    ParityRule("deformable.attachment.driven_nodal_pin", "deformable.attachments", "approximated", "follow driven links at outer tick boundaries without feedback"),
+    ParityRule("deformable.self_collision.native", "deformable.self_collision", "native", "enable solver self-contact"),
+    ParityRule("deformable.self_collision.physx_volume", "deformable.self_collision", "approximated", "retain gap-limited PhysX volume self-contact"),
+    ParityRule("deformable.contact.physx_offsets", "deformable.radius", "mapped", "set PhysX mesh contact and rest offsets"),
+    ParityRule("deformable.coupling.settings", "deformable.solver", "mapped", "record the effective coupled solver settings"),
+    ParityRule("deformable.coupling.proxy", "deformable.rigid_coupling", "approximated", "use lagged rigid collider proxies with force feedback"),
+    ParityRule("deformable.coupling.one_way", "deformable.rigid_coupling", "mapped", "disable proxy feedback in an initially clean scene"),
+    ParityRule("deformable.rod.unsupported", "deformable.solver", "refused", "reject non-transferable rod representation"),
+    ParityRule("deformable.material.lame", "deformable.material", "mapped", "convert E and nu to Lamé moduli"),
+    ParityRule("deformable.material.membrane", "deformable.material", "mapped", "map integrated surface stiffness"),
+    ParityRule("deformable.material.vbd_cloth", "deformable.material", "approximated", "substitute VBD membrane and area terms"),
+    ParityRule("deformable.material.unsupported", "deformable.material", "refused", "reject unsupported material"),
+    ParityRule("deformable.self_collision.unsupported", "deformable.self_collision", "refused", "reject unsupported self-contact"),
+    ParityRule("deformable.attachment.unsupported", "deformable.attachments", "refused", "reject unsupported attachment"),
+    ParityRule("deformable.topology.unsupported", "deformable.rest", "refused", "reject incompatible native topology"),
+    ParityRule("deformable.clone_capacity.unsupported", "deformable.clone_capacity", "refused", "require a supported PhysX clone capacity"),
+    ParityRule("deformable.clone_files.unsupported", "deformable.clone_files", "refused", "require a sufficient open-file limit"),
+    ParityRule("deformable.clone_isolation.unsupported", "deformable.clone_isolation", "refused", "preserve the authored collision graph"),
+    ParityRule("deformable.rigid_coupling.unsupported", "deformable.rigid_coupling", "refused", "reject unsupported solver coupling"),
     ParityRule("deformable.unsupported", "deformable.solver", "refused", "reject deformable"),
 ))
 OVERRIDE_RULES = ParityRules("override", (
@@ -63,7 +95,7 @@ OVERRIDE_RULES = ParityRules("override", (
 def deformable_adapter_decisions(capabilities, representation, subject_id, **scope):
     """Yield declared decisions for a representation in author-declared order."""
     for kind, feature, rule_id, detail in capabilities.adapter_rules:
-        if kind == "deformable" and feature == representation:
+        if kind == "deformable" and feature == representation and not rule_id.startswith("refuse:"):
             yield DEFORMABLE_RULES.decide(rule_id, subject_id, detail=detail, **scope)
 
 

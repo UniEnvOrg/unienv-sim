@@ -77,3 +77,89 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX exposes the native computed-inertia construction or the USD MassAPI semantics change.
   probe: null
+
+- feature: deformable.physx_clone
+  rung: exact
+  fallback: Clone canonical USD bodies and use inverted clone groups rather than PhysX native replication.
+  reason: The installed PhysX path reports unsupported deformable schemas and misses env_1 in the tensor view with native replication. The Isaac Lab 3.0.0 authored PhysX Lift tasks disable it and use USD clones; the inverted groups preserve mixed-scene contact and isolate clones.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Native replication produces all volume and surface views and preserves isolated contact in mixed clone batches.
+  probe: test_deformables.py::test_deformable_l0_round_trip
+- feature: deformable.physx_attachment_schema
+  rung: exact
+  fallback: Author explicit vertex IDs and link-local offsets with OmniPhysicsVtxXformAttachment if the typed USD schema is registered.
+  reason: The native constraint follows a driven link for both representations; Isaac Lab 3.0 has no corresponding asset config for explicit vertex selection.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Lab provides a per-vertex attachment config or changes the binding schema for an articulation link.
+  probe: test_isaaclab.py::test_deformable_attachment_to_articulated_link
+- feature: deformable.fixed_attachment_motion
+  rung: refused
+  fallback: Keep the fixed mount at its bind pose or attach to a driven articulation link.
+  reason: The Isaac Lab 3.0.0 deformable how-to exposes nodal setters, not a moving fixed-mount binding. Isaac Sim 6.2.0.0 GPU rigid-body tensors reject kinematic target writes, and a masked rigid pose write moved neither native attachment.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: A public GPU rigid-pose/kinematic API moves the attachment, and the shared masked teleport test passes for both representations.
+  probe: test_isaaclab.py::test_deformable_fixed_attachment_pose_refused
+- feature: render.rtx.deformable_surfaces
+  rung: exact
+  fallback: Draw a canonical USD boundary mesh directly from portable state.
+  reason: The PhysX render skin stayed at the pre-write position until integration. The canonical mirror follows indexed writes without a step and produces portable visual, entity and class IDs plus depth.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The native render skin updates immediately after an indexed nodal write and passes the mask/label conformance probe.
+  probe: test_deformables.py::test_deformable_surface_follows_state_and_labels
+- feature: deformable.self_collision
+  rung: native
+  fallback: Use native cloth self-contact; nearby rest neighbours are filtered within the configured distance.
+  reason: The installed PhysxDeformableBodyCfg sets the flag and distance on PhysxBaseDeformableBodyAPI. A downward velocity on a separate layer distinguishes contact from a resting pair.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The PhysX self-collision filter or native patch contact offsets change.
+  probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
+- feature: deformable.volume_self_collision
+  rung: approximated
+  fallback: Retain native volume contact when layers start far enough apart; use a verified alternative for close-rest volume folds.
+  reason: The Isaac Lab 3.0.0 deformable how-to and Omni Physics 110.1 guide describe offset controls. The installed PhysxDeformableBodyCfg and PhysxCollisionCfg expose the filter and rest/contact offsets, but varying them on Isaac Sim 6.2 did not recover a 6 mm starting gap at 2 mm radius. Strict separation passed at 16 mm in the 40 mm cube fixture.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX exposes a volume self-contact setting that also passes the strict gap probe at 6 mm with an authored 2 mm radius.
+  probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
+- feature: deformable.clone_isolation
+  rung: mapped
+  fallback: Replicate USD, not PhysX, and use one inverted group per clone, as the authored PhysX Lift scenes do.
+  reason: The installed 3.0.0 InteractiveScene uses cloner.filter_collisions on its 2048-environment PhysX presets. Generated intra-asset exclusions are carried separately by FilteredPairsAPI, not a second group per shape.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX supports native replication of deformables or supports more than one group per collider.
+  probe: test_isaaclab.py::test_deformable_cloth_ignores_other_clone_support
+- feature: deformable.clone_capacity
+  rung: mapped
+  fallback: Size the public PhysxCfg found/lost-pair buffer quadratically, preserve sufficient explicit overrides, and raise the process soft FD limit before USD cloning.
+  reason: Isaac Lab 3.0.0 documents 2048-environment PhysX Lift scenes and exposes gpu_found_lost_pairs_capacity in PhysxCfg. At this scale the default buffer overflowed and the process exhausted its soft file limit before the adapter sized them.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: USD clone descriptor usage or PhysX GPU broadphase capacity settings change.
+  probe: test_isaaclab.py::test_deformable_kit_clone_scale
+- feature: deformable.clone_capacity_limits
+  rung: refused
+  fallback: Reduce total deformables or set gpu_found_lost_pairs_capacity explicitly above the automatic ceiling after checking GPU memory; a larger buffer cannot bypass the cloth instance limit.
+  reason: Lab 3.0.0 publishes the buffer setting but its deformable concept does not guarantee arbitrary batch size. At 4096 cloth instances the installed Isaac Sim 6.2 logs PX_MAX_NB_DEFORMABLE_SURFACE, and the installed Lab PhysX manager raises a generic incomplete-view error.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The public API reports capacity diagnostics and cloth instance limits or no longer overflows before clone filters apply.
+  probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
+- feature: deformable.native_usd_clone_groups
+  rung: refused
+  fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.
+  reason: The Omni Physics collision guide documents opt-in versus opt-out group behaviours. The installed Isaac Lab 3.0.0 cloner enables inversion scene-wide and assigns an environment group to each collider, so a separate authored group graph is not preserved by this path.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The public cloner offers env-local filtering that preserves arbitrary native USD group rules.
+  probe: null
+- feature: deformable.physx_mesh_audit
+  rung: exact
+  fallback: Compare the authored ID space against the PhysX asset's public tensor view of its rest, simulation and collision meshes; reject a mismatch.
+  reason: Kit takes one warm-up step before the nodal view is available, so live positions can already move even when topology is unchanged. The rest view is independent of that tick.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Lab exposes its canonical simulation and collision connectivity directly on DeformableObjectData, or changes the layout of the PhysX view.
+  probe: test_deformables.py::test_deformable_l0_round_trip
+
+- feature: deformable.rod
+  rung: refused
+  fallback: Select Newton's experimental CableObject for a standalone open rod.
+  reason: The Isaac Lab 3.0.0 deformables backend table marks cable unsupported on PhysX; the installed isaaclab_physx.assets exports no CableObject implementation. The generic Curve material and spawner exist in Isaac Lab, but the authored cable lift only selects the Newton proxy preset.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Lab adds a public PhysX cable asset with per-segment or vertex state.
+  probe: test_isaaclab.py::test_deformable_rod_refusal

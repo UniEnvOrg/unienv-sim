@@ -3,7 +3,14 @@ import math
 
 from unienv_sim.world import Renderer
 
+from unienv_sim.scene.parity import ParityRule, ParityRules
+
 from ._asset_parity import PHYSICS_ADAPTER_RULES
+from ._logging import AMD_PHYSICS_DETAIL
+
+_NYX_RULES = ParityRules("render", (
+    ParityRule("render.nyx.gpu_backends", "render.nyx.gpu_backends", "native", "draw using upstream Nyx Vulkan interop"),
+))
 
 
 class WorldReports:
@@ -35,12 +42,20 @@ class WorldReports:
             return {}, ()
         row = dict(solver=bind.model, topology="exact", rest_geometry=bind.rest.signature,
                    coupler="legacy", coupling="two_way")
-        items = ()
+        items = []
+        args = dict(subject=entity, consumer=f"{self.backend_name}:physics", role="physics")
+        subject = f"deformable/{entity}"
+        if bind.beam:
+            row.update(topology="approximated", vertex_map=bind.beam.record())
+        if bind.spec.attachments:
+            rule = "mpm" if bind.model == "mpm" else "pbd" if not bind.mesh else "vertex"
+            detail = ("Critically damped spring; offset lags a moving link" if rule == "mpm"
+                      else "Native pinned points retain their link-local offset")
+            items.append(DEFORMABLE_RULES.decide(f"deformable.attachment.{rule}", subject, detail=detail, **args))
         if bind.model == "pbd" and bind.mesh:
-            items = (DEFORMABLE_RULES.decide("deformable.material.pbd", f"deformable/{entity}", subject=entity,
-                     consumer=f"{self.backend_name}:physics", role="physics",
-                     detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler"),)
-        return row, items
+            items.append(DEFORMABLE_RULES.decide("deformable.material.pbd", subject,
+                detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler", **args))
+        return row, tuple(items)
 
     def physics_adapter_decisions(self):
         consumer = f"{self.backend_name}:physics"
@@ -48,6 +63,11 @@ class WorldReports:
             return PHYSICS_ADAPTER_RULES.decide(f"physics.genesis.{rule}", subject, detail=detail,
                                                   consumer=consumer, role="physics")
 
+        if self.device.type == "cuda":
+            import torch
+
+            if torch.version.hip:
+                yield decision("amdgpu", "physics/amdgpu", AMD_PHYSICS_DETAIL)
         for key, (_, ir, _) in self._loaded.items():
             for link in ir.links:
                 for geom in link.collisions:
@@ -72,6 +92,10 @@ class WorldReports:
             for variant in variants:
                 outputs = [out for out, v in routes if v == variant]
                 args = dict(subject=camera, consumer=f"genesis.{variant}", role="render")
+                if outputs and variant == "nyx" and self.graphics_paths[variant][1] == "amd:hip":
+                    item = _NYX_RULES.decide("render.nyx.gpu_backends", f"camera/{camera}",
+                        detail="AMD ROCm/HIP via Vulkan: documented upstream, unverified here", **args)
+                    rows.append({**item.to_metadata(), "outputs": [output_id(camera, out) for out in sorted(outputs)]})
                 if outputs and self._cameras.resampled(camera, variant):
                     item = OUTPUT_RULES.decide("output.camera.intrinsics.resample", f"camera/{camera}",
                         detail="at most half a native pixel of ray displacement per axis", **args)

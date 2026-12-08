@@ -59,8 +59,12 @@ PHYSICS_ROWS = {
     "per_env_collision_toggle": "Per-env collision toggle",
     "loop_closure_kinds": "Loop closures",
     "tendon_kinds": "Tendons",
+    "actuator_kinds": "Actuator command kinds",
+    "native_checkpoint": "Native masked checkpoint",
+    "native_batch_checkpoint": "Native whole-batch checkpoint",
     "deformables": "Deformables",
     "deformable_attachments": "Deformable attachments",
+    "deformable_fixed_attachment_motion": "Attachments on teleported fixed mounts",
     "deformable_self_collision": "Deformable self-collision",
     "deformable_one_way": "One-way deformable coupling",
     "particles": "Particles",
@@ -75,6 +79,7 @@ RENDER_ROWS = {
     "material_channels": "Material channels",
     "splat_outputs": "Gaussian splat passes",
     "deformable_surfaces": "Deformable surfaces",
+    "deformable_outputs": "Deformable surface outputs by representation",
     "particle_surfaces": "Particle rendering",
     "debug_draw_separate_pass": "Separate debug pass",
     "output_devices": "Outputs on",
@@ -103,9 +108,10 @@ def registered_specs():
     """Load light specs from the checkout's backend entry-point declarations."""
     specs = {}
     entries = list(backend_entries())
-    for source in dict.fromkeys(str(package / "src") for _, _, package, _ in entries):
-        if source not in sys.path:
-            sys.path.append(source)
+    sources = list(dict.fromkeys(str(package / "src") for _, _, package, _ in entries))
+    # An editable install may point at a different checkout. Load the specs
+    # next to the YAML being validated, even if PYTHONPATH omits a backend.
+    sys.path[:] = sources + [path for path in sys.path if path not in sources]
     for name, target, package, distribution in entries:
         module, _, attr = target.partition(":")
         spec = getattr(import_module(module), attr)
@@ -132,6 +138,12 @@ def cell(value):
 def render_cell(caps, key, consumer, graphics_evidence):
     if key == "splat_outputs":
         return "all declared outputs" if caps.splat_outputs is None else cell(caps.splat_outputs)
+    if key == "deformable_outputs":
+        if not caps.deformable_surfaces:
+            return "—"
+        suffix = " (fused only)" if not caps.split_deformable_surfaces else ""
+        return ("; ".join(f"{kind}: {cell(outputs)}" for kind, outputs in sorted(caps.deformable_outputs.items()))
+                if caps.deformable_outputs else "All declared outputs") + suffix
     if key != "graphics":
         return cell(getattr(caps, key))
     return "<br>".join(f"`{g.api}`: " + ", ".join(f"`{d}`" + graphics_evidence.get((consumer, g.api, d), "")
@@ -156,7 +168,7 @@ def table(header, rows):
 
 
 _FIELDS = {"feature", "rung", "fallback", "reason", "checked_with", "recheck_when", "probe"}
-_FALLBACKS = {"exact", "mapped", "baked", "approximated", "dropped", "refused"}
+_FALLBACKS = frozenset(PARITY_ORDER)
 _CONFORMANCE = Path("packages/unienv-sim/src/unienv_sim/conformance")
 
 
@@ -221,7 +233,7 @@ def write_upstream_tables(specs):
         with mkdocs_gen_files.open(f"backends/{page}", "r") as original:
             content = original.read()
         lines = ["## Upstream limitations", "",
-                 "Known constraints in the audited upstream releases, not a list of missing adapter features. "
+                 "Known constraints and verified routes in the audited upstream releases, not a list of missing adapter features. "
                  "See [Rescanning after an upstream release]"
                  "(../contributing/index.md#rescanning-after-an-upstream-release).", ""]
         for name, rows in sections:
@@ -300,7 +312,7 @@ def section_overview(w, specs, reports, names, link, current):
 def section_physics(w, specs, present, link):
     w("\n## Physics role\n\n")
     def physics_cell(caps, key):
-        value = getattr(caps, key)
+        value = caps.native_checkpoint or caps.native_batch_checkpoint if key == "native_batch_checkpoint" else getattr(caps, key)
         return "unrestricted" if value is None and key in {"loop_closure_kinds", "tendon_kinds"} else cell(value)
 
     rows = [[label] + [physics_cell(specs[n][1].physics.capabilities, key) for n in present]
@@ -373,6 +385,8 @@ def section_render_parity(w, columns, header, evidence):
             category = "refused" if plan is None else ("native" if plan[output] == output else "exact")
             cells.append(rung(f"{backend}.{variant}", f"segmentation.single.{label}", category))
         rows.append([f"Segmentation (standalone): {label}", *cells])
+    rows.append(["Separate native debug pass", *(rung(f"{n}.{v}", "debug.separate_pass",
+                 "native" if caps.debug_draw_separate_pass else "refused") for n, v, caps in columns)])
     for output in ("rgb", "depth"):
         rows.append([f"Scene splats: {output}", *(rung(f"{n}.{v}", f"splats.{output}",
                      "native" if caps.draws_splats(output) and output in caps.outputs else "refused")
@@ -409,7 +423,9 @@ def section_physics_parity(w, specs, present, link, evidence):
                 offered = kind in (physics.overrides if implementation == "native" else physics.capabilities.derived_sensors)
                 consumer = f"{name}:physics"
                 item = sensor_decision("sample", kind, implementation if offered else "unsupported", consumer)
-                cells.append(rung(consumer, f"sensor.{kind}", item.category))
+                category = ("approximated" if offered and implementation == "native"
+                            and kind in physics.capabilities.native_sensor_approximations else item.category)
+                cells.append(rung(consumer, f"sensor.{kind}", category))
             rows.append([f"{kind} ({implementation})", *cells])
     w("\n### Physics sensors\n\n")
     w(table(["Capability", *(link[n] for n in present)], rows))

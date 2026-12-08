@@ -115,7 +115,8 @@ class RenderScene:
 
         return state, bodies
 
-    def _finish_render_only(self):
+    def _finish_render_only(self, sample):
         self._build_native_scene()
+        self._place_beams(sample, self._rows(None))
         self._cameras.finalize(self._scene)
         self._sync_state = {}

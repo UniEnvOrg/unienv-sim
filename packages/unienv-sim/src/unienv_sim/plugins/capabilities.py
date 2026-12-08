@@ -41,6 +41,8 @@ class PhysicsCapabilities:
     masked_reload: bool = False
     #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
     native_checkpoint: bool = False
+    #: Same compiled scene and whole batch; does not imply masked L2 restore.
+    native_batch_checkpoint: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
     body_pose_in_state: bool = False
     #: Whether collisions can be switched per environment (parking slot choices needs it or spacing).
@@ -54,6 +56,9 @@ class PhysicsCapabilities:
     particles: FrozenSet[ParticleKind] = frozenset()
     #: Features are representation-specific, including the "particles" representation.
     deformable_attachments: FrozenSet[str] = frozenset()
+    #: Representations whose pins follow a fixed rigid mount after a root-pose write.
+    #: None inherits deformable_attachments. This does not describe driven joints.
+    deformable_fixed_attachment_motion: Optional[FrozenSet[str]] = None
     deformable_self_collision: FrozenSet[str] = frozenset()
     deformable_one_way: FrozenSet[str] = frozenset()
     #: Runtime body-property edits may differ per environment.
@@ -70,6 +75,8 @@ class PhysicsCapabilities:
 
     #: Sensor node kinds supported by core derived implementations. Native kinds are role overrides.
     derived_sensors: FrozenSet[str] = frozenset()
+    #: Native overrides whose measurement physics is only an approximation of the contract.
+    native_sensor_approximations: FrozenSet[str] = frozenset()
     #: Detailed fixed-tendon features where a provider declares them.
     fixed_tendon_features: FrozenSet[Literal["spring", "damping", "limits", "rest_point", "rest_interval"]] = frozenset()
     #: Supported equality couplings. Does not imply support for passive tendons.
@@ -84,6 +91,11 @@ class PhysicsCapabilities:
             kinds = getattr(self, name)
             if kinds is not None:
                 object.__setattr__(self, name, frozenset(kinds))
+        motion = self.deformable_fixed_attachment_motion
+        if motion is None:
+            object.__setattr__(self, "deformable_fixed_attachment_motion", self.deformable_attachments)
+        elif motion - self.deformable_attachments:
+            raise ValueError("Fixed attachment motion requires attachment support")
         claimed = self.deformables | ({"particles"} if self.particles else set())
         for name in ("deformable_attachments", "deformable_self_collision", "deformable_one_way"):
             if unknown := getattr(self, name) - claimed:
@@ -164,6 +176,10 @@ class RenderCapabilities:
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False
     deformable_surfaces: bool = False
+    #: Per-representation surface passes, if narrower than the variant's output set.
+    deformable_outputs: Mapping[str, FrozenSet[str]] = field(default_factory=dict, kw_only=True)
+    #: False when surface updates must come from the renderer's own physics world.
+    split_deformable_surfaces: bool = field(default=True, kw_only=True)
     particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
@@ -193,6 +209,11 @@ class RenderCapabilities:
     splat_segmentation: bool = False
     #: Can render a rigid-only ID pass in a scene with ordinary splats on another variant.
     rigid_segmentation_with_splats: bool = field(default=True, kw_only=True)
+
+    def draws_deformable(self, representation: str, output: str, *, split: bool = False) -> bool:
+        return (self.deformable_surfaces and (not split or self.split_deformable_surfaces)
+                and output in (self.deformable_outputs.get(representation, frozenset())
+                               if self.deformable_outputs else self.outputs))
 
     def draws_splats(self, output: str) -> bool:
         return output in (self.outputs if self.splat_outputs is None else self.splat_outputs)

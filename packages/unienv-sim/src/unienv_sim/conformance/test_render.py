@@ -94,12 +94,14 @@ def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_p
 
 
 
-def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
+def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role, record_property):
     caps = render_role.capabilities
-    if not caps.debug_draw_separate_pass:
+    if not any(caps.for_variant(v).debug_draw_separate_pass for v in caps.renderers):
         pytest.skip("separate debug pass not declared")
-    assert {"rgb", "rgb_debug"} <= caps.outputs
+    verified = []
     for variant in caps.renderers:
+        if not caps.variants.get(variant, caps).debug_draw_separate_pass:
+            continue
         scene = projection_scene(f"{sim_backend}.{variant}", ("rgb", "rgb_debug"))
         name = physics_for_render(sim_backend)
         world = initialize(make_world(scene, physics=name, render=sim_backend, num_envs=2 if caps.batched else 1))
@@ -117,8 +119,10 @@ def test_debug_pass_does_not_contaminate_rgb(sim_backend, render_role):
             assert np.any(drawn["rgb_debug"][mask] != clean["rgb"][mask])
             world.viz.end_frame()
             np.testing.assert_array_equal(host(pipeline.render(["camera"])["camera"]["rgb_debug"]), clean["rgb"])
+            verified.append(claim(f"{sim_backend}.{variant}", "debug.separate_pass", "native"))
         finally:
             world.close()
+    record_property("parity", verified)
 
 
 def test_depth_tested_debug_overlay(sim_backend, render_role):

@@ -1,0 +1,33 @@
+{
+  "backend": "isaaclab-newton",
+  "reference": "mujoco",
+  "cases": [
+    "rod_cantilever"
+  ],
+  "overrides": {
+    "stretch_stiffness": 758093.8958870022,
+    "bend_stiffness": 890144.5471571488
+  },
+  "relative_rmse": {
+    "rod_cantilever": 0.5905590719230023
+  },
+  "baseline_relative_rmse": {
+    "rod_cantilever": 0.721687875121233
+  },
+  "evaluations": 42,
+  "source": "99db7927b7eed13a885b28a1f7c6953934f4ce195e9c4e6153a02d3f66ed50e6",
+  "channel_relative_rmse": {
+    "rod_cantilever": [
+      0.5905590719230023
+    ]
+  },
+  "baseline_channel_relative_rmse": {
+    "rod_cantilever": [
+      0.721687875121233
+    ]
+  },
+  "converged": false,
+  "termination": "The maximum number of function evaluations is exceeded.",
+  "validation_channel_relative_rmse": {},
+  "baseline_validation_channel_relative_rmse": {}
+}

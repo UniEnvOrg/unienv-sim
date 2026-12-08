@@ -81,3 +81,40 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     with pytest.raises(ValueError, match="compiled model"):
         world.write_state(all_saved)
     _assert_tree(world.state(include_native=True), before)
+
+
+def test_native_batch_checkpoint(create_world, sim_backend, physics, record_property):
+    if not physics.capabilities.native_batch_checkpoint:
+        pytest.skip("no separate whole-batch-only checkpoint contract declared")
+    from dataclasses import replace
+
+    from unienv_sim.errors import UnsupportedError
+
+    from .parity_evidence import claim
+    from .scenes import contact_scene
+
+    world = initialize(create_world(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+    template = world.state_space["arm"][f.ACTUATOR_TARGET_POS]
+    controller = world.backend.zeros(template.shape, dtype=template.dtype, device=world.device)
+    world._controller_state.register("arm", "fixture", template, controller)
+    world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
+    for _ in range(40):
+        world.step()
+    saved = world.state(include_native=True)
+    mask = np.array([True, False])
+    with pytest.raises(UnsupportedError):
+        world.state(mask, include_native=True)
+    with pytest.raises(UnsupportedError):
+        world.write_state({f.NATIVE: saved[f.NATIVE]}, mask)
+    _assert_tree(world.state(include_native=True), saved)
+    for _ in range(20):
+        world.step()
+    expected = world.state()
+    world.set_actuator_targets("arm", "position", [[-.4], [.4]], actuator_ids=[1])
+    world.write_state({"arm": {f.CONTROLLER: {"fixture": controller + 1.}}})
+    world.write_state({f.NATIVE: saved[f.NATIVE]})
+    _assert_tree(world.state(), {k: v for k, v in saved.items() if k != f.NATIVE})
+    for _ in range(20):
+        world.step()
+    _assert_tree(world.state(), expected)
+    record_property("parity", [claim(f"{sim_backend}:physics", "adapter.batch_checkpoint", "native")])

@@ -312,6 +312,10 @@ class Cameras:
                     self._dirty_poses.discard(name)
                 rotations[name] = pose[:, 3:]
             if w.uses_kit:
+                if w._deformables:
+                    from ._deformables import write_render_meshes
+
+                    write_render_meshes(w, w.state(mask=None), w._rows(None))
                 w._sim.forward()
             w._sim.render()
         return rotations

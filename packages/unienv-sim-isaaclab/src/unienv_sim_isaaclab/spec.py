@@ -12,6 +12,19 @@ register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
 
 
+def _deformable_rules(rtx):
+    canonical = tuple(("deformable", kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
+                      for kind in ("cloth", "volume"))
+    if rtx:
+        return (*canonical, ("deformable", "rod", "deformable.rod.unsupported", "PhysX has no cable asset"),
+                ("deformable", "cloth", "deformable.material.membrane", "PhysX surface material"))
+    return (*canonical,
+            ("deformable", "rod", "deformable.state.cable", "reconstruct segment endpoints; no axial state or twist in portable packet"),
+            ("deformable", "rod", "deformable.material.cable", "diameter = 2 × radius; map isotropic E and shear modulus"),
+            ("deformable", "volume", "deformable.material.lame", "Newton VBD tetrahedral elasticity"),
+            ("deformable", "cloth", "deformable.material.vbd_cloth", "tri_ke/tri_ka membrane and edge_ke bend"))
+
+
 PYTHON_VERSION = (3, 12)
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
@@ -27,10 +40,21 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     rtx = renderer == "rtx"
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
     channels = BASE_COLOR_CHANNELS | ({"metallic", "roughness", "emissive", "emissive_texture"} if rtx else set())
+    kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
+    surface_passes = {"rgb", "depth"}
+    seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
+    if not rtx:
+        surface_passes.add("normals")
+    if rtx:
+        surface_passes.update({"seg_entity", "seg_link", "seg_visual", "seg_class"})
     return BackendSpec(
-        name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2"},
+        name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
+            deformables=kinds, deformable_self_collision=kinds, adapter_rules=_deformable_rules(rtx),
+            deformable_attachments=kinds,
+            deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
+            deformable_fixed_attachment_motion=frozenset() if rtx else frozenset({"cloth", "volume"}),
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
@@ -45,6 +69,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                                          OverridePath.ACTUATOR_KP, OverridePath.ACTUATOR_KD,
                                          OverridePath.ACTUATOR_EFFORT_LIMIT, OverridePath.ACTUATOR_CTRL_RANGE}),
         ), ("usd",), {
+            "Deformables": "unienv_sim.components.contracts:Deformables",
             "Contact": "unienv_sim_isaaclab.components:Contact",
             "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties",
         }, overrides={
@@ -56,7 +81,10 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
         # RTX's Replicator annotator exposes shading normals, not the
         # geometric camera-space normals required by the portable contract.
-        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), material_channels=channels, lighting=lighting,
+        render=RenderRole(factory, RenderCapabilities(renderers=(renderer,), deformable_surfaces=True, material_channels=channels,
+                          deformable_outputs={kind: frozenset(surface_passes | (seg if kind == "rod" else set()))
+                                              for kind in sorted(kinds)},
+                          split_deformable_surfaces=rtx, lighting=lighting,
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
                           outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
@@ -65,7 +93,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           ("usd",), graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
-            "isaaclab": "3.0.0", "newton": "1.6.1", "mujoco": "3.12.0",
+            "isaaclab": "3.0.0", "newton": "1.6.1", "newton-usd-schemas": "0.8.0", "mujoco": "3.12.0",
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",

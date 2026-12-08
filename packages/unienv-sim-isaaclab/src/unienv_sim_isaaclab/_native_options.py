@@ -27,11 +27,17 @@ def _configure(cls, values, name, group):
         raise ValueError(f'{name}: {group}: {exc}') from exc
 
 
-def configure(*, uses_kit, options=None):
+def configure(*, uses_kit, options=None, kit_pair_hint=None):
     if uses_kit:
         from isaaclab_physx.physics import PhysxCfg
 
-        return PhysxCfg() if options is None else _configure(PhysxCfg, options.get("physx", {}), "isaaclab", "physx")
+        from ._kit_capacity import PAIR_CAPACITY
+
+        values = (options or {}).get("physx", {})
+        cfg = PhysxCfg() if options is None else _configure(PhysxCfg, values, "isaaclab", "physx")
+        if kit_pair_hint is not None and PAIR_CAPACITY not in values:
+            cfg.gpu_found_lost_pairs_capacity = max(cfg.gpu_found_lost_pairs_capacity, kit_pair_hint)
+        return cfg
     from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
 
     values = {"integrator": "implicitfast", **(options or {}).get("solver", {})}
@@ -49,13 +55,34 @@ def validate_newton_sensors(options, native_plan):
                              f"{element.data['type']} element {element.name!r}")
 
 
-def observe(world, cfg):
+def observe(world, cfg, *, kit_clone_resources=None):
     name = world.backend_name
     check_versions(get_backend(name))
     group = "physx" if world.uses_kit else "solver"
+    if not world.uses_kit and world.scene.deformables:
+        entries = getattr(cfg.solver_cfg, "entries", ())
+        vbd = entries[1].solver_cfg if entries else cfg.solver_cfg
+        settings = {"solver_family": "mjwarp+vbd_proxy" if entries else "vbd", "num_substeps": cfg.num_substeps,
+                    "soft_contact_friction": cfg.soft_contact_cfg.soft_contact_mu,
+                    "vbd": {"iterations": vbd.iterations,
+                            "particle_enable_self_contact": vbd.particle_enable_self_contact}}
+        if entries:
+            _, groups = schema_fields(get_backend(name), "physics")
+            rigid = entries[0].solver_cfg
+            settings["solver"] = {k: getattr(rigid, k) for k in groups[group] if hasattr(rigid, k)}
+            if cfg.solver_cfg.proxies:
+                settings["proxy"] = {"mode": cfg.solver_cfg.proxies[0].mode,
+                                     "feedback": cfg.solver_cfg.proxies[0].proxy_relaxation}
+        if "rod" in {d.representation for d in world.scene.deformables}:
+            settings["cable_default_shape_friction"] = cfg.default_shape_cfg.mu
+        publish(world, "physics", settings)
+        return
     target = cfg if world.uses_kit else cfg.solver_cfg
     _, groups = schema_fields(get_backend(name), "physics")
-    publish(world, "physics", {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}})
+    effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
+    if kit_clone_resources is not None:
+        effective["deformable_clone_resources"] = kit_clone_resources
+    publish(world, "physics", effective)
 
 
 def describe_native_options(name, describe_fields):
@@ -77,6 +104,8 @@ def describe_native_options(name, describe_fields):
                 row["unsupported"] = "Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only."
             if key.endswith("_iteration_count"):
                 row.update(minimum=0 if "velocity" in key else 1, maximum=255)
+            if key == "gpu_found_lost_pairs_capacity":
+                row["description"] += " For batched deformables, UniEnv derives a scene-dependent value unless explicitly supplied."
             if key.startswith("gpu_"):
                 row["minimum"] = 1
         if group == "solver":

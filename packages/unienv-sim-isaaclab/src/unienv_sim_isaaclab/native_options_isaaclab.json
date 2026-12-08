@@ -80,7 +80,7 @@
       },
       "gpu_found_lost_pairs_capacity": {
         "default": 2097152,
-        "description": "Capacity of found and lost buffers allocated in GPU global memory. Default is 2 ** 21.\n\nThis is used for the found/lost pair reports in the BP.",
+        "description": "Capacity of found and lost buffers allocated in GPU global memory. Default is 2 ** 21.\n\nThis is used for the found/lost pair reports in the BP. For batched deformables, UniEnv derives a scene-dependent value unless explicitly supplied.",
         "minimum": 1,
         "needs_rebuild": true,
         "type": "integer"

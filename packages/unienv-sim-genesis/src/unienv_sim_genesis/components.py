@@ -12,6 +12,7 @@ from scipy.spatial.transform import Rotation
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
+from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 
@@ -22,27 +23,52 @@ from ._rigid import rotate
 Mask = torch.Tensor | np.ndarray | list[bool] | None
 
 
+def _body_indices(names, selectors):
+    select = set()
+    selectors = names if selectors is None else selectors
+    for pattern in (selectors,) if isinstance(selectors, str) else selectors:
+        matches = [i for i, name in enumerate(names) if name == pattern or re.fullmatch(pattern, name)]
+        if not matches:
+            raise ValueError(f"Unknown Genesis contact body {pattern!r}")
+        select.update(matches)
+    return sorted(select)
+
+
 class Contact(ContactContract):
     """Expose per-link net contact forces and optional body-local points."""
 
     after_reload_priorities = frozenset({0})
 
-    def __init__(self, world, name, entity, bodies=None, *, points=0):
+    def __init__(self, world, name, entity, bodies=None, *, points=0, native_force=False):
         self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
         if type(points) is not int or points < 0:
             raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
         self.max_points = points
+        self._force_element = None
+        if type(native_force) is not bool:
+            raise ValueError("Genesis Contact native_force must be boolean")
+        if native_force:
+            if (world.scene_frozen or world.scene.deformables or world.scene.slots
+                    or not any(obj.name == entity for obj in (*world.scene.objects, *world.scene.robots))):
+                from unienv_sim.errors import unsupported
+
+                from ._asset_parity import PHYSICS_ADAPTER_RULES
+
+                raise unsupported(PHYSICS_ADAPTER_RULES, "physics.genesis.native_contact_layout", f"component/{name}",
+                                  "Genesis native ContactForce needs a build-time ordinary rigid entity without slots or deformables",
+                                  consumer="genesis:physics", role="physics")
+            self._force_element = f"_contact_{name.encode().hex()}"
+            element = NativeElement(self._force_element, "genesis:physics", "sensor", {
+                "type": "contact_component", "entity": entity,
+                "bodies": bodies if bodies is None or isinstance(bodies, str) else list(bodies),
+            })
+            if element not in world.scene.native_elements:
+                world.scene.add_native_element(element, owner=self)
 
     def after_reload(self, *, priority: int = 0, mask: Mask = None) -> None:
         names = self.world.index[self.entity].body_names
-        select = set()
-        selectors = self.bodies if self.bodies is not None else names
-        for pattern in (selectors,) if isinstance(selectors, str) else selectors:
-            matches = [i for i, name in enumerate(names) if name == pattern or re.fullmatch(pattern, name)]
-            if not matches:
-                raise ValueError(f"Unknown Genesis contact body {pattern!r}")
-            select.update(matches)
-        self._ids = sorted(select)
+        self._ids = _body_indices(names, self.bodies)
+        self._native_force = self.world.native_element(self._force_element) if self._force_element else None
         self.world._captures.add_contact(self)
         self._forces = {}
         self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start,
@@ -69,8 +95,14 @@ class Contact(ContactContract):
             if len(chosen):
                 local = bind.body_ids[self._ids]
                 snapshot = self._forces.get(bind)
-                force = (bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
-                         if snapshot is None else snapshot[chosen])
+                if self._native_force is not None and len(self._ids):
+                    names = self.world.index[self.entity].body_names
+                    directions = torch.stack([self._native_force[names[i]].read_ground_truth()[chosen]
+                                              for i in self._ids], dim=1)
+                    force = rotate(bind.native.get_links_quat(tuple(int(i) for i in local), envs_idx=chosen), directions)
+                else:
+                    force = (bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
+                             if snapshot is None else snapshot[chosen])
                 if bind.last_parked is not None:
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force

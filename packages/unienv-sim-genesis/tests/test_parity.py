@@ -654,3 +654,206 @@ def test_genesis_unknown_constraint_schema_cannot_certify():
     from unienv_sim_genesis._upstream import audit_constraint_rows
 
     assert audit_constraint_rows(None, SimpleNamespace()) is None
+
+
+def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
+    from dataclasses import replace
+
+    import genesis as gs
+
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
+    from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
+    from unienv_sim_genesis.spec import PHYSICS
+
+    assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
+    world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+    world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
+    for _ in range(40):
+        world.step()
+    saved = world.state(include_native=True)
+    assert "batch" in saved["_native"]["genesis"]
+    mask = np.array([True, False])
+    from unienv_sim.errors import UnsupportedError
+
+    with pytest.raises(UnsupportedError, match="requires all rows"):
+        world.state(mask, include_native=True)
+    before = world.state()
+    with pytest.raises(UnsupportedError, match="requires all rows"):
+        world.write_state(saved, mask)
+    _assert_tree(world.state(), before)
+    path = tmp_path / "native.gstraj"
+    world.save_native_checkpoint(path)
+    assert path.stat().st_size > 0
+    file_scene = gs.Scene.load_checkpoint(path)
+    try:
+        for _ in range(40):
+            world.step()
+            file_scene.step()
+        for live, reloaded in zip(world.native.entities, file_scene.entities, strict=True):
+            np.testing.assert_array_equal(host(live.get_qpos()), host(reloaded.get_qpos()))
+    finally:
+        file_scene.destroy()
+    expected = world.state()
+    world.set_actuator_targets("arm", "position", [[-.8], [.6]], actuator_ids=[1])
+    world.step()
+    world.write_state({"_native": saved["_native"]})
+    for _ in range(40):
+        world.step()
+    _assert_tree(world.state(), expected)
+
+
+@pytest.mark.parametrize("mode,convex", [("mesh", False), ("convex_hull", True), ("convex_decomposition", True)])
+def test_entity_wide_mesh_collision_mode(world_factory, mode, convex):
+    import trimesh
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets import AssetIR, CollisionGeom, Inertial, Link, TriangleMesh
+    from unienv_sim.conformance.scenes import initialize
+
+    a, b = (trimesh.creation.box(extents=(.08, .08, .08)) for _ in range(2))
+    b.apply_translation((.18, 0, 0))
+    joined = trimesh.util.concatenate([a, b])
+    mesh = TriangleMesh(tuple(map(tuple, joined.vertices)), tuple(map(tuple, joined.faces)))
+    link = Link("body", Inertial(1., inertia=(.01, .01, .01, 0, 0, 0)),
+                collisions=(CollisionGeom("pair", mesh, mesh_approximation=mode),))
+    obj = ObjectSpec("solid", Asset(AssetIR("solid", "body", (link,))), pose=Pose((0, 0, .2)))
+    world = initialize(world_factory(SceneSpec(.002, objects=[obj]), options={"mesh_collision": {
+        "coacd_options": {"seed": 23, "max_convex_hull": 8}}}))
+    geoms = world.native.entities[0].geoms
+    assert all(g.is_convex == convex for g in geoms)
+    assert len(geoms) == (2 if mode == "convex_decomposition" else 1)
+    assert any(i["feature"] == "asset.mesh_collision" and i["category"] == "mapped"
+               for i in world.build_report()["fallbacks"])
+
+
+@pytest.mark.parametrize("substeps", [1, 4])
+def test_native_contact_reports_touch_and_mapped_force(world_factory, substeps):
+    from unienv_sim import NativeElement, make_env
+    from unienv_sim.conformance.scenes import contact_scene, host
+    from unienv_sim_genesis.components import Contact
+
+    world = world_factory(contact_scene(), num_envs=2, options={"substeps": substeps})
+    # Use canonical names; native Contact is a predicate, not a source of
+    # padded points or a substitute for the ContactForce vector.
+    world.scene.add(NativeElement("touching", "genesis:physics", "sensor", {"type": "contact", "mount": ["box", "box"]}))
+    world.scene.add(NativeElement("raw_load", "genesis:physics", "sensor", {"type": "contact_force", "mount": ["box", "box"]}))
+    legacy = Contact(world, "legacy", "box")
+    assert legacy._force_element is None
+    forces = Contact(world, "loads", "box", native_force=True)
+    env = make_env(world, [forces, legacy])
+    try:
+        env.reset()
+        assert not host(world.native_element("touching").read()).any()
+        for _ in range(210):
+            world.step()
+        assert host(world.native_element("touching").read()).all()
+        mass = host(world.native.entities[-1].get_links_mass())[0, 0]
+        measured = host(forces.get_observation()["net_force"])
+        np.testing.assert_allclose(measured[:, 0, 2], mass * 9.81, atol=.1)
+        np.testing.assert_allclose(measured, host(legacy.get_observation()["net_force"]), atol=2e-5, rtol=0)
+        np.testing.assert_allclose(np.linalg.norm(host(world.native_element("raw_load").read_ground_truth()), axis=-1),
+                                   np.linalg.norm(measured[:, 0], axis=-1), atol=2e-5, rtol=0)
+        assert any(i["feature"] == "sensor.ContactForce" and i["category"] == "mapped"
+                   for i in world.build_report()["fallbacks"])
+    finally:
+        env.close()
+
+
+def test_mixed_mesh_collision_modes_remain_approximated():
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, CollisionGeom, Link, TriangleMesh
+    from unienv_sim_genesis._asset_parity import mesh_collision_options
+
+    tetra = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.)),
+                         ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)))
+    ir = AssetIR("mixed", "body", (Link("body", collisions=(
+        CollisionGeom("a", tetra, mesh_approximation="mesh"),
+        CollisionGeom("b", tetra, mesh_approximation="convex_hull"))),))
+    assert mesh_collision_options(ir, {}) == {}
+    handle = Asset(ir).handle("genesis", "physics")
+    handle.file("urdf+glb")
+    report = handle.provenance.to_metadata()
+    rows = [i for i in report["fallback_items"] if i["feature"] == "asset.mesh_collision"]
+    assert [i["category"] for i in rows] == ["approximated", "approximated"]
+
+
+@pytest.mark.parametrize("variant", ["raster", "batch", "nyx"])
+def test_debug_route_uses_rgb_variant(variant):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.world._routes import plan_routes
+    from unienv_sim_genesis.spec import BACKEND
+
+    outputs = {"rgb_debug": None, "rgb": f"genesis.{variant}"}
+    if variant == "batch":
+        outputs["depth"] = "genesis.batch"
+    scene = SceneSpec(.002, cameras=[CameraSpec("camera", (32, 32), Intrinsics(24, 24, 16, 16), outputs=outputs)])
+    if variant == "nyx":
+        with pytest.raises(UnsupportedError, match="requires both rgb and depth"):
+            plan_routes(scene, {"genesis": BACKEND.render.capabilities}, "genesis", 2)
+    else:
+        routes = plan_routes(scene, {"genesis": BACKEND.render.capabilities}, "genesis", 2)
+        assert routes["camera"]["rgb"] == ("genesis", variant)
+        assert routes["camera"]["rgb_debug"] == (("genesis", variant) if variant == "raster" else None)
+
+
+def test_native_joint_torque_dynamic_residual(world_factory, record_property):
+    from unienv_sim import NativeElement, make_env
+    from unienv_sim.conformance.helpers import sensor_case
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.nodes import JointTorqueNode
+
+    scene, kwargs = sensor_case("JointTorque", "genesis")
+    robot = scene.robots[0]
+    ir = robot.asset.ir
+    joint = replace(ir.joints[0], armature=.5, damping=2., friction=.5)
+    drive = replace(ir.actuators[0], kp=50., kd=4.)
+    scene = replace(scene, robots=[replace(robot, asset=Asset(replace(ir, joints=(joint,), actuators=(drive,))))])
+    world = world_factory(scene)
+    command = JointTorqueNode(world, "command", **kwargs)
+    assert command.computed == "derived"
+    with pytest.raises(ValueError, match="No enabled provider.*genesis:JointTorque"):
+        JointTorqueNode(world, "shaft", impl="unienv-sim-genesis", **kwargs)
+    world.scene.add(NativeElement("shaft", "genesis:physics", "sensor", {
+        "type": "joint_torque", "entity": "rig", "joints": [joint.name]}))
+    env = make_env(world, [command])
+    try:
+        env.reset()
+        assert command.observation_space["effort"].metadata["quantity"] == "actuator_effort"
+        shaft = world.native_element("shaft")
+        traces = []
+        for i in range(120):
+            world.set_actuator_targets("rig", "position", [[.6 * np.sin(2.5 * i * world.world_timestep)]])
+            world.step()
+            traces.append((float(host(command.get_observation()["effort"])[0, 0]),
+                           float(host(shaft.read_ground_truth())[0, 0])))
+        a, b = np.asarray(traces).T
+        peak = float(np.max(abs(b - a)))
+        rms = float(np.sqrt(np.mean((b - a)**2)))
+        relative = peak / float(np.max(abs(a)))
+        print(f"dynamic torque: peak command {np.max(abs(a)):.6f} Nm; peak difference {peak:.6f} Nm; RMS {rms:.6f} Nm; {relative:.2%} of peak command")
+        record_property("joint_torque_dynamic", dict(peak_nm=peak, rms_nm=rms, relative_peak=relative))
+        assert peak > 1. and rms > .5 and relative > .10
+        assert any(row["feature"] == "sensor.joint_shaft_effort" and row["category"] == "native"
+                   for row in world.build_report()["decisions"])
+    finally:
+        env.close()
+
+
+def test_kinematic_taxel_is_not_a_native_pressure_provider(world_factory):
+    from unienv_sim.conformance.helpers import sensor_case
+    from unienv_sim.nodes import TactileNode
+
+    scene, kwargs = sensor_case("Tactile", "genesis")
+    world = world_factory(scene)
+    with pytest.raises(ValueError, match="No enabled provider.*genesis:Tactile"):
+        TactileNode(world, "probe", impl="unienv-sim-genesis", **kwargs)
+    assert TactileNode(world, "pressure", **kwargs).computed == "derived"
+
+
+def test_mesh_collision_options_reject_non_mapping():
+    from unienv_sim_genesis._asset_parity import mesh_collision_options
+    from unienv_sim_genesis._native_options import validate_world_keys
+
+    with pytest.raises(ValueError, match="mesh_collision.*mapping"):
+        validate_world_keys({"mesh_collision": False})
+    with pytest.raises(ValueError, match="mesh_collision.*mapping"):
+        mesh_collision_options(None, False)

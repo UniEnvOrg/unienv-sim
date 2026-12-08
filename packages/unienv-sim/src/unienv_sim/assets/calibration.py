@@ -13,7 +13,7 @@ from .export_cache import simulator_versions
 from .cache_store import cache_home, entry_lock, lock, mark_used, start_expiry
 
 
-REFERENCES = {"cloth_sag": "mujoco", "cloth_drape": "mujoco", "rod_cantilever": "mujoco",
+REFERENCES = {"cloth_sag": "mujoco", "cloth_drape": "mujoco", "rod_cantilever": "mujoco", "rod_cantilever_static": "mujoco",
               "volume_compression": "genesis", "volume_bounce": "genesis",
               "dam_break": "genesis", "angle_of_repose": "genesis"}
 
@@ -191,7 +191,17 @@ def cache_calibration(document, generate):
     return CalibrationResult(**{**data, "cases": tuple(data["cases"])})
 
 
+def calibration_versions(backend):
+    if backend == "isaaclab-newton":
+        return simulator_versions("isaaclab", extra_packages=("newton", "warp-lang", "mujoco-warp"))
+    return simulator_versions(backend)
+
+
 def calibration_inputs(backend, reference, cases, material, parameters):
-    return {"suite": 3, "backend": backend, "reference": reference,
-            "versions": {b: simulator_versions(b) for b in {backend, reference}},
+    # The same installed Lab version can run a different adapter solver plan.
+    adapter = {"candidate_solver": "mjwarp-vbd-proxy/1"} if backend == "isaaclab-newton" else {}
+    if backend == "isaaclab-newton" and "rod_cantilever" in cases:
+        adapter["candidate_rod"] = "native-curve-attachment-and-damping/1"
+    return {"suite": 3, "backend": backend, "reference": reference, **adapter,
+            "versions": {b: calibration_versions(b) for b in {backend, reference}},
             "cases": list(cases), "material": asdict(material), "parameters": parameters}

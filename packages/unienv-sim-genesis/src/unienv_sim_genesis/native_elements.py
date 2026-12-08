@@ -13,7 +13,38 @@ def sensor(context, element):
 
     data = element.data
     kind = data.get("type")
-    extras = {"imu": set(), "range": {"directions", "max_range"}}.get(kind)
+    if kind == "joint_torque":
+        if set(data) != {"type", "entity", "joints"}:
+            raise ValueError("expected entity and canonical joint names")
+        from unienv_sim.nodes.generic import resolve_names
+
+        native, ir, names = context.world._loaded[data["entity"]]
+        canonical = tuple(j.name for j in ir.movable_joints)
+        selected = [canonical[i] for i in resolve_names(canonical, data["joints"])]
+        ids = tuple(int(native.get_joint(names.get(name, (name,))[0]).dofs_idx_local[0]) for name in selected)
+        from ._asset_parity import PHYSICS_ADAPTER_RULES
+
+        context.world._parity.add(PHYSICS_ADAPTER_RULES.decide(
+            "physics.genesis.native_joint_torque", f"native_element/{element.name}", consumer="genesis:physics", role="physics",
+            detail="joint_shaft_effort includes armature, damping and friction terms; not actuator_effort"))
+        return context.builder.add_sensor(gs.sensors.JointTorque(entity_idx=native.idx, dofs_idx_local=ids))
+    if kind == "contact_component":
+        from ._asset_parity import PHYSICS_ADAPTER_RULES
+        from .components import _body_indices
+
+        if set(data) != {"type", "entity", "bodies"}:
+            raise ValueError("expected entity and body selectors for Contact")
+        native, ir, _ = context.world._loaded[data["entity"]]
+        names = tuple(link.name for link in ir.links)
+        selected = [names[i] for i in _body_indices(names, data["bodies"])]
+        sensors = {}
+        for name in selected:
+            opts = dict(entity_idx=native.idx, link_idx_local=native.get_link(name).idx_local)
+            sensors[name] = context.builder.add_sensor(gs.sensors.ContactForce(**opts))
+        context.world._parity.add(PHYSICS_ADAPTER_RULES.decide("physics.genesis.contact_force", f"component/{element.name}",
+                                 consumer="genesis:physics", role="physics"))
+        return sensors
+    extras = {"imu": set(), "range": {"directions", "max_range"}, "contact": set(), "contact_force": set()}.get(kind)
     if extras is None:
         raise ValueError(f"unsupported Genesis sensor type {kind!r}")
     required = {"type", "mount"} | extras
@@ -32,6 +63,10 @@ def sensor(context, element):
             "pos_offset": pose.position, "euler_offset": tuple(euler)}
     if kind == "imu":
         return context.builder.add_sensor(gs.sensors.IMU(**opts))
+    if kind == "contact":
+        return context.builder.add_sensor(gs.sensors.Contact(entity_idx=native.idx, link_idx_local=opts["link_idx_local"]))
+    if kind == "contact_force":
+        return context.builder.add_sensor(gs.sensors.ContactForce(entity_idx=native.idx, link_idx_local=opts["link_idx_local"]))
     if next(l for l in ir.links if l.name == link).collisions:
         raise ValueError("Genesis Raycaster cannot exclude the mounting link; use an empty mount link or impl='generic'")
     for other, _, _ in context.world._loaded.values():
@@ -43,5 +78,5 @@ def sensor(context, element):
             or not np.allclose(np.linalg.norm(directions, axis=-1), 1) or not np.isfinite(far) or far <= 0):
         raise ValueError("expected unit directions with shape (R,3) and positive finite max_range")
 
-    return context.builder.add_sensor(gs.sensors.Raycaster(**opts, pattern=raycast_pattern(directions), max_range=far,
+    return context.builder.add_sensor(gs.sensors.Lidar(**opts, pattern=raycast_pattern(directions), max_range=far,
                                                            no_hit_value=float("inf"), return_points=False))

@@ -89,13 +89,51 @@ def _validate_draw_targets(scene, assets, backend):
                     refuse(backend, "physics.isaac.override_target.unsupported", f"entity/{name}/{draw.target}/{draw.scope}.{draw.field}", f"{backend}: cannot sample link.{draw.field} on a welded assembly {name!r}")
 
 
+def _validate_deformables(scene, assets, backend):
+    from ._deformables import material_parameters, newton_contact_settings, refuse as refuse_deformable
+
+    from unienv_sim.assets.runtime_overrides import bind_overrides
+
+    if not scene.deformables:
+        return
+    if backend == "isaaclab-newton":
+        newton_contact_settings(scene.deformables)
+        rods = [d for d in scene.deformables if d.representation == "rod"]
+        if rods and len(scene.deformables) != 1:
+            refuse_deformable(backend, rods[0], "topology", "requires one standalone cable and no other deformables in the scene")
+    robots = {r.name for r in scene.robots}
+    rigid = {item.name: item for item in (*scene.objects, *scene.robots)}
+
+    def sampled(value):
+        return isinstance(value, Dist) and not isinstance(value, Fixed)
+
+    for spec in scene.deformables:
+        material_parameters(backend, spec)
+        for attachment in spec.attachments:
+            target = rigid[attachment.entity]
+            if backend == "isaaclab-newton" and spec.representation == "rod":
+                if not getattr(target, "fixed", False) or assets[target.name].ir.movable_joints:
+                    refuse_deformable(backend, spec, "attachment", "needs a fixed non-articulated cable pin mount")
+            pose = target.base_pose if attachment.entity in robots else target.pose
+            handle = assets[attachment.entity]
+            if (sampled(pose) or sampled(spec.pose) or getattr(target, "initial_joint_positions", {})
+                    or any(d.field == "default_position" for d in bind_overrides(handle.ir, handle.overrides, attachment.entity))
+                    or any(j.default_position for j in handle.ir.movable_joints)):
+                refuse_deformable(backend, spec, "attachment",
+                                  "needs a fixed bind pose and zero authored initial joint positions")
+            if not handle.ir.movable_joints and attachment.link != handle.ir.root:
+                refuse_deformable(backend, spec, "attachment", "cannot attach to a welded-away non-root rigid link")
+
+
 def kit_scene(scene, assets):
+    _validate_deformables(scene, assets, "isaaclab")
     _validate_joints(assets, "isaaclab")
     _validate_tendons(assets, "isaaclab")
     _validate_draw_targets(scene, assets, "isaaclab")
 
 
 def newton_scene(scene, assets):
+    _validate_deformables(scene, assets, "isaaclab-newton")
     _validate_joints(assets, "isaaclab-newton")
     _validate_tendons(assets, "isaaclab-newton")
     _validate_draw_targets(scene, assets, "isaaclab-newton")

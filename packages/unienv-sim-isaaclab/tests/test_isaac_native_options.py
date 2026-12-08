@@ -57,3 +57,93 @@ def test_newton_disabled_sensors_conflict_before_solver_launch(kind, monkeypatch
             world.reload()
     finally:
         world.close()
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
+    from isaaclab_contrib.coupling import CouplerProxyCfg
+    from isaaclab_newton.physics import MJWarpSolverCfg, VBDSolverCfg
+    from unienv_sim import ClothGrid, DeformableSpec, Pose
+
+    scene = arm_scene()
+    scene.deformables = [DeformableSpec("sheet", "cloth", ClothGrid((.1, .1), (3, 3)), pose=Pose((0, 2, 1)))]
+    scene.physics = PhysicsSpec(backends={isaac_backend: {"solver": {"iterations": 21, "cone": "elliptic"}}})
+    world = isaac_world(scene, physics=isaac_backend)
+    initialize(world)
+    world.step()
+    cfg = world.native.cfg.physics.solver_cfg
+    assert isinstance(cfg, CouplerProxyCfg)
+    assert isinstance(cfg.entries[0].solver_cfg, MJWarpSolverCfg)
+    assert isinstance(cfg.entries[1].solver_cfg, VBDSolverCfg)
+    assert cfg.entries[0].solver_cfg.iterations == 21
+    assert cfg.entries[0].solver_cfg.cone == "elliptic"
+    effective = world.build_report()["native_options"]["physics"]["effective"]
+    assert effective["solver_family"] == "mjwarp+vbd_proxy"
+    assert effective["solver"]["iterations"] == 21
+
+
+def test_kit_clone_capacity_scales_with_scene():
+    from unienv_sim_isaaclab._kit_capacity import plan
+
+    small, large = (plan(n, rigid_shapes=2, deformables=1) for n in (512, 2048))
+    assert (small.fds, large.fds, large.pairs) == (1920, 6528, 2**22)
+    # Peak native demands for K=1..4 measured at 1024 clones.
+    for k, demand in enumerate((532993, 2163713, 4938070, 8830807), 1):
+        capacity = plan(1024, rigid_shapes=2, deformables=k)
+        assert demand <= capacity.minimum_pairs < capacity.pairs
+        assert capacity.pairs == (2**20, 2**22, 2**23, 2**24)[k - 1]
+
+
+@pytest.mark.parametrize("clones, deformables, cloth_count, override, reason", [
+    (1024, 3, 3072, 2**22, "may silently drop contacts"),
+    (1024, 4, 4096, 2**24, "surface limit"),
+    (8192, 2, 0, None, "automatic limit"),
+])
+def test_kit_clone_pair_budget_refuses(clones, deformables, cloth_count, override, reason):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._kit_capacity import check_capacity, plan
+
+    with pytest.raises(UnsupportedError, match=reason) as caught:
+        check_capacity(plan(clones, 2, deformables), override, cloth_count)
+    assert "gpu_found_lost_pairs_capacity" in str(caught.value)
+    assert caught.value.items[0].rule_id == "deformable.clone_capacity.unsupported"
+
+
+@pytest.mark.parametrize("limits, expected", [((1024, 65536), (32768, 65536)), ((65536, 65536), None), ((-1, -1), None)])
+def test_kit_clone_soft_limit(monkeypatch, limits, expected):
+    from unienv_sim_isaaclab._kit_capacity import ensure_fds, resource
+
+    calls = []
+    monkeypatch.setattr(resource, "getrlimit", lambda key: limits)
+    monkeypatch.setattr(resource, "setrlimit", lambda key, value: calls.append((key, value)))
+    report = ensure_fds(32768)
+    assert calls == ([(resource.RLIMIT_NOFILE, expected)] if expected else [])
+    assert report["soft"] == (expected[0] if expected else None if limits[0] == -1 else limits[0])
+
+
+def test_kit_clone_hard_limit_refuses(monkeypatch):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._kit_capacity import ensure_fds, resource
+
+    monkeypatch.setattr(resource, "getrlimit", lambda key: (1024, 4096))
+    monkeypatch.setattr(resource, "setrlimit", lambda *args: pytest.fail("hard limit may not be modified"))
+    with pytest.raises(UnsupportedError, match=r"RLIMIT_NOFILE >= 32768.*hard limit is too low.*LimitNOFILE") as caught:
+        ensure_fds(32768)
+    assert caught.value.items[0].rule_id == "deformable.clone_files.unsupported"
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_kit_clone_pair_capacity_preserves_user_override(isaac_backend, isaac_world):
+    from unienv_sim import ClothGrid, DeformableSpec, Pose
+
+    scene = arm_scene()
+    scene.deformables = [DeformableSpec("sheet", "cloth", ClothGrid((.1, .1), (3, 3)), pose=Pose((0, 2, 1)))]
+    capacity = 2**20
+    scene.physics = PhysicsSpec(backends={isaac_backend: {"physx": {"gpu_found_lost_pairs_capacity": capacity}}})
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+    assert world.native.cfg.physics.gpu_found_lost_pairs_capacity == capacity
+    report = world.build_report()["native_options"]["physics"]["effective"]
+    assert report["physx"]["gpu_found_lost_pairs_capacity"] == capacity
+    assert report["deformable_clone_resources"]["pair_capacity_source"] == "user"

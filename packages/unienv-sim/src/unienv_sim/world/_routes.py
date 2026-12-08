@@ -18,10 +18,18 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
         for output, selector in camera.outputs.items():
-            if output == "rgb_debug" and (selector == "overlay" or (
-                selector is None and (default not in capabilities or not capabilities[default].debug_draw_separate_pass
-                                      or output not in capabilities[default].outputs)
-            )):
+            if output == "rgb_debug" and selector is None:
+                rgb_selector = camera.outputs.get("rgb") or default
+                if rgb_selector in capabilities:
+                    rgb_backend, rgb_variant = rgb_selector, ""
+                else:
+                    rgb_backend, _, rgb_variant = (rgb_selector or "").partition(".")
+                rgb_caps = capabilities.get(rgb_backend)
+                if rgb_caps is not None and rgb_caps.renderers:
+                    rgb_caps = rgb_caps.for_variant(rgb_variant or rgb_caps.renderers[0])
+                    if rgb_caps.debug_draw_separate_pass and "rgb_debug" in rgb_caps.outputs:
+                        selector = rgb_selector
+            if output == "rgb_debug" and selector in (None, "overlay"):
                 selected[output] = None
                 continue
             selector = selector or default
@@ -68,9 +76,11 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 if entity.representation == "particles" and not caps.particle_surfaces:
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
-                if entity.representation != "particles" and not caps.deformable_surfaces:
+                if entity.representation != "particles" and not caps.draws_deformable(
+                        entity.representation, output, split=backend != fused):
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
-                           f"Renderer {backend}.{variant}: deformable surfaces needed by {entity.name!r} are unsupported")
+                           f"Renderer {backend}.{variant}: {entity.representation} surface {output!r} needed by "
+                           f"{entity.name!r} is unsupported on this route")
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")

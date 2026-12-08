@@ -5,7 +5,7 @@ import pytest
 
 from unienv_sim import CameraSpec, ClothGrid, DeformableMaterial, DeformableSpec, Intrinsics, ParticleBlock
 from unienv_sim import PhysicsSpec, Pose, SceneSpec, VolumeGrid, make_world
-from unienv_sim.conformance.scenes import initialize
+from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.state import fields as f
 
 
@@ -51,7 +51,9 @@ def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched(genesis_devi
     mask = np.array([False, True])
     try:
         initialize(world)
-        initial = world.state(include_native=True)[f.NATIVE]["genesis"]["mpm"]
+        whole = world.state(include_native=True)[f.NATIVE]["genesis"]
+        assert set(whole) == {"mpm"}  # the native scene exporter rejects MPM entities
+        initial = whole["mpm"]
         saved = world.state(mask, include_native=True)
         saved[f.NATIVE]["genesis"]["mpm"]["C"][..., 0, 1] = .125
         saved[f.NATIVE]["genesis"]["mpm"]["F"][..., 0, 0] = .96
@@ -235,3 +237,111 @@ def test_genesis_ledger_reports_cloth_and_particle_native_rest_geometry(genesis_
             assert ("deformable.material.pbd" in {item["rule_id"] for item in row["fallbacks"]}) == (name == "cloth")
     finally:
         world.close()
+def test_rod_beam_build_report(world_factory):
+    from dataclasses import replace
+
+    from unienv_sim.conformance.deformable_cases import calibration_scene, material_for
+
+    material = replace(material_for("rod_cantilever"), youngs_modulus=1e5)
+    scene, _ = calibration_scene("rod_cantilever", material)
+    world = world_factory(scene)
+    initialize(world)
+    report = world.build_report()
+    row = report["deformables"]["sample"]
+    assert row["topology"] == "approximated"
+    assert len(row["vertex_map"]["native_vertex_ids"]) == 7
+    assert sum(row["vertex_map"]["weights"]) == 1
+    assert any(i["feature"] == "deformable.rod" and i["category"] == "approximated" for i in report["fallbacks"])
+
+    rest = host(world.state()["sample"][f.VERTEX_POS]).copy()
+    for _ in range(round(.2 / world.world_timestep)):
+        world.step()
+    bent = host(world.state()["sample"][f.VERTEX_POS])
+    assert np.all(rest[:, -1, 2] - bent[:, -1, 2] > .005)
+    l0 = np.linalg.norm(np.diff(rest, axis=1), axis=-1).sum(axis=1)
+    l1 = np.linalg.norm(np.diff(bent, axis=1), axis=-1).sum(axis=1)
+    np.testing.assert_allclose(l1 / l0, 1., rtol=0., atol=.02)
+
+
+@pytest.mark.parametrize("model,rung", [("mpm", "approximated"), ("pbd", "mapped")])
+def test_particle_attachment_preserves_link_offset(world_factory, model, rung):
+    from dataclasses import replace
+    from unienv_sim import Attachment
+    from unienv_sim.assets import Box
+    from unienv_sim.conformance.deformable_cases import _body
+
+    mount = _body("mount", Box((.02, .02, .02)), (-.20, 0, .4))
+    particles = replace(_particle(model), attachments=[Attachment([0], "mount", "body")])
+    scene = SceneSpec(.002, objects=[mount], deformables=[particles], physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    world = world_factory(scene, num_envs=2)
+    initialize(world)
+    key = particles.name
+    initial = host(world.state()[key]["pos"]).copy()
+    pose = host(world.state()["mount"]["root_pose"]).copy()
+    pose[0, 2] += .04
+    for _ in range(120):
+        world.write_state({"mount": {"root_pose": pose}})
+        world.step()
+    delta = host(world.state()[key]["pos"]) - initial
+    assert delta[0, 0, 2] > .03
+    assert abs(delta[1, 0, 2]) < .006
+    assert any(i["feature"] == "deformable.attachment" and i["category"] == rung
+               for i in world.build_report()["fallbacks"])
+
+
+def test_volume_self_contact_stays_refused_on_process_default_precision(world_factory):
+    import genesis as gs
+    from unienv_sim.errors import UnsupportedError
+
+    # Public SAP actually exists, but 1.4.6 cannot use the adapter's process
+    # default precision. Never change gs.init precision for a scene request.
+    initialize(world_factory(SceneSpec(.002)))
+    with pytest.raises(gs.GenesisException, match="32bits precision"):
+        gs.Scene(coupler_options=gs.options.SAPCouplerOptions(enable_fem_self_tet_contact=True))
+    volume = DeformableSpec("sample", "volume", VolumeGrid((.1, .1, .1), (2, 2, 2)), self_collision=True)
+    with pytest.raises(UnsupportedError, match=r"volume self_collision.*process-wide f64.*rigid\+FEM") as error:
+        initialize(world_factory(SceneSpec(.002, deformables=[volume])))
+    assert error.value.items[0].category == "refused"
+
+
+def test_sph_attachment_is_refused(world_factory):
+    from dataclasses import replace
+    from unienv_sim import Attachment
+    from unienv_sim.assets import Box
+    from unienv_sim.conformance.deformable_cases import _body
+    from unienv_sim.errors import UnsupportedError
+
+    mount = _body("mount", Box((.02, .02, .02)), (-.20, 0, .4))
+    particles = replace(_particle("sph"), attachments=[Attachment([0], "mount", "body")])
+    with pytest.raises(UnsupportedError, match="SPH has no particle attachment") as error:
+        initialize(world_factory(SceneSpec(.002, objects=[mount], deformables=[particles])))
+    assert error.value.items[0].category == "refused"
+
+
+def test_rod_large_bend_rotates_sections(world_factory):
+    from unienv_sim.conformance.deformable_cases import calibration_scene, material_for
+    from unienv_sim_genesis._rod import _signed_volume
+
+    scene, _ = calibration_scene("rod_cantilever", material_for("rod_cantilever"))
+    world = initialize(world_factory(scene))
+    beam = world._soft["sample"].beam
+    before = host(world.state()["sample"][f.VERTEX_POS]).copy()
+    angles = np.linspace(0, np.deg2rad(160), before.shape[1])
+    radius = .24 / angles[-1]
+    bent = before[:, :1] + radius * np.stack((np.sin(angles), np.zeros_like(angles), 1. - np.cos(angles)), -1)
+    world.write_state({"sample": {f.VERTEX_POS: bent}})
+    np.testing.assert_allclose(host(world.state()["sample"][f.VERTEX_POS]), bent, atol=3e-7, rtol=0)
+    pos = beam.native.get_state().pos
+    assert (host(_signed_volume(pos[:, beam.tets]) * beam.rest_sign) > 0).all()
+
+
+@pytest.mark.parametrize("invalid", ["1000", True, 0., float("inf")])
+def test_mpm_attachment_stiffness_validation(invalid):
+    from dataclasses import replace
+
+    from unienv_sim_genesis._soft import _material
+
+    spec = _particle("mpm")
+    material = replace(spec.material, overrides={"genesis": {"solver": "mpm", "attachment_stiffness": invalid}})
+    with pytest.raises(ValueError, match="attachment_stiffness.*finite positive"):
+        _material(replace(spec, material=material))

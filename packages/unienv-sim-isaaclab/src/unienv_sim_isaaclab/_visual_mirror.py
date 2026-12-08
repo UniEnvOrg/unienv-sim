@@ -52,6 +52,8 @@ class VisualMirror:
         world = self.world
         world.configure_slot_layouts(frozenset())
         for i, (name, asset) in enumerate(assets.items()):
+            if name in world._soft_visuals:
+                continue
             handle = world._scale_asset(asset, world._scales.get(name, 1.), name)
             self.irs[name] = handle.ir
             label = partial(world._cameras.label_visual, name)

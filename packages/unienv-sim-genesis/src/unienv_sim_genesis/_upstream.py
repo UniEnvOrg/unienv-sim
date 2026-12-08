@@ -496,8 +496,16 @@ def set_nyx_light_units(camera):
     camera._convert_light_dict_to_asset = MethodType(_nyx_light_converter(type(camera)._convert_light_dict_to_asset), camera)
 
 
+# UPSTREAM(render.nyx.gpu_backends)
+def nyx_render_device(camera):
+    try:
+        return camera._shared_metadata.renderer.device
+    except AttributeError as exc:
+        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.10)") from exc
+
+
 # UPSTREAM(render.nyx.live_lighting)
-def reload_nyx_lighting(camera, settings, envs, device):
+def reload_nyx_lighting(camera, settings, envs):
     import torch
 
     # gs-nyx 0.1.9 has no setter for a live light or environment asset.
@@ -513,9 +521,10 @@ def reload_nyx_lighting(camera, settings, envs, device):
     exporter._build_env_maps()
     path = renderer._scene_file_path
     exporter.export_to_file(path)
-    # Drop CUDA imports before freeing the scene buffers. Leave the SDK
-    # and its device running, including when raster shares this world.
-    torch.cuda.current_stream(device).synchronize()
+    # Wait for readers of the imported Vulkan images before freeing them.
+    # PyTorch uses torch.cuda on ROCm too; synchronize Nyx's device, not the
+    # physics device, since the renderer can pick a different GPU.
+    torch.cuda.synchronize(nyx_render_device(camera))
     meta.image_cache.clear()
     renderer._release_interop_buffers()
     renderer.unload_scene()
@@ -713,3 +722,92 @@ def _constraint_rows(world, bind):
     return {'jacobian': np.asarray(jac).tolist(), 'resistance': [float(v) for v in resistance],
             'friction_bounds': bounds,
             'implicit_constraint_mass': world.native.rigid_solver.rigid_config.integrator == gs.integrator.approximate_implicitfast}
+
+
+# UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
+# a user-supplied Python object. Only solver arrays travel in the portable tree.
+class _CheckpointLogFilter(logging.Filter):
+    def filter(self, record):
+        return not record.getMessage().endswith("is exported without it, so a scene loaded from the file holds none.")
+
+
+def batch_checkpoint(scene, *, quiet):
+    import genesis as gs
+
+    only_this_export = _CheckpointLogFilter()
+    if quiet:
+        gs.logger.addFilter(only_this_export)
+    try:
+        return scene.__getstate__()
+    finally:
+        if quiet:
+            gs.logger.removeFilter(only_this_export)
+
+
+def checkpoint_layout(saved):
+    from dataclasses import replace
+
+    import torch
+
+    def shape(a):
+        tensor = torch.as_tensor(a)
+        return tensor.shape, tensor.dtype, tensor.device
+
+    solvers = {name: replace(solver, arrays={key: shape(a) for key, a in solver.arrays.items()})
+               for name, solver in saved.sim.solvers.items()}
+    return replace(saved, sim=replace(saved.sim, solvers=solvers, steps=shape(saved.sim.steps)))
+
+
+def checkpoint_packet(saved, ticket):
+    import torch
+
+    return {
+        "model": ticket.clone(),
+        "steps": torch.as_tensor(saved.sim.steps),
+        "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
+                    for name, solver in saved.sim.solvers.items()},
+    }
+
+
+def restore_batch_checkpoint(scene, packet, ticket, template):
+    from dataclasses import replace
+
+    import torch
+
+    def match(value, template):
+        shape, dtype, device = template
+        value = torch.as_tensor(value, device=device)
+        if value.shape != shape or value.dtype != dtype:
+            raise ValueError("genesis: incompatible checkpoint array shape or dtype")
+        return value
+
+    if (set(packet) != {"model", "steps", "solvers"}
+            or not torch.equal(match(packet["model"], (ticket.shape, ticket.dtype, ticket.device)), ticket)):
+        raise ValueError("genesis: checkpoint belongs to a different compiled model")
+    if packet["solvers"].keys() != template.sim.solvers.keys():
+        raise ValueError("genesis: checkpoint solver set does not match compiled model")
+    solvers = {}
+    for name, solver in template.sim.solvers.items():
+        arrays = packet["solvers"][name]
+        if arrays.keys() != solver.arrays.keys():
+            raise ValueError(f"genesis: invalid checkpoint array names for {name}")
+        solvers[name] = replace(solver, arrays={key: match(arrays[key], a)
+                                               for key, a in solver.arrays.items()})
+    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers,
+                steps=match(packet["steps"], template.sim.steps))))
+
+
+# UPSTREAM(adapter.rod_beam_rest_positions)
+def fem_beam_mesh(entity):
+    import numpy as np
+    import torch
+
+    value = getattr(entity, "init_positions", None)
+    if not isinstance(value, torch.Tensor) or value.shape != (entity.n_vertices, 3):
+        raise RuntimeError("Genesis FEM rest-vertex accessor changed; cannot map rod centreline")
+    points = value.detach().cpu().numpy()
+    elements = np.asarray(getattr(entity, "elems", None))
+    if (not np.isfinite(points).all() or elements.shape != (entity.n_elements, 4)
+            or elements.dtype.kind not in "ui" or elements.min() < 0 or elements.max() >= len(points)):
+        raise RuntimeError("Genesis FEM rest mesh changed; cannot map or validate the rod sweep")
+    return points, elements

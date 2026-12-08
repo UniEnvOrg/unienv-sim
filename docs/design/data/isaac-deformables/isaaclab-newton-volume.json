@@ -1,0 +1,74 @@
+{
+  "backend": "isaaclab-newton",
+  "reference": "genesis",
+  "cases": [
+    "volume_compression",
+    "volume_bounce"
+  ],
+  "overrides": {
+    "k_mu": 4538.949335439552,
+    "k_lambda": 5484.7436923367395
+  },
+  "relative_rmse": {
+    "volume_compression": 0.10023573220389054,
+    "volume_bounce": 0.09383648317166098
+  },
+  "baseline_relative_rmse": {
+    "volume_compression": 0.4758495170273834,
+    "volume_bounce": 0.07030827408966331
+  },
+  "evaluations": 27,
+  "source": "47c2dd75bdd31766a13109079e137d9dc6ab2204e499a3c6fbab6db658b54b52",
+  "channel_relative_rmse": {
+    "volume_compression": [
+      0.10023573220389054
+    ],
+    "volume_bounce": [
+      0.04819044371048597,
+      0.12364567231827123
+    ]
+  },
+  "baseline_channel_relative_rmse": {
+    "volume_compression": [
+      0.4758495170273834
+    ],
+    "volume_bounce": [
+      0.06854981680341307,
+      0.07202381152891693
+    ]
+  },
+  "converged": false,
+  "termination": "The maximum number of function evaluations is exceeded.",
+  "validation_channel_relative_rmse": {
+    "volume_compression/platen_mass=0.25": [
+      0.17903834652112732
+    ],
+    "volume_compression/platen_mass=1.5": [
+      0.3232039694655922
+    ],
+    "volume_bounce/drop_height=0.25": [
+      0.06630408035231192,
+      0.1064521776947298
+    ],
+    "volume_bounce/drop_height=0.45": [
+      0.03593325184954106,
+      0.1242955732620545
+    ]
+  },
+  "baseline_validation_channel_relative_rmse": {
+    "volume_compression/platen_mass=0.25": [
+      0.294025143716815
+    ],
+    "volume_compression/platen_mass=1.5": [
+      0.5760691184842976
+    ],
+    "volume_bounce/drop_height=0.25": [
+      0.06986529170201636,
+      0.053390607638523165
+    ],
+    "volume_bounce/drop_height=0.45": [
+      0.07437261884381588,
+      0.09058981100679615
+    ]
+  }
+}

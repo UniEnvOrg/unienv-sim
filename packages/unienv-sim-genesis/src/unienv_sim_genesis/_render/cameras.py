@@ -34,8 +34,7 @@ class Cameras:
         self._pixel_maps = {}
         self.normal_rays = {}
         cap = BACKEND.render.capabilities
-        self.routes = {c.name: {(key, v) for key, v in world.render_plan.routes.get(c.name, ())
-                                if key != "rgb_debug"} for c in scene.cameras}
+        self.routes = {c.name: set(world.render_plan.routes.get(c.name, ())) for c in scene.cameras}
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for _, v in route}
         self.segmentation = Segmentation(world, self.routes)

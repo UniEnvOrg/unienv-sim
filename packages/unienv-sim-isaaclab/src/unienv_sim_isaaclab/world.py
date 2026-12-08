@@ -14,7 +14,7 @@ from unienv_sim.scene import RobotSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import compose_pose, link_pose_map
-from unienv_sim.state.spaces import entity_state_space, slot_active_space, slot_choice_space
+from unienv_sim.state.spaces import deformable_state_space, entity_state_space, slot_active_space, slot_choice_space
 from unienv_sim.world.timing import physics_substep
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.plugins.torch_cuda import cuda_metadata
@@ -22,6 +22,8 @@ from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
+from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
+                           author_render_mesh, filter_deformable_clones, write_render_meshes)
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch
@@ -62,6 +64,8 @@ class IsaacWorld(SimWorld, Renderer):
             raise ValueError("env_spacing must be positive and finite")
         self.world_timestep = self._dt
         self._native_sensors = []
+        self._soft_cfgs, self._deformables, self._soft_visuals = {}, {}, {}
+        self._attachment_mounts = {}
         self._native_assets = {}
         self._sim = self._cameras = None
         self._mirror = VisualMirror(self)
@@ -137,6 +141,10 @@ class IsaacWorld(SimWorld, Renderer):
             type(sim).clear_instance()
         finally:
             self._rigids = {}
+            self._deformables.clear()
+            self._soft_cfgs.clear()
+            self._soft_visuals.clear()
+            self._attachment_mounts.clear()
             self._target_ids.clear()
             self._mask_indices = None
             self._splats = {}
@@ -167,11 +175,45 @@ class IsaacWorld(SimWorld, Renderer):
                 yield slot_asset_key(slot.name, spec.name), spec, options
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        proxy_bodies = []
+        kit_clone_resources = kit_pair_hint = None
+        if "physics" in roles and scene.deformables:
+            # Match the actual prototype set: reload slots contain only the
+            # chosen asset while park slots contain every variant.
+            names = [item.name for item in (*scene.robots, *scene.objects)]
+            for slot in scene.slots:
+                for i, obj in enumerate(slot.choices):
+                    if self.slot_modes[slot.name] != "reload" or int(sample.values[slot.name]["choice"][0]) == i:
+                        names.append(slot_asset_key(slot.name, obj.name))
+            if self.uses_kit and self.batch_size > 1:
+                from ._kit_capacity import PAIR_CAPACITY, check_capacity, ensure_fds, plan
+
+                shapes = sum(len(link.collisions) for name in names for link in physics_assets[name].ir.links)
+                capacity = plan(self.batch_size, shapes, len(scene.deformables))
+                override = self.options.get("physx", {}).get(PAIR_CAPACITY)
+                cloth_count = self.batch_size * sum(d.representation == "cloth" for d in scene.deformables)
+                check_capacity(capacity, override, cloth_count)
+                kit_pair_hint = capacity.pairs
+                kit_clone_resources = {"open_files": ensure_fds(capacity.fds), "pair_estimate": kit_pair_hint,
+                                       "minimum_pair_estimate": capacity.minimum_pairs,
+                                       "pair_capacity_source": "automatic" if override is None else "user"}
+            elif not self.uses_kit:
+                from ._deformables import refuse as refuse_deformable
+
+                if any(role == "physics" and element.kind == "sensor"
+                       and element.data.get("type") in {"contact_group", "contact_force"}
+                       for element, _, role, _, _ in self.native_inputs.bindings):
+                    refuse_deformable(self.backend_name, scene.deformables[0], "rigid_coupling",
+                                      "cannot use contact sensors with experimental Newton coupling")
+                proxy_bodies = [f"{_REGEX}/Entity{i}" for i, name in enumerate(names)
+                                if any(link.collisions for link in physics_assets[name].ir.links)]
         if not self.uses_kit and "physics" in roles:
             _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
         physics = launch(uses_kit=self.uses_kit, device=self.device,
-                         options=self.options if "physics" in roles else None)
+                         options=self.options if "physics" in roles else None,
+                         physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
+                         kit_pair_hint=kit_pair_hint)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -186,7 +228,7 @@ class IsaacWorld(SimWorld, Renderer):
             create_stage_in_memory=True, save_logs_to_file=False,
         ))
         if "physics" in roles:
-            _native_options.observe(self, self._sim.cfg.physics)
+            _native_options.observe(self, self._sim.cfg.physics, kit_clone_resources=kit_clone_resources)
         try:
             stage = self._sim.stage
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
@@ -213,7 +255,17 @@ class IsaacWorld(SimWorld, Renderer):
                     visual = self._scale_asset(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
                     self.record_built_asset_ir(name, handle.ir)
                     self._spawn_physics(i, name, spec, values, handle, visual)
+                for i, spec in enumerate(scene.deformables):
+                    self._soft_cfgs[spec.name] = author_deformable(self, spec, i)
+                    if self.uses_kit and self._cameras and self._cameras.configs:
+                        self._soft_visuals[spec.name] = author_render_mesh(self, spec, i)
             else:
+                if self.uses_kit and self._cameras and self._cameras.configs:
+                    from unienv_sim.assets import rest_geometry
+
+                    for i, spec in enumerate(scene.deformables):
+                        rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
+                        self._soft_visuals[spec.name] = author_render_mesh(self, spec, i, rest)
                 self._mirror.spawn(scene, visual_assets)
                 self.prepare()
                 self.compile()
@@ -259,6 +311,7 @@ class IsaacWorld(SimWorld, Renderer):
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         _, links, joints = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
+            isolate_clones=bool(self.uses_kit and self.scene.deformables and self.batch_size > 1),
             overrides=self.physics_plan.override_bindings.get(name, ()))
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
@@ -347,6 +400,13 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.utils import instantiate
 
         cfgs = [e.cfg for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
+        if not self.uses_kit:
+            from ._cable import author_cable_attachments
+
+            for spec in self.scene.deformables:
+                if spec.representation == "rod" and spec.attachments:
+                    author_cable_attachments(self, spec, self._soft_cfgs[spec.name])
+        cfgs += list(self._soft_cfgs.values())
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
         width = math.ceil(math.sqrt(self.batch_size))
@@ -355,6 +415,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._origins = self._array(positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
         self._native_assets = {k: instantiate(e.cfg) for k, e in self._entries.items()}
+        self._native_assets.update({k: instantiate(cfg) for k, cfg in self._soft_cfgs.items()})
         self._mirror.instantiate(instantiate)
         self._splats = {key: instantiate(cfg) for key, cfg in self._splats.items()}
         if self._cameras:
@@ -363,7 +424,7 @@ class IsaacWorld(SimWorld, Renderer):
         # The Newton cloner imports only the prototype, then replicates native bodies.
         usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
         self._clone_plan = plan
-        if self.uses_kit and self.batch_size > 1 and self._entries:
+        if self.uses_kit and self.batch_size > 1 and self._entries and not self._soft_cfgs:
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
@@ -382,8 +443,33 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.cloner import replicate
 
         # Build-scoped native contributions have now registered their Newton sites.
-        replicate(self._clone_plan)
-        self._sim.reset()
+        replicate(self._clone_plan, replicate_physics=not (self.uses_kit and self._soft_cfgs))
+        if self.uses_kit and self._soft_cfgs:
+            filter_deformable_clones(self)
+            for spec in self.scene.deformables:
+                if spec.attachments:
+                    author_attachments(self, spec, self._soft_cfgs[spec.name])
+                    for attachment in spec.attachments:
+                        entry = self._entries[attachment.entity]
+                        if entry.fixed and not entry.joints:
+                            self._attachment_mounts[attachment.entity] = spec
+        if not self.uses_kit:
+            for spec in self.scene.deformables:
+                for attachment in spec.attachments:
+                    if spec.representation == "rod":
+                        self._attachment_mounts[attachment.entity] = spec
+        try:
+            self._sim.reset()
+        except RuntimeError as exc:
+            if (self.uses_kit and self._soft_cfgs
+                    and "PhysX deformable view does not cover the declared clone-plan entries" in str(exc)):
+                from ._kit_capacity import PAIR_OPTION, refuse_capacity
+
+                capacity = self._sim.cfg.physics.gpu_found_lost_pairs_capacity
+                raise refuse_capacity(f"PhysX did not initialize every deformable clone with {PAIR_OPTION}={capacity:,}. "
+                                      "Check the PhysX log for pair-buffer or surface-limit errors; raise the buffer "
+                                      "if it overflowed, otherwise reduce the clone or deformable count") from exc
+            raise
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
             return
@@ -448,6 +534,14 @@ class IsaacWorld(SimWorld, Renderer):
                     variant_space[f.ACTIVE] = slot_active_space(self.batch_size, backend=self.backend, device=self.device, semantic=False)
                 elif bind is not None:
                     self._index.setdefault(slot.name, bind.index)
+        from ._cable import CableBinding
+
+        for spec in self.scene.deformables:
+            name = spec.name
+            cls = CableBinding if spec.representation == "rod" else NodalBinding
+            self._deformables[name] = cls(self, spec, self._native_assets[name])
+            spaces[name] = deformable_state_space(spec, self.rest_geometry(name), self.batch_size,
+                                                  backend=self.backend, device=self.device, dtype=torch.float32)
         self._space = DictSpace(self.backend, spaces, device=self.device)
 
     def _bindings(self, entity, rows):
@@ -464,6 +558,7 @@ class IsaacWorld(SimWorld, Renderer):
         if self._cache is None:
             rows = self._rows(None)
             self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
+            self._cache.update({key: binding.read(rows) for key, binding in self._deformables.items()})
             pack_slots(self, rows, self._cache)
         if mask is None:
             return self.overlay_controller_state(self._cache)
@@ -477,6 +572,22 @@ class IsaacWorld(SimWorld, Renderer):
         checks = []
         updates = checked_state(self, fields, rows, checks)
         validate_device_checks(checks)
+        for name, spec in self._attachment_mounts.items():
+            pose = updates.get(name, {}).get(f.ROOT_POSE)
+            if pose is not None:
+                old = self._rigids[name].pose[rows]
+                old_quat = old[:, 3:]
+                old_quat = old_quat / old_quat.norm(dim=1, keepdim=True)
+                quat = pose[:, 3:]
+                aligned = torch.where((quat * old_quat).sum(1, keepdim=True) < 0, -quat, quat)
+                if not (torch.allclose(pose[:, :3], old[:, :3], rtol=0, atol=1.e-7)
+                        and torch.allclose(aligned, old_quat, rtol=0, atol=2.e-7)):
+                    from ._deformables import refuse as refuse_deformable
+
+                    refuse_deformable(self.backend_name, spec, "attachment",
+                                      f"cannot move fixed attachment mount {name!r} by a pose write")
+                # Identical normalized pose writes are no-ops for this mount.
+                updates[name].pop(f.ROOT_POSE)
         changes, actions = plan_slot_writes(self, rows, updates)
         if len(rows) and updates:
             self._cache = None
@@ -491,6 +602,9 @@ class IsaacWorld(SimWorld, Renderer):
             for name, selected, patch, active in actions:
                 bind = self._rigids.get(name)
                 if not len(selected):
+                    continue
+                if name in self._deformables:
+                    self._deformables[name].write(selected, patch)
                     continue
                 if bind is None:
                     for field, values in patch.items():
@@ -604,6 +718,10 @@ class IsaacWorld(SimWorld, Renderer):
         self._cache = None
 
     def step(self):
+        if not self.uses_kit:
+            for binding in self._deformables.values():
+                if isinstance(binding, NodalBinding):
+                    binding.update_pins(self._rows(None))
         for bind in self._rigids.values():
             bind.step()
         self._sim.step(render=False)
@@ -624,7 +742,11 @@ class IsaacWorld(SimWorld, Renderer):
 
     def sync(self, state, mask=None):
         if "physics" not in self.roles:
-            self._mirror.sync(state, self._rows(mask))
+            rows = self._rows(mask)
+            self._mirror.sync(state, rows)
+            if self._soft_visuals and len(rows):
+                write_render_meshes(self, state, rows)
+                self._cameras.invalidate()
 
     def _mount_pose(self, entity, link, rows):
         return self._mirror.mount_pose(entity, link, rows)

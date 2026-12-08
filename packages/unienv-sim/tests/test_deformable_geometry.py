@@ -155,3 +155,21 @@ def test_state_transfer_refuses_same_size_different_rest_geometry():
     assert check_compatible(a, a).ok
     report = check_compatible(a, b)
     assert not report.ok and any("rest_geometry" in m.detail for m in report.mismatches)
+
+
+def test_deformable_render_capabilities_are_per_representation_and_route():
+    from unienv_sim.plugins import PhysicsCapabilities, RenderCapabilities
+
+    physics = PhysicsCapabilities(deformables=frozenset({"cloth", "rod"}), deformable_attachments=frozenset({"cloth", "rod"}))
+    assert physics.deformable_fixed_attachment_motion == frozenset({"cloth", "rod"})
+    with pytest.raises(ValueError, match="Fixed attachment motion requires attachment support"):
+        PhysicsCapabilities(deformables=frozenset({"cloth"}), deformable_fixed_attachment_motion=frozenset({"cloth"}))
+    renderer = RenderCapabilities(deformable_surfaces=True, split_deformable_surfaces=False,
+                                  outputs=frozenset({"rgb", "normals", "seg_visual"}),
+                                  deformable_outputs={"cloth": frozenset({"rgb", "normals"}),
+                                                      "rod": frozenset({"rgb", "seg_visual"})})
+    assert renderer.draws_deformable("cloth", "normals")
+    assert renderer.draws_deformable("rod", "seg_visual")
+    assert not renderer.draws_deformable("cloth", "seg_visual")
+    assert not renderer.draws_deformable("rod", "rgb", split=True)
+    assert not renderer.draws_deformable("volume", "rgb")

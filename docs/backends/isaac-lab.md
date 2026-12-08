@@ -8,7 +8,7 @@ share the portable scene and state contracts but use different runtimes:
 | Physics backend | Native solver | Default renderer | Runtime |
 | --- | --- | --- | --- |
 | `isaaclab` | PhysX | `isaaclab.rtx` | Isaac Sim / Omniverse Kit |
-| `isaaclab-newton` | Newton with MuJoCo Warp | `isaaclab-newton.warp` | Kit-less |
+| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.warp` | Kit-less |
 
 Install Isaac Lab 3 in its own Python 3.12 environment. The Kit wheel and
 its dependency resolver options differ from the kit-less install; see the
@@ -20,3 +20,224 @@ pairing RTX with a physics runtime that cannot share the Kit process.
 
 The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md)
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
+
+
+## Deformables
+
+Both backends import the cached canonical cloth triangles and volume tetrahedra, and
+transfer `(N, V, 3)` position and velocity in portable world coordinates. Isaac Lab's
+clones use translated native origins; these do not enter state. Kit verifies native
+simulation, collision and rest data against the authored mesh. Unexpected topology is
+refused, not silently re-tetrahedralized or compacted. This says nothing about matching
+dynamics across solvers.
+
+| Backend | Representation | State | Attachments | Self-collision | Two-way rigid contact | Rendering |
+| --- | --- | --- | --- | --- | --- | --- |
+| PhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Exact, RTX state mirror |
+| PhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Exact, RTX state mirror |
+| PhysX | Rod | Refused | Refused | Refused | Refused | Refused |
+| Newton | Volume | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
+| Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
+| Newton | Rod | Approximated | Native position pins on fixed mounts | Native nonadjacent contact; disabling it alone is approximated | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |
+
+- **PhysX:** explicit vertex IDs bind to an exposed rigid/robot link at its authored offset.
+  Driven links follow the constraint; a fixed single-body mount stays at its bind pose.
+  A root-pose write that moves that fixed mount is refused. The GPU rigid-body tensor
+  view cannot set a kinematic target, and a tensor teleport alone did not move the pin.
+  Mount, initial joints and deformable pose must determine one fixed bind configuration.
+  Self-collision uses the native PhysX rest-neighbour filter. The rest offset is the
+  requested radius (2 mm by default with self-collision enabled); the filter and
+  contact offsets are twice the radius.
+  **Volume self-contact is gap-limited.** For two 40 mm cubes at 2 mm radius,
+  starting 6 mm apart gave no response at 0.25 m/s, 10 mm gave partial contact,
+  and 16 mm (8 radii) passed a strict vertex-separation test at 0.25 and 0.5 m/s.
+  Contact onset was around five radii; this is a measured fixture limit, not a
+  general exclusion formula. Lowering the public rest/contact offsets and
+  self-collision filter distance did not recover the 6 mm case. Cloth is native.
+  Native PhysX replication does not copy these deformables;
+  the adapter uses USD clones plus one inverted collision group per environment, as the
+  authored PhysX Lift tasks do. Portable intra-asset exclusions remain per-shape pairs.
+  A verbatim native USD asset with its own collision groups is refused in a
+  batched deformable scene rather than rewriting those group policies. The
+  [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering)
+  describes how an inverted graph changes pair eligibility. The installed Lab
+  3.0.0 cloner sets inversion scene-wide and authors a separate group for every
+  environment; it does not preserve independently authored group graphs.
+  The adapter sizes the broadphase buffer quadratically in total deformables,
+  adds local-pair headroom, rounds up to a power of two, and retains the native
+  default as a floor. At 1,024 clones with 1–4 cloths each, low-buffer PhysX
+  diagnostics reported 0.53, 2.16, 4.91 and at least 8.78 million pairs; the
+  fourth also hit the upstream surface limit. A 1,024×3 scene gets 8,388,608
+  entries automatically; 2,048×1 gets 4,194,304. The automatic ceiling is
+  67,108,864 entries (about 2 GiB at the measured 32 bytes per entry). An
+  explicit `physics.backends.isaaclab.physx.gpu_found_lost_pairs_capacity`
+  wins if it meets the estimated minimum; smaller values are refused rather
+  than risking silent contact loss. If the estimate exceeds the automatic
+  ceiling, reduce the batch or supply a sufficient buffer explicitly after
+  checking GPU memory. The buffer won't raise the surface limit: the adapter
+  refuses 4,096 or more cloth instances in this Isaac Sim release.
+  The soft open-file estimate is 384 + 3 per deformable instance, fitted to
+  observed peaks of approximately 320 + 2 per instance. The build raises and
+  logs the process soft `RLIMIT_NOFILE` as needed, without changing the hard
+  limit. Increase the shell or service's hard limit only if the typed build
+  error requests it. Find the effective values and estimates under
+  `native_options.physics.effective` in the BuildReport.
+- **Materials:** PhysX volume uses Young's modulus and Poisson's ratio directly. PhysX
+  cloth maps isotropic integrated membrane stiffness through thickness; independent
+  stretch/shear combinations that cannot be represented are refused. Newton volume
+  maps E/ν to Lamé moduli; Newton cloth maps areal density and substitutes triangle
+  elastic/area terms and an edge bending term. The latter is an approximation, not an
+  equivalent constitutive law. A Newton scene must share rigid-contact friction and,
+  if nodal self-contact is enabled, the self-contact flag and radius.
+- **Newton coupling:** Isaac Lab 3.0 ships experimental-public `CouplerProxyCfg` in
+  `isaaclab_contrib.coupling`. In a mixed scene, MJWarp owns rigid bodies and retains
+  its normal solver options; VBD owns cloth and volume particles or the cable
+  segments. There is no implicit switch of rigid objects to VBD. The proxy moves
+  from MJWarp to VBD; `two_way` gives lagged, under-relaxed force feedback (0.15),
+  not a simultaneous or symmetric solve. `one_way` sets feedback to zero. A scene
+  with proxies has one shared mode, and coupled contact sensors are refused.
+  The VBD entry follows the authored Franka tasks with 10 iterations and two
+  substeps for cloth/volume or four for cable. Shared contact friction does not
+  provide a separate friction pair for each deformable. Fast/high-impulse contact
+  can be unstable with explicit feedback. The small-gripper probe needed a 1 ms
+  tick; larger ticks rebounded rather than sustaining a squeeze. At 1 ms the late
+  mean block width was 136.4 mm versus 140.0 mm unloaded, and mean summed finger
+  travel was 40.6 mm versus 81.6 mm unloaded. With one-way coupling, both loaded
+  and unloaded travel were 81.6 mm.
+- **Newton cable:** `CableObjectCfg` requires one standalone, open unwelded curve.
+  Reads average adjacent segment endpoints at unpinned interior vertices and use
+  the incoming segment endpoint at a pinned interior vertex, as the Newton
+  importer does. Writes reconstruct fixed-length segment poses and
+  linear/angular velocities. Axial state and twist are not conserved; the rest centerline and vertex IDs
+  are unchanged. Young's modulus and its isotropic shear modulus map to the
+  elastic settings. Lab's 3.0.0 `CableMaterialCfg` has no damping fields; the
+  Newton USD schema 0.8.0 exposes them, and the adapter applies the requested
+  damping to stretch, shear, bend and twist. Static point pins use Newton's
+  documented `PhysicsAttachment` import. Two native vertex constraints give a
+  cantilever without a post-step projection; this is not an orientation weld.
+  In the two-clone, 120-tick probe, the one-point, two-point and middle pins
+  drifted at most 2.87, 0.72 and 2.39 µm respectively. Newton warns that parallel
+  ball joints on one segment can behave differently in other configurations.
+  With damping 5 instead of zero, the test tip reached a minimum and final
+  height of 0.825 m instead of 0.499 m and 0.839 m.
+  Articulated and moving cable mounts remain refused because the importer has
+  no verified reaction path through the MJWarp/VBD proxy. Cable self-contact cannot be selected
+  independently of capsule collision: the BuildReport records that nonadjacent
+  capsules may contact even when portable self-collision was not requested.
+  Explicit cable friction also sets the scene's default shape friction, so may
+  affect rigid shapes without an authored material. Installed PhysX has
+  no `CableObject` implementation, and the upstream cable lift is Newton-only.
+- **Newton nodal pins:** cloth and volume use Lab's `write_nodal_kinematic_target_to_sim_index`
+  and `write_data_to_sim`. A stationary target is mapped, not exact: under load,
+  the fixed-pin probe drifted up to 1.3 mm vertically, and after a larger drive
+  the pin wandered up to 2.3 mm even after the mount stopped.
+  Moving targets follow the link pose read at the start of each outer tick, without
+  a pin reaction force. Both cloth and volume pins followed a 35 mm driven
+  articulation slide within 0.07 mm. An abrupt 40 mm masked root teleport
+  reached the translated target within 10 mm; this is not an exact moving weld.
+  These targets do not replace a two-way attachment solver.
+- **Rendering:** RTX draws the portable boundary directly from state and supports
+  labels. Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
+  requested deformable colour/opacity are dropped by the installed Warp path.
+  Labelled capsule paths provide rod segmentation. Cloth and volume hits have a
+  single synthetic triangle ID, so they cannot expose per-object segmentation.
+  Split Warp deformable rendering remains refused.
+
+### Upstream checks at Isaac Lab 3.0.0
+
+The [3.0.0 release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
+list VBD, rigid/deformable coupling, Warp cameras and cable examples. The versioned
+[deformables and cables](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html)
+concept and [deformable object how-to](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/run_deformable_object.html)
+cover the asset paths. The installed `isaaclab_physx.assets` has no cable asset,
+matching the concept table. PhysX self-contact uses the installed
+`PhysxDeformableBodyCfg.self_collision` and `self_collision_filter_distance` fields
+on Isaac Sim 6.2.0.0. The [Omni Physics 110.1 deformable guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/deformables/deformable_bodies.html)
+describes the offset controls, but neither it nor the Lab 3.0.0 how-to promises
+close-rest volume self-contact. The fixed mount test separately showed the
+installed public GPU rigid-body view cannot write kinematic targets.
+
+The versioned [cable collision](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-collision)
+and [cable limitations](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-limitations)
+sections describe non-adjacent segment contact, position-only ball pins, and no Lab cable
+material damping fields. `NewtonCurvesDeformableMaterialAPI` in Newton USD Schemas
+0.8.0 and Newton 1.6.1 cable material import supply the damping mapping. The installed `CableCfg`/`CableObjectCfg` do not expose a switch
+that separates cable self-contact from rigid contact; the portable adapter does not
+advertise independent cable self-contact control. The installed `CableObject`
+validates an unwelded articulation with exactly N−2 cable joints for N vertices.
+Multiple pinned positions are not equivalent to a native end fitting. The
+[VBD guide](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/solver_tuning_vbd.html#newton-vbd-proxy-coupling)
+and [coupled solvers concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/coupled_solvers.html)
+locate `isaaclab_contrib.coupling` and state the contact-sensor restriction, which
+is also implemented by the installed coupling manager. The adapter does not use
+experimental ADMM attachments or expose a general inter-solver attachment.
+
+The versioned [renderers concept and examples](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
+and [camera output guide](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/sensors/camera.html)
+list Warp segmentation in general, not per-deformable identity. The installed
+Newton 1.6.1 ray tracer broadcasts one synthetic triangle hit ID for soft meshes;
+the installed Lab Warp semantic mapper marks synthetic hits unlabelled. This
+agrees with the RGB/depth hit and missing-ID probes. The installed cable geometry
+provider and deformable simulation data use the physics clone plan; the adapter
+has no independent Warp bridge for deformable vertices on a split route.
+
+### Authored Isaac Lab tasks
+
+The installed `isaaclab_tasks` registers `Isaac-Lift-{Soft,Cloth,Cable}-Franka`
+and each `-Camera` variant. The separate MPM particle tasks in contrib are
+`IsaacContrib-Franka-Pour` and `IsaacContrib-UR10-Particle-Push` (outside this
+adapter's scope). The installed `isaaclab_tasks_experimental` contains no
+registered deformable or particle task.
+
+Run `scripts/smoke_isaac_deformables.py` with the Newton interpreter and Lab's
+optional tetrahedralization dependencies to compare the three camera tasks
+with portable rebuilds. The smoke comparison uses the same Franka USD, timestep,
+material presets and number of ticks, and reports centroid displacement rather
+than assuming matching meshes, resets, commands or pixels. In a three-action
+run the centroid displacement differed by 27.53 mm (soft), 18.87 mm (cloth) and
+5.91 mm (cable); all six runs stepped and produced nonconstant RGB.
+
+### Calibration and reproducibility
+
+The fitted overrides are reports, not default materials. Cloth uses the MuJoCo
+reference; volume uses the Genesis FEM reference. Newton cloth now includes the pinned sag fixture. The Newton rod cantilever also uses MuJoCo.
+The volume reports include two held-out platen loads and two held-out release
+heights, with per-channel relative RMSE. The shared 10% application gate still
+applies to every channel. No calibration changes the portable material values
+or establishes solver equivalence.
+
+| Backend | Cloth fit | Volume fit |
+| --- | --- | --- |
+| PhysX | [MuJoCo sag and drape](../design/data/isaac-deformables/isaaclab-cloth.json) | [Genesis compression and bounce](../design/data/isaac-deformables/isaaclab-volume.json) |
+| Newton proxy | [MuJoCo sag and drape](../design/data/isaac-deformables/isaaclab-newton-cloth.json) | [Genesis compression and bounce](../design/data/isaac-deformables/isaaclab-newton-volume.json) |
+
+Case relative RMSE before → after: PhysX sag **20.64 → 12.27%**, drape
+**4.46 → 4.41%**, compression **8.46 → 6.14%**, bounce **37.11 → 27.87%**;
+Newton sag **27.74 → 5.08%**, drape **4.97 → 5.37%**, compression
+**47.58 → 10.02%**, bounce **7.03 → 9.38%**, and rod cantilever
+**72.17 → 59.06%**. The Newton cloth and rod fits did not converge within the
+budget. The cloth case channels are below 10%, but the fit trades a little drape
+accuracy for sag. The rod remains above the application gate.
+The worst held-out volume channel was **62.12%** on PhysX
+and **32.32%** on Newton. Neither combined volume fit passes the application
+gate, and the Newton fit trades some bounce accuracy for compression.
+
+Run the CLI with the candidate's interpreter and, when the reference simulator
+is installed separately, `--reference-python` pointing at that interpreter.
+For example, with the two paths set by the caller:
+
+```sh
+"$NEWTON_PYTHON" scripts/calibrate_deformables.py isaaclab-newton cloth_sag cloth_drape \
+  --device cuda:0 --reference-device cpu --reference-python "$MUJOCO_PYTHON" \
+  --parameter tri_ke=32,2,2000 --parameter edge_ke=0,0,.2 \
+  --evaluations 5 --report /tmp/isaaclab-newton-cloth.json
+```
+
+Other fit starts and bounds (`initial,low,high`, five optimizer evaluations except rod: eight):
+
+| Fit | Native parameters |
+| --- | --- |
+| PhysX cloth | `youngs_modulus=20000,1500,100000`, `surface_bend_stiffness=0,0,500000` |
+| PhysX volume | `youngs_modulus=20000,3000,80000`, `elasticity_damping=.003,0,.15` |
+| Newton volume | `k_mu=8000,1200,32000`, `k_lambda=8000,1200,32000` |
+| Newton rod | `stretch_stiffness=20000,1000,1000000`, `bend_stiffness=20000,100,1000000`; [MuJoCo cantilever report](../design/data/isaac-deformables/isaaclab-newton-rod.json) |

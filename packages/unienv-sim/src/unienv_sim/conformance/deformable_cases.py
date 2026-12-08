@@ -13,7 +13,7 @@ from unienv_sim.assets.calibration import (REFERENCES, cache_calibration, calibr
 from .scenes import host, initialize
 
 
-CATEGORIES = {"cloth_sag": "cloth", "cloth_drape": "cloth", "rod_cantilever": "rod", "volume_compression": "volume",
+CATEGORIES = {"cloth_sag": "cloth", "cloth_drape": "cloth", "rod_cantilever": "rod", "rod_cantilever_static": "rod", "volume_compression": "volume",
               "volume_bounce": "volume", "dam_break": "liquid", "angle_of_repose": "granular"}
 
 
@@ -59,6 +59,8 @@ def calibration_scene(case, material, *, platen_mass=.75, drop_height=.35):
             objects = [_body("sphere", Sphere(.085), (0., 0., .50))]
             d = DeformableSpec("sample", kind, source, material, Pose((0., 0., .61)), friction=.45)
     elif kind == "rod":
+        if case == "rod_cantilever_static":
+            times = np.linspace(4.5, 5., 11)
         objects = [_body("mount", Box((.02, .02, .02)), (-.12, 0., .65))]
         d = DeformableSpec("sample", kind, Rod(.24, 7), material, Pose((0., 0., .65)),
                            attachments=[Attachment([0, 1], "mount", "body")])
@@ -100,7 +102,7 @@ def _measure(case, points, rest):
         return [rest[:, 2].mean()-z.mean(), rest[:, 2].max()-z.min()]
     if case == "cloth_drape":
         return [np.ptp(z), np.quantile(z, .25)]
-    if case == "rod_cantilever":
+    if CATEGORIES[case] == "rod":
         return [rest[-1, 2]-z[-1]]
     if case == "volume_compression":
         # Follow the authored end-face IDs rather than whichever two vertices
@@ -153,8 +155,10 @@ def trace(backend, case, material, *, device=None, timestep=None, platen_mass=.7
 
 
 def calibrate(backend, cases, material, parameters, *, reference=None, max_evaluations=16,
-              device=None, reference_device=None):
+              device=None, reference_device=None, reference_trace=None, reference_versions=None):
     """Fit nominal fixtures; validate volume responses at two held-out loads/heights."""
+    if reference_trace is None:
+        reference_trace = trace
     cases = tuple(cases)
     refs = {REFERENCES[k] for k in cases}
     if not cases or (reference is None and len(refs) != 1):
@@ -169,12 +173,17 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
                 "reference_device": None if reference_device is None else str(reference_device),
                 "held_out": held_out}
 
+    if reference_versions is not None:
+        document["versions"][reference] = tuple(reference_versions)
+
     def generate():
         def patch(values):
             return replace(material, overrides={**material.overrides,
                            backend: {**material.overrides.get(backend, {}), **values}})
 
-        targets = {case: trace(reference, case, material, device=reference_device) for case in cases}
+        targets = {case: reference_trace(reference, case, material, device=reference_device) for case in cases}
+        held_targets = {label: reference_trace(reference, case, material, device=reference_device, **cfg)
+                        for label, (case, cfg) in held_out.items()}
 
         def measure(values):
             return {case: trace(backend, case, patch(values), device=device) for case in cases}
@@ -185,7 +194,7 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
         baseline = patch({key: limits[0] for key, limits in parameters.items()})
         fitted = patch(fit.overrides)
         for label, (case, cfg) in held_out.items():
-            target = trace(reference, case, material, device=reference_device, **cfg)
+            target = held_targets[label]
             held_base[label] = channel_relative_rmse(trace(backend, case, baseline, device=device, **cfg), target)
             held_fit[label] = channel_relative_rmse(trace(backend, case, fitted, device=device, **cfg), target)
         return replace(fit, validation_channel_relative_rmse=held_fit, baseline_validation_channel_relative_rmse=held_base)
@@ -196,6 +205,6 @@ def calibrate(backend, cases, material, parameters, *, reference=None, max_evalu
 def material_for(case):
     # The 256-sample dam column has ~5–6 cm spacing. A diameter of 1.8 cm
     # leaves it below SPH's supported neighbour density; use 6 cm instead.
-    return DeformableMaterial(density=900., youngs_modulus=2e4, poisson_ratio=.25,
+    return DeformableMaterial(density=900., youngs_modulus=1e7 if case == "rod_cantilever_static" else 2e4, poisson_ratio=.25,
                               radius=.03 if case == "dam_break" else .009,
-                              thickness=.004 if case.startswith("cloth") else None, damping=.003)
+                              thickness=.004 if case.startswith("cloth") else None, damping=.05 if case == "rod_cantilever_static" else .003)

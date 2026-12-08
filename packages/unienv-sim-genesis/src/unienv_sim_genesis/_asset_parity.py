@@ -1,6 +1,8 @@
 """Simulator-free Genesis adapter rules."""
 
-from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
+from collections.abc import Mapping
+
+from unienv_sim.assets.ir import Box, Cylinder, Mesh, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.parity import ParityRule, ParityRules
 
@@ -10,6 +12,11 @@ PHYSICS_ADAPTER_RULES = ParityRules("physics", (
     ParityRule("physics.genesis.coupling.unsupported", "joint.coupling", "refused", "reject unsupported joint coupling"),
     ParityRule("physics.genesis.contact.unsupported", "geom.contact_parameters", "refused", "reject unsupported contact settings"),
     ParityRule("physics.genesis.feedback", "actuator.feedback", "approximated", "hold adapter torque over substeps"),
+    ParityRule("physics.genesis.contact_force", "sensor.ContactForce", "mapped", "rotate link-local force into world frame"),
+    ParityRule("physics.genesis.native_joint_torque", "sensor.joint_shaft_effort", "native", "read native output-shaft effort as a separate measurement"),
+    ParityRule("physics.genesis.amdgpu", "physics.amdgpu", "native", "select experimental upstream AMDGPU rigid physics"),
+    ParityRule("physics.genesis.amdgpu.nonrigid", "physics.amdgpu.nonrigid", "refused", "require CPU or NVIDIA CUDA for deformables or particles"),
+    ParityRule("physics.genesis.native_contact_layout", "sensor.ContactForce", "refused", "require build-time rigid links"),
     ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
 ))
 
@@ -35,6 +42,30 @@ def validate_scene(scene, assets):
                 raise SelectionError(message, items=(item,))
 
 
+def mesh_collision_mode(ir):
+    """FileMorph controls all cooked colliders; never change unspecified mesh policy."""
+    modes = {g.mesh_approximation for link in ir.links for g in link.collisions
+             if not isinstance(g.geometry, (Box, Cylinder, Plane, Sphere))}
+    if len(modes) == 1:
+        return next(iter(modes))
+    return None
+
+
+def mesh_collision_options(ir, tuning):
+    if not isinstance(tuning, Mapping):
+        raise ValueError("Genesis mesh_collision tuning must be a mapping")
+    mode = mesh_collision_mode(ir)
+    if mode == "mesh":
+        return {"convexify": False}
+    if mode == "convex_hull":
+        return dict(convexify=True, decompose_object_error_threshold=float("inf"),
+                    decompose_robot_error_threshold=float("inf"))
+    if mode == "convex_decomposition":
+        return {"convexify": True, "decompose_object_error_threshold": 0.,
+                "decompose_robot_error_threshold": 0., **tuning}
+    return {}
+
+
 def physics_transport(ir):
     # add_rigid rebuilds the non-scalar DOFs, dynamics and equalities; Rigid
     # consumes canonical actuator definitions, not URDF's transport limits.
@@ -54,7 +85,13 @@ def physics_transport(ir):
     scalar = _scalar_joint_names(ir)
     couplings = {c.follower for c in ir.couplings if _supports_coupling(c, scalar)}
 
+    mesh_mode = mesh_collision_mode(ir)
+    mapped_meshes = {g.name for link in ir.links for g in link.collisions
+                     if mesh_mode and isinstance(g.geometry, (Mesh, TriangleMesh)) and g.mesh_approximation == mesh_mode}
+
     def declared_restore(loss):
+        if loss.feature == "mesh_collision" and loss.item in mapped_meshes:
+            return "asset.mesh_collision.mapped", f"Map entity-wide {mesh_mode} to Genesis FileMorph mesh cooking"
         return (loss.feature in restored or loss.feature == "joint_coupling" and loss.item in couplings or loss.feature == "contact_parameters" and loss.item in contacts
                 or loss.feature == "collision_geometry" and loss.item in planes)
 
