@@ -75,8 +75,12 @@ including the solver options, assets, sensors and controllers. The loader does n
 identity, engine versions, or physics values. Loading a packet into a different scene with the same
 array schema can succeed and gives undefined physics, not an error.
 
-The loader checks the packet's keys, array shapes, dtypes and indices used to address storage before
-writing. These errors raise `NativeStateMismatch`, with a `reason` and `path` for diagnosis. For
+The loader checks the packet's keys, array shapes and dtypes before writing. It does not inspect
+array contents, including native indices. Restore only trusted snapshots, not hand-edited or untrusted
+native packets. Schema errors raise `NativeStateMismatch`, with a `reason` and `path` for diagnosis.
+Portable writes and actuator commands likewise expect valid numeric inputs; the device path does not
+check finite values or validate that a quaternion is nonzero. Fixed-root twist and reload topology
+fields can be echoed in snapshots, but they do not change a fixed velocity or reload choice. For
 row-addressable backends the destination may have a different batch size if the mask selects the
 same number of rows. Genesis exposes a single indivisible record with `whole_batch: true` and
 `batch_size` metadata; its arrays must fit the destination batch. Omit `mask` on native calls to Genesis.
