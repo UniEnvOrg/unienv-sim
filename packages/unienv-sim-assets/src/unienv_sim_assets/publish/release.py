@@ -1,0 +1,143 @@
+"""Publish a verified release or mark an immutable version yanked."""
+from copy import deepcopy
+from datetime import datetime, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from .. import store
+from ..licenses import LicensePolicyError
+from ..ref import Version, parse_ref
+from ..resolver import _exact, _repo
+from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, public_only, staged, write
+from .pack import record
+from .parity import BACKENDS
+from .verify import GATES
+
+
+def _now():
+    return datetime.now(timezone.utc)
+
+
+def _release(index, reserved=()):
+    prefix = f"release/{_now():%Y-%m-%d}."
+    prior = [row["release"] for versions in index["packages"].values() for row in versions.values()]
+    return prefix + str(1 + max((int(tag[len(prefix):]) for tag in (*prior, *reserved)
+                                 if tag.startswith(prefix) and tag[len(prefix):].isdigit()), default=0))
+
+
+def _verified(envelope, tier, parent):
+    sidecar = store.read_json(envelope / SIDECAR)
+    report = store.read_json(envelope / REPORT)
+    if report["index_parent"] != parent:
+        raise ValueError("Index race: verify again against the current repository snapshot")
+    for key in ("id", "version", "tier", "digest", "parity", "licenses", "file_licenses", "parts", "kind", "physics_class"):
+        if report[key] != sidecar[key]:
+            raise ValueError(f"Verification is not bound to the staged {key}")
+    if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
+        raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
+    if report.get("schema") != 1 or report.get("ok") is not True or set(report["gates"]) != set(GATES) or any(
+            row["status"] != ("skipped" if key == "G7" and sidecar["kind"] in NO_PHYSICS else "passed")
+            for key, row in report["gates"].items()):
+        raise ValueError(f"All verification gates must pass for {sidecar['id']}")
+    if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(BACKENDS) or set(sidecar["parity"]) != set(BACKENDS)):
+        raise ValueError("Publish requires verify --backends all")
+    for name in (SIDECAR, LOCK, "package.toml"):
+        if record(envelope / name) != report["inputs"][name]:
+            raise ValueError(f"Staged {name} changed since verification")
+    inventory = store.Inventory.read(sidecar)
+    if store._file_stats(envelope / "tree").keys() != inventory.hashes.keys():
+        raise ValueError("Plain tree listing changed since verification")
+    store._verify(envelope / "tree", inventory.hashes)
+    for name, expected in inventory.archives.items():
+        archive = envelope / name
+        if not store._regular(archive) or record(archive) != {"sha256": expected.sha256, "size": expected.size}:
+            raise ValueError(f"Staged archive changed since verification: {name}")
+    return sidecar
+
+
+def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None):
+    tier = catalog.tier
+    if tier == "nc" and public_only():
+        raise LicensePolicyError("public-only policy refuses the NC repo")
+    remote = catalog.transports[tier]
+    snapshot = catalog.snapshot(tier)
+    index = deepcopy(snapshot.index)
+    tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
+    changes, sidecars = {}, []
+    for envelope in staged(staging):
+        unverified = store.read_json(envelope / SIDECAR)
+        if unverified["version"] in index["packages"].get(unverified["id"], {}):
+            raise ValueError(f"Version is immutable: {unverified['id']}@{unverified['version']}")
+        sidecar = _verified(envelope, tier, snapshot.parent)
+        catalog.add(envelope, sidecar)
+        id, version = sidecar["id"], sidecar["version"]
+        base = f"packages/{id}/{version}"
+        for name in (SIDECAR, *(row["name"] for row in sidecar["archives"])):
+            changes[f"{base}/{name}"] = envelope / name
+        index["packages"].setdefault(id, {})[version] = {
+            "release": tag, "digest": sidecar["digest"], "kind": sidecar["kind"], "licenses": sidecar["licenses"],
+            "size": sum(row["size"] for row in sidecar["archives"]), "yanked": None}
+        sidecars.append(sidecar)
+    # A version verified in a larger staging group cannot be published alone
+    # if that would strand a reference. Check the actual release subset again.
+    for sidecar in sidecars:
+        for value in sidecar["parts"].values():
+            catalog.select(value)
+    description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
+                   "paths": [*sorted(changes), "index.json"], "packages": sidecars}
+    if dry_run:
+        return description
+    if approve is None or not approve(description):
+        raise ValueError("Publish not approved; nothing written")
+    with TemporaryDirectory(prefix="unienv-release-") as tmp:
+        # The approved input can sit at a prompt for a long time. Copy the
+        # verified release files to a private snapshot before committing.
+        import shutil
+
+        work = Path(tmp)
+        expected = {f"packages/{s['id']}/{s['version']}/{row['name']}": {k: row[k] for k in ("size", "sha256")}
+                    for s in sidecars for row in s["archives"]}
+        for relative, source in changes.items():
+            dest = work / relative
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(source, dest)
+            if relative.endswith("/sidecar.json"):
+                verified = next(s for s in sidecars if relative == f"packages/{s['id']}/{s['version']}/{SIDECAR}")
+                if store.read_json(dest) != verified:
+                    raise ValueError(f"Sidecar changed during approval: {relative}")
+            elif record(dest) != expected[relative]:
+                raise ValueError(f"Archive changed during approval: {relative}")
+            changes[relative] = dest
+        write(work / "index.json", index)
+        changes["index.json"] = work / "index.json"
+        remote.commit(snapshot.parent, changes, tag, create=create_repo)
+    return description
+
+
+def yank(text, reason, *, catalog, dry_run=False, approve=None):
+    ref = parse_ref(text)
+    tier = catalog.tier
+    if tier == "nc" and public_only():
+        raise LicensePolicyError("public-only policy refuses the NC repo")
+    if not _exact(ref) or ref.local or (ref.repo is not None and _repo(ref.repo) != REPOS[tier]) or not reason.strip():
+        raise ValueError("yank requires an exact version in the target repo and a non-empty reason")
+    version = str(Version.parse(ref.spec.removeprefix("=")))
+    remote = catalog.transports[tier]
+    snapshot = catalog.snapshot(tier)
+    index = deepcopy(snapshot.index)
+    record = index["packages"].get(ref.id, {}).get(version)
+    if record is None or ref.digest not in (None, record["digest"]):
+        raise ValueError(f"Version is not published: {text}")
+    if record.get("yanked") is not None:
+        raise ValueError(f"Version is already yanked: {text}")
+    record["yanked"] = {"reason": reason.strip(), "at": _now().isoformat()}
+    description = {"repo": REPOS[tier], "paths": ["index.json"], "yank": str(ref), "reason": reason.strip()}
+    if dry_run:
+        return description
+    if approve is None or not approve(description):
+        raise ValueError("Yank not approved; nothing written")
+    with TemporaryDirectory(prefix="unienv-yank-") as tmp:
+        path = Path(tmp) / "index.json"
+        write(path, index)
+        remote.commit(snapshot.parent, {"index.json": path})
+    return description

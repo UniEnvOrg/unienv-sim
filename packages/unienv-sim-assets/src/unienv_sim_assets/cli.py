@@ -1,0 +1,95 @@
+"""Build and release UniEnv Sim asset source packages."""
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from unienv_sim.errors import UnienvSimError
+
+from .publish import attribution, parity, release, stage, verify
+from .publish.catalog import Catalog
+from .publish.common import REPOS
+
+
+def _parser():
+    parser = argparse.ArgumentParser(prog="unienv-sim-assets", description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    s = commands.add_parser("stage", help="Materialize and pack authored asset sources")
+    s.add_argument("ids", nargs="+")
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--intake", type=Path)
+    s.add_argument("--library", type=Path, default=Path("library"))
+    v = commands.add_parser("verify", help="Run publication gates and write verify-report.json")
+    v.add_argument("staging", type=Path)
+    v.add_argument("--library", type=Path, default=Path("library"), help="also consult this library's denylist.toml")
+    v.add_argument("--backends", default="all")
+    v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
+    p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
+    p.add_argument("staging", type=Path)
+    p.add_argument("--create-repo", action="store_true")
+    y = commands.add_parser("yank", help="Flag an exact version without deleting its files")
+    y.add_argument("ref")
+    y.add_argument("--reason", required=True)
+    for command in (s, v, p, y):
+        command.add_argument("--repo", choices=REPOS, default="public")
+        command.add_argument("--target", help="use dir://PATH instead of a Hub dataset")
+        command.add_argument("--peer-target", help="dir://PATH for the other tier (composition parts)")
+    for command in (p, y):
+        command.add_argument("--dry-run", action="store_true", help="show the plan without writing to a repository")
+    l = commands.add_parser("licenses", help="Read recorded licence provenance and assemble NOTICE")
+    l.add_argument("input", type=Path)
+    l.add_argument("--out", type=Path, help="new output directory for NOTICE and licenses.json")
+    l.add_argument("--offline", action="store_true", default=None)
+    return parser
+
+
+def _show(plan):
+    # Show the parity summary before asking for approval; raw runner output is local.
+    print(json.dumps({**plan, **({"packages": [{key: package[key] for key in
+                       ("id", "version", "digest", "tier", "licenses", "parity")} for package in plan["packages"]]}
+                       if "packages" in plan else {})}, indent=2), flush=True)
+
+
+def _approve(plan):
+    _show(plan)
+    return input("Type 'yes' to commit these changes: ").strip() == "yes"
+
+
+def main(argv=None):
+    args = _parser().parse_args(argv)
+    try:
+        if args.command == "licenses":
+            print(attribution.bundle(args.input, out=args.out, offline=args.offline), end="")
+            return 0
+        catalog = Catalog(args.repo, args.target, args.peer_target)
+        if args.command == "stage":
+            for path in stage.stage(args.ids, library=args.library, intake=args.intake, out=args.out, catalog=catalog):
+                print(path)
+        elif args.command == "verify":
+            backends = parity.BACKENDS if args.backends == "all" else args.backends.split(",")
+            reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
+                                    host_env=args.host_env, library=args.library)
+            for report in reports:
+                for gate, result in report["gates"].items():
+                    if result["status"] == "failed":
+                        print(f"{report['id']}@{report['version']} {gate}: {result['detail']}", file=sys.stderr)
+            return int(not all(report["ok"] for report in reports))
+        elif args.command == "publish":
+            plan = release.publish(args.staging, catalog=catalog, dry_run=args.dry_run,
+                                   create_repo=args.create_repo, approve=_approve)
+            if args.dry_run:
+                _show(plan)
+            else:
+                print(plan["release"])
+        elif args.command == "yank":
+            plan = release.yank(args.ref, args.reason, catalog=catalog, dry_run=args.dry_run, approve=_approve)
+            if args.dry_run:
+                _show(plan)
+        return 0
+    except (UnienvSimError, KeyError, OSError, TypeError, ValueError, EOFError) as exc:
+        print(f"unienv-sim-assets: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

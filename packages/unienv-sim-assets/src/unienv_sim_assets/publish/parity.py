@@ -1,0 +1,382 @@
+"""Adapter for the core asset parity CLI's JSON report, and the G7 policy."""
+import subprocess
+import sys
+
+from dataclasses import fields, replace
+from pathlib import PurePosixPath
+
+from ..bump import _B7, _content, _dynamics_changes, _geometry_equal
+from ..external import external_files
+from ..store import read_json
+from .checks import scrub
+
+BACKENDS = tuple(_B7)
+PASS = {"passed", "passed_with_approximation", "passed_with_documented_gaps"}
+INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
+
+
+def run(tree, output, *, backends=(), host_env=()):
+    command = [sys.executable, "-m", "unienv_sim", "assets", "parity", str(tree),
+               "--out", str(output), "--workers", "1"]
+    if backends:
+        command.extend(("--backends", ",".join(backends)))
+        for value in host_env:
+            command.extend(("--host-env", value))
+    result = subprocess.run(command, check=False)
+    # The runner exits nonzero for individual failed rows. The report, not
+    # its aggregate return code, tells us whether those rows are admissible.
+    if not output.is_file():
+        raise ValueError(f"Core parity emitted no report (exit {result.returncode})")
+    return read_json(output)
+
+
+def _sanitize(value):
+    if isinstance(value, str):
+        return scrub(value)
+    if isinstance(value, list):
+        return [_sanitize(item) for item in value]
+    if isinstance(value, dict):
+        return {key: _sanitize(item) for key, item in value.items()}
+    return value
+
+
+def _described(value):
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _give_up(value):
+    if not isinstance(value, dict):
+        return False
+    reason, attempts = value.get("reason"), value.get("attempts")
+    return (isinstance(reason, dict) and reason.get("kind") in {"upstream", "unknown"}
+            and _described(reason.get("detail"))
+            and (reason["kind"] != "upstream" or _described(reason.get("reference")))
+            and isinstance(attempts, list) and bool(attempts)
+            and all(isinstance(attempt, dict) and {"remedy", "variant", "params", "result", "evidence"} <= attempt.keys()
+                    and _described(attempt["remedy"]) and _described(attempt["result"]) and bool(attempt["evidence"])
+                    for attempt in attempts))
+
+
+def _variant_findings(declarations, asset, locked):
+    from unienv_sim.assets._resources import replace_ir
+    from unienv_sim.assets.asset import _read
+
+    def without_collisions(ir):
+        return replace_ir(ir, links=tuple(replace(link, collisions=()) for link in ir.links))
+
+    def contact_policy_changed(a, b):
+        for before, after in zip(a.links, b.links):
+            known = {g.name: (g.contact, g.groups) for g in before.collisions}
+            choices = tuple(known.values())
+            if any((g.contact, g.groups) != known[g.name] if g.name in known
+                   else (g.contact, g.groups) not in choices for g in after.collisions):
+                return True
+        return False
+
+    findings, errors = {}, []
+    if asset is None:
+        return findings, errors
+    for key, source in asset.manifest.sources.items():
+        if key == "*" or key.endswith(":render") or "." in key or key in declarations:
+            continue
+        from unienv_sim.scene.alternatives import Alternatives
+
+        paths = [option.value for option in source.options] if isinstance(source, Alternatives) else [source]
+        differs = any(_content(asset.ir, physics=True) != _content(_read(path, cached=True).ir, physics=True)
+                      for path in paths)
+        if differs:
+            errors.append(f"Physics source {key!r} differs from canonical without variant provenance")
+    for key, provenance in declarations.items():
+        source = asset.manifest.sources[key]
+        if not hasattr(source, "is_file"):
+            errors.append(f"Variant {key!r} must name one physics source file")
+            continue
+        ir = _read(source, cached=True).ir
+        a, b = asset.ir, ir
+        a_nc, b_nc = without_collisions(a), without_collisions(b)
+        different = _content(a_nc, physics=True) != _content(b_nc, physics=True)
+        changed = _content(a, physics=True) != _content(b, physics=True)
+        if "generated" in provenance and (different or contact_policy_changed(a, b)):
+            errors.append(f"Generated variant {key!r} changes visuals, inertials, or other non-geometry data")
+        links = [left.name for left, right in zip(a.links, b.links)
+                 if len(left.collisions) != len(right.collisions)
+                 or any(not _geometry_equal(a, b, x, y) for x, y in zip(left.collisions, right.collisions))]
+        if "found" in provenance:
+            found = provenance["found"]
+            relative = PurePosixPath(source.relative_to(asset.manifest.path.parent).as_posix())
+            if not any(item.url == found["url"] and item.rev == found["rev"]
+                       and relative.is_relative_to(item.mount)
+                       and (PurePosixPath(item.path) / relative.relative_to(item.mount)).as_posix() == found["path"]
+                       and any(dest == relative.as_posix() for _, dest, _ in external_files(item, lock))
+                       for item, lock in locked.values()):
+                errors.append(f"Found variant {key!r} does not identify a pinned external source")
+            dynamics = [detail for _, detail in _dynamics_changes(a, b, 0)]
+            diffs = [f"{field.name} differs from the canonical IR" for field in fields(a_nc)
+                     if field.compare and field.name != "provenance" and getattr(a_nc, field.name) != getattr(b_nc, field.name)]
+            if different and not diffs:
+                diffs.append("Non-collision resource bytes differ from canonical")
+            findings[key] = {"differences": [*diffs, *dynamics], "dynamics_changed": bool(dynamics),
+                             "changed": changed, "links": links, "geometry_only": not (different or dynamics or contact_policy_changed(a, b))}
+        else:
+            findings[key] = {"differences": [], "dynamics_changed": False, "changed": changed, "links": links, "geometry_only": True}
+    return findings, errors
+
+
+def _nonpass(status, cause, items, evidence, report, authored):
+    """Require separate triage for each blocking item; never upgrade infrastructure."""
+    if status not in {"failed", "refused"}:
+        return False, cause
+    active = items or [{"cause": cause}]
+    for item in active:
+        why = item.get("cause", cause)
+        if why == "unexplained" and authored.get("check") is not None and authored["check"] == item.get("check") and (
+                len(active) == 1 or authored.get("subject") is not None and authored["subject"] == item.get("subject")):
+            why = authored.get("cause", why)
+        kind = {"upstream": "reference", "adapter_refusal": "tracking"}.get(why)
+        if kind is None:
+            return False, cause
+        value = item.get(kind) or report.get(kind) or authored.get(kind) or evidence.get(kind)
+        if not _described(value):
+            return False, cause
+        evidence[kind] = value
+    return True, cause
+
+
+def _geometry_only_items(items):
+    checks = {"collision_geometry.count", "collision_geometry.volume", "collision_geometry.signed_distance",
+              "collision_geometry.plane", "collision_geometry.plane_origin", "collision_geometry.plane_normal"}
+    return bool(items) and all(item.get("status") == "failed" and item.get("check") in checks for item in items)
+
+
+def _recipe_links(asset, links, path=()):
+    """The canonical recipe owns the expected part paths and graft links."""
+    if asset.composition is None:
+        return
+    by_part = {}
+    for outer, local in links.items():
+        if local in asset.composition_names:
+            name, inner = asset.composition_names[local]
+            by_part.setdefault(name, {})[outer] = inner
+    for name, part in asset.composition.parts.items():
+        child, owned = (*path, name), by_part.get(name, {})
+        yield child, owned
+        yield from _recipe_links(part, owned, child)
+
+
+def _part_selection_errors(selections, expected):
+    if not isinstance(selections, list):
+        return ["Missing part_selections for the assembled recipe"]
+    seen, errors = set(), []
+    for row in selections:
+        path = row.get("part") if isinstance(row, dict) else None
+        if not isinstance(path, list) or not path or not all(isinstance(name, str) for name in path):
+            errors.append("Malformed part path in part_selections")
+            continue
+        part = tuple(path)
+        if part in seen or part not in expected:
+            errors.append(f"Unexpected or repeated part_selections entry for {'/'.join(part)}")
+            continue
+        seen.add(part)
+        if not row.get("links") or row["links"] != expected[part]:
+            errors.append(f"Part selection {'/'.join(part)} must record its non-empty graft links")
+        if "source_key" not in row or row["source_key"] is not None and not _described(row["source_key"]):
+            errors.append(f"Malformed source key in part_selections for {'/'.join(part)}")
+        if type(row.get("different")) is not bool:
+            errors.append(f"Missing canonical comparison in part_selections for {'/'.join(part)}")
+    if missing := expected.keys() - seen:
+        errors.append("Missing part_selections for " + ", ".join("/".join(path) for path in sorted(missing)))
+    return errors
+
+
+def _part_variants(selections, resolve_part):
+    """Use the runner's actual selections, not another round of source selection."""
+    used, changed_links, errors = [], set(), []
+    changed = False
+    for selection in selections:
+        path, key = tuple(selection["part"]), selection["source_key"]
+        if key in (None, "*"):
+            if selection.get("different"):
+                errors.append(f"Selected part {'/'.join(path)} differs from canonical without variant provenance")
+            continue
+        ref, sources, declarations, findings, findings_errors = resolve_part(path)
+        if key not in sources:
+            errors.append(f"Selected part {'/'.join(path)} has no physics source {key!r}")
+            continue
+        errors.extend(f"{'/'.join(path)}: {error}" for error in findings_errors)
+        if key not in findings:
+            if selection.get("different") and not findings_errors:
+                errors.append(f"Selected part {'/'.join(path)} source {key!r} differs from canonical without variant provenance")
+            continue
+        variant = findings[key]
+        changed |= variant["changed"] or selection["different"]
+        links = sorted(outer for outer, inner in selection["links"].items() if inner in variant["links"])
+        used.append({"part": list(path), "ref": ref, "variant": key, "provenance": declarations[key], "links": links})
+        if variant["geometry_only"]:
+            changed_links.update(links)
+    return used, changed, changed_links, errors
+
+
+def _part_geometry_items(items, links, asset):
+    if not _geometry_only_items(items):
+        return False
+    by_subject = {}
+    for link in asset.ir.links:
+        for geom in link.collisions:
+            by_subject.setdefault(f"{link.name}/{geom.name}", set()).add(link.name)
+    for item in items:
+        subject = item.get("subject")
+        owners = {subject} if item["check"] == "collision_geometry.count" else by_subject.get(subject, set())
+        if len(owners) != 1 or not owners <= links:
+            return False
+    return True
+
+
+def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=None, resolve_part=None):
+    """Normalize actual core rows; an absent row is not a backend outcome."""
+    variants, errors = _variant_findings(spec.variants, asset, locked or {})
+    reports = {}
+    for report in payload.get("reports", []):
+        name = report["backend"]
+        if name not in selected or name in reports:
+            errors.append(f"Unexpected or repeated backend row {name}")
+            continue
+        reports[name] = report
+    missing = set(BACKENDS) - reports.keys()
+    if missing:
+        errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
+    triage = spec.parity.get("triage", {})
+    rows, exercised = {}, set()
+    expected_parts = dict(_recipe_links(asset, {link.name: link.name for link in asset.ir.links})) if resolve_part else {}
+    strict_diffs = {key: list(result.problems) for key, result in asset.consistency.items()
+                    if isinstance(spec.sources.get(key), dict) and spec.sources[key].get("strict") is False and result.problems} if asset else {}
+    for backend, report in reports.items():
+        evidence = dict(report["evidence"]) if isinstance(report.get("evidence"), dict) else {}
+        selections = evidence.get("asset_selection") or {}
+        physics = selections.get(f"{backend}:physics") or selections.get("physics")
+        if not physics:
+            physics = next((row for consumer, row in selections.items() if consumer.endswith(":physics")), {})
+        measured = evidence.get("selected_representation") or {}
+        key = report.get("variant") or physics.get("source_key") or measured.get("source_key")
+        raw = status = report.get("status", "missing_status")
+        if key is None and status in PASS and set(spec.sources) == {"*"}:
+            key = "*"
+        raw_items = report.get("items", [])
+        items = [item for item in raw_items if item.get("status") in {"failed", "unavailable", "incomplete"}]
+        causes = {item.get("cause") for item in items}
+        cause = report.get("cause") or (next(iter(causes)) if len(causes) == 1 else None)
+        authored = triage.get(backend, {})
+        give_up = report.get("give_up") or authored.get("give_up")
+        reason = report.get("reason") or report.get("detail") or evidence.get("reason")
+        if reason:
+            evidence["reason"] = reason
+        if strict_diffs:
+            evidence["strict_false_differences"] = strict_diffs
+        if raw_items:
+            evidence["items"] = raw_items
+        if report.get("evidence") and not isinstance(report["evidence"], dict):
+            evidence["reported"] = report["evidence"]
+        realization = report.get("realization") or evidence.get("realization")
+        if spec.composition is not None:
+            realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
+            evidence["realization"] = realization
+        invalid_evidence = False
+        if measured.get("source_key") not in (None, key):
+            errors.append(f"{backend}: selection and measured variant sources disagree")
+            invalid_evidence = True
+        if key not in (None, "*") and key not in spec.sources and spec.composition is None:
+            errors.append(f"{backend}: reported unknown variant {key!r}")
+            invalid_evidence = True
+        if measured.get("different") and key not in variants and spec.composition is None:
+            errors.append(f"{backend}: tested a different physics representation without variant provenance")
+            invalid_evidence = True
+        if spec.variants and status in PASS and key is None:
+            errors.append(f"{backend}: loaded report did not identify its physics source")
+            invalid_evidence = True
+
+        selected_check = measured.get("selected", {})
+        canonical_check = measured.get("canonical", {})
+        witnessed = (selected_check.get("status") == "passed" and bool(selected_check.get("measurements"))
+                     and canonical_check.get("status") in {"passed", "failed"} and bool(canonical_check.get("measurements")))
+        used, part_changed, links = [], False, set()
+        part_selections = evidence.get("part_selections")
+        # A genuine pre-build refusal has no selected handles; only the
+        # existing refusal rules can admit it, never the variant waiver.
+        built = report.get("checks", {}).get("native_build", {}).get("passed")
+        if resolve_part is not None and (raw in PASS or built or physics or measured or "part_selections" in evidence):
+            part_errors = _part_selection_errors(part_selections, expected_parts)
+            if not part_errors:
+                used, part_changed, links, part_errors = _part_variants(part_selections, resolve_part)
+            if part_errors:
+                errors.extend(f"{backend}: {error}" for error in part_errors)
+                invalid_evidence = True
+            if used:
+                evidence["part_variants"] = used
+        if key in variants:
+            variant = variants[key]
+            evidence["variant_differences"] = variant["differences"]
+            if witnessed and canonical_check["status"] == "failed" and variant["geometry_only"] and (
+                    (status in {"failed", "passed_with_approximation"} and _geometry_only_items(items)) or status == "passed"):
+                status = "passed_with_approximation"
+            elif status in PASS:
+                if (measured.get("different") or variant["changed"]) and not witnessed:
+                    invalid_evidence = True
+                elif witnessed and canonical_check["status"] == "failed":
+                    invalid_evidence = True  # Not a geometry-only approximation.
+                elif variant["dynamics_changed"] and status == "passed":
+                    status = "passed_with_approximation"
+                # Identical representations do not need a second collision audit.
+                elif witnessed and status == "passed_with_approximation" and not items:
+                    status = "passed"
+
+        elif resolve_part is not None:
+            if witnessed and canonical_check["status"] == "failed":
+                explained = (_part_geometry_items(canonical_check["items"], links, asset)
+                             and (not items and status in PASS or _part_geometry_items(items, links, asset)))
+                if explained and status in PASS | {"failed"}:
+                    status = "passed_with_approximation"
+                elif status in PASS:
+                    invalid_evidence = True
+            elif status in PASS:
+                if part_changed and not witnessed:
+                    errors.append(f"{backend}: selected part variants lack native comparison evidence")
+                    invalid_evidence = True
+                elif measured.get("different") and not used and key not in spec.sources:
+                    errors.append(f"{backend}: different graft representation has no recorded part variant")
+                    invalid_evidence = True
+
+        infrastructure = causes & INFRA or ({cause} if cause in INFRA else set()) or ({raw} if raw in INFRA else set())
+        if infrastructure:
+            status, cause, admissible = "incomplete", (cause if cause in infrastructure else sorted(infrastructure)[0]), False
+        elif realization is not None and realization.get("status") == "failed":
+            status, cause, admissible = "failed", "asset_defect", False
+        elif invalid_evidence:
+            status, admissible = "incomplete", False
+        elif status in PASS:
+            admissible = ((status != "passed_with_approximation" or bool(evidence))
+                          and (not items or status == "passed_with_approximation" and witnessed and _geometry_only_items(items)
+                               and cause != "asset_defect" and "asset_defect" not in causes))
+            if admissible and key in variants:
+                exercised.add(key)
+        elif raw in {"failed", "refused", "gave_up", "unexplained"} and (raw == "gave_up" or authored.get("status") == "gave_up"):
+            status, admissible = "gave_up", _give_up(give_up)
+        else:
+            admissible, cause = _nonpass(status, cause, items, evidence, report, authored)
+        reason_recorded = _described(reason) or any(_described(item.get("detail")) for item in items)
+        if physics_class == "nonrigid" and (raw in {"not_run", "unexplained"} or
+                status in {"failed", "refused", "incomplete"} and (cause == "unexplained" or "unexplained" in causes
+                                                                    or cause is None and status != "incomplete")) and not reason_recorded:
+            errors.append(f"{backend}: non-rigid secondary row has no recorded reason")
+        if raw not in PASS | INFRA | {"failed", "refused", "gave_up", "unexplained", "not_run", "incomplete"}:
+            errors.append(f"{backend}: unknown or missing runner status {raw!r}")
+        rows[backend] = _sanitize({"status": status, "rung": report.get("rung") or "loaded", "variant": key,
+                                   "cause": cause or (None if status in PASS else "unexplained"), "evidence": evidence,
+                                   "tracking": report.get("tracking") or authored.get("tracking"), "give_up": give_up,
+                                   "admissible": admissible})
+        if physics_class == "rigid" and not admissible:
+            errors.append(f"{backend}: {status} ({rows[backend]['cause']}) is not admissible")
+    if not any(row["status"] in PASS and row["admissible"] for row in rows.values()):
+        errors.append("No backend passed loaded parity")
+    if not missing:
+        for key in spec.variants.keys() - exercised:
+            errors.append(f"Variant {key!r} did not pass loaded parity")
+    return rows, errors

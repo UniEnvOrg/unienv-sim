@@ -1,0 +1,224 @@
+"""Content gates independent of simulator startup."""
+import getpass
+import os
+from pathlib import Path
+import re
+import socket
+from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
+
+from unienv_sim.assets._resources import dependencies, references, resolve
+from unienv_sim.assets.asset import _read
+
+from ..licenses import LicensePolicyError, file_license, read_denylist
+from ..ref import Version
+from ..spec import _path
+from .common import NO_PHYSICS
+
+
+def labels(spec, paths):
+    found = {}
+    for path in paths:
+        try:
+            found[path] = file_license(path, spec.licenses)
+        except LicensePolicyError:
+            pass  # G3 reports all missing matches.
+    return found
+
+
+def denylist(library, hashes):
+    rules = [read_denylist()]
+    if library is not None and (library / "denylist.toml").is_file():
+        rules.append(read_denylist(library / "denylist.toml"))
+    for path, digest in hashes.items():
+        for rule in rules:
+            rule.check(path, digest)
+
+
+def notices(spec, tree, file_licenses):
+    attribution = spec.attribution
+    paths = attribution.get("notices", [])
+    if not isinstance(paths, list):
+        raise ValueError("attribution.notices must be an array of package files")
+    texts = []
+    for name in paths:
+        _path(name, "notice path")
+        if name not in file_licenses:
+            raise ValueError(f"Notice is missing or unlicensed: {name}")
+        texts.append((tree / name).read_text(encoding="utf-8").lower())
+    labels = set(file_licenses.values())
+    if "Apache-2.0" in labels and not any("apache license" in t and "version 2.0" in t for t in texts):
+        raise ValueError("Apache-2.0 requires its LICENSE in attribution.notices")
+    if labels & {"BSD-2-Clause", "BSD-3-Clause"} and not any("redistribution and use" in t and "copyright" in t for t in texts):
+        raise ValueError("BSD requires the copyright and licence text in attribution.notices")
+    if any(label.startswith("CC-BY") or label == "LicenseRef-Tianji-Marvin" for label in labels):
+        if not isinstance(attribution.get("text"), str) or not attribution["text"].strip():
+            raise ValueError("CC-BY/Marvin requires attribution.text (source, author, terms and modifications)")
+    modified = attribution.get("modified", [])
+    if not isinstance(modified, list) or any(name not in file_licenses for name in modified):
+        raise ValueError("attribution.modified must list existing licensed package files")
+    for key, variant in spec.variants.items():
+        if "generated" in variant and (spec.sources[key].get("file") not in modified
+                                       or spec.sources[key].get("file") not in spec.files):
+            raise ValueError(f"Generated variant {key!r} must be an authored file listed in attribution.modified")
+    for name in file_licenses:
+        if Path(name).stem.upper() == "NOTICE" and name not in paths:
+            raise ValueError(f"Upstream NOTICE is not listed in attribution.notices: {name}")
+
+
+def _literal(raw, path, root):
+    value = unquote(raw)
+    url = urlsplit(value)
+    if url.scheme or url.netloc or value.startswith(("/", "~")) or "\\" in value:
+        raise ValueError(f"Absolute or non-local dependency in {path.relative_to(root)}: {raw!r}")
+    if not (path.parent / value).resolve().is_relative_to(root):
+        raise ValueError(f"Dependency escapes package in {path.relative_to(root)}: {raw!r}")
+
+
+def _gltf_uris(path):
+    import json
+    from struct import unpack
+
+    if path.suffix.lower() == ".gltf":
+        document = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        with path.open("rb") as stream:
+            header = stream.read(20)
+            if len(header) != 20:
+                return
+            magic, version, file_size, length, kind = unpack("<4s4I", header)
+            if magic != b"glTF" or version != 2 or kind != 0x4E4F534A or length > file_size - 20:
+                return
+            document = json.loads(stream.read(length))
+    for item in (*document.get("images", []), *document.get("buffers", [])):
+        if (uri := item.get("uri")) and not uri.startswith("data:"):
+            yield uri
+
+
+def closure(manifest, hashes):
+    root = manifest.path.parent
+    # Core walks MJCF includes recursively and suppresses URI arcs for USD and
+    # glTF. Screen literal references before asking it to traverse the closure.
+    for name in hashes:
+        path = root / name
+        if path.suffix.lower() in {".xml", ".mjcf", ".urdf", ".dae"}:
+            try:
+                xml = ElementTree.parse(path)
+            except ElementTree.ParseError:
+                continue  # G6 owns parser diagnostics.
+            for node in xml.iter():
+                for key, value in node.attrib.items():
+                    if key in {"file", "filename", "meshdir", "texturedir", "assetdir", "fileback", "filedown",
+                               "filefront", "fileleft", "fileright", "fileup"} and value:
+                        _literal(value, path, root)
+                        if key == "filename" and not (path.parent / value).is_file():
+                            raise ValueError(f"Unhashed dependency {value!r} in {name}")
+                if node.tag.rsplit("}", 1)[-1] == "init_from" and node.text and ("/" in node.text or "." in node.text):
+                    _literal(node.text.strip(), path, root)
+        elif path.suffix.lower() in {".gltf", ".glb"}:
+            for uri in _gltf_uris(path):
+                _literal(uri, path, root)
+        elif path.suffix.lower() in {".usd", ".usda", ".usdc"}:
+            from pxr import UsdUtils
+
+            for refs in UsdUtils.ExtractExternalReferences(str(path)):
+                for ref in refs:
+                    _literal(ref.split("[", 1)[0], path, root)
+    pending, seen = list(manifest.files()), set()
+    while pending:
+        path = pending.pop()
+        if path in seen or path == manifest.composition:
+            continue
+        seen.add(path)
+        name = path.relative_to(root).as_posix()
+        if name not in hashes:
+            raise ValueError(f"Unhashed dependency {name!r}")
+        for ref in dependencies(path):
+            # For MJCF only, core returns resolved absolute paths after applying
+            # compiler directories and include precedence. Check their boundary.
+            if path.suffix.lower() not in {".xml", ".mjcf"}:
+                _literal(str(ref), path, root)
+            target = (path.parent / ref).resolve()
+            if not target.is_relative_to(root):
+                raise ValueError(f"Dependency escapes the package: {name} → {ref}")
+            if not target.is_file():
+                raise ValueError(f"Missing dependency {target.relative_to(root)} in {name}")
+            pending.append(target)
+
+
+def canonical(tree, kind, hashes):
+    if kind in NO_PHYSICS:
+        return None
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.manifest import read_manifest
+
+    manifest = read_manifest(tree)
+    asset = Asset.load(tree)
+    for file in manifest.files():
+        if file == manifest.composition:
+            continue
+        result = _read(file, cached=True)  # Includes all ranked sources, USD as well as MJCF.
+        ir = result.ir
+        if any(d.severity == "error" for d in result.diagnostics):
+            raise ValueError(f"Import error in {file.name}: {result.diagnostics}")
+        for ref in references(ir):
+            resource = resolve(ir, ref).resolve()
+            if not resource.is_relative_to(tree) or resource.relative_to(tree).as_posix() not in hashes:
+                raise ValueError(f"Unclosed canonical IR resource {ref!r} in {file.name}")
+    return asset
+
+
+def physics_class(asset):
+    if asset is None:
+        return None
+    if asset.ir.deformable_rest or (asset.composition and any(physics_class(part) == "nonrigid"
+                                                              for part in asset.composition.parts.values())):
+        return "nonrigid"
+    return "rigid"
+
+
+_TEXT = frozenset("xml mjcf urdf obj mtl json toml usda dae gltf stl txt md csv sdf ply usd".split())
+_BINARY = frozenset("png jpg jpeg webp ktx ktx2 basis exr npz usdc glb hdr stl ply usd bin".split())
+# URI literals aren't filesystem paths. Disallow drive names, home-like paths,
+# and absolute POSIX paths in source text without matching XML closing tags.
+_ABS = re.compile(r'''(?<![^\s"'`=({\[>,;])(?:[A-Za-z]:[\\/]|~[\\/]|\\\\|/(?![/>\s])[^\s"'<>`]+)''')
+_URI = re.compile(r"(?:https?|hf|github)://[^\s\"'<>`]+")
+
+
+def scrub(text, *extra):
+    for value in (*extra, str(Path.home()), str(Path.cwd())):
+        if len(value) > 1:
+            text = text.replace(value, "<local>")
+    # Report text is not source content: remove host paths from diagnostics.
+    return _ABS.sub("<path>", text)
+
+
+def privacy(tree, paths):
+    identity = {getpass.getuser(), socket.gethostname(), os.environ.get("USER", "")}
+    identity = {s for s in identity if len(s) > 2 and s not in {"root", "localhost"}}
+    identity_re = re.compile(r"\b(?:" + "|".join(map(re.escape, identity)) + r")\b", re.I) if identity else None
+    for name in paths:
+        path = tree / name
+        suffix = path.suffix.lower().lstrip(".")
+        legal = path.stem.upper() in {"LICENSE", "LICENCE", "COPYING", "NOTICE", "ATTRIBUTION"}
+        if (suffix not in _TEXT | _BINARY and not legal) or any(
+                re.fullmatch(r"(?:previews?|logs?|recordings?|screenshots?)(?:[._-].+)?", part, re.I)
+                for part in path.relative_to(tree).parts):
+            raise ValueError(f"File type or name not allowed in a source package: {name!r}")
+        if suffix in _TEXT or legal:
+            with path.open("rb") as stream:
+                if suffix in _BINARY and (stream.read(8).startswith(b"PXR-USDC") or b"\0" in stream.read(512)):
+                    continue
+                stream.seek(0)
+                for line in stream:
+                    text = line.decode("utf-8", errors="replace")
+                    candidate = _URI.sub("", text)
+                    if _ABS.search(candidate) or (identity_re and identity_re.search(text)):
+                        raise ValueError(f"Private path, user or host in {name!r}")
+
+
+def declared_bump(old, new):
+    a, b = Version.parse(old), Version.parse(new)
+    if b.precedence <= a.precedence:
+        raise ValueError(f"{new} must be newer than published {old}")
+    return "major" if b.major != a.major else "minor" if b.minor != a.minor else "revision" if b.patch != a.patch else "none"

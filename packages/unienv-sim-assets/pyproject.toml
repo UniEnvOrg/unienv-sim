@@ -15,6 +15,9 @@ dependencies = [
     "tomli; python_version < '3.11'",
 ]
 
+[project.scripts]
+unienv-sim-assets = "unienv_sim_assets.cli:main"
+
 [project.entry-points."unienv_sim.asset_resolvers"]
 hf = "unienv_sim_assets.resolver:resolve_source"
 local = "unienv_sim_assets.resolver:resolve_source"
