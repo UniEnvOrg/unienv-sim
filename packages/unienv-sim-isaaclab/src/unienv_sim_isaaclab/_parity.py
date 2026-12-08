@@ -25,6 +25,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.restitution.solref", "geom.restitution", "approximated", "map restitution to elastic contact damping"),
     ParityRule("physics.isaac.restitution.unsupported", "geom.restitution", "refused", "reject unsupported restitution"),
     ParityRule("physics.isaac.floating.ball_chain", "joint.internal_floating", "approximated", "use three parent-frame slides plus a quaternion ball joint"),
+    ParityRule("physics.isaac.ovphysx_range_deformable", "sensor.range.mesh_deformation", "refused", "track rigid transforms only"),
     ParityRule("physics.isaac.ovphysx_access", "physics.ovphysx.runtime", "refused", "require a compatible Kit-less OvPhysX runtime"),
     ParityRule("physics.isaac.ovphysx_material_binding", "geom.runtime_material", "refused", "require a native view matching the authored shape array"),
     ParityRule("physics.isaac.ovphysx_material_host", "geom.runtime_material", "approximated",

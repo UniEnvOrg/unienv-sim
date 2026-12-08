@@ -119,6 +119,14 @@ def _range(world, data, entity, link, path, pose):
             prim = world.native.stage.GetPrimAtPath(target)
             parent = prim
             while parent and not parent.IsPseudoRoot() and not parent.HasAPI(UsdPhysics.RigidBodyAPI):
+                if "OmniPhysicsDeformableBodyAPI" in parent.GetAppliedSchemas():
+                    from unienv_sim.errors import unsupported
+
+                    from ._parity import PHYSICS_RULES
+
+                    raise unsupported(PHYSICS_RULES, "physics.isaac.ovphysx_range_deformable", target,
+                                      "ovphysx: native Range accepts static or rigid USD meshes, not deforming targets",
+                                      consumer="ovphysx:physics", role="physics")
                 parent = parent.GetParent()
             tracked = bool(parent and parent.HasAPI(UsdPhysics.RigidBodyAPI))
             if tracked and target.startswith(ENV.format(0) + "/"):

@@ -29,7 +29,7 @@
 - feature: sensor.raycast.dynamic_targets
   rung: mapped
   fallback: Track the rigid transforms of an explicit USD mesh through Lab MultiMeshRayCaster. This is not a portable scene-wide live collider query.
-  reason: The Isaac Lab 3.0.0 OvPhysX concept describes explicit mesh targets and the release notes describe native sensor integration. The installed MultiMeshRayCasterCfg publicly exposes track_mesh_transforms, and the OvPhysX implementation binds native rigid views for those targets. Moving only row 1 of the rigid target gives hit distances [2, 3] m from [2, 2] m. Non-rigid targets are not tracked.
+  reason: The Isaac Lab 3.0.0 OvPhysX concept describes explicit mesh targets and the release notes describe native sensor integration. The installed MultiMeshRayCasterCfg publicly exposes track_mesh_transforms, and the OvPhysX implementation binds native rigid views for those targets. Moving only row 1 of the rigid target gives hit distances [2, 3] m from [2, 2] m. Meshes below a deformable body are refused at build; this view tracks rigid transforms only.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723', warp-lang: '1.17.0'}
   recheck_when: Lab exposes a device scene-wide OvPhysX raycast including runtime non-rigid collision geometry.
   probe: test_isaaclab.py::test_recordable_native_wrench_and_ray_caster

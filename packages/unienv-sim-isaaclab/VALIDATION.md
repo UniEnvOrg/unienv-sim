@@ -82,6 +82,7 @@ adapter suites together. The plugin registration must come from this checkout
 : "${OVPHYSX_PYTHON:?Absolute path to the Kit-less OvPhysX Python}"
 "$OVPHYSX_PYTHON" -m pytest -p unienv_sim_conformance --backend ovphysx \
     packages/unienv-sim/src/unienv_sim/conformance packages/unienv-sim-isaaclab/tests \
+    --drift-anchor mujoco --anchor-subprocess --anchor-python "$CPU_ANCHOR_PYTHON" \
     --report build/ovphysx.json
 ```
 
