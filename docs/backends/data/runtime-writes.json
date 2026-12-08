@@ -1,7 +1,8 @@
 {
   "hardware": {
     "cpu": "Intel Xeon Gold 6154",
-    "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition"
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+    "gpu_mass_recheck": "NVIDIA GeForce RTX 3080 (MJWarp and MJX .mass rows only)"
   },
   "versions": {
     "mujoco": {
@@ -43,29 +44,29 @@
       "warp-lang": "1.17.0"
     }
   },
-  "method": "Warm median ms, 7 samples (3 for renderer rebuilds and full reloads), device-fenced. Contact box and floor plus an actuated arm; render cases add one 32x32 RGB camera. Mask selects alternating rows, including one row at N=1. Full reload is timed after the same asset cache is warm. Capture numbers include rendering, not just a setter. Process peaks are observed totals, not per-field allocation sizes.",
+  "method": "Warm median ms, 7 samples (3 for renderer rebuilds and full reloads), device-fenced. Contact box and floor plus an actuated arm; render cases add one 32x32 RGB camera. Mask selects alternating rows, including one row at N=1. Full reload is timed after the same asset cache is warm. Capture numbers include rendering, not just a setter. Process peaks are observed totals, not per-field allocation sizes. Mass cases enable runtime_body_properties explicitly; their GPU recheck used the RTX 3080. All other GPU measurements used the RTX PRO 6000.",
   "measurements": {
     "mujoco.mass": {
       "1": {
-        "step_ms": 0.00985,
+        "step_ms": 0.009448,
         "measurements_ms": {
-          "reset_all": 0.998045,
-          "reset_masked": 1.003086,
-          "setter_all": 0.093652,
-          "setter_masked": 0.102596
+          "reset_all": 0.988025,
+          "reset_masked": 1.000892,
+          "setter_all": 0.087299,
+          "setter_masked": 0.095545
         },
         "peak": {
-          "rss_gb": 0.068,
+          "rss_gb": 0.189,
           "gpu_mib": 0
         }
       },
       "64": {
-        "step_ms": 0.149487,
+        "step_ms": 0.131542,
         "measurements_ms": {
-          "reset_all": 1.627394,
-          "reset_masked": 1.413508,
-          "setter_all": 0.526587,
-          "setter_masked": 0.449865
+          "reset_all": 1.713094,
+          "reset_masked": 1.426797,
+          "setter_all": 0.309556,
+          "setter_masked": 0.240455
         },
         "peak": {
           "rss_gb": 0.194,
@@ -73,15 +74,15 @@
         }
       },
       "1024": {
-        "step_ms": 0.655796,
+        "step_ms": 0.74791,
         "measurements_ms": {
-          "reset_all": 8.131185,
-          "reset_masked": 4.99178,
-          "setter_all": 0.941351,
-          "setter_masked": 0.646144
+          "reset_all": 14.284583,
+          "reset_masked": 9.763914,
+          "setter_all": 1.132742,
+          "setter_masked": 0.790713
         },
         "peak": {
-          "rss_gb": 0.398,
+          "rss_gb": 0.399,
           "gpu_mib": 0
         }
       }
@@ -196,42 +197,42 @@
     },
     "mjwarp.mass": {
       "1": {
-        "step_ms": 0.197194,
+        "step_ms": 0.221136,
         "measurements_ms": {
-          "reset_all": 5.303273,
-          "reset_masked": 5.969099,
-          "setter_all": 3.112259,
-          "setter_masked": 3.197082
+          "reset_all": 6.01359,
+          "reset_masked": 6.281809,
+          "setter_all": 3.294191,
+          "setter_masked": 3.776264
         },
         "peak": {
-          "rss_gb": 1.899,
-          "gpu_mib": 748
+          "rss_gb": 1.57,
+          "gpu_mib": 358
         }
       },
       "64": {
-        "step_ms": 0.361449,
+        "step_ms": 0.251768,
         "measurements_ms": {
-          "reset_all": 5.621565,
-          "reset_masked": 6.566638,
-          "setter_all": 3.187325,
-          "setter_masked": 3.368704
+          "reset_all": 7.698856,
+          "reset_masked": 6.184216,
+          "setter_all": 3.312127,
+          "setter_masked": 3.406388
         },
         "peak": {
-          "rss_gb": 1.899,
-          "gpu_mib": 748
+          "rss_gb": 1.55,
+          "gpu_mib": 358
         }
       },
       "1024": {
-        "step_ms": 0.244,
+        "step_ms": 0.297204,
         "measurements_ms": {
-          "reset_all": 5.715999,
-          "reset_masked": 6.213747,
-          "setter_all": 3.206389,
-          "setter_masked": 3.297797
+          "reset_all": 7.784223,
+          "reset_masked": 6.778862,
+          "setter_all": 3.438299,
+          "setter_masked": 3.816573
         },
         "peak": {
-          "rss_gb": 1.946,
-          "gpu_mib": 876
+          "rss_gb": 1.554,
+          "gpu_mib": 486
         }
       }
     },
@@ -313,83 +314,83 @@
     },
     "mjx.jax.mass": {
       "1": {
-        "step_ms": 2.361149,
+        "step_ms": 7.947077,
         "measurements_ms": {
-          "reset_all": 14.796126,
-          "reset_masked": 19.103954,
-          "setter_all": 2.121473,
-          "setter_masked": 2.809464
+          "reset_all": 16.4427,
+          "reset_masked": 23.685598,
+          "setter_all": 2.220329,
+          "setter_masked": 2.852214
         },
         "peak": {
-          "rss_gb": 3.068,
-          "gpu_mib": 1466
+          "rss_gb": 2.616,
+          "gpu_mib": 506
         }
       },
       "64": {
-        "step_ms": 2.510486,
+        "step_ms": 2.825553,
         "measurements_ms": {
-          "reset_all": 14.348218,
-          "reset_masked": 40.732923,
-          "setter_all": 1.986467,
-          "setter_masked": 4.836261
+          "reset_all": 16.791856,
+          "reset_masked": 43.234551,
+          "setter_all": 2.071776,
+          "setter_masked": 5.080818
         },
         "peak": {
-          "rss_gb": 3.191,
-          "gpu_mib": 1472
+          "rss_gb": 2.793,
+          "gpu_mib": 782
         }
       },
       "1024": {
-        "step_ms": 2.649282,
+        "step_ms": 4.45104,
         "measurements_ms": {
-          "reset_all": 16.524724,
-          "reset_masked": 45.035883,
-          "setter_all": 2.156153,
-          "setter_masked": 4.793132
+          "reset_all": 16.946452,
+          "reset_masked": 45.961633,
+          "setter_all": 3.326159,
+          "setter_masked": 5.748782
         },
         "peak": {
-          "rss_gb": 3.307,
-          "gpu_mib": 1478
+          "rss_gb": 2.807,
+          "gpu_mib": 532
         }
       }
     },
     "mjx.warp.mass": {
       "1": {
-        "step_ms": 2.200635,
+        "step_ms": 2.738243,
         "measurements_ms": {
-          "reset_all": 18.960614,
-          "reset_masked": 23.701907,
-          "setter_all": 4.813654,
-          "setter_masked": 5.550479
+          "reset_all": 19.884001,
+          "reset_masked": 37.370666,
+          "setter_all": 4.961892,
+          "setter_masked": 5.522807
         },
         "peak": {
-          "rss_gb": 2.466,
-          "gpu_mib": 1334
+          "rss_gb": 2.212,
+          "gpu_mib": 488
         }
       },
       "64": {
-        "step_ms": 2.328585,
+        "step_ms": 2.304087,
         "measurements_ms": {
-          "reset_all": 60.433613,
-          "reset_masked": 67.31532,
-          "setter_all": 49.611979,
-          "setter_masked": 30.33778
+          "reset_all": 60.646588,
+          "reset_masked": 71.055128,
+          "setter_all": 48.436433,
+          "setter_masked": 29.000006
         },
         "peak": {
-          "rss_gb": 2.466,
-          "gpu_mib": 1332
+          "rss_gb": 2.246,
+          "gpu_mib": 498
         }
       },
       "1024": {
-        "step_ms": 20.457557,
+        "step_ms": 18.518443,
         "measurements_ms": {
-          "reset_all": 727.491246,
-          "reset_masked": 423.726961,
-          "setter_all": 714.550742,
-          "setter_masked": 372.129505
+          "reset_all": 886.218759,
+          "reset_masked": 398.041224,
+          "setter_all": 706.959858,
+          "setter_masked": 440.166527
         },
         "peak": {
-          "rss_gb": 2.627,
-          "gpu_mib": 1932
+          "rss_gb": 2.393,
+          "gpu_mib": 1234
         }
       }
     },

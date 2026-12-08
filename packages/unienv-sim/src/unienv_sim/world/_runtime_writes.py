@@ -45,11 +45,11 @@ def check_physics_writes(scene, backend, bindings, options, slot_modes):
                       if b.scope == "link" or (b.scope, b.field) == ("joint", "armature"))
     notes = []
     if fields:
-        cause = {"mujoco": "calls mj_setConst on the selected native models (about 0.94 ms for a changing one-link mass setter at N=1024)",
-                 "mjwarp": "runs batched set_const (about 3.2 ms for a one-link mass setter at N=1024)",
-                 "mjx": ("runs host mj_setConst via a JAX callback (~715 ms for a one-link mass setter at N=1024)"
+        cause = {"mujoco": "calls mj_setConst on the selected native models (about 1.1 ms for a changing one-link mass setter at N=1024)",
+                 "mjwarp": "runs batched set_const (about 3.4 ms for a one-link mass setter at N=1024)",
+                 "mjx": ("runs host mj_setConst via a JAX callback (~707 ms for a one-link mass setter at N=1024)"
                          if options.get("impl", "jax") == "warp" else
-                         "recomputes batched inverse weights (~2.2 ms for a one-link mass setter at N=1024)"),
+                         "recomputes batched inverse weights (~3.3 ms for a one-link mass setter at N=1024)"),
                  "isaaclab-newton": "updates solref and notifies the solver (~0.93 ms for one body at N=1024)",
                  "ovphysx": "round-trips the CPU-only material buffers (~2.1 ms for one body at N=1024)"}[backend]
         notes.append(f"Reset resampling of {', '.join(sorted(fields))} {cause}. "
