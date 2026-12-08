@@ -18,6 +18,7 @@ from unienv_sim.assets.asset import _read
 from unienv_sim.assets.composition import eligible_pairs
 from unienv_sim.assets.ir import TriangleMesh, file_hash
 from unienv_sim.assets.overrides import apply_overrides
+from unienv_sim.assets.source_selection import comparison_source
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.alternatives import Alternatives
 
@@ -393,9 +394,15 @@ def _effective(asset, handle, canonical):
     handle.prepare()
     report = handle.provenance
     option = report.selection.option if report is not None and handle.ranked else None
-    return _Source(handle.selected_part_ir(), handle.source_key,
-                   (option.name if option.name is not None else option.priority) if option else None,
-                   tuple(_input_paths(handle)))
+    tag = (option.name if option.name is not None else option.priority) if option else None
+    if (composition := handle.composition) is not None and composition.realization == "supplied":
+        # selected_part_ir() can describe the graft even when the adapter
+        # consumes a separately authored, composed file instead.
+        if report is None or report.selection.value is None:
+            raise ValueError("supplied composition has no selected input path")
+        return _literal(asset, handle.source_key, tag, report.selection.value,
+                        expected=composition.ir, render_only=handle.role == "render")
+    return _Source(handle.selected_part_ir(), handle.source_key, tag, tuple(_input_paths(handle)))
 
 
 def _input_paths(handle, part=()):
@@ -409,10 +416,13 @@ def _input_paths(handle, part=()):
             yield from _input_paths(child, (*part, name))
 
 
-def _literal(asset, key, option, path):
+def _literal(asset, key, option, path, *, expected=None, render_only=False):
     path = Path(path).resolve()
     ir = _read(path, cached=True, mesh=asset.mesh_options).ir
-    ir = rename_ir(ir, asset._joint_map.get(key, {}), asset._body_map.get(key, {}))
+    joints, bodies = asset._joint_map.get(key, {}), asset._body_map.get(key, {})
+    if expected is not None:
+        ir, joints = comparison_source(expected, ir, joints, bodies, render_only=render_only)
+    ir = rename_ir(ir, joints, bodies)
     return _Source(apply_overrides(ir, asset.overrides)[0], key, option, (((), path),))
 
 
