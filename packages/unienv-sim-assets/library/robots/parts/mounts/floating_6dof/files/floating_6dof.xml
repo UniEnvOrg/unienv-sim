@@ -6,7 +6,7 @@
   <default>
     <default class="linear">
       <joint type="slide" range="-0.5 0.5"/>
-      <position kp="4500" kv="75" ctrlrange="-0.5 0.5" forcerange="-100 100"/>
+      <position kp="8500" kv="93" ctrlrange="-0.5 0.5" forcerange="-100 100"/>
     </default>
     <default class="angular">
       <joint type="hinge" range="-3.141592653589793 3.141592653589793"/>

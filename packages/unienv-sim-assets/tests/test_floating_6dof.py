@@ -66,7 +66,7 @@ def test_floating_franka_hand(tmp_path, backend, record_property):
         assert world.physics_assets["hand"].consistency_passed or backend == "genesis"
 
         def drive(target, steps):
-            world.set_actuator_targets("hand", "position", world.backend.asarray([target], device=world.device), ids)
+            world.set_actuator_targets("hand", "position", world.backend.asarray(target[None], device=world.device), ids)
             for _ in range(steps):
                 world.step()
             body = world.backend.to_numpy(world.body_poses("hand"))[0, body_id]
