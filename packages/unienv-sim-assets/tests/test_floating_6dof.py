@@ -57,6 +57,17 @@ def test_floating_franka_hand(tmp_path, backend, record_property):
     try:
         initialize(world)
         ir = world.asset_ir("hand")
+        if backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
+            from unienv_sim.assets._loaded_model import snapshot
+            from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _static
+
+            audit = Audit(backend, ir, ParityTolerances())
+            _static(audit, snapshot(world._composed_world, "hand"))
+            evidence = audit.evidence.get("massless_links", {})
+            assert set(evidence) == {link.name for link in ir.links if link.inertial is None}
+            assert all(value is not None for fields in evidence.values() for value in fields.values())
+            assert not [item for item in audit.items if item["check"].startswith("inertia")], audit.items
+            record_property("massless_links", evidence)
         acts = {act.name: i for i, act in enumerate(ir.actuators)}
         ids = tuple(acts[axis] for axis in AXES)
         links = world.index["hand"].body_names
