@@ -166,6 +166,8 @@ class Link:
     visuals: Tuple[VisualGeom, ...] = ()
     collisions: Tuple[CollisionGeom, ...] = ()
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Fraction of gravity cancelled at the link's COM (MJCF gravcomp).
+    gravity_compensation: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -177,6 +179,8 @@ class JointLimits:
     velocity: Optional[float] = None
     #: Optional planning-only speed bound in m/s or rad/s. Never sent to physics.
     planning_velocity: Optional[float] = None
+    #: Exact signed clamp for asymmetric actuator-routed gravity compensation.
+    effort_range: Optional[Tuple[float, float]] = None
 
 
 JointType = Literal["revolute", "continuous", "prismatic", "fixed", "spherical", "floating", "planar"]
@@ -199,6 +203,8 @@ class Joint:
     #: Pivot in the child frame; motion is about this point, relative to default_position.
     pivot: Vec3 = (0.0, 0.0, 0.0)
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Route body gravity compensation through this joint's actuator force clamp.
+    actuator_gravity_compensation: bool = False
 
 
 @dataclass(frozen=True)
@@ -340,8 +346,12 @@ class AssetIR:
                     item = getattr(value, f.name)
                     if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
-                    if isinstance(value, JointLimits) and f.name == "planning_velocity" and item is None:
-                        continue  # keep existing canonical hashes for assets with no planning metadata
+                    if isinstance(value, Link) and f.name == "gravity_compensation" and not item:
+                        continue  # keep existing canonical hashes for uncompensated assets
+                    if isinstance(value, Joint) and f.name == "actuator_gravity_compensation" and not item:
+                        continue
+                    if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
+                        continue  # keep canonical hashes when neither optional limit is authored
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")
                         or (isinstance(value, PBRMaterial) and f.name.endswith("_texture"))

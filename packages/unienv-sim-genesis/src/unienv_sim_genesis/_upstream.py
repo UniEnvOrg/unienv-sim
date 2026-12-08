@@ -16,7 +16,7 @@ from types import MethodType
 
 
 # UPSTREAM(adapter.rigid_description)
-def _resolve_description(scene, morph, patch):
+def _resolve_description(scene, morph, patch, compensation):
     import genesis as gs
     import numpy as np
     from genesis.engine.entities.rigid_entity.description import RigidEntityDescription
@@ -105,8 +105,9 @@ def _resolve_description(scene, morph, patch):
             return collisions, visuals
 
     rigid = scene.options.rigid
-    return Description.resolve(gs.entities.Rigid(morph=morph, name=patch.name, vis=gs.options.EntityVisOptions()),
-                               gs.surfaces.Default(), rigid, rigid.enable_mujoco_compatibility)
+    spec = gs.entities.Rigid(morph=morph, name=patch.name, vis=gs.options.EntityVisOptions(),
+                             material=gs.materials.Rigid(gravity_compensation=compensation))
+    return Description.resolve(spec, gs.surfaces.Default(), rigid, rigid.enable_mujoco_compatibility)
 
 
 def _add_equalities(desc, ir, name, joints, special, scale):
@@ -142,10 +143,10 @@ def _add_equalities(desc, ir, name, joints, special, scale):
                                                         data=data, sol_params=gu.default_solver_params()))
 
 
-def add_rigid_description(scene, morph, patch, ir, excluded):
+def add_rigid_description(scene, morph, patch, ir, excluded, compensation):
     from ._glb import restore_glb_materials
 
-    desc = _resolve_description(scene, morph, patch)
+    desc = _resolve_description(scene, morph, patch, compensation)
     for link in desc.links:
         link.contact_exclusions.extend(sorted(excluded[link.name]))
     _add_equalities(desc, ir, patch.name, patch.joints, patch.special, morph.scale)

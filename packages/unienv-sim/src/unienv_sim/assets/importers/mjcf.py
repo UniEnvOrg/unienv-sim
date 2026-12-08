@@ -79,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "10"  # report explicit contact pairs from the compiled model
+    version = "12"  # preserve actuator-routed gravity compensation and its signed clamp
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -428,25 +428,30 @@ class _Reader:
             if collisions:
                 self.collision_bodies.add(i)
                 self.link_groups[name] = {g.groups[0] for g in collisions}
-            links.append(Link(name, inertial, tuple(visuals), tuple(collisions), self.f.source(body_loc)))
+            links.append(Link(name, inertial, tuple(visuals), tuple(collisions), self.f.source(body_loc),
+                              gravity_compensation=float(m.body_gravcomp[i])))
         return links, joints
 
     def joint(self, i, parent, child, pose):
         m, enums = self.model, self.mj.mjtJoint
         kind = {enums.mjJNT_FREE: "floating", enums.mjJNT_BALL: "spherical", enums.mjJNT_SLIDE: "prismatic",
                 enums.mjJNT_HINGE: "revolute" if m.jnt_limited[i] else "continuous"}[enums(int(m.jnt_type[i]))]
-        effort = float(np.abs(m.jnt_actfrcrange[i]).max()) if m.jnt_actfrclimited[i] else None
+        routed = bool(m.jnt_actgravcomp[i])
+        force = vec(m.jnt_actfrcrange[i]) if m.jnt_actfrclimited[i] else None
+        effort = max(map(abs, force)) if force is not None else None
         limits = None
         if m.jnt_limited[i] or effort is not None:
             lo, hi = vec(m.jnt_range[i]) if m.jnt_limited[i] else (-float("inf"), float("inf"))
-            limits = JointLimits(lo, hi, effort)
+            signed = force if routed and force is not None and force[0] != -force[1] else None
+            limits = JointLimits(lo, hi, effort, effort_range=signed)
         axis = vec(m.jnt_axis[i]) if kind not in ("floating", "spherical") else (0., 0., 1.)
         ref = float(m.qpos0[m.jnt_qposadr[i]]) if kind not in ("floating", "spherical") else 0.
         dof = m.jnt_dofadr[i]
         if np.any(m.jnt_stiffness[i]) or np.any(m.dof_dampingpoly[dof]):
             self.unsupported("joint_passive_force", "joint springs or nonlinear damping were not carried into the IR", self.loc("joint", i))
         return Joint(self.names["joint"][i], kind, parent, child, pose, axis, limits, float(m.dof_damping[dof]),
-                     float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]), self.f.source(self.loc("joint", i)))
+                     float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]),
+                     self.f.source(self.loc("joint", i)), actuator_gravity_compensation=routed)
 
     def geom(self, i, visuals, collisions):
         m, G = self.model, self.mj.mjtGeom

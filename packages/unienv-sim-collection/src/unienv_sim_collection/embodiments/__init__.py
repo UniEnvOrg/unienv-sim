@@ -193,7 +193,8 @@ class Embodiment:
                 arms[side] = ArmControl(joints)
         return cls(name, asset, arms, eefs, frames, flange_frames)
 
-    def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset") -> RobotSpec:
+    def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset",
+                   disable_gravity=False) -> RobotSpec:
         """Use the assembled keyframe in canonical joint coordinates."""
         if keyframe is None:
             positions = {}
@@ -203,11 +204,11 @@ class Embodiment:
             except KeyError:
                 raise ValueError(f"No keyframe {keyframe!r} for {self.asset.name!r}") from None
         return RobotSpec(self.name, self.asset, base_pose=base_pose, initial_joint_positions=positions,
-                         resample_on=resample_on)
+                         resample_on=resample_on, disable_gravity=disable_gravity)
 
-    def attach(self, world, *, base_pose=Pose(), keyframe="home", owner=None) -> "EmbodimentHandle":
+    def attach(self, world, *, base_pose=Pose(), keyframe="home", owner=None, disable_gravity=False) -> "EmbodimentHandle":
         """Contribute the robot before the scene freezes; does not load the simulator."""
-        world.scene.add_robot(self.robot_spec(base_pose=base_pose, keyframe=keyframe),
+        world.scene.add_robot(self.robot_spec(base_pose=base_pose, keyframe=keyframe, disable_gravity=disable_gravity),
                               owner="base" if owner is None else owner)
         return EmbodimentHandle(self.name, self, world, base_pose)
 

@@ -388,7 +388,7 @@ def _check_composite(spec, handle, backend, *, path=None, transport_losses=()):
     handle.record_composition_check(certify_realization(composition, actual, backend, toolchain=(backend, mj.__version__),
                                                         inputs=inputs, native_differences=diffs, transport_losses=transport_losses))
 
-def attach_physics(parent, path, part, pose, handle, *, backend):
+def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity=False):
     from .scaling import scale_spec
 
     composition = handle.composition
@@ -444,6 +444,14 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
     _rewrite_free_joints(child, part, root)
     _restore_virtual_inertials(child, part)
     wrapper = parent.worldbody.add_body(name=part.wrapper, mocap=part.fixed, pos=pose[:3], quat=pose[3:])
+    if disable_gravity:
+        wrapper.gravcomp = 1.
+        for body in child.bodies:
+            if body != child.worldbody:
+                body.gravcomp = 1.
+        for joint in child.joints:
+            # An explicit scene override cancels gravity regardless of actuator force limits.
+            joint.actgravcomp = False
     if not part.fixed:
         wrapper.add_freejoint(name=part.wrapper + ":free", align=False)
     frame = wrapper.add_frame()

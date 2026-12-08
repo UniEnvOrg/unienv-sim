@@ -368,7 +368,8 @@ class IsaacWorld(SimWorld, Renderer):
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
-            overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved)
+            overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved,
+            disable_gravity=spec.disable_gravity)
         self._restitution[name] = mapped_restitution, "restitution" in values
         if mapped_groups:
             self._replicated_groups[name] = mapped_groups

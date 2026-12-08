@@ -8,6 +8,8 @@ from unienv_sim.scene.parity import ParityRule, ParityRules
 
 
 PHYSICS_ADAPTER_RULES = ParityRules("physics", (
+    ParityRule("physics.genesis.gravity_compensation.unsupported", "body.gravity_compensation", "refused",
+               "Genesis only supports uniform per-entity gravity compensation"),
     ParityRule("physics.genesis.restitution", "geom.restitution", "approximated", "fit Genesis contact solver damping"),
     ParityRule("physics.genesis.coupling.unsupported", "joint.coupling", "refused", "reject unsupported joint coupling"),
     ParityRule("physics.genesis.contact.unsupported", "geom.contact_parameters", "refused", "reject unsupported contact settings"),
@@ -42,6 +44,24 @@ def validate_scene(scene, assets):
                 raise SelectionError(message, items=(item,))
 
 
+def gravity_compensation(ir, disable_gravity, name):
+    if disable_gravity:
+        return 1.
+    # Ignore synthetic frames and other massless links. A link with collisions
+    # but no explicit inertial can acquire mass in the upstream parser.
+    values = {link.gravity_compensation for link in ir.links if link.inertial is not None or link.collisions}
+    if any(j.actuator_gravity_compensation for j in ir.joints):
+        reason = "cannot apply gravity compensation through the actuator force clamp"
+    elif len(values) > 1:
+        reason = "native gravity compensation is per entity; cannot preserve these per-body values"
+    else:
+        return next(iter(values), 0.)
+    message = f"Genesis {name!r}: {reason}"
+    item = PHYSICS_ADAPTER_RULES.decide("physics.genesis.gravity_compensation.unsupported", f"entity/{name}",
+                                       detail=message, consumer="genesis:physics", role="physics")
+    raise SelectionError(message, items=(item,))
+
+
 def mesh_collision_mode(ir):
     """FileMorph controls all cooked colliders; never change unspecified mesh policy."""
     modes = {g.mesh_approximation for link in ir.links for g in link.collisions
@@ -71,7 +91,8 @@ def physics_transport(ir):
     # consumes canonical actuator definitions, not URDF's transport limits.
     # Both implementation paths reject representations they cannot restore.
     restored = frozenset({
-        "actuator", "collision_filter", "frame", "joint_armature", "joint_default", "joint_dynamics",
+        "actuator", "actuator_gravity_compensation", "collision_filter", "frame", "gravity_compensation", "joint_armature",
+        "joint_default", "joint_dynamics",
         "joint_layout", "joint_type",
         "loop_closure", "tendon", "unbounded_drive_transport",
     })

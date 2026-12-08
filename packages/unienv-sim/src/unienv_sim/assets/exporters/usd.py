@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "7"
+    version = "8"  # transport authored gravity-compensation settings
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -112,7 +112,7 @@ def transform(prim, pose, scale=None):
 
 
 def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=None):
-    from pxr import UsdGeom, UsdPhysics
+    from pxr import Sdf, UsdGeom, UsdPhysics
 
     ir = out.ir
     xf = UsdGeom.Xform.Define(stage, base)
@@ -143,6 +143,8 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         if out.physics:
             if articulated or not fixed:
                 UsdPhysics.RigidBodyAPI.Apply(prim)
+            if link.gravity_compensation:
+                prim.CreateAttribute("mjc:gravcomp", Sdf.ValueTypeNames.Float, custom=False).Set(link.gravity_compensation)
             if link.inertial:
                 inertial = link.inertial
                 mass = UsdPhysics.MassAPI.Apply(prim)
@@ -203,13 +205,21 @@ def set_joint(joint, a, b, p0, p1, *, collision):
 
 
 def make_joint(stage, out, path, paths, j, initial_position=None):
-    from pxr import UsdPhysics as p
+    from pxr import Gf, Sdf, UsdPhysics as p
 
     joint_type = {"revolute": p.RevoluteJoint, "continuous": p.RevoluteJoint, "prismatic": p.PrismaticJoint,
                   "fixed": p.FixedJoint, "spherical": p.SphericalJoint, "floating": p.Joint, "planar": p.Joint}
     cls = joint_type[j.type]
     joint = cls.Define(stage, path)
-    joint.GetPrim().SetDisplayName(j.name)
+    prim = joint.GetPrim()
+    prim.SetDisplayName(j.name)
+    if out.physics and j.actuator_gravity_compensation:
+        prim.CreateAttribute("mjc:actuatorgravcomp", Sdf.ValueTypeNames.Bool, custom=False).Set(True)
+        if j.limits and j.limits.effort is not None:
+            # UsdPhysics has no joint-level force range; preserve the SI
+            # interval for adapters that can enforce an actuator clamp.
+            bounds = j.limits.effort_range or (-j.limits.effort, j.limits.effort)
+            prim.SetCustomDataByKey("unienvSimActuatorForceRange", Gf.Vec2d(*bounds))
     pivot = getattr(j, "pivot", (0.,)*3)
     scalar = j.type in ("revolute", "continuous", "prismatic")
     angular = j.type != "prismatic"
@@ -255,7 +265,7 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             out.loss("joint_limits", j.name, "limits unsupported for this joint type")
         if j.limits.velocity is not None:
             out.loss("joint_velocity_limit", j.name, "no standard velocity clamp")
-        if j.limits.effort is not None:
+        if j.limits.effort is not None and not j.actuator_gravity_compensation:
             out.loss("joint_effort_limit", j.name, "no joint-level effort limit; a drive may have a force limit")
     if j.armature:
         out.loss("joint_armature", j.name, "no standard UsdPhysics armature")

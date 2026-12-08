@@ -168,6 +168,9 @@ def _validate_scene(scene):
     _unique([*scene.entity_names(), *(s.name for s in scene.cameras), *(s.name for s in scene.splats)], "scene")
     for name in scene.entity_names():
         _key(name, "entity")
+    for entity in (*scene.robots, *scene.objects, *(choice for slot in scene.slots for choice in slot.choices)):
+        if type(entity.disable_gravity) is not bool:
+            raise ValueError(f"Entity {entity.name!r}: disable_gravity must be a build-time bool")
     for slot in scene.slots:
         for choice in slot.choices:
             _key(choice.name, f"slot {slot.name!r} choice")

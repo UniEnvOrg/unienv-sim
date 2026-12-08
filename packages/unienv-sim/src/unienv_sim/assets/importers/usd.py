@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "3"
+    version = "4"  # read body and actuator-routed gravity compensation
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -247,8 +247,12 @@ class _Reader:
             collisions = tuple(replace(geom, groups=tuple(geom_groups.get(prim_path, ())))
                                for prim_path, geom in self.collisions[path])
             inertial = self.inertial(path, collisions) if path != self.world else None
-            links.append(Link(name, inertial, tuple(self.visuals[path]), collisions,
-                              self.f.source(_loc(self.stage.GetPrimAtPath(path)))))
+            prim = self.stage.GetPrimAtPath(path)
+            compensation = prim.GetAttribute("mjc:gravcomp").Get() if prim else None
+            if compensation is None:
+                compensation = 1. if prim and prim.GetAttribute("physxRigidBody:disableGravity").Get() else 0.
+            links.append(Link(name, inertial, tuple(self.visuals[path]), collisions, self.f.source(_loc(prim)),
+                              gravity_compensation=float(compensation)))
             stack.extend((c.child, c) for c in reversed(by_parent[name]))
         self.f.check()
         if len(links) != len(self.link_names):
@@ -663,8 +667,16 @@ class _Reader:
                     zero = compose_pose(pa, inverse(pb))
                     joint = Joint(name, kind, parent, child, zero, axis, pivot=pb.position)
                     origin = compose_pose(zero, joint_motion_pose(joint, ref)) if kind != "spherical" else zero
+            routed = bool(prim.GetAttribute("mjc:actuatorgravcomp").Get())
+            force = prim.GetCustomDataByKey("unienvSimActuatorForceRange") if routed else None
+            if force is not None:
+                lo, hi = vec(force)
+                if reversed_:
+                    lo, hi = -hi, -lo
+                signed = (lo, hi) if lo != -hi else None
+                limits = replace(limits or JointLimits(-float("inf"), float("inf")), effort=max(abs(lo), abs(hi)), effort_range=signed)
             joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, default_position=ref, pivot=pb.position,
-                                source=self.f.source(_loc(prim))))
+                                source=self.f.source(_loc(prim)), actuator_gravity_compensation=routed))
             incoming.add(child)
             existing[child] = parent
         for path, name in self.link_names.items():

@@ -32,6 +32,8 @@ PHYSICS_RULES = ParityRules("physics", (
                "allow explicit synchronous CPU material reads and writes", requires_opt_in=True),
     ParityRule("physics.isaac.ovphysx_material_host.refused", "geom.runtime_material", "refused",
                "require explicit CPU material access opt-in"),
+    ParityRule("physics.isaac.gravity_compensation.unsupported", "body.gravity_compensation", "refused",
+               "PhysX disables gravity per body but cannot scale it"),
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (

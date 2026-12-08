@@ -64,7 +64,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
     validate_scene_scales(scene, backend)
     parts, ordinary, slots, split_owner, visuals = {}, {}, {}, {}, []
 
-    def add(key, entity, fixed, values, pose, slot="", choice=0, present=True):
+    def add(key, entity, fixed, values, pose, slot="", choice=0, present=True, *, disable_gravity=False):
         prefix = f"__entity{len(parts)}:"
         handle = physics_assets[key]
         scale = sampled_scale(key, values, backend)
@@ -81,7 +81,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         if not render_only:
             composition = handle.composition
             path = None if composition is not None and composition.realization == "verbatim" else handle.file("mjcf")
-            attach_physics(spec, path, part, pose, handle, backend=backend)
+            attach_physics(spec, path, part, pose, handle, backend=backend, disable_gravity=disable_gravity)
         if "render" in roles:
             visual = visual_assets[key].file("mjcf")
             if render_only or visual != path:
@@ -93,7 +93,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         values = sample.values[entity.name]
         ordinary[entity.name] = add(entity.name, entity.name,
             entity.fixed_base if hasattr(entity, "fixed_base") else entity.fixed, values,
-            values["base_pose" if "base_pose" in values else "pose"][0])
+            values["base_pose" if "base_pose" in values else "pose"][0], disable_gravity=entity.disable_gravity)
     for slot in scene.slots:
         if not render_only and slot_modes[slot.name] == "native":
             raise ValueError(f"mujoco: native slots are unsupported ({slot.name!r})")
@@ -106,7 +106,8 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
             local = values["choices"][obj.name]
             slots[slot.name].append(add(slot_asset_key(slot.name, obj.name), entity, obj.fixed,
                 local, compose_pose(values["pose"][0], local["pose"][0]), slot.name, i,
-                present=render_only or slot_modes.get(slot.name) != "reload" or i == values["choice"][0]))
+                present=render_only or slot_modes.get(slot.name) != "reload" or i == values["choice"][0],
+                disable_gravity=obj.disable_gravity))
     backdrop = None
     if "render" in roles and BACKDROP in visual_assets:
         handle = visual_assets[BACKDROP]

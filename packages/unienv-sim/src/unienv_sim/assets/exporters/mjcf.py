@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "17"  # retain portable position keyframes through mesh repair
+    version = "20"  # preserve full precision of joint actuator force limits
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -108,14 +108,15 @@ def finish(spec, out, filename="asset.xml", *, keyframes=False):
         for key, values in (("pos", body.ipos), ("quat", body.iquat),
                             ("mass", (body.mass,)), ("diaginertia", body.inertia)):
             inertial.set(key, " ".join(format(v, ".17g") for v in values))
-    # Keep the validated scalar limits in radians/metres. Six-significant-
-    # digit serialization can shift wide joint ranges by >1e-5 (ToddlerBot).
+    # Preserve validated scalar limits in radians/metres and SI effort. The
+    # native writer can both shift wide ranges and collapse narrow intervals.
     scalar = {j.name: j for j in spec.joints if j.name and j.type.name in ("mjJNT_HINGE", "mjJNT_SLIDE")}
     for node in root.iter("joint"):
         joint = scalar.get(node.get("name"))
         if joint is not None:
-            if "range" in node.attrib:
-                node.set("range", " ".join(format(v, ".17g") for v in joint.range))
+            for key, values in (("range", joint.range), ("actuatorfrcrange", joint.actfrcrange)):
+                if key in node.attrib:
+                    node.set(key, " ".join(format(v, ".17g") for v in values))
             if "ref" in node.attrib:
                 node.set("ref", format(joint.ref, ".17g"))
     path = out.path(filename)
@@ -161,6 +162,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             body = parent.add_body(name=prefix + link.name, pos=frame.position, quat=frame.quat)
         bodies[link.name] = body
         if out.physics and body != spec.worldbody:
+            body.gravcomp = link.gravity_compensation
             if link.inertial:
                 inertial = link.inertial
                 principal, axes = np.linalg.eigh(tensor(inertial.inertia))
@@ -226,6 +228,8 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             else:
                 scalar = j.type in ("revolute", "continuous", "prismatic")
                 kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
+                if j.actuator_gravity_compensation:
+                    kwargs["actgravcomp"] = True
                 if j.type != "floating":
                     kwargs["pos"] = getattr(j, "pivot", (0.,)*3)
                 if j.limits:
@@ -245,7 +249,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                         if effort == 0.:
                             effort = 1e-10
                             out.loss("joint_effort_limit", j.name, "zero effort clamp represented as ±1e-10", "approximated")
-                        kwargs.update(actfrclimited=True, actfrcrange=(-effort, effort))
+                        kwargs.update(actfrclimited=True, actfrcrange=j.limits.effort_range or (-effort, effort))
                     if j.limits.velocity is not None:
                         out.loss("joint_velocity_limit", j.name, "no passive joint velocity limit in MJCF")
                 body.add_joint(name=prefix+j.name, type=joint_types[j.type], damping=j.damping,

@@ -56,6 +56,8 @@ class RobotSpec:
     resample_on: ResampleOn = "reset"
     #: Default semantic class for rendered links. None leaves them unclassed.
     semantic: Optional[str] = None
+    #: Cancel gravity on this robot at build time. False preserves authored asset settings.
+    disable_gravity: bool = False
 
 
 @dataclass
@@ -76,6 +78,8 @@ class ObjectSpec:
     resample_on: ResampleOn = "reset"
     #: Default semantic class for rendered links. None leaves them unclassed.
     semantic: Optional[str] = None
+    #: Cancel gravity on this object at build time. False preserves authored asset settings.
+    disable_gravity: bool = False
 
 
 SlotMode = Literal["native", "park", "reload"]

@@ -28,7 +28,7 @@ from unienv_sim.world.sim_world import Role
 from unienv_sim.world.timing import physics_substep
 
 from . import _native_options
-from ._asset_parity import mesh_collision_options
+from ._asset_parity import gravity_compensation, mesh_collision_options
 from ._assets import physics_file
 from ._logging import initialize, physics_backend, validate_physics_device
 from ._native.description import add_rigid
@@ -327,7 +327,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
                 sources = source_visuals(path) if visual is not None and "visual" in self._cameras.segmentation.ids else {}
                 sampled_friction = {b.target for b in self.physics_plan.override_bindings.get(key, ())
                                     if b.scope == "geom" and b.field == "friction"}
-                native, joint_names = self._create_native(morph, name, ir, sampled_friction)
+                compensation = gravity_compensation(ir, spec.disable_gravity, name)
+                native, joint_names = self._create_native(morph, name, ir, sampled_friction, compensation)
             self._loaded[key] = (native, self.asset_ir(key), joint_names)
             if visual is not None:
                 for link in ir.links:
@@ -356,8 +357,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             raise ValueError(f"Genesis requires one positive uniform scale at build for {name!r}")
         return result
 
-    def _create_native(self, morph, name, ir, sampled_friction=()):
-        return add_rigid(self._scene, morph, name, ir, sampled_friction)
+    def _create_native(self, morph, name, ir, sampled_friction=(), compensation=0.):
+        return add_rigid(self._scene, morph, name, ir, sampled_friction, compensation)
 
     def _build_native_scene(self):
         _native_options.validate_native_sap_ground(self._scene, gs)
