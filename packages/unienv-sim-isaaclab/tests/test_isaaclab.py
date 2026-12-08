@@ -1265,10 +1265,15 @@ def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
     rest = {"cloth": ClothGrid((.2, .2), (3, 3)), "volume": VolumeGrid((.2, .2, .12), (3, 3, 3)),
             "rod": Rod(.22, 5)}[kind]
     soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), color=(1., 0., 0., 1.), material=DeformableMaterial(radius=.020))
-    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg_visual"))
-    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs=outputs)
+    outputs = dict.fromkeys(("rgb", "depth", "normals", "seg_visual", "seg_entity", "seg_link", "seg_class"))
+    intrinsics = Intrinsics(60, 60, 32, 30)
+    camera = CameraSpec("cam", (64, 60), intrinsics, outputs=outputs)
+    cameras = [camera]
+    if isaac_backend == "isaaclab-newton" and kind == "cloth":
+        cameras.append(CameraSpec("mixed", (64, 60), intrinsics,
+                                  outputs={"depth": "isaaclab-newton.ovrtx", "normals": "isaaclab-newton.warp"}))
     lights = Lighting(background=Background(color=(.01, .02, .03), intensity=614.4))
-    scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=lights)
+    scene = SceneSpec(.01, deformables=[soft], cameras=cameras, lighting=lights)
     world = isaac_world(scene, physics=isaac_backend, num_envs=2)
     initialize(world)
     before = host(world.render_pipeline.render(["cam"])["cam"]["depth"]).copy()
@@ -1293,9 +1298,19 @@ def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
     assert labels[0, y, 32] == 0
     np.testing.assert_allclose(rgb[0, y, 32], [25, 39, 48], atol=2)
     if kind != "rod":
+        rule = "output.isaac.deformable_ovrtx"
+        visibility, = [item for item in world.build_report()["isaac_parity"] if item["rule_id"] == rule]
+        expected = {f"camera/cam/{output}" for output in outputs}
+        if len(cameras) > 1:
+            expected.add("camera/mixed/depth")
+            metadata = world.render_pipeline.output_metadata("mixed", "normals")
+            assert metadata["renderer"] == "isaaclab-newton.warp"
+            assert all(item["rule_id"] != rule for item in metadata["fallbacks"])
+            assert visibility in world.render_pipeline.output_metadata("mixed", "depth")["fallbacks"]
+        assert visibility["category"] == "approximated"
+        assert set(visibility["outputs"]) == expected
         for output in outputs:
-            assert any(item["rule_id"] == "output.isaac.deformable_ovrtx" and item["category"] == "approximated"
-                       for item in world.render_pipeline.output_metadata("cam", output)["fallbacks"]), output
+            assert visibility in world.render_pipeline.output_metadata("cam", output)["fallbacks"], output
     normals = host(images["normals"])
     assert np.isfinite(normals[0, y, x]).all()
     assert np.isnan(normals[0, y, 32]).all()

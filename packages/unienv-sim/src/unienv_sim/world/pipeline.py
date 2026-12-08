@@ -199,8 +199,21 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                 trace = getattr(instance, "render_adapter_decisions", None)
                 entries = (trace(sample, variants) if trace else _lighting_decisions(instance, sample, variants))
                 for metadata in entries:
-                    item = FallbackItem(**{key: value for key, value in metadata.items() if key != "outputs"})
-                    ledger.add(item, outputs=metadata.get("outputs", ()))
+                    payload = dict(metadata)
+                    outputs = set(payload.pop("outputs", ()))
+                    native_outputs = set(payload.pop("native_outputs", ()))
+                    item = FallbackItem(**payload)
+                    if native_outputs:
+                        # A logical output inherits decisions from its actual
+                        # native source, on the same renderer variant.
+                        outputs.update(output_id(camera, output)
+                                       for camera, routes in self._routes.items()
+                                       for output, route in routes.items()
+                                       if route is not None and ".".join(route) == item.consumer
+                                       and output_id(camera, self._native_output(camera, output)) in native_outputs)
+                        if not outputs:
+                            continue
+                    ledger.add(item, outputs=outputs)
         for variants in self._backdrops.values():
             for plan in variants.values():
                 for item in plan.selection.fallbacks:
