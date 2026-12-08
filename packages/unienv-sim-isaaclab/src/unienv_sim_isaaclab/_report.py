@@ -143,6 +143,7 @@ def _rtx_decisions(world, variant, sample):
         decision = RENDER_RULES.decide(f"output.isaac.{rule}", subject, consumer=consumer, role="render", detail=detail)
         return {**decision.to_metadata(), "outputs": outputs}
 
+    yield item("rtx_rgb_denoising", "camera/rgb", "native-resolution DLAA; two subframes with no physics step")
     if world.batch_size > 1:
         for light in world.lighting(variant).at(sample).lights:
             yield item("rtx_light_partition", f"light/{light.name}", "omni:scenePartition=env_i per cloned USD light")

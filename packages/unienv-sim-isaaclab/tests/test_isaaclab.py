@@ -1789,3 +1789,59 @@ def test_warp_reports_dropped_cast_shadow(tmp_path, isaac_backend, isaac_world):
         world.close()
     assert patches[0].mean() > 30.
     np.testing.assert_array_equal(*patches)
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_rtx_rgb_denoising_after_camera_teleport(tmp_path, isaac_backend, isaac_world):
+    """A capture must denoise the new pose without advancing physics."""
+    from unienv_sim import (
+        CameraSpec,
+        DistantLight,
+        DomeLight,
+        Intrinsics,
+        Lighting,
+        Pose,
+        SceneSpec,
+    )
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+
+    left = Pose((-.21, 0, 1.64), (0, 1, 0, 0))
+    right = Pose((.21, 0, 1.64), (0, 1, 0, 0))
+    camera = CameraSpec("cam", (360, 320), Intrinsics(370, 370, 179.5, 159.5), pose=left, runtime_control=True,
+                        outputs=dict.fromkeys(("rgb", "depth", "seg_visual")))
+    light = DistantLight("angled", pose=Pose(quat=(.9238795325, -.2705980501, .2705980501, 0)),
+                         illuminance=1700., cast_shadows=False)
+    scene = SceneSpec(.01, cameras=[camera], objects=[grey_card(tmp_path / "card.urdf")],
+                      lighting=Lighting(lights=[light], dome=DomeLight(intensity=120.)))
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=1))
+    pipe = world.render_pipeline
+    physics_steps = world.native.get_physics_step_count()
+
+    def capture(pose):
+        pipe.set_camera_pose("cam", pose)
+        return {key: host(value)[0].copy() for key, value in pipe.render(["cam"])["cam"].items()}
+
+    previous, moved = capture(left), capture(right)
+    assert world.native.get_physics_step_count() == physics_steps
+    # Inspect a non-edge patch of the card. A second difference removes broad
+    # luminance gradients but detects sample-to-sample speckle (AA Off ~160).
+    color = moved["rgb"][145:170, 107:150].astype(np.float32)
+    np.testing.assert_allclose(moved["depth"][145:170, 107:150], 1.63, atol=1e-5)
+    assert color.mean() > 60 and np.diff(color, n=2, axis=1).std() < 12
+    # These pixels used to be on the card. Far from its new edges they should
+    # match the converged sky, not retain the old bright silhouette.
+    assert (previous["seg_visual"][145:170, 230:265] != 0).all()
+    assert (moved["seg_visual"][145:170, 230:265] == 0).all()
+    assert np.isinf(moved["depth"][145:170, 230:265]).all()
+    steady = capture(right)
+    np.testing.assert_array_equal(moved["seg_visual"], steady["seg_visual"])
+    np.testing.assert_array_equal(moved["depth"], steady["depth"])
+    world.reset()
+    reset = capture(right)
+    for actual in (moved, reset):
+        ghost = actual["rgb"][145:170, 230:265].astype(float) - steady["rgb"][145:170, 230:265]
+        assert np.max(np.abs(ghost)) <= 3
+    np.testing.assert_array_equal(reset["seg_visual"], steady["seg_visual"])
+    np.testing.assert_array_equal(reset["depth"], steady["depth"])
+    assert any(row["rule_id"] == "output.isaac.rtx_rgb_denoising" for row in world.build_report()["isaac_parity"])

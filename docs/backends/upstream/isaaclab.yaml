@@ -61,6 +61,13 @@
   checked_with: {isaacsim: '6.2.0.0'}
   recheck_when: The Preview Surface implementation evaluates authored occlusion textures in rendered lighting.
   probe: null
+- feature: render.rtx.rgb_denoising
+  rung: mapped
+  fallback: Use native-resolution DLAA. Reset RTX accumulation and pump two renderer-only Lab subframes per fresh RGB capture; keep native depth and labels at pixel centres.
+  reason: The Lab 3.0.0 renderer reference and installed IsaacRtxRendererGlobalSettingsCfg expose DLAA and DLSS quality modes. Isaac Sim's Replicator guide documents temporal history reset; installed omni.usd exposes it and Lab's ensure_isaac_rtx_render_update pumps without stepping physics. AA Off produces raw sampled-light speckle. Upscaled DLSS can shift depth or labels at thin cloth edges.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Lab exposes a public tiled-camera subframe budget, or RTX changes native-resolution reconstruction or temporal-reset semantics.
+  probe: test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport
 - feature: render.rtx.geometric_normals
   rung: approximated
   fallback: Reconstruct camera-space normals from the native batched depth buffer.

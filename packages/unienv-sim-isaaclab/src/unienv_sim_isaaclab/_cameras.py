@@ -105,7 +105,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
+def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_rgb=False):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -114,12 +114,13 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
 
-        # Temporal AA blends the previous camera pose into the next sensor
-        # frame. A linear tone curve also preserves light ratios before sRGB.
+        # DLAA denoises at native resolution. RGB capture clears temporal
+        # history before accumulating subframes at the requested state.
+        # A linear tone curve preserves light ratios before sRGB.
         renderer = IsaacRtxRendererCfg(
             colorize_semantic_segmentation=True, semantic_filter=predicate, enable_scene_partitioning=True,
             global_settings=IsaacRtxRendererGlobalSettingsCfg(
-                ambient_light_intensity=0., antialiasing_mode="Off", subpixel_mode=0,
+                ambient_light_intensity=0., antialiasing_mode="DLAA" if denoise_rgb else "Off", subpixel_mode=0,
                 carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
                                "/rtx/post/tonemap/enableSrgbToGamma": True},
             ),
@@ -174,7 +175,10 @@ class Cameras:
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
-        self.splats = bool(not owner.uses_kit and scene.splats and any("rgb" in keys for keys in routes.values()))
+        has_rgb = any("rgb" in keys for keys in routes.values())
+        self.splats = bool(not owner.uses_kit and scene.splats and has_rgb)
+        # Lab applies one RTX configuration to all tiled cameras in a process.
+        denoise_rgb = owner.uses_kit and has_rgb
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
@@ -186,7 +190,8 @@ class Cameras:
             if not outputs:
                 continue
             level = self.rtx_level if owner.uses_kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level, splats=self.splats)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level,
+                                splats=self.splats, denoise_rgb=denoise_rgb)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -292,8 +297,8 @@ class Cameras:
 
     def render(self, requests, rows):
         w = self.world
-        # RTX accumulates samples on consecutive native renders; drawing a core
-        # debug overlay must not change the sensor frame at the same state.
+        # Drawing a core debug overlay must not change the sampled sensor
+        # frame at the same state.
         if self._frame_cache is not None:
             old_requests, old_rows, frames = self._frame_cache
             if (rows is old_rows or torch.equal(rows, old_rows)) and all(
@@ -303,7 +308,8 @@ class Cameras:
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         select = slice(None) if rows is w._all_rows else rows
-        rotations = self._draw(chosen, select, rows)
+        subframes = w.uses_kit and any("rgb" in outputs for outputs in requests.values())
+        rotations = self._draw(chosen, select, rows, denoise_rgb=subframes)
         gaussian_shapes = None
         if self.splats and len(rows):
             from newton import GeoType
@@ -316,7 +322,7 @@ class Cameras:
         self._frame_cache = (requests, rows, result)
         return result
 
-    def _draw(self, chosen, select, rows):
+    def _draw(self, chosen, select, rows, *, denoise_rgb):
         w = self.world
         rotations = {}
         if len(rows):
@@ -339,7 +345,12 @@ class Cameras:
 
                     write_render_meshes(w, w.state(mask=None), w._rows(None))
                 w._sim.forward()
-            w._sim.render()
+            if denoise_rgb:
+                from ._upstream import capture_kit_rgb
+
+                capture_kit_rgb(w._sim)
+            else:
+                w._sim.render()
         return rotations
 
     def _gather(self, name, spec, outputs, rows, select, rotation, gaussian_shapes):

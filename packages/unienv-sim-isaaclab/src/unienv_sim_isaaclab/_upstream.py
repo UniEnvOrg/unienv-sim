@@ -127,6 +127,21 @@ def rtx_smooth_polygon_mesh(mesh):
                           consumer="isaaclab.rtx", role="render")
 
 
+def capture_kit_rgb(sim):
+    """Accumulate two native RTX subframes without advancing the timeline."""
+    import omni.usd
+    from isaaclab_physx.renderers.isaac_rtx_renderer_utils import (
+        ensure_isaac_rtx_render_update,
+    )
+
+    # An on-demand frame can follow skipped physics ticks, a camera teleport,
+    # or a masked edit. Do not seed it with another portable observation.
+    omni.usd.get_context().reset_renderer_accumulation()
+    for _ in range(2):
+        sim.render()  # Start a new Lab render generation, not a physics step.
+        ensure_isaac_rtx_render_update(force=True)
+
+
 def partition_light(prim, row):
     """Match the plain RTX camera partition token, not geometry's primvar."""
     from pxr import Sdf

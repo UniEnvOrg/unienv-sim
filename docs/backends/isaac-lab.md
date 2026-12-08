@@ -267,6 +267,20 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   sphere, spot, rectangle and disk lights. The dome and visible sky are shared.
   An all-row light edit at 256 environments added about 104 ms to the next
   capture in the independent probe; it does not affect steady-state capture.
+- **RGB denoising:** Kit uses native-resolution DLAA for scenes with RTX RGB.
+  Each fresh RGB capture resets the previous frame's accumulation and renders
+  two subframes at the requested state, without stepping physics. Cached frames
+  and depth/segmentation-only requests do not incur the extra subframe. The
+  cloth and grey-card teleport probes preserve metric depth and segmentation
+  exactly; the small residual RGB differences are concentrated at object edges.
+  The [Lab 3.0.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.renderers.html)
+  exposes DLAA and the DLSS Performance/Balanced/Quality upscaling modes, not
+  separate whole-renderer quality presets. We do not use DLSS upscaling: in
+  Isaac Sim 6.2 it shifted depth or labels on a few thin cloth edge pixels.
+  The [Replicator capture guide](https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/tutorial_replicator_sdg_workflows.html)
+  describes history reset and static subframes. For the tiled camera lifecycle,
+  the adapter uses `UsdContext.reset_renderer_accumulation()` and Lab's
+  `ensure_isaac_rtx_render_update()` instead of scheduling a Replicator recording.
 - **Materials:** `UsdPreviewSurface` opacity textures with `alpha_mode="mask"`
   are **mapped**. Tangent-space normal maps are **approximated**: the visual
   contrast has the expected sign, but the independent probe measured a

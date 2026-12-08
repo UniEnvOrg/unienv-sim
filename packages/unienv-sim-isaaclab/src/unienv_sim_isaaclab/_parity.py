@@ -27,6 +27,8 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (
+    ParityRule("output.isaac.rtx_rgb_denoising", "render.rtx.rgb_denoising", "mapped",
+               "use native DLAA with two subframes and clear history between captures"),
     ParityRule("output.isaac.rtx_light_partition", "lighting.rtx.per_clone", "mapped", "author RTX scene partition on each direct light"),
     ParityRule("output.isaac.rtx_opacity_mask", "material.alpha_mode", "mapped", "author Preview Surface opacity threshold"),
     ParityRule("output.isaac.rtx_opacity_texture", "material.opacity_texture", "mapped", "sample Preview Surface opacity for alpha testing"),
