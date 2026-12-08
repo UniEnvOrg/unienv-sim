@@ -49,6 +49,26 @@ def license_labels(value) -> tuple[str, ...]:
     return tuple(sorted({label for label in value if isinstance(label, str) and label.strip()}))
 
 
+def read_local_package(root: Path) -> tuple[Path, dict]:
+    """Read authored TOML before staged JSON, without resolving or trusting identity."""
+    path = root / "package.toml"
+    try:
+        stream = path.open("rb")
+    except FileNotFoundError:
+        path = root / "package.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        with stream:
+            try:
+                import tomllib
+            except ModuleNotFoundError:  # Python 3.10
+                import tomli as tomllib
+            data = tomllib.load(stream)
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a package metadata object")
+    return path, data
+
+
 @dataclass(frozen=True)
 class ResolvedAssetSource:
     """A resolver's local source and optional verified package metadata.
@@ -94,13 +114,10 @@ class AssetManifest:
 
     def with_local_provenance(self):
         """Read sibling declarations without adding identity fields to replay."""
-        path = self.path.with_name("package.json")
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            _, data = read_local_package(self.path.parent)
         except FileNotFoundError:
             return self
-        if not isinstance(data, dict):
-            raise ValueError(f"{path}: expected a package metadata object")
         labels = license_labels(data.get("licenses"))
         provenance = {"licenses": labels, "tier": package_tier(labels)} if labels else {}
         if attribution := data.get("attribution"):

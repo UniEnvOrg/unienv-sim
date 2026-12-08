@@ -152,7 +152,7 @@ def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
         (path / "package.json").write_text(json.dumps(raw), encoding="utf-8")
         return path
 
-    refs = {id_: f"local://{id_}@1.2.3" for id_ in (part_id, assembled_id, prop_id)}
+    refs = {id_: f"local://{id_}@1.2.3" for id_ in (part_id, assembled_id, prop_id, path_id)}
     part = package(part_id, {"sources": {"*": "model.json"}, "interface": {
         "role": "arm", "frames": {"flange": {"link": "tip", "pose": [0, 0, 0, 1, 0, 0, 0]}}}},
         {"model.json": "LicenseRef-Tianji-Marvin", "manifest.json": "Unspecified"}, credits)
@@ -162,6 +162,19 @@ def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
     package(prop_id, {"sources": {"*": "model.json"}, "package": {
         "licenses": {"model.json": "MIT"}}}, {"model.json": "MIT"})
     path = package(path_id, {"sources": {"*": "model.json"}}, {"model.json": "CC-BY-NC-4.0"}, credits)
+    # Authored local metadata is supported before stage (and thus
+    # without any staged JSON).
+    (path / "package.json").rename(path / "old-package.json")
+    (path / "package.toml").write_text(f'''id = "{path_id}"
+version = "1.2.3"
+kind = "fixture"
+[licenses]
+"model.json" = "CC-BY-NC-4.0"
+[attribution]
+text = "{credits["text"]}"
+notices = ["NOTICE"]
+''', encoding="utf-8")
+    assert library.resolve(refs[path_id]).tier == "nc"
     robot = Asset.load(refs[assembled_id])
     prop = Asset.load(refs[prop_id])
     assert "digest" not in robot.to_dict()["package"]

@@ -187,6 +187,10 @@ def read_spec(path: Path) -> PackageSpec:
     """Read ``package.toml``. Core validates its source and interface payloads when staged."""
     with Path(path).open("rb") as stream:
         data = tomllib.load(stream)
+    return _parse_spec(data)
+
+
+def _parse_spec(data) -> PackageSpec:
     id = _package_id(data.get("id"))
     version = Version.parse(_string(data.get("version"), "version"))
     kind = _string(data.get("kind"), "kind")

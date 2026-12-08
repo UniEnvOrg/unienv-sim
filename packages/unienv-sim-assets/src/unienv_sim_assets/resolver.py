@@ -7,13 +7,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Iterable, Mapping
 
-from unienv_sim.assets.manifest import ResolvedAssetSource, Tier
+from unienv_sim.assets.manifest import ResolvedAssetSource, Tier, read_local_package
 
 from . import store
 from .errors import GatedAccessRequired, IntegrityError, PackageNotFound
 from .licenses import LicensePolicy, LicensePolicyError, package_tier
 from .ref import AssetRef, Version, _version_spec, parse_ref
-from .spec import _exact_ref, _mapping, _path, _sha, _string, package_digest, read_lock, read_spec
+from .spec import _exact_ref, _mapping, _parse_spec, _path, _sha, _string, package_digest, read_lock
 
 PUBLIC = "UniEnvOrg/unienv-sim-assets"
 NC = PUBLIC + "-nc"
@@ -275,13 +275,14 @@ def _local_paths(ref):
 def _local_candidate(path, ref, policy, *, metadata_only=False):
     try:
         manifest = _mapping(store.read_json(path / "manifest.json"), "manifest")
-        if (path / "package.toml").is_file():
-            spec = read_spec(path / "package.toml")
+        metadata_path, metadata = read_local_package(path)
+        spec = None
+        if metadata_path.suffix == ".toml":
+            spec = _parse_spec(metadata)
             id, version = spec.id, spec.version
             licenses = frozenset(spec.licenses.values())
             attribution = spec.attribution
         else:
-            metadata = _mapping(store.read_json(path / "package.json"), "package metadata")
             id, version = metadata.get("id"), Version.parse(_string(metadata.get("version"), "version"))
             licenses = frozenset(_mapping(metadata.get("licenses", {}), "licences").values())
             attribution = _mapping(metadata.get("attribution", {}), "package attribution")
@@ -292,7 +293,7 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
         hashes = None
         if (path / "package.lock.json").is_file():
             locked = read_lock(path / "package.lock.json")
-            specs = spec.external if (path / "package.toml").is_file() else ()
+            specs = spec.external if spec is not None else ()
             hashes = locked.all_files(specs)
             digest, parts = locked.digest, dict(locked.parts)
             if package_digest(hashes) != digest:
