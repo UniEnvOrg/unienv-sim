@@ -9164,6 +9164,11 @@ physics backend. See the <a href="../../guides/asset-overrides/#distributions-in
 </tbody>
 </table>
 <p>Sampling is counter-based: every value is a function of the seed, the environment index, that environment's episode count and the field. Resetting env 2 does not change what env 0 draws next, and draws for all selected environments happen in one vectorized call.</p>
+<p>Native setters stay available where the backend does not need extra storage. With Genesis, MJWarp and MJX, an authored
+property or distribution reserves the native rows needed for its field. If you intend to call <code>BodyProperties.set</code> later
+for an otherwise undeclared property, pass <code>options={"runtime_body_properties": True}</code> when building the world.
+MuJoCo-family mass, inertia and armature edits can recompute model constants even without rebuilding the world;
+use <code>resample_on="build"</code> if you only need a draw for each build.</p>
 <h2 id="object-slots">Object slots<a class="headerlink" href="#object-slots" title="Permanent link">&para;</a></h2>
 <p>An <code>ObjectSlot</code> is a place in the scene filled by one of several objects, chosen per environment with the core's seeded streams. The slot's <code>mode</code> says how a backend realizes it:</p>
 <table>

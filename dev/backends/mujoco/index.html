@@ -1730,6 +1730,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mujoco_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mujoco
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mujocogl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mujoco.gl
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mujocofilament" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mujoco.filament
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#physics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8874,6 +8924,56 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mujoco_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mujoco
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mujocogl" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mujoco.gl
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mujocofilament" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mujoco.filament
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#physics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8999,6 +9099,92 @@
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mujoco[sim]"</span><span class="w">     </span><span class="c1"># MuJoCo == 4.1.0</span>
 </code></pre></div>
 <p>The entry point is light: discovery does not import MuJoCo or create a graphics context.</p>
+<h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
+<p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
+<h3 id="mujoco_1"><code>mujoco</code><a class="headerlink" href="#mujoco_1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mass, center of mass, inertia or armature writes refresh dependent model constants with mj_setConst.</td>
+<td>Only selected native models are updated. Without a distribution or an enabled setter there is no constant refresh.<br><code>mujoco.mass</code> · reset all: 0.988 ms / 1.713 ms / 14.28 ms<br><code>mujoco.mass</code> · reset masked: 1.001 ms / 1.427 ms / 9.764 ms<br><code>mujoco.mass</code> · setter all: 0.0873 ms / 0.3096 ms / 1.133 ms<br><code>mujoco.mass</code> · setter masked: 0.09555 ms / 0.2405 ms / 0.7907 ms<br><code>mujoco.mass</code> · step ms: 0.009448 ms / 0.1315 ms / 0.7479 ms<br><code>mujoco.baseline</code> · reset all: 0.7909 ms / 1.154 ms / 6.977 ms<br><code>mujoco.baseline</code> · step ms: 0.00941 ms / 0.1768 ms / 0.7888 ms</td>
+<td>Build with runtime_body_properties=True for ad hoc mass edits. Keep resample_on="reset" only when you need new draws each episode. Use "build" for per-build draws or "reload" for per-reload draws.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py#L15">test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows</a></td>
+</tr>
+<tr>
+<td>Prebuilt park slots update collision and CPU batch contact signatures when the active choice changes.</td>
+<td>A two-choice fixture compares reset, direct choice switch and step.<br><code>mujoco.park</code> · reset all: 1.498 ms / 9.63 ms / 125.3 ms<br><code>mujoco.park</code> · reset masked: 1.369 ms / 5.665 ms / 64.01 ms<br><code>mujoco.park</code> · setter all: 0.5096 ms / 4.941 ms / 63.79 ms<br><code>mujoco.park</code> · setter masked: 0.5106 ms / 2.753 ms / 32.46 ms<br><code>mujoco.park</code> · step ms: 0.04041 ms / 1.143 ms / 11.47 ms</td>
+<td>Use park for row-local geometry changes. Avoid redrawing the choice on every reset unless needed. With no slots no parking work or storage is used.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_world.py#L92">test_world.py::test_park_slots</a></td>
+</tr>
+<tr>
+<td>A reload-mode slot changes one topology for the whole batch. Object scale changes the compiled geometry and inertias.</td>
+<td>Masked reload cannot change shared topology. A full reload compiles the selected model.<br><code>mujoco.rebuild</code> · reload all: 13.67 ms / 17.97 ms / 86.28 ms<br><code>mujoco.rebuild</code> · step ms: 0.009808 ms / 0.1402 ms / 0.8406 ms</td>
+<td>Use a fixed uniform scale or pre-scaled park choices for per-environment variety. Do not use a scale distribution.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_world.py#L385">test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload</a></td>
+</tr>
+<tr>
+<td>Native checkpoint restore writes packed integration and row-local model state.</td>
+<td>Restoring state and selected model layers does more work than a step.<br><code>mujoco.checkpoint</code> · restore all: 0.3143 ms / 1.045 ms / 2.28 ms<br><code>mujoco.checkpoint</code> · restore masked: 0.3169 ms / 0.6257 ms / 1.691 ms<br><code>mujoco.checkpoint</code> · step ms: 0.009319 ms / 0.1399 ms / 0.6679 ms</td>
+<td>Record portable L0 when native integration state is not needed.</td>
+<td>default</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py#L24">test_checkpoint.py::test_native_checkpoint_branch</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="mujocogl"><code>mujoco.gl</code><a class="headerlink" href="#mujocogl" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Changing a visible dome projects and uploads a sky cubemap. An unchanged rig reuses its sky pixels.</td>
+<td>A constant sky ignores yaw. A fresh yaw of a 512×256 texture replaces its sky pixels.<br><code>mujoco.dome-mujoco.gl</code> · edit and capture all: 123.7 ms / 192.5 ms / 551.3 ms<br><code>mujoco.dome-mujoco.gl</code> · step and capture all: 0.7054 ms / 24.99 ms / 415.1 ms<br><code>mujoco.dome-mujoco.gl</code> · step ms: 0.009999 ms / 0.118 ms / 0.693 ms</td>
+<td>Author runtime_control=True before manually editing the visible dome. An authored distribution opts in to this cost on masked reload. For live lighting with a fixed sky, use a separate background.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py#L244">test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="mujocofilament"><code>mujoco.filament</code><a class="headerlink" href="#mujocofilament" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Tint and textured-dome yaw can build a new image light. Intensity can reuse that light, but an existing sky then needs a compensated cubemap.</td>
+<td>The fixture uses a 512×256 texture. A fixed rig reuses its resources.<br><code>mujoco.dome-mujoco.filament</code> · edit and capture all: 217.4 ms / 380.9 ms / 3652 ms<br><code>mujoco.dome-mujoco.filament</code> · step and capture all: 3.426 ms / 199.7 ms / 3595 ms<br><code>mujoco.dome-mujoco.filament</code> · step ms: 0.009196 ms / 0.1159 ms / 0.75 ms</td>
+<td>Declare runtime_control=True on the dome before edits that rebuild resources. Use a dome with no displayed sky for native intensity-only changes.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_render.py#L190">test_render.py::test_env_map_illuminates_geometry</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="physics">Physics<a class="headerlink" href="#physics" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Multi-env stepping uses MuJoCo's persistent native batch (<code>mujoco.batch.Batch</code>) with its C++ worker pool. <code>threads</code> overrides the automatic worker count.</li>

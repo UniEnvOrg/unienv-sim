@@ -1758,6 +1758,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mjwarp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mjwarp
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mjwarpraytrace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mjwarp.raytrace
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-getting-started-scene-on-mujoco-warp" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8879,6 +8918,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mjwarp" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mjwarp
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mjwarpraytrace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mjwarp.raytrace
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#the-getting-started-scene-on-mujoco-warp" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9009,6 +9087,64 @@
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mjwarp[sim]"</span><span class="w">   </span><span class="c1"># mujoco 4.1.0, mujoco-warp 4.1.0, warp-lang, torch</span>
 </code></pre></div>
 <p>The tested stack is MuJoCo 4.1.0, MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA PyTorch. Without the <code>sim</code> extra the package is enough for discovery. No OpenGL context is used. The backend returns <strong>PyTorch tensors on its CUDA device</strong>; write tasks with the world's array backend (<code>self.backend</code> in a node).</p>
+<h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
+<p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
+<h3 id="mjwarp"><code>mjwarp</code><a class="headerlink" href="#mjwarp" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Body mass, friction and restitution writes need independent model rows. Inertial edits recompute derived constants with mjwarp.set_const.</td>
+<td>Without draws or setter enablement, the model fields stay shared. An authored distribution allocates only its field group.<br><code>mjwarp.mass</code> · reset all: 6.014 ms / 7.699 ms / 7.784 ms<br><code>mjwarp.mass</code> · reset masked: 6.282 ms / 6.184 ms / 6.779 ms<br><code>mjwarp.mass</code> · setter all: 3.294 ms / 3.312 ms / 3.438 ms<br><code>mjwarp.mass</code> · setter masked: 3.776 ms / 3.406 ms / 3.817 ms<br><code>mjwarp.mass</code> · step ms: 0.2211 ms / 0.2518 ms / 0.2972 ms<br><code>mjwarp.baseline</code> · mutable model bytes: 0 bytes / 0 bytes / 0 bytes<br><code>mjwarp.baseline</code> · reset all: 1.902 ms / 2.157 ms / 2.417 ms<br><code>mjwarp.baseline</code> · step ms: 0.1941 ms / 0.2165 ms / 0.374 ms<br><code>mjwarp.enabled</code> · mutable model bytes: 896 bytes / 5.734e+04 bytes / 9.175e+05 bytes<br><code>mjwarp.enabled</code> · reset all: 1.951 ms / 2.155 ms / 2.401 ms<br><code>mjwarp.enabled</code> · step ms: 0.3259 ms / 0.3485 ms / 0.3776 ms</td>
+<td>Author a distribution to allocate just its field group. Build with runtime_body_properties=True for ad hoc BodyProperties writes, even if a distribution allocates the same field group. Keep resample_on="reset" only when new draws are needed every episode.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py#L24">test_checkpoint.py::test_native_checkpoint_branch</a></td>
+</tr>
+<tr>
+<td>Scale is compiled into native MuJoCo and Warp models and cannot be changed for selected rows.</td>
+<td>A full reload recompiles the model and rebuilds CUDA data; prebuilt park choices instead store each geometry once.<br><code>mjwarp.rebuild</code> · reload all: 76.33 ms / 76.98 ms / 88.34 ms<br><code>mjwarp.rebuild</code> · step ms: 0.1968 ms / 0.2193 ms / 0.243 ms</td>
+<td>Use a fixed build scale or pre-scaled park choices. Do not randomize scale.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_scale.py#L14">test_scale.py::test_uniform_object_scale_collision_and_mass</a></td>
+</tr>
+<tr>
+<td>Switching a prebuilt park choice or restoring a native checkpoint updates native batch buffers.</td>
+<td>Park keeps the scene compiled. A native checkpoint includes more than portable L0 state.<br><code>mjwarp.park</code> · reset all: 6.447 ms / 7.147 ms / 8.014 ms<br><code>mjwarp.park</code> · reset masked: 7.246 ms / 8.043 ms / 8.727 ms<br><code>mjwarp.park</code> · setter all: 3.376 ms / 3.4 ms / 3.442 ms<br><code>mjwarp.park</code> · setter masked: 4.199 ms / 3.744 ms / 4.295 ms<br><code>mjwarp.park</code> · step ms: 0.2031 ms / 0.2304 ms / 0.256 ms<br><code>mjwarp.checkpoint</code> · restore all: 0.4606 ms / 0.6504 ms / 0.305 ms<br><code>mjwarp.checkpoint</code> · restore masked: 0.7428 ms / 0.7608 ms / 0.4171 ms<br><code>mjwarp.checkpoint</code> · step ms: 0.3358 ms / 0.4323 ms / 0.3964 ms</td>
+<td>Keep the choice fixed between episodes unless geometry needs to change. Use L0 where native integration state is not needed.</td>
+<td>default</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py#L24">test_checkpoint.py::test_native_checkpoint_branch</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="mjwarpraytrace"><code>mjwarp.raytrace</code><a class="headerlink" href="#mjwarpraytrace" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A visible dome edit replaces the shared sky cubemap and invalidates just the ray contexts, not physics graphs.</td>
+<td>A fixed sky reuses its ray contexts. A textured sky edit incurs projection and a CUDA wait at capture.<br><code>mjwarp.dome-mjwarp.raytrace</code> · edit and capture all: 168.6 ms / 170.9 ms / 167.5 ms<br><code>mjwarp.dome-mjwarp.raytrace</code> · step and capture all: 3.125 ms / 3.176 ms / 3.218 ms<br><code>mjwarp.dome-mjwarp.raytrace</code> · step ms: 0.329 ms / 0.395 ms / 0.383 ms</td>
+<td>Declare runtime_control=True before editing a visible dome. An authored distribution opts in to this cost on masked reload. Use a separate fixed background for live lighting without a sky rebuild.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py#L244">test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="the-getting-started-scene-on-mujoco-warp">The Getting Started scene on MuJoCo Warp<a class="headerlink" href="#the-getting-started-scene-on-mujoco-warp" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""The Getting Started scene on MuJoCo Warp: only the backend name and the device change.</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>

@@ -9005,6 +9005,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.LightingCapabilities.light_angle_limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;light_angle_limits
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.plugins.LightingCapabilities.shared_shadow_switch" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11066,7 +11077,13 @@
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="o">*</span><span class="p">,</span>
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">maps_exposure</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">native_dome_background</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="p">)</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">light_angle_limits</span><span class="p">:</span> <span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            LightKind
+
+
+  
+      module-attribute
+   (unienv_sim.plugins.capabilities.LightKind)" href="capabilities/#unienv_sim.plugins.capabilities.LightKind">LightKind</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -11340,6 +11357,28 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
    (unienv_sim.plugins.LightingCapabilities.spot_profile)" href="#unienv_sim.plugins.LightingCapabilities.spot_profile">spot_profile</a></code></td>
             <td>
                   <code><span title="typing.Literal">Literal</span>[&#39;cosine_power&#39;, &#39;cutoff&#39;, &#39;inner_outer&#39;]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            light_angle_limits
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.plugins.LightingCapabilities.light_angle_limits)" href="#unienv_sim.plugins.LightingCapabilities.light_angle_limits">light_angle_limits</a></code></td>
+            <td>
+                  <code><span title="typing.Tuple">Tuple</span>[<span title="typing.Tuple">Tuple</span>[<a class="autorefs autorefs-internal" title="            LightKind
+
+
+  
+      module-attribute
+   (unienv_sim.plugins.capabilities.LightKind)" href="capabilities/#unienv_sim.plugins.capabilities.LightKind">LightKind</a>, <span title="str">str</span>, <span title="float">float</span>, <span title="float">float</span>], ...]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -11741,6 +11780,36 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 <a href="#unienv_sim.plugins.LightingCapabilities.spot_profile" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">spot_profile</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s1">'cosine_power'</span><span class="p">,</span> <span class="s1">'cutoff'</span><span class="p">,</span> <span class="s1">'inner_outer'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'cosine_power'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.plugins.LightingCapabilities.light_angle_limits" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">light_angle_limits</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.plugins.LightingCapabilities.light_angle_limits" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">light_angle_limits</span><span class="p">:</span> <span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            LightKind
+
+
+  
+      module-attribute
+   (unienv_sim.plugins.capabilities.LightKind)" href="capabilities/#unienv_sim.plugins.capabilities.LightKind">LightKind</a></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="dataclasses.field">field</span></span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n"><span title="dataclasses.field(default)">default</span></span><span class="o">=</span><span class="p">(),</span> <span class="n"><span title="dataclasses.field(kw_only)">kw_only</span></span><span class="o">=</span><span class="kc">True</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

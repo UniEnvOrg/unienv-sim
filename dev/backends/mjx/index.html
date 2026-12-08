@@ -1786,6 +1786,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mjx_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mjx
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stateful-and-functional-paths" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8818,6 +8846,34 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mjx_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        mjx
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#stateful-and-functional-paths" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8910,6 +8966,43 @@ inherited by child processes. If the GPU client already exists, MJX warns once:
 the new setting cannot change that client. Set <code>XLA_PYTHON_CLIENT_PREALLOCATE</code>
 to <code>false</code> before the first JAX GPU operation to prevent preallocation, or to
 <code>true</code> before starting Python to restore JAX's preallocation.</p>
+<h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
+<p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
+<h3 id="mjx_1"><code>mjx</code><a class="headerlink" href="#mjx_1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per-environment model edits batch only the declared parameter fields. Inertia edits recompute model constants; the Warp implementation does so through a CPU mj_setConst callback.</td>
+<td>The default model has no mutable field arrays. Authored fixed coefficients remain on the shared model.<br><code>mjx.jax.mass</code> · reset all: 16.44 ms / 15.74 ms (IQR 15.58–15.88, range 15.26–16.9 ms; n=31) / 16.95 ms<br><code>mjx.jax.mass</code> · reset masked: 23.69 ms / 42.55 ms (IQR 42.29–42.76, range 41.56–48.57 ms; n=31) / 45.96 ms<br><code>mjx.jax.mass</code> · setter all: 2.22 ms / 2.176 ms (IQR 2.074–2.359, range 1.988–6.762 ms; n=31) / 3.326 ms<br><code>mjx.jax.mass</code> · setter masked: 2.852 ms / 7.533 ms (IQR 6.93–8.419, range 5.37–12.71 ms; n=31) / 5.749 ms<br><code>mjx.jax.mass</code> · step ms: 7.947 ms / 2.839 ms / 4.451 ms<br><code>mjx.jax.baseline</code> · mutable model bytes: 0 bytes / 0 bytes / 0 bytes<br><code>mjx.jax.baseline</code> · reset all: 7.468 ms / 7.486 ms / 7.947 ms<br><code>mjx.jax.baseline</code> · step ms: 2.544 ms / 1.769 ms / 1.981 ms<br><code>mjx.jax.enabled</code> · mutable model bytes: 456 bytes / 2.918e+04 bytes / 4.669e+05 bytes<br><code>mjx.jax.enabled</code> · reset all: 10.93 ms / 8.34 ms / 9.08 ms<br><code>mjx.jax.enabled</code> · step ms: 2.787 ms / 2.507 ms / 2.249 ms<br><code>mjx.warp.mass</code> · reset all: 19.88 ms / 60.65 ms / 886.2 ms<br><code>mjx.warp.mass</code> · reset masked: 37.37 ms / 71.06 ms / 398 ms<br><code>mjx.warp.mass</code> · setter all: 4.962 ms / 48.44 ms / 707 ms<br><code>mjx.warp.mass</code> · setter masked: 5.523 ms / 29 ms / 440.2 ms<br><code>mjx.warp.mass</code> · step ms: 2.738 ms / 2.304 ms / 18.52 ms<br><code>mjx.warp.baseline</code> · mutable model bytes: 0 bytes / 0 bytes / 0 bytes<br><code>mjx.warp.baseline</code> · reset all: 7.782 ms / 8.065 ms / 7.728 ms<br><code>mjx.warp.baseline</code> · step ms: 2.143 ms / 1.839 ms / 20 ms<br><code>mjx.warp.enabled</code> · mutable model bytes: 456 bytes / 2.918e+04 bytes / 4.669e+05 bytes<br><code>mjx.warp.enabled</code> · reset all: 8.146 ms / 10.32 ms / 8.577 ms<br><code>mjx.warp.enabled</code> · step ms: 9.752 ms / 2.556 ms / 22.61 ms</td>
+<td>Use build-time draws or JAX for frequent mass, inertia and armature variation. On the Warp path, choose resample_on="reset" only when the constant refresh is acceptable. Build with runtime_body_properties=True before making ad hoc BodyProperties writes.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-mjx/tests/test_mjx.py#L745">test_mjx.py::test_mjx_warp_masked_mass_recomputes_only_edited_rows</a></td>
+</tr>
+<tr>
+<td>Slot changes that change topology require a full rebuild and warmup of the compiled graph. No masked topology or scale changes.</td>
+<td>Warm rebuild excludes the first step. A topology not seen before can require a fresh JIT compile for that step.<br><code>mjx.jax.rebuild</code> · reload all: 392.1 ms / 631.7 ms / 389.3 ms<br><code>mjx.jax.rebuild</code> · step ms: 2.547 ms / 5.112 ms / 2.119 ms</td>
+<td>Use a fixed scale and reload mode; keep the selected slot topology fixed across resets.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-mjx/tests/test_mjx.py#L132">test_mjx.py::test_reload_slot_with_distinct_layouts_and_runtime_properties</a></td>
+</tr>
+<tr>
+<td>A native checkpoint restores the compiled physics state's integration and model parameter leaves.</td>
+<td>Warm JAX restore stays in the built state layout, with no topology compilation.<br><code>mjx.jax.checkpoint</code> · restore all: 3.314 ms / 3.262 ms / 3.609 ms<br><code>mjx.jax.checkpoint</code> · restore masked: 3.437 ms / 4.13 ms / 6.329 ms<br><code>mjx.jax.checkpoint</code> · step ms: 3.032 ms / 1.737 ms / 1.935 ms</td>
+<td>Use portable state for transfer between backends or topologies.</td>
+<td>default</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py#L24">test_checkpoint.py::test_native_checkpoint_branch</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="stateful-and-functional-paths">Stateful and functional paths<a class="headerlink" href="#stateful-and-functional-paths" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""Use the same MJX scene with generic UniEnv nodes and with a jitted JAX rollout."""</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="kn">import</span><span class="w"> </span><span class="nn">jax</span>

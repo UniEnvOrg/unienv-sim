@@ -1870,6 +1870,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blendercycles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        blender.cycles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blendereevee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        blender.eevee
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#drawing-hardware-and-output-arrays" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8862,6 +8901,45 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#blendercycles" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        blender.cycles
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#blendereevee" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        blender.eevee
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#drawing-hardware-and-output-arrays" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8972,6 +9050,50 @@
 <h1 id="blender">Blender<a class="headerlink" href="#blender" title="Permanent link">&para;</a></h1>
 <p>For native settings, see the generated <a href="../native-options/blender/">Blender</a> option reference.</p>
 <p><code>unienv-sim-blender</code> is a render-only plugin. Choose <code>blender.cycles</code> for path-traced frames or <code>blender.eevee</code> for rasterized frames. Pair either with a physics world or re-render a <a href="../../guides/recording/">state recording</a>. The <code>bpy</code> 5.3 pip module is available only for Python 3.13. MuJoCo, MJWarp and MJX also support Python 3.13: use one environment and process to record, open the HDF5 episode and export with Blender. Use <a href="../../guides/remote-hosting/">remote hosting</a> when the physics backend pins a different Python version (for example, Isaac Sim). See the package README for installation.</p>
+<h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
+<p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
+<h3 id="blendercycles"><code>blender.cycles</code><a class="headerlink" href="#blendercycles" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Blender's native spot size limits the portable cone half-angle.</td>
+<td>A spot outside the native range is refused rather than clamped. The composer binds the verified RNA domain at build and never queries it during capture.</td>
+<td>Author and edit spot cones within the native range. On the verified Blender version the minimum half-angle is 0.5°.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-blender/tests/test_build_contract.py#L24">test_build_contract.py::test_blender_rejects_clamps_before_render</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="blendereevee"><code>blender.eevee</code><a class="headerlink" href="#blendereevee" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>EEVEE uses the same native spot size domain as Cycles.</td>
+<td>An out-of-range runtime edit is rejected before changing portable state; no scratch light is created in a frame update.</td>
+<td>Keep the portable spot half-angle within the native RNA range.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-blender/tests/test_build_contract.py#L24">test_build_contract.py::test_blender_rejects_clamps_before_render</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="drawing-hardware-and-output-arrays">Drawing hardware and output arrays<a class="headerlink" href="#drawing-hardware-and-output-arrays" title="Permanent link">&para;</a></h2>
 <p>Both variants return NumPy arrays on the host. Cycles can draw on CPU, NVIDIA CUDA or OptiX, AMD HIP, Intel oneAPI, or Apple Metal; CUDA, OptiX and CPU passed conformance here. EEVEE uses the graphics backend configured in the Blender host process: Vulkan is verified, OpenGL is not. A request for a different EEVEE path fails and names the host's configured backend.</p>
 <p>For example, <code>make_world(..., render="blender", render_host=HostConfig(interpreter="/opt/blender-env/bin/python"), render_options={"blender": {"device": {"cycles": "nvidia:optix"}}})</code> selects OptiX on the host. The default is the first available verified path; select <code>"cpu"</code> explicitly to force CPU Cycles. Per-output metadata identifies the actual drawing path, not where the arrays land.</p>

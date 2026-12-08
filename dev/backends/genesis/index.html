@@ -1814,6 +1814,67 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#genesis_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#genesisraster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis.raster
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#genesisbatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis.batch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#genesisnyx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis.nyx
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kernel-cache-and-startup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8946,6 +9007,67 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sharp bits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Sharp bits">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#genesis_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#genesisraster" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis.raster
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#genesisbatch" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis.batch
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#genesisnyx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        genesis.nyx
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#kernel-cache-and-startup" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9146,6 +9268,120 @@
 </code></pre></div>
 <p>The renderer stack uses the newest mutually compatible releases: Nyx plugin/SDK 0.1.12 and Madrona 0.0.10. Genesis 1.5.0 itself pins Madrona 0.0.10 on Linux x86-64. Madrona 0.0.11 is not a supported install despite a successful smoke test; recheck when a released Genesis wheel permits it.</p>
 <p>Discovery does not import Genesis. The backend returns <strong>PyTorch tensors on its device</strong>, so write tasks with the world's array backend (<code>self.backend</code> in a node) rather than NumPy; Getting Started's task does. On NVIDIA, use <code>CUDA_VISIBLE_DEVICES</code> to control which GPUs PyTorch sees before starting the process; on AMD use <code>ROCR_VISIBLE_DEVICES</code>. Genesis initialization and its global seed are process-wide.</p>
+<h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
+<p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
+<h3 id="genesis_1"><code>genesis</code><a class="headerlink" href="#genesis_1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Per-environment mass/COM/inertia or joint/drive overrides need the native batch_links_info or batch_dofs_info layout.</td>
+<td>A scene with no such values uses shared solver tables. Only the link layout changes between these two fixtures.<br><code>genesis.baseline</code> · reset all: 5.175 ms / 5.443 ms / 5.723 ms<br><code>genesis.baseline</code> · step ms: 0.7263 ms / 0.774 ms / 0.7441 ms<br><code>genesis.enabled</code> · reset all: 5.419 ms / 5.423 ms / 5.62 ms<br><code>genesis.enabled</code> · step ms: 0.7598 ms / 0.9525 ms / 0.7331 ms</td>
+<td>Author a distribution to enable its layout automatically. Fixed masses use the shared solver table. For an ad hoc mass write use runtime_body_properties=True. Friction uses the native geometry-ratio setter and does not need the link layout.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_genesis.py#L203">test_genesis.py::test_contact_world_frame_and_mass_scaling</a></td>
+</tr>
+<tr>
+<td>Rigid native checkpoints restore a whole batch using the upstream scene reset and refresh public sensor readings. Masked L2 writes are unsupported.</td>
+<td>Restore does native solver and sensor work; it cannot be confined to selected rows.<br><code>genesis.checkpoint</code> · restore all: 8.142 ms / 7.874 ms / 7.598 ms<br><code>genesis.checkpoint</code> · step ms: 0.8163 ms / 0.7534 ms / 0.7324 ms</td>
+<td>Omit the write mask, or use portable L0/L1 for selected rows.</td>
+<td>default</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py#L201">test_checkpoint.py::test_native_batch_checkpoint</a></td>
+</tr>
+<tr>
+<td>Hot scale changes would reconstruct the morph, geometry and collision data.</td>
+<td>Full reload is the warm rigid fixture, with native geometry creation.<br><code>genesis.rebuild</code> · reload all: 824.8 ms / 806.3 ms / 802.5 ms<br><code>genesis.rebuild</code> · step ms: 0.761 ms / 0.7272 ms / 0.7382 ms</td>
+<td>Use a fixed uniform scale per build, or pre-scaled park choices instead of a scale distribution.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_parity.py#L135">test_parity.py::test_scale_distribution_refused_before_build</a></td>
+</tr>
+<tr>
+<td>A sampled velocity command range must intersect every possible sampled velocity limit in physical units, including with signed gear ratios.</td>
+<td>Incompatible or unbounded distributions whose overlap cannot be established are refused at build. No device read or bounds reduction on reset.</td>
+<td>Use an overlapping fixed interval or bounded numeric distributions. A velocity limit with no command interval needs no intersection check.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_parity.py#L241">test_parity.py::test_signed_transmission_bounds_are_intersected_in_physical_units</a></td>
+</tr>
+<tr>
+<td>A prebuilt park switch updates the selected robots or rigid bodies without rebuilding the Genesis scene.</td>
+<td>Native pose and constraint updates scale with selected rows and variants.<br><code>genesis.park</code> · reset all: 12.55 ms / 25.49 ms / 25.42 ms<br><code>genesis.park</code> · reset masked: 15.08 ms / 30.79 ms / 30.84 ms<br><code>genesis.park</code> · setter all: 4.991 ms / 6.895 ms / 6.442 ms<br><code>genesis.park</code> · setter masked: 5.073 ms / 7.088 ms / 6.916 ms<br><code>genesis.park</code> · step ms: 2.016 ms / 2.148 ms / 2.041 ms</td>
+<td>Use park for a finite set of row-local alternatives, and keep choices fixed unless they need to change.</td>
+<td>default</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_genesis.py#L171">test_genesis.py::test_parking_switch_and_segmentation</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="genesisraster"><code>genesis.raster</code><a class="headerlink" href="#genesisraster" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A live EGL raster world and mutable Madrona cannot coexist in the same process.</td>
+<td>The second build is refused, regardless of build order. Both native renderers share an EGL display that does not survive the Madrona rebuild lifecycle.</td>
+<td>Use static Madrona lighting or separate simulator host processes.</td>
+<td>refused</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_parity.py#L570">test_parity.py::test_fresh_raster_draws_after_successful_madrona_rebuild</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="genesisbatch"><code>genesis.batch</code><a class="headerlink" href="#genesisbatch" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Editing a Madrona light rebuilds the native GPU renderer. An EGL raster world in the same process conflicts with that rebuild.</td>
+<td>A post-edit capture includes a native rebuild, and repeated rebuilds can retain GPU memory in the upstream renderer.<br><code>genesis.light-genesis.batch</code> · edit and capture all: 1311 ms / 1322 ms / 1470 ms<br><code>genesis.light-genesis.batch</code> · step and capture all: 2.855 ms / 4.403 ms / 5.6 ms<br><code>genesis.light-genesis.batch</code> · step ms: 0.7651 ms / 1.007 ms / 0.7556 ms</td>
+<td>Declare runtime_control=True on the emitter(s) before building, and use a separate host from EGL raster; prefer static lighting or a native-setter route for frequent edits.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_madrona_cache.py#L42">test_madrona_cache.py::test_madrona_runtime_rebuild_scopes_cache_and_warns_once</a></td>
+</tr>
+</tbody>
+</table>
+<h3 id="genesisnyx"><code>genesis.nyx</code><a class="headerlink" href="#genesisnyx" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Impact</th>
+<th>What to do</th>
+<th>Status</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dome edits replace the shared SDK scene. Ordinary light edits use the native setter and do not replace it.</td>
+<td>The baseline includes an unchanged capture so it can be compared with scene replacement.<br><code>genesis.dome-genesis.nyx</code> · edit and capture all: 21.41 ms / 99.92 ms / 1200 ms<br><code>genesis.dome-genesis.nyx</code> · step and capture all: 11.91 ms / 90.38 ms / 1199 ms<br><code>genesis.dome-genesis.nyx</code> · step ms: 0.9235 ms / 0.7648 ms / 0.7601 ms</td>
+<td>Declare runtime_control=True on the dome before building. A static dome avoids scene replacement. Dynamic texture scenes cannot safely rebind their imported buffers on the replacement route.</td>
+<td>opt-in</td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py#L153">test_runtime_render.py::test_runtime_dome_tint</a></td>
+</tr>
+</tbody>
+</table>
 <h2 id="kernel-cache-and-startup">Kernel cache and startup<a class="headerlink" href="#kernel-cache-and-startup" title="Permanent link">&para;</a></h2>
 <p>The first build for a new kernel configuration can take minutes. Genesis's <code>Scene.build()</code> allocates the solver and resets it, executes a first simulation step to compile the solver kernels, then prepares the visualizer. Both the build/reset phase and the first step can trigger JIT work. This is separate from loading the asset and exporting or parsing its URDF.</p>
 <ul>

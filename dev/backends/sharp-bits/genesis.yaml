@@ -1,0 +1,61 @@
+- route: genesis
+  what: Per-environment mass/COM/inertia or joint/drive overrides need the native batch_links_info or batch_dofs_info layout.
+  impact: A scene with no such values uses shared solver tables. Only the link layout changes between these two fixtures.
+  benchmarks:
+    genesis.baseline: [reset_all, step_ms]
+    genesis.enabled: [reset_all, step_ms]
+  guidance: Author a distribution to enable its layout automatically. Fixed masses use the shared solver table. For an ad hoc mass write use runtime_body_properties=True. Friction uses the native geometry-ratio setter and does not need the link layout.
+  status: opt-in
+  evidence: test_genesis.py::test_contact_world_frame_and_mass_scaling
+- route: genesis
+  what: Rigid native checkpoints restore a whole batch using the upstream scene reset and refresh public sensor readings. Masked L2 writes are unsupported.
+  impact: Restore does native solver and sensor work; it cannot be confined to selected rows.
+  benchmarks:
+    genesis.checkpoint: [restore_all, step_ms]
+  guidance: Omit the write mask, or use portable L0/L1 for selected rows.
+  status: default
+  evidence: test_checkpoint.py::test_native_batch_checkpoint
+- route: genesis
+  what: Hot scale changes would reconstruct the morph, geometry and collision data.
+  impact: Full reload is the warm rigid fixture, with native geometry creation.
+  benchmarks:
+    genesis.rebuild: [reload_all, step_ms]
+  guidance: Use a fixed uniform scale per build, or pre-scaled park choices instead of a scale distribution.
+  status: refused
+  evidence: test_parity.py::test_scale_distribution_refused_before_build
+- route: genesis.batch
+  what: Editing a Madrona light rebuilds the native GPU renderer. An EGL raster world in the same process conflicts with that rebuild.
+  impact: A post-edit capture includes a native rebuild, and repeated rebuilds can retain GPU memory in the upstream renderer.
+  benchmarks:
+    genesis.light-genesis.batch: [edit_and_capture_all, step_and_capture_all, step_ms]
+  guidance: Declare runtime_control=True on the emitter(s) before building, and use a separate host from EGL raster; prefer static lighting or a native-setter route for frequent edits.
+  status: opt-in
+  evidence: test_madrona_cache.py::test_madrona_runtime_rebuild_scopes_cache_and_warns_once
+- route: genesis.nyx
+  what: Dome edits replace the shared SDK scene. Ordinary light edits use the native setter and do not replace it.
+  impact: The baseline includes an unchanged capture so it can be compared with scene replacement.
+  benchmarks:
+    genesis.dome-genesis.nyx: [edit_and_capture_all, step_and_capture_all, step_ms]
+  guidance: Declare runtime_control=True on the dome before building. A static dome avoids scene replacement. Dynamic texture scenes cannot safely rebind their imported buffers on the replacement route.
+  status: opt-in
+  evidence: test_runtime_render.py::test_runtime_dome_tint
+- route: genesis
+  what: A sampled velocity command range must intersect every possible sampled velocity limit in physical units, including with signed gear ratios.
+  impact: Incompatible or unbounded distributions whose overlap cannot be established are refused at build. No device read or bounds reduction on reset.
+  guidance: Use an overlapping fixed interval or bounded numeric distributions. A velocity limit with no command interval needs no intersection check.
+  status: refused
+  evidence: test_parity.py::test_signed_transmission_bounds_are_intersected_in_physical_units
+- route: genesis
+  what: A prebuilt park switch updates the selected robots or rigid bodies without rebuilding the Genesis scene.
+  impact: Native pose and constraint updates scale with selected rows and variants.
+  benchmarks:
+    genesis.park: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
+  guidance: Use park for a finite set of row-local alternatives, and keep choices fixed unless they need to change.
+  status: default
+  evidence: test_genesis.py::test_parking_switch_and_segmentation
+- route: genesis.raster
+  what: A live EGL raster world and mutable Madrona cannot coexist in the same process.
+  impact: The second build is refused, regardless of build order. Both native renderers share an EGL display that does not survive the Madrona rebuild lifecycle.
+  guidance: Use static Madrona lighting or separate simulator host processes.
+  status: refused
+  evidence: test_parity.py::test_fresh_raster_draws_after_successful_madrona_rebuild
