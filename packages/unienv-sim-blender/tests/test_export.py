@@ -100,7 +100,7 @@ def test_export_16_grid_uses_linked_meshes_and_recorded_frame_rate(bpy, tmp_path
         assert scene.frame_end == 3
         assert scene.render.fps / scene.render.fps_base == pytest.approx(25)
         sim, = [c for c in scene.collection.children if c.name.startswith('sim')]
-        assert len(sim.children) == 16
+        assert sum('unienv_env' in child for child in sim.children) == 16
         meshes = [o.data for o in sim.all_objects if o.type == 'MESH']
         assert len(meshes) == 16 and len(set(meshes)) == 1
         cameras = [o.data for o in sim.all_objects if o.type == "CAMERA"]
@@ -212,10 +212,11 @@ for frame in map(int, frames):
 def test_export_pixels_match_the_live_blender_renderer(tmp_path, num_envs, variant, request):
     if variant == 'eevee':
         request.getfixturevalue('blender_gpu')
-    from unienv_sim import Background
+    from unienv_sim import Background, PointLight
     from unienv_sim.recording.render import EpisodeRenderer
 
-    light = Lighting(lights=[DistantLight('key', illuminance=5000., pose=Pose(quat=(0., 1., 0., 0.)))],
+    light = Lighting(lights=[DistantLight('key', illuminance=5000., pose=Pose(quat=(0., 1., 0., 0.))),
+                             PointLight('fill', power=500., pose=Pose((-.3, -.3, .4)), cast_shadows=False)],
                      dome=None, background=Background(color=(0., 0., 0.)))
     source = _record(num_envs=num_envs, lighting=light, resolution=(144, 112), focal=160.)
     single, batch = tmp_path / 'single.blend', tmp_path / 'batch.blend'
@@ -384,10 +385,7 @@ def test_camera_free_episode_creates_a_grid_preview(bpy, tmp_path):
     assert tuple(scene.camera.location) == pytest.approx((1.5, 0., 8.))
 
 
-@pytest.mark.hosting
-def test_mujoco_hdf5_episode_exports_and_verifies_in_blender(tmp_path, blender_host):
-    import subprocess
-
+def _record_mujoco_hdf5(tmp_path):
     pytest.importorskip('mujoco')
     pytest.importorskip('h5py')
     from unienv_sim.nodes import RecordingNode
@@ -406,6 +404,44 @@ def test_mujoco_hdf5_episode_exports_and_verifies_in_blender(tmp_path, blender_h
         env.close()
     recording, = recorder.episodes
     assert (recording / 'storage.hdf5').is_file()
+    return recording
+
+
+def test_mujoco_hdf5_records_exports_and_verifies_in_one_process(bpy, tmp_path):
+    from unienv_sim.recording import Episode
+    from unienv_sim_blender.export import verify_blend
+
+    recording = _record_mujoco_hdf5(tmp_path)
+    path = tmp_path / 'local-recording.blend'
+    with Episode(recording) as episode:
+        assert episode.metadata['backends']['physics'] == 'mujoco'
+        initial_z = episode.initial['physics']['box']['root_pose'][2]
+        last_z = episode.frame(2)['state']['physics']['box']['root_pose'][2]
+        assert last_z < initial_z
+        report = export_blend(episode, path, host=False)
+        assert report.frames == 4 and report.blend_bytes > 0
+        assert verify_blend(path, episode, host=False)
+        with bpy.data.libraries.load(str(path)) as (src, dst):
+            dst.scenes = src.scenes
+        scene, = dst.scenes
+        try:
+            box = next(o for o in scene.objects if o.get('unienv_path', '').startswith('box/'))
+            with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+                heights = []
+                for frame in (1, 4):
+                    scene.frame_set(frame)
+                    graph = bpy.context.evaluated_depsgraph_get()
+                    heights.append(box.evaluated_get(graph).matrix_world.translation.z)
+            assert heights[1] - heights[0] == pytest.approx(last_z - initial_z, abs=1e-5)
+        finally:
+            bpy.data.scenes.remove(scene)
+
+
+@pytest.mark.hosting
+def test_mujoco_hdf5_episode_exports_and_verifies_in_blender(tmp_path, blender_host):
+    import subprocess
+
+    recording = _record_mujoco_hdf5(tmp_path)
     from unienv_sim.recording import Episode
     from unienv_sim_blender.export import verify_blend
 
@@ -508,11 +544,12 @@ assert Path(bpy.data.filepath) == Path(edited)
 
 
 def test_cannot_export_more_direct_light_rows_than_cycles_links(bpy, tmp_path):
+    from unienv_sim import PointLight
     from unienv_sim.world.graphics import GraphicsUnavailable
 
     path = tmp_path / 'too-many.blend'
     with pytest.raises(GraphicsUnavailable, match='63 linked rows'):
-        export_blend(_record(num_envs=64, steps=1), path)
+        export_blend(_record(num_envs=64, steps=1, lighting=Lighting(lights=[PointLight('local')])), path)
     assert not path.exists()
 
 
@@ -532,3 +569,96 @@ def test_publish_without_hardlinks_does_not_clobber(tmp_path, monkeypatch):
     with pytest.raises(FileExistsError):
         export._publish(source, dest)
     assert dest.read_bytes() == b'first'
+
+
+def test_export_128_default_lit_envs_use_one_shared_sun(bpy, tmp_path):
+    from unienv_sim_blender.export import verify_blend
+
+    episodes = _record(num_envs=128, steps=1, lighting=Lighting())
+    path = tmp_path / 'large.blend'
+    report = export_blend(episodes, path)
+    assert len(report.envs) == 128
+    assert verify_blend(path, episodes)
+    with bpy.data.libraries.load(str(path)) as (src, dst):
+        dst.scenes = src.scenes
+    scene, = dst.scenes
+    try:
+        sun, = [obj for obj in scene.objects if obj.type == 'LIGHT']
+        assert sun.data.type == 'SUN' and sun.parent is None
+        assert sun.light_linking.receiver_collection is None and sun.light_linking.blocker_collection is None
+        assert sun.users_collection[0].get('unienv_shared_lights')
+    finally:
+        bpy.data.scenes.remove(scene)
+
+
+def test_suns_with_differing_recorded_animation_are_not_shared(bpy, tmp_path):
+    from unienv_sim_blender.export import verify_blend
+
+    episodes = _record(num_envs=2, lighting=Lighting())
+    for episode in episodes:
+        for packet in [episode.initial, *episode.frames]:
+            packet['render'] = {'options': {'0': {'lights': {'key': {'illuminance': 1000.}}}}}
+    # Identical initial suns, but row 1 changes irradiance during playback.
+    episodes[1].frames[0]['render']['options']['0']['lights']['key']['illuminance'] = 1500.
+    path = tmp_path / 'different.blend'
+    export_blend(episodes, path)
+    assert verify_blend(path, episodes)
+    with bpy.data.libraries.load(str(path)) as (src, dst):
+        dst.scenes = src.scenes
+    scene, = dst.scenes
+    try:
+        suns = [obj for obj in scene.objects if obj.type == 'LIGHT']
+        assert len(suns) == 2 and all(sun.light_linking.receiver_collection for sun in suns)
+    finally:
+        bpy.data.scenes.remove(scene)
+
+
+def test_verify_reports_missing_external_geometry_cache(tmp_path, bpy):
+    from unienv_sim import ClothGrid, DeformableSpec
+    from unienv_sim_blender.export import BlendMismatch, verify_blend
+
+    cloth = DeformableSpec('cloth', 'cloth', ClothGrid((.28, .28), (4, 4)), pose=Pose((0, 0, .8)))
+    episode, = _record(deformables=[cloth])
+    original = tmp_path / 'cloth.blend'
+    export_blend(episode, original, pack_caches=False)
+    folder = tmp_path / 'without_bundle'
+    folder.mkdir()
+    moved = original.rename(folder / original.name)
+    with pytest.raises(BlendMismatch, match=r'bake cache directory .*cloth-cache.* is missing'):
+        verify_blend(moved, episode)
+
+
+@pytest.mark.parametrize('edit', ['receiver_missing', 'blocker_wrong_row', 'shared_receiver', 'type', 'color'])
+def test_verify_rejects_light_linking_and_light_edits(bpy, tmp_path, edit):
+    from unienv_sim import PointLight
+    from unienv_sim_blender.export import BlendMismatch, verify_blend
+
+    episodes = _record(num_envs=2, lighting=Lighting(lights=[DistantLight('day'), PointLight('local')]))
+    original = tmp_path / 'light.blend'
+    export_blend(episodes, original)
+    assert verify_blend(original, episodes)
+    with bpy.data.libraries.load(str(original)) as (src, dst):
+        dst.scenes, dst.texts = src.scenes, src.texts
+    scene, = dst.scenes
+    try:
+        env = {c['unienv_env']: c for c in scene.collection.children[0].children if 'unienv_env' in c}
+        light = next(o for o in env[1].all_objects if o.type == 'LIGHT')
+        if edit == 'receiver_missing':
+            light.light_linking.receiver_collection = None
+        elif edit == 'blocker_wrong_row':
+            light.light_linking.blocker_collection = env[0]
+        elif edit == 'shared_receiver':
+            sun = next(o for o in scene.objects if o.type == 'LIGHT' and o.data.type == 'SUN')
+            sun.light_linking.receiver_collection = env[0]
+        elif edit == 'type':
+            light.data.type = 'SPOT'
+        else:
+            scene.frame_set(1)
+            light.data.color = (0.2, 0.4, 0.7)
+            light.data.keyframe_insert('color', frame=1)
+        changed = tmp_path / 'changed.blend'
+        bpy.data.libraries.write(str(changed), {scene, *dst.texts}, fake_user=True)
+        with pytest.raises(BlendMismatch, match='light linking|light type|color'):
+            verify_blend(changed, episodes)
+    finally:
+        bpy.data.scenes.remove(scene)

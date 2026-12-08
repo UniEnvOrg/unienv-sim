@@ -3,9 +3,10 @@
 from hashlib import sha256
 from urllib.parse import quote
 
-from unienv_sim.world.graphics import GraphicsUnavailable
-
 import numpy as np
+
+from unienv_sim import DistantLight
+from unienv_sim.world.graphics import GraphicsUnavailable
 
 from ._frame_sink import LIVE
 from ._point_cache import PointCache
@@ -85,17 +86,11 @@ class BakeSink:
         self._previous_rotations = {}
         self._particle_masks = {}
         self._world_lighting = None
-        self._lit_rows = set()
+        self._suns = {}
         self._previous_world = None
 
     def bind_light(self, obj, name):
-        self._lit_rows.add(self.row.id)
-        if len(self._lit_rows) > 63:
-            raise GraphicsUnavailable('Blender 5.3 supports at most 63 linked rows with direct lights; '
-                                      'export smaller env subsets or use only a dome for larger grids')
-        target = self.row.link(obj, ('lights', name), unique_data=True)
-        target.light_linking.receiver_collection = self.row.collection
-        target.light_linking.blocker_collection = self.row.collection
+        self.row.link(obj, ('lights', name), unique_data=True)
 
     def target(self, obj):
         return self.row.objects[obj]
@@ -147,10 +142,60 @@ class BakeSink:
     def light(self, obj, light, exposure):
         target = self.target(obj)
         LIVE.light(target, light, exposure)
+        if isinstance(light, DistantLight):
+            # Track the entire active frame sequence, not just the initial
+            # sample: a runtime light edit can make rows diverge later.
+            digest = self._suns.get(target)
+            if digest is None:
+                digest = self._suns[target] = sha256()
+            q = np.asarray(light.pose.quat)
+            if q[np.flatnonzero(q)[0]] < 0:
+                q = -q
+            native = target.data
+            digest.update(np.asarray((self.frame, native.energy, native.angle, native.use_shadow,
+                                      *native.color, *(q + 0.)), dtype='<f8').tobytes())
         for key in ('energy', 'color', 'angle', 'size', 'size_y', 'spot_size', 'spot_blend', 'shadow_soft_size',
                     'use_shadow', 'use_shadow_jitter'):
             if hasattr(target.data, key):
                 target.data.keyframe_insert(key, frame=self.frame)
+
+    def finish_lights(self, bpy, sim, rows):
+        # A sun at infinity has no position-dependent attenuation. If its
+        # animated orientation and emission agree in every row, one scene-wide
+        # light preserves the exposure without spending a linking set per row.
+        variants = {}
+        for target, digest in self._suns.items():
+            variants.setdefault((target['unienv_path'], digest.digest()), []).append(target)
+        shared = [targets for targets in variants.values() if len(rows) > 1 and len(targets) == len(rows)]
+        remove = set()
+        shared_ids = set()
+        if shared:
+            collection = bpy.data.collections.new('shared_lights')
+            collection['unienv_shared_lights'] = True
+            sim.children.link(collection)
+            for first, *others in shared:
+                # Placement visits rows in env order; keep that first row's
+                # (non-physical) animated translation in board coordinates.
+                first.parent = None
+                for old in tuple(first.users_collection):
+                    old.objects.unlink(first)
+                collection.objects.link(first)
+                del first['unienv_env']
+                first.name = f"sim/{first['unienv_path']}"
+                shared_ids.add(first)
+                remove.update(others)
+        local = [(row.collection, [row.objects[obj] for obj in row.lights.values()
+                                  if row.objects[obj] not in shared_ids and row.objects[obj] not in remove])
+                 for row in rows]
+        if sum(bool(targets) for _, targets in local) > 63:
+            raise GraphicsUnavailable('Blender 5.3 supports at most 63 linked rows with local or differing lights; '
+                                      'export smaller env subsets for these rigs')
+        if remove:
+            bpy.data.batch_remove(ids=[*remove, *(obj.data for obj in remove)])
+        for collection, targets in local:
+            for target in targets:
+                target.light_linking.receiver_collection = collection
+                target.light_linking.blocker_collection = collection
 
     def world_lighting(self, renderer, rig, variant):
         if self._world_lighting is None:

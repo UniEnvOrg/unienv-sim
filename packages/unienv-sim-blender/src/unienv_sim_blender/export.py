@@ -139,7 +139,7 @@ def _build_rows(playback, renderer, ids, offsets):
     for obj in originals:
         for collection in tuple(obj.users_collection):
             collection.objects.unlink(obj)
-    return placed
+    return placed, sim
 
 
 def _set_range(scene, frames, dt):
@@ -204,11 +204,12 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
         with ExitStack() as cleanup:
             cleanup.callback(sink.close)
             cleanup.enter_context(renderer.native_changes())
-            placed = _build_rows(playback, renderer, ids, offsets)
+            placed, sim = _build_rows(playback, renderer, ids, offsets)
             camera = scene.camera
             for n in range(frames):
                 sink.frame = n + 1
                 _place_frame(playback, renderer, placed, sink, variant, None if n == 0 else n - 1)
+            sink.finish_lights(bpy, sim, placed)
             sink.finish(bpy, directory, relative)
             for row in placed:
                 for light in row.lights:
@@ -311,9 +312,10 @@ def _same(received, expected, subject):
 
 
 class _VerifySink:
-    def __init__(self, scene, objects, pack_caches):
-        self.scene, self.objects = scene, objects
+    def __init__(self, scene, objects, collections, pack_caches):
+        self.scene, self.objects, self.collections = scene, objects, collections
         self.pack_caches = pack_caches
+        self._shared_active = {}
         self._depsgraph = None
         self.touched = set()
         self.row = None
@@ -322,12 +324,13 @@ class _VerifySink:
 
     def prepare_frame(self, frame):
         self.frame = frame
+        self._shared_active.clear()
         if self._surfaces:
             with self._bpy.context.temp_override(scene=self.scene, view_layer=self.scene.view_layers[0]):
                 self.scene.frame_set(frame)
                 self._depsgraph = self._bpy.context.evaluated_depsgraph_get()
 
-    def prepare_surfaces(self, bpy):
+    def prepare_surfaces(self, bpy, path):
         self._bpy = bpy
         self._surfaces = []
         for obj in self.objects.values():
@@ -339,6 +342,12 @@ class _VerifySink:
                     or bake.bake_target != ('PACKED' if self.pack_caches else 'DISK')
                     or (bake.frame_start, bake.frame_end) != (1, self.scene.frame_end)):
                 raise BlendMismatch(f'{obj.name}: geometry bake is missing or its timing changed')
+            if bake.bake_target == 'DISK':
+                raw = bake.directory if bake.use_custom_path else mod.bake_directory
+                directory = path.parent / raw[2:] if raw.startswith('//') else Path(raw)
+                if not raw or not directory.is_dir():
+                    raise BlendMismatch(f'{obj.name}: bake cache directory {directory} is missing; '
+                                        'keep the cache bundle next to the .blend file')
             # Read the canonical point stream, not the particle instances or
             # isosurface built by the following modifier. These are throwaway
             # verification objects loaded from the file, never live edits.
@@ -347,12 +356,26 @@ class _VerifySink:
                     other.show_viewport = False
             self._surfaces.append(obj)
 
+    def finish_frame(self):
+        for target, rows in self._shared_active.items():
+            if rows != self.collections.keys():
+                raise BlendMismatch(f'{target.name}: shared sun is not active in every row at frame {self.frame}')
+
     def bind_light(self, obj, name):
         self.row.link(obj, ('lights', name), unique_data=True)
+        target = self.target(obj)
+        if target.type != 'LIGHT' or target.data.type != obj.data.type:
+            raise BlendMismatch(f'{target.name}: light type differs from the bake')
+        expected = None if target.parent is None else self.collections[self.row.id]
+        linking = target.light_linking
+        if linking.receiver_collection != expected or linking.blocker_collection != expected:
+            raise BlendMismatch(f'{target.name}: receiver or blocker light linking differs from the bake')
 
     def target(self, obj):
         binding = self.row.objects[obj]
         key = self.row.id, binding['unienv_path']
+        if obj.type == 'LIGHT' and (None, key[1]) in self.objects:
+            key = None, key[1]
         self.touched.add(key)
         try:
             target = self.objects[key]
@@ -397,7 +420,10 @@ class _VerifySink:
         if target.rotation_mode != 'QUATERNION':
             raise BlendMismatch(f'{target.name}: rotation mode differs from the bake')
         loc, quat, scale = matrix.decompose()
-        _same(self._animated(target, 'location', keyed=True), loc, f'{target.name} location at frame {self.frame}')
+        # A shared sun keeps the first row's authored location; it has no
+        # optical effect. Rotation and lighting channels must match every row.
+        if target.parent is not None or self.row.id == next(iter(self.collections)):
+            _same(self._animated(target, 'location', keyed=True), loc, f'{target.name} location at frame {self.frame}')
         _same(self._animated(target, 'scale', keyed=True), scale, f'{target.name} scale at frame {self.frame}')
         _same(abs(np.dot(self._animated(target, 'rotation_quaternion', keyed=True), quat)), 1., f'{target.name} rotation at frame {self.frame}')
         _same(target.delta_location, (0., 0., 0.), f'{target.name} delta location')
@@ -440,6 +466,8 @@ class _VerifySink:
         from .lighting import set_light
 
         target = self.target(obj)
+        if target.parent is None:
+            self._shared_active.setdefault(target, set()).add(self.row.id)
         set_light(obj.data, light, exposure)
         for key in ('energy', 'color', 'angle', 'size', 'size_y', 'spot_size', 'spot_blend', 'shadow_soft_size',
                     'use_shadow', 'use_shadow_jitter'):
@@ -499,17 +527,27 @@ def verify_blend(path, episode, *, frame_packet=None, host=None):
         sim = [c for c in scene.collection.children if c.get('unienv_recording')]
         if len(sim) != 1:
             raise BlendMismatch('Expected the sim collection')
-        roots = {obj['unienv_env']: obj for child in sim[0].children for obj in child.objects if
+        env_collections = {child.get('unienv_env'): child for child in sim[0].children if 'unienv_env' in child}
+        shared = [child for child in sim[0].children if child.get('unienv_shared_lights')]
+        roots = {obj['unienv_env']: obj for child in env_collections.values() for obj in child.objects if
                  'unienv_env' in obj and 'unienv_path' not in obj}
         offsets = {i: tuple(manifest['offsets'][str(i)]) for i in ids}
-        if roots.keys() != set(ids) or len(sim[0].children) != len(ids):
+        if (roots.keys() != set(ids) or env_collections.keys() != set(ids) or len(shared) > 1
+                or len(sim[0].children) != len(ids) + len(shared)):
             raise BlendMismatch('Sim environment layout differs')
+        shared_objects = set(shared[0].objects) if shared else set()
+        if shared and shared[0].children:
+            raise BlendMismatch('Unexpected collection inside shared lights')
         objects = {}
         for obj in sim[0].all_objects:
             if 'unienv_path' in obj:
                 key = obj.get('unienv_env'), obj['unienv_path']
-                if key in objects or roots.get(key[0]) != obj.parent:
-                    raise BlendMismatch(f'{obj.name}: invalid sim object hierarchy')
+                if obj in shared_objects:
+                    valid_parent = key[0] is None and obj.parent is None and obj.type == 'LIGHT' and obj.data.type == 'SUN'
+                else:
+                    valid_parent = key[0] in roots and roots[key[0]] == obj.parent
+                if key in objects or not valid_parent:
+                    raise BlendMismatch(f'{obj.name}: invalid sim object hierarchy or light type')
                 objects[key] = obj
             elif obj not in roots.values():
                 raise BlendMismatch(f'{obj.name}: unexpected object inside sim')
@@ -517,9 +555,9 @@ def verify_blend(path, episode, *, frame_packet=None, host=None):
         with _open_playback(rows, variant, frame_packet) as playback:
             renderer = playback.world.render_pipeline.renderer_for_route(('blender', variant))
             with renderer.native_changes():
-                placed = _build_rows(playback, renderer, ids, offsets)
-                sink = _VerifySink(scene, objects, manifest['pack_caches'])
-                sink.prepare_surfaces(bpy)
+                placed, _ = _build_rows(playback, renderer, ids, offsets)
+                sink = _VerifySink(scene, objects, {i: env_collections[i] for i in ids}, manifest['pack_caches'])
+                sink.prepare_surfaces(bpy, path)
                 for n in range(frames):
                     sink.prepare_frame(n + 1)
                     for i, root in roots.items():
@@ -532,6 +570,7 @@ def verify_blend(path, episode, *, frame_packet=None, host=None):
                         _same(sink._animated(root, 'scale'), (1., 1., 1.), f'Env {i} layout scale')
                         _same(sink._animated(root, 'rotation_euler'), (0., 0., 0.), f'Env {i} layout rotation')
                     _place_frame(playback, renderer, placed, sink, variant, None if n == 0 else n - 1)
+                    sink.finish_frame()
                 if sink.touched != objects.keys():
                     raise BlendMismatch('Unexpected or no longer recorded objects in sim')
     finally:

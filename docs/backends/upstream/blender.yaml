@@ -78,12 +78,12 @@
   probe: test_export.py::test_geometry_bake_round_trip_is_movable_and_survives_resave
 - feature: recording.per_env_light_linking
   rung: mapped
-  fallback: Link each direct light to its environment collection; use smaller lit subsets if the scene would exceed 63 linked sets.
+  fallback: Share identical suns; link local or differing lights to their environment collections. Use smaller subsets if more than 63 rows need links.
   reason: >-
     The [Blender 5.0 manual](https://docs.blender.org/manual/en/5.0/render/lights/light_linking.html) documents Cycles and EEVEE
     object light linking, and the [Cycles 4.0 notes](https://developer.blender.org/docs/release_notes/4.0/cycles/) introduce it.
     Installed bpy 5.3.0 uses the `Object.light_linking` receiver and blocker collections. The installed engine reports its
-    64-set limit (including the default) when evaluating larger grids; a shared World is still scene-wide.
+    64-set limit (including the default) when evaluating larger grids; a shared sun and the World are scene-wide.
   checked_with: {bpy: '5.3.0'}
   recheck_when: Blender supports more linking sets or per-environment World shaders.
   probe: test_export.py::test_export_pixels_match_the_live_blender_renderer
