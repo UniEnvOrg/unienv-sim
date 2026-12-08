@@ -1,0 +1,105 @@
+# Pilot asset library (A6)
+
+This directory defines **unpublished** `0.1.0` assets. Use `package.toml` for
+source selection, interfaces, pairing recipes and attribution, and
+`package.lock.json` for exact file digests and assembly dependency pins. The
+pinned GitHub inputs are fetched read-only by `stage` and are not packed into
+release archives. Large modified meshes and gated inputs are not in Git. The
+drawer is original, not a derivative of RoboCasa.
+
+**Deferred to A9:** package `hdri/studio_small_09` when hash-locked public URLs
+are supported. The original 2K Poly Haven image must stay external, not be
+copied into a release archive. The asset-card renderer already uses its own
+hash-pinned Poly Haven URL and render store, not the library package.
+
+## Reproduce the local preflight
+
+Run with `unienv-sim-assets`, the core canonical importers, and the collection
+stagers installed, from the repository root. The public intake takes the FR3
+part from the Menagerie/E3 stage. To create that input, run
+`python -m unienv_sim_collection.stage_allegro "$MENAGERIE_GIT" "$FR3_STAGE"`
+with a local Git object store containing the commit named in the FR3 spec.
+Only the locked FR3 files are read from that stage. For NC, run
+`python -m unienv_sim_collection.stage_marvin "$MARVIN_STAGE" --legacy "$LEGACY_ROBOTS"`
+with the verified E4 source closure. Do not use the old assembled response
+readback in place of the corrected E4 gains.
+
+```sh
+python scripts/prepare_a6_intake.py "$WORK/public-intake" --repo public \
+  --fr3-library "$FR3_STAGE"
+python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc \
+  --marvin-library "$MARVIN_STAGE"
+
+assets=unienv-sim-assets
+$assets stage --repo public --out "$WORK/public-stage" --intake "$WORK/public-intake" \
+  --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc" \
+  robots/parts/arms/fr3 robots/parts/eefs/franka_hand robots/assembled/fr3__franka_hand \
+  objects/ycb/cracker_box objects/ycb/hammer objects/ycb/power_drill \
+  objects/gso/geometric_peg_board fixtures/drawer
+$assets stage --repo nc --out "$WORK/nc-stage" --intake "$WORK/nc-intake" \
+  --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public" \
+  robots/parts/arms/marvin_left robots/parts/arms/marvin_right \
+  robots/parts/mounts/marvin_base robots/parts/mounts/tianji_stand robots/assembled/marvin_dual
+
+$assets verify "$WORK/public-stage" --repo public --backends none \
+  --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc"
+$assets verify "$WORK/nc-stage" --repo nc --backends none \
+  --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public"
+```
+
+`prepare_a6_intake.py` checks the original material inputs as well as the resulting
+locked bytes; it never modifies either source stage. Use fresh staging paths.
+G7 is **deferred** for these packages. A successful
+preflight is not permission to publish. G7/renderer and found-variant acceptance
+are separate; the upstream Franka Hand MJX candidate does not preserve the
+E1 two-actuator state layout and is not selected by this pilot.
+
+## Material provenance
+
+Each model's `attribution.materials` records UniEnv's scalar assignments and
+physical-finish rationale. They are estimates, not measured optical constants.
+The three YCB wrappers bind the original UV textures to base colour. Their
+metallic/roughness values treat cardboard, the shared hammer scan, and the
+plastic-dominated drill separately; the hammer head and drill chuck do not have
+independently authored material regions. No restricted props or material
+values are used. Both assemblies inherit the part materials.
+
+## Local preflight evidence
+
+On main base `c991dd18`, the schema-2 `verify --backends none` reports passed
+G1–G6 and G8–G12 on all 13 exact `0.1.0` packages. Hash prefixes below refer to
+the committed locks. No loaded parity or publish command was run on these
+packages. The existing asset publish/ref tests passed (80), including the
+refusal of a G7-deferred report. Existing material/import/export conformance
+passed (15 selected). The YCB and GSO scan textures and numeric PBR factors
+were read back from the actual staged MJCF IR, USD PreviewSurface, and GLB;
+collision, contact, inertial and joint data were unchanged by the material
+edits. This is interchange evidence, not GPU renderer acceptance.
+
+| Package | Route | SHA-256 prefix | G7 |
+|---|---|---|---|
+| `fixtures/drawer` | public | `361886a1d30a` | deferred |
+| `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
+| `objects/ycb/cracker_box` | public | `aa462e43d4f9` | deferred |
+| `objects/ycb/hammer` | public | `660ac7d06d7d` | deferred |
+| `objects/ycb/power_drill` | public | `e90ac66430b5` | deferred |
+| `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
+| `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
+| `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
+| `robots/assembled/marvin_dual` | nc | `7f6527431dbd` | deferred |
+| `robots/parts/arms/marvin_left` | nc | `add18dd82e15` | deferred |
+| `robots/parts/arms/marvin_right` | nc | `bddac18e1ecb` | deferred |
+| `robots/parts/mounts/marvin_base` | nc | `fce7fbd8dfaf` | deferred |
+| `robots/parts/mounts/tianji_stand` | nc | `aede90aa9948` | deferred |
+
+**Alternate visual sources checked.** Franka's `franka_description` at
+`7aeeddc449edf8d62b594f9e36a81da53e7796f9` offers permissive vendor DAE
+visuals for all eight FR3 links and the white hand/fingers. After applying the
+DAE node transforms, they have the same triangle counts and match the existing
+link-local meshes within 0.9 µm bidirectional nearest-vertex distance; no
+texture images are referenced. They are not a finer-mesh upgrade, so the
+current Menagerie visuals remain. The CC-BY SimReady HF pin
+`dd1221ce6cb796f5a62dc6534bf9e902c995bfb2` had no drawer-named asset in the
+catalogue examined. The separately licensed RoboCasa drawer would be a different
+fixture; its archive members and frame registration have not been verified.
+The synthetic drawer therefore remains unchanged.

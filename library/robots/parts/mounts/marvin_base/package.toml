@@ -1,0 +1,40 @@
+id = "robots/parts/mounts/marvin_base"
+version = "0.1.0"
+kind = "mount"
+
+[sources]
+"*" = "model.xml"
+"*:render" = "model.xml"
+"genesis" = { "file" = "genesis.xml", "strict" = false }
+
+[interface]
+"frames" = { "child_left" = { "link" = "base", "name" = "child_left", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }, "child_right" = { "link" = "base", "name" = "child_right", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }, "parent" = { "link" = "base", "name" = "parent", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } } }
+"role" = "mount"
+
+[files]
+"LICENSE" = "intake:robots/parts/mounts/marvin_base/LICENSE-Tianji-Marvin"
+"genesis.xml" = "intake:robots/parts/mounts/marvin_base/genesis.xml"
+"meshes/BASE_696.hull.obj" = "intake:robots/parts/mounts/marvin_base/meshes/BASE_696.hull.obj"
+"meshes/BASE_696.stl" = "intake:robots/parts/mounts/marvin_base/meshes/BASE_696.stl"
+"meshes/Base_L.STL" = "intake:robots/parts/mounts/marvin_base/meshes/Base_L.STL"
+"meshes/Base_L.hull.obj" = "intake:robots/parts/mounts/marvin_base/meshes/Base_L.hull.obj"
+"model.xml" = "intake:robots/parts/mounts/marvin_base/model.xml"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[variants.genesis]
+"generated" = { "params" = { "count" = 2, "hull" = "full" }, "tool" = "unienv_sim_collection.stage_marvin", "version" = "1" }
+"limit" = "The default static Genesis route decomposes each concave visual mesh; the original MJCF uses one convex collider per mesh."
+
+[attribution]
+"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. Genesis uses explicitly authored convex collision hulls; visual meshes and inertia are unchanged."
+"notices" = ["LICENSE"]
+"modified" = ["model.xml", "genesis.xml", "meshes/BASE_696.hull.obj", "meshes/Base_L.hull.obj"]
+material_input_sha256 = { "model.xml" = "3ce997962669a455bb9b0255f218129f53f8ed48e9c8185159c200032922c904", "genesis.xml" = "12ca9eb8485c15873f0c410c9bea26b0d54252d863dbed138225d152d0a55e4f" }
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
+
+[attribution.materials]
+arm_white = { metallic = 0, roughness = 0.48, rationale = "White painted base housing; retain legacy colour." }

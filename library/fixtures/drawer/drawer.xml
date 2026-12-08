@@ -1,0 +1,33 @@
+<mujoco model="drawer">
+  <compiler angle="radian" autolimits="true" />
+  <asset>
+    <material name="cabinet" rgba="0.26 0.18 0.12 1" metallic="0" roughness="0.71" />
+    <material name="tray" rgba="0.57 0.42 0.27 1" metallic="0" roughness="0.65" />
+    <material name="handle" rgba="0.36 0.4 0.44 1" metallic="0.85" roughness="0.35" />
+  </asset>
+  <worldbody>
+    <body name="cabinet">
+      <geom name="side_left" type="box" pos="0 0.207 0.142" size="0.225 0.012 0.142" material="cabinet" />
+      <geom name="side_right" type="box" pos="0 -0.207 0.142" size="0.225 0.012 0.142" material="cabinet" />
+      <geom name="top" type="box" pos="0 0 0.272" size="0.225 0.195 0.012" material="cabinet" />
+      <geom name="base" type="box" pos="0 0 0.012" size="0.225 0.195 0.012" material="cabinet" />
+      <geom name="back" type="box" pos="-0.213 0 0.142" size="0.012 0.195 0.118" material="cabinet" />
+      <body name="tray" pos="0 0 0.04">
+        <joint name="drawer_slide" type="slide" axis="1 0 0" range="0 0.25" damping="3" />
+        <inertial pos="0.005 0 0.047" mass="1.5" diaginertia="0.021 0.025 0.042" />
+        <geom name="bottom" type="box" size="0.187 0.178 0.01" material="tray" />
+        <geom name="tray_left" type="box" pos="0 0.181 0.055" size="0.187 0.009 0.055" material="tray" />
+        <geom name="tray_right" type="box" pos="0 -0.181 0.055" size="0.187 0.009 0.055" material="tray" />
+        <geom name="tray_back" type="box" pos="-0.187 0 0.055" size="0.01 0.172 0.055" material="tray" />
+        <geom name="front" type="box" pos="0.209 0 0.083" size="0.012 0.189 0.095" material="tray" />
+        <geom name="handle_left" type="box" pos="0.233 0.062 0.111" size="0.012 0.01 0.011" material="handle" />
+        <geom name="handle_right" type="box" pos="0.233 -0.062 0.111" size="0.012 0.01 0.011" material="handle" />
+        <geom name="handle_bar" type="capsule" size="0.009" fromto="0.249 -0.063 0.111 0.249 0.063 0.111" material="handle" />
+        <site name="handle" pos="0.249 0 0.111" size="0.005" />
+      </body>
+    </body>
+  </worldbody>
+  <keyframe>
+    <key name="home" qpos="0" />
+  </keyframe>
+</mujoco>

@@ -1,0 +1,42 @@
+id = "objects/ycb/hammer"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "hammer.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["hammer/textured.obj", "hammer/textured.mtl", "hammer/texture_map.png", "hammer/textured_coacd_0.stl", "hammer/textured_coacd_1.stl", "hammer/textured_coacd_2.stl", "hammer/textured_coacd_3.stl", "hammer/textured_coacd_4.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"hammer.xml" = "repo:hammer.xml"
+
+[licenses]
+"hammer/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the model wrapper only to author PBR scalar factors. Scan texture, original geometry, inertia and contact are unchanged."""
+notices = ["LICENSE"]
+modified = ["hammer.xml"]
+source_mjcf_sha256 = "63f1858b93bb7b90e1dd5fdde1747d3cae767e3da9b479e155c41deb07036241"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+hammer_material = { metallic = 0, roughness = 0.58, rationale = "Steel head and coated grip share one diffuse scan. A single satin dielectric avoids tinting the specular response of the grip; the head is not independently metallic without a verified region mask." }

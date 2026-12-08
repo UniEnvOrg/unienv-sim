@@ -22,7 +22,7 @@ def _parser():
     v = commands.add_parser("verify", help="Run publication gates and write verify-report.json")
     v.add_argument("staging", type=Path)
     v.add_argument("--library", type=Path, default=Path("library"), help="also consult this library's denylist.toml")
-    v.add_argument("--backends", default="all")
+    v.add_argument("--backends", default="all", help="all, a comma-separated B7 subset, or none to defer loaded parity")
     v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
@@ -69,7 +69,7 @@ def main(argv=None):
             for path in stage.stage(args.ids, library=args.library, intake=args.intake, out=args.out, catalog=catalog):
                 print(path)
         elif args.command == "verify":
-            backends = parity.BACKENDS if args.backends == "all" else args.backends.split(",")
+            backends = {"all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
                                     host_env=args.host_env, library=args.library)
             for report in reports:

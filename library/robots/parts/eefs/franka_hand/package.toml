@@ -1,0 +1,39 @@
+id = "robots/parts/eefs/franka_hand"
+version = "0.1.0"
+kind = "eef"
+
+[sources]
+"*" = "hand.xml"
+
+[interface]
+"role" = "eef"
+"frames" = { "mount" = { "link" = "hand" }, "tcp" = { "link" = "hand", "pose" = [0, 0, 0.1114, 1, 0, 0, 0] } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
+path = "franka_emika_panda"
+mount = "."
+include = ["LICENSE", "assets/hand.stl", "assets/hand_*.obj", "assets/finger_0.obj", "assets/finger_1.obj"]
+
+[files]
+"hand.xml" = "repo:hand.xml"
+"assets/material_0.mtl" = "repo:material_0.mtl"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+"text" = "Franka Hand from MuJoCo Menagerie at https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/franka_emika_panda (Apache-2.0). UniEnv normalizes the mounting orientation and paths, retains the finger equality, and authors E1 dual position drives and open home. The authored MTL only closes OBJ dependencies not supplied by upstream."
+"notices" = ["LICENSE"]
+"modified" = ["hand.xml"]
+"source_sha256" = "d2a6539d0fd7c55c75c14f11c78f04505ee33f31d93e6112e3ad7120e5ee786a"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Retained colours from the respective pinned MuJoCo Menagerie model (Apache-2.0)."
+
+[attribution.materials]
+off_white = { metallic = 0, roughness = 0.43, rationale = "Satin moulded white shell." }
+white = { metallic = 0, roughness = 0.4, rationale = "Coated outer shell." }
+black = { metallic = 0, roughness = 0.63, rationale = "Dark polymer and grippy finger pads share this material." }

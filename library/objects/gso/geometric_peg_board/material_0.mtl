@@ -1,0 +1,4 @@
+# Material referenced by model.obj; the upstream MJCF binds the same PNG.
+newmtl material_0
+Kd 1 1 1
+map_Kd texture.png

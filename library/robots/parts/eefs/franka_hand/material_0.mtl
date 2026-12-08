@@ -1,0 +1,3 @@
+# Default OBJ material; the upstream MJCF authors visible colours.
+newmtl material_0
+Kd 1 1 1

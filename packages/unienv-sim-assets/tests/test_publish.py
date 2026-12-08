@@ -147,6 +147,24 @@ def test_cli_dir_round_trip(project, monkeypatch):
     assert before == {f.name: f.read_bytes() for f in version.iterdir()}
 
 
+def test_deferred_g7_cannot_publish(project, monkeypatch):
+    project.author()
+    envelope, = project.stage()
+
+    def unexpected_parity(*args, **kwargs):
+        pytest.fail("--backends none must not start the parity runner")
+
+    monkeypatch.setattr(parity, "run", unexpected_parity)
+    assert main(["verify", str(project.out), "--backends", "none", "--target", project.uri]) == 0
+    report = store.read_json(envelope / "verify-report.json")
+    assert report["ok"] and not report["backends"] and not report["parity"]
+    assert report["gates"]["G7"]["status"] == "deferred"
+    assert all(row["status"] == "passed" for gate, row in report["gates"].items() if gate != "G7")
+    with pytest.raises(ValueError, match="G7 is deferred"):
+        project.publish(dry_run=True)
+    assert not project.target.exists()
+
+
 @pytest.mark.parametrize("gate", [f"G{i}" for i in range(1, 13)])
 def test_one_failing_fixture_per_gate(project, monkeypatch, gate):
     p = project

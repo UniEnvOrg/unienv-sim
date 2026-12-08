@@ -109,8 +109,8 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
 
 def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None):
     backends = tuple(backends)
-    if not backends or len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
-        raise ValueError("Expected all or a comma-separated list of distinct B7 backends")
+    if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
+        raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
     unknown = [value for value in host_env if value.partition("=")[0] not in backends or not value.partition("=")[2]]
     if unknown:
         raise ValueError(f"Expected --host-env BACKEND=ENV for selected backends: {unknown}")
@@ -249,6 +249,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work))
                     if spec.kind in NO_PHYSICS:
                         gates["G7"] = {"status": "skipped", "detail": "No physics content"}
+                    elif not backends:
+                        gates["G7"] = {"status": "deferred", "detail": "No simulator backends selected; not publishable"}
                     elif all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10")):
                         portable = reports / "portable.json"
                         loaded = reports / "loaded.json"
@@ -291,7 +293,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
     report = {k: sidecar[k] for k in ("id", "version", "kind", "digest", "tier", "licenses", "file_licenses",
                                       "attribution", "physics_class", "parity", "variants", "parts")}
     report.update(schema=VERIFY_REPORT_SCHEMA, repo=catalog.tier, index_parent=snapshot.parent, backends=list(backends), gates=gates,
-                  ok=all(gate["status"] in {"passed", "skipped"} for gate in gates.values()),
+                  ok=all(gate["status"] in {"passed", "skipped"} or (key == "G7" and gate["status"] == "deferred")
+                         for key, gate in gates.items()),
                   reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", "reports/loaded.json"))
                            if (envelope / name).is_file()},
                   inputs={name: record(copy / name) for name in (SIDECAR, LOCK, "package.toml") if (copy / name).is_file()})

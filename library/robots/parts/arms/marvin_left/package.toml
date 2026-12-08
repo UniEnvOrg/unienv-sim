@@ -1,0 +1,37 @@
+id = "robots/parts/arms/marvin_left"
+version = "0.1.0"
+kind = "arm"
+
+[sources]
+"*" = "model.xml"
+"*:render" = "model.xml"
+
+[interface]
+"frames" = { "flange" = { "link" = "Link7_L", "name" = "flange", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } } }
+"role" = "arm"
+
+[files]
+"LICENSE" = "intake:robots/parts/arms/marvin_left/LICENSE-Tianji-Marvin"
+"meshes/Link1_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link1_L.STL"
+"meshes/Link2_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link2_L.STL"
+"meshes/Link3_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link3_L.STL"
+"meshes/Link4_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link4_L.STL"
+"meshes/Link5_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link5_L.STL"
+"meshes/Link6_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link6_L.STL"
+"meshes/Link7_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link7_L.STL"
+"model.xml" = "intake:robots/parts/arms/marvin_left/model.xml"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms."
+"notices" = ["LICENSE"]
+modified = ["model.xml"]
+material_input_sha256 = { "model.xml" = "0e1cf383d6b757620bac5d14e9078e40c0e97b2516bf1289e750972cdd32de12" }
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
+
+[attribution.materials]
+arm_white = { metallic = 0, roughness = 0.42, rationale = "White coated joint housing." }

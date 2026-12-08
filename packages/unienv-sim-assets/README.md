@@ -101,7 +101,10 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
 - **Verify** records G1–G12 against a target index snapshot. It uses the core
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
   environments. Use `--backends all` for a publishable physics package; a
-  selection is useful for diagnosis only and cannot pass G7. Core's raw
+  selection is useful for diagnosis only and cannot pass G7. Use
+  `--backends none` for a non-simulator preflight: it verifies all other
+  gates and marks G7 `deferred` for physics packages. Publish refuses
+  deferred G7 reports. Core's raw
   portable and loaded outputs live under the envelope's `reports/`. All
   content checks and parity probes read a private snapshot reconstructed from
   the hash-checked ZIPs and external files. Compositions use the snapshots of
