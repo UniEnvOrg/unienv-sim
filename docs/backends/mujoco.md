@@ -106,8 +106,9 @@ contact weights grow as `impratio / μ²`. Low sliding friction can make the
 Cholesky solve non-finite even without restitution. MJWarp and MJX-Warp warn
 at build for potential rigid contacts below the heuristic
 `.025 × sqrt(impratio)`, using the explicit pair value, the higher-priority
-geom's value, or the maximum at equal priority. This screens the compiled model,
-not future contacts or per-row property edits. It is not a stability bound:
+geom's value, or the native `fricmix` rule at equal priority. Standalone MJWarp
+4.1.0 uses the maximum; MJX-Warp also supports minimum and geometric mixing.
+This screens the compiled model, not future contacts or per-row property edits. It is not a stability bound:
 144 simultaneous contacts produced non-finite state at up to three times
 that friction, and some pairs below the threshold never fail. Use the
 **elliptic** cone, **CG**, or tune **`impratio`** (lowering it reduces the
@@ -117,11 +118,12 @@ By default there are no runtime diagnostics added by the adapters. In MJWarp
 and MJX-Warp, `options={"adapter": {"debug_checks": True}}` checks public
 `qpos` and `qvel` on canonical `state()` reads and raises `UnienvSimError` on
 non-finite state. Debug reads can synchronize the device; `step()` is unchanged.
-Contact capacity is the caller's responsibility. In 4.0.1, set MJWarp's native
-`nconmax`/`njmax` (or MJX-Warp's `naconmax`/`njmax`) as needed. The MJWarp
-contact and constraint arrays can retain unused slots from a previous solve;
-without counters their contents cannot establish occupancy. The adapters do
-not replace or suppress upstream warnings. See [MJX](mjx.md) for measured
+Contact capacity is the caller's responsibility. Set MJWarp's native
+`nconmax`/`njmax` (or MJX-Warp's `naconmax`/`njmax`) as needed. Standalone
+MJWarp 4.1 exposes a [per-world overflow bitmask](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection)
+through `model, data = world.native` and `data.overflow`. Inspect it explicitly
+if needed; reading it back to the CPU synchronizes the device. The adapters
+neither poll it nor suppress upstream warnings. See [MJX](mjx.md) for
 restitution comparisons and the MJX-Warp sensor limits.
 
 Newton's
