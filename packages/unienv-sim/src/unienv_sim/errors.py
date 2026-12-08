@@ -11,6 +11,10 @@ class UnienvSimError(Exception):
     """Base for runtime-specific errors; input validation also uses built-in exceptions."""
 
 
+class AssetIntegrityError(UnienvSimError):
+    """An asset resolver could not verify a package's identity or contents."""
+
+
 class NativeStateMismatch(UnienvSimError, ValueError):
     """A native packet has an incompatible schema, replay contract, or host index."""
 

@@ -3,6 +3,7 @@ from contextlib import contextmanager
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import sys
 from tempfile import NamedTemporaryFile
@@ -94,6 +95,26 @@ def derived_file(domain, digest, suffix, write):
     return path
 
 
+_RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?")
+_PACKAGE_SEGMENT = re.compile(r"[a-z0-9_]+")
+
+
+def _releases(path, depth):
+    try:
+        children = list(path.iterdir())
+    except FileNotFoundError:
+        return
+    for child in children:
+        if child.is_symlink() or not child.is_dir():
+            continue
+        if _PACKAGE_SEGMENT.fullmatch(child.name):
+            yield from _releases(child, depth + 1)
+        elif depth >= 2 and _RELEASE.fullmatch(child.name):
+            stamp = child / ".complete"
+            if not stamp.is_symlink() and stamp.is_file():
+                yield child
+
+
 def _entries(root):
     yield from (p for p in (root / "derived").glob("*/*") if not p.name.startswith(".")
                 and p.is_file() and p.suffix != ".last-use")
@@ -105,6 +126,11 @@ def _entries(root):
     yield from (root / "deformables").glob("*.npz")
     yield from (root / "calibration").glob("*.json")
     yield from (root / "exports/.resources").glob("*/*.json")
+    # Only published versions, never a staged extraction or a resolver lock.
+    for repo in (root / "packages").glob("*/*"):
+        if (repo.is_dir() and not repo.is_symlink() and not repo.parent.is_symlink()
+                and not repo.parent.name.startswith(".") and not repo.name.startswith(".")):
+            yield from _releases(repo, 0)
 
 
 def _stamp(path):

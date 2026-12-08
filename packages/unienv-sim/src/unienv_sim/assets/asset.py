@@ -9,6 +9,7 @@ generated from the IR on first access, through a content-addressed cache.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from dataclasses import asdict, dataclass, replace
 from functools import cached_property
 from pathlib import Path
@@ -16,6 +17,7 @@ from types import MappingProxyType
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union, TYPE_CHECKING
 import warnings
 
+from ..errors import AssetIntegrityError
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import export_cache
@@ -28,7 +30,7 @@ from ._resources import bind, replace_ir, resolve
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
 from .ir import AssetIR, Mesh
-from .manifest import AssetManifest, _ASSET_SCHEME
+from .manifest import AssetManifest, ResolvedAssetSource, _ASSET_SCHEME
 from .mesh_options import MeshImport
 from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
@@ -65,7 +67,8 @@ def _resolve_ref(uri, scheme, package):
         raise AssetError(f"Unknown asset scheme {scheme!r}. Installed schemes: {installed}")
     if len(matches) > 1:
         raise AssetError(f"Multiple asset resolvers installed for scheme {scheme!r}")
-    return Path(matches[0].load()(uri, package)) / "manifest.json"
+    result = matches[0].load()(uri, package)
+    return result if isinstance(result, ResolvedAssetSource) else ResolvedAssetSource(Path(result) / "manifest.json")
 
 
 def _format(path):
@@ -173,7 +176,7 @@ class Asset:
     @classmethod
     def load(
         cls,
-        source: Union[AssetSourceValue, Mapping[str, AssetSourceValue]],
+        source: Union[AssetSourceValue, Mapping[str, AssetSourceValue], ResolvedAssetSource],
         *,
         canonical: str = "*",
         canonical_option: Optional[OptionRef] = None,
@@ -207,29 +210,46 @@ class Asset:
         against their local dependencies. Set ``UNIENV_SIM_DISABLE_IMPORT_CACHE=1``
         to force a native read. A top-level URI delegates to the installed
         ``unienv_sim.asset_resolvers`` entry point named by its scheme. The
-        resolver returns a local directory containing ``manifest.json``.
+        resolver returns a local directory containing ``manifest.json``, or a
+        ``ResolvedAssetSource`` with verified package identity.
         """
         if mesh is not None and not isinstance(mesh, MeshImport):
             raise TypeError("mesh must be a MeshImport")
         if repair not in (None, "inertia"):
             raise ValueError(f"Unknown asset repair option {repair!r}")
         manifest = None
-        if isinstance(source, (str, Path)):
-            candidate = Path(source).expanduser()
-            if (isinstance(source, str) and (match := _ASSET_SCHEME.match(source))
-                    and not candidate.drive and not candidate.exists()):
-                candidate = _resolve_ref(source, match[1].lower(), None)
+        if (isinstance(source, str) and (match := _ASSET_SCHEME.match(source))
+                and not Path(source).drive and not Path(source).exists()):
+            source = _resolve_ref(source, match[1].lower(), None)
+        if isinstance(source, ResolvedAssetSource) and source.retry is not None:
+            stamp = source.stamp()
+            options = dict(canonical=canonical, canonical_option=canonical_option, strict=strict,
+                           strict_sources=strict_sources, joint_map=joint_map, body_map=body_map,
+                           overrides=overrides, name=name, known_backends=known_backends, repair=repair, mesh=mesh)
+            if stamp is not None:
+                try:
+                    return cls.load(replace(source, retry=None), **options)
+                except (AssetError, OSError, ValueError):
+                    if source.stamp() == stamp:
+                        raise
+            return cls.load(replace(source.retry(), retry=None), **options)
+        if isinstance(source, (str, Path, ResolvedAssetSource)):
+            verified = source.package if isinstance(source, ResolvedAssetSource) else None
+            candidate = source.manifest_path if isinstance(source, ResolvedAssetSource) else Path(source).expanduser()
             if candidate.name == "manifest.json" or candidate.is_dir():
                 from .manifest import read_manifest
 
                 manifest = read_manifest(candidate)
+                if verified is not None:
+                    manifest = replace(manifest, package=MappingProxyType({**(manifest.package or {}), **verified}))
                 if manifest.composition is not None:
                     import json
 
                     from .composition import _from_document
 
                     form = json.loads(manifest.composition.read_text(encoding="utf-8"))
-                    recipe = _from_document(form.get("composition", form))
+                    with source.context() if isinstance(source, ResolvedAssetSource) else nullcontext():
+                        recipe = _from_document(form.get("composition", form))
                     recipe = replace(recipe, interface=manifest.interface or recipe.interface, sources=manifest.sources)
                     patches = AssetOverrides.from_dict(form["overrides"]) if "overrides" in form else None
                     result = cls.compose(recipe, name=name or manifest.name or form.get("name") or recipe.root,
@@ -490,7 +510,6 @@ class Asset:
     @classmethod
     def _replay_composition(cls, data, overrides, *, replaying):
         from .composition import _check_state_layout, _from_document
-        from .manifest import read_manifest
 
         recorded = data["composition"]
         recipe = _from_document(recorded, replaying=replaying)
@@ -515,8 +534,15 @@ class Asset:
             # the assembled package and loading its optional realizations can fail independently.
             try:
                 source = _resolve_ref(ref, match[1].lower(), package)
-                current_manifest = read_manifest(source)
-                resolved = cls.load(source).to_dict()
+                current = cls.load(source)
+                current_manifest = current.manifest
+                resolved = current.to_dict()
+            except AssetIntegrityError as exc:
+                source = current_manifest = None  # do not use any supplied files from this package
+                differences.append(f"current package failed verification ({exc})")
+            except PermissionError as exc:
+                source = current_manifest = None  # no permission to use the optional package
+                differences.append(f"current package access denied ({exc})")
             except (AssetError, KeyError, OSError, TypeError, ValueError) as exc:
                 differences.append(f"current package could not be inspected ({exc})")
             else:
@@ -528,11 +554,11 @@ class Asset:
                 if {k: v for k, v in current.items() if k != "tier"} != {k: v for k, v in package.items() if k != "tier"}:
                     differences.append("package provenance")
             if source is not None:
-                root = source.resolve().parent
+                root = source.manifest_path.resolve().parent
                 sources, discarded = asset._restore_composed_sources(recipe.sources, root)
                 differences.extend(discarded)
                 asset._composition = replace(recipe, sources=sources)
-                manifest = current_manifest or AssetManifest(source, "*", {}, {}, {}, {})
+                manifest = current_manifest or AssetManifest(source.manifest_path, "*", {}, {}, {}, {})
                 manifest = replace(manifest, package=MappingProxyType(dict(package)), sources=MappingProxyType(sources))
             else:
                 # Keep the recorded document even without a locally resolved manifest.
