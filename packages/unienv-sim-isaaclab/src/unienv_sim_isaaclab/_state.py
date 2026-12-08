@@ -35,7 +35,10 @@ def checked_state(world, fields, rows):
             if host is not None:
                 if key == f.SLOT_CHOICE:
                     slot = world.slot_specs[name]
-                    if slot_choice_out_of_range(array, len(slot.choices), allow_empty=slot.allow_empty).any():
+                    # NumPy compares unsigned choices without wrapping -1 and
+                    # supports all unsigned widths. Compare before narrowing.
+                    choices = world.backend.to_numpy(array)
+                    if slot_choice_out_of_range(choices, len(slot.choices), allow_empty=slot.allow_empty).any():
                         raise ValueError(f"Invalid slot choice for {name!r}")
                 array = array.to(dtype=leaf.dtype)
                 if array.is_floating_point() and not array.isfinite().all():
@@ -45,7 +48,7 @@ def checked_state(world, fields, rows):
                     raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
                 if any((array[:, coords].norm(dim=-1) == 0).any() for coords in norms):
                     raise ValueError(f"Zero quaternion for {name}.{key}")
-            array = array.to(dtype=leaf.dtype, device=world.device, copy=True)
+            array = world.backend.asarray(array, dtype=leaf.dtype, device=world.device, copy=True)
             for coords in norms:
                 array[:, coords] /= array[:, coords].norm(dim=-1, keepdim=True)
             patch[key] = array

@@ -83,6 +83,10 @@ def test_body_properties(create_world, sim_backend, physics):
         props.set("box", "mass", np.array([[1.5], [4.]]), mask)
         assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
         assert_equal(props.get("box", "mass", ~mask), before[~mask])
+        if sim_backend == "mjx":
+            one = np.array([False, True, False])
+            props.set("box", "mass", np.array([[3.]], dtype=np.float32), one)
+            assert_close(props.get("box", "mass"), [[1.5], [3.], [4.]])
         with pytest.raises((ValueError, TypeError)):
             props.set("box", "mass", [[5.]], mask)
         if sim_backend in {"mjx", "isaaclab", "isaaclab-newton", "ovphysx"}:

@@ -245,10 +245,18 @@ class FuncBodyProperties(FuncWorldNode):
 
     def set(self, state, values, mask=None):
         expected = (self.world.batch_size, len(self.bids))
-        # A JAX array passed here may be an abstract value during tracing.
-        if not isinstance(values, jax.core.Tracer):
-            if (host := host_array(values)) is not None and host.shape == expected:
-                _validate_host_properties(self.world.host_template, self.bids, self.prop, host)
+        if not isinstance(values, jax.core.Tracer) and (host := host_array(values)) is not None and host.shape == expected:
+            # Unselected rows are outside the write's value domain. If row
+            # selection is on the device (or traced), do not fetch it to validate.
+            host_mask = None if isinstance(mask, jax.core.Tracer) else host_array(mask)
+            if mask is None:
+                selected = host
+            elif host_mask is not None and host_mask.shape == (expected[0],) and host_mask.dtype == np.bool_:
+                selected = host[host_mask]
+            else:
+                selected = None
+            if selected is not None:
+                _validate_host_properties(self.world.host_template, self.bids, self.prop, selected)
         values = jnp.asarray(values, dtype=state.data.qpos.dtype)
         if values.shape != expected:
             raise ValueError(f"mjx: expected body properties of shape {expected}, got {values.shape}")
@@ -275,6 +283,7 @@ class BodyProperties(FamilyBodyProperties):
             _validate_host_properties(w._host, func.bids, prop, host)
         values = w._packed(values, ids, (len(func.bids),), w._dtype)
         if len(ids):
-            w.world_state = func.set(w._require_state(), values, w._mask(mask))
+            # The packed values were checked above. Padding is not input.
+            w.world_state = func._set(w._require_state(), values, w._mask(mask))
             w._uses_direct_restitution |= prop == "restitution"
             w._cached = None
