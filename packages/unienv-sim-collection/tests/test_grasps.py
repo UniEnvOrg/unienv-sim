@@ -135,6 +135,28 @@ def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
         assert _bytes(disk.candidates(asset)) == _bytes(new_loose)
         assert _bytes(disk.candidates(pkg)) == _bytes(new_pkg)
 
+    # Different load-time options can share an unchanged package digest and
+    # manifest default. Neither tier may serve the narrow box for the wide one.
+    variants = package.with_name("sizes")
+    variants.mkdir()
+    for name, dims in (("small", ".04 .05 .20"), ("large", ".4 .5 2.")):
+        (variants / f"{name}.urdf").write_text(
+            f'<robot name="box"><link name="base"><collision><geometry><box size="{dims}"/>'
+            '</geometry></collision></link></robot>')
+    (variants / "manifest.json").write_text(json.dumps({"sources": {"*": {"options": [
+        {"priority": i, "name": size, "file": f"{size}.urdf"} for i, size in enumerate(("small", "large"))]}}}))
+    (variants / "package.json").write_text('{"id":"objects/fixture/sizes","version":"1.0.0","licenses":{"**":"MIT"}}')
+    ref = "local://objects/fixture/sizes@1.0.0"
+    small, large = (Asset.load(ref, canonical_option=size) for size in ("small", "large"))
+    assert small.manifest.resolved_digest == large.manifest.resolved_digest
+    assert len(memo.candidates(small).width) == 16
+    assert len(memo.candidates(large).width) == 0
+    with monkeypatch.context() as m:
+        m.setattr(GeometryGraspProvider, "candidates", forbidden)
+        disk = GraspCache(GeometryGraspProvider(), GRIPPER, max_host_bytes=0)
+        assert len(disk.candidates(small).width) == 16
+        assert len(disk.candidates(large).width) == 0
+
 
 @contextmanager
 def _assert_async_cuda(values, record_property):

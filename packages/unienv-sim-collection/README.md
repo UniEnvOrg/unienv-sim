@@ -395,7 +395,10 @@ Install the `grasps` extra for the host geometry provider. `GeometryGraspProvide
 object-local antipodal grasps from the canonical collision geometry, using the catalogue's
 `graspable` flag, authored box, and standing orientation when supplied. `GraspCache` keys
 immutable candidates by asset content, scale, gripper profile and provider configuration.
-It bounds the host LRU and keeps a separate content-addressed disk tier.
+It bounds the host LRU and keeps a separate content-addressed disk tier. Warm hits skip
+asset loading and hashing while the identity is resident; the build's catalogue-selector
+memo holds up to 256 entries. Re-resolve an edited local package: a preloaded package
+`Asset` retains the digest it was loaded with.
 
 Prepare a `GraspTable` once at build time with `cache.table(assets, xp=xp, device=device)`.
 At reset, call `rank_grasps(xp, table, asset_idx, object_pose, tcp_pose, k=...)` on the packed

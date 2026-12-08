@@ -42,11 +42,15 @@ def _loose_ir(ir):
 
 
 def _asset_identity(asset):
-    """Package identity covers its tree; local overrides still distinguish variants."""
+    """Combine package bytes with the canonical IR actually chosen at load."""
     manifest = asset.manifest
     if manifest is not None and manifest.resolved_digest and asset.composition is None:
-        variant = (asset.name, manifest.canonical, manifest.canonical_option, asset.overrides.to_dict())
-        return _Identity(sha256(repr((manifest.resolved_digest, variant)).encode()).hexdigest(), ())
+        # Relative mesh names are interpreted against the chosen source's
+        # directory. The patched IR records the selected geometry, including
+        # overrides, without rereading any package files to hash it.
+        source = relpath(asset._canonical_path, manifest.path.parent)
+        structure = asset.ir._content_hash(lambda _: None)
+        return _Identity(sha256(repr((manifest.resolved_digest, source, structure)).encode()).hexdigest(), ())
     return _loose_ir(asset.ir)
 
 
