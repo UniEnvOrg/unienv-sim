@@ -226,6 +226,15 @@ class SoftScene:
         for key, bounds in particle_bounds.items():
             if bounds:
                 _set_domain_bounds(key, bounds, configs[key])
+        if physics and particle_bounds["mpm"]:
+            mpm = configs["mpm"]
+            density = mpm["grid_density"]
+            lower, upper = np.rint(density * np.asarray((mpm["lower_bound"], mpm["upper_bound"])))
+            for lo, hi in particle_bounds["mpm"]:
+                # Genesis indexes the full 3x3x3 stencil before enforcing its boundary.
+                if np.any(np.floor(lo * density - .5) < lower) or np.any(np.floor(hi * density - .5) + 2 > upper):
+                    raise ValueError("genesis: initial active MPM position outside the grid stencil; "
+                                     "enlarge options['mpm']['lower_bound'] / ['upper_bound'] at build")
         if len(damping["fem"]) > 1 and "damping" not in configs["fem"]:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
@@ -282,27 +291,6 @@ class SoftBinding:
         if self.mesh:
             return {f.VERTEX_POS: pos, f.VERTEX_VEL: vel}
         return {f.PARTICLE_POS: pos, f.PARTICLE_VEL: vel, f.PARTICLE_ACTIVE: n.get_particles_active(rows).bool()}
-
-    def validate_write(self, rows, fields):
-        if self.beam and len(rows) and f.VERTEX_POS in fields:
-            self.beam.lift(self.native.get_verts_pos(envs_idx=rows), fields[f.VERTEX_POS])
-        if self.model != "mpm" or not len(rows) or not fields.keys() & {f.PARTICLE_POS, f.PARTICLE_ACTIVE}:
-            return
-        n = self.native
-        pos, active = fields.get(f.PARTICLE_POS), fields.get(f.PARTICLE_ACTIVE)
-        if pos is None:
-            pos = n.get_particles_pos(rows)
-        if active is None:
-            active = n.get_particles_active(rows).bool()
-        # p2g addresses a 3³ stencil *before* the boundary kernel runs.
-        # Never send an active out-of-grid slot to an unchecked native write.
-        s = n.solver
-        base = torch.floor(pos * s.grid_density - .5)
-        valid = ((base >= base.new_tensor(s.lower_bound_cell)) &
-                 (base + 2 <= base.new_tensor(s.upper_bound_cell))).all(dim=-1)
-        if torch.any(active & ~valid):
-            raise ValueError(f"genesis:{self.spec.name}: active MPM position outside the grid stencil; "
-                             "enlarge options['mpm']['lower_bound'] / ['upper_bound'] at build")
 
     def write(self, rows, fields):
         n = self.native

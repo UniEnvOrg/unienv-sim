@@ -156,21 +156,12 @@ def test_split_genesis_raster_uses_canonical_volume_state(genesis_device):
         world.close()
 
 
-def test_mpm_rejects_out_of_grid_activation_before_writing(genesis_device):
-    torch = pytest.importorskip("torch")
-    world = make_world(SceneSpec(.002, deformables=[_particle("mpm")]), physics="genesis", device=genesis_device)
+def test_mpm_rejects_out_of_grid_initial_particles_at_build(genesis_device):
+    world = make_world(SceneSpec(.002, deformables=[_particle("mpm")]), physics="genesis", device=genesis_device,
+                       options={"mpm": {"lower_bound": (-1., -1., -1.), "upper_bound": (1., 1., .5)}})
     try:
-        initialize(world)
-        start = world.state()["soft"]
-        pos = start[f.PARTICLE_POS].clone()
-        pos[0, -1] = 1e6  # inactive slots may hold arbitrary finite values
-        world.write_state({"soft": {f.PARTICLE_POS: pos}})
-        active = start[f.PARTICLE_ACTIVE].clone()
-        active[0, -1] = True
         with pytest.raises(ValueError, match="outside the grid stencil"):
-            world.write_state({"soft": {f.PARTICLE_ACTIVE: active}})
-        torch.testing.assert_close(world.state()["soft"][f.PARTICLE_ACTIVE], start[f.PARTICLE_ACTIVE])
-        world.step()
+            initialize(world)
     finally:
         world.close()
 

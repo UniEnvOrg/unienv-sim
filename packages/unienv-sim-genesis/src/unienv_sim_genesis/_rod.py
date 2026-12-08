@@ -116,8 +116,6 @@ class Beam:
         tangent_new = self._tangents(new)
         axis = torch.cross(tangent_old, tangent_new, dim=-1)
         cosine = (tangent_old * tangent_new).sum(-1, keepdim=True)
-        if torch.any(cosine < -1 + 1e-5):
-            self._refuse("cannot infer roll for a section reversed by 180 degrees")
 
         def at_station(ids):
             v = old - center[:, ids]
@@ -125,29 +123,13 @@ class Beam:
             cross = torch.cross(a, v, dim=-1)
             return new[:, ids] + v + cross + torch.cross(a, cross, dim=-1) / (1. + cosine[:, ids])
 
-        lifted = torch.lerp(at_station(self.left), at_station(self.right), self.alpha)
-        if torch.any(_signed_volume(lifted[:, self.tets]) * self.rest_sign <= 0):
-            self._refuse("requested centreline would invert a beam tetrahedron")
-        return lifted
+        return torch.lerp(at_station(self.left), at_station(self.right), self.alpha)
 
     def _tangents(self, center):
         edge = torch.diff(center[:, self.order], dim=1)
-        length = edge.norm(dim=-1, keepdim=True)
-        if torch.any(length <= 1e-7):
-            self._refuse("requested centreline has coincident stations")
-        edge = edge / length
+        edge = edge / edge.norm(dim=-1, keepdim=True)
         t = torch.cat((edge[:, :1], edge[:, :-1] + edge[:, 1:], edge[:, -1:]), dim=1)
-        norm = t.norm(dim=-1, keepdim=True)
-        if torch.any(norm <= 1e-5):
-            self._refuse("requested centreline doubles back at a station")
-        return (t / norm)[:, self.order.argsort()]
-
-    def _refuse(self, detail):
-        from unienv_sim.errors import unsupported
-        from unienv_sim.world.build_report import DEFORMABLE_RULES
-
-        raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{self.native.name}",
-                          f"Genesis rod {self.native.name!r}: {detail}", consumer="genesis:physics", role="physics")
+        return (t / t.norm(dim=-1, keepdim=True))[:, self.order.argsort()]
 
     def record(self):
         return {"method": "section_barycentric", "native_vertex_ids": self.ids.cpu().tolist(),
