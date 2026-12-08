@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "unienv-sim-collection"
+version = "0.0.1"
+description = "Portable environments and reference policies for UniEnv Sim"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = ["unienv-sim==0.0.1", "unienv>=1.1.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+markers = ["b7: policy tracking on a selected simulator backend"]

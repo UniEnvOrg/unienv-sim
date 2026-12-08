@@ -183,3 +183,27 @@ def test_pinned_actuator_probe_keeps_floating_fk_and_native_source_separate(tmp_
     assert report['evidence']['actuator_probe_pin']['joint'] == 'base_position'
     assert report['checks']['kinematics.position'] == {'passed': 6}
     assert report['checks']['actuator_response'] == {'passed': 1}
+
+
+def test_isolated_free_robot_is_pinned_only_in_actuator_probe(tmp_path, monkeypatch):
+    import unienv_sim as sim
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    child = '<body name="link" pos=".2 0 0"><joint name="slider" type="slide"/><geom size=".05" density="100"/></body>'
+    asset, _ = load(tmp_path, BASE[:-7] + child + '</body>',
+                    '<actuator><motor joint="slider" ctrlrange="-1 1"/></actuator>')
+    assert asset.ir.scene_base is None
+    make_world = sim.make_world
+    base_mobility = []
+
+    def capture(scene, **options):
+        base_mobility.append(scene.robots[0].fixed_base)
+        return make_world(scene, **options)
+
+    monkeypatch.setattr(sim, 'make_world', capture)
+    report = run_loaded(asset, 'mujoco', samples=2)
+    assert base_mobility == [True, False]
+    assert report['evidence']['actuator_probe_pin']['coordinate'] == 'entity_root'
+    assert report['checks']['kinematics.position'] == {'passed': 4}
+    assert report['checks']['actuator_response'] == {'passed': 1}
+    assert report['status'] == 'passed', report['items']

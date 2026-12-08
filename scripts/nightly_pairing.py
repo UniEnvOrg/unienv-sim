@@ -103,8 +103,8 @@ def main():
         world.close()
         world = None
         cloth = {"status": "not_applicable"}
-        if ("cloth" in get_backend(args.physics).physics.capabilities.deformables and caps.deformable_surfaces
-                and {"depth", "seg_visual"} <= caps.outputs):
+        if ("cloth" in get_backend(args.physics).physics.capabilities.deformables
+                and all(caps.draws_deformable("cloth", output, split=True) for output in ("depth", "seg_visual"))):
             cloth = check_cloth(make, args.renderer, rows)
         output.update(status="passed", before=before, after=after, masked=rows == 2, deformable=cloth)
     except Exception as exc:

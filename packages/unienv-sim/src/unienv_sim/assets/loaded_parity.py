@@ -958,7 +958,8 @@ def _pinned_actuator_probe(a, backend, *, device, host, seed):
     scene = SceneSpec(.01, robots=[RobotSpec('asset', Asset(ir))], physics=PhysicsSpec(gravity=(0., 0., 0.)),
                       native_elements=_kit_probe_sensors(kit_contacts))
     audit_world = None
-    a.evidence['actuator_probe_pin'] = {'joint': a.ir.scene_base, 'mode': 'separate_fixed_base_build'}
+    a.evidence['actuator_probe_pin'] = {'joint': a.ir.scene_base, 'mode': 'separate_fixed_base_build',
+                                       'coordinate': 'joint' if a.ir.scene_base is not None else 'entity_root'}
     try:
         audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
                                  options=_rigid_probe_options(backend, ir))
@@ -997,15 +998,19 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         outputs = spec.render.capabilities.outputs
         if 'rgb' in outputs and 'seg_entity' in outputs:
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
-    kwargs = {'robots':[RobotSpec('asset',asset)]} if asset.ir.movable_joints else {'objects':[ObjectSpec('asset',asset,fixed=True)]}
-    observe_stepped = (backend == 'isaaclab' and bool(asset.ir.actuators) and not asset.ir.loop_closures
-                       and len(asset.ir.links) <= 96
-                       and all(j.type in ('revolute', 'continuous', 'prismatic') for j in asset.ir.movable_joints))
+    # An isolated MJCF free joint is represented by the scene root pose and
+    # twist. A wrapped base is still a separate joint on an anchored entity.
+    free_base = any(d.code == 'MJCF_FREE_BASE' for d in asset.diagnostics)
+    movable_joints = asset.ir.movable_joints
+    kwargs = ({'robots': [RobotSpec('asset', asset, fixed_base=not free_base)]} if movable_joints
+              else {'objects': [ObjectSpec('asset', asset, fixed=not free_base)]})
+    scalar_types = {'revolute', 'continuous', 'prismatic'}
+    pin = ((free_base or asset.ir.scene_base is not None) and bool(asset.ir.actuators) and not asset.ir.loop_closures
+           and all(j.type in scalar_types for j in movable_joints if j.name != asset.ir.scene_base))
+    observe_stepped = (backend == 'isaaclab' and not pin and bool(asset.ir.actuators) and not asset.ir.loop_closures
+                       and len(asset.ir.links) <= 96 and all(j.type in scalar_types for j in movable_joints))
     scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
                       native_elements=_kit_probe_sensors(observe_stepped), **kwargs)
-    pin = (asset.ir.scene_base is not None and bool(asset.ir.actuators) and not asset.ir.loop_closures
-           and all(j.type in ('revolute', 'continuous', 'prismatic')
-                   for j in asset.ir.movable_joints if j.name != asset.ir.scene_base))
     # Disposable Kit RepX is terminal. Take the additional observation before
     # opening the main world so the hosted simulator owns just one lease.
     if pin:
@@ -1013,7 +1018,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     world = None
     try:
         probe_options = _rigid_probe_options(backend, asset.ir)
-        # Disable rendering explicitly for a physics-only audit.
+        if backend == 'mjx' and not movable_joints and not free_base and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
+            # MJX-JAX cannot scan a zero-DoF model; native MJX-Warp can on CUDA.
+            probe_options = {'adapter': {'impl': 'warp'}}
         world = make_world(scene, physics=backend, render=None if cams else False,
                            device=device, physics_host=host,
                            render_host=host if cams else None, options=probe_options)

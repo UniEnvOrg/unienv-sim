@@ -7,6 +7,8 @@ Run this file directly to check the registered specs in an installed environment
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
+from pathlib import Path
+import re
 import subprocess
 from urllib.parse import quote
 from urllib.request import Request, urlopen
@@ -19,6 +21,27 @@ from packaging.version import InvalidVersion, Version
 # should select that package's tags (e.g. "v*"). Today all tracked simulators
 # and drivers have package releases; the shared PyRoki controller is not one.
 GIT_SOURCES = {}
+
+BACKEND_DOCS = Path(__file__).resolve().parents[1] / "docs/backends"
+DIRECT_PACKAGES = frozenset({
+    "genesis-world", "mujoco", "mujoco-mjx", "mujoco-warp", "newton", "isaaclab", "isaacsim", "ovphysx",
+    "gs-madrona", "ovrtx", "bpy",
+})
+# These ledgers are YAML lists of mappings, with inline or indented field values.
+# Only read reason/evidence (not, e.g., checked_with), without making PyYAML a
+# runtime dependency of the nightly's CPU interpreter.
+_EVIDENCE = re.compile(r"^  (?:reason|evidence):([^\n]*(?:\n {3,}[^\n]+)*)", re.MULTILINE)
+_PACKAGE = re.compile(r"[a-zA-Z0-9]+(?:[._-]+[a-zA-Z0-9]+)*")
+
+
+def _evidence_packages(backend, docs):
+    names = set()
+    for section in ("upstream", "sharp-bits"):
+        path = docs / section / f"{backend}.yaml"
+        if path.is_file():
+            for evidence in _EVIDENCE.findall(path.read_text(encoding="utf-8")):
+                names.update(map(canonicalize_name, _PACKAGE.findall(evidence)))
+    return names
 
 
 def _stable_versions(names):
@@ -50,8 +73,8 @@ def _latest_git(repository, pattern, timeout):
     return max(_stable_versions(tags), default=None)
 
 
-def release_check_lines(verified_by_backend, *, timeout=6, git_sources=None):
-    """Return ``new release → rescan`` or lookup-unavailable advisories.
+def release_check_lines(verified_by_backend, *, timeout=6, git_sources=None, docs=BACKEND_DOCS):
+    """Report updates; advise rescans only for direct or evidence-linked packages.
 
     Package lookups are deduplicated across backends and bounded by a per-source
     timeout. ``git_sources`` optionally overrides ``GIT_SOURCES``. Offline or
@@ -74,16 +97,20 @@ def release_check_lines(verified_by_backend, *, timeout=6, git_sources=None):
     lines = [f"{package}: upstream release check unavailable ({error})"
              for package, (_, error) in releases.items() if error]
     for backend, versions in sorted(verified_by_backend.items()):
+        rescan = DIRECT_PACKAGES | _evidence_packages(backend, docs)
         for package, verified in sorted(versions.items()):
-            latest, _ = releases[canonicalize_name(package)]
+            name = canonicalize_name(package)
+            latest, _ = releases[name]
             try:
                 verified_version = Version(verified)
             except InvalidVersion:
                 lines.append(f"{backend}: {package} verification version {verified!r} is not a release version")
                 continue
             if latest is not None and latest > verified_version:
-                lines.append(f"{backend}: {package} {verified} → {latest}; new release → rescan "
-                             f"docs/backends/upstream/{backend}.yaml")
+                line = f"{backend}: {package} {verified} → {latest}"
+                if name in rescan:
+                    line += f"; new release → rescan docs/backends/upstream/{backend}.yaml"
+                lines.append(line)
     return lines
 
 
