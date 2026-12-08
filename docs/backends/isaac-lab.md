@@ -323,7 +323,7 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   Keep the dome and use uniform distant lights, or use `Lighting(dome=None)`.
   To retain the sky and its reflections/refractions without diffuse dome
   lighting, use `render_options={"isaaclab": {"dome_light_upper_lower_strategy": 3}}`.
-  This public Lab mode (Environment Mapped Image-Based Lighting) is opt-in;
+  This public Lab mode (Limited Image-Based Lighting) is opt-in;
   its diffuse dome loss is reported as **dropped**. Modes `0` (default) and `4`
   sample the dome as a light and cannot be combined with partitioned lights.
 
@@ -331,7 +331,7 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   announce partitioned analytic lights; [Lab #8698](https://github.com/isaac-sim/IsaacLab/issues/8698)
   describes limitations of partition selectors with a dome. The Lab 3.0.0
   [renderer docs](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
-  and [release notes](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/refs/release_notes.html#v3-0-0)
+  and [release notes](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/refs/release_notes.html)
   do not guarantee that combination, and the
   installed `IsaacRtxRenderer.prepare_stage()` sets camera and geometry
   selectors, not a remedy for the dome interaction. Lab 3.0.0's public

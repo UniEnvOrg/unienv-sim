@@ -2008,6 +2008,64 @@ def test_rtx_rgb_denoising_after_camera_teleport(tmp_path, isaac_backend, isaac_
     assert any(row["rule_id"] == "output.isaac.rtx_rgb_denoising" for row in world.build_report()["isaac_parity"])
 
 
+def test_rtx_sampled_dome_refuses_per_clone_lights():
+    from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, PointLight, SceneSpec, Uniform, make_world
+    from unienv_sim.errors import SelectionError
+
+    camera = CameraSpec("cam", (64, 64), Intrinsics(64, 64, 32, 32), outputs={"rgb": None})
+    for mode in (0, 4):
+        for light in (DistantLight("key", illuminance=Uniform(850., 1700.)), PointLight("key")):
+            scene = SceneSpec(.02, cameras=[camera], lighting=Lighting(lights=[light], dome=DomeLight(intensity=0.)))
+            world = make_world(scene, physics="isaaclab", num_envs=2,
+                               render_options={"isaaclab": {"dome_light_upper_lower_strategy": mode}})
+            try:
+                with pytest.raises(SelectionError, match="light-sampled dome") as exc:
+                    world.freeze_scene()
+                assert exc.value.items[0].rule_id == "output.isaac.rtx_light_partition_with_dome"
+            finally:
+                world.close()
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_rtx_limited_dome_keeps_clone_light_isolation(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.world.light_texture import srgb_to_linear
+
+    camera = CameraSpec("cam", (64, 64), Intrinsics(64, 64, 32, 32), outputs={"rgb": None},
+                        pose=Pose((0, 0, 2.), (0, 1, 0, 0)))
+    light = DistantLight("key", illuminance=1700., angle=0., cast_shadows=False)
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[camera],
+                      lighting=Lighting(lights=[light], dome=DomeLight(intensity=120.)))
+    for mode in (0, 3):
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2,
+                                       render_options={"isaaclab": {"dome_light_upper_lower_strategy": mode}}))
+        try:
+            pipe = world.render_pipeline
+
+            def brightness():
+                rgb = host(pipe.render(["cam"])["cam"]["rgb"])[:, 26:38, 26:38].astype(float) / 255.
+                return srgb_to_linear(rgb).mean(axis=(1, 2, 3))
+
+            before = brightness()
+            edit = {"mask": [False, True], "illuminance": 850.}
+            if mode == 0:
+                with pytest.raises(UnsupportedError, match="light-sampled dome") as exc:
+                    pipe.set_light("key", **edit)
+                assert exc.value.items[0].rule_id == "output.isaac.rtx_light_partition_with_dome"
+                np.testing.assert_allclose(pipe.light("key")["illuminance"], 1700.)
+            else:
+                pipe.set_light("key", **edit)
+                np.testing.assert_allclose(brightness(), before * [1., .5], rtol=.1)
+                [item] = [row for row in pipe.output_metadata("cam", "rgb")["fallbacks"]
+                          if row["rule_id"] == "output.isaac.rtx_dome_diffuse"]
+                assert item["category"] == "dropped" and item["opted_in"]
+        finally:
+            world.close()
+
+
 @pytest.mark.gpu
 @pytest.mark.kit
 @pytest.mark.parametrize("kind", ["distant", "point"])
