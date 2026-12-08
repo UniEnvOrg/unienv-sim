@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Protocol, TYPE_CHECKING, runtime_checkable
 
 if TYPE_CHECKING:
+    from .composition import CompositionHandle
     from .convert import Role
     from .ir import AssetIR
     from .overrides import AssetOverrides
@@ -52,5 +53,8 @@ class AdapterAssetHandle(Protocol):
     def native(self) -> bool:
         """Whether the selected artifact is consumed verbatim, not converted."""
         ...
+
+    @property
+    def composition(self) -> CompositionHandle | None: ...
 
     def file(self, target: str) -> Path: ...

@@ -79,7 +79,6 @@ def comparison_source(expected, actual, joints, bodies, *, render_only=False):
     for physics, or an importer-generated USD free root for render-only use
     (the root transform is supplied by canonical state).
     """
-    from ..scene.spec import Pose
     from ._resources import replace_ir
 
     if actual.root == "world" and bodies.get(actual.root, actual.root) != expected.root:
@@ -89,7 +88,10 @@ def comparison_source(expected, actual, joints, bodies, *, render_only=False):
                       (render_only and children[0].type == "floating" and actual.provenance is not None
                        and actual.provenance.source_format == "usd" and children[0].name.startswith("__usd_"))))
         if (world is not None and not (world.visuals or world.collisions or world.inertial)
-                and detachable and children[0].origin == Pose()
+                and detachable
+                and all(abs(x) <= 1e-12 for x in children[0].origin.position)
+                and abs(abs(children[0].origin.quat[0]) - 1.) <= 1e-12
+                and all(abs(x) <= 1e-12 for x in children[0].origin.quat[1:])
                 and bodies.get(children[0].child, children[0].child) == expected.root
                 and not any(frame.link == world.name for frame in actual.frames)
                 and not any(world.name in (loop.link_a, loop.link_b) for loop in actual.loop_closures)

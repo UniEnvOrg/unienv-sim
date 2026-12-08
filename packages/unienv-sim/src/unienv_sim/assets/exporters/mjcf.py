@@ -41,7 +41,7 @@ class MJCFExporter:
         return out.result(out.root / "asset.xml")
 
 
-def _add_position_keyframes(spec, model, keyframes, default_keyframe):
+def add_position_keyframes(spec, model, keyframes, default_keyframe):
     """Write named scalar joint positions, leaving other coordinates at qpos0."""
     import mujoco as mj
 
@@ -83,7 +83,7 @@ def finish(spec, out, filename="asset.xml", *, keyframes=False):
             # same repair loop; keyless assets still compile only via to_xml.
             if keyframes:
                 model = spec.compile()
-                _add_position_keyframes(spec, model, out.ir.keyframes, out.ir.default_keyframe)
+                add_position_keyframes(spec, model, out.ir.keyframes, out.ir.default_keyframe)
                 keyframes = False
             xml = spec.to_xml()
             break

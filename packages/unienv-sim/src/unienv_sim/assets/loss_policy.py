@@ -122,6 +122,8 @@ _ASSET_RULES.extend(ParityRule(f"asset.diagnostic.{code.lower()}", f"asset.{code
 _ASSET_RULES.extend((
     ParityRule("asset.source_unavailable", "asset.source_unavailable", "refused", "reject", refusal_code="unavailable"),
     ParityRule("asset.canonical_mismatch", "asset.canonical_mismatch", "refused", "reject", refusal_code="inconsistent"),
+    *(ParityRule(f"asset.composition.{path}", "asset.composition", "exact", f"use {path} composition")
+      for path in ("supplied", "verbatim", "generated")),
     ParityRule("asset.composition.inexact_graft", "asset.composition", "refused", "reject inexact portable graft",
                refusal_code="asset.composition.inexact_graft"),
     ParityRule("asset.native_variant_difference", "asset.native_variant_difference", "approximated",
