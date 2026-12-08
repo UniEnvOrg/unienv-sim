@@ -107,6 +107,42 @@ def _merge_source(result, source):
                    diagnostics=(*source.diagnostics, *result.diagnostics))
 
 
+def _transported_part_ir(canonical, actual):
+    """Native USD structure, with the same portable drive data as a standalone Isaac build."""
+    from .composition import at_default_keyframe
+
+    links = {link.name: link for link in actual.links}
+    joints = {j.name: j for j in actual.joints}
+    if (actual.root != canonical.root or links.keys() != {l.name for l in canonical.links}
+            or joints.keys() != {j.name for j in canonical.joints}):
+        return actual  # The native check reports the topology error.
+
+    # Move loaded USD links to the portable reference coordinates without
+    # moving the actual joint axes or replacing the native FK function.
+    from ..state.kinematics import joint_motion_pose
+    from .importers.primitives import compose_pose
+
+    def transport(j):
+        got = joints[j.name]
+        if (j.type, j.parent, j.child) != (got.type, got.parent, got.child):
+            return got
+        bounds = got.limits
+        if j.limits is not None:
+            from .ir import JointLimits
+
+            bounds = replace(bounds or JointLimits(-float("inf"), float("inf")), effort=j.limits.effort,
+                             velocity=j.limits.velocity, planning_velocity=j.limits.planning_velocity)
+        origin = (compose_pose(got.origin, joint_motion_pose(got, j.default_position))
+                  if j.type in {"continuous", "revolute", "prismatic"} else got.origin)
+        return replace(got, origin=origin, default_position=j.default_position, limits=bounds,
+                       damping=j.damping, friction=j.friction, armature=j.armature)
+
+    return at_default_keyframe(replace_ir(actual, links=tuple(links[l.name] for l in canonical.links),
+        joints=tuple(map(transport, canonical.joints)), actuators=canonical.actuators,
+        couplings=canonical.couplings, tendons=canonical.tendons, keyframes=canonical.keyframes,
+        default_keyframe=canonical.default_keyframe))
+
+
 @dataclass(frozen=True)
 class ConsistencyReport:
     """Result of checking a supplied per-backend file against the canonical IR (names, tree structure,
@@ -333,8 +369,16 @@ class Asset:
                 # run the full check whenever aliases might change that identity.
                 render_only = key.endswith(":render") or "." in key
                 actual = result.ir
-                if render_only and path != canonical_path:
-                    actual, joint_names = comparison_source(ir, actual, joint_names or {}, body_names or {}, render_only=True)
+                usd_transport = not render_only and _format(path) == "usd" and any(
+                    attaches_converted_parts(backend, "physics", "usd")
+                    for backend in (key.partition(":")[0], *families.get(key.partition(":")[0], ())))
+                if (render_only or usd_transport) and path != canonical_path:
+                    actual, joint_names = comparison_source(ir, actual, joint_names or {}, body_names or {}, render_only=render_only)
+                if usd_transport and path != canonical_path:
+                    from ._rename import rename_ir
+
+                    actual = _transported_part_ir(ir, rename_ir(actual, joint_names or {}, body_names or {}))
+                    joint_names = body_names = None
                 problems = (compare_cached(ir, actual, joint_names, body_names, physics=not render_only)
                             if path != canonical_path or joint_names or body_names else ())
             except (AssetError, OSError) as exc:
@@ -607,8 +651,8 @@ class Asset:
         return (role == "physics" and self.composition is None and key not in (None, "*", self._canonical)
                 and "." not in key and not key.endswith(":render") and self._strict_sources.get(key) is False)
 
-    def _ranked_consistency(self, source, path, key, role, *, native=False):
-        checked = (path, key, role, native)
+    def _ranked_consistency(self, source, path, key, role, *, native=False, usd_transport=False):
+        checked = (path, key, role, native, usd_transport)
         if checked not in self._alternative_checks:
             from ._rename import rename_ir
 
@@ -636,6 +680,17 @@ class Asset:
                         # authored scene overrides or canonical substitutions.
                         problems, native_fields = native_differences(canonical, renamed, body_map=bodies)
                         differences = (*contact, *native_fields)
+            elif native and usd_transport:
+                realized = _transported_part_ir(canonical, rename_ir(actual, joints, bodies))
+                problems = compare_cached(canonical, realized)
+                if not problems:
+                    problems = tuple(detail for feature, _, detail in compare_features(
+                        canonical, realized, {}, {}, physics=True, render=False)
+                        if feature not in {"collision", "collision_filter", "actuator_limits", "actuator_transmission"})
+                    from .composition import eligible_pairs
+
+                    if eligible_pairs(canonical) != eligible_pairs(realized):
+                        problems += ("native USD collision eligibility differs",)
             else:
                 problems = (compare_cached(canonical, actual, joints, bodies, physics=role != "render")
                             if actual is not canonical or joints or bodies else ())
@@ -766,6 +821,19 @@ class AssetHandle:
         items.extend(diagnostic_fallbacks(diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
 
+    def _native_usd_ir(self, source):
+        from ._rename import rename_ir
+
+        canonical = self._asset.ir
+        bodies = self._asset._body_map.get(self._key, {})
+        actual, joints = comparison_source(canonical, source.ir, self._asset._joint_map.get(self._key, {}), bodies)
+        actual = apply_overrides(rename_ir(actual, joints, bodies), self.overrides)[0]
+        return _transported_part_ir(canonical, actual)
+
+    def _transports_usd(self, path):
+        return (self.role == "physics" and path is not None and _format(path) == "usd"
+                and attaches_converted_parts(self._backend, self.role, "usd"))
+
     def _check_source(self, source, path, *, native=False):
         if source is not None and self.composition is not None:
             if any(verbatim_composition(self._backend, self.role, target) for target in self._targets()):
@@ -776,7 +844,8 @@ class AssetHandle:
                 realized = apply_overrides(source.ir, self.overrides)[0]
                 self.record_composition_check(certify_realization(self.composition, realized, str(path)))
             return self._composition_report
-        return (self._asset._ranked_consistency(source, path, self._key, self.role, native=native)
+        return (self._asset._ranked_consistency(source, path, self._key, self.role, native=native,
+                                                usd_transport=native and self._transports_usd(path))
                 if source is not None and self._key is not None and self.role is not None else None)
 
     def _variant_decisions(self, check):
@@ -814,6 +883,8 @@ class AssetHandle:
             self._selected_ir = self._render_representation(source, path, native=native)
         elif self._asset._permits_collision_variant(self._key, self.role):
             self._selected_ir = self._converted_ir(source, path, native=native, collision_variant=True)[0]
+        elif source is not None and native and self.composition is None and self._transports_usd(path):
+            self._selected_ir = self._native_usd_ir(source)
 
     def _collision_representation(self, selected):
         canonical = self._asset._canonical_ir
@@ -1093,6 +1164,8 @@ class AssetHandle:
                 selected_ir = self._render_representation(source, path, native=native)
             elif self._asset._permits_collision_variant(self._key, self.role):
                 selected_ir = self._converted_ir(source, path, native=native, collision_variant=True)[0]
+            elif native and self.composition is None and self._transports_usd(path):
+                selected_ir = self._native_usd_ir(source)
         materials = self._material_resolver.selections.copy() if self._material_resolver is not None and not proxy else {}
         return result, native, report, selected_ir, materials
 
@@ -1239,7 +1312,9 @@ class AssetHandle:
             return self._composition_report
         if self._choice is not None:
             path = self._choice.selection.value
-            checked = self._asset._alternative_checks.get((path, self._key, self.role, self._choice.native))
+            native = self._choice.native
+            checked = self._asset._alternative_checks.get((path, self._key, self.role, native,
+                                                          native and self._transports_usd(path)))
             if checked is not None:
                 return checked
             if self.ranked:

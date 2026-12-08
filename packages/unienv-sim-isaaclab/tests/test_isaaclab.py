@@ -2277,14 +2277,35 @@ def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied
                                            "tcp": Frame("tcp", "hand", Pose((0, 0, .1114)))})
     recipe = Composition("arm", {"arm": arm, "hand": hand}, (Mount("hand", "arm", "flange", prefix="g_"),))
     asset = Asset.compose(recipe, name="fr3_hand")
-    if supplied:
-        # Kit must own the USD ABI before any pxr import, including fixture export.
-        if isaac_backend == "isaaclab":
-            from unienv_sim_isaaclab._runtime import prepare_kit_assets
+    # Kit must own the USD ABI before even the pilot's fixture export.
+    if isaac_backend == "isaaclab":
+        from unienv_sim_isaaclab._runtime import prepare_kit_assets
 
-            prepare_kit_assets(device="cuda:0")
+        prepare_kit_assets(device="cuda:0")
+    else:
+        from unienv_sim_isaaclab._runtime import prepare_newton_assets, prepare_ovphysx_assets
+
+        prepare_newton_assets()
+        if isaac_backend == "ovphysx":
+            prepare_ovphysx_assets()
+    if supplied:
         source = asset.export("usd", tmp_path / "supplied", role="physics").path
         asset = Asset.compose(replace(recipe, sources={f"{isaac_backend}:physics": source}), name=asset.name)
+    else:
+        # The hand is a real supplied USD with its own articulation API;
+        # the arm is a generated per-part USD. Include a referenced root on
+        # an active prim so the test can inspect the authored delete list-op.
+        from pxr import Usd, UsdPhysics
+
+        directory = tmp_path / "hand"
+        source = hand.export("usd", directory, role="physics").path
+        stage = Usd.Stage.Open(str(source))
+        UsdPhysics.ArticulationRootAPI.Apply(stage.GetDefaultPrim())
+        stage.GetRootLayer().Save()
+        native_hand = Asset.load({"*": root / "eef/hand.xml", f"{isaac_backend}:physics": source})
+        native_hand._interface = hand.interface
+        recipe = replace(recipe, parts={**recipe.parts, "hand": native_hand})
+        asset = Asset.compose(recipe, name=asset.name)
     world = initialize(isaac_world(SceneSpec(.02, robots=[RobotSpec("arm_hand", asset, fixed_base=True)]),
                                    physics=isaac_backend, device="cuda:0"))
     from pxr import Usd, UsdPhysics
@@ -2310,7 +2331,7 @@ def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied
     if not supplied:
         sources = [prim for prim in Usd.PrimRange(model) if prim.GetName() in {"Source0", "Source1"}]
         assert len(sources) == 2 and all(prim.HasAuthoredReferences() for prim in sources)
-        authoring = [spec.apiSchemas for p in Usd.PrimRange(model) for spec in p.GetPrimStack()
+        authoring = [spec.GetInfo("apiSchemas") for p in Usd.PrimRange(model) for spec in p.GetPrimStack()
                      if spec.HasInfo("apiSchemas")]
         assert any("PhysicsArticulationRootAPI" in op.deletedItems for op in authoring)
     actual = read_stage(stage, root=links[handle.ir.root], subtree=model)

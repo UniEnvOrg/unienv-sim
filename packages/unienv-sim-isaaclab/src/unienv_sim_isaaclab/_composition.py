@@ -3,15 +3,15 @@ from dataclasses import replace
 from itertools import combinations
 import math
 
-from pxr import Usd, UsdGeom, UsdPhysics
+from pxr import Tf, Usd, UsdGeom, UsdPhysics
 
 from unienv_sim import Pose
-from unienv_sim.assets.composition import certify_realization
+from unienv_sim.assets.composition import CompositionMismatch, certify_realization
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, groups_for, usd_identifier
 from unienv_sim.assets.exporters.usd import set_joint, transform
 from unienv_sim.assets.importers.primitives import compose_pose, inverse
 from unienv_sim.assets.importers.usd import read_stage
-from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
+from unienv_sim.assets.ir import JointCoupling, JointLimits, SCALAR_JOINT_TYPES, Tendon
 from unienv_sim.state.kinematics import joint_motion_pose, link_pose_map
 
 
@@ -97,6 +97,9 @@ def _reference_part(stage, path, part, part_ir, local_name, prefix, index, pose,
             prim.RemoveAPI(UsdPhysics.ArticulationRootAPI)
             if prim.HasAPI(UsdPhysics.ArticulationRootAPI):
                 raise _CannotReference(f"cannot remove referenced articulation root {prim.GetPath()}")
+        for schema in ("PhysxArticulationAPI", "NewtonArticulationRootAPI"):
+            if schema in prim.GetAppliedSchemas():
+                prim.RemoveAppliedSchema(schema)
         if prim.IsA(UsdPhysics.FixedJoint):
             joint = UsdPhysics.FixedJoint(prim)
             left, right = joint.GetBody0Rel().GetTargets(), joint.GetBody1Rel().GetTargets()
@@ -181,8 +184,9 @@ def reference_stage(composition, *, newton):
         links.update(mapped)
         prefixes.update(dict.fromkeys(mapped, prefix))
         poses.update((prefix + n, p) for n, p in link_pose_map(part_ir, root=pose).items())
+    part_roots = set(roots.values())
     for i, joint in enumerate(ir.joints):
-        if joint.child not in roots.values():
+        if joint.child not in part_roots:
             continue
         mount = UsdPhysics.FixedJoint.Define(stage, f"/Asset/FixedMount{i}")
         mount.GetPrim().SetDisplayName(joint.name)
@@ -214,7 +218,10 @@ def _readback(stage, root, graft, *, newton):
         if expected is None or j.type not in SCALAR_JOINT_TYPES:
             joints.append(j)
             continue
-        prim = authored[j.name]
+        prim = authored.get(j.name)
+        if prim is None:
+            joints.append(j)
+            continue
         changes, limits = {}, {}
         for field, feature, names, angular in (
             ("armature", "joint_armature", ("newton:armature", "physxJoint:armature"), False),
@@ -234,13 +241,14 @@ def _readback(stage, root, graft, *, newton):
                 limits[field] = value
             else:
                 changes[field] = value
-        if not prim.GetCustomDataByKey("unienvSimPassiveDamping") and restored(LossEntry("joint_damping", j.name, "dropped")):
+        damping = prim.GetAttribute("physxJoint:viscousFrictionCoefficient")
+        if damping and damping.HasAuthoredValue():
+            changes["damping"] = damping.Get()
+        elif not prim.GetCustomDataByKey("unienvSimPassiveDamping") and restored(LossEntry("joint_damping", j.name, "dropped")):
             changes["damping"] = expected.damping
         if restored(LossEntry("joint_effort_limit", j.name, "dropped")):
             limits["effort"] = getattr(expected.limits, "effort", None)
         if limits:
-            from unienv_sim.assets.ir import JointLimits
-
             changes["limits"] = replace(j.limits or JointLimits(-math.inf, math.inf), **limits)
         # Native initial coordinates vary per part. The adapter writes the
         # merged startup key; leave the native FK function unchanged.
@@ -251,25 +259,73 @@ def _readback(stage, root, graft, *, newton):
     for a in graft.actuators:
         d = drives.get(a.name)
         if d is None:
+            # A native single drive has no portable actuator name unless
+            # the file was authored with UniEnv's existing display metadata.
+            matched = [d for d in drives.values() if d.joint == a.joint]
+            if len(matched) == sum(drive.joint == a.joint for drive in graft.actuators) == 1:
+                d = matched[0]
+                drives.pop(d.name)
+        if d is None:
             if restored(LossEntry("actuator", a.name, "dropped")):
                 drives[a.name] = a
         else:
-            drives[a.name] = replace(d, gear=a.gear, control_scale=a.control_scale, effort_gain=a.effort_gain,
+            drives[a.name] = replace(d, name=a.name, gear=a.gear, control_scale=a.control_scale, effort_gain=a.effort_gain,
                                      ctrl_range=a.ctrl_range, velocity_limit=a.velocity_limit)
     couplings = {c.follower: c for c in graft.couplings}
     for name, prim in authored.items():
         relation = prim.GetRelationship("newton:mimicJoint")
         if relation and relation.GetTargets():
-            from unienv_sim.assets.ir import JointCoupling
-
-            leader, = relation.GetTargets()
-            offset = float(prim.GetAttribute("newton:mimicCoef0").Get())
-            multiplier = float(prim.GetAttribute("newton:mimicCoef1").Get())
+            targets = relation.GetTargets()
+            if len(targets) != 1 or not (leader := stage.GetPrimAtPath(targets[0])):
+                raise CompositionMismatch(f"{prim.GetPath()}: mimic joint requires one valid target")
+            offset = float(prim.GetAttribute("newton:mimicCoef0").Get() or 0.)
+            coefficient = prim.GetAttribute("newton:mimicCoef1").Get()
+            multiplier = 1. if coefficient is None else float(coefficient)
             if UsdPhysics.RevoluteJoint(prim):
                 offset = math.radians(offset)
-            couplings[name] = JointCoupling(name, _name(stage.GetPrimAtPath(leader)), multiplier, offset)
-    return replace(actual, joints=tuple(joints), actuators=tuple(drives.values()), couplings=tuple(couplings.values()),
-                   tendons=graft.tendons, keyframes=graft.keyframes, default_keyframe=graft.default_keyframe)
+            enabled = prim.GetAttribute("newton:mimicEnabled")
+            if enabled and enabled.Get() is False:
+                couplings.pop(name, None)
+            else:
+                couplings[name] = JointCoupling(name, _name(leader), multiplier, offset)
+    tendons, native_differences = _read_tendons(stage, graft, authored, newton=newton)
+    return (replace(actual, joints=tuple(joints), actuators=tuple(drives.values()), couplings=tuple(couplings.values()),
+                    tendons=tendons, keyframes=graft.keyframes, default_keyframe=graft.default_keyframe), native_differences)
+
+
+def _read_tendons(stage, graft, joints, *, newton):
+    """UsdPhysics has no tendon; read the native declarations if a source carries one."""
+    result = {t.name: t for t in graft.tendons}
+    differences = []
+    for prim in stage.Traverse():
+        if prim.GetTypeName() != "MjcTendon":
+            continue
+        name = _name(prim)
+        def attr(key):
+            return prim.GetAttribute("mjc:" + key).Get()
+        rel = prim.GetRelationship("mjc:path")
+        targets = rel.GetTargets() if rel else ()
+        coef = attr("path:coef")
+        if attr("type") != "fixed" or coef is None or len(coef) != len(targets):
+            differences.append(f"unsupported native tendon {prim.GetPath()}")
+            continue
+        bindings = tuple((_name(stage.GetPrimAtPath(p)), float(c)) for p, c in zip(targets, coef))
+        # Adapter-generated names are indices, not names of portable tendons.
+        if (index := name.removeprefix("UniEnvFixedTendon_")) != name and index.isdecimal():
+            if int(index) < len(graft.tendons):
+                name = graft.tendons[int(index)].name
+        rest = attr("springlength")
+        bounds = (attr("range:min"), attr("range:max")) if attr("limited") == "true" else None
+        result[name] = Tendon(name, bindings, attr("stiffness") or 0., attr("damping") or 0.,
+                              bounds, tuple(rest) if rest is not None else None)
+    if not newton:
+        # A native PhysX tendon cannot be overwritten safely by the portable
+        # authoring helper (it creates a separate instance). Surface it in
+        # the check instead of pretending that its authored values were read.
+        for prim in joints.values():
+            if any(schema.startswith("PhysxTendonAxis") for schema in prim.GetAppliedSchemas()):
+                differences.append(f"unchecked native PhysX tendon schema on {prim.GetPath()}")
+    return tuple(result.values()), tuple(differences)
 
 
 def composed_stage(handle, *, consumer, newton):
@@ -281,7 +337,7 @@ def composed_stage(handle, *, consumer, newton):
             if handle.overrides.links or handle.overrides.geoms or handle.overrides.joints or handle.overrides.actuators or handle.overrides.scale:
                 raise _CannotReference("composition overrides need a single portable USD export")
             stage, links = reference_stage(composition, newton=newton)
-        except (ValueError, RuntimeError) as exc:
+        except (_CannotReference, Tf.ErrorException, ValueError) as exc:
             handle.generate_composition(f"cannot reference the part USDs: {exc}")
             composition = handle.composition
         else:
@@ -296,7 +352,7 @@ def composed_stage(handle, *, consumer, newton):
 
 def _checked(handle, stage, links, source, consumer, newton):
     composition = handle.composition
-    actual = _readback(stage, links[composition.ir.root], composition.ir, newton=newton)
-    handle.record_composition_check(certify_realization(composition, actual, consumer,
-        toolchain=(consumer, Usd.GetVersion()), inputs=composition.input_fingerprints()))
+    actual, differences = _readback(stage, links[composition.ir.root], composition.ir, newton=newton)
+    handle.record_composition_check(certify_realization(composition, actual, consumer, toolchain=(consumer, Usd.GetVersion()),
+        inputs=composition.input_fingerprints(), native_differences=differences))
     return source, stage

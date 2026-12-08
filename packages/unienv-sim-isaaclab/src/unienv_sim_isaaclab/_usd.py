@@ -33,11 +33,11 @@ def _source_names(mapping, name):
     return {name, *(src for src, dest in mapping.items() if dest == name)}
 
 
-def find_links(stage, root, handle):
+def find_links(stage, root, handle, *, ir=None):
     """Resolve source names (or the core exporter's canonical link metadata)."""
     prims = [p for p in Usd.PrimRange(root) if p.IsA(UsdGeom.Xformable)]
     links = {}
-    for link in handle.ir.links:
+    for link in (handle.ir if ir is None else ir).links:
         names = _source_names(handle.body_map, link.name)
         matches = [p for p in prims if p.GetDisplayName() in names or p.GetName() in names]
         tagged = [p for p in matches if p.GetCustomDataByKey("unienvSimLink") or p.HasAPI(UsdPhysics.RigidBodyAPI)]
@@ -191,8 +191,8 @@ def _couplings(ir, prims):
             raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
         follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
         offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
-        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Double).Set(offset)
-        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
+        follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float).Set(offset)
+        follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Float).Set(c.multiplier)
 
 
 def _newton_d6(prim, joint):

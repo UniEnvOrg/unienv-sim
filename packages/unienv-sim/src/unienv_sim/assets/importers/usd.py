@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "2"
+    version = "3"
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -191,6 +191,9 @@ class _Reader:
 
     def load(self, version, file_backed, root):
         p, g = self.p, self.g
+        named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
+        if root is None and len(named_world) == 1:
+            root = named_world[0]  # Our exporter authors the canonical world as a link.
         pseudo_world = "world" if root is None else "__usd_stage__"
         self.link_names[self.world] = pseudo_world
         names = {pseudo_world}
