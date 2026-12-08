@@ -64,7 +64,7 @@
       }
     },
     "genesis": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -136,11 +136,21 @@
             "passed": 16
           },
           "raw_failed_response": []
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 3,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
         }
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "isaaclab": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -266,11 +276,21 @@
         "palm_native_properties": {
           "mass_kg": 0.0010000000474974513,
           "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 6,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
         }
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "isaaclab-newton": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -334,11 +354,21 @@
         "palm_native_properties": {
           "mass_kg": 0.0010000000474974513,
           "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 2,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
         }
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "ovphysx": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -470,13 +500,23 @@
         "palm_native_properties": {
           "mass_kg": 0.0010000000474974513,
           "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 6,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
         }
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     }
   },
   "robots/assembled/fr3__leap_v1": {
     "mujoco": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "incomplete",
@@ -487,7 +527,9 @@
             "check": "actuator_response",
             "subject": "asset",
             "cause": "coverage",
-            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
           }
         ],
         "standard_response_checks": {
@@ -504,10 +546,13 @@
         },
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "mjwarp": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "incomplete",
@@ -518,7 +563,9 @@
             "check": "actuator_response",
             "subject": "asset",
             "cause": "coverage",
-            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
           }
         ],
         "standard_response_checks": {
@@ -535,10 +582,13 @@
         },
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "mjx": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "incomplete",
@@ -549,7 +599,9 @@
             "check": "actuator_response",
             "subject": "asset",
             "cause": "coverage",
-            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
           }
         ],
         "standard_response_checks": {
@@ -566,10 +618,13 @@
         },
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "genesis": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -645,11 +700,22 @@
           "raw_failed_response": []
         },
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 3,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "isaaclab": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -791,11 +857,26 @@
           "max_inertia_kg_m2": 9.999999974752427e-07
         },
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 7,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "arm_responses_recovered": [
+            "fr3_joint6",
+            "fr3_joint7"
+          ]
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "isaaclab-newton": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -863,11 +944,22 @@
           "max_inertia_kg_m2": 9.999999974752427e-07
         },
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 2,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     },
     "ovphysx": {
-      "status": "passed_with_documented_gaps",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_standard_status": "failed",
@@ -1003,8 +1095,22 @@
           "max_inertia_kg_m2": 9.999999974752427e-07
         },
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
-      }
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 6,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "arm_responses_recovered": [
+            "fr3_joint7"
+          ]
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
     }
   }
 }
