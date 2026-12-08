@@ -172,8 +172,8 @@ dynamics across solvers.
   Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.
   Split Newton deformable rendering remains refused for both variants.
-  On Isaac Lab 3.0.0 with OVRTX 0.5.1, sharply curved cloth can lose back-facing
-  triangles in RGB, depth and IDs even with USD `doubleSided` set. The same
+  On Isaac Lab 3.0.0 with OVRTX 0.5.1, sharply curved cloth can lose triangles in
+  RGB, depth and IDs even with USD `doubleSided` set. The same
   probe saw 20,915 OVRTX hits and 56,223 Warp hits. The closed volume sometimes
   returned a deeper face. This is independent of flat versus smooth shading;
   use Warp for two-sided cloth depth where labels are not required.
