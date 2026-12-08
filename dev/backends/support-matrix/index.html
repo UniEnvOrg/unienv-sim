@@ -9438,6 +9438,24 @@
 <td>✅ yes</td>
 </tr>
 <tr>
+<td>Fixed tendon features</td>
+<td>none</td>
+<td><code>damping</code>, <code>limits</code>, <code>rest_interval</code>, <code>rest_point</code>, <code>spring</code></td>
+<td><code>damping</code>, <code>limits</code>, <code>rest_interval</code>, <code>rest_point</code>, <code>spring</code></td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Unsupported internal joints</td>
+<td>none</td>
+<td><code>floating</code>, <code>planar</code></td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+</tr>
+<tr>
 <td>Deformables</td>
 <td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td><code>cloth</code>, <code>volume</code></td>
@@ -9555,11 +9573,24 @@
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>rgb_debug</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>rgb</code></td>
-<td><code>depth</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
+<td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>rgb_debug</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
 <td><code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>rgb_debug</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
+</tr>
+<tr>
+<td>Geometric normals derived from depth</td>
+<td>❌ no</td>
+<td>❌ no</td>
+<td>❌ no</td>
+<td>❌ no</td>
+<td>❌ no</td>
+<td>✅ yes</td>
+<td>❌ no</td>
+<td>✅ yes</td>
+<td>❌ no</td>
+<td>❌ no</td>
 </tr>
 <tr>
 <td>Segmentation levels</td>
@@ -9607,7 +9638,7 @@
 <td><code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>metallic_roughness_texture</code>, <code>normal_texture</code>, <code>occlusion_texture</code>, <code>roughness</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code>, <code>metallic</code>, <code>roughness</code></td>
-<td><code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>roughness</code></td>
+<td><code>alpha_mode</code>, <code>base_color</code>, <code>base_color_texture</code>, <code>emissive</code>, <code>emissive_texture</code>, <code>metallic</code>, <code>normal_texture</code>, <code>opacity_texture</code>, <code>roughness</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code></td>
 <td><code>base_color</code>, <code>base_color_texture</code></td>
@@ -9875,7 +9906,7 @@
 <td>none</td>
 <td>none</td>
 <td>none</td>
-<td>none</td>
+<td><code>lights</code></td>
 <td><code>background</code>, <code>dome</code>, <code>lights</code></td>
 <td><code>dome</code>, <code>lights</code></td>
 <td><code>background</code>, <code>dome</code>, <code>lights</code></td>
@@ -10104,7 +10135,7 @@
 <td><code>native</code></td>
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
-<td><code>dropped</code></td>
+<td><code>native</code></td>
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>
 <td><code>dropped</code></td>

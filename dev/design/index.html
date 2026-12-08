@@ -10425,8 +10425,8 @@ A recorded scene preserves the authored settings and the observed result. See
 <tr>
 <td>Isaac Lab (PhysX / Newton)</td>
 <td>USD (UsdPhysics + UsdPreviewSurface; native MDL on RTX)</td>
-<td>RTX: base color, metallic/roughness scalars and emissive; Warp: base color</td>
-<td>Scalar joint dynamics map to the native DOFs. Newton/MJWarp refuses nonzero restitution and physical joint speed caps; PhysX refuses fixed-tendon limits/rest intervals.</td>
+<td>RTX: base color, metallic/roughness scalars, emissive, tangent normals and opacity mask; Warp: base color</td>
+<td>Scalar joint dynamics map to native DOFs. Newton/MJWarp approximates restitution and internal floating joints but refuses physical joint speed caps. PhysX approximates fixed-tendon limits or a slack rest interval and refuses their combination.</td>
 </tr>
 <tr>
 <td>Blender</td>
@@ -10473,7 +10473,7 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td>approximated</td>
-<td>Collision and inertia derivation (<code>derived_collision</code>, <code>derived_inertia</code>), target convexification (<code>mesh_collision</code>, <code>usd_collision_approximation</code>), altered inertia and limit approximations, welded-island collision suppression, omitted tuning parameters (see <code>APPROXIMATED_OMISSIONS</code> in the rule table for the full list), articulation membership, tendon-actuator reduction on the same constraint manifold, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). Accepted physical approximations are reported for a directly selected source and refused in ranked candidates. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution.</td>
+<td>Collision and inertia derivation (<code>derived_collision</code>, <code>derived_inertia</code>), target convexification (<code>mesh_collision</code>, <code>usd_collision_approximation</code>), altered inertia and limit approximations, Isaac Lab Newton restitution via contact damping (<code>restitution</code>), welded-island collision suppression, omitted tuning parameters (see <code>APPROXIMATED_OMISSIONS</code> in the rule table for the full list), articulation membership, tendon-actuator reduction on the same constraint manifold, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). Accepted physical approximations are reported for a directly selected source and refused in ranked candidates. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution.</td>
 </tr>
 <tr>
 <td>dropped</td>
@@ -11355,7 +11355,7 @@ can force a documented path for verification.</p>
 </tr>
 <tr>
 <td>Isaac Lab PhysX / Newton</td>
-<td><code>Contact</code>, <code>BodyProperties</code> (Newton refuses restitution); renderers RTX tiled / Warp</td>
+<td><code>Contact</code>, <code>BodyProperties</code> (Newton approximates restitution via <code>solref</code>); renderers RTX tiled / Warp</td>
 <td>IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos</td>
 </tr>
 <tr>
