@@ -84,6 +84,7 @@ def test_clutter_reset(objects, collection_backend, monkeypatch, record_property
             return
         with make_env(world, [node], render_mode=None) as env:
             env.reset()
+            record_property("slot_mode", world.slot_modes["clutter0"])
             writes = _write_counter(world, monkeypatch)
             counts = np.zeros(4, dtype=int)
             names = [f"clutter{i}" for i in range(3)]
@@ -101,9 +102,14 @@ def test_clutter_reset(objects, collection_backend, monkeypatch, record_property
                     assert np.all(choices[used, i] != choices[used, j])
                     dist = np.linalg.norm(footprints[used, i, :2] - footprints[used, j, :2], axis=1)
                     assert np.all(dist + 1e-6 >= footprints[used, i, 2] + footprints[used, j, 2] + .01)
-                # All active root Zs sit half a box above the support.
-                roots = np.stack([host(state[name][f.ROOT_POSE]) for name in names], axis=1)
-                np.testing.assert_allclose(roots[..., 2][active], .52, atol=2e-5)
+                # The fixture has an off-center OBB: verify the footprint
+                # tracks the actual geometry, not the written root alone.
+                roots = np.stack([host(state[name][f.ROOT_POSE]) for name in names], axis=1)[active]
+                yaw = footprints[..., 4][active]
+                c, s = np.cos(yaw), np.sin(yaw)
+                centers = roots[:, :2] + np.stack((.02 * c + .01 * s, .02 * s - .01 * c), axis=-1)
+                np.testing.assert_allclose(centers, footprints[..., :2][active], atol=2e-5)
+                np.testing.assert_allclose(roots[:, 2], .52, atol=2e-5)
                 for center, angle, half in ((avoid.center, avoid.yaw, avoid.half), (region.pose.position[:2], heading, (.475, .35))):
                     d = footprints[..., :2][active] - center
                     c, s = cos(angle), sin(angle)
@@ -157,4 +163,6 @@ def test_visual_props(objects, collection_backend, monkeypatch, record_property)
             assert len(writes) == 2
             for i, name in enumerate(('prop0', 'prop1', 'prop2')):
                 np.testing.assert_array_equal(host(world.state()[name][f.ROOT_POSE])[[1, 3]], poses[[1, 3], i])
+            env.step(None)
+            assert len(writes) == 2  # no placement in the control-step path
             record_property("fixed_collision_free_props", True)

@@ -46,15 +46,17 @@ class Clutter(WorldNode):
     attempt budget is exhausted, that slot stays empty, as in legacy clutter.
     """
 
-    after_reload_priorities = {-10}
-    after_reset_priorities = {-10}
+    # Core has restored initial state before these hooks. Place clutter
+    # before sensors/tasks read it, and before props that may avoid it.
+    after_reload_priorities = {10}
+    after_reset_priorities = {10}
     _floating = False
 
     def __init__(self, world, name, objects, region: Region | Sequence[Region], *, slots: int,
                  count: Dist[int], unique=True, avoid: Sequence[Footprint | Callable] = (),
                  min_gap=.01, max_tries=64, mode=None):
         self.world, self.name = world, name
-        self._slots, self._count, self._unique = slots, count, unique
+        self._slots, self._unique = slots, unique
         self._gap, self._tries = float(min_gap), max_tries
         if type(slots) is not int or slots < 1 or not len(objects):
             raise ValueError("Clutter needs a nonempty catalogue and a positive slot capacity")
@@ -75,8 +77,12 @@ class Clutter(WorldNode):
         self._regions = np.asarray([(*r.pose.position[:2], r.pose.position[2] + r.height, *r.size, _heading(r.pose))
                                     for r in regions], dtype=float)
 
-        if isinstance(count, Choice):
+        self._counts = np.asarray(values, dtype=np.intp)
+        self._count_cdf = None
+        if isinstance(count, Choice) and count.p is not None:
             count.sample_counter(lambda: np.zeros(0), 0)  # validate weights once up front
+            cdf = np.cumsum(count.p, dtype=float)
+            self._count_cdf = cdf / cdf[-1]
         self._objects = objects
         centers, half, orientations, standing, radii = [], [], [], [], []
         for entry in objects:
@@ -159,7 +165,13 @@ class Clutter(WorldNode):
         def uniform(label, shape):
             return sampler.uniform(f"{self.name}.{label}", shape, mask, phase=phase)
 
-        count = sampler.draw(self._count, f"{self.name}.count", mask, phase=phase)
+        if len(self._counts) == 1:
+            count = np.broadcast_to(self._counts, (n,))
+        else:
+            draws = uniform("count", ())
+            indices = (draws * len(self._counts)).astype(np.intp) if self._count_cdf is None else np.searchsorted(
+                self._count_cdf, draws, side="right")
+            count = self._counts[indices]
         pool = len(self._objects)
         if self._unique:
             order = np.argsort(uniform("choice", (pool,)), axis=1, kind="stable")
@@ -253,6 +265,8 @@ class Clutter(WorldNode):
 class VisualProps(Clutter):
     """Fixed, collision-free catalogue props, floating above the placement regions."""
 
+    after_reload_priorities = {5}
+    after_reset_priorities = {5}
     _floating = True
 
     def __init__(self, world, name, objects, region, *, slots, count, unique=True, avoid=(),
