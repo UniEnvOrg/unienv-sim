@@ -58,16 +58,25 @@ from unienv_sim.assets.manifest import license_labels, package_tier
 @dataclass(frozen=True)
 class Renderer:
     label: str
-    tab: str             # short name for the viewer's tab
+    tab: str | None      # rendering class the viewer shows as a tab; None keeps a route off the cards
     physics: str         # world that hosts the camera; render-only routes pair with it
     render_epoch: int    # bump by hand only for a significant change to this integration
+    note: str = ""       # lighting note for the tab when the studio rig does not apply
 
 
-#: One rasterizer and one ray tracer, so a card compares the two kinds of rendering.
 RENDERERS = {
-    "mujoco.filament": Renderer("MuJoCo Filament (PBR rasterizer)", "Rasterized", "mujoco", 1),
-    "isaaclab-newton.ovrtx": Renderer("OVRTX (RTX ray tracer, Isaac Newton)", "Ray traced", "isaaclab-newton", 1),
+    "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 1,
+                          "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
+    "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
+    "isaaclab-newton.ovrtx": Renderer("OVRTX (Isaac Newton, Kit-less)", "Ray-traced · PBR", "isaaclab-newton", 1),
+    # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
+    "mjwarp.raytrace": Renderer("MJWarp ray tracer", None, "mjwarp", 1),
+    "genesis.raster": Renderer("Genesis rasterizer", None, "genesis", 1),
+    "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", None, "isaaclab", 1),
+    "blender.cycles": Renderer("Blender Cycles", None, "mujoco", 1),
 }
+#: The viewer's tabs, in order.
+VIEWER = {name: renderer for name, renderer in RENDERERS.items() if renderer.tab}
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
@@ -529,7 +538,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
 def _versions(renderer):
     from importlib.metadata import PackageNotFoundError, version
 
-    names = {"mujoco": ("mujoco",), "isaaclab-newton": ("isaaclab", "newton", "ovrtx")}[renderer.split(".")[0]]
+    names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
+             "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
+             "blender": ("bpy",)}[renderer.split(".")[0]]
     found = {}
     for name in names:
         try:

@@ -58,8 +58,9 @@ SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions
 REPOS = {"public": "UniEnvOrg/unienv-sim-assets", "nc": "UniEnvOrg/unienv-sim-assets-nc"}
 TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
              "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
-INTRO = ("Every asset package rendered by a rasterizer (MuJoCo Filament) and a ray tracer (OVRTX), with its "
-         "licences and its per-backend loaded parity. Robots play a short kinematic showcase when in view.")
+INTRO = ("Every asset package in three rendering classes: a classic rasterizer without PBR (MuJoCo GL), a PBR "
+         "rasterizer (MuJoCo Filament) and a PBR ray tracer (OVRTX), with its licences and its per-backend loaded "
+         "parity. Robots play a short kinematic showcase when in view.")
 EMPTY = ("No asset package is published or staged in this build. Set `UNIENV_SIM_ASSETS_LOCAL` to "
          "staged package roots and `UNIENV_SIM_ASSET_RENDERS` to a render store to preview them.")
 FOOTER = ("Renders are made once per package content hash, renderer and renderer `render_epoch`, and never "
@@ -231,16 +232,17 @@ def _media(package, digest, roots, slug):
     """Renderer tabs; each renderer's files come from the first root (a version's renders/, the store) holding a still."""
     title = _title(package.metadata)
     tabs, frames, missing = [], [], []
-    for i, (name, renderer) in enumerate(previews.RENDERERS.items()):
+    for i, (name, renderer) in enumerate(previews.VIEWER.items()):
         found = [previews.outputs(previews.render_dir(root, name), animated=True) for root in roots]
         files = next((f for f in found if f["still"].is_file()), found[0] if found else {})
         still, motion = files.get("still"), files.get("motion")
         active = ' aria-selected="true" tabindex="0"' if i == 0 else ' aria-selected="false" tabindex="-1"'
-        note = _lighting_note(still.with_suffix(".json")) if still is not None else ""
+        note = renderer.note or (_lighting_note(still.with_suffix(".json")) if still is not None else "")
         hover = renderer.label + (f" · {note}" if note else "")
         mark = '<span class="av-approx" aria-hidden="true">≈</span>' if note else ""
         tabs.append(f'<button type="button" role="tab" id="{slug}-{i}" aria-controls="{slug}-p{i}" title="{escape(hover)}"{active}>'
-                    f'{escape(renderer.tab)}{mark}</button>')
+                    f'<span class="av-tab-class">{escape(renderer.tab)}{mark}</span>'
+                    f'<span class="av-tab-name">{escape(renderer.label)}</span></button>')
         hidden = "" if i == 0 else " hidden"
         if still is not None and still.is_file():
             rel = MEDIA / (digest or slug) / still.parent.relative_to(next(r for r in roots if still.is_relative_to(r)))
@@ -259,7 +261,7 @@ def _media(package, digest, roots, slug):
                     f'<code>epoch {renderer.render_epoch}</code></div>')
         frames.append(f'<div class="av-frame" role="tabpanel" id="{slug}-p{i}" aria-labelledby="{slug}-{i}"{hidden}>{body}</div>')
     html = (f'<div class="av-media" data-av-media><div class="av-stage">{"".join(frames)}</div>'
-            f'<div class="av-tabs" role="tablist" aria-label="Renderer">{"".join(tabs)}</div></div>')
+            f'<div class="av-tabs" role="tablist" aria-label="Rendering class">{"".join(tabs)}</div></div>')
     return html, missing
 
 
