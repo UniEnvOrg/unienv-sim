@@ -129,3 +129,39 @@ table and measures bounds from the MJCF-referenced collision hulls. No
 third-party asset payload is included here.
 Run `test_objects.py --collection-backend=<name>` with `UNIENV_SIM_LEGACY_GENESIS`
 pointing to that checkout for the acceptance; it stages into its own scratch root.
+
+## Robot embodiments
+
+```python
+from unienv_sim import SceneSpec, make_env, make_world
+from unienv_sim_collection.embodiments import assemble, fr3
+
+# Use local part manifests (no resolver or downloads needed).
+robot = assemble("/path/to/fr3/manifest.json", "/path/to/franka_hand/manifest.json")
+# With unienv-sim-collection[assets] and the assembled package staged or published:
+# robot = fr3()
+world = make_world(SceneSpec(0.02), physics="mujoco", num_envs=2)
+handle = robot.attach(world)  # starts at the authored "home" keyframe
+with make_env(world, handle.nodes(frame="base"), direct_return=False) as env:
+    context, observation, info = env.reset()
+```
+
+`Embodiment.from_assembled(...)` accepts a packaged composition by manifest
+path or resolver reference. `assemble(...)` also accepts a body with named
+side-specific flanges, or a mount with a `child` frame and position drives.
+The asset still owns the geometry, gains, equality constraints and home.
+For the FR3 example, `robot_arm` is an absolute xyz + wxyz base-frame target
+and `robot_gripper` is `(N, 1)` with −1 open, 0 half open and +1 closed.
+`rate_cap=True` opts into the FR3's 0.4 rad/s reference cap. `robot_tcp`
+observes the TCP first and then its flange; `robot_joints` and `robot_pads`
+respect the composition's joint and link names. `handle.footprint()` computes
+the fixed base's XY envelope for an upright, concrete placement (`trimesh`
+is needed for its geometry). No mounting or profile resolution occurs at step time.
+
+Run `test_embodiment.py --collection-backend=<name>` in the target runtime with
+`UNIENV_SIM_LEGACY_GENESIS_ROBOTS` set to the `e8d0530` checkout's collection
+`assets/robots` directory. The test stages manifests for the legacy parts
+without changing their MJCFs or meshes; it does not download or publish assets.
+It checks the authored home, gripper widths and masked reset, and tracks the
+25 mm TCP circle at 1 mm / 10 mrad maximum error (gravity off, 36 targets,
+12 control ticks per target at 20 ms, no gain tuning).

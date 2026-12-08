@@ -265,5 +265,273 @@
     "ovphysx": {
       "pending": "OvX"
     }
+  },
+  "E1": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "verbatim",
+        "realization_reason": "all parts can be attached from their selected native sources",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.0007128603756427765,
+        "max_rotation_rad": 0.0005287600215524435,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.07999999821186066,
+          0.04000427573919296
+        ],
+        "widths_closed_m": [
+          8.555650310881902e-06,
+          0.03999999910593033
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "verbatim",
+        "realization_reason": "all parts can be attached from their selected native sources",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.000712830456905067,
+        "max_rotation_rad": 0.0005289572291076183,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.07999986410140991,
+          0.04000428318977356
+        ],
+        "widths_closed_m": [
+          8.555620297556743e-06,
+          0.040000077337026596
+        ]
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "verbatim",
+        "realization_reason": "all parts can be attached from their selected native sources",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.0007133989711292088,
+        "max_rotation_rad": 0.00038599057006649673,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.0799998790025711,
+          0.04000427946448326
+        ],
+        "widths_closed_m": [
+          8.555778549634852e-06,
+          0.040000081062316895
+        ]
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "generated",
+        "realization_reason": "part 'body' has no role-selected native source",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.0007208749302662909,
+        "max_rotation_rad": 0.00045092200161889195,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.07999986410140991,
+          0.04000428318977356
+        ],
+        "widths_closed_m": [
+          8.58978910400765e-06,
+          0.040000081062316895
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "verbatim",
+        "realization_reason": "reference each selected part USD in an anonymous stage",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.0008381952065974474,
+        "max_rotation_rad": 0.0006773165659978986,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.07999983429908752,
+          0.040004827082157135
+        ],
+        "widths_closed_m": [
+          9.570655493007507e-06,
+          0.0400010347366333
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "verbatim",
+        "realization_reason": "reference each selected part USD in an anonymous stage",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.0007130686426535249,
+        "max_rotation_rad": 0.0006665989640168846,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.07999996840953827,
+          0.04000357165932655
+        ],
+        "widths_closed_m": [
+          7.140392881410662e-06,
+          0.040000028908252716
+        ]
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "controller": "numpy_dls",
+        "gains": "as authored; no backend tuning",
+        "contact": "zero gravity",
+        "control_dt_s": 0.02,
+        "waypoint_dwell_ticks": 12,
+        "width_dwell_ticks": 45
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_franka_hand",
+        "main_base": "c203d61c (includes C10)",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts",
+        "realization": "verbatim",
+        "realization_reason": "reference each selected part USD in an anonymous stage",
+        "envs": 2,
+        "home_keyframe": true,
+        "masked_reset": true,
+        "circle_radius_m": 0.025,
+        "circle_waypoints": 36,
+        "max_position_m": 0.0008381952065974474,
+        "max_rotation_rad": 0.0006773165659978986,
+        "position_tolerance_m": 0.001,
+        "rotation_tolerance_rad": 0.01,
+        "width_tolerance_m": 0.001,
+        "widths_open_m": [
+          0.07999983429908752,
+          0.040004827082157135
+        ],
+        "widths_closed_m": [
+          9.570697329763789e-06,
+          0.0400010347366333
+        ]
+      }
+    }
   }
 }
