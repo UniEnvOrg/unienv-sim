@@ -25,8 +25,9 @@
     even without restitution. The adapter warns at build when compiled rigid pairs mix below the
     `.025 * sqrt(impratio)` heuristic. This is not a stability bound; dense contact can fail above it.
     Use elliptic, CG, or tune `impratio` (lowering it reduces these row weights). The default
-    pyramidal result is reported as approximated. Optional `debug_checks` uses only public `qpos`
-    and `qvel` at canonical state observation, with no default runtime checks.
+    pyramidal result is reported as approximated. Optional `debug_checks` reads public `qpos`, `qvel` and
+    [`Data.overflow`](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection) on canonical
+    state reads, with no default runtime checks. Native warnings remain enabled.
   checked_with: {mujoco: '4.1.0', mujoco-warp: '4.1.0'}
   recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
   probe: test_mjwarp.py::test_mjwarp_direct_restitution_impact_matrix
@@ -101,9 +102,9 @@
   fallback: Disable sleeping for native checkpoints or use portable state.
   reason: >-
     Installed MuJoCo Warp 4.1.0 has additional mutable sleeping state not carried by the adapter's packed integration fields.
-    The [MuJoCo Warp documentation](https://mujoco.readthedocs.io/en/stable/mjwarp/index.html) and
+    The [MuJoCo Warp documentation](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html) and
     [MuJoCo Warp GitHub releases](https://github.com/google-deepmind/mujoco_warp/releases) do not specify a portable
-    fixed-size sleep checkpoint; the [MuJoCo changelog](https://mujoco.readthedocs.io/en/stable/changelog.html#version-4-0-1-november-11-2026)
+    fixed-size sleep checkpoint; the [MuJoCo changelog](https://mujoco.readthedocs.io/en/4.1.0/changelog.html)
     and simulation guide likewise distinguish persistent sleep data from integration state.
   checked_with: {mujoco: '4.1.0', mujoco-warp: '4.1.0'}
   recheck_when: A portable sleeping checkpoint layout is verified.
@@ -125,13 +126,16 @@
   fallback: Run extended native MJCF spatial tendons in MuJoCo or MJX; simple spatial tendons still run on standalone Warp.
   reason: >-
     The [MuJoCo 4.1 changelog](https://mujoco.readthedocs.io/en/4.1.0/changelog.html) announces consecutive
-    cylinder idlers, spools and pull-only cables. The standalone 4.1.0 wheel lacks these laws: with the release's
-    idler elbow at zero angle native Warp computed 3.0383/3.2035 m instead of 1.7747/1.7747 m; the winch
+    cylinder idlers, spools and pull-only cables for MuJoCo, MJX and MuJoCo Warp. In the standalone 4.1.0 wheel
+    and the Warp 4.1.0 tag (`f102bd85`), `_src/smooth.py` has neither `WrapType.SPOOL` nor `_spatial_chain_tendon`;
+    `_src/passive.py`, `_src/util_misc.py` and `_src/types.py` lack the cable law or `tendon_cable` field.
+    The solver vendored in `mujoco-mjx` 4.1.0 (`mujoco/mjx/third_party/mujoco_warp/_src`) has them.
+    With the release's idler elbow at zero angle standalone Warp computed 3.0383/3.2035 m instead of 1.7747/1.7747 m; the winch
     failed with `mjWRAP_SPOOL` unsupported. A damped cable returned -2 N when slack and +19 N when shortening
     under tension; MuJoCo returned 0 N and -0.00125 N respectively. Cables whose stiffness could push are
     also refused because standalone Warp does not clamp the spring. Reject these compiled models before translating them.
   checked_with: {mujoco: '4.1.0', mujoco-warp: '4.1.0'}
-  recheck_when: The standalone wheel implements the extended spatial tendon geometry and cable damping law.
+  recheck_when: A standalone mujoco-warp release handles WrapType.SPOOL and consecutive cylinder wraps in _src/smooth.py and implements the pull-only cable law.
   probe: test_tendons.py::test_standalone_warp_refuses_unsupported_spatial_law
 - feature: performance.set_const
   rung: exact

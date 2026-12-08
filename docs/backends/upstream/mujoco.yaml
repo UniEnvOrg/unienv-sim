@@ -154,7 +154,7 @@
     [4.0 simulation/Batch guide](https://mujoco.readthedocs.io/en/4.1.0/programming/simulation.html#batched-simulation)
     documents that plugin memory can lie outside the state and sleeping requires persistent mjData. The
     [4.1.0 GitHub release](https://github.com/google-deepmind/mujoco/releases/tag/4.1.0) and
-    [changelog](https://mujoco.readthedocs.io/en/stable/changelog.html)
+    [changelog](https://mujoco.readthedocs.io/en/4.1.0/changelog.html)
     do not introduce a portable packed snapshot of either resource.
   checked_with: {mujoco: '4.1.0'}
   recheck_when: MuJoCo documents a transferable fixed-size checkpoint for plugins and sleeping trees.
@@ -176,7 +176,8 @@
   fallback: Use pinhole cameras for portable output; do not assume native distortion fields imply supported rendering.
   reason: >-
     The [MuJoCo 4.1 camera reference](https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-camera)
-    documents Kannala–Brandt fisheye and OpenCV-style distortion but lists renderer support as future work.
+    documents Kannala–Brandt fisheye and OpenCV-style distortion: “Lens distortion is currently ignored by the classic
+    OpenGL renderer and by camera sensors” and support “will be provided by the Filament and MuJoCo Warp renderers.”
     Native camera fields reach `MjvGLCamera`; native Filament draws of the same off-axis markers with
     post-processing disabled were pixel-identical for all three lens models. Warp translation accepts only
     perspective and orthographic with zero distortion. The portable camera contract, depth-to-normal reconstruction and overlays take pinhole

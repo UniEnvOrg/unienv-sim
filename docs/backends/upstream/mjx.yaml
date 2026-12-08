@@ -149,9 +149,10 @@
   reason: >-
     The [4.1.0 direct law](https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html) and
     [release notes](https://mujoco.readthedocs.io/en/4.1.0/changelog.html) describe stiff impedance and one-step damping.
-    On 4.0.1, all 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. In the 72 pyramidal cases with
-    sliding friction .05, Warp's worst error was .003; JAX float32 missed .05 in 9 cases (worst .217), and
-    JAX float64 matched within .05. In the Warp pyramidal solver,
+    On both 4.0.1 and 4.1.0, a 72-case JAX float32 sweep (four shapes, three timesteps, six coefficients) matched
+    CPU MuJoCo within .05 for the elliptic cone. For pyramidal contacts at .05 sliding friction, 11 of 72 cases
+    exceeded .05, with worst error .223 (maximum absolute velocity error over six steps and three components).
+    In the Warp pyramidal solver,
     contact weights grow with `impratio / mu²`; contact can cause float32 Newton Cholesky failure
     even without restitution. The adapter warns at build when compiled rigid pairs mix below the
     `.025 * sqrt(impratio)` heuristic. This is not a stability bound; dense contact can fail above it.
@@ -169,8 +170,9 @@
     in the global frame. The installed Warp sensor honors `body2` for force on the selected body. The adapter
     compiles only requested bodies' sensors and sizes `contact_sensor_maxmatch` from the solver capacities.
     Standalone Warp 4.1 exposes [`Data.overflow`](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection)
-    and enables native warnings by default; MJX-Warp's bundled solver holds a bitmask on the implementation payload,
-    not the common public `mjx.Data` fields. The adapters leave upstream warnings enabled and do not poll overflow.
+    and enables native warnings by default. Only standalone Warp checks those flags on opt-in debug `state()` reads.
+    MJX-Warp's bundled solver stores the bitmask on private `Data._impl`, with no public API to read it;
+    MJX debug mode does not poll it. Both adapters leave upstream warnings enabled.
   checked_with: {mujoco-mjx: '4.1.0'}
   recheck_when: MJX exposes a public overflow notification, or the upstream contact sensor no longer needs a match cap.
   probe: test_mjx.py::test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row

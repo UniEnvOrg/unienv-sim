@@ -10,6 +10,7 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_sim.assets.asset import Assets
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
@@ -458,15 +459,21 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return out
 
     def _check_step_state(self):
+        # Inspect the public per-world flags only in opt-in debug reads.
+        bits = int(np.bitwise_or.reduce(self._data_view("overflow").cpu().numpy()))
+        if bits:
+            flags = mjw.OverflowType(bits)
+            raise UnienvSimError(f"mjwarp: native overflow ({flags.name or hex(bits)}); "
+                                 "for contact or constraint capacity, increase nconmax or njmax respectively.")
         positions, velocities = self._data_view("qpos"), self._data_view("qvel")
         check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
                          pyramidal_newton=uses_pyramidal_newton(self._host))
 
     def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
-        if self._debug_checks:
-            self._check_step_state()
         if include_native:
             return {**self.state(mask), **self.native_state(mask)}
+        if self._debug_checks:
+            self._check_step_state()
         if mask is None and self._cached is not None:
             return self.overlay_controller_state(self._cached)
         rows = self._rows(mask)

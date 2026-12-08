@@ -138,10 +138,12 @@ non-finite state. Debug reads can synchronize the device; `step()` is unchanged.
 Contact capacity is the caller's responsibility. Set MJWarp's native
 `nconmax`/`njmax` (or MJX-Warp's `naconmax`/`njmax`) as needed. Standalone
 MJWarp 4.1 exposes a [per-world overflow bitmask](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection)
-through `model, data = world.native` and `data.overflow`. Inspect it explicitly
-if needed; reading it back to the CPU synchronizes the device. The adapters
-neither poll it nor suppress upstream warnings. See [MJX](mjx.md) for
-restitution comparisons and the MJX-Warp sensor limits.
+through `model, data = world.native` and `data.overflow`. With `debug_checks`
+on, standalone MJWarp also checks this bitmask on `state()` and raises
+`UnienvSimError` naming the native flags. MJX-Warp does not check overflow
+because its bitmask is not exposed through a public API. Neither adapter
+suppresses upstream warnings. See [MJX](mjx.md) for restitution comparisons
+and the MJX-Warp sensor limits.
 
 Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
