@@ -16,8 +16,8 @@ dependencies = [
 ]
 
 [project.entry-points."unienv_sim.asset_resolvers"]
-hf = "unienv_sim_assets:resolve_uri"
-local = "unienv_sim_assets:resolve_uri"
+hf = "unienv_sim_assets.resolver:resolve_source"
+local = "unienv_sim_assets.resolver:resolve_source"
 
 [project.optional-dependencies]
 publish = ["unienv-sim[usd,mesh-decomposition]==0.0.1", "trimesh", "scipy"]

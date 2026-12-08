@@ -2,6 +2,7 @@
 from dataclasses import dataclass
 from hashlib import sha256
 import json
+import os
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
@@ -106,7 +107,7 @@ class Inventory:
         if not archives or not {"manifest.json", "package.json"} <= files.keys():
             raise ValueError("Expected archives containing manifest.json and package.json")
         external = parse_externals(sidecar.get("external", []))
-        parts = {name: _exact_ref(value, f"parts.{name}")
+        parts = {name: _exact_ref(value, f"parts.{name}", published_part=True)
                  for name, value in _mapping(sidecar.get("parts", {}), "parts").items()}
         locked = PackageLock({path: f.sha256 for path, f in files.items()},
                              {name: pair[1] for name, pair in external.items()}, parts, sidecar["digest"])
@@ -176,8 +177,8 @@ def _file_stats(root):
         info = path.lstat()
         if stat.S_ISDIR(info.st_mode):
             continue
-        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
-            raise IntegrityError(f"Non-regular or linked cached file: {name!r}")
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not os.access(path, os.R_OK):
+            raise IntegrityError(f"Non-regular, linked or unreadable cached file: {name!r}")
         if name not in _RESERVED:
             files[name] = [info.st_size, info.st_mtime_ns]
     return files
@@ -205,21 +206,31 @@ def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, stric
                 if not _regular(path / SIDECAR):
                     raise IntegrityError(f"Linked or non-regular sidecar: {path}")
                 stored = read_json(path / SIDECAR)
-                if stamp.get("digest") != digest or stored != sidecar:
+                if stamp.get("digest") != digest or stored["sidecar"] != sidecar["sidecar"] or stored["release"] != sidecar["release"]:
                     raise IntegrityError(f"Cached package metadata does not match: {path}")
-                actual = _file_stats(path)
+                try:
+                    actual = _file_stats(path)
+                except (IntegrityError, OSError):
+                    if strict or fetch is None:
+                        raise
+                    actual = None
                 if strict:
                     if actual.keys() != inventory.hashes.keys():
                         raise IntegrityError(f"Unexpected or missing cached files: {sorted(actual.keys() ^ inventory.hashes.keys())}")
                     _verify(path, inventory.hashes)
                     validate(path)
-                elif actual != stamp.get("files") or actual.keys() != inventory.hashes.keys():
+                elif actual is None or actual != stamp.get("files") or actual.keys() != inventory.hashes.keys():
                     if fetch is None:
                         raise IntegrityError(f"Stored package changed and cannot be repaired offline: {path}")
                     warnings.warn(f"Stored package files changed; re-extracting {path}", RuntimeWarning, stacklevel=2)
-                    shutil.rmtree(path)
-                    _install(path, digest, sidecar, inventory, fetch, validate)
-            except (ValueError, OSError) as exc:
+                    _install(path, digest, sidecar, inventory, fetch, validate, replacing=True)
+                    stored = sidecar
+                if stored.get("yanked") != sidecar.get("yanked"):
+                    with TemporaryDirectory(dir=path.parent, prefix=".metadata-") as directory:
+                        pending = Path(directory) / SIDECAR
+                        pending.write_text(json.dumps(sidecar), encoding="utf-8")
+                        pending.replace(path / SIDECAR)
+            except (KeyError, TypeError, ValueError, OSError) as exc:
                 raise IntegrityError(f"Invalid cached package {path}: {exc}") from exc
         else:
             if fetch is None:
@@ -229,7 +240,7 @@ def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, stric
     start_expiry(cache_home())
 
 
-def _install(path, digest, sidecar, inventory, fetch, validate):
+def _install(path, digest, sidecar, inventory, fetch, validate, *, replacing=False):
     with lock(cache_home() / "packages" / ".extract.lock"):
         tmp = cache_home() / "packages" / ".tmp"
         if tmp.exists():
@@ -260,7 +271,18 @@ def _install(path, digest, sidecar, inventory, fetch, validate):
                 validate(target)
                 (target / SIDECAR).write_text(json.dumps(sidecar), encoding="utf-8")
                 (target / STAMP).write_text(json.dumps({"digest": digest, "files": _file_stats(target)}), encoding="utf-8")
-                target.rename(path)
+                # Keep the old public tree during download and validation.
+                # Both renames are under the release entry lock.
+                if replacing:
+                    prior = work / "prior"
+                    path.rename(prior)
+                    try:
+                        target.rename(path)
+                    except BaseException:
+                        prior.rename(path)
+                        raise
+                else:
+                    target.rename(path)
             except (BadZipFile, KeyError, OSError, RuntimeError, ValueError, ZlibError) as exc:
                 raise IntegrityError(f"Invalid package {path.name}: {exc}") from exc
         tmp.rmdir()

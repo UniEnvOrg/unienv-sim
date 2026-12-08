@@ -1,12 +1,13 @@
 """Validate and load an asset package's sources or composition recipe."""
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from typing import Mapping, TYPE_CHECKING
+from typing import Callable, Mapping, TYPE_CHECKING
 from types import MappingProxyType
 
 from ..scene.alternatives import Alternative, Alternatives
@@ -16,6 +17,22 @@ if TYPE_CHECKING:
 
 
 _ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
+
+
+@dataclass(frozen=True)
+class ResolvedAssetSource:
+    """A resolver's local source and optional verified package metadata.
+
+    The context lets a composite resolve parts using the same policy and pins.
+    """
+
+    path: Path
+    package: Mapping | None = None
+    context: Callable[[], AbstractContextManager] = nullcontext
+
+    @property
+    def manifest_path(self):
+        return self.path / "manifest.json" if self.path.is_dir() else self.path
 
 
 @dataclass(frozen=True)

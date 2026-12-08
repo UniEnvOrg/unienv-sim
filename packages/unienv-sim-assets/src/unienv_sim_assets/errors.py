@@ -2,7 +2,7 @@
 from unienv_sim.errors import UnienvSimError
 
 
-class PackageNotFound(UnienvSimError):
+class PackageNotFound(UnienvSimError, FileNotFoundError):
     """No package matches the requested reference."""
 
 

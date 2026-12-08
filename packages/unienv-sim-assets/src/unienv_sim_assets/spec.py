@@ -58,10 +58,12 @@ def _rev(value, field):
     return value
 
 
-def _exact_ref(value, field):
+def _exact_ref(value, field, *, published_part=False):
     ref = parse_ref(_string(value, field))
     if ref.spec is None or _version_spec(ref.spec)[0] != "exact":
         raise ValueError(f"{field} must be an exact part reference")
+    if published_part and ref.repo is None:
+        raise ValueError(f"{field} must be an explicit hf:// reference in a published package")
     return value
 
 

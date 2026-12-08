@@ -21,11 +21,14 @@ cleared for the port; it does not apply to Wuji2.
 ## Resolving packages
 
 `lock(["objects/ycb/cup@^1.2"])` reads the registry index and the selected
-release sidecars, returning exact refs without downloading any archives.
+release sidecars, returning exact refs without downloading any archives; local
+locks use version metadata without hashing payloads. Already stored Hub digest
+pins need no metadata download.
 `resolve(ref)` returns a verified manifest directory; `load(ref)` opens it as
 a UniEnv Sim `Asset`. `Asset.load()` also accepts the registered `hf://` and
 `local://` schemes. `HF_HUB_OFFLINE=1` or `offline=True` restricts Hub refs to
-complete store entries; explicit `local://` refs still read configured roots
+complete store entries (cached yanks are excluded from ranges, not exact pins);
+explicit `local://` refs still read configured roots
 in place. `UNIENV_SIM_ASSETS_LOCAL` takes a platform path-separated root list.
 `UNIENV_SIM_ASSETS_POLICY=public-only` rejects non-public packages, including
 parts of a composite; gated downloads require accepting the dataset's terms
@@ -43,4 +46,6 @@ files are fetched at the pinned commit. `PackageLock.all_files()` applies the
 mounts and rejects collisions before computing the digest of all package files.
 The archive manifest can hold an exact version ref but cannot include its own
 content digest; `lock()` produces digest-pinned Hub refs, and the sidecar may
-include that digest in its manifest metadata.
+include that digest in its manifest metadata. Resolved Hub assets and their
+parts serialize the verified digest pins without modifying the original manifest.
+Published compositions require exact `hf://` part refs, not short selectors.

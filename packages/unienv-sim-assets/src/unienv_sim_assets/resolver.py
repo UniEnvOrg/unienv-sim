@@ -1,10 +1,13 @@
 """Build-time package selection, policy checks, and exact references for replay."""
+from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, replace
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Iterable, Mapping
+
+from unienv_sim.assets.manifest import ResolvedAssetSource
 
 from . import store
 from .errors import GatedAccessRequired, IntegrityError, PackageNotFound
@@ -37,6 +40,7 @@ class _Candidate:
     sidecar: dict | None = None
     inventory: store.Inventory | None = None
     hashes: dict | None = None
+    cached: bool = False
 
 
 def _repo(repo):
@@ -56,13 +60,16 @@ def _gated(repo):
 def _download(repo, filename, revision, token, destination):
     # local_dir avoids adding a second copy in the Hub download cache.
     from huggingface_hub import hf_hub_download
-    from huggingface_hub.errors import GatedRepoError, RemoteEntryNotFoundError, RepositoryNotFoundError
+    from huggingface_hub.errors import (GatedRepoError, RemoteEntryNotFoundError, RepositoryNotFoundError,
+                                        RevisionNotFoundError)
 
     try:
         return Path(hf_hub_download(repo, filename, repo_type="dataset", revision=revision,
                                     token=token, local_dir=destination))
     except GatedRepoError as exc:
         raise _gated(repo) from exc
+    except RevisionNotFoundError as exc:
+        raise IntegrityError(f"Missing revision {repo}@{revision} for {filename}") from exc
     except (RemoteEntryNotFoundError, RepositoryNotFoundError, FileNotFoundError) as exc:
         raise PackageNotFound(f"{repo}@{revision}: {filename} not found") from exc
 
@@ -161,7 +168,7 @@ def _select_remote(repo, ref, token, policy):
         raise IntegrityError(f"Sidecar tier differs from the index for {result.package.ref}")
     # Release is in the mutable index, not part of the content digest. Preserve
     # the selected revision with cached metadata so offline does not need an index.
-    return replace(result, sidecar={"release": release, "sidecar": sidecar})
+    return replace(result, sidecar={"release": release, "sidecar": sidecar, "yanked": row.get("yanked") is not None})
 
 
 def _select_cached(repo, ref, policy):
@@ -176,19 +183,22 @@ def _select_cached(repo, ref, policy):
             continue
         if _matches(ref, version) and (path / store.STAMP).is_file():
             candidates.append((version, path))
-    if not candidates:
-        raise PackageNotFound(f"No complete stored version matches {ref} in {repo} (offline)")
-    version, path = max(candidates, key=lambda item: (item[0].precedence, str(item[0])))
-    try:
-        if not store._regular(path / store.SIDECAR):
-            raise ValueError("linked or non-regular sidecar")
-        digest = _digest(store.read_stamp(path).get("digest"))
-        stored = _mapping(store.read_json(path / store.SIDECAR), "stored metadata")
-        release = _string(stored.get("release"), "release revision")
-    except (OSError, ValueError) as exc:
-        raise IntegrityError(f"Invalid stored package {path}: {exc}") from exc
-    result = _remote_candidate(repo, ref, version, release, digest, stored.get("sidecar"), policy)
-    return replace(result, sidecar=stored)
+    for version, path in sorted(candidates, key=lambda item: (item[0].precedence, str(item[0])), reverse=True):
+        try:
+            digest = _digest(store.read_stamp(path).get("digest"))
+            if not store._regular(path / store.SIDECAR):
+                raise ValueError("linked or non-regular sidecar")
+            stored = _mapping(store.read_json(path / store.SIDECAR), "stored metadata")
+            release = _string(stored.get("release"), "release revision")
+            if type(stored.get("yanked", False)) is not bool:
+                raise ValueError("invalid yank status")
+        except (OSError, ValueError) as exc:
+            raise IntegrityError(f"Invalid stored package {path}: {exc}") from exc
+        if stored.get("yanked") and not _exact(ref):
+            continue
+        result = _remote_candidate(repo, ref, version, release, digest, stored.get("sidecar"), policy)
+        return replace(result, sidecar=stored, cached=True)
+    raise PackageNotFound(f"No complete stored version matches {ref} in {repo}")
 
 
 def _recipe_parts(root, manifest):
@@ -240,7 +250,7 @@ def _local_paths(ref):
             yield candidate
 
 
-def _local_candidate(path, ref, policy):
+def _local_candidate(path, ref, policy, *, metadata_only=False):
     try:
         manifest = _mapping(store.read_json(path / "manifest.json"), "manifest")
         if (path / "package.toml").is_file():
@@ -263,6 +273,8 @@ def _local_candidate(path, ref, policy):
             digest, parts = locked.digest, dict(locked.parts)
             if package_digest(hashes) != digest:
                 raise ValueError("Local lock does not match its digest")
+        elif metadata_only:
+            parts, digest = _recipe_parts(path, manifest), ""
         else:
             parts = _recipe_parts(path, manifest)
             # Unstaged local directories are not immutable. Supply a content
@@ -283,34 +295,41 @@ def _local_candidate(path, ref, policy):
 
 
 class _Resolver:
-    def __init__(self, policy, offline, token, strict=None):
+    def __init__(self, policy, offline, token, strict=None, *, metadata_only=False):
         self.policy = policy if policy is not None else LicensePolicy(os.environ.get("UNIENV_SIM_ASSETS_POLICY") == "public-only")
         self.offline = bool(offline) or _env_enabled("HF_HUB_OFFLINE")
         self.token = token
+        self.metadata_only = metadata_only
         self.strict = _env_enabled("UNIENV_SIM_ASSETS_STRICT") if strict is None else strict
         self.selected = {}
         self.done = set()
 
-    def _select(self, ref):
+    def _select(self, ref, *, prefer_cached=False):
         if not ref.local:
             repos = [_repo(ref.repo)] if ref.repo else [PUBLIC] if self.policy.public_only else [PUBLIC, NC]
             for repo in repos:
                 try:
-                    return (_select_cached(repo, ref, self.policy) if self.offline else
-                            _select_remote(repo, ref, self.token, self.policy))
+                    if self.offline or ((ref.digest or prefer_cached) and _exact(ref)):
+                        try:
+                            return _select_cached(repo, ref, self.policy)
+                        except PackageNotFound:
+                            if self.offline:
+                                raise
+                    return _select_remote(repo, ref, self.token, self.policy)
                 except PackageNotFound:
                     if ref.repo:
                         raise
         if ref.local or not self.offline:
-            candidates = [entry for path in _local_paths(ref) if (entry := _local_candidate(path, ref, self.policy))]
+            candidates = [entry for path in _local_paths(ref)
+                          if (entry := _local_candidate(path, ref, self.policy, metadata_only=self.metadata_only))]
             if candidates:
                 return max(candidates, key=lambda entry: entry.package.version.precedence)
         raise PackageNotFound(f"No package matches {ref}" + (" in the offline store" if self.offline else ""))
 
-    def visit(self, text, visiting, order):
+    def visit(self, text, visiting, order, *, prefer_cached=False):
         ref = parse_ref(text)
         if ref not in self.selected:
-            self.selected[ref] = self._select(ref)
+            self.selected[ref] = self._select(ref, prefer_cached=prefer_cached)
         entry = self.selected[ref]
         pinned = entry.package.ref
         self.selected[parse_ref(pinned)] = entry
@@ -318,9 +337,7 @@ class _Resolver:
             raise IntegrityError(f"Cyclic package parts at {pinned}")
         if pinned not in order:
             for part in entry.parts.values():
-                selected = self.visit(part, visiting | {pinned}, order)
-                if entry.sidecar is not None and selected.repo == "local":
-                    raise IntegrityError(f"Published package depends on a mutable local part: {part}")
+                self.visit(part, visiting | {pinned}, order, prefer_cached=entry.cached)
             order[pinned] = entry
         return entry.package
 
@@ -356,7 +373,7 @@ def resolve(ref: str, *, policy: LicensePolicy | None = None, offline: bool | No
 
 def lock(refs: Iterable[str]) -> dict[str, str]:
     """Pin selectors using only metadata; do not fetch any archives or externals."""
-    resolver = _Resolver(None, None, None)
+    resolver = _Resolver(None, None, None, metadata_only=True)
     order = {}
     return {ref: resolver.visit(ref, set(), order).ref for ref in refs}
 
@@ -369,14 +386,30 @@ def load(ref: str, *, policy: LicensePolicy | None = None, offline: bool | None 
     resolver = _Resolver(policy, offline, token, strict)
     if strict is not None:
         asset_load_kwargs["strict"] = strict
-    state = _CONTEXT.set(resolver)
-    try:
-        return Asset.load(resolver.resolve(ref).path, **asset_load_kwargs)
-    finally:
-        _CONTEXT.reset(state)
+    return Asset.load(_asset_source(resolver, resolver.resolve(ref)), **asset_load_kwargs)
 
 
 def resolve_uri(uri: str, package: Mapping | None) -> Path:
-    """Core resolver entry point; document-supplied package metadata isn't trusted."""
-    resolver = _CONTEXT.get()
-    return (resolver.resolve(uri) if resolver is not None else resolve(uri)).path
+    """Path-only resolver for callers that do not need provenance."""
+    return resolve_source(uri, package).path
+
+
+def _asset_source(resolver, package):
+    @contextmanager
+    def context():
+        state = _CONTEXT.set(resolver)
+        try:
+            yield
+        finally:
+            _CONTEXT.reset(state)
+
+    return ResolvedAssetSource(package.path, {
+        "ref": package.ref, "id": package.id, "version": str(package.version), "tier": package.tier,
+        **({"digest": package.digest} if package.repo != "local" else {}),
+    }, context)
+
+
+def resolve_source(uri: str, package: Mapping | None) -> ResolvedAssetSource:
+    """Entry point with verified identity; document-supplied metadata is not trusted."""
+    resolver = _CONTEXT.get() or _Resolver(None, None, None)
+    return _asset_source(resolver, resolver.resolve(uri))
