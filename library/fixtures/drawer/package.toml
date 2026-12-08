@@ -1,0 +1,17 @@
+id = "fixtures/drawer"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "drawer.xml"
+
+[files]
+"drawer.xml" = "repo:drawer.xml"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original UniEnv synthetic drawer fixture. Uses analytic shapes and no meshes or materials from RoboCasa or other external collections."
+notices = ["LICENSE"]

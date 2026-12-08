@@ -1,0 +1,31 @@
+id = "objects/ycb/power_drill"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "power_drill.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["power_drill.xml", "power_drill/textured.obj", "power_drill/textured.mtl", "power_drill/texture_map.png", "power_drill/textured_coacd_0.stl", "power_drill/textured_coacd_1.stl", "power_drill/textured_coacd_2.stl", "power_drill/textured_coacd_3.stl", "power_drill/textured_coacd_4.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[licenses]
+"power_drill/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv selects the upstream textured MJCF and includes the pinned dependencies without altering them."""
+notices = ["LICENSE"]

@@ -1,0 +1,31 @@
+id = "objects/ycb/hammer"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+# The upstream MJCF explicitly binds the OBJ UVs to the scanned PNG.
+"*" = "hammer.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "ycb"
+mount = "."
+include = ["hammer.xml", "hammer/textured.obj", "hammer/textured.mtl", "hammer/texture_map.png", "hammer/textured_coacd_0.stl", "hammer/textured_coacd_1.stl", "hammer/textured_coacd_2.stl", "hammer/textured_coacd_3.stl", "hammer/textured_coacd_4.stl"]
+
+[[external]]
+name = "license"
+url = "github:elpis-lab/YCB_Dataset"
+rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[licenses]
+"hammer/**" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv selects the upstream textured MJCF and includes the pinned dependencies without altering them."""
+notices = ["LICENSE"]

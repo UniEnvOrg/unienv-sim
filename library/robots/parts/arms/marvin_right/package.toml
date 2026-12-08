@@ -1,0 +1,30 @@
+id = "robots/parts/arms/marvin_right"
+version = "0.1.0"
+kind = "arm"
+
+[sources]
+"*" = "model.xml"
+"*:render" = "model.xml"
+
+[interface]
+"frames" = { "flange" = { "link" = "Link7_R", "name" = "flange", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } } }
+"role" = "arm"
+
+[files]
+"LICENSE" = "intake:robots/parts/arms/marvin_right/LICENSE-Tianji-Marvin"
+"meshes/Base_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Base_R.STL"
+"meshes/Link1_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link1_R.STL"
+"meshes/Link2_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link2_R.STL"
+"meshes/Link3_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link3_R.STL"
+"meshes/Link4_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link4_R.STL"
+"meshes/Link5_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link5_R.STL"
+"meshes/Link6_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link6_R.STL"
+"meshes/Link7_R.STL" = "intake:robots/parts/arms/marvin_right/meshes/Link7_R.STL"
+"model.xml" = "intake:robots/parts/arms/marvin_right/model.xml"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms."
+"notices" = ["LICENSE"]

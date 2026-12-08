@@ -1,0 +1,34 @@
+id = "objects/gso/geometric_peg_board"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[[external]]
+name = "scan-and-mjcf"
+url = "github:kevinzakka/mujoco_scanned_objects"
+rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+path = "models/GEOMETRIC_PEG_BOARD"
+mount = "."
+include = ["model.xml", "model.obj", "model_collision_*.obj", "texture.png"]
+
+[[external]]
+name = "license"
+url = "github:kevinzakka/mujoco_scanned_objects"
+rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"material_0.mtl" = "repo:material_0.mtl"
+
+[licenses]
+"*.obj" = "CC-BY-4.0"
+"texture.png" = "CC-BY-4.0"
+"**" = "MIT"
+
+[attribution]
+text = """Google LLC / Google Research, Google Scanned Objects (L. Downs et al., ICRA 2022), https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/ . Geometry, texture and derivative collision meshes are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). MJCF and hull preparation by Kevin Zakka, https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c , copyright 2022, MIT. UniEnv supplies the missing lightweight MTL to bind the same PNG for OBJ consumers. No scan modification."""
+notices = ["LICENSE"]
