@@ -19,11 +19,11 @@ import warnings
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import export_cache
-from ._consistency import compare_cached, compare_features, compare_structure
+from ._consistency import compare_cached, compare_features
 from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset, verbatim_composition
 from .source_selection import (AssetSelection, collision_variant, comparison_source, consumer_keys,
                                diagnostic_fallbacks, dynamics_differences, installed_keys, loss_fallbacks,
-                               native_inertial_differences, native_mjcf_differences)
+                               native_differences)
 from ._resources import bind, replace_ir, resolve
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
@@ -634,12 +634,8 @@ class Asset:
                     if not problems and native:
                         # Readback uses the actual compiled source, without
                         # authored scene overrides or canonical substitutions.
-                        problems, native_fields = native_mjcf_differences(canonical, renamed, joints, bodies)
-                        differences = (*(str(d) for d in compare_structure(canonical, actual, joints, bodies)
-                                         if d.feature != "inertia"),
-                                       *native_inertial_differences(canonical, renamed),
-                                       *dynamics_differences(canonical, renamed, collision=False),
-                                       *contact, *native_fields)
+                        problems, native_fields = native_differences(canonical, renamed, body_map=bodies)
+                        differences = (*contact, *native_fields)
             else:
                 problems = (compare_cached(canonical, actual, joints, bodies, physics=role != "render")
                             if actual is not canonical or joints or bodies else ())

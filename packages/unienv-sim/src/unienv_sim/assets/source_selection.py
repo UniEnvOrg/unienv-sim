@@ -125,15 +125,12 @@ def _equal(a, b, *, rel_tol=1e-5, abs_tol=1e-7):
     return a == b
 
 
-def dynamics_differences(expected, actual, *, collision=True):
+def dynamics_differences(expected, actual):
     """Meaning not covered by the tree, drive and contact eligibility comparison."""
-    def equal(a, b):
-        return _equal(a, b) if collision else _equal(a, b, rel_tol=1e-12, abs_tol=1e-14)
-
     def match(left, right, key, kind):
         a, b = ({key(x): x for x in values} for values in (left, right))
         for name in sorted(a.keys() | b.keys()):
-            if not equal(a.get(name), b.get(name)):
+            if not _equal(a.get(name), b.get(name)):
                 yield f"{kind} {name!r} differs: {a.get(name)!r} versus {b.get(name)!r}"
 
     joints = {joint.name: joint for joint in actual.joints}
@@ -142,162 +139,146 @@ def dynamics_differences(expected, actual, *, collision=True):
             continue  # Structural comparison reports a missing edge.
         for field in ("default_position", "damping", "friction", "armature"):
             a, b = getattr(joint, field), getattr(joints[joint.name], field)
-            if not equal(a, b):
+            if not _equal(a, b):
                 yield f"joint {joint.name!r} {field} differs: {a!r} versus {b!r}"
     for key, kind in (("frames", "frame"), ("couplings", "coupling"), ("loop_closures", "loop closure"), ("tendons", "tendon")):
         yield from match(getattr(expected, key), getattr(actual, key),
                          lambda x: x.follower if key == "couplings" else x.name, kind)
-    if not collision:
-        yield from match(expected.actuators, actual.actuators, lambda a: a.name, "actuator")
-        for name in ("keyframes", "default_keyframe"):
-            a, b = getattr(expected, name), getattr(actual, name)
-            if not equal(a, b):
-                yield f"{name} differs: {a!r} versus {b!r}"
-    if collision:
-        links = {link.name: link for link in actual.links}
-        for link in expected.links:
-            before = {geom.name: geom for geom in link.collisions}
-            after = {geom.name: geom for geom in links[link.name].collisions}
-            for name in sorted(before.keys() & after.keys()):
-                a, b = before[name], after[name]
-                for field in ("origin", "contact", "mesh_approximation"):
-                    if not _equal(getattr(a, field), getattr(b, field)):
-                        yield f"collision {link.name!r}/{name!r} {field} differs"
-                if not _same_shape(expected, actual, a.geometry, b.geometry):
-                    yield f"collision {link.name!r}/{name!r} geometry differs"
+    links = {link.name: link for link in actual.links}
+    for link in expected.links:
+        before = {geom.name: geom for geom in link.collisions}
+        after = {geom.name: geom for geom in links[link.name].collisions}
+        for name in sorted(before.keys() & after.keys()):
+            a, b = before[name], after[name]
+            for field in ("origin", "contact", "mesh_approximation"):
+                if not _equal(getattr(a, field), getattr(b, field)):
+                    yield f"collision {link.name!r}/{name!r} {field} differs"
+            if not _same_shape(expected, actual, a.geometry, b.geometry):
+                yield f"collision {link.name!r}/{name!r} geometry differs"
     if bool(expected.deformable_rest) != bool(actual.deformable_rest):
         yield "deformable rest representation differs"
 
 
-def _same_mesh_bytes(expected, actual, a, b):
-    from ._resources import resolve
+def _same_resource(expected, actual, a, b):
+    """Compare the resource and its local dependency closure, independent of location."""
+    from os.path import relpath
+
+    from ._resources import resolve, resource_files
     from .ir import file_hash
+
+    def contents(root):
+        return {"" if path == root else relpath(path, root.parent): file_hash(file)
+                for path, file in resource_files(root).items()}
 
     try:
         first, second = resolve(expected, a), resolve(actual, b)
-        return first == second or file_hash(first) == file_hash(second)
+        return first == second or contents(first) == contents(second)
     except (OSError, ValueError):
         return False
 
 
 def _same_shape(expected, actual, a, b):
     if isinstance(a, Mesh) and isinstance(b, Mesh):
-        return _equal(a, replace(b, path=a.path)) and _same_mesh_bytes(expected, actual, a.path, b.path)
+        return _equal(a, replace(b, path=a.path)) and _same_resource(expected, actual, a.path, b.path)
     return _equal(a, b)
 
 
-def native_mjcf_differences(expected, actual, joint_map, body_map):
-    """Inspect public compiled MJCF data that the portable reader cannot express."""
+def native_differences(expected, actual, *, body_map):
+    """Compare native values after read-back, excluding collider geometry."""
     src, dst = expected.provenance, actual.provenance
     if dst is None or dst.source_format != "mjcf":
-        return (), ()
+        # For other formats use the importer read-back. Compare its whole
+        # non-geometry IR, including fields not used by the state-layout check.
+        differences = []
+
+        def compare(label, a, b, skip=()):
+            for field in fields(a):
+                if not field.compare or field.name in skip:
+                    continue
+                x, y = getattr(a, field.name), getattr(b, field.name)
+                if not _equal(x, y, rel_tol=1e-12, abs_tol=1e-14):
+                    differences.append(f"{label}{field.name}: expected {x!r}, got {y!r}")
+
+        compare("", expected, actual, {"name", "provenance", "links", "collision_filter"})
+        for before, after in zip(expected.links, actual.links):
+            if before.inertial is not None and after.inertial is not None:
+                compare(f"body {before.name!r} inertial.", before.inertial, after.inertial, {"source"})
+            elif before.inertial is not after.inertial:
+                differences.append(f"body {before.name!r} inertial: expected {before.inertial!r}, got {after.inertial!r}")
+        return (), tuple(differences)
+
     import mujoco as mj
     import numpy as np
 
-    paths = (src.source_path if src and src.source_format == "mjcf" else None, dst.source_path)
-    if paths[0] == paths[1]:
+    if src and src.source_format == "mjcf" and Path(src.source_path).is_file():
+        canonical = src.source_path  # The canonical backend artifact is already native.
+    else:
+        from .convert import get_exporter
+        from .export_cache import export_cached
+
+        canonical = str(export_cached(expected, get_exporter("mjcf"), None, False).path)
+    if canonical == dst.source_path:
         return (), ()
-    base, model = (mj.MjSpec.from_file(path).compile() if path is not None else None for path in paths)
+    base, model = (mj.MjSpec.from_file(path).compile() for path in (canonical, dst.source_path))
 
     def pairs(m, names):
-        if m is None:
-            return set()
-        # Explicit pairs bypass the ordinary geom masks. The IR only has the
-        # latter, so check the native pair relation separately, at link level.
-        return {frozenset(names.get(m.body(i).name, m.body(i).name) for i in m.geom_bodyid[[a, b]])
+        # Explicit pairs bypass geom masks; the portable IR only has the latter.
+        bodies = [names.get(m.body(i).name, m.body(i).name) for i in range(m.nbody)]
+        return {frozenset((bodies[m.geom_bodyid[a]], bodies[m.geom_bodyid[b]]))
                 for a, b in zip(m.pair_geom1, m.pair_geom2)}
 
     if pairs(base, {}) != pairs(model, body_map):
         return ("native explicit contact pair topology differs",), ()
-    if model.nu != (base.nu if base is not None else len(expected.actuators)):
-        return ("native actuator state layout differs",), ()
+    if (base.nu, base.na, base.nq, base.nv) != (model.nu, model.na, model.nq, model.nv):
+        return ("native joint or actuator state layout differs",), ()
 
-    differences = []
-
-    def compare(label, field, a, b):
-        if not np.array_equal(a, b):
-            differences.append(f"{label} {field}: expected {np.asarray(a).tolist()!r}, got {np.asarray(b).tolist()!r}")
-
-    # Native-specific parameters; portable inertia, passive dynamics and
-    # drive terms are compared using the read-back IR above this layer.
-    for kind, names, fields, defaults in (
-        ("body", body_map, ("gravcomp", "margin"), (0., 0.)),
-        ("joint", joint_map, ("stiffness", "stiffnesspoly", "springyield", "actgravcomp"), (0., 0., 0., 0)),
-        ("tendon", {}, ("armature", "frictionloss", "stiffnesspoly", "dampingpoly"), (0., 0., 0., 0.)),
-        ("actuator", {}, ("armature", "damping", "dampingpoly", "delay"), (0., 0., 0., 0.)),
-    ):
-        tag = "jnt" if kind == "joint" else kind
-        count = "nu" if kind == "actuator" else f"n{tag}"
-        obj_type = mj.mjtObj.__members__["mjOBJ_" + kind.upper()]
-        for i in range(getattr(model, count)):
-            name = mj.mj_id2name(model, obj_type, i) or f"__mj_{kind}_{i}"
-            name = names.get(name, name)
-            j = mj.mj_name2id(base, obj_type, name) if base is not None else -1
-            # Match native unnamed elements in order when both sources use them.
-            if j < 0 and base is not None and i < getattr(base, count) and name == f"__mj_{kind}_{i}":
-                if mj.mj_id2name(base, obj_type, i) is None:
-                    j = i
-            for field, default in zip(fields, defaults):
-                key = f"{tag}_{field}"
-                b = getattr(model, key)[i]
-                a = getattr(base, key)[j] if j >= 0 else np.full_like(b, default)
-                compare(f"{kind} {name!r}", field, a, b)
-            if kind == "joint":
-                sl = slice(model.jnt_dofadr[i], model.jnt_dofadr[i + 1] if i + 1 < model.njnt else model.nv)
-                b = model.dof_dampingpoly[sl]
-                a = base.dof_dampingpoly[base.jnt_dofadr[j]:base.jnt_dofadr[j] + len(b)] if j >= 0 else np.zeros_like(b)
-                compare(f"joint {name!r}", "dampingpoly", a, b)
-    return (), tuple(differences)
-
-
-def native_inertial_differences(expected, actual):
-    """Report inertial deltas below the cross-format structural tolerance too."""
-    native = {link.name: link.inertial for link in actual.links}
-    for link in expected.links:
-        a, b = link.inertial, native[link.name]
-        if (a is None) != (b is None):
-            yield f"body {link.name!r} inertial presence: expected {a is not None!r}, got {b is not None!r}"
-        if a is None or b is None:
-            continue
-        for field in ("mass", "com", "inertia"):
+    def compare(fields, a, b, *, prefix="", skip=lambda name: False):
+        for field in fields:
+            if field.startswith("_") or skip(field):
+                continue
             x, y = getattr(a, field), getattr(b, field)
-            if not _equal(x, y, rel_tol=1e-12, abs_tol=1e-14):
-                yield f"body {link.name!r} inertial.{field}: expected {x!r}, got {y!r}"
+            if not isinstance(x, np.ndarray) and not (prefix and isinstance(x, (bool, int, float))):
+                continue
+            label = f"{prefix}{field}"
+            x, y = np.asarray(x), np.asarray(y)
+            numeric = x.dtype.kind in "fc" and y.dtype.kind in "fc"
+            if np.array_equal(x, y, equal_nan=numeric):
+                continue
+            if x.shape != y.shape:
+                yield f"{label}: expected shape {x.shape}, got {y.shape}"
+            elif x.size <= 8:
+                yield f"{label}: expected {x.tolist()!r}, got {y.tolist()!r}"
+            else:
+                equal = x == y
+                if numeric:
+                    equal |= np.isnan(x) & np.isnan(y)
+                changed = np.flatnonzero(~equal)
+                examples = ", ".join(f"{np.unravel_index(i, x.shape)}: {x.flat[i].item()!r} → {y.flat[i].item()!r}"
+                                     for i in changed[:8].tolist())
+                yield f"{label}: {len(changed)} values differ (canonical → native): {examples}"
+
+    def collision_storage(name):
+        # The collider representation, its spatial indexes and packed string
+        # offsets move if colliders are decomposed. Names/layout are checked
+        # above this layer; comparing storage addresses would report noise.
+        return (name.startswith(("geom_", "mesh_", "pair_", "bvh_", "oct_", "name_"))
+                or name in {"names_map", "body_bvhadr", "body_bvhnum", "body_geomadr", "body_geomnum"})
+
+    return (), (*compare(dir(base), base, model, skip=collision_storage),
+                *compare(dir(base.opt), base.opt, model.opt, prefix="opt."))
 
 
 def collision_variant(expected, actual, *, native):
     """Check geometry eligibility and separate native contact parameters from shape evidence."""
-    from functools import lru_cache
-    from os.path import relpath
-
-    from ._resources import resolve, resource_files
-    from .ir import file_hash
-
-    @lru_cache(maxsize=None)
-    def contents(root):
-        return {"" if path == root else relpath(path, root.parent): file_hash(file)
-                for path, file in resource_files(root).items()}
-
-    def same_ref(a, b):
-        try:
-            return contents(resolve(expected, a)) == contents(resolve(actual, b))
-        except (OSError, ValueError):
-            return False
-
-    def same_shape(a, b):
-        if isinstance(a, Mesh) and isinstance(b, Mesh):
-            return _equal(a, replace(b, path=a.path)) and same_ref(a.path, b.path)
-        return _equal(a, b)
-
     def same_visual(a, b):
-        if not _equal(a.origin, b.origin) or not same_shape(a.geometry, b.geometry):
+        if not _equal(a.origin, b.origin) or not _same_shape(expected, actual, a.geometry, b.geometry):
             return False
         if a.material is None or b.material is None:
             return a.material is b.material
         refs = {f.name: getattr(a.material, f.name) for f in fields(a.material) if f.name.endswith("_texture")}
         for name, first in refs.items():
             second = getattr(b.material, name)
-            if bool(first) != bool(second) or first and not same_ref(first, second):
+            if bool(first) != bool(second) or first and not _same_resource(expected, actual, first, second):
                 return False
         return _equal(a.material, replace(b.material, **refs))
 
@@ -342,7 +323,7 @@ def collision_variant(expected, actual, *, native):
             differences.extend(f"collider {link.name!r}/{x.name!r} → {y.name!r} contact: expected {x.contact!r}, got {y.contact!r}"
                                for x, y in correspondence if not _equal(x.contact, y.contact, rel_tol=1e-12, abs_tol=1e-14))
         if len(a) != len(b) or any(not _equal(x.origin, y.origin) or x.mesh_approximation != y.mesh_approximation
-                                   or not same_shape(x.geometry, y.geometry) for x, y in zip(a, b)):
+                                   or not _same_shape(expected, actual, x.geometry, y.geometry) for x, y in zip(a, b)):
             changed.append((link.name, a, b))
     if problems or not changed:
         return tuple(problems), {}, tuple(differences)
