@@ -142,8 +142,10 @@
     hull vertices. The native collider has six vertices, 0.702 mm thickness on that same axis, and a
     volume of 3.74e-7 m³ rather than 1.17e-9 m³; sampled signed-distance error is 10.38 mm against
     the 1 mm gate. Setting the public hull minThickness to zero did not
-    restore that source hull. The audit verifies that the native hull thickens along the canonical
-    sheet normal and remains near the authored footprint; an unmatched shape is not attributed to this.
+    restore that source hull. Sharpa palm030/palm031 and two Seeed Rebot splinters also gained
+    0.61–0.70 mm along their canonical thin axis while remaining near their authored footprints.
+    The audit requires that measured signature in the actual matched shape; it does not assign
+    the cause to unmatched or shrinking hulls.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The Kit convex cooker can preserve near-planar GPU collision meshes without inflation.
   probe: null

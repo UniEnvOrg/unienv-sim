@@ -421,10 +421,15 @@ def _physx_thin_hull(canonical, loaded):
     p, q = before @ axes.T, after @ axes.T
     size, cooked = np.ptp(p, axis=0), np.ptp(q, axis=0)
     offset = ((q.max(axis=0) + q.min(axis=0)) - (p.max(axis=0) + p.min(axis=0))) * .5
-    if not (0. < size[2] <= 1e-5 and min(size[:2]) >= 100. * size[2]
-            and 100. * size[2] <= cooked[2] <= .002 and abs(offset[2]) <= cooked[2] * .5
-            and np.all((cooked[:2] >= size[:2] * .5) & (cooked[:2] <= size[:2] * 2.))
-            and np.all(np.abs(offset[:2]) <= size[:2] * .25) and loaded.volume >= 10. * canonical.volume):
+    # The witnessed cooker increases the minor extent by around 0.7 mm.
+    # This also covers sub-millimetre splinters, but not ordinary hulls
+    # reduced by general cooking tolerances or solids with shifted centers.
+    growth = cooked[2] - size[2]
+    if not (0. < size[2] <= .0004 and max(size[:2]) >= 100. * size[2]
+            and .0005 <= growth <= .0009 and cooked[2] >= 2. * size[2]
+            and abs(offset[2]) <= cooked[2] * .5
+            and np.all((cooked[:2] >= size[:2] * .75) & (cooked[:2] <= size[:2] + .001))
+            and np.all(np.abs(offset[:2]) <= size[:2] * .25 + .00025) and loaded.volume >= 2. * canonical.volume):
         return None
     return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_thin_convex_cooking',
             'canonical_vertices': len(before), 'cooked_vertices': len(after), 'normal': axes[2].tolist(),
