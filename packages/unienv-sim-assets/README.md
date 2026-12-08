@@ -27,7 +27,7 @@ pins need no metadata download.
 `resolve(ref)` returns a verified manifest directory; `load(ref)` opens it as
 a UniEnv Sim `Asset`. `Asset.load()` also accepts the registered `hf://` and
 `local://` schemes. `HF_HUB_OFFLINE=1` or `offline=True` restricts Hub refs to
-complete store entries (cached yanks are excluded from ranges, not exact pins);
+complete store entries (observed index yanks are excluded from ranges, not exact pins);
 explicit `local://` refs still read configured roots
 in place. `UNIENV_SIM_ASSETS_LOCAL` takes a platform path-separated root list.
 `UNIENV_SIM_ASSETS_POLICY=public-only` rejects non-public packages, including
@@ -38,6 +38,7 @@ By default, the resolver reuses a complete version if file sizes and mtimes matc
 Strict mode (`UNIENV_SIM_ASSETS_STRICT=1` or `resolve(ref, strict=True)`) SHA-256 hashes every extracted file on a hit and raises `IntegrityError` if any content fails verification.
 New installations always verify archive and file hashes, including externals,
 then remove the archives and publish the extracted directory atomically.
+An interrupted repair swap is completed under the same release lock before a resolver reuses it.
 
 The sidecar `files` map lists archive members; `external` entries carry their
 usual `name`, `url`, `rev`, `path`, `mount` and `include` fields plus a locked

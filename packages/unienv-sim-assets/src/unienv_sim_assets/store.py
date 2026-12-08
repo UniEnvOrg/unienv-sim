@@ -197,9 +197,70 @@ def _verify(root, expected):
             raise IntegrityError(f"SHA-256 mismatch for {name!r}")
 
 
+
+def _replacement(path):
+    return path.with_name(f".{path.name}.repair")
+
+
+def _backup(path):
+    return path.with_name(f".{path.name}.previous")
+
+
+def installed_names(parent):
+    """The stable release lock name is present even during the publication swap."""
+    if not parent.is_dir():
+        return set()
+    return {p.name[1:-5] if p.name.startswith(".") and p.name.endswith(".lock") else p.name
+            for p in parent.iterdir()}
+
+
+def _recover(path):
+    # Hold the release lock across recovery and inspection. Recovery files are
+    # outside extraction scratch and ignored by expiry; only this lock owns them.
+    replacement, backup = _replacement(path), _backup(path)
+    if replacement.exists():
+        read_stamp(replacement)
+        if path.exists() or path.is_symlink():
+            path.rename(backup)
+        replacement.rename(path)
+    elif not (path.exists() or path.is_symlink()) and backup.exists():
+        backup.rename(path)
+    if backup.exists():
+        shutil.rmtree(backup)
+
+
+def _cached_metadata(path):
+    if not (path / STAMP).is_file():
+        return None
+    stamp = read_stamp(path)
+    if not _regular(path / SIDECAR):
+        raise IntegrityError(f"Linked or non-regular sidecar: {path}")
+    return stamp, _mapping(read_json(path / SIDECAR), "stored metadata")
+
+
+def cached_metadata(path):
+    if not path.parent.is_dir():
+        return None
+    with lock(entry_lock(path)):
+        _recover(path)
+        return _cached_metadata(path)
+
+
+def record_yank(path, yanked):
+    with lock(entry_lock(path)):
+        _recover(path)
+        metadata = _cached_metadata(path)
+        if metadata is None or metadata[1].get("yanked", False) == yanked:
+            return
+        with TemporaryDirectory(dir=path.parent, prefix=".metadata-") as directory:
+            pending = Path(directory) / SIDECAR
+            pending.write_text(json.dumps({**metadata[1], "yanked": yanked}), encoding="utf-8")
+            pending.replace(path / SIDECAR)
+
 def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, strict=False):
     """Publish one version under the same entry lock used by cache eviction."""
     with lock(entry_lock(path)):
+        _recover(path)
         if path.exists() or path.is_symlink():
             try:
                 stamp = read_stamp(path)
@@ -224,12 +285,6 @@ def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, stric
                         raise IntegrityError(f"Stored package changed and cannot be repaired offline: {path}")
                     warnings.warn(f"Stored package files changed; re-extracting {path}", RuntimeWarning, stacklevel=2)
                     _install(path, digest, sidecar, inventory, fetch, validate, replacing=True)
-                    stored = sidecar
-                if stored.get("yanked") != sidecar.get("yanked"):
-                    with TemporaryDirectory(dir=path.parent, prefix=".metadata-") as directory:
-                        pending = Path(directory) / SIDECAR
-                        pending.write_text(json.dumps(sidecar), encoding="utf-8")
-                        pending.replace(path / SIDECAR)
             except (KeyError, TypeError, ValueError, OSError) as exc:
                 raise IntegrityError(f"Invalid cached package {path}: {exc}") from exc
         else:
@@ -274,13 +329,8 @@ def _install(path, digest, sidecar, inventory, fetch, validate, *, replacing=Fal
                 # Keep the old public tree during download and validation.
                 # Both renames are under the release entry lock.
                 if replacing:
-                    prior = work / "prior"
-                    path.rename(prior)
-                    try:
-                        target.rename(path)
-                    except BaseException:
-                        prior.rename(path)
-                        raise
+                    target.rename(_replacement(path))
+                    _recover(path)
                 else:
                     target.rename(path)
             except (BadZipFile, KeyError, OSError, RuntimeError, ValueError, ZlibError) as exc:

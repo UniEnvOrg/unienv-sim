@@ -143,12 +143,24 @@ def _select_remote(repo, ref, token, policy):
             raise ValueError("Expected index schema 1")
         _require_tier(policy, index.get("tier", "public"), str(ref))
         rows = _mapping(_mapping(index.get("packages"), "packages").get(ref.id, {}), "versions")
+        parent = store.repo_store(repo) / ref.id
+        installed = store.installed_names(parent)
         candidates = []
+        yanks = {}
         for name, row in rows.items():
             version = Version.parse(name)
             row = _mapping(row, "version record")
-            if _matches(ref, version) and (row.get("yanked") is None or _exact(ref)):
+            yanked = row.get("yanked") is not None
+            if name in installed:
+                yanks[name] = yanked
+            if _matches(ref, version) and (not yanked or _exact(ref)):
                 candidates.append((version, row))
+        for name, yanked in yanks.items():
+            try:
+                store.record_yank(parent / name, yanked)
+            except (IntegrityError, OSError, ValueError):
+                # Broken metadata is not usable as an offline entry anyway.
+                continue
         if not candidates:
             raise PackageNotFound(f"No version in {repo} matches {ref}")
         version, row = max(candidates, key=lambda item: (item[0].precedence, str(item[0])))
@@ -176,19 +188,20 @@ def _select_cached(repo, ref, policy):
         _require_tier(policy, "nc", str(ref))
     parent = store.repo_store(repo) / ref.id
     candidates = []
-    for path in parent.iterdir() if parent.is_dir() else ():
+    names = (str(_version_spec(ref.spec)[1]),) if _exact(ref) else store.installed_names(parent)
+    for name in names:
         try:
-            version = Version.parse(path.name)
+            version = Version.parse(name)
         except ValueError:
             continue
-        if _matches(ref, version) and (path / store.STAMP).is_file():
-            candidates.append((version, path))
+        if _matches(ref, version):
+            candidates.append((version, parent / name))
     for version, path in sorted(candidates, key=lambda item: (item[0].precedence, str(item[0])), reverse=True):
         try:
-            digest = _digest(store.read_stamp(path).get("digest"))
-            if not store._regular(path / store.SIDECAR):
-                raise ValueError("linked or non-regular sidecar")
-            stored = _mapping(store.read_json(path / store.SIDECAR), "stored metadata")
+            if (cached := store.cached_metadata(path)) is None:
+                continue
+            stamp, stored = cached
+            digest = _digest(stamp.get("digest"))
             release = _string(stored.get("release"), "release revision")
             if type(stored.get("yanked", False)) is not bool:
                 raise ValueError("invalid yank status")

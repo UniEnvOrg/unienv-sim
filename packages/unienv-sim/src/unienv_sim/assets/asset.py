@@ -17,6 +17,7 @@ from types import MappingProxyType
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union, TYPE_CHECKING
 import warnings
 
+from ..errors import AssetIntegrityError
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import export_cache
@@ -524,6 +525,9 @@ class Asset:
                 source = _resolve_ref(ref, match[1].lower(), package)
                 current_manifest = read_manifest(source.manifest_path)
                 resolved = cls.load(source).to_dict()
+            except AssetIntegrityError as exc:
+                source = current_manifest = None  # do not use any supplied files from this package
+                differences.append(f"current package failed verification ({exc})")
             except (AssetError, KeyError, OSError, TypeError, ValueError) as exc:
                 differences.append(f"current package could not be inspected ({exc})")
             else:
