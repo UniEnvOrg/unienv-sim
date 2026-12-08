@@ -4140,6 +4140,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.GeomOverride.collision_only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_only
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4390,6 +4401,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.AssetOverrides.collision_geoms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_geoms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.assets.overrides.AssetOverrides.to_dict" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -4413,6 +4435,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.disables_colliders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;disables_colliders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.disabled_collision_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;disabled_collision_keys
+      
+    </span>
+  </a>
   
 </li>
       
@@ -9764,6 +9808,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.GeomOverride.collision_only" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_only
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10014,6 +10069,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.AssetOverrides.collision_geoms" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collision_geoms
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.assets.overrides.AssetOverrides.to_dict" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10037,6 +10103,28 @@
         
       </ul>
     </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.disables_colliders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;disables_colliders
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.overrides.disabled_collision_keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;disabled_collision_keys
+      
+    </span>
+  </a>
   
 </li>
       
@@ -10209,6 +10297,22 @@ at the owning spec's <code>resample_on</code> phase. Structural overrides are st
         </tr>
       </thead>
       <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            disables_colliders (unienv_sim.assets.overrides.disables_colliders)" href="#unienv_sim.assets.overrides.disables_colliders">disables_colliders</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Whether an authored collision-only rule can remove native contact shapes.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            disabled_collision_keys (unienv_sim.assets.overrides.disabled_collision_keys)" href="#unienv_sim.assets.overrides.disabled_collision_keys">disabled_collision_keys</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Return native collision keys whose effective enabled override is false.</p>
+                </div>
+              </td>
+            </tr>
             <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            apply_overrides (unienv_sim.assets.overrides.apply_overrides)" href="#unienv_sim.assets.overrides.apply_overrides">apply_overrides</a></code></td>
               <td>
@@ -11559,7 +11663,8 @@ at the owning spec's <code>resample_on</code> phase. Structural overrides are st
    (unienv_sim.scene.dist.Value)" href="../../scene/dist/#unienv_sim.scene.dist.Value">Value</a></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">groups</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="typing.Tuple">Tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">...</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">enabled</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">collision_only</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -11741,6 +11846,23 @@ at the owning spec's <code>resample_on</code> phase. Structural overrides are st
       class-attribute
       instance-attribute
    (unienv_sim.assets.overrides.GeomOverride.enabled)" href="#unienv_sim.assets.overrides.GeomOverride.enabled">enabled</a></code></td>
+            <td>
+                  <code><span title="typing.Optional">Optional</span>[<span title="bool">bool</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            collision_only
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.assets.overrides.GeomOverride.collision_only)" href="#unienv_sim.assets.overrides.GeomOverride.collision_only">collision_only</a></code></td>
             <td>
                   <code><span title="typing.Optional">Optional</span>[<span title="bool">bool</span>]</code>
             </td>
@@ -11959,6 +12081,29 @@ at the owning spec's <code>resample_on</code> phase. Structural overrides are st
 
 <a href="#unienv_sim.assets.overrides.GeomOverride.enabled" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">enabled</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.overrides.GeomOverride.collision_only" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collision_only</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.overrides.GeomOverride.collision_only" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collision_only</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="bool">bool</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12771,7 +12916,13 @@ and <code>kind</code> is given.</p>
       dataclass
    (unienv_sim.assets.ir.CollisionFilter)" href="../ir/#unienv_sim.assets.ir.CollisionFilter">CollisionFilter</a></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">scale</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n">collision_geoms</span><span class="p">:</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            GeomOverride
+
+
+  
+      dataclass
+   (unienv_sim.assets.overrides.GeomOverride)" href="#unienv_sim.assets.overrides.GeomOverride">GeomOverride</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="dict">dict</span></span><span class="p">(),</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12984,6 +13135,28 @@ and <code>kind</code> is given.</p>
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            collision_geoms
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.assets.overrides.AssetOverrides.collision_geoms)" href="#unienv_sim.assets.overrides.AssetOverrides.collision_geoms">collision_geoms</a></code></td>
+            <td>
+                  <code><span title="typing.Mapping">Mapping</span>[<span title="str">str</span>, <a class="autorefs autorefs-internal" title="            GeomOverride
+
+
+  
+      dataclass
+   (unienv_sim.assets.overrides.GeomOverride)" href="#unienv_sim.assets.overrides.GeomOverride">GeomOverride</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -13189,6 +13362,34 @@ and <code>kind</code> is given.</p>
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.overrides.AssetOverrides.collision_geoms" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collision_geoms</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.overrides.AssetOverrides.collision_geoms" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collision_geoms</span><span class="p">:</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            GeomOverride
+
+
+  
+      dataclass
+   (unienv_sim.assets.overrides.GeomOverride)" href="#unienv_sim.assets.overrides.GeomOverride">GeomOverride</a></span><span class="p">]</span> <span class="o">=</span> <span class="n"><span title="dataclasses.field">field</span></span><span class="p">(</span><span class="n"><span title="dataclasses.field(default_factory)">default_factory</span></span><span class="o">=</span><span class="n"><span title="dict">dict</span></span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -13242,6 +13443,53 @@ and <code>kind</code> is given.</p>
 
 </div>
 
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.assets.overrides.disables_colliders" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">disables_colliders</span>
+
+
+<a href="#unienv_sim.assets.overrides.disables_colliders" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">disables_colliders</span><span class="p">(</span><span class="n">overrides</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            AssetOverrides
+
+
+  
+      dataclass
+   (unienv_sim.assets.overrides.AssetOverrides)" href="#unienv_sim.assets.overrides.AssetOverrides">AssetOverrides</a></span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="bool">bool</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Whether an authored collision-only rule can remove native contact shapes.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.assets.overrides.disabled_collision_keys" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">disabled_collision_keys</span>
+
+
+<a href="#unienv_sim.assets.overrides.disabled_collision_keys" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">disabled_collision_keys</span><span class="p">(</span><span class="n">overrides</span><span class="p">,</span> <span class="n">targets</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return native collision keys whose effective enabled override is false.</p>
+<p>Shared rules can win over collision-only rules. Resolve both against the
+native targets, including explicit MJCF pair endpoints with zero masks.</p>
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
