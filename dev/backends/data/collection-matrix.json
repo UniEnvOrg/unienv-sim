@@ -2346,5 +2346,341 @@
         }
       }
     }
+  },
+  "S4": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "envs": 6,
+        "reset_mask": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "choice_before_reset": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "choice_after_reset": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "build_generation_unchanged": true,
+        "probe_z_m": [
+          0.7396330237388611,
+          -0.07767698168754578,
+          0.7396330237388611,
+          -0.07767698168754578,
+          -0.07767698168754578,
+          -0.07767698168754578
+        ],
+        "unmasked_choices_unchanged": true
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "envs": 6,
+        "reset_mask": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "choice_before_reset": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "choice_after_reset": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "build_generation_unchanged": true,
+        "probe_z_m": [
+          0.7396329641342163,
+          -0.07767713069915771,
+          0.7396329641342163,
+          -0.07767713069915771,
+          -0.07767713069915771,
+          -0.07767713069915771
+        ],
+        "unmasked_choices_unchanged": true
+      }
+    },
+    "mjx": {
+      "status": "refused",
+      "rung": "new-world",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "rule_id": "slot.unsupported",
+        "fallback": "fresh world with one fixed S1 table",
+        "fallback_envs": 1,
+        "fresh_world_probe_z_m": 0.7396332025527954
+      },
+      "code": "slot.unsupported"
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "envs": 6,
+        "reset_mask": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "choice_before_reset": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "choice_after_reset": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "build_generation_unchanged": true,
+        "probe_z_m": [
+          0.7398920655250549,
+          -0.07767713069915771,
+          0.7398920655250549,
+          -0.07767713069915771,
+          -0.07767713069915771,
+          -0.07767713069915771
+        ],
+        "unmasked_choices_unchanged": true
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "envs": 6,
+        "reset_mask": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "choice_before_reset": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "choice_after_reset": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "build_generation_unchanged": true,
+        "probe_z_m": [
+          0.7400000691413879,
+          -0.07394569367170334,
+          0.7400000691413879,
+          -0.07394569367170334,
+          -0.07394569367170334,
+          -0.07394569367170334
+        ],
+        "unmasked_choices_unchanged": true
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "envs": 6,
+        "reset_mask": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "choice_before_reset": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "choice_after_reset": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "build_generation_unchanged": true,
+        "probe_z_m": [
+          0.739632785320282,
+          -0.08429902791976929,
+          0.739632785320282,
+          -0.08429902791976929,
+          -0.08429902791976929,
+          -0.08429902791976929
+        ],
+        "unmasked_choices_unchanged": true
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "park",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "gains": "none",
+        "contact": "default gravity and contact",
+        "controller": "none"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_table_set.py::test_fixed_table_choices",
+        "seed": 51,
+        "tabletop_z_m": 0.7,
+        "sphere_radius_m": 0.04,
+        "simulated_s": 0.45,
+        "envs": 6,
+        "reset_mask": [
+          true,
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "choice_before_reset": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "choice_after_reset": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "build_generation_unchanged": true,
+        "probe_z_m": [
+          0.7400000691413879,
+          -0.07394569367170334,
+          0.7400000691413879,
+          -0.07394569367170334,
+          -0.07394569367170334,
+          -0.07394569367170334
+        ],
+        "unmasked_choices_unchanged": true
+      }
+    }
   }
 }
