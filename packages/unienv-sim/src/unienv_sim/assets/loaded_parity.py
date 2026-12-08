@@ -243,6 +243,23 @@ class _CollisionEvidence(Audit):
         super().compare(check, subject, expected, actual, **kwargs)
 
 
+def _publication_part_selections(handle, links, path=()):
+    """Map selected input handles to their owning links in the realized graft."""
+    composition = handle.composition
+    if composition is None or composition.realization == 'supplied':
+        # An indivisible supplied realization consumes no separate part sources.
+        if path:
+            yield {'part': list(path), 'source_key': handle.source_key, 'links': links}
+        return
+    by_part = {}
+    for outer, local in links.items():
+        if local in composition.names:
+            name, inner = composition.names[local]
+            by_part.setdefault(name, {})[outer] = inner
+    for name, child in composition.parts.items():
+        yield from _publication_part_selections(child, by_part.get(name, {}), (*path, name))
+
+
 def _publication_evidence(a, handle, model, seed, *, assembled):
     if assembled:
         check = handle.consistency
@@ -250,6 +267,9 @@ def _publication_evidence(a, handle, model, seed, *, assembled):
                                       'differences': list(check.problems),
                                       'native_differences': list(check.native_differences)} if check is not None else
                                      {'status': 'not_run', 'reason': 'adapter did not report check_realization'})
+
+        if getattr(handle, 'composition', None) is not None:
+            a.evidence['part_selections'] = list(_publication_part_selections(handle, {link.name: link.name for link in a.ir.links}))
 
     selected = handle.selected_part_ir()
     if a.ir.content_hash() == selected.content_hash():
