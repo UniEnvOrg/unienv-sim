@@ -142,6 +142,62 @@ class Episode:
         self.close()
 
 
+def _recorded_packages(scene):
+    """Read legacy licence evidence from JSON only, without resolving asset refs."""
+    def group(record, key):
+        values = record.get(key, ())
+        return values.get("_tuple", ()) if isinstance(values, Mapping) else values
+
+    def packages(asset):
+        if not isinstance(asset, Mapping):
+            return
+        if isinstance(package := asset.get("package"), Mapping):
+            yield package
+        if isinstance(recipe := asset.get("composition"), Mapping):
+            parts = recipe.get("parts", {})
+            for part in parts.get("_mapping", parts).values():
+                yield from packages(part)
+
+    for key in ("robots", "objects", "deformables"):
+        for entity in group(scene, key):
+            yield from packages(entity.get("asset"))
+    for slot in group(scene, "slots"):
+        for choice in group(slot, "choices"):
+            yield from packages(choice.get("asset"))
+    if isinstance(backdrop := scene.get("backdrop"), Mapping):
+        for option in group(backdrop, "options"):
+            if isinstance(value := option.get("value"), Mapping):
+                yield from packages(value.get("asset"))
+
+
+def _licence_metadata(episodes):
+    from ..assets.manifest import license_labels, license_tier
+
+    licenses, attribution = set(), {}
+    non_commercial = False
+
+    def collect(row):
+        nonlocal non_commercial
+        labels = license_labels(row.get("licenses"))
+        licenses.update(labels)
+        non_commercial |= row.get("tier") == "nc" or any(license_tier(label) == "nc" for label in labels)
+        if credit := row.get("attribution"):
+            attribution[json.dumps(credit, sort_keys=True)] = credit
+        for part in row.get("parts", {}).values():
+            collect(part)
+
+    for episode in episodes:
+        rows = episode.metadata.get("build_report", {}).get("assets_provenance")
+        if rows is None:
+            for package in _recorded_packages(episode.metadata.get("scene", {})):
+                collect(package)
+        else:
+            for consumer in rows.values():
+                for row in consumer.values():
+                    collect(row)
+    return {"licenses": sorted(licenses), "attribution": list(attribution.values()), "non_commercial": non_commercial}
+
+
 def export_lerobot(episodes, root, *, task=None, features=None, videos=True, batch_frames=128, **options):
     """Export completed episodes through UniEnv's LeRobot writer; keep provenance alongside it.
 
@@ -170,6 +226,23 @@ def export_lerobot(episodes, root, *, task=None, features=None, videos=True, bat
             for start in range(0, len(ep), batch_frames):
                 writer.add_frames(ep.buffer[start:min(start + batch_frames, len(ep))], text)
             writer.save_episode()
-    path = Path(root) / "meta" / "unienv_episodes.json"
-    path.write_text(json_text([ep.metadata for ep in episodes]) + "\n", encoding="utf-8")
+    root = Path(root)
+    metadata = _licence_metadata(episodes)
+    info = root / "meta" / "info.json"
+    info.write_text(json.dumps({**json.loads(info.read_text(encoding="utf-8")), **metadata}, indent=4) + "\n",
+                    encoding="utf-8")
+    (root / "meta" / "unienv_episodes.json").write_text(json_text([ep.metadata for ep in episodes]) + "\n", encoding="utf-8")
+    # Use the standard LeRobot card paths; asset licences are provenance,
+    # not a blanket licence grant to the entire dataset.
+    card = ("---\ntask_categories: [robotics]\ntags: [LeRobot, UniEnv]\nconfigs:\n"
+            "- config_name: default\n  data_files: data/*/*.parquet\n")
+    card += "".join(f"{key}: {json.dumps(value)}\n" for key, value in metadata.items())
+    card += (f"---\n\n# LeRobot dataset\n\n{writer.num_episodes} episodes, {writer.num_frames} frames at {fps} fps.\n\n"
+             "## Asset licences and attribution\n\n")
+    card += "Asset licences: " + (", ".join(metadata["licenses"]) or "not recorded") + ".\n\n"
+    if metadata["non_commercial"]:
+        card += "This dataset includes assets with non-commercial restrictions.\n\n"
+    for credit in metadata["attribution"]:
+        card += "```json\n" + json.dumps(credit, indent=2, ensure_ascii=False) + "\n```\n\n"
+    (root / "README.md").write_text(card, encoding="utf-8")
     return writer

@@ -2,12 +2,12 @@
 from __future__ import annotations
 
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from typing import Callable, Mapping, TYPE_CHECKING
+from typing import Callable, Iterable, Literal, Mapping, TYPE_CHECKING
 from types import MappingProxyType
 
 from ..scene.alternatives import Alternative, Alternatives
@@ -17,6 +17,56 @@ if TYPE_CHECKING:
 
 
 _ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
+
+
+Tier = Literal["public", "nc", "local"]
+_PUBLIC = frozenset({"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "CC-BY-4.0", "CC0-1.0"})
+
+
+def license_tier(label: str) -> Tier:
+    """Classify a package licence label; unrecognized terms are local-only."""
+    if label in _PUBLIC:
+        return "public"
+    if "-NC-" in label or label == "LicenseRef-Tianji-Marvin":
+        return "nc"
+    return "local"
+
+
+_TIERS = ("public", "nc", "local")
+
+
+def package_tier(labels: Iterable[str]) -> Tier:
+    """Use the most restrictive file's tier; no licence evidence is local-only."""
+    return max(map(license_tier, labels), key=_TIERS.index, default="local")
+
+
+def license_labels(value) -> tuple[str, ...]:
+    """Normalize either a per-file licence map or a list of SPDX/LicenseRef labels."""
+    if isinstance(value, Mapping):
+        value = value.values()
+    elif not isinstance(value, (list, tuple)):
+        return ()
+    return tuple(sorted({label for label in value if isinstance(label, str) and label.strip()}))
+
+
+def read_local_package(root: Path) -> tuple[Path, dict]:
+    """Read authored TOML before staged JSON, without resolving or trusting identity."""
+    path = root / "package.toml"
+    try:
+        stream = path.open("rb")
+    except FileNotFoundError:
+        path = root / "package.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+    else:
+        with stream:
+            try:
+                import tomllib
+            except ModuleNotFoundError:  # Python 3.10
+                import tomli as tomllib
+            data = tomllib.load(stream)
+    if not isinstance(data, dict):
+        raise ValueError(f"{path}: expected a package metadata object")
+    return path, data
 
 
 @dataclass(frozen=True)
@@ -30,6 +80,8 @@ class ResolvedAssetSource:
     package: Mapping | None = None
     context: Callable[[], AbstractContextManager] = nullcontext
     retry: Callable[[], ResolvedAssetSource] | None = None
+    digest: str | None = None  # provenance only, not a replay pin
+    licenses: tuple[str, ...] = ()
 
     @property
     def manifest_path(self):
@@ -56,6 +108,21 @@ class AssetManifest:
     package: Mapping | None = None
     interface: PartInterface | None = None
     composition: Path | None = None
+    resolved_digest: str | None = None
+    resolved_licenses: tuple[str, ...] = ()
+    local_provenance: Mapping | None = None
+
+    def with_local_provenance(self):
+        """Read sibling declarations without adding identity fields to replay."""
+        try:
+            _, data = read_local_package(self.path.parent)
+        except FileNotFoundError:
+            return self
+        labels = license_labels(data.get("licenses"))
+        provenance = {"licenses": labels, "tier": package_tier(labels)} if labels else {}
+        if attribution := data.get("attribution"):
+            provenance["attribution"] = attribution
+        return replace(self, local_provenance=provenance)
 
     def files(self):
         sources = (path for src in self.sources.values() for path in (

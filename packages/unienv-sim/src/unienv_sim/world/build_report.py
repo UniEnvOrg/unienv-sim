@@ -6,7 +6,7 @@ from dataclasses import replace
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
 
-REPORT_VERSION = 4  # collision variant hull evidence under assets
+REPORT_VERSION = 5  # package identity and licence provenance
 
 SENSOR_RULES = ParityRules("sensor", (
     ParityRule("sensor.native", "sensor.implementation", "native", "read backend sensor"),
@@ -258,6 +258,36 @@ def asset_report(self):
     return report
 
 
+def _asset_provenance(asset):
+    from ..assets.manifest import license_labels
+
+    manifest = asset.manifest if asset is not None else None
+    package = (manifest.package or {}) if manifest is not None else getattr(asset, "_recorded_package", None) or {}
+    local = (manifest.local_provenance or {}) if manifest is not None else {}
+    row = {key: package.get(key) for key in ("ref", "id", "version", "digest", "tier")}
+    labels = set(license_labels(package.get("licenses"))) | set(local.get("licenses", ()))
+    if manifest is not None:
+        labels.update(manifest.resolved_licenses)
+        labels.update(manifest.licenses.values())
+        if manifest.resolved_digest is not None:
+            row["digest"] = manifest.resolved_digest
+    row["licenses"] = sorted(labels)
+    row["attribution"] = local.get("attribution") or package.get("attribution", {})
+    if local.get("tier") == "nc" or row["tier"] is None:
+        row["tier"] = local.get("tier")
+    if asset is not None and asset.composition is not None:
+        row["parts"] = {name: _asset_provenance(part) for name, part in asset.composition.parts.items()}
+    return row
+
+
+def _assets_provenance(world):
+    consumers = [(f"{world.backend_name}:physics", world.physics_assets)]
+    if world.render_pipeline is not None:
+        consumers.extend(world.render_pipeline._routed_visual_assets())
+    return {consumer: {name: _asset_provenance(getattr(handle, "_asset", None)) for name, handle in assets.items()}
+            for consumer, assets in consumers if assets}
+
+
 def _plan_deformables(self):
     """Compute static rest and calibration evidence once per frozen scene."""
     if self._parity._deformable is not None:
@@ -369,5 +399,6 @@ def build_report(self):
         if pipeline is not None else {},
         assets={consumer: {entity: selection.to_metadata() for entity, selection in rows.items()}
                 for consumer, rows in assets.items()}, materials=materials,
+        assets_provenance=_assets_provenance(self),
         backdrop=pipeline.backdrop_report() if pipeline is not None else {},
     )

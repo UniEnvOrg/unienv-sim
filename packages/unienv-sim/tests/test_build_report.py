@@ -37,7 +37,7 @@ def test_reports_only_applied_lighting_and_filters_outputs():
     env = make_env(world, [])
     try:
         report = world.build_report()
-        assert report['version'] == 4 and report['status'] == 'built'
+        assert report['version'] == 5 and report['status'] == 'built'
         assert json.loads(json.dumps(report, allow_nan=False)) == report
         rgb = world.render_pipeline.output_metadata('view', 'rgb')
         depth = world.render_pipeline.output_metadata('view', 'depth')

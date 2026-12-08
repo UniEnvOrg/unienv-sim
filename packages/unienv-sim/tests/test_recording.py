@@ -117,6 +117,123 @@ def test_episode_contract_and_masked_resets(tmp_path):
     assert sorted(rows) == [(0, 1, "reset"), (0, 1, "terminated"), (1, 2, "terminated")]
 
 
+def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
+    pytest.importorskip("h5py")
+    pytest.importorskip("pyarrow")
+    pytest.importorskip("av")
+    library = pytest.importorskip("unienv_sim_assets")
+    from importlib import metadata
+
+    from unienv_sim_assets.resolver import resolve_source
+
+    # Discover the worktree plugin without requiring an editable install.
+    entry = metadata.EntryPoint("local", f"{resolve_source.__module__}:resolve_source", "unienv_sim.asset_resolvers")
+    installed = metadata.entry_points
+    monkeypatch.setattr(metadata, "entry_points", lambda *, group: (entry,) if group == entry.group else installed(group=group))
+    monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(tmp_path / "library"))
+
+    spec = scene()
+    arm = spec.robots[0].asset
+    credits = {"text": "Model by the fixture authors", "notices": ["NOTICE"]}
+    part_id = "robots/parts/arms/test_arm"
+    assembled_id = "robots/assembled/test_assembly"
+    prop_id = "objects/fixtures/test_prop"
+    path_id = "objects/fixtures/path_only"
+
+    def package(id_, manifest, licenses, attribution=None):
+        path = tmp_path / "library" / id_
+        path.mkdir(parents=True)
+        if "sources" in manifest:
+            (path / "model.json").write_text(json.dumps(arm.ir.to_dict()), encoding="utf-8")
+        (path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+        raw = {"id": id_, "version": "1.2.3", "licenses": licenses}
+        if attribution:
+            raw["attribution"] = attribution
+        (path / "package.json").write_text(json.dumps(raw), encoding="utf-8")
+        return path
+
+    refs = {id_: f"local://{id_}@1.2.3" for id_ in (part_id, assembled_id, prop_id, path_id)}
+    part = package(part_id, {"sources": {"*": "model.json"}, "interface": {
+        "role": "arm", "frames": {"flange": {"link": "tip", "pose": [0, 0, 0, 1, 0, 0, 0]}}}},
+        {"model.json": "LicenseRef-Tianji-Marvin", "manifest.json": "Unspecified"}, credits)
+    assembled = package(assembled_id, {"composition": "recipe.json"}, {"recipe.json": "Apache-2.0"}, credits)
+    (assembled / "recipe.json").write_text(json.dumps({"root": "arm", "parts": {"arm": refs[part_id]}, "mounts": []}),
+                                         encoding="utf-8")
+    package(prop_id, {"sources": {"*": "model.json"}, "package": {
+        "licenses": {"model.json": "MIT"}}}, {"model.json": "MIT"})
+    path = package(path_id, {"sources": {"*": "model.json"}}, {"model.json": "CC-BY-NC-4.0"}, credits)
+    # Authored local metadata is supported before stage (and thus
+    # without any staged JSON).
+    (path / "package.json").rename(path / "old-package.json")
+    (path / "package.toml").write_text(f'''id = "{path_id}"
+version = "1.2.3"
+kind = "fixture"
+[licenses]
+"model.json" = "CC-BY-NC-4.0"
+[attribution]
+text = "{credits["text"]}"
+notices = ["NOTICE"]
+''', encoding="utf-8")
+    assert library.resolve(refs[path_id]).tier == "nc"
+    robot = Asset.load(refs[assembled_id])
+    prop = Asset.load(refs[prop_id])
+    assert "digest" not in robot.to_dict()["package"]
+    spec = replace(spec, robots=[replace(spec.robots[0], asset=robot)], objects=[
+        ObjectSpec("prop", prop, fixed=True), ObjectSpec("path", path, fixed=True)])
+    env, recorder = task_env(spec, record=tmp_path / "recording")
+    try:
+        env.reset()
+        env.step(np.array([[.5, 0.]]))
+    finally:
+        env.close()
+
+    with Episode(recorder.episodes[0]) as episode:
+        rows = episode.metadata["build_report"]["assets_provenance"]
+        row = rows["reference:physics"]["arm"]
+        assert rows["reference:physics"]["prop"]["licenses"] == ["MIT"]
+        path_row = rows["reference:physics"]["path"]
+        assert path_row == {"ref": None, "id": None, "version": None, "digest": None,
+                            "tier": "nc", "licenses": ["CC-BY-NC-4.0"], "attribution": credits}
+        assert row["licenses"] == ["Apache-2.0"] and row["ref"] == refs[assembled_id]
+        part_row = row["parts"]["arm"]
+        assert part_row == {"ref": refs[part_id], "id": part_id, "version": "1.2.3", "tier": "local",
+                            "digest": library.resolve(refs[part_id]).digest,
+                            "licenses": ["LicenseRef-Tianji-Marvin", "Unspecified"], "attribution": credits}
+        assert "digest" not in episode.metadata["scene"]["robots"]["_tuple"][0]["asset"]["package"]
+        # An edited local source changes the reported digest, not the replay identity.
+        (part / "extra.txt").write_text("edited", encoding="utf-8")
+        assert library.resolve(refs[part_id]).digest != part_row["digest"]
+        assert episode.scene().robots[0].asset.ir.content_hash() == robot.ir.content_hash()
+        output = tmp_path / "lerobot"
+        export_lerobot([episode], output, videos=False)
+
+        # The pre-v5 episode has only the saved scene declarations. Exercise
+        # traversal of a slot choice and a composition part without live I/O.
+        report = episode.metadata["build_report"]
+        report.pop("assets_provenance")
+        document = episode.metadata["scene"]
+        arm_doc = document["robots"]["_tuple"].pop()
+        arm_doc["asset"]["composition"]["parts"]["arm"]["package"]["licenses"] = ["LicenseRef-Tianji-Marvin"]
+        document["slots"] = [{"name": "legacy", "choices": {"_tuple": [arm_doc]}}]
+
+        def no_resolve(*args, **kwargs):
+            pytest.fail("LeRobot export must not reload recorded assets")
+
+        monkeypatch.setattr(Asset, "load", no_resolve)
+        legacy = tmp_path / "legacy-lerobot"
+        export_lerobot([episode], legacy, videos=False)
+    legacy_info = json.loads((legacy / "meta" / "info.json").read_text())
+    assert legacy_info["non_commercial"] is True
+    assert legacy_info["licenses"] == ["LicenseRef-Tianji-Marvin", "MIT"] and legacy_info["attribution"] == [credits]
+    assert "non_commercial: true" in (legacy / "README.md").read_text()
+    info = json.loads((output / "meta" / "info.json").read_text())
+    assert info["non_commercial"] is True  # The NC part was classified local-only overall.
+    assert info["licenses"] == ["Apache-2.0", "CC-BY-NC-4.0", "LicenseRef-Tianji-Marvin", "MIT", "Unspecified"]
+    assert info["attribution"] == [credits]
+    card = (output / "README.md").read_text()
+    assert all(f"{key}: {json.dumps(info[key])}" in card for key in ("licenses", "attribution", "non_commercial"))
+
+
 def test_state_preflight_and_render_only(demo):
     env, _ = task_env(demo.scene(), num_envs=2)
     try:

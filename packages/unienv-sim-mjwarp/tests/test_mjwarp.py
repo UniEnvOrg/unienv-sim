@@ -186,7 +186,7 @@ def test_native_splats_rgb_and_optical_depth(tmp_path, as_backdrop):
         item, = [row for row in metadata["fallbacks"] if row["rule_id"] == "output.mjwarp.splat.dc"]
         assert item["category"] == "approximated" and item["subject"] == ("_backdrop" if as_backdrop else "cloud")
         report = w.build_report()
-        assert report["version"] == 4
+        assert report["version"] == 5
         assert item in report["render_fallbacks"]["mjwarp.raytrace"]
         assert report["render_fallbacks"]["mjwarp.raytrace"] == [row for row in report["fallbacks"]
             if row["role"] == "render" and row["consumer"] == "mjwarp.raytrace"]
