@@ -436,8 +436,8 @@
   rung: refused
   fallback: Use the derived solver-contact pressure grid; KinematicTaxel is a geometry probe, not a pressure provider.
   reason: >-
-    Installed 1.5.0 options/sensors/tactile.py uses penetration depth and relative velocity, not solver load. Measured pressure
-    from the rejected mapping was 93.92 Pa for each of 0.2, 2 and 20 kg on the same pad. The
+    Installed 1.5.0 options/sensors/tactile.py uses penetration depth and relative velocity, not solver load. In the 1.4.6 pressure probe
+    the rejected mapping gave 93.92 Pa for each of 0.2, 2 and 20 kg on the same pad. The
     [1.4.5 tactile API](https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/tactile.html) and
     [1.5.0 tactile API](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/tactile.html) document the
     spring-damper model. [Genesis GitHub releases and changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases)
@@ -550,9 +550,11 @@
   rung: refused
   fallback: Use static authored textures. Native DynamicTexture is a follow-up for portable appearance edits, not an L0/L1/L2 field.
   reason: >-
-    The Genesis texture guide, 1.5.0 changelog (#3828) and installed options/textures.py and engine/render_context.py expose
-    masked writes and resets for UV-mapped diffuse or emissive textures. Native CUDA/EGL row isolation was verified, but
-    runtime values and variant picks do not travel in SceneCheckpoint. The optional image storage scales with environments,
+    The [DynamicTexture API](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/entity/texture/dynamic_texture.html),
+    [1.5.0 changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0) (#3828) and installed
+    options/textures.py and engine/render_context.py expose masked writes/resets for UV-mapped diffuse or emissive textures.
+    The native CUDA/EGL scout changed row 0 centre RGB from [166, 1, 1] to [1, 1, 166]; row 1 remained byte-identical
+    and masked reset restored both images. Runtime values and variant picks do not travel in SceneCheckpoint. The optional image storage scales with environments,
     affected visual geoms and resolution. Do not add a backend-only world appearance lifecycle or change checkpoint scope in this port.
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: A separate appearance-edit API defines storage, renderer routing, reset and recording; measure at realistic batch sizes.
