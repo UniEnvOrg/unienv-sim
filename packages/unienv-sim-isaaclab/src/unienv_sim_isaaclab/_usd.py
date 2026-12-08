@@ -9,7 +9,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
 from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
-from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
+from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 
 from ._drives import bound, drive_plan, physical_speed_cap, physx_drive_damping
@@ -628,6 +628,17 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)
+    # On the working stage, after welding/classification and before cloning.
+    # A bare rigid-body frame otherwise acquires PhysX's 1 kg default mass.
+    for link in handle.ir.links:
+        if link.inertial is None:
+            prim = links[link.name]
+            if prim.HasAPI(UsdPhysics.RigidBodyAPI) and not prim.HasAPI(UsdPhysics.MassAPI):
+                floor = MINIMAL_LINK_INERTIAL
+                mass = UsdPhysics.MassAPI.Apply(prim)
+                mass.CreateMassAttr(floor.mass)
+                mass.CreateCenterOfMassAttr(Gf.Vec3f(*floor.com))
+                mass.CreateDiagonalInertiaAttr(Gf.Vec3f(*floor.inertia[:3]))
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)

@@ -12,6 +12,7 @@ from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, make_world
 from unienv_sim.assets import Frame
 from unienv_sim.assets.composition import Composition, Mount, PartInterface
 from unienv_sim.assets.importers.primitives import compose_pose
+from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL
 from unienv_sim.conformance.controllers import errors
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim_assets.spec import read_spec
@@ -49,6 +50,7 @@ def test_floating_franka_hand(tmp_path, backend, record_property):
     tcp = Frame("tcp", "hand", Pose((0., 0., .1114)))
     hand._interface = PartInterface("eef", {"mount": Frame("mount", "hand"), "tcp": tcp})
     rail = _part(tmp_path)
+    assert [link.inertial for link in rail.ir.links if link.inertial is not None] == [MINIMAL_LINK_INERTIAL] * 6
     recipe = Composition("rail", {"rail": rail, "hand": hand}, (Mount("hand", "rail", "child", prefix="g_"),))
     asset = Asset.compose(recipe, name="floating_franka_hand")
     world = make_world(SceneSpec(.02, robots=[RobotSpec("hand", asset, base_pose=BASE, fixed_base=True)]), physics=backend)

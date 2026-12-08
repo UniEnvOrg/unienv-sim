@@ -57,7 +57,7 @@ def snapshot(world, entity):
         return _mujoco(world, entity)
     if name == 'genesis':
         return _genesis(world, entity)
-    if name in ('isaaclab', 'isaaclab-newton'):
+    if name in ('isaaclab', 'isaaclab-newton', 'ovphysx'):
         return _isaac(world, entity)
     return {'unavailable': {'model': f'No native inspection adapter for {name}'}}
 
@@ -192,7 +192,7 @@ def _isaac(world, entity):
     bodies = {}
     unavailable = {}
     result = {}
-    if world.uses_kit:
+    if not world.uses_newton:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
         result['coverage_ledger'] = dict.fromkeys(unavailable, 'asset_parity.cooked_collision_readback')
@@ -219,7 +219,7 @@ def _isaac(world, entity):
     joints = {}
     if raw is not None:
         limits = array(raw).reshape(world.batch_size, -1, 2)[0]
-        if world.uses_kit:
+        if not world.uses_newton:
             # PhysX's tensor projection of unbounded USD limits is ±FLT_MAX.
             sentinel = np.finfo(np.float32).max
         else:
