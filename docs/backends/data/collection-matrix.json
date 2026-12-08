@@ -1867,8 +1867,7 @@
       ]
     },
     "isaaclab": {
-      "status": "pass",
-      "rung": "mapped",
+      "status": "failed",
       "variant": "Isaac Lab / Kit 6.2; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
@@ -1878,11 +1877,24 @@
           "home": 7.841801361083931e-07,
           "articulated": 1.6122881500157948e-06
         },
-        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads passed; all 7 legacy drive gains and force limits checked. These checks do not validate the extra wrist payload.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        }
       },
       "attempts": [
         "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
-      ]
+      ],
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
     },
     "isaaclab-newton": {
       "status": "pass",
@@ -1903,8 +1915,7 @@
       ]
     },
     "ovphysx": {
-      "status": "pass",
-      "rung": "mapped",
+      "status": "failed",
       "variant": "Isaac Lab OvPhysX; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
@@ -1914,11 +1925,24 @@
           "home": 7.841801361083931e-07,
           "articulated": 1.6122881500157948e-06
         },
-        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads passed; all 7 legacy drive gains and force limits checked. These checks do not validate the extra wrist payload.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        }
       },
       "attempts": [
         "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
-      ]
+      ],
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
     }
   }
 }

@@ -136,7 +136,7 @@
       }
     },
     "isaaclab": {
-      "status": "passed_with_documented_gaps",
+      "status": "failed",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
@@ -156,8 +156,21 @@
           }
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
-        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3."
-      }
+        "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        }
+      },
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
     },
     "isaaclab-newton": {
       "status": "passed_with_documented_gaps",
@@ -171,7 +184,7 @@
       }
     },
     "ovphysx": {
-      "status": "passed_with_documented_gaps",
+      "status": "failed",
       "variant": "*",
       "evidence": {
         "raw_status": "incomplete",
@@ -192,8 +205,21 @@
         ],
         "inherited_coverage": "robots/parts/arms/fr3",
         "collection_validation": "Native flange/TCP and distal-pad FK, joint position and motor force caps; see collection-matrix.json E3_dex3.",
-        "mitigation": "Direct native link poses checked by the collection test; generic loaded snapshot coverage is still unavailable."
-      }
+        "mitigation": "Direct native link poses checked by the collection test; generic loaded snapshot coverage is still unavailable.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        }
+      },
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
     }
   }
 }
