@@ -46,7 +46,7 @@ def put_properties(state, writes, mask):
         a = params[name]
         params[name] = a.at[dest].set(value if mask is None else select_rows(a[dest], value, mask))
     # Preserve every unselected inertia row when the mass path also scaled it.
-    if mask is not None:
+    if mask is not None and "body_inertia" in params:
         params["body_inertia"] = select_rows(state.parameters["body_inertia"], params["body_inertia"], mask)
     d = state.data
     return state._replace(parameters=params, contact_valid=(jnp.zeros_like(state.contact_valid) if mask is None
@@ -82,12 +82,13 @@ class MjxFuncWorld(FuncWorld):
     backend = JaxComputeBackend
 
     def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, *,
-                 capacity=None, flexes=None, contact_sensors=(), debug_checks=False):
+                 batch_size, capacity=None, flexes=None, contact_sensors=(), debug_checks=False):
         self.model, self.state_space, self.device = model, space, device
         self.host_template = host
         self.entities, self.aliases, self.slot_choice = entities, aliases, choice
         self.flexes = flexes or {}
-        self.batch_size = next(iter(parameters.values())).shape[0]
+        self.batch_size = batch_size
+        self.parameter_fields = frozenset(parameters)
         self.world_subtimestep = float(host.opt.timestep)
         self.world_timestep = self.world_subtimestep * substeps
         self.substeps = substeps

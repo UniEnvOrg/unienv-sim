@@ -16,6 +16,7 @@ from unienv_sim.assets.scaling import scale_ir
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.ir import Plane
 from unienv_sim.scene.dist import Dist, Fixed
+from unienv_sim.world._runtime_writes import scale_refusal
 from unienv_sim.scene.sample import SceneSample, mask_ids
 from unienv_sim.scene.spec import RobotSpec, SceneSpec
 from unienv_sim.state import fields as f
@@ -57,7 +58,7 @@ def _validate_structural_properties(scene):
         _restitution(key, obj)
         value = obj.scale.value if isinstance(obj.scale, Fixed) else obj.scale
         if isinstance(value, Dist):
-            raise ValueError(f"Genesis ObjectSpec.scale on {key!r} is structural; use one uniform scale per build")
+            raise scale_refusal("genesis", key)
         value = np.asarray(value)
         if (value.shape not in ((), (3,)) or value.dtype.kind not in "iuf" or not np.isfinite(value).all()
                 or np.any(value <= 0) or not np.all(value == value.flat[0])):

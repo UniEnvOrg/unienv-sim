@@ -24,6 +24,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.slots import validate_slot_rows
 from unienv_sim.state.spaces import deformable_state_space
+from unienv_sim.world._runtime_writes import authored_body_properties
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
 from unienv_sim_mujoco.bindings import (
@@ -50,13 +51,12 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
 from ._upstream import checkpoint_solver_fields, data_field, restore_checkpoint_solver_fields
 from .cache import configure_compilation_cache
-from .components import property_columns
+from .components import PROPERTY_FIELDS, property_columns
 from .functional import MjxFuncWorld, put_properties
 from .sensors import add_net_contact_sensors, motion, size_contact_sensors, tactile, wrench
 from .spec import BACKEND, RESTITUTION_RULES
 
-_MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
-                "tendon_invweight0"}
+_CONSTANT_OUTPUTS = {"body_invweight0", "body_subtreemass", "dof_invweight0", "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
 
 # The MJX Data equivalents of MuJoCo's mjSTATE_INTEGRATION flags. Forward
@@ -271,7 +271,13 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                            for name in net_force_names)
         for p in self._parts.values():
             p.bind(host)
-        fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref", "geom_solimp"}
+        fields = bind_native_overrides(self, host)
+        for prop in authored_body_properties(self.scene, self):
+            fields.update(PROPERTY_FIELDS[prop])
+        if fields & _CHANGED_INERTIA:
+            fields.update(_CONSTANT_OUTPUTS)
+        if "geom_solref" in fields:
+            fields.add("geom_solimp")
         for flex in self._flexes.values():
             flex.bind(host)
             if flex.equalities:
@@ -289,7 +295,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
-                                           params, self.device, self._substeps, capacity=self._capacity,
+                                           params, self.device, self._substeps, batch_size=self.batch_size, capacity=self._capacity,
                                            flexes=self._flexes, contact_sensors=net_forces,
                                            debug_checks=self._debug_checks)
         self.func_world.contact_entity_kinds = contact_entity_kinds(self.scene)

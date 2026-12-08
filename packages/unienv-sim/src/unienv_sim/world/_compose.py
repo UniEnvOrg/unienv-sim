@@ -466,6 +466,10 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
     hosts = _resolve_hosts(placement, spec, render)
     scene, options = _plan_options(scene, spec, render, options)
     assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    if simulate:
+        from ._runtime_writes import check_physics_writes
+
+        check_physics_writes(scene, spec.name, assets.override_plans)
     native = _plan_native(scene, spec, render, assets, hosts)
     for check in checks:
         check(scene, assets.handles[spec.name][0])

@@ -12,6 +12,7 @@ from unienv_sim.assets.scaling import scale_ir
 from unienv_sim.assets.source_selection import loss_fallbacks
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Dist, Fixed
+from unienv_sim.world._runtime_writes import scale_refusal
 from unienv_sim.state.layout import slot_asset_key
 
 
@@ -19,7 +20,7 @@ def factor(value, key, backend):
     if isinstance(value, Fixed):
         value = value.value
     if isinstance(value, Dist):
-        raise ValueError(f"{backend}: ObjectSpec.scale on {key!r} is structural; per-environment distributions are unsupported")
+        raise scale_refusal(backend, key)
     values = np.asarray(value)
     if values.shape not in ((), (3,)) or values.dtype.kind not in "iuf" or not np.isfinite(values).all() or (values <= 0).any():
         raise ValueError(f"{backend}: ObjectSpec.scale on {key!r} must be a positive finite scalar or Vec3")

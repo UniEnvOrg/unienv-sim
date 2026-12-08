@@ -25,6 +25,7 @@ from unienv_sim.state.layout import (
 from unienv_sim.state.slots import assign_active_choices, set_empty_slot_pose, slot_choice_out_of_range
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world._runtime_writes import authored_body_properties
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco.contacts import (
     PARKED_PAIR_MARGIN, check_warp_state, direct_restitution_mask, parked_pair_groups,
@@ -43,7 +44,7 @@ from unienv_sim_mujoco.options import (
     observe,
     physics_options,
 )
-from unienv_sim_mujoco.overrides import bind_native_overrides, prepare_native_drives
+from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, bind_native_overrides, prepare_native_drives
 from unienv_sim_mujoco.scaling import validate_scene_scales
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
@@ -51,7 +52,8 @@ from . import kernels
 from ._parts import WarpFlex, WarpPart
 from ._upstream import mjw
 from .components import (
-    BATCHED_PROPERTIES,
+    BATCHED_CONSTANTS,
+    PROPERTY_FIELDS,
     apply_native_overrides,
     apply_scene_properties,
 )
@@ -284,13 +286,20 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             flex.q_flat = self._indexer(flex.q.ravel())
             flex.v_flat = self._indexer(flex.v.ravel())
             flex.origin_gpu = self._tensor(flex.origin, torch.float32)
-        fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
+        fields = set()
+        if not self._render_only:
+            fields = bind_native_overrides(self, m)
+            for prop in authored_body_properties(self.scene, self):
+                fields.update(PROPERTY_FIELDS[prop])
+            if fields & CONSTANT_FIELDS:
+                fields.update(BATCHED_CONSTANTS)
         if not self._render_only and "park" in self.slot_modes.values():
             fields.add("geom_margin")
             if m.npair:
                 fields.add("pair_margin")
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
+        self._property_fields = frozenset(fields)
         self._checkpoint_fields = sorted(fields)
         if "render" in self.roles:
             fields.update(("geom_rgba", *_BATCH_LIGHTS))

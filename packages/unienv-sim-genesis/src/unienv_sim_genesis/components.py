@@ -16,6 +16,7 @@ from unienv_sim.components.contracts import refuse_contact_partner, select_conta
 from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+from unienv_sim.world._runtime_writes import require_body_property_layout
 
 from collections.abc import Sequence
 
@@ -249,6 +250,8 @@ class BodyProperties(BodyPropertiesContract):
 
     def set(self, entity: str, prop: str, values: torch.Tensor | np.ndarray | Sequence, mask: Mask = None) -> None:
         self._check(prop)
+        if prop == "mass" and not self.world.native.rigid_solver.is_links_info_batched:
+            require_body_property_layout("genesis", entity, prop)
         rows = self.world._rows(mask)
         values = self.world._array(values)
         ir = self.world.asset_ir(entity)
@@ -261,9 +264,12 @@ class BodyProperties(BodyPropertiesContract):
 
 
 def _get(bind, prop, rows):
-    if prop == "mass":
-        return bind.native.get_links_mass(bind.body_ids, rows)
     solver = bind.world.native.rigid_solver
+    if prop == "mass":
+        if solver.is_links_info_batched:
+            return bind.native.get_links_mass(bind.body_ids, rows)
+        ids = tuple(link.idx for link in bind.links)
+        return solver.get_links_mass(ids).reshape(1, -1).expand(len(rows), -1)
     columns = []
     for link in bind.links:
         ids = bind.ids([geom.idx for geom in link.geoms])

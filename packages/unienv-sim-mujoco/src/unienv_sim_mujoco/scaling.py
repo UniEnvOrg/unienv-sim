@@ -2,6 +2,7 @@
 
 import numpy as np
 from unienv_sim.scene.dist import Dist, Fixed
+from unienv_sim.world._runtime_writes import scale_refusal
 from unienv_sim.state.layout import slot_asset_key
 
 from .model import mj
@@ -26,8 +27,7 @@ def validate_scene_scales(scene, backend):
         if isinstance(value, Fixed):
             value = value.value
         if isinstance(value, Dist):
-            raise ValueError(f"{backend}: ObjectSpec.scale on {key!r} is structural; per-environment distributions "
-                             "are unsupported (use one uniform scale per build)")
+            raise scale_refusal(backend, key)
         _factor(value, key, backend)
 
 

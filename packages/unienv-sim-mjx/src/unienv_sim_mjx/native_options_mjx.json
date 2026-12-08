@@ -344,6 +344,7 @@
     "ls_iterations",
     "naconmax",
     "njmax",
+    "runtime_body_properties",
     "solver",
     "substeps",
     "timestep"
