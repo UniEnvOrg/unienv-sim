@@ -468,21 +468,19 @@
   recheck_when: Genesis provides checked array-level restore or changes the rigid checkpoint schema.
   probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
 - feature: adapter.batch_checkpoint.boundary
-  rung: refused
-  fallback: Use the full scene checkpoint for exact native state.
+  rung: mapped
+  fallback: Capture STATE with the fused boundary API and also copy live INFO/DERIVED into the same full scene packet.
   reason: >-
-    Installed 1.5.0 BaseSolver.save_checkpoint(boundary_only=True) always saves DataKind.STATE, unlike the
-    selectable kinds in 1.4.6. It omits mutable model properties and derived data required by the adapter's
-    scene restore. The 32-row contact/arm probe found 28 arrays at the boundary versus 153 for the full rigid
-    solver, including missing runtime masses and inertias. A solver-only load also skips scene lifecycle and
-    sensor invalidation. The
-    [checkpoint guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
-    documents whole-scene checkpoints. [Genesis 1.4.7](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.7)
-    adds solver checkpoint support declarations; [1.5.0](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0)
-    does not promise a full scene restore from the state-only boundary.
-  checked_with: {genesis-world: '1.5.0'}
-  recheck_when: The scene API offers fused full-kind capture and restore with the required lifecycle.
-  probe: test_parity.py::test_solver_boundary_checkpoint_excludes_mutable_rigid_mass
+    Installed 1.5.0 BaseSolver.save_checkpoint(boundary_only=True) saves only DataKind.STATE. It omits runtime
+    masses, inertias and last-solve data. Keep the destination template and the full SceneCheckpoint restore lifecycle.
+    The capture plan uses the documented solver data descriptors and data_to_array views; group copies on-device
+    and use Genesis copy_data for fields without a zero-copy view. Keep the native full capture on devices without
+    zero-copy support. The 32-row contact/arm probe retained all 153 rigid arrays and three coupler arrays bitwise.
+    See the [checkpoint guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
+    and the [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0).
+  checked_with: {genesis-world: '1.5.0', quadrants: '1.4.0'}
+  recheck_when: The scene API offers fused full-kind capture with a matching restore lifecycle.
+  probe: test_parity.py::test_fused_checkpoint_retains_full_solver_arrays
 - feature: adapter.batch_checkpoint.recording
   rung: refused
   fallback: Use a one-environment Genesis world for L2 per-env recording, use L0/L1, or store the whole-batch packet separately.

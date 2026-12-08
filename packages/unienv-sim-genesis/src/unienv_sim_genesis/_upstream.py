@@ -740,6 +740,69 @@ def checkpoint_arrays(saved):
                         for name, solver in saved.sim.solvers.items()}}
 
 
+# UPSTREAM(adapter.batch_checkpoint.boundary)
+def checkpoint_capture(scene, layout, *, device):
+    """Fused STATE + current INFO and DERIVED, in the full scene schema."""
+    import genesis as gs
+    import torch
+    from genesis.utils.data import ArrayItem, ScalarItem, copy_data
+    from genesis.utils.misc import data_to_array
+
+    sim = scene.sim
+    systems = {type(system).__name__: system for system in (*sim.active_solvers, sim.coupler)}
+    if not layout["solvers"].keys() <= systems.keys():
+        raise RuntimeError("Genesis checkpoint systems changed; cannot prepare fused capture")
+    if not gs.use_zerocopy.is_supported:
+        return lambda: checkpoint_arrays(batch_checkpoint(scene, quiet=True))
+    plans = {}
+    for name, expected in layout["solvers"].items():
+        system = systems[name]
+        boundary = system.save_checkpoint(boundary_only=True).arrays
+        items = {item.name: item for item in system.data if isinstance(item, (ArrayItem, ScalarItem))}
+        if not boundary.keys() <= expected.keys() <= items.keys():
+            raise RuntimeError(f"Genesis checkpoint schema changed for {name}")
+        copied, viewed = [], {}
+        for key in expected:
+            if key in boundary:
+                continue
+            item = items[key]
+            if isinstance(item, ArrayItem):
+                try:
+                    view = data_to_array(item.array, to_torch=True, copy=False)
+                except (ValueError, TypeError, RuntimeError):
+                    pass  # No zero-copy view, e.g. an unused struct field.
+                else:
+                    if view is not None and view.shape == expected[key].shape and view.dtype == expected[key].dtype:
+                        viewed[key] = view
+                        continue
+            copied.append(item)
+        plans[name] = system, tuple(expected), viewed, copied
+
+    def capture():
+        solvers = {}
+        for name, (system, keys, viewed, copied) in plans.items():
+            arrays = system.save_checkpoint(boundary_only=True).arrays
+            if viewed:
+                if device.type == "mps":
+                    import quadrants as qd
+
+                    qd.sync()
+                views = tuple(viewed.values())
+                outputs = tuple(torch.empty_like(view) for view in views)
+                torch._foreach_copy_(outputs, views)
+                if device.type == "mps":
+                    torch.mps.synchronize()
+                arrays.update(zip(viewed, outputs, strict=True))
+            arrays.update(copy_data(copied, to_torch=True))
+            solvers[name] = {key: torch.as_tensor(arrays[key]) for key in keys}
+        steps = sim.steps.clone()
+        modified = torch.as_tensor([s.changelog.is_modified() for s in sim.active_solvers],
+                                   dtype=torch.bool, device=steps.device)
+        return {"steps": steps, "modified": modified, "solvers": solvers}
+
+    return capture
+
+
 # UPSTREAM(adapter.batch_checkpoint.indices)
 def checkpoint_index_limits(scene, arrays):
     """Storage bounds for index and count fields in the native rigid record."""

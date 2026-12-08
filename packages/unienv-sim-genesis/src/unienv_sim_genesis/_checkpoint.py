@@ -7,6 +7,7 @@ from unienv_sim.world.native_checkpoint import NativeCheckpoint
 from ._upstream import (
     batch_checkpoint,
     checkpoint_arrays,
+    checkpoint_capture,
     checkpoint_index_limits,
     checkpoint_template,
     restore_batch_checkpoint,
@@ -39,6 +40,7 @@ class GenesisCheckpoint(NativeCheckpoint):
         checkpoint_layout = checkpoint_arrays(snapshot)
         self.index_limits = checkpoint_index_limits(self.scene, checkpoint_layout["solvers"].get("RigidSolver", {}))
         self.solver_layout = _map(checkpoint_layout, lambda a: a.unsqueeze(0))
+        self._capture_scene = checkpoint_capture(self.scene, checkpoint_layout, device=world.device)
         engines = {name: version(name) for name in ("genesis-world", "quadrants", "torch")}
         super().__init__(world, engines, whole_batch=True)
 
@@ -72,7 +74,7 @@ class GenesisCheckpoint(NativeCheckpoint):
         return {"batch": batch}
 
     def capture(self):
-        arrays = checkpoint_arrays(batch_checkpoint(self.scene, quiet=True))
+        arrays = self._capture_scene()
         adapter = _map(self._adapter(), lambda a: a.clone().unsqueeze(0))
         sensors = {k: r().clone().unsqueeze(0) for k, r in self.world._checkpoint_readings.items()}
         batch = {"scene": _map(arrays, lambda a: a.unsqueeze(0)),
