@@ -14,10 +14,11 @@ import pytest
 
 from unienv_sim_assets import external, store
 from unienv_sim_assets.cli import main
+from unienv_sim_assets.ref import Version
 from unienv_sim_assets.publish import checks, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
-from unienv_sim_assets.publish.common import REPOS, write
-from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition
+from unienv_sim_assets.publish.common import REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, write
+from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
 
 ID = "objects/ycb/test"
 XML = '<mujoco model="test"><worldbody><body name="base"><geom type="box" size=".02 .02 .02" mass="1"/></body></worldbody></mujoco>'
@@ -969,9 +970,89 @@ def test_major_release_requires_explicit_public_attestation(project, monkeypatch
     assert store.read_json(version)["approver"] == "UniEnvOrg maintainers"
     assert "approver" not in store.read_json(envelope / "sidecar.json")
 
-    p.author(version="2.0.0")
-    later = p.base / "later-major"
-    p.stage(out=later)
-    assert p.verify(later)[0]["ok"]
-    assert main(["publish", str(later), "--target", p.uri]) == 1
-    assert not (p.target / f"packages/{ID}/2.0.0").exists()
+    for later_version in ("2.0.0", "2.0.0-rc1"):
+        p.author(version=later_version)
+        later = p.base / later_version
+        p.stage(out=later)
+        assert p.verify(later)[0]["ok"]
+        assert main(["publish", str(later), "--target", p.uri]) == 1
+        assert "requires --human-validated" in capsys.readouterr().err
+        assert not (p.target / f"packages/{ID}/{later_version}").exists()
+
+
+@pytest.mark.parametrize("prior,proposed,expected", [
+    (None, "1.0.0", "First published version must be 0.1.0"),
+    ("0.1.0", "2.0.0", "Leaving 0.x requires"),
+    ("0.1.0", "1.0.0-rc1", "Leaving 0.x requires"),
+])
+def test_publish_refuses_legacy_report_and_rechecks_current_index(project, monkeypatch, prior, proposed, expected):
+    p = project
+    if prior:
+        p.author(version=prior)
+        p.stage()
+        assert p.verify()[0]["ok"]
+        p.publish()
+    parent = p.catalog().snapshot("public").parent
+    out = p.base / "legacy-verify"
+    p.author(version=proposed)
+    envelope, = p.stage(out=out)
+    # Emulate the reports produced before pre-1.0: a first 1.0.0 was mandatory,
+    # and any later monotonic major jump was allowed without a graduation rule.
+    with monkeypatch.context() as old:
+        old.setattr(verify, "VERIFY_REPORT_SCHEMA", 1)
+        old.setattr(checks, "version_transition", lambda versions, new:
+                    (Version.parse(prior), "major") if prior else (None, "none"))
+        report, = p.verify(out)
+    assert report["ok"] and report["schema"] == 1 and report["index_parent"] == parent
+    attestation = {"human_validated": True, "approver": "UniEnvOrg maintainers"}
+    with pytest.raises(ValueError, match="Unsupported verify report schema"):
+        p.publish(out, **attestation)
+    # Even a report bearing the current schema cannot replace the index policy.
+    write(envelope / REPORT, {**report, "schema": VERIFY_REPORT_SCHEMA})
+    with pytest.raises(ValueError, match=expected):
+        p.publish(out, **attestation)
+    assert p.catalog().snapshot("public").parent == parent
+    assert not (p.target / f"packages/{ID}/{proposed}").exists()
+
+
+@pytest.mark.parametrize("mutate_staging", ["none", "sidecar", "sidecar_and_report"])
+def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutate_staging):
+    p = project
+    credit = 'text = "Original attribution"'
+    p.author(attribution=credit)
+    p.stage()
+    assert p.verify()[0]["ok"]
+    p.publish()
+    parent = p.catalog().snapshot("public").parent
+
+    stable = p.base / "stable"
+    p.author(version="1.0.0", attribution=credit)
+    envelope, = p.stage(out=stable)
+    assert p.verify(stable)[0]["ok"]
+
+    def approve(plan):
+        candidate, = plan["packages"]
+        candidate["attribution"]["text"] = "Replacement attribution"
+        if mutate_staging != "none":
+            sidecar = store.read_json(envelope / SIDECAR)
+            write(envelope / SIDECAR, {**sidecar, "attribution": candidate["attribution"]})
+        if mutate_staging == "sidecar_and_report":
+            report = store.read_json(envelope / REPORT)
+            report["inputs"][SIDECAR] = record(envelope / SIDECAR)
+            report["attribution"] = candidate["attribution"]
+            write(envelope / REPORT, report)
+        return True
+
+    publish = lambda: release.publish(stable, catalog=p.catalog(), approve=approve,
+                                      human_validated=True, approver="UniEnvOrg maintainers")
+    version = p.target / f"packages/{ID}/1.0.0/{SIDECAR}"
+    if mutate_staging != "none":
+        with pytest.raises(ValueError, match=r"sidecar\.json changed during approval"):
+            publish()
+        assert not version.exists()
+        assert p.catalog().snapshot("public").parent == parent
+    else:
+        plan = publish()
+        sidecar = store.read_json(version)
+        assert sidecar["attribution"] == plan["packages"][0]["attribution"] == {"text": "Original attribution"}
+        assert sidecar["approver"] == "UniEnvOrg maintainers" and sidecar["human_validated"] is True

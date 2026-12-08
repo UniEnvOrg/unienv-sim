@@ -111,7 +111,8 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   each envelope has its own digest-bound report.
 - **Publish** and **yank** show their plan and require explicit confirmation;
   `--dry-run` never creates a repo, commits, or tags. Use the same target for
-  verification and release. A changed index requires verification again.
+  verification and release. A changed index or older verify-report schema
+  requires verification again.
   An interrupted `dir://` publish can resume from byte-identical unindexed
   version directories; the atomic index swap is the commit point. On the Hub,
   the tag is prepared and checked for readability before the compare-and-set

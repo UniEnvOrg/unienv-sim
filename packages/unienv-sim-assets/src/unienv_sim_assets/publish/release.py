@@ -1,6 +1,7 @@
 """Publish a verified release or mark an immutable version yanked."""
 from copy import deepcopy
 from datetime import datetime, timezone
+from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -8,8 +9,8 @@ from .. import store
 from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
-from .checks import privacy
-from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, public_only, staged, write
+from .checks import privacy, version_transition
+from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import record
 from .parity import BACKENDS
 from .verify import GATES
@@ -26,11 +27,25 @@ def _release(index, reserved=()):
                                  if tag.startswith(prefix) and tag[len(prefix):].isdigit()), default=0))
 
 
+def _check_inputs(envelope, inputs, inventory, *, when="since verification"):
+    for name in (SIDECAR, LOCK, "package.toml"):
+        if record(envelope / name) != inputs[name]:
+            raise ValueError(f"Staged {name} changed {when}")
+    if store._file_stats(envelope / "tree").keys() != inventory.hashes.keys():
+        raise ValueError(f"Plain tree listing changed {when}")
+    store._verify(envelope / "tree", inventory.hashes)
+
+
 def _verified(envelope, tier, parent):
-    sidecar = store.read_json(envelope / SIDECAR)
+    payload = (envelope / SIDECAR).read_bytes()
+    sidecar = store.parse_json(payload)
     if {"human_validated", "approver"} & sidecar.keys():
         raise ValueError("Human-validation metadata is recorded at publish, not in staging")
     report = store.read_json(envelope / REPORT)
+    if type(report.get("schema")) is not int or report["schema"] != VERIFY_REPORT_SCHEMA:
+        raise ValueError("Unsupported verify report schema; rerun verify before publishing")
+    if {"sha256": sha256(payload).hexdigest(), "size": len(payload)} != report["inputs"][SIDECAR]:
+        raise ValueError(f"Staged {SIDECAR} changed since verification")
     if report["index_parent"] != parent:
         raise ValueError("Index race: verify again against the current repository snapshot")
     for key in ("id", "version", "tier", "digest", "parity", "licenses", "file_licenses", "parts", "kind", "physics_class"):
@@ -38,24 +53,19 @@ def _verified(envelope, tier, parent):
             raise ValueError(f"Verification is not bound to the staged {key}")
     if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
         raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
-    if report.get("schema") != 1 or report.get("ok") is not True or set(report["gates"]) != set(GATES) or any(
+    if report.get("ok") is not True or set(report["gates"]) != set(GATES) or any(
             row["status"] != ("skipped" if key == "G7" and sidecar["kind"] in NO_PHYSICS else "passed")
             for key, row in report["gates"].items()):
         raise ValueError(f"All verification gates must pass for {sidecar['id']}")
     if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(BACKENDS) or set(sidecar["parity"]) != set(BACKENDS)):
         raise ValueError("Publish requires verify --backends all")
-    for name in (SIDECAR, LOCK, "package.toml"):
-        if record(envelope / name) != report["inputs"][name]:
-            raise ValueError(f"Staged {name} changed since verification")
     inventory = store.Inventory.read(sidecar)
-    if store._file_stats(envelope / "tree").keys() != inventory.hashes.keys():
-        raise ValueError("Plain tree listing changed since verification")
-    store._verify(envelope / "tree", inventory.hashes)
+    _check_inputs(envelope, report["inputs"], inventory)
     for name, expected in inventory.archives.items():
         archive = envelope / name
         if not store._regular(archive) or record(archive) != {"sha256": expected.sha256, "size": expected.size}:
             raise ValueError(f"Staged archive changed since verification: {name}")
-    return sidecar
+    return sidecar, report, inventory
 
 
 def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
@@ -71,16 +81,17 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     snapshot = catalog.snapshot(tier)
     index = deepcopy(snapshot.index)
     tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
-    changes, sidecars, attestations = {}, [], {}
+    changes, verified, attestations = {}, {}, {}
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
             raise ValueError(f"Version is immutable: {unverified['id']}@{unverified['version']}")
-        sidecar = _verified(envelope, tier, snapshot.parent)
-        catalog.add(envelope, sidecar)
+        sidecar, report, inventory = _verified(envelope, tier, snapshot.parent)
         id, version = sidecar["id"], sidecar["version"]
         base = f"packages/{id}/{version}"
         ver = Version.parse(version)
+        version_transition(snapshot.index["packages"].get(id, {}), ver)
+        catalog.add(envelope, sidecar)
         if ver.major >= 1 and ver.minor == ver.patch == 0:
             if not human_validated:
                 raise ValueError(f"{id}@{version} requires --human-validated and --approver")
@@ -90,9 +101,10 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         index["packages"].setdefault(id, {})[version] = {
             "release": tag, "digest": sidecar["digest"], "kind": sidecar["kind"], "licenses": sidecar["licenses"],
             "size": sum(row["size"] for row in sidecar["archives"]), "yanked": None}
-        sidecars.append(sidecar)
+        verified[envelope] = sidecar, report, inventory
     # A version verified in a larger staging group cannot be published alone
     # if that would strand a reference. Check the actual release subset again.
+    sidecars = [sidecar for sidecar, _, _ in verified.values()]
     for sidecar in sidecars:
         for value in sidecar["parts"].values():
             catalog.select(value)
@@ -101,11 +113,16 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
     if dry_run:
         return description
-    if approve is None or not approve(description):
+    if approve is None or not approve(deepcopy(description)):
         raise ValueError("Publish not approved; nothing written")
+    # Keep the pre-approval report as the authority: refreshing it from disk
+    # would let an edit replace both an input and the hash that vouches for it.
+    for envelope, (_, report, inventory) in verified.items():
+        _check_inputs(envelope, report["inputs"], inventory, when="during approval")
+        if store.read_json(envelope / REPORT) != report:
+            raise ValueError(f"Staged {REPORT} changed during approval")
     with TemporaryDirectory(prefix="unienv-release-") as tmp:
-        # The approved input can sit at a prompt for a long time. Copy the
-        # verified release files to a private snapshot before committing.
+        # Check the copied bytes too, not just the live files before copying.
         import shutil
 
         work = Path(tmp)
@@ -116,12 +133,12 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, dest)
             if relative.endswith("/sidecar.json"):
-                verified = next(s for s in sidecars if relative == f"packages/{s['id']}/{s['version']}/{SIDECAR}")
-                if store.read_json(dest) != verified:
+                sidecar, report, _ = verified[source.parent]
+                if record(dest) != report["inputs"][SIDECAR]:
                     raise ValueError(f"Sidecar changed during approval: {relative}")
-                if attestation := attestations.get((verified["id"], verified["version"])):
+                if attestation := attestations.get((sidecar["id"], sidecar["version"])):
                     # Approval is release metadata, not a mutation of the verified staging tree.
-                    write(dest, {**verified, **attestation})
+                    write(dest, {**sidecar, **attestation})
                     privacy(dest.parent, [SIDECAR])
             elif record(dest) != expected[relative]:
                 raise ValueError(f"Archive changed during approval: {relative}")
@@ -152,7 +169,7 @@ def yank(text, reason, *, catalog, dry_run=False, approve=None):
     description = {"repo": REPOS[tier], "paths": ["index.json"], "yank": str(ref), "reason": reason.strip()}
     if dry_run:
         return description
-    if approve is None or not approve(description):
+    if approve is None or not approve(deepcopy(description)):
         raise ValueError("Yank not approved; nothing written")
     with TemporaryDirectory(prefix="unienv-yank-") as tmp:
         path = Path(tmp) / "index.json"
