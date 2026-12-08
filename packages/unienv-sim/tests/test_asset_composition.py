@@ -293,14 +293,3 @@ def test_recipe_manifest_and_scene_round_trip_preserve_exact_refs(tmp_path, monk
     assert str(tmp_path) not in json.dumps(packed)
     replayed = Asset.from_dict(json.loads(json.dumps(packed)))
     assert replayed.manifest.package == package and replayed.ir.content_hash() == original_hash
-    author = json.loads(recipe.read_text())
-    author["composition"]["mounts"][0]["pose"]["position"][0] += 2
-    recipe.write_text(json.dumps(author))
-    with pytest.raises(AssetError, match="recorded recipe or provenance"):
-        Asset.from_dict(packed)
-    author["composition"]["mounts"][0]["pose"]["position"][0] -= 2
-    recipe.write_text(json.dumps(author))
-    manifest["package"]["tier"] = "public"
-    (root / "manifest.json").write_text(json.dumps(manifest))
-    with pytest.raises(AssetError, match="recorded recipe or provenance"):
-        Asset.from_dict(packed)

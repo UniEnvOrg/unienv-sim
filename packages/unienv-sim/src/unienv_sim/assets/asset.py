@@ -146,6 +146,7 @@ class Asset:
         self._strict_sources = {}
         self._manifest = None
         self._interface = self._composition = None
+        self._replaying_composition = False
 
     @classmethod
     def compose(cls, c: Composition, *, name: str, overrides: AssetOverrides | None = None) -> Asset:
@@ -426,6 +427,9 @@ class Asset:
                                  if isinstance(value, Alternatives) else value.relative_to(root))
                            for key, value in sources.items()}
             form["composition"] = _document(replace(self._composition, sources=sources))
+            from .composition import _state_layout
+
+            form["composition_layout"] = _state_layout(self.ir)
             if self._strict_sources:
                 form["strict_sources"] = dict(self._strict_sources)
         elif self._sources:
@@ -453,12 +457,8 @@ class Asset:
     @classmethod
     def from_dict(cls, data: dict) -> "Asset":
         overrides = AssetOverrides.from_dict(data["overrides"]) if "overrides" in data else None
-        if "composition" in data and "ref" not in data:
-            from .composition import _from_document
-
-            asset = cls.compose(_from_document(data["composition"]), name=data["name"], overrides=overrides)
-            asset._strict_sources = dict(data.get("strict_sources", {}))
-            return asset
+        if "composition" in data:
+            return cls._replay_composition(data, overrides)
         if "ir" in data:
             return cls(AssetIR.from_dict(data["ir"]), overrides=overrides)
         canonical = data.get("canonical", "*")
@@ -469,20 +469,6 @@ class Asset:
             if package is not None and not isinstance(package, Mapping):
                 raise AssetError("Asset package must be an object")
             source = _resolve_ref(ref, match[1].lower(), package)
-            if "composition" in data:
-                from .composition import _from_document
-
-                resolved = cls.load(source)
-                document = resolved.to_dict()
-                if (document.get("ref") != ref or document.get("package") != package or
-                        document.get("composition") != data["composition"]):
-                    raise AssetError(f"Resolved assembled package {ref!r} differs from the recorded recipe or provenance")
-                recipe = _from_document(data["composition"], parts=resolved.composition.parts,
-                                        sources=resolved.manifest.sources)
-                asset = cls.compose(recipe, name=data["name"], overrides=overrides)
-                asset._manifest = resolved.manifest
-                asset._strict_sources = dict(data.get("strict_sources", {}))
-                return asset
         else:
             from ..scene._codec import decode
 
@@ -493,6 +479,50 @@ class Asset:
                         body_map=data.get("body_map"), joint_map=data.get("joint_map"), name=data.get("name"),
                         known_backends=data.get("known_backends"), repair=data.get("repair"),
                         mesh=MeshImport(**data["mesh"]) if "mesh" in data else None)
+
+    @classmethod
+    def _replay_composition(cls, data, overrides):
+        from .composition import _check_state_layout, _from_document, _package_sources
+
+        recorded = data["composition"]
+        recipe = _from_document(recorded)
+        manifest = None
+        if "ref" in data:
+            from .manifest import read_manifest
+
+            ref, package = data["ref"], data.get("package")
+            if not isinstance(ref, str) or not (match := _ASSET_SCHEME.match(ref)):
+                raise AssetError("Expected an asset ref with a URI scheme")
+            if not isinstance(package, Mapping) or package.get("ref") != ref:
+                raise AssetError("Expected recorded package provenance matching the assembled asset ref")
+            source = _resolve_ref(ref, match[1].lower(), package)
+            manifest = read_manifest(source)
+            differences = []
+            try:
+                resolved = cls.load(source).to_dict().get("composition")
+            except (AssetError, ValueError, OSError):
+                resolved = None  # The current recipe is not needed to rebuild the recorded one.
+            if resolved != recorded:
+                differences.append("recipe")
+            current = manifest.package or {}
+            if current.get("tier") != package.get("tier"):
+                differences.append(f"tier (recorded {package.get('tier')!r}, resolved {current.get('tier')!r})")
+            if {k: v for k, v in current.items() if k != "tier"} != {k: v for k, v in package.items() if k != "tier"}:
+                differences.append("package provenance")
+            sources, missing = _package_sources(recipe.sources, manifest.path.parent)
+            if missing:
+                differences.append(f"unavailable recorded sources {', '.join(missing)}")
+            recipe = replace(recipe, sources=sources)
+            if differences:
+                warnings.warn(f"Resolved assembled package {ref!r} differs from the recording: "
+                              f"{'; '.join(differences)}; rebuilding the recorded recipe", UserWarning, stacklevel=3)
+            manifest = replace(manifest, package=MappingProxyType(dict(package)), sources=MappingProxyType(sources))
+        asset = cls.compose(recipe, name=data["name"], overrides=overrides)
+        _check_state_layout(data.get("composition_layout"), asset.ir, asset.name)
+        asset._manifest = manifest
+        asset._strict_sources = dict(data.get("strict_sources", {}))
+        asset._replaying_composition = True
+        return asset
 
     @property
     def consistency(self):
@@ -711,7 +741,7 @@ class AssetHandle:
         return CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization)
 
     def _check_composition(self, source, path):
-        from .composition import CompositionMismatch, check_realization
+        from .composition import CompositionMismatch, _check_state_layout, _state_layout, check_realization
 
         report = self._composition_checks.get(path)
         if report is None:
@@ -720,7 +750,9 @@ class AssetHandle:
             report = check_realization(handle.ir, realized, handle.names)
             if not report.ok:
                 message = f"{self._asset.name!r} realization {path} differs from its graft: {'; '.join(report.problems)}"
-                if self._asset._strict_sources.get(self._key, self._asset.composition.strict):
+                if self._asset._replaying_composition:
+                    _check_state_layout(_state_layout(handle.ir), realized, self._asset.name)
+                elif self._asset._strict_sources.get(self._key, self._asset.composition.strict):
                     raise CompositionMismatch(message)
                 warnings.warn(message, UserWarning, stacklevel=3)
             self._composition_checks[path] = report

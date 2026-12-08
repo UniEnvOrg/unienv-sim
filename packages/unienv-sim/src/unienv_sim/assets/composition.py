@@ -529,7 +529,7 @@ def _document(c):
             "sources": encode(c.sources, Mapping[str, AssetSourceValue]), "strict": c.strict}
 
 
-def _from_document(data, *, parts=None, sources=None):
+def _from_document(data):
     from ..scene._codec import decode
     from ..scene.spec import AssetSourceValue
     from .asset import Asset
@@ -538,11 +538,47 @@ def _from_document(data, *, parts=None, sources=None):
         return Asset.load(value) if isinstance(value, str) else Asset.from_dict(value)
 
     interface = data.get("interface")
-    if parts is None:
-        parts = {name: part(value) for name, value in data["parts"].items()}
-    return Composition(data["root"], parts,
+    return Composition(data["root"], {name: part(value) for name, value in data["parts"].items()},
                        decode(data["mounts"], tuple[Mount, ...]), decode(data.get("frames", []), tuple[Frame, ...]),
                        data.get("keyframes", {}), data.get("default_keyframe", "home"),
                        decode_interface(interface) if interface is not None else None,
-                       decode(data.get("sources", {}), Mapping[str, AssetSourceValue]) if sources is None else sources,
-                       data.get("strict", True))
+                       decode(data.get("sources", {}), Mapping[str, AssetSourceValue]), data.get("strict", True))
+
+
+def _state_layout(ir):
+    from ..state.layout import joint_slices
+
+    return {"bodies": [link.name for link in ir.links],
+            "joints/DoFs": [[name, *coords] for name, coords in joint_slices(ir).items()],
+            "actuator count": len(ir.actuators)}
+
+
+def _check_state_layout(recorded, ir, name):
+    if recorded is not None:
+        actual = _state_layout(ir)
+        if changed := [key for key in actual if recorded.get(key) != actual[key]]:
+            raise CompositionMismatch(f"Incompatible replay state for {name!r}: {', '.join(changed)} differ from the recording")
+
+
+def _package_sources(recorded, root):
+    from ..scene.alternatives import Alternatives
+
+    def safe_path(path):
+        path = Path(path)
+        file = (root / path).resolve()
+        if path.is_absolute() or ".." in path.parts or not file.is_relative_to(root) or not file.is_file():
+            raise FileNotFoundError(path)
+        return file
+
+    sources, missing = {}, []
+    for key, value in recorded.items():
+        try:
+            if isinstance(value, Alternatives):
+                value = replace(value, options=tuple(replace(o, value=safe_path(o.value)) for o in value.options))
+            else:
+                value = safe_path(value)
+        except FileNotFoundError:
+            missing.append(key)
+        else:
+            sources[key] = value
+    return sources, missing
