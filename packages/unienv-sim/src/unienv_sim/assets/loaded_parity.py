@@ -369,6 +369,52 @@ def collision_hull_metrics(expected, actual, before, after):
             "max_sampled_signed_distance_difference_m": distance}
 
 
+def _convex_polygon_count(hull):
+    """Count support planes, not the triangles returned by Qhull."""
+    points = hull.points[hull.vertices]
+    normals = hull.equations[:, :3]
+    extent = np.linalg.norm(np.ptp(points, axis=0))
+    offsets = (hull.equations[:, 3] + normals @ points.mean(axis=0)) / extent
+    # Merge adjacent coplanar triangles with a conservative angular/offset
+    # threshold. Counting tessellation triangles would misclassify a box.
+    roots = list(range(len(normals)))
+
+    def root(i):
+        while roots[i] != i:
+            roots[i] = roots[roots[i]]
+            i = roots[i]
+        return i
+
+    for i, row in enumerate(hull.neighbors):
+        for j in row:
+            if j > i and np.linalg.norm(normals[i] - normals[j]) <= 1e-4 and abs(offsets[i] - offsets[j]) <= 1e-5:
+                roots[root(j)] = root(i)
+    return len({root(i) for i in range(len(roots))})
+
+
+def _physx_hull_cap(source_geom, shape, canonical, loaded):
+    from .ir import Mesh
+
+    if (not isinstance(source_geom.geometry, Mesh) or source_geom.mesh_approximation in ('mesh', 'convex_decomposition')
+            or shape['type'] != 'convex_mesh' or 'canonical_slot' not in shape):
+        return None
+    n, m = len(canonical.vertices), len(loaded.vertices)
+    if not 4 <= m < n or m > 64:
+        return None
+    if 2 * n - 4 <= 64:  # Euler's upper bound rules out both caps.
+        return None
+    faces = _convex_polygon_count(canonical)
+    if n <= 64 and faces <= 64:
+        return None
+    cooked_faces = _convex_polygon_count(loaded)
+    if cooked_faces > 64:
+        return None
+    return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_convex_cooking',
+            'canonical_vertices': n, 'cooked_vertices': m,
+            'canonical_polygons': faces, 'cooked_polygons': cooked_faces,
+            'gpu_vertex_cap': 64, 'gpu_polygon_cap': 64, 'native_shape': shape.get('shape_path')}
+
+
 def _collisions(a, model, seed):
     from scipy.spatial import ConvexHull, QhullError
     from scipy.optimize import linear_sum_assignment
@@ -447,13 +493,27 @@ def _collisions(a, model, seed):
                 a.item('collision_geometry', subject, 'unavailable', cause='oracle_degenerate_hull',
                        detail='degenerate hull has no signed solid distance')
                 continue
-            # Use the canonical hull as the relative-error denominator.
-            a.compare('collision_geometry.volume', subject, h1.volume, h2.volume,
-                      atol=1e-10 + a.tol.hull_volume_rtol * h1.volume)
-            # Include both surfaces and interior/exterior probes. Interior
-            # distances come from support planes; exterior probes use triangles.
-            a.compare('collision_geometry.signed_distance', subject, 0., _hull_distance(u, v, h1, h2, seed),
-                      atol=a.tol.hull_distance_m, detail='48 uniform probes plus up to 48 vertices from each convex hull')
+            # Keep the volume and signed-distance gates even for documented
+            # approximations. The result retains the actual out-of-gate metric.
+            distance = _hull_distance(u, v, h1, h2, seed)
+            volume_gate = 1e-10 + a.tol.hull_volume_rtol * h1.volume
+            metrics = (('volume', h1.volume, h2.volume, volume_gate, None),
+                       ('signed_distance', 0., distance, a.tol.hull_distance_m,
+                        '48 uniform probes plus up to 48 vertices from each convex hull'))
+            cap = None
+            if (a.backend == 'isaaclab' and model.get('collision_source') == 'PhysX RepX'
+                    and (abs(h1.volume - h2.volume) > volume_gate or distance > a.tol.hull_distance_m)):
+                cap = _physx_hull_cap(expected[i], native[j], h1, h2)
+            for metric, target, actual, atol, detail in metrics:
+                check = f'collision_geometry.{metric}'
+                if cap and abs(target - actual) > atol:
+                    a.item(check, subject, 'approximated', expected=target, actual=actual,
+                           tolerance={'absolute': atol, 'relative': 0.}, cause='physx_gpu_hull_cap',
+                           detail='GPU convex cooking reduced a hull whose vertex or polygon count exceeds the cap',
+                           explanation=dict(cap, canonical_volume_m3=h1.volume, cooked_volume_m3=h2.volume,
+                                            signed_distance_m=distance, residual=actual-target))
+                else:
+                    a.compare(check, subject, target, actual, atol=atol, detail=detail)
     if 'filters' not in model:
         return
     rules = a.ir.collision_filter
@@ -942,8 +1002,9 @@ def _audit_kit_repx(a, adapter, host, seed):
         # passes (its detailed numeric rows are otherwise reduced to counts).
         if 'geoms' in observed:
             a.evidence['physx_repx']['shapes'] = {
-                link: [{'type': g['type'], 'cooked_vertex_count': len(g['hull']) if 'hull' in g else None}
-                       for g in shapes]
+                link: [{'type': g['type'], 'cooked_vertex_count': len(g['hull']) if 'hull' in g else None,
+                        'shape': g.get('shape_path'), 'canonical_slot': g.get('canonical_slot'),
+                        'original_name': g.get('original_name')} for g in shapes]
                 for link, shapes in observed['geoms'].items()
             }
         _collisions(a, observed, seed)

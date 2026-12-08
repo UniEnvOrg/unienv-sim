@@ -1120,11 +1120,15 @@ def test_physx_disposable_repx_traces_welded_shape_to_link(tmp_path, isaac_backe
       <origin xyz="1 2 3" rpy=".3 .2 .7"/></joint></robot>''')
     scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load(path), fixed=True)])
     w = initialize(isaac_world(scene, physics=isaac_backend, render=False, device='cuda:0'))
-    by_link = snapshot_disposable_kit_world(w._composed_world, 'asset')['geoms']
-    base, = by_link['base']
-    tip, = by_link['tip']
+    snapshot = snapshot_disposable_kit_world(w._composed_world, 'asset')
+    base, = snapshot['geoms']['base']
+    tip, = snapshot['geoms']['tip']
     assert base['type'] == 'box' and tip['type'] == 'sphere'
     assert tip['position'] == pytest.approx([.1, .15, .05], abs=1e-5)
+    filter_row, = [row for row in snapshot['filter_words'] if row['link'] == 'tip']
+    assert '/WeldedCollision' in filter_row['shape']
+    assert filter_row['original_name'] == tip['original_name']
+    assert filter_row['canonical_slot'] == tip['canonical_slot'] == 0
 
 
 

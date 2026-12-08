@@ -118,8 +118,8 @@
   recheck_when: PhysX exposes a non-destructive cooked scene and collision-pair query.
   probe: test_isaaclab.py::test_physx_disposable_repx_reads_geometry_and_filter_membership
 - feature: asset_parity.physx_convex_cooking
-  rung: refused
-  fallback: Compare the loaded hull and fail parity if its measured residual exceeds the unchanged geometry tolerance.
+  rung: approximated
+  fallback: Compare the loaded hull against the unchanged geometry tolerance. Record an out-of-gate approximation only for a matched, reduced hull whose canonical vertex or polygon count exceeds the documented GPU cap.
   reason: >-
     The GPU-compatible PhysX cooker caps each convex hull at 64 vertices and 64 polygons (see the
     Isaac Sim 6.2 physics limitations at https://docs.isaacsim.omniverse.nvidia.com/6.2.0/physics/physics_resources.html).

@@ -434,3 +434,42 @@ def test_sampled_fk_joint_readback_ignores_only_quaternion_signs(bad):
     report = a.result()
     assert report['checks']['joint_state'] == {('passed' if bad is None else 'failed'): 2}
     assert report['checks']['kinematics.orientation'] == {'passed': 8}
+
+
+@pytest.mark.parametrize('count,identified,cooked_count,source,expected', [
+    (34, True, 4, 'PhysX RepX', 'failed'),          # At most 64 faces and no vertex cap.
+    (40, True, 4, 'PhysX RepX', 'approximated'),    # Polygon cap alone.
+    (76, True, 4, 'PhysX RepX', 'approximated'),    # Both caps.
+    (76, False, 4, 'PhysX RepX', 'failed'),         # A proximity match is not source identity.
+    (76, True, 40, 'PhysX RepX', 'failed'),        # Cooked mesh itself exceeds the polygon cap.
+    (76, True, 4, 'fallback', 'failed'),          # Only the terminal native observation qualifies.
+])
+def test_physx_cap_reports_measured_out_of_gate_loss(monkeypatch, count, identified, cooked_count, source, expected):
+    pytest.importorskip('scipy')
+    pytest.importorskip('trimesh')
+    from unienv_sim.assets import loaded_parity as parity
+    from unienv_sim.assets.ir import AssetIR, CollisionGeom, Link, Mesh
+
+    def cloud(n):
+        z = 1 - 2 * ((np.arange(n) + .5) / n)
+        phi = np.arange(n) * np.pi * (3 - np.sqrt(5.))
+        return np.column_stack((np.sqrt(1 - z*z) * np.cos(phi), np.sqrt(1 - z*z) * np.sin(phi), z))
+
+    monkeypatch.setattr(parity, '_cloud', lambda *_: cloud(count))
+    geom = CollisionGeom('authored', Mesh('unused.obj'), mesh_approximation='convex_hull')
+    a = parity.Audit('isaaclab', AssetIR('hull', 'base', (Link('base', collisions=(geom,)),)), parity.ParityTolerances())
+    shape = dict(type='convex_mesh', hull=cloud(cooked_count), position=(0., 0., 0.), quaternion=(1., 0., 0., 0.),
+                 size=(), shape_path='/Asset/base/WeldedCollision0', original_name='C0_authored')
+    if identified:
+        shape['canonical_slot'] = 0
+    parity._collisions(a, {'collision_source': source, 'geoms': {'base': [shape]}}, 0)
+    assert [item['status'] for item in a.items] == [expected, expected]
+    distance = a.items[1]
+    assert distance['actual'] > distance['tolerance']['absolute'] == .001
+    if expected == 'approximated':
+        evidence = distance['explanation']
+        assert evidence['canonical_vertices'] == count
+        assert evidence['canonical_polygons'] == 2*count - 4
+        assert evidence['cooked_vertices'] == 4 and evidence['cooked_polygons'] == 4
+        assert evidence['signed_distance_m'] == distance['actual']
+        assert evidence['native_shape'] == '/Asset/base/WeldedCollision0'

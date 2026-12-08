@@ -207,15 +207,19 @@ def snapshot_disposable_kit_world(world, entity):
             shape['original_name'] = original_name
             observed['geoms'][label].append(shape)
         for item in observed['filter_words']:
-            if item['shape'] in welded:
-                item['link'] = welded[item['shape']][0]
+            if (transfer := welded.get(item['shape'])) is not None:
+                item['link'], _, item['original_name'] = transfer
 
     # Associate the shape with its canonical collision slot only if the
-    # generated USD exporter name matches. Native USD can use arbitrary names.
-    for link in world._rigids[entity].ir.links:
+    # generated USD exporter name matches. For a welded shape this name is
+    # read from the actual source prim before RepX, never guessed from order.
+    filters = {item['shape']: item for item in observed['filter_words'] if item['shape']}
+    for link in bind.ir.links:
         expected = {f'C{i}_{usd_identifier(geom.name)}': i for i, geom in enumerate(link.collisions)}
         for shape in observed['geoms'].get(link.name, ()):
             short_name = shape.get('original_name') or (shape['shape_path'] or '').rsplit('/', 1)[-1]
             if short_name in expected:
-                shape['canonical_slot'] = expected[short_name]
+                slot = shape['canonical_slot'] = expected[short_name]
+                if shape['shape_path'] in filters:
+                    filters[shape['shape_path']]['canonical_slot'] = slot
     return observed

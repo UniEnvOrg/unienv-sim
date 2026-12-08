@@ -140,7 +140,12 @@ RepX capture on an owned, disposable load. The eligible pair table is absent
 from RepX. It remains `unavailable` with `coverage: documented_limitation`
 and a named upstream reference. If a RepX extension shape lacks a geometry
 record, the audit still compares its count and filter membership, and marks
-only its geometry unavailable. An asset with only documented gaps is
+only its geometry unavailable. A matched single convex shape reduced below the
+PhysX GPU hull budget is a measured approximation only when its canonical hull
+exceeds the 64-vertex or 64-polygon limit. The report preserves both hull counts,
+volume, sampled signed-distance residual, and unchanged gates; it does not
+count an out-of-gate approximation as a measured pass.
+An asset with only documented gaps is
 `passed_with_documented_gaps`, not `passed`; verified numerical approximations
 are counted as `passed_with_approximation` when no other gaps apply.
 
