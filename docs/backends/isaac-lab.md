@@ -263,20 +263,54 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   Deformable batches still parse USD with one inverted group per clone and
   refuse native groups because they require an independent group graph.
   See the [Isaac Sim Cloner API](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.cloner/docs/index.html)
-  and the [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering).
-- **Lighting:** equal distant lights are shared; varying distant lights are
-  partitioned. Sphere, spot, rectangle and disk lights follow each clone's
-  origin and stay partitioned, even when their local poses and settings match.
-  The dome and visible sky are shared. The equal-rig grey-card regression
-  measured linear RGB means 0.487 (one clone), 0.465 (two) and 0.468–0.506
-  (four), versus the previous 1.9× batched brightening in the audit. The
-  partition route is **approximated**: the audit measured 2.25× direct and
-  0.63× dome radiance in combined-light tests. In a second fixture direct-only
-  distant and sphere lights stayed within 5%, but partitioned distant plus
-  dome nearly saturated the card. `UsdLux.LightAPI` normalization did not fix
-  it. These measurements depend on the rig and aren't rescaling factors.
-  At 256 environments an all-row partitioned edit added about 104 ms to the
-  next capture in the independent probe, not to steady-state capture.
+  and the [Omni Physics 110.1 collision-group and filtered-pairs guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering).
+  The [OpenUSD group schema](https://openusd.org/release/api/class_usd_physics_collision_group.html)
+  allows merging and inversion; the Lab 3.0.0 release notes do not promise
+  replication of those group graphs. In the installed Isaac Sim 6.2.0.0, the
+  `Cloner.replicate_physics()` path skips USD parsing and PhysX logs
+  `Replication of this type is not supported: 589824` for native group prims.
+  This is a replication limit, not a restriction on single-environment USD parsing.
+- **Lighting:** Kit shares equal distant lights and partitions varying distant
+  lights. Sphere, spot, rectangle and disk lights follow their clone's origin,
+  so even equal local poses require partitions in a batched world. Partitioned
+  analytic lights are **exact** without a light-sampled dome. With a dome and
+  more than one environment, the adapter **refuses** those lights at build time,
+  including when the dome's initial intensity is zero. Under the same condition,
+  `set_light` raises `UnsupportedError` for partial masks and differing per-row
+  values; full-batch uniform edits to shared distant lights still work.
+
+  Keep the dome and use uniform distant lights, or use `Lighting(dome=None)`.
+  To retain the sky and its reflections/refractions without diffuse dome
+  lighting, use `render_options={"isaaclab": {"dome_light_upper_lower_strategy": 3}}`.
+  This public Lab mode (Environment Mapped Image-Based Lighting) is opt-in;
+  its diffuse dome loss is reported as **dropped**. Modes `0` (default) and `4`
+  sample the dome as a light and cannot be combined with partitioned lights.
+
+  The [Kit 110.1 notes](https://docs.omniverse.nvidia.com/dev-guide/latest/release-notes/110_1.html)
+  announce partitioned analytic lights; [Lab #8698](https://github.com/isaac-sim/IsaacLab/issues/8698)
+  describes limitations of partition selectors with a dome. The Lab 3.0.0
+  [renderer docs](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
+  and [release notes](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/refs/release_notes.html#v3-0-0)
+  do not guarantee that combination, and the
+  installed `IsaacRtxRenderer.prepare_stage()` sets camera and geometry
+  selectors, not a remedy for the dome interaction. Lab 3.0.0's public
+  `IsaacRtxRendererGlobalSettingsCfg.dome_light_upper_lower_strategy` maps to
+  the [RTX dome setting](https://docs.omniverse.nvidia.com/materials-and-rendering/latest/rtx-renderer_common.html#dome-light).
+  Below are independent grey-card measurements on Isaac Sim 6.2.0.0
+  (Kit 110.4.0); the leaking cases were probed before the refusal.
+
+  | Two-clone rig | Linear RGB means (env 0 / env 1) |
+  | --- | --- |
+  | Partitioned distant 1700/850 lux, no dome | 0.4015 / 0.1998 |
+  | Same lights, sampled dome; authored at build | 0.6580 / 0.4541 |
+  | Same lights and dome; values set at runtime | 0.8483 / 0.6489 |
+  | Same lights and dome; strategy 3 | 0.4129 / 0.2058 |
+  | Partitioned sphere and sampled dome | 0.1518 / 0.2392 (expected 0.1685 in each) |
+
+  Equal distant lights share one emitter: with the sampled dome the measured
+  means were 0.487 at one clone, 0.465 at two and 0.468–0.506 at four. In a
+  256-environment rig without a dome, an all-row partitioned edit added about
+  104 ms to the next capture, not to steady-state capture.
 - **RGB denoising:** Kit uses native-resolution DLAA for scenes with RTX RGB.
   Each fresh RGB capture resets the previous frame's accumulation and renders
   two subframes at the requested state, without stepping physics. Cached frames

@@ -192,9 +192,9 @@ def pack_lighting(plans):
             for variant, plan in plans.items()}
 
 
-def open_lighting(doc, lighting, spec, *, num_envs):
+def open_lighting(doc, lighting, spec, *, num_envs, render_options=None):
     from ..scene.alternatives import Selection, as_alternatives
-    from ..world.lighting import ResolvedLighting, evaluate
+    from ..world.lighting import ResolvedLighting, evaluate, renderer_lighting_rules
 
     options = as_alternatives(lighting).options
     plans = {}
@@ -208,9 +208,11 @@ def open_lighting(doc, lighting, spec, *, num_envs):
         if type(index) is not int or not 0 <= index < len(options):
             raise ValueError(f"{consumer}: invalid hosted lighting option index {index!r}")
         option = options[index]
+        rules = renderer_lighting_rules(spec, variant, num_envs, render_options or {})
         items = tuple(replace(item, consumer=consumer) for item in
-                      evaluate(option.value, native, per_env=num_envs > 1, consumer=consumer))
+                      evaluate(option.value, native, per_env=num_envs > 1, rules=rules))
         if _lighting_caps(native) != row["capabilities"] or [asdict(item) for item in items] != row["fallbacks"]:
             raise ValueError(f"{consumer}: lighting plans differ between task and host; use matching plugins and core revisions")
-        plans[variant] = ResolvedLighting(Selection(consumer, index, option, items, row["reason"]), native)
+        plans[variant] = ResolvedLighting(Selection(consumer, index, option, items, row["reason"]), native,
+                                          option_rules=rules)
     return plans

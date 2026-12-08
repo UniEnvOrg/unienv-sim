@@ -1908,7 +1908,7 @@ def test_rtx_light_brightness_across_batch_sizes(tmp_path, isaac_backend, isaac_
                      if row["rule_id"] == "output.isaac.rtx_light_partition"]
             assert bool(rules) == (kind == "point" and batch > 1)
             if rules:
-                assert rules[0]["category"] == "approximated"
+                assert rules[0]["category"] == "exact"
             if kind == "distant" and batch > 1:
                 assert world.native.stage.GetPrimAtPath("/World/UniEnvLights/light_6b6579")
         finally:

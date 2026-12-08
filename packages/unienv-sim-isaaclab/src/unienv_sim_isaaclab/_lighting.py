@@ -1,0 +1,38 @@
+"""Kit RTX light combination rules; no simulator import or device access."""
+from unienv_sim.scene.spec import DistantLight
+from unienv_sim.world.lighting import varying_light_fields
+
+from ._parity import RENDER_RULES
+
+DOME_STRATEGY = "dome_light_upper_lower_strategy"
+_DIFFUSE_RULE = "output.isaac.rtx_dome_diffuse"
+_PARTITION_MESSAGE = (
+    "Kit RTX leaks analytic light between environments when a light-sampled dome is present, even at zero intensity. "
+    "Use uniform distant lights, set Lighting(dome=None), or use "
+    "render_options={'isaaclab': {'dome_light_upper_lower_strategy': 3}} (drops diffuse dome lighting)."
+)
+
+
+def dome_strategy(options):
+    mode = options.get(DOME_STRATEGY, 0)
+    if type(mode) is not int or mode not in (0, 3, 4):
+        raise ValueError(f"isaaclab.rtx: {DOME_STRATEGY} must be 0, 3 or 4 (an integer)")
+    return mode
+
+
+def rules(rig, *, variant, num_envs, options, edited_light=None):
+    """At build use authored semantics, not whether this seed's rows happen to agree."""
+    if variant != "rtx" or rig.dome is None:
+        return
+    if dome_strategy(options) == 3:
+        if edited_light is None:
+            yield RENDER_RULES.decide(_DIFFUSE_RULE, "dome", consumer="isaaclab.rtx", role="render",
+                                      accepted=(_DIFFUSE_RULE,), detail="dome_light_upper_lower_strategy=3 disables sampled diffuse dome lighting")
+        return
+    if num_envs <= 1:
+        return
+    lights = ((edited_light,) if edited_light is not None else
+              (light for light in rig.lights if not isinstance(light, DistantLight) or varying_light_fields(light)))
+    for light in lights:
+        yield RENDER_RULES.decide("output.isaac.rtx_light_partition_with_dome", f"light/{light.name}",
+                                  consumer="isaaclab.rtx", role="render", detail=_PARTITION_MESSAGE)

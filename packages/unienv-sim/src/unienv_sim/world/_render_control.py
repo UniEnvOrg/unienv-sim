@@ -3,6 +3,7 @@ from collections.abc import Mapping
 
 import numpy as np
 
+from ..errors import UnsupportedError
 from ..scene.alternatives import as_alternatives
 from ..scene.dist import Dist, Fixed
 from ..scene.sample import (
@@ -279,9 +280,17 @@ class RuntimeRenderControl:
             return
         for _, _, plan in self._plans_by_option.get(path[2], ()):
             caps = plan.capabilities
-            if path[3] == "lights" and adapt_light(spec, caps, lambda _item: None) is None:
-                continue
             part = path[3]
+            if part == "lights":
+                if adapt_light(spec, caps, lambda _item: None) is None:
+                    continue
+                # These are already normalized host rows; no renderer or device queries.
+                if (plan.option_rules is not None
+                        and (len(ids) != self.world.batch_size or (len(rows) > 1 and np.any(rows != rows[0])))):
+                    items = tuple(item for item in plan.option_rules(plan.selection.value, edited_light=spec)
+                                  if item.category == "refused")
+                    if items:
+                        raise UnsupportedError(f"{plan.selection.consumer}: {label}: {items[0].detail}", items=items)
             if part == "dome" and not self._draws_dome(plan):
                 continue
             required = [part]

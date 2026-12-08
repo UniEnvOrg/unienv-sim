@@ -3,6 +3,7 @@ from unienv_sim.errors import UnsupportedError
 from unienv_sim.plugins.torch_cuda import cuda_unavailable
 from unienv_sim.world.graphics import configure_graphics
 
+from ._lighting import DOME_STRATEGY, dome_strategy
 from ._parity import RENDER_RULES
 
 
@@ -16,5 +17,8 @@ def setup(backend, variants, options):
         item = RENDER_RULES.decide("output.isaac.deformable_warp_smooth", "deformable.surface",
                                    consumer="isaaclab-newton.warp", role="render", detail=message)
         raise UnsupportedError(message, items=(item,))
-    return configure_graphics(backend, variants, options, available=lambda *_: cuda_unavailable(),
-                              extra_options=("deformable_shading",))
+    extra = ("deformable_shading",)
+    if "rtx" in variants:
+        dome_strategy(options)
+        extra += (DOME_STRATEGY,)
+    return configure_graphics(backend, variants, options, available=lambda *_: cuda_unavailable(), extra_options=extra)

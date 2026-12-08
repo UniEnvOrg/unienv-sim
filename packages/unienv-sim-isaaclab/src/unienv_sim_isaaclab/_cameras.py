@@ -15,6 +15,7 @@ from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
+from ._lighting import dome_strategy
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
@@ -132,7 +133,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_rgb=False):
+def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_rgb=False, dome_mode=0):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -148,6 +149,7 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_
             colorize_semantic_segmentation=True, semantic_filter=predicate, enable_scene_partitioning=True,
             global_settings=IsaacRtxRendererGlobalSettingsCfg(
                 ambient_light_intensity=0., antialiasing_mode="DLAA" if denoise_rgb else "Off", subpixel_mode=0,
+                dome_light_upper_lower_strategy=dome_mode,
                 carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
                                "/rtx/post/tonemap/enableSrgbToGamma": True},
             ),
@@ -212,6 +214,7 @@ class Cameras:
         self.splats = bool(not owner.uses_kit and scene.splats and has_rgb)
         # Lab applies one RTX configuration to all tiled cameras in a process.
         denoise_rgb = owner.uses_kit and has_rgb
+        dome_mode = dome_strategy(owner.render_options) if owner.uses_kit else 0
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
@@ -224,7 +227,7 @@ class Cameras:
                 continue
             level = self.rtx_level if owner.uses_kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
             cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level,
-                                splats=self.splats, denoise_rgb=denoise_rgb)
+                                splats=self.splats, denoise_rgb=denoise_rgb, dome_mode=dome_mode)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)

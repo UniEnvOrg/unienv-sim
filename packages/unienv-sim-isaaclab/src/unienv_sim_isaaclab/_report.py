@@ -166,8 +166,7 @@ def _rtx_decisions(world, variant, sample):
         names = {light.name for row, rig in direct.items() if row is not None for light in rig.lights}
         for name in sorted(names):
             yield item("rtx_light_partition", f"light/{name}",
-                       "omni:scenePartition=env_i; one grey-card probe measured 2.25× direct and 0.63× dome "
-                       "radiance. Direct-only measurements were within 5%; no universal correction")
+                       "omni:scenePartition=env_i isolates the analytic light without light-sampled dome radiance")
     for entity, handle in world._built_visual_assets.items():
         for link in handle.ir.links:
             for visual in link.visuals:

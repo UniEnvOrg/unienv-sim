@@ -12,13 +12,28 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports a six-DOF internal articulation joint with accessible state.
   probe: test_world.py::test_floating_internal_coordinates
-- feature: lighting.rtx.per_clone
-  rung: approximated
-  fallback: Share equal distant lights; partition varying or clone-local emitters with the plain RTX omni:scenePartition token. The dome and visible sky stay shared.
-  reason: The Lab 3.0.0 release notes and renderer concepts describe tiled Kit RTX and scene partitioning; installed IsaacRtxRenderer.prepare_stage authors geometry primvars and plain camera tokens. The token isolates direct lights, but simultaneous distant and dome contributions in a grey-card probe were 2.25x and 0.63x, respectively. Direct-only lights in a second probe stayed within 5%; the public UsdLux normalize attribute did not fix the discrepancy.
+- feature: lighting.rtx.per_clone.sampled_dome
+  rung: refused
+  fallback: For N > 1, use shared uniform distant lights, remove the dome, or opt in to dome_light_upper_lower_strategy=3 (drops diffuse dome light). Refuses both a clone-local or varying authored light and per-env light edits.
+  reason: >-
+    Kit 110.1 release notes add analytic light partitions and Lab issue #8698 documents limits of partition selectors with a dome. The Lab 3.0.0 renderer docs and release notes do not guarantee this combination; installed IsaacRtxRenderer.prepare_stage sets geometry and camera selectors only. On Isaac Sim 6.2.0.0 (Kit 110.4.0) with a light-sampled dome (strategy 0 or 4), even near zero intensity, independent grey-card measurements for 1700/850 lux were 0.6580/0.4541 authored and 0.8483/0.6489 edited, instead of about 0.49/0.28. At equal partitioned intensities direct light was about 2.1x; for spheres only env 1 doubled. There is no constant correction.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: RTX scene partitioning preserves radiometric response for partitioned direct lights combined with a shared dome.
+  recheck_when: RTX fixes direct-light isolation with a light-sampled DomeLight; rerun authored and runtime varying distant and sphere probes with a dome, including intensity zero.
+  probe: test_isaaclab.py::test_rtx_light_brightness_across_batch_sizes
+- feature: lighting.rtx.per_clone.no_sampled_dome
+  rung: exact
+  fallback: Use plain omni:scenePartition=env_i for clone-local point and other analytic emitters. Share equal distant emitters.
+  reason: Kit 110.1 release notes document partitioned analytic lights; on the installed Kit 110.4.0 the plain attribute isolates the lights without a light-sampled dome. Grey-card point and distant readings across one, two and four clones were within 3% in the independent probe.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Kit changes light partition selectors; repeat the no-dome batch photometry and isolation probes.
   probe: test_isaaclab.py::test_rtx_lights_isolate_clones
+- feature: lighting.rtx.dome.diffuse
+  rung: dropped
+  fallback: Opt in to dome_light_upper_lower_strategy=3 to keep the sky and environment reflections/refractions while using partitioned analytic lights.
+  reason: RTX documents Environment Mapped Image-Based Lighting as sampling the dome only for reflection and refraction. The installed Lab 3.0.0 IsaacRtxRendererGlobalSettingsCfg exposes strategy 3 and isaac_rtx_renderer_utils maps it to /rtx/domeLight/upperLowerStrategy. The grey-card probe recovered a 0.4129/0.2058 response from partitioned 1700/850 lux lights; the unlit row's dome contribution fell from 0.0442 to 0.0021.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: RTX permits a shared light-sampled dome with isolated analytic lights, or Lab changes the dome strategy options.
+  probe: test_isaaclab.py::test_rtx_light_brightness_across_batch_sizes
 - feature: joint.fixed_tendon.limits
   rung: approximated
   fallback: Map range to a PhysX penalty spring (500,000 by default; override fixed_tendon_limit_stiffness), not a hard projection.
@@ -191,7 +206,8 @@
 - feature: physics.native_usd_complex_clone_groups
   rung: refused
   fallback: Use one environment or express exclusions in portable IR. Deformable batches also refuse native opt-out groups.
-  reason: The Omni Physics 110.1 guide documents the scene-wide inversion used by the installed Lab 3.0.0 filter_collisions helper for deformable USD parsing. The Cloner API and Lab 3.0.0 release notes do not promise native group replication, which the installed Isaac Sim 6.2 rejects (prim type 589824). Simple asset-local opt-out rules can map to pairwise exclusions for rigid replication, but inversion, merged collections and references outside the asset cannot be lowered by that local translation.
+  reason: >-
+    The OpenUSD UsdPhysicsCollisionGroup schema specifies inversion, merged collections and inter-group references; the Omni Physics 110.1 guide documents group and pair filtering. The Isaac Sim 6.2 Cloner API documents skipping the USD parse during physics replication, and the Lab 3.0.0 release notes do not promise preservation of native group graphs. Installed Isaac Sim 6.2.0.0 Cloner.replicate_physics calls the PhysX replicator, which logs "Replication of this type is not supported: 589824" for group prims in the 40-clone audit. Installed Lab 3.0.0 filter_collisions uses scene-wide group inversion for deformable USD parsing. Rigid clones can lower simple asset-local opt-outs to FilteredPairsAPI, but inversion, merges and external references cannot be lowered by that local translation.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The deformable cloner supports env-local filtering without scene-wide inversion, or the rigid replicator keeps native group graphs.
   probe: test_isaaclab.py::test_kit_verbatim_collision_groups
