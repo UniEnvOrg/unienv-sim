@@ -10,9 +10,23 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Any, Generic, Literal, Optional, Sequence, TypeVar, Union
+from math import cos, isfinite, sin
+from numbers import Real
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Generic,
+    Literal,
+    Optional,
+    Sequence,
+    TypeVar,
+    Union,
+)
 
 import numpy as np
+
+if TYPE_CHECKING:
+    from .spec import Pose
 
 T = TypeVar("T")
 
@@ -126,3 +140,55 @@ class Choice(Dist[T]):
 
 #: A field that is either a plain value or a distribution over values.
 Value = Union[T, Dist[T]]
+
+
+@dataclass(frozen=True)
+class PlanarPose(Dist["Pose"]):
+    """A uniform local XY rectangle, fixed Z and an independent relative yaw (radians)."""
+
+    center: tuple[float, float, float]
+    half: tuple[float, float]
+    heading: float
+    yaw: Value[float] = 0.0
+
+    def __post_init__(self):
+        if (len(self.center) != 3 or len(self.half) != 2
+                or not all(map(isfinite, (*self.center, *self.half, self.heading))) or min(self.half) < 0):
+            raise ValueError("PlanarPose needs a finite center, nonnegative half extents and finite heading")
+        if isinstance(self.yaw, Fixed):
+            values = (self.yaw.value,)
+        elif isinstance(self.yaw, Uniform):
+            values = (self.yaw.low, self.yaw.high)
+        elif isinstance(self.yaw, Normal):
+            values = (self.yaw.mean, self.yaw.std, *(v for v in (self.yaw.low, self.yaw.high) if v is not None))
+        elif isinstance(self.yaw, Choice):
+            values = self.yaw.options
+        else:
+            values = (self.yaw,)
+        if not values or not all(isinstance(v, Real) and isfinite(v) for v in values):
+            raise ValueError("PlanarPose yaw must contain finite scalar angles")
+
+    def _rows(self, xy, yaw):
+        if isinstance(self.yaw, Choice):
+            yaw = np.asarray(self.yaw.options)[yaw]
+        x, y = ((2 * xy - 1) * self.half).T
+        c, s = cos(self.heading), sin(self.heading)
+        out = np.zeros((len(xy), 7))
+        out[:, 0] = self.center[0] + c * x - s * y
+        out[:, 1] = self.center[1] + s * x + c * y
+        out[:, 2] = self.center[2]
+        angle = 0.5 * (self.heading + yaw)
+        out[:, 3] = np.cos(angle)
+        out[:, 6] = np.sin(angle)
+        return out
+
+    def sample(self, rng: np.random.Generator, n: int) -> np.ndarray:
+        xy = rng.random((n, 2))
+        yaw = self.yaw.sample(rng, n) if isinstance(self.yaw, Dist) else self.yaw
+        return self._rows(xy, yaw)
+
+    def sample_counter(self, uniform01, n: int) -> np.ndarray:
+        xy = uniform01((2,), lane=0)
+        yaw = (self.yaw.sample_counter(lambda shape=(), lane=0: uniform01(shape, lane=lane + 1), n)
+               if isinstance(self.yaw, Dist) else self.yaw)
+        return self._rows(xy, yaw)
