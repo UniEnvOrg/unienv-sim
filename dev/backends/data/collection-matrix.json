@@ -2682,5 +2682,304 @@
         "unmasked_choices_unchanged": true
       }
     }
+  },
+  "E3_aloha_gripper": {
+    "baseline": {
+      "as_imported_legacy": "Independent MuJoCo on eef/aloha.xml (zero gravity, 2 ms, 0.70 s each command) measured 9.94 mm base-to-finger hull penetration; both slides stalled during closing.",
+      "legacy_eef_combined_slide_positions_mm": [
+        74.0,
+        68.46721344,
+        62.30414278,
+        64.09820866
+      ],
+      "commands": [
+        -1,
+        0,
+        1,
+        -1
+      ],
+      "attempts": {
+        "mujoco": {
+          "attempt_sweep_mm": [
+            43.56520622968674,
+            42.71084815263748,
+            35.04950925707817,
+            42.70223155617714
+          ],
+          "raw_g7": {
+            "fr3__aloha_gripper": {
+              "raw_status": "incomplete",
+              "finding": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            },
+            "aloha_gripper": {
+              "raw_status": "incomplete",
+              "finding": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            }
+          }
+        },
+        "mjwarp": {
+          "attempt_sweep_mm": [
+            43.56532543897629,
+            42.71101951599121,
+            35.04972159862518,
+            42.70242154598236
+          ],
+          "raw_g7": {
+            "fr3__aloha_gripper": {
+              "raw_status": "incomplete",
+              "finding": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            },
+            "aloha_gripper": {
+              "raw_status": "incomplete",
+              "finding": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian"
+            }
+          }
+        }
+      },
+      "attempt_scope": "Assembled baseline used the original legacy contacts, authored geometry and default adapter step. The G7 contact probe refused every interior pose.",
+      "correction": "Added only the two base↔finger collision exclusions, not present upstream at Menagerie 98a70c569c4c1b6da467a20012f766ee1f8dc521. Preserved finger↔finger and external contacts. Normalized the rounded legacy mount quaternion without changing its rotation.",
+      "corrected_oracle": "Filtering only those contacts in the independent MuJoCo legacy EEF gives 74.0 / 39.0 / 16.54 / 73.99 mm. The pads touch before the final 4 mm command. The reported quantity is the sum of the two slide coordinates, not the pad gap."
+    },
+    "mujoco": {
+      "status": "pass",
+      "variant": "MuJoCo 4.1.0 (CPU); *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 1.0810744019429386e-07
+        },
+        "combined_slide_positions_mm": [
+          73.99460673332214,
+          39.00503367185593,
+          16.535859555006027,
+          73.9917904138565
+        ],
+        "worst_finger_asymmetry_mm": 9.685754776000977e-05,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps."
+      },
+      "attempts": [
+        "Baseline unchanged legacy collision filtering: stalled travel and G7 actuator probe refused all sampled interior poses.",
+        "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
+      ],
+      "rung": "exact"
+    },
+    "mjwarp": {
+      "status": "pass",
+      "variant": "MuJoCo Warp; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 3.018050048764209e-07
+        },
+        "combined_slide_positions_mm": [
+          73.99459928274155,
+          39.00504112243652,
+          16.535824164748192,
+          73.99178296327591
+        ],
+        "worst_finger_asymmetry_mm": 9.685754776000977e-05,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps."
+      },
+      "attempts": [
+        "Baseline unchanged legacy collision filtering: stalled travel and G7 actuator probe refused all sampled interior poses.",
+        "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
+      ],
+      "rung": "exact"
+    },
+    "mjx": {
+      "status": "pass",
+      "variant": "MJX; mjx (strict=false)",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 3.018050048764209e-07
+        },
+        "combined_slide_positions_mm": [
+          73.99453222751617,
+          39.005037397146225,
+          16.536766663193703,
+          73.99161159992218
+        ],
+        "worst_finger_asymmetry_mm": 0.00011175870895385742,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "variant_hulls": {
+          "left": {
+            "vertices": 32,
+            "max_vertex_distance_m": 0.0006930798181,
+            "volume_loss_fraction": 0.013306110612
+          },
+          "right": {
+            "vertices": 30,
+            "max_vertex_distance_m": 0.0007085358028,
+            "volume_loss_fraction": 0.017033570504
+          }
+        },
+        "canonical_raw_g7": {
+          "fr3__aloha_gripper": "incomplete",
+          "aloha_gripper": "passed"
+        }
+      },
+      "attempts": [
+        "Original-contact long JIT probe stopped after the MuJoCo/MJWarp contact defect was reproduced; reran with the canonical pair exclusions.",
+        "Corrected canonical source (no variant): travel 73.995, 39.005, 16.022, 16.073 mm; reopening stalled.",
+        "Standalone upstream MJX-JAX reproduced the stuck pad-sphere to opposite finger hull contact, with opposing constraint force cancelling the full 35 N open drive. Disabling warmstart, elliptic cone, CG, and a 3-dimensional contact probe each still stalled. A scratch zero-friction probe produced NaNs; no contact option change retained.",
+        "Assembly public solver-options ablation (1 ms, elliptic cone, 100 iterations) still stalled at 16.131 mm on reopening.",
+        "Two 26-vertex support hulls: travel passed but loaded parity failed on hull volume and signed distance. A 72-direction trial reopened standalone but exceeded 1 mm hull distance on the right hull.",
+        "Refined source-support hulls (32 left, 30 right): same unmodified scene options, pad spheres and collision filters; at most 0.709 mm vertex error and 1.704% volume loss; selected only on MJX."
+      ],
+      "rung": "approximated"
+    },
+    "genesis": {
+      "status": "pass",
+      "variant": "Genesis 1.5.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "generated",
+        "reason": "part 'body' has no role-selected native source",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 2.8271366847576473e-07,
+          "articulated": 2.1809616698731382e-07
+        },
+        "combined_slide_positions_mm": [
+          73.99451732635498,
+          39.00504112243652,
+          16.444750130176544,
+          73.99158924818039
+        ],
+        "worst_finger_asymmetry_mm": 1.1175870895385742e-05,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps."
+      },
+      "attempts": [
+        "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
+      ],
+      "rung": "mapped"
+    },
+    "isaaclab": {
+      "status": "failed",
+      "variant": "Isaac Lab / Kit 6.2; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 8.808081420898467e-07,
+          "articulated": 1.2031947448642999e-06
+        },
+        "combined_slide_positions_mm": [
+          73.99392127990723,
+          39.00600224733353,
+          16.599100083112717,
+          73.9898681640625
+        ],
+        "worst_finger_asymmetry_mm": 0.0,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "No authored inertial; collider-free welded TCP.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004000000189989805,
+            0.004000000189989805,
+            0.004000000189989805
+          ]
+        }
+      },
+      "attempts": [
+        "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
+        "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
+      ],
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "variant": "Isaac Lab Newton / Newton 1.6.1; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 7.201080566288098e-07,
+          "articulated": 7.161642883168895e-07
+        },
+        "combined_slide_positions_mm": [
+          73.99453222751617,
+          39.005037397146225,
+          14.121153391897678,
+          73.94559681415558
+        ],
+        "worst_finger_asymmetry_mm": 0.002168118953704834,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "No authored inertial; collider-free welded TCP.",
+          "native_body_mass_kg": 0.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      },
+      "attempts": [
+        "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
+        "Forced a generated USD in scratch: same FK refusal; verified that quaternion normalization alone fixes it.",
+        "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
+      ],
+      "rung": "mapped"
+    },
+    "ovphysx": {
+      "status": "failed",
+      "variant": "Isaac Lab OvPhysX; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "acceptance": "pass",
+        "native_max_matrix_error": {
+          "home": 8.808081420898467e-07,
+          "articulated": 1.2031947448642999e-06
+        },
+        "combined_slide_positions_mm": [
+          73.99392127990723,
+          39.00600224733353,
+          16.599100083112717,
+          73.9898681640625
+        ],
+        "worst_finger_asymmetry_mm": 0.0,
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "No authored inertial; collider-free welded TCP.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004000000189989805,
+            0.004000000189989805,
+            0.004000000189989805
+          ]
+        }
+      },
+      "attempts": [
+        "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
+        "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
+      ],
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+    }
   }
 }
