@@ -1,12 +1,11 @@
 """B7 acceptance for the pinned FR3 × Wuji Hand 2.2 packages and legacy frames."""
-from contextlib import closing
 import json
 import os
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
 import pytest
-
 from unienv_sim import Asset, Pose, SceneSpec, make_world
 from unienv_sim.assets._kinematics import matrix
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL
@@ -15,14 +14,26 @@ from unienv_sim.scene import PhysicsSpec, RobotSpec
 from unienv_sim.state import fields
 from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim_collection.embodiments import Embodiment
-from unienv_sim_collection.stage_wuji2 import ARM, ASSEMBLY, GAINS, JOINTS, PADS, SIDES, VERSION
+from unienv_sim_collection.stage_wuji2 import (
+    ARM,
+    ASSEMBLY,
+    GAINS,
+    JOINTS,
+    PADS,
+    SIDES,
+    VERSION,
+)
 
 _ISAAC = ("isaaclab", "isaaclab-newton", "ovphysx")
 
 
 def _prepare(backend, device):
     if backend in _ISAAC:
-        from unienv_sim_isaaclab._runtime import prepare_kit_assets, prepare_newton_assets, prepare_ovphysx_assets
+        from unienv_sim_isaaclab._runtime import (
+            prepare_kit_assets,
+            prepare_newton_assets,
+            prepare_ovphysx_assets,
+        )
 
         if backend == "isaaclab":
             prepare_kit_assets(device=device)

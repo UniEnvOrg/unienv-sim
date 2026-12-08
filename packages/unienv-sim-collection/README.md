@@ -457,9 +457,11 @@ export UNIENV_SIM_ASSETS_LOCAL=/tmp/wuji2-library
 Use `Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@1.0.0")`.
 `fr3__wuji2` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
 can use `wuji2_left` and `wuji2_right`, both exposing `mount` (wrist mount)
-and `tcp` (the legacy wrist-relative palm frame). Their normalized joint
-and pad names agree. The home, 20 legacy controller gains and the vendor
-position/effort limits are authored in the staged MJCFs.
+and `tcp` (the physical palm frame), with identity attachment offsets.
+The legacy TCP bases are mirrored: relative to the wrist mount, the right TCP
+is rotated 180° about z from the left. The joint and pad names agree. The home,
+20 legacy controller gains and the vendor position/effort limits are authored
+in the staged MJCFs.
 
 The 54 mesh paths point to verbatim MIT-licensed 2.2 STL bytes (`LICENSE-Wuji`),
 with pinned external references and per-file hashes. UniEnv's adaptations
@@ -470,7 +472,10 @@ It does not download or publish anything.
 Set `UNIENV_SIM_E3_WUJI2_LIBRARY=/tmp/wuji2-library` and run
 `test_wuji2.py --collection-backend=<name>` for B7 legacy FK, home, pad,
 mount, gains and limit acceptance. The collection matrix records the right
-FR3 assembly and the bare left hand; loaded parity covers all three packages.
+FR3 assembly and the bare left hand. `wuji2-parity.json` records standard
+seed-0 loaded parity for all three packages. The MJX-JAX assembly passes
+native FK acceptance, but its loaded-parity JIT exceeded the 900 s worker
+deadline; no collision variant is shipped for compilation time alone.
 
 ## Grasp candidates and ranked reset rows
 

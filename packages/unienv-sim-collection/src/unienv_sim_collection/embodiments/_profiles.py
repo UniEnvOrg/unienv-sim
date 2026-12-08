@@ -70,7 +70,7 @@ _WUJI2 = EefControl(hand=HandProfile(
 ))
 
 EEFS: Mapping[str, EefControl] = {
-    # Wuji2 assembly family selectors choose the distinct part for each physical side.
+    # Wuji2 family selects by side: same frame names, mirrored palms (right wrist-relative TCP is left rotated 180° about z).
     "wuji2_right": _WUJI2,
     "wuji2_left": _WUJI2,
     "aloha_gripper": EefControl(gripper=GripperProfile(

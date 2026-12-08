@@ -1,12 +1,12 @@
 """Stage both bare Wuji Hand 2.2 sides with a separately staged, audited FR3 arm (offline)."""
+import json
+import os
+import subprocess
 from argparse import ArgumentParser
 from dataclasses import asdict
 from hashlib import sha256
-import json
-import os
 from pathlib import Path
 from shutil import copyfile, copytree
-import subprocess
 from xml.etree import ElementTree as ET
 
 from unienv_sim import Pose
@@ -110,6 +110,8 @@ def _stage_hand(root, upstream, legacy, side, parity):
     hashes = {**{name: sha256((folder / name).read_bytes()).hexdigest() for name in authored}, **meshes}
     audit = {"url": VENDOR, "rev": VENDOR_REV, "model": vendor_xml, "side": side,
              "sha256": {vendor_xml: vendor_source, "LICENSE": vendor_licence},
+             "frame_notes": "mount and tcp follow the physical wrist and palm with identity offsets. "
+                            "The right wrist-relative TCP basis is the left rotated 180° about z.",
              "modifications": {"license": "Apache-2.0", "source": legacy_path, "rev": UNIENV_REV,
                                "sha256": _LEGACY_SHA[side], "builders": ["scripts/build_fr3_wuji2_mjcf.py", "scripts/build_eef_mjcf.py"],
                                "changes": "Named wrist mount and palm TCP; legacy position gains and root-relative mesh paths."}}
