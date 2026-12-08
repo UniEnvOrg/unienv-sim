@@ -60,3 +60,44 @@ plastic-dominated drill separately; the hammer head and drill chuck do not have
 independently authored material regions. No restricted props or material
 values are used. Both assemblies inherit the part materials. The HDRI is a
 light source, not a surface material.
+
+## Local preflight evidence
+
+On main base `c991dd18`, the schema-2 `verify --backends none` reports passed
+G1–G6 and G8–G12 on all 14 exact `0.1.0` packages. Hash prefixes below refer to
+the committed locks. No loaded parity or publish command was run on these
+packages. The existing asset publish/ref tests passed (80), including the
+refusal of a G7-deferred report. Existing material/import/export conformance
+passed (15 selected). The YCB and GSO scan textures and numeric PBR factors
+were read back from the actual staged MJCF IR, USD PreviewSurface, and GLB;
+collision, contact, inertial and joint data were unchanged by the material
+edits. This is interchange evidence, not GPU renderer acceptance.
+
+| Package | Route | SHA-256 prefix | G7 |
+|---|---|---|---|
+| `fixtures/drawer` | public | `361886a1d30a` | deferred |
+| `hdri/studio_small_09` | public | `b1b2de6c1324` | skipped |
+| `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
+| `objects/ycb/cracker_box` | public | `aa462e43d4f9` | deferred |
+| `objects/ycb/hammer` | public | `660ac7d06d7d` | deferred |
+| `objects/ycb/power_drill` | public | `e90ac66430b5` | deferred |
+| `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
+| `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
+| `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
+| `robots/assembled/marvin_dual` | nc | `7f6527431dbd` | deferred |
+| `robots/parts/arms/marvin_left` | nc | `add18dd82e15` | deferred |
+| `robots/parts/arms/marvin_right` | nc | `bddac18e1ecb` | deferred |
+| `robots/parts/mounts/marvin_base` | nc | `fce7fbd8dfaf` | deferred |
+| `robots/parts/mounts/tianji_stand` | nc | `aede90aa9948` | deferred |
+
+**Alternate visual sources checked.** Franka's `franka_description` at
+`7aeeddc449edf8d62b594f9e36a81da53e7796f9` offers permissive vendor DAE
+visuals for all eight FR3 links and the white hand/fingers. After applying the
+DAE node transforms, they have the same triangle counts and match the existing
+link-local meshes within 0.9 µm bidirectional nearest-vertex distance; no
+texture images are referenced. They are not a finer-mesh upgrade, so the
+current Menagerie visuals remain. The CC-BY SimReady HF pin
+`dd1221ce6cb796f5a62dc6534bf9e902c995bfb2` had no drawer-named asset in the
+catalogue examined. The separately licensed RoboCasa drawer would be a different
+fixture; its archive members and frame registration have not been verified.
+The synthetic drawer therefore remains unchanged.
