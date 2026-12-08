@@ -439,10 +439,16 @@ def test_mjx_per_world_geom_margin_masks_dynamic_pair(impl):
 
 @pytest.mark.parametrize('kind', ['rod', 'cloth', 'volume'])
 def test_mjx_warp_flex_lifecycle_and_attachment(kind):
+    import gc
+
     from unienv_sim import Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Rod, VolumeGrid
     from unienv_sim.errors import UnsupportedError
 
     _require_mjx_warp()
+    # Finish and collect earlier JIT fixtures outside Warp's CUDA graph
+    # capture. XLA module destruction during capture is forbidden by CUDA.
+    jax.effects_barrier()
+    gc.collect()
     geometry = {'rod': Rod(.2, 5), 'cloth': ClothGrid((.2, .2), (3, 3)), 'volume': VolumeGrid((.2, .2, .2), (2, 2, 2))}
     mount = ObjectSpec('mount', asset('box.urdf'), fixed=True, pose=Pose((-.3, 0, .8)))
     soft = DeformableSpec('soft', kind, geometry[kind], pose=Pose((0, 0, .8)),
