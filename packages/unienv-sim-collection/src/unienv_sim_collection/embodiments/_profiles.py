@@ -57,6 +57,8 @@ ARMS: Mapping[str, ArmControl] = {
 }
 _ALLEGRO_FINGERS = ("ff", "mf", "rf", "th")
 _ALLEGRO_PADS = tuple(f"{finger}_{segment}" for finger in _ALLEGRO_FINGERS for segment in ("proximal", "medial", "distal"))
+_DEX3_JOINTS = ("thumb_0", "thumb_1", "thumb_2", "index_0", "index_1", "middle_0", "middle_1")
+_DEX3_PADS = ("thumb_distal", "index_distal", "middle_distal")
 
 EEFS: Mapping[str, EefControl] = {
     "robotiq_2f85": EefControl(gripper=GripperProfile(
@@ -69,6 +71,7 @@ EEFS: Mapping[str, EefControl] = {
         joints=tuple(f"{finger}j{i}" for finger in _ALLEGRO_FINGERS for i in range(4)),
         pads={name: name for name in _ALLEGRO_PADS},
     )),
+    "dex3": EefControl(hand=HandProfile(joints=_DEX3_JOINTS, pads={name: name for name in _DEX3_PADS})),
     "franka_hand": EefControl(gripper=GripperProfile(
         joints=("finger_joint1", "finger_joint2"), scale=(-.02, -.02), offset=(.02, .02),
         width=.08, depth=.02, finger_width=.022, finger_thickness=.01,
