@@ -282,6 +282,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._index = {}
         self._host_caches = _HostCaches()
         self._pending_host_evidence = ()
+        self._park_poses = {}
         self._has_host_sensors = bool(sensor_choices)
         self._host_sensor_spaces = {}
         self._host_nodes = []
@@ -358,7 +359,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._call("prepare", mask=mask)
 
     def compile(self):
-        report, deformable_rows, decisions = self._call("compile")
+        report, deformable_rows, decisions, self._park_poses = self._call("compile")
         self._parity.record_deformable_provenance(deformable_rows)
         self._pending_host_evidence = tuple(FallbackItem(**item) for item in decisions)
         self.native_inputs.report.update({name: row for name, row in report.items()
@@ -567,6 +568,9 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def apply_reset_sample(self, sample, mask=None):
         self._call("apply_reset_sample", pack_sample(sample), pack_sample(self.sampled_scene()), mask=mask)
+
+    def slot_parking_pose(self, slot, choice, nrows):
+        return np.broadcast_to(self._park_poses[slot][choice], (nrows, 7)).copy()
 
     def park_slot_choice(self, slot, choice, pose, mask):
         # Parking changes canonical state; observation caches refresh in the node/sensor phases.

@@ -17,6 +17,7 @@ from ..assets.runtime_overrides import bind_overrides
 from ..errors import SelectionError, UnsupportedError
 from ..plugins.registry import load_symbol
 from ..scene.spec import SceneSpec, _group_physics_options
+from ..state.arrays import to_numpy
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
 from ..world.native_elements import plan_native
@@ -29,7 +30,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 19
+WIRE_VERSION = 20
 
 
 class MainThread:
@@ -179,9 +180,15 @@ class Endpoint(LeasedEndpoint):
     def _compile(self):
         obj = self.obj
         obj._compile_stage()
+        # Build already installed the client's sampled scene. Use the native
+        # layout and effective scales to apply the same initializer as locally.
+        obj.write_initial_state(obj.env_ids(None), None)
         items = obj._finish_build()
-        # Keep the wire-18 compile payload compatible with existing proxies.
-        return obj.native_inputs.report, obj._parity.deformable_wire_rows(), [item.to_metadata() for item in items]
+        park_poses = {slot: [to_numpy(obj.slot_parking_pose(slot, i, 1))[0]
+                             for i in range(len(obj.slot_specs[slot].choices))]
+                      for slot, mode in obj.slot_modes.items() if mode == "park"}
+        return (obj.native_inputs.report, obj._parity.deformable_wire_rows(),
+                [item.to_metadata() for item in items], park_poses)
 
     def _sensor_reset(self, *args, **kw):
         self.sensors.reset(*args, **kw)

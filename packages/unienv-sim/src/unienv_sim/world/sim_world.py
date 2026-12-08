@@ -294,7 +294,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             if self.render_pipeline is not None:
                 self.render_pipeline.check()
         if len(sample.env_ids):
-            self.write_initial_state(sample.env_ids, effective_mask)
+            if not (full and self.hosted_physics):
+                self.write_initial_state(sample.env_ids, effective_mask)
             if not full and self.render_pipeline is not None:
                 self.render_pipeline._update_scene(sample, effective_mask)
         self._pending = None

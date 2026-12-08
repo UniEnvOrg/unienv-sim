@@ -87,6 +87,13 @@ history or mutable component parameters absent from the checkpoint. An owned spl
 be rebuilt with `world.render_pipeline.restart_renderer(backend, variant=None)`; it syncs current physics
 on the next render. Use external supervision and a fresh lease for attached hosts.
 
+Hosted physics runs the same initial-state writes as local physics, using the
+retained build sample, compiled state space and effective asset scales. It
+completes those writes before reporting build decisions. For park-mode slots,
+the host returns the simulator's off-scene poses once; subsequent client resets
+use those poses rather than a generic park height. This requires wire version 20
+on both client and host.
+
 Ranked asset sources use the same backend, role, and variant keys as local rendering.
 The composer resolves each choice against the canonical asset and sends the host only
 file references and selection metadata. If variants of one backend select different
