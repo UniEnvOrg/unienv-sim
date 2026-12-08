@@ -67,6 +67,10 @@ def floating_scene_root(ir):
 
 
 def _scene_root(root, links, joints):
+    # A flattened semantic robot root is not an MJCF world wrapper, even
+    # when a different free joint survives elsewhere in its assembly.
+    if root != 'world':
+        return None
     # Import generates joints in parent-before-child order.
     floating = [j for j in joints if j.parent == root and j.type == "floating"]
     if len(floating) != 1:
@@ -245,7 +249,7 @@ class _Reader:
             self.f.add("info", "MJCF_FREE_BASE", "isolated free base is represented by the scene root pose and twist",
                        Location("mujoco/worldbody"), "Set initial placement with SceneSpec.")
         provenance = self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version)
-        if not explicit_tree and (wrapper := _scene_root(world.name, links, joints)) is not None:
+        if not explicit_tree and links[0] is world and (wrapper := _scene_root(world.name, links, joints)) is not None:
             base, _ = wrapper
             provenance = replace(provenance, mjcf_scene_base=base.name)
             self.f.add("info", "MJCF_SCENE_FREE_BASE", "a free root separates the moving asset from anchored scenery",
