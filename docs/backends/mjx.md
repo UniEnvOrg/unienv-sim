@@ -65,9 +65,10 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
 - Generalized joint coordinates, world-frame root poses/twists, body poses, and
   per-actuator position, velocity and effort targets use the canonical schema.
   Fixed roots can be moved independently of other envs without giving them
-  a dynamic root joint. `state(mask=..., include_native=True)` adds `_native.mjx`
-  for same-live-build restore, including full and one-row branching, on JAX.
-  Warp exposes portable snapshots: its batch-global buffers are not part of the packed L2 checkpoint API.
+  a dynamic root joint. On JAX, `native_state(mask=...)` and
+  `write_native_state(packet, mask=...)` support full-batch and row-local branching
+  on the same scene and backend. Warp exposes portable snapshots; its batch-global
+  last-solve buffers are not part of its native integration packet.
 - **Masks:** stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model

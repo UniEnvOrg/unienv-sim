@@ -43,9 +43,11 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Deformables.** Native CUDA flex rods, cloth and volumes share the [MuJoCo topology and material rules](mujoco.md#physics). Link attachments, cloth self-collision, masked reset and batched `vertex_pos` / `vertex_vel` are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.
 - Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
 
-`state(include_native=True)` captures `_native.mjwarp` integration state and
-row-local model parameters. It restores into the same live compilation and
-supports packed masks. Contact solves have no cross-run bitwise guarantee.
+`native_state(mask=...)` captures integration state, row-local model parameters
+and the last-solve inputs for declared sensors. Restore with
+`write_native_state(packet, mask=...)`; the packet contains only selected rows.
+The caller must use the same scene and backend. Contact solves have no cross-run
+bitwise guarantee.
 
 Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Plain base-color materials use the same mapping with portable defaults (metallic 0, roughness 1), so they do not inherit MJCF's glossy defaults. Native MJCF materials keep their authored settings. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
 

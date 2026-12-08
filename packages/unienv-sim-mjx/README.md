@@ -41,9 +41,8 @@ in 4.1.0.
   the regular nodes. `write_state`, `set_actuator_targets`, `reset(mask=...)` and
   `env.reset(reload=True, mask=...)` take boolean environment masks; stateful
   values for a mask have only the selected rows, in env order. On JAX, opt into
-  a native checkpoint with `state(mask=..., include_native=True)` and restore it with
-  `write_state` on the same compiled world and selection. Full reloads invalidate
-  these checkpoints. For a custom stateful control loop,
+  a native checkpoint with `native_state(mask=...)` and restore it with
+  `write_native_state(packet, mask=...)` on the same scene and backend. For a custom stateful control loop,
   `dt, obs = world.step_with_targets(commands, fields=fields)` combines validated
   physical targets, stepping and named observations in one compiled call. It
   runs physics only (not environment nodes, recorders or other hooks); `mask`

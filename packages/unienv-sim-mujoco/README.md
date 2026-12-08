@@ -93,15 +93,12 @@ divide the control period. Put these settings under `adapter`, for example
 
 ## Local solver checkpoints
 
-`checkpoint = world.state(mask=mask, include_native=True)` captures portable
-L0/L1 plus `_native.mujoco`. Restore with `world.write_state(checkpoint,
-mask=mask)`. Use packed values corresponding to the mask. A checkpoint uses
-native `mjSTATE_INTEGRATION`, including activations and warm starts, and stores
-row-local model properties exposed by the adapter, attachment offsets and
-parking state. It requires the same live compiled world (full reload makes old
-checkpoints incompatible). It does not include arbitrary `MjModel` edits,
-plugin-owned memory, sleeping, the scene sampler, cameras or episode clocks.
-See [Validation](VALIDATION.md).
+`packet = world.native_state(mask=mask)` captures packed native state. Restore
+with `world.write_native_state(packet, mask=mask)`; the packet contains only the
+selected rows. It includes `mjSTATE_INTEGRATION`, row-local model parameters,
+parking state and last-solve inputs for the declared sensors. Use the same scene
+and backend. There is no model-identity check. Plugin-owned memory, sleeping,
+rendering and episode clocks are not included. See [Validation](VALIDATION.md).
 
 ## Verification on MuJoCo 4.0.1
 
