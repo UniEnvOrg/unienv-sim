@@ -9201,9 +9201,9 @@
 <td><code>genesis-world 1.5.0</code><br><code>gs-madrona 0.0.10</code><br><code>gs-nyx 0.1.12</code><br><code>gs-nyx-plugin 0.1.12</code><br><code>quadrants 1.4.0</code></td>
 <td><code>isaaclab 3.0.0</code><br><code>isaacsim 6.2.0.0</code><br><code>warp-lang 1.17.0</code></td>
 <td><code>isaaclab 3.0.0</code><br><code>mujoco 3.12.0</code><br><code>mujoco-warp 3.12.0</code><br><code>newton 1.6.1</code><br><code>newton-usd-schemas 0.8.0</code><br><code>open3d 0.20.0</code><br><code>warp-lang 1.17.0</code></td>
-<td><code>mujoco 4.0.1</code><br><code>mujoco-warp 4.0.1</code><br><code>warp-lang 1.19.0</code></td>
-<td><code>jax 0.12.0.1</code><br><code>mujoco 4.0.1</code><br><code>mujoco-mjx 4.0.1</code></td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code><br><code>mujoco-warp 4.1.0</code><br><code>warp-lang 1.19.0</code></td>
+<td><code>jax 0.12.1</code><br><code>mujoco 4.1.0</code><br><code>mujoco-mjx 4.1.0</code></td>
+<td><code>mujoco 4.1.0</code></td>
 </tr>
 <tr>
 <td>Roles</td>
@@ -9237,13 +9237,13 @@
 </tr>
 <tr>
 <td>Conformance</td>
-<td>52 passed, 64 skipped</td>
+<td>54 passed, 106 skipped</td>
 <td>97 passed, 41 skipped</td>
 <td>94 passed, 69 skipped</td>
 <td>101 passed, 62 skipped</td>
-<td>109 passed, 18 skipped</td>
-<td>70 passed, 57 skipped</td>
-<td>113 passed, 17 skipped</td>
+<td>113 passed, 23 skipped</td>
+<td>71 passed, 65 skipped</td>
+<td>117 passed, 22 skipped</td>
 </tr>
 <tr>
 <td>Components</td>
@@ -9832,7 +9832,7 @@
 <td>—</td>
 <td>—</td>
 <td>—</td>
-<td><code>distant</code></td>
+<td>—</td>
 </tr>
 <tr>
 <td>Screen-space dome occlusion</td>
@@ -10086,8 +10086,8 @@
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>native</code></td>
-<td><code>native</code></td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 </tr>
 <tr>
 <td>Scene splats: rgb</td>
@@ -10504,10 +10504,11 @@
 </table>
 <h2 id="conformance-reports">Conformance reports<a class="headerlink" href="#conformance-reports" title="Permanent link">&para;</a></h2>
 <h3 id="blender">blender<a class="headerlink" href="#blender" title="Permanent link">&para;</a></h3>
-<p><a href="../reports/blender.json"><code>blender.json</code></a>: <code>unienv-sim-blender</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p><a href="../reports/blender.json"><code>blender.json</code></a>: <code>unienv-sim-blender</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.13.18, NumPy 2.5.5, <code>OpenEXR</code> 3.5.5, <code>bpy</code> 5.3.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>3f898c481500</code>.</p>
 <p>Renderers exercised: <code>blender.cycles</code> (cycles cpu), <code>blender.cycles</code> (cycles nvidia:cuda NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>blender.cycles</code> (cycles nvidia:optix NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>blender.eevee</code> (eevee gpu:vulkan NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition).</p>
 <details class="note">
-<summary>116 tests: 52 passed, 64 skipped</summary>
+<summary>160 tests: 54 passed, 106 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -10517,6 +10518,16 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>test_velocity_target_tracks_analytic_response[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_l1_replay_multiple_drives_per_joint[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
 <tr>
 <td><code>test_ranked_sources_reach_physics_and_renderer[blender]</code></td>
 <td>⏭️ skipped</td>
@@ -10528,17 +10539,72 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_imported_material_channels_reach_routed_renderers[blender]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
 <td><code>test_tendon_and_coupling[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
 <tr>
 <td><code>test_declared_extensions_have_probes[blender]</code></td>
-<td>⏭️ skipped</td>
-<td>declared, no fixture probe in this kit yet: pbr:scalar</td>
+<td>✅ passed</td>
+<td></td>
 </tr>
 <tr>
-<td><code>test_loop_closure[blender]</code></td>
+<td><code>test_loop_closure[blender-point]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_loop_closure[blender-weld]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[blender-JointState]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_rigid_override_matches_generic[blender-LinkPose]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_branch[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_refuses_sleeping[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family sleeping checkpoint refusal</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_validates_schema_and_indices[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>MJWarp capacity options</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_cross_process[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_native_batch_checkpoint[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_genesis_native_checkpoint_cross_process[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -10549,6 +10615,11 @@
 </tr>
 <tr>
 <td><code>test_body_properties[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_body_restitution_changes_bounce[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -10618,7 +10689,12 @@
 <td>backend has no physics role</td>
 </tr>
 <tr>
-<td><code>test_deformable_surface_follows_state_and_labels[blender]</code></td>
+<td><code>test_deformable_surface_follows_state_and_labels[blender-fused]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_deformable_surface_follows_state_and_labels[blender-split]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -10633,7 +10709,17 @@
 <td>backend has no physics role</td>
 </tr>
 <tr>
-<td><code>test_deformable_self_collision_separates_nearby_layers[blender]</code></td>
+<td><code>test_deformable_self_collision_separates_nearby_layers[blender-cloth-0.25]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[blender-volume-0.25]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[blender-volume-0.5]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -10648,9 +10734,34 @@
 <td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
 <tr>
-<td><code>test_report_only_drift[box_drop-contact_scene-0.6]</code></td>
+<td><code>test_report_only_drift[box_drop-drift_box_drop_scene-0.6]</code></td>
 <td>⏭️ skipped</td>
 <td>drift requires two simulator backends (testing backends are not compared)</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[blender-base_color_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[blender-emissive_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[blender-normal_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[blender-occlusion_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
+</tr>
+<tr>
+<td><code>test_filament_texture_changes_shading[blender-metallic_roughness_texture]</code></td>
+<td>⏭️ skipped</td>
+<td>Filament material probe</td>
 </tr>
 <tr>
 <td><code>test_card_photometry[blender]</code></td>
@@ -10676,6 +10787,16 @@
 <td><code>test_per_env_sampled_light_reaches_native_rows[blender]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_direct_shadow_on_grey_card[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family shadow paths</td>
+</tr>
+<tr>
+<td><code>test_hdr_reduction_reports_integrated_ambient_and_key[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family HDR fallback</td>
 </tr>
 <tr>
 <td><code>test_sampled_mass_changes_acceleration_and_only_selected_rows[blender]</code></td>
@@ -10704,6 +10825,81 @@
 </tr>
 <tr>
 <td><code>test_sampled_velocity_limit_clamps_native_drive[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-link.mass]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-link.com]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-link.inertia]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-link.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-link.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-geom.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-geom.restitution]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-joint.damping]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-joint.armature]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-joint.friction]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-joint.default_position]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-actuator.kp]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-actuator.kd]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-actuator.effort_limit]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_family_override_path_independently[blender-actuator.ctrl_range]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -10873,6 +11069,16 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_runtime_material_base_color_is_row_local[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>VisualMaterials not claimed</td>
+</tr>
+<tr>
+<td><code>test_runtime_lighting_reports_applied_rows[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family lighting limits</td>
+</tr>
+<tr>
 <td><code>test_uniform_object_scale_collision_and_mass[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
@@ -10943,17 +11149,27 @@
 <td>backend has no physics role</td>
 </tr>
 <tr>
-<td><code>test_generic_nodes_and_slots[blender-fused]</code></td>
+<td><code>test_generic_nodes[blender-fused]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
 <tr>
-<td><code>test_generic_nodes_and_slots[blender-split]</code></td>
+<td><code>test_generic_nodes[blender-split]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_park_slots[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
 <tr>
 <td><code>test_canonical_order_fk_and_actuator_mask[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_state_mapping_is_not_the_world_cache[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -10979,6 +11195,11 @@
 </tr>
 <tr>
 <td><code>test_floating_internal_coordinates[blender]</code></td>
+<td>⏭️ skipped</td>
+<td>backend has no physics role</td>
+</tr>
+<tr>
+<td><code>test_randomized_slot_and_choice_pose_build[blender]</code></td>
 <td>⏭️ skipped</td>
 <td>backend has no physics role</td>
 </tr>
@@ -13473,11 +13694,11 @@
 </table>
 </details>
 <h3 id="mjwarp">mjwarp<a class="headerlink" href="#mjwarp" title="Permanent link">&para;</a></h3>
-<p><a href="../reports/mjwarp.json"><code>mjwarp.json</code></a>: <code>unienv-sim-mjwarp</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
-<p>Measured at source revision <code>9cff9c80826a</code>.</p>
-<p>Renderers exercised: <code>mjwarp.raytrace</code> (warp nvidia:cuda NVIDIA GeForce RTX 3080).</p>
+<p><a href="../reports/mjwarp.json"><code>mjwarp.json</code></a>: <code>unienv-sim-mjwarp</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, <code>mujoco</code> 4.1.0, <code>mujoco-warp</code> 4.1.0, <code>warp-lang</code> 1.19.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>3f898c481500</code>.</p>
+<p>Renderers exercised: <code>mjwarp.raytrace</code> (warp nvidia:cuda NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition).</p>
 <details class="note">
-<summary>127 tests: 109 passed, 18 skipped</summary>
+<summary>136 tests: 113 passed, 23 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -13509,8 +13730,8 @@
 </tr>
 <tr>
 <td><code>test_imported_material_channels_reach_routed_renderers[mjwarp]</code></td>
-<td>⏭️ skipped</td>
-<td>renderer does not resolve unranked authored materials</td>
+<td>✅ passed</td>
+<td></td>
 </tr>
 <tr>
 <td><code>test_tendon_and_coupling[mjwarp]</code></td>
@@ -13546,6 +13767,36 @@
 <td><code>test_native_checkpoint_branch[mjwarp]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_refuses_sleeping[mjwarp]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_validates_schema_and_indices[mjwarp]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema[mjwarp]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_cross_process[mjwarp]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_batch_checkpoint[mjwarp]</code></td>
+<td>⏭️ skipped</td>
+<td>no separate whole-batch-only checkpoint contract declared</td>
+</tr>
+<tr>
+<td><code>test_genesis_native_checkpoint_cross_process[mjwarp]</code></td>
+<td>⏭️ skipped</td>
+<td>Genesis whole-batch checkpoint only</td>
 </tr>
 <tr>
 <td><code>test_contact_lifecycle_space_and_mask[mjwarp]</code></td>
@@ -13648,9 +13899,19 @@
 <td></td>
 </tr>
 <tr>
-<td><code>test_deformable_self_collision_separates_nearby_layers[mjwarp]</code></td>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mjwarp-cloth-0.25]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mjwarp-volume-0.25]</code></td>
+<td>⏭️ skipped</td>
+<td>volume self-collision not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mjwarp-volume-0.5]</code></td>
+<td>⏭️ skipped</td>
+<td>volume self-collision not declared</td>
 </tr>
 <tr>
 <td><code>test_deformable_volume_relaxes_after_compression[mjwarp]</code></td>
@@ -13659,13 +13920,13 @@
 </tr>
 <tr>
 <td><code>test_report_only_drift[two_link_arm-arm_scene-1.0]</code></td>
-<td>✅ passed</td>
-<td></td>
+<td>⏭️ skipped</td>
+<td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
 <tr>
-<td><code>test_report_only_drift[box_drop-contact_scene-0.6]</code></td>
-<td>✅ passed</td>
-<td></td>
+<td><code>test_report_only_drift[box_drop-drift_box_drop_scene-0.6]</code></td>
+<td>⏭️ skipped</td>
+<td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
 <tr>
 <td><code>test_filament_texture_changes_shading[mjwarp-base_color_texture]</code></td>
@@ -14113,6 +14374,11 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_randomized_slot_and_choice_pose_build[mjwarp]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
 <td><code>test_reload_slot_is_batch_wide_and_immutable_until_reload[mjwarp]</code></td>
 <td>✅ passed</td>
 <td></td>
@@ -14126,10 +14392,10 @@
 </table>
 </details>
 <h3 id="mjx">mjx<a class="headerlink" href="#mjx" title="Permanent link">&para;</a></h3>
-<p><a href="../reports/mjx.json"><code>mjx.json</code></a>: <code>unienv-sim-mjx</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
-<p>Measured at source revision <code>9cff9c80826a</code>.</p>
+<p><a href="../reports/mjx.json"><code>mjx.json</code></a>: <code>unienv-sim-mjx</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, <code>jax</code> 0.12.1, <code>mujoco</code> 4.1.0, <code>mujoco-mjx</code> 4.1.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>3f898c481500</code>.</p>
 <details class="note">
-<summary>127 tests: 70 passed, 57 skipped</summary>
+<summary>136 tests: 71 passed, 65 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -14198,6 +14464,36 @@
 <td><code>test_native_checkpoint_branch[mjx]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_refuses_sleeping[mjx]</code></td>
+<td>⏭️ skipped</td>
+<td>MuJoCo-family sleeping checkpoint refusal</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_validates_schema_and_indices[mjx]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema[mjx]</code></td>
+<td>⏭️ skipped</td>
+<td>MJWarp capacity options</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_cross_process[mjx]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_batch_checkpoint[mjx]</code></td>
+<td>⏭️ skipped</td>
+<td>no separate whole-batch-only checkpoint contract declared</td>
+</tr>
+<tr>
+<td><code>test_genesis_native_checkpoint_cross_process[mjx]</code></td>
+<td>⏭️ skipped</td>
+<td>Genesis whole-batch checkpoint only</td>
 </tr>
 <tr>
 <td><code>test_contact_lifecycle_space_and_mask[mjx]</code></td>
@@ -14287,7 +14583,7 @@
 <tr>
 <td><code>test_deformable_surface_follows_state_and_labels[mjx-split]</code></td>
 <td>⏭️ skipped</td>
-<td>split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer</td>
+<td>split mesh probe uses CPU MuJoCo physics and a supported external renderer</td>
 </tr>
 <tr>
 <td><code>test_deformable_cloth_collides_with_rigid_support[mjx]</code></td>
@@ -14300,9 +14596,19 @@
 <td>rod attachments not declared</td>
 </tr>
 <tr>
-<td><code>test_deformable_self_collision_separates_nearby_layers[mjx]</code></td>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mjx-cloth-0.25]</code></td>
 <td>⏭️ skipped</td>
 <td>cloth self-collision not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mjx-volume-0.25]</code></td>
+<td>⏭️ skipped</td>
+<td>volume self-collision not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mjx-volume-0.5]</code></td>
+<td>⏭️ skipped</td>
+<td>volume self-collision not declared</td>
 </tr>
 <tr>
 <td><code>test_deformable_volume_relaxes_after_compression[mjx]</code></td>
@@ -14311,13 +14617,13 @@
 </tr>
 <tr>
 <td><code>test_report_only_drift[two_link_arm-arm_scene-1.0]</code></td>
-<td>✅ passed</td>
-<td></td>
+<td>⏭️ skipped</td>
+<td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
 <tr>
-<td><code>test_report_only_drift[box_drop-contact_scene-0.6]</code></td>
-<td>✅ passed</td>
-<td></td>
+<td><code>test_report_only_drift[box_drop-drift_box_drop_scene-0.6]</code></td>
+<td>⏭️ skipped</td>
+<td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
 <tr>
 <td><code>test_filament_texture_changes_shading[mjx-base_color_texture]</code></td>
@@ -14765,6 +15071,11 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_randomized_slot_and_choice_pose_build[mjx]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
 <td><code>test_reload_slot_is_batch_wide_and_immutable_until_reload[mjx]</code></td>
 <td>✅ passed</td>
 <td></td>
@@ -14778,11 +15089,11 @@
 </table>
 </details>
 <h3 id="mujoco">mujoco<a class="headerlink" href="#mujoco" title="Permanent link">&para;</a></h3>
-<p><a href="../reports/mujoco.json"><code>mujoco.json</code></a>: <code>unienv-sim-mujoco</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, MuJoCo 4.0.1, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
-<p>Measured at source revision <code>9cff9c80826a</code>.</p>
-<p>Renderers exercised: <code>mujoco.filament</code> (vulkan cpu llvmpipe (LLVM 20.1.2, 256 bits)), <code>mujoco.filament</code> (vulkan gpu:vulkan NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>mujoco.gl</code> (opengl-egl gpu:opengl NVIDIA GeForce RTX 3080/PCIe/SSE2).</p>
+<p><a href="../reports/mujoco.json"><code>mujoco.json</code></a>: <code>unienv-sim-mujoco</code> 0.0.1, core <code>unienv-sim</code> 0.0.1, Python 3.12.16, NumPy 2.3.5, <code>mujoco</code> 4.1.0, on Linux-7.0.0-44-generic-x86_64-with-glibc2.39.</p>
+<p>Measured at source revision <code>3f898c481500</code>.</p>
+<p>Renderers exercised: <code>mujoco.filament</code> (vulkan cpu llvmpipe (LLVM 20.1.2, 256 bits)), <code>mujoco.filament</code> (vulkan gpu:vulkan NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition), <code>mujoco.gl</code> (opengl-egl gpu:opengl NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition/PCIe/SSE2).</p>
 <details class="note">
-<summary>130 tests: 113 passed, 17 skipped</summary>
+<summary>139 tests: 117 passed, 22 skipped</summary>
 <table>
 <thead>
 <tr>
@@ -14851,6 +15162,36 @@
 <td><code>test_native_checkpoint_branch[mujoco]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_refuses_sleeping[mujoco]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_validates_schema_and_indices[mujoco]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema[mujoco]</code></td>
+<td>⏭️ skipped</td>
+<td>MJWarp capacity options</td>
+</tr>
+<tr>
+<td><code>test_native_checkpoint_cross_process[mujoco]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
+<td><code>test_native_batch_checkpoint[mujoco]</code></td>
+<td>⏭️ skipped</td>
+<td>no separate whole-batch-only checkpoint contract declared</td>
+</tr>
+<tr>
+<td><code>test_genesis_native_checkpoint_cross_process[mujoco]</code></td>
+<td>⏭️ skipped</td>
+<td>Genesis whole-batch checkpoint only</td>
 </tr>
 <tr>
 <td><code>test_contact_lifecycle_space_and_mask[mujoco]</code></td>
@@ -14940,7 +15281,7 @@
 <tr>
 <td><code>test_deformable_surface_follows_state_and_labels[mujoco-split]</code></td>
 <td>⏭️ skipped</td>
-<td>split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer</td>
+<td>split mesh probe uses CPU MuJoCo physics and a supported external renderer</td>
 </tr>
 <tr>
 <td><code>test_deformable_cloth_collides_with_rigid_support[mujoco]</code></td>
@@ -14953,9 +15294,19 @@
 <td></td>
 </tr>
 <tr>
-<td><code>test_deformable_self_collision_separates_nearby_layers[mujoco]</code></td>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mujoco-cloth-0.25]</code></td>
 <td>✅ passed</td>
 <td></td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mujoco-volume-0.25]</code></td>
+<td>⏭️ skipped</td>
+<td>volume self-collision not declared</td>
+</tr>
+<tr>
+<td><code>test_deformable_self_collision_separates_nearby_layers[mujoco-volume-0.5]</code></td>
+<td>⏭️ skipped</td>
+<td>volume self-collision not declared</td>
 </tr>
 <tr>
 <td><code>test_deformable_volume_relaxes_after_compression[mujoco]</code></td>
@@ -14968,7 +15319,7 @@
 <td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
 <tr>
-<td><code>test_report_only_drift[box_drop-contact_scene-0.6]</code></td>
+<td><code>test_report_only_drift[box_drop-drift_box_drop_scene-0.6]</code></td>
 <td>⏭️ skipped</td>
 <td>drift requires two simulator backends (testing backends are not compared)</td>
 </tr>
@@ -15433,6 +15784,11 @@
 <td></td>
 </tr>
 <tr>
+<td><code>test_randomized_slot_and_choice_pose_build[mujoco]</code></td>
+<td>✅ passed</td>
+<td></td>
+</tr>
+<tr>
 <td><code>test_reload_slot_is_batch_wide_and_immutable_until_reload[mujoco]</code></td>
 <td>✅ passed</td>
 <td></td>
@@ -15768,7 +16124,7 @@
 </table>
 </details>
 <h2 id="drift-between-backends">Drift between backends<a class="headerlink" href="#drift-between-backends" title="Permanent link">&para;</a></h2>
-<p>From <a href="../reports/isaaclab-newton.json"><code>isaaclab-newton.json</code></a>, <a href="../reports/isaaclab.json"><code>isaaclab.json</code></a>, <a href="../reports/mjwarp.json"><code>mjwarp.json</code></a>, <a href="../reports/mjx.json"><code>mjx.json</code></a>: the same L1 start and the same actuator commands at matching control ticks on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.</p>
+<p>From <a href="../reports/isaaclab-newton.json"><code>isaaclab-newton.json</code></a>, <a href="../reports/isaaclab.json"><code>isaaclab.json</code></a>: the same L1 start and the same actuator commands at matching control ticks on two simulators, compared on L0 state. The nightly gates applicable results against its frozen release baseline.</p>
 <table>
 <thead>
 <tr>
@@ -16004,230 +16360,6 @@
 <td><code>arm.joint_velocity_rad_s</code></td>
 <td>0.0125</td>
 <td>0.027</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_translation_m</code></td>
-<td>1.92e-07</td>
-<td>2.29e-07</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_rotation_rad</code></td>
-<td>3.35e-07</td>
-<td>1.14e-06</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_linear_velocity_m_s</code></td>
-<td>1.13e-06</td>
-<td>3.6e-06</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_angular_velocity_rad_s</code></td>
-<td>1.86e-05</td>
-<td>7.66e-05</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_position_rad</code></td>
-<td>3.19e-08</td>
-<td>1.19e-07</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjwarp</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_velocity_rad_s</code></td>
-<td>4.28e-07</td>
-<td>1.7e-06</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>floor.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_translation_m</code></td>
-<td>3.45e-06</td>
-<td>4.35e-06</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_rotation_rad</code></td>
-<td>7.36e-06</td>
-<td>2.48e-05</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_linear_velocity_m_s</code></td>
-<td>2e-05</td>
-<td>5.56e-05</td>
-</tr>
-<tr>
-<td><code>box_drop</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>30 × 0.02 s</td>
-<td><code>box.root_angular_velocity_rad_s</code></td>
-<td>0.000122</td>
-<td>0.000364</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_translation_m</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_rotation_rad</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_linear_velocity_m_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.root_angular_velocity_rad_s</code></td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_position_rad</code></td>
-<td>3.4e-08</td>
-<td>1.49e-07</td>
-</tr>
-<tr>
-<td><code>two_link_arm</code></td>
-<td><code>mujoco</code> → <code>mjx</code></td>
-<td>50 × 0.02 s</td>
-<td><code>arm.joint_velocity_rad_s</code></td>
-<td>4.89e-07</td>
-<td>2e-06</td>
 </tr>
 </tbody>
 </table>

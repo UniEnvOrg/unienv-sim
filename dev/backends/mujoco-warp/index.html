@@ -8916,9 +8916,9 @@
 <h1 id="mujoco-warp">MuJoCo Warp<a class="headerlink" href="#mujoco-warp" title="Permanent link">&para;</a></h1>
 <p>For native settings, see the generated <a href="../native-options/mjwarp/">MuJoCo Warp</a> option reference.</p>
 <p><code>unienv-sim-mjwarp</code> runs <a href="https://github.com/google-deepmind/mujoco_warp">MuJoCo Warp</a> on NVIDIA GPUs: one native model simulating every environment (<code>nworld = num_envs</code>), with a batched ray tracer for cameras. It shares the MuJoCo backend's scene assembly and MJCF exports (the <code>mujoco</code> asset family), so assets supplied for <code>mujoco</code> are used here too.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mjwarp[sim]"</span><span class="w">   </span><span class="c1"># mujoco 4.0.1, mujoco-warp 4.0.1, warp-lang, torch</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mjwarp[sim]"</span><span class="w">   </span><span class="c1"># mujoco 4.1.0, mujoco-warp 4.1.0, warp-lang, torch</span>
 </code></pre></div>
-<p>The tested stack is MuJoCo 4.0.1, MuJoCo Warp 4.0.1, warp-lang 1.19.0 and CUDA PyTorch. Without the <code>sim</code> extra the package is enough for discovery. No OpenGL context is used. The backend returns <strong>PyTorch tensors on its CUDA device</strong>; write tasks with the world's array backend (<code>self.backend</code> in a node).</p>
+<p>The tested stack is MuJoCo 4.1.0, MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA PyTorch. Without the <code>sim</code> extra the package is enough for discovery. No OpenGL context is used. The backend returns <strong>PyTorch tensors on its CUDA device</strong>; write tasks with the world's array backend (<code>self.backend</code> in a node).</p>
 <h2 id="the-getting-started-scene-on-mujoco-warp">The Getting Started scene on MuJoCo Warp<a class="headerlink" href="#the-getting-started-scene-on-mujoco-warp" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""The Getting Started scene on MuJoCo Warp: only the backend name and the device change.</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
@@ -9001,21 +9001,26 @@
 <li><strong>Deformables.</strong> Native CUDA flex rods, cloth and volumes share the <a href="../mujoco/#physics">MuJoCo topology and material rules</a>. Link attachments, cloth self-collision, masked reset and batched <code>vertex_pos</code> / <code>vertex_vel</code> are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.</li>
 <li>Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.</li>
 </ul>
-<p><code>state(include_native=True)</code> captures <code>_native.mjwarp</code> integration state and
-row-local model parameters. It restores into the same live compilation and
-supports packed masks. Contact solves have no cross-run bitwise guarantee.</p>
+<p><code>native_state(mask=...)</code> captures integration state, row-local model parameters
+and the last-solve inputs for declared sensors. Restore with
+<code>write_native_state(packet, mask=...)</code>; the packet contains only selected rows.
+The caller must use the same scene and backend. Contact solves have no cross-run
+bitwise guarantee.</p>
 <p>Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Plain base-color materials use the same mapping with portable defaults (metallic 0, roughness 1), so they do not inherit MJCF's glossy defaults. Native MJCF materials keep their authored settings. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.</p>
+<p>Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
+(<code>springlength="0 L"</code>) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
+Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p>One variant, <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
-<li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. <code>VisualMaterials</code> supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites.</li>
+<li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. <code>VisualMaterials</code> supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites. The ray tracer clips at the authored near and far planes; cameras with different planes are grouped into separate native render contexts.</li>
 <li>Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (<code>Asset.load({"mujoco": path}, canonical="mujoco")</code>), since the IR cannot round-trip them.</li>
 <li><strong>Lighting.</strong> Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture <code>Background</code> uses a shared skybox and never illuminates geometry. Textured domes and area lights use <a href="../../concepts/lighting-and-alternatives/">reported fallbacks</a>.</li>
 <li><strong>Gaussian splats.</strong> <code>SplatSpec</code> accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. Composition refuses segmentation on a splat route; native IDs cannot label splats. RGB metadata reports higher-order SH reduction to DC color as <code>approximated</code>. Splat transforms and skyboxes are fixed at full reload.</li>
 <li>Debug drawing uses the core's depth-tested overlay; there is no native debug pass.</li>
 </ul>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
-<p>From the package's <code>VALIDATION.md</code>, on an RTX PRO 6000 Blackwell (GPU 0), Python 3.12, PyTorch 2.14, MuJoCo / MuJoCo Warp 4.0.1, Warp 1.19.0.</p>
+<p>From the package's <code>VALIDATION.md</code>, on an RTX PRO 6000 Blackwell (GPU 0), Python 3.12, PyTorch 2.14, MuJoCo / MuJoCo Warp 4.1.0, Warp 1.19.0.</p>
 <p><strong>Drift from CPU MuJoCo</strong>, both with a 2 ms physics step and a 20 ms control interval, from identical L1 state and actuator targets:</p>
 <table>
 <thead>
@@ -9222,7 +9227,7 @@ Five repetitions of 500 warmed steps on the RTX PRO 6000 Blackwell Max-Q:</p>
 GPU stepping, so the last column is not additive. The small differences in total time are near
 run-to-run noise. Reproduce with <code>python scripts/benchmark_deformables.py --report build/deformable-benchmark.json</code>.</p>
 <h3 id="deformable-calibration">Deformable calibration<a class="headerlink" href="#deformable-calibration" title="Permanent link">&para;</a></h3>
-<p>Against MuJoCo 4.0.1, MJWarp 4.0.1 reached these normalized RMSEs on the shared fixtures:</p>
+<p>Against MuJoCo 4.1.0, MJWarp 4.1.0 reached these normalized RMSEs on the shared fixtures:</p>
 <table>
 <thead>
 <tr>
@@ -9270,7 +9275,7 @@ candidate used 18,000 Pa, not the backend's defaults. Example:</p>
 reference and residual and does not change authored SI values. Volume and particle fixtures do
 not yet have a cross-backend fit against their designated Genesis reference.</p>
 <h3 id="deformable-display-normals">Deformable display normals<a class="headerlink" href="#deformable-display-normals" title="Permanent link">&para;</a></h3>
-<p>MJWarp 4.0.1 ray hits shade cloth and volume triangles with geometric face
+<p>MJWarp 4.1.0 ray hits shade cloth and volume triangles with geometric face
 normals. <code>create_render_context(flex_render_smooth=True)</code> rounds the <em>shape</em>
 of the extruded cloth rim; it does not interpolate the normals used for
 lighting. Rods use native analytic capsules. For smooth cloth or volume RGB,
@@ -9294,16 +9299,16 @@ stay unchanged.</p>
 <tr>
 <td><code>collision.per_world_masks</code></td>
 <td><strong>mapped</strong>: Gate parked geoms and explicit pairs with row-local negative margins; keep spatial parking too.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html">4.0.1 MJWarp docs</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">MuJoCo changelog</a> document batched model fields. Installed 4.0.1 <code>collision_core.contact_margin_gap</code> sums per-world geom margins for dynamic pairs, but reads batched <code>pair_margin</code> for explicit pairs. UniEnv restores its authored value only when both endpoints are active. Bitmasks and topology remain shared.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html">4.1.0 MJWarp docs</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo changelog</a> document batched model fields. Installed 4.1.0 <code>collision_core.contact_margin_gap</code> sums per-world geom margins for dynamic pairs, but reads batched <code>pair_margin</code> for explicit pairs. UniEnv restores its authored value only when both endpoints are active. Bitmasks and topology remain shared.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>Geom and explicit-pair collision masks can be selected per world directly.</td>
 <td><code>test_mjwarp.py::test_explicit_pair_with_parked_endpoints_filters_solver_per_world</code></td>
 </tr>
 <tr>
 <td><code>contact.rigid_restitution</code></td>
 <td><strong>mapped</strong>: Use the elliptic cone for mapped direct solref; the default pyramidal cone is approximated.</td>
-<td>MuJoCo 4.0.1 <a href="https://mujoco.readthedocs.io/en/4.0.1/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">changelog</a> describe the underlying constraint model. Installed <code>mujoco_warp._src.collision_core.contact_material_params</code> mixes equal-priority direct refs as max(e). All 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05, all 72 pyramidal impacts were finite and matched within .003. In the 4.0.1 Warp pyramidal solver, contact weights grow with <code>impratio / mu²</code>; contact can cause float32 Newton Cholesky failure even without restitution. The adapter warns at build when compiled rigid pairs mix below the <code>.025 * sqrt(impratio)</code> heuristic. This is not a stability bound; dense contact can fail above it. Use elliptic, CG, or tune <code>impratio</code> (lowering it reduces these row weights). The default pyramidal result is reported as approximated. Optional <code>debug_checks</code> uses only public <code>qpos</code> and <code>qvel</code> at canonical state observation, with no default runtime checks.</td>
-<td><code>mujoco 4.0.1</code>, <code>mujoco-warp 4.0.1</code></td>
+<td>MuJoCo 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe the underlying constraint model. Installed <code>mujoco_warp._src.collision_core.contact_material_params</code> mixes equal-priority direct refs as max(e). On 4.0.1, all 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05, all 72 pyramidal impacts were finite and matched within .003. In a 4.1.0 native recheck at 1 ms, the oblique box edge with sliding friction .01 still produced a non-finite Newton/pyramidal result; elliptic matched CPU MuJoCo within <code>7e-7</code> on that fixture. In the Warp pyramidal solver, contact weights grow with <code>impratio / mu²</code>; contact can cause float32 Newton Cholesky failure even without restitution. The adapter warns at build when compiled rigid pairs mix below the <code>.025 * sqrt(impratio)</code> heuristic. This is not a stability bound; dense contact can fail above it. Use elliptic, CG, or tune <code>impratio</code> (lowering it reduces these row weights). The default pyramidal result is reported as approximated. Optional <code>debug_checks</code> reads public <code>qpos</code>, <code>qvel</code> and <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection"><code>Data.overflow</code></a> on canonical state reads, with no default runtime checks. Native warnings remain enabled.</td>
+<td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code></td>
 <td>The solver exposes an independent impact law or changes direct-solref integration or mixing.</td>
 <td><code>test_mjwarp.py::test_mjwarp_direct_restitution_impact_matrix</code></td>
 </tr>
@@ -9311,7 +9316,7 @@ stay unchanged.</p>
 <td><code>lighting.area</code></td>
 <td><strong>approximated</strong>: Use a spot proxy for rectangle and disk emitters.</td>
 <td>The native ray tracer shades directional, point and spot sources without sampling area emitters.</td>
-<td><code>mujoco 4.0.1</code>, <code>mujoco-warp 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code></td>
 <td>Warp ray tracing supports extended area emitters and their shadows.</td>
 <td>—</td>
 </tr>
@@ -9319,15 +9324,15 @@ stay unchanged.</p>
 <td><code>lighting.textured_dome</code></td>
 <td><strong>baked</strong>: Reduce image illumination to ambient plus key lights; a separately visible sky does not illuminate the scene.</td>
 <td>The native skybox lookup is a background, not environment-map illumination.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>Warp implements textured environment lighting at surface hits.</td>
 <td><code>test_render.py::test_env_map_illuminates_geometry</code></td>
 </tr>
 <tr>
 <td><code>render.material.phong</code></td>
 <td><strong>mapped</strong>: Map metallic to specular and roughness to shininess; use peak scalar emission multiplied by base color.</td>
-<td>See the <a href="https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html">MJWarp 4.0.1 docs</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">MuJoCo 4.0.1 changelog</a>. Installed <code>render.py</code> uses <code>mat_specular</code> and <code>mat_shininess</code>, plus <code>base_color * mat_emission</code>. It does not use <code>reflectance</code> or evaluate emissive, normal or ORM maps as PBR shader inputs.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td>See the <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html">MJWarp 4.1.0 docs</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo 4.1.0 changelog</a>. Installed <code>render.py</code> uses <code>mat_specular</code> and <code>mat_shininess</code>, plus <code>base_color * mat_emission</code>. It does not use <code>reflectance</code> or evaluate emissive, normal or ORM maps as PBR shader inputs.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>The ray tracer evaluates separate emissive colors or the full native PBR texture roles.</td>
 <td><code>test_mjwarp.py::test_phong_material_factors_change_pixels_and_report_mapping</code></td>
 </tr>
@@ -9335,23 +9340,23 @@ stay unchanged.</p>
 <td><code>render.splats.higher_order_sh</code></td>
 <td><strong>dropped</strong>: Render PLY splats with constant DC colour only.</td>
 <td>The Warp splat input and compositor do not take higher-order spherical harmonic coefficients.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>Native splat shading evaluates view-dependent higher-order coefficients.</td>
 <td>—</td>
 </tr>
 <tr>
 <td><code>render.splats.segmentation</code></td>
 <td><strong>refused</strong>: Route IDs through a separate rigid-only renderer; the splats will not appear in those IDs.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html#d-gaussian-splatting-3dgs">4.0.1 MJWarp Gaussian splat guide</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">changelog</a> describe alpha-composited splats, not per-splat IDs. Installed <code>mujoco_warp/_src/render.py</code> writes segmentation only for native geom and flex hits, not splat hits.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#d-gaussian-splatting-3dgs">4.1.0 MJWarp Gaussian splat guide</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe alpha-composited splats, not per-splat IDs. Installed <code>mujoco_warp/_src/render.py</code> writes segmentation only for native geom and flex hits, not splat hits.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>A composited splat hit can carry an ID label along with depth and opacity.</td>
 <td><code>test_mjwarp.py::test_splats_with_segmentation_fail_instead_of_returning_rigid_ids</code></td>
 </tr>
 <tr>
 <td><code>physics.particles</code></td>
 <td><strong>refused</strong>: Use a separate backend with a particle solver.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html">4.0.1 MJWarp feature table</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">release history</a> cover rigid and flex physics. Installed <code>mujoco_warp/_src/types.py</code> provides flex solver arrays, not an SPH, MPM or PBD material solver.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html">4.1.0 MJWarp feature table</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">release history</a> cover rigid and flex physics. Installed <code>mujoco_warp/_src/types.py</code> provides flex solver arrays, not an SPH, MPM or PBD material solver.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>A native particle material advertises fixed-capacity particle state and interaction.</td>
 <td>—</td>
 </tr>
@@ -9359,7 +9364,7 @@ stay unchanged.</p>
 <td><code>contact.device_force_decode</code></td>
 <td><strong>exact</strong>: Keep the existing device-callable force decoder isolated in the Warp compatibility module.</td>
 <td>The public contact_force API is a host launcher, not a Warp function callable inside the fused reducer.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>Warp exports a device-callable contact force decoder and its input vector type.</td>
 <td><code>test_sensors.py::test_sensor_analytics</code></td>
 </tr>
@@ -9367,24 +9372,40 @@ stay unchanged.</p>
 <td><code>physics.native_state</code></td>
 <td><strong>exact</strong>: Copy nonempty row-batched integration, parameters and last-solve inputs on device; update kinematics with the existing pose graph. Copy extra motion and wrench fields only for declared derived sensors.</td>
 <td>Tested current L0/L1 and contact/IMU/tactile/wrench match bitwise in a fresh process. This does not promise bitwise continuation through a subsequent nondeterministic GPU solve.</td>
-<td><code>mujoco 4.0.1</code>, <code>mujoco-warp 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code></td>
 <td>MuJoCo Warp changes its public Data fields or constraint/sensor layout.</td>
 <td><code>test_checkpoint.py::test_native_checkpoint_cross_process</code></td>
 </tr>
 <tr>
 <td><code>physics.native_state.sleeping</code></td>
 <td><strong>refused</strong>: Disable sleeping for native checkpoints or use portable state.</td>
-<td>Installed MuJoCo Warp 4.0.1 has additional mutable sleeping state not carried by the adapter's packed integration fields. The <a href="https://mujoco.readthedocs.io/en/stable/mjwarp/index.html">MuJoCo Warp documentation</a> and <a href="https://github.com/google-deepmind/mujoco_warp/releases">MuJoCo Warp GitHub releases</a> do not specify a portable fixed-size sleep checkpoint; the <a href="https://mujoco.readthedocs.io/en/stable/changelog.html#version-4-0-1-november-11-2026">MuJoCo changelog</a> and simulation guide likewise distinguish persistent sleep data from integration state.</td>
-<td><code>mujoco 4.0.1</code>, <code>mujoco-warp 4.0.1</code></td>
+<td>Installed MuJoCo Warp 4.1.0 has additional mutable sleeping state not carried by the adapter's packed integration fields. The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html">MuJoCo Warp documentation</a> and <a href="https://github.com/google-deepmind/mujoco_warp/releases">MuJoCo Warp GitHub releases</a> do not specify a portable fixed-size sleep checkpoint; the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo changelog</a> and simulation guide likewise distinguish persistent sleep data from integration state.</td>
+<td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code></td>
 <td>A portable sleeping checkpoint layout is verified.</td>
 <td><code>test_checkpoint.py::test_native_checkpoint_refuses_sleeping</code></td>
 </tr>
 <tr>
 <td><code>deformable.smooth_display_normals</code></td>
 <td><strong>refused</strong>: Route smooth cloth and volume RGB to a split GL or Blender renderer; retain MJWarp physics.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html">MJWarp 4.0.1 guide</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">MuJoCo 4.0.1 release notes</a> describe ray rendering and flex support. In installed 4.0.1 <code>create_render_context</code>, <code>flex_render_smooth</code> controls vertex offsets in <code>_update_flex_2d_face_points</code>, not lighting. <code>ray_flex_with_bvh</code> returns the triangle normal from <code>wp.mesh_query_ray</code>; the public renderer offers no interpolated flex normal stream or RGB shader override.</td>
-<td><code>mujoco-warp 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html">MJWarp 4.1.0 guide</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo 4.1.0 release notes</a> describe ray rendering and flex support. In installed 4.1.0 <code>create_render_context</code>, <code>flex_render_smooth</code> controls vertex offsets in <code>_update_flex_2d_face_points</code>, not lighting. <code>ray_flex_with_bvh</code> returns the triangle normal from <code>wp.mesh_query_ray</code>; the public renderer offers no interpolated flex normal stream or RGB shader override.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
 <td>Native flex ray hits can interpolate vertex normals for shading.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>tendon.spatial_extended</code></td>
+<td><strong>refused</strong>: Run extended native MJCF spatial tendons in MuJoCo or MJX; simple spatial tendons still run on standalone Warp.</td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo 4.1 changelog</a> announces consecutive cylinder idlers, spools and pull-only cables for MuJoCo, MJX and MuJoCo Warp. In the standalone 4.1.0 wheel and the Warp 4.1.0 tag (<code>f102bd85</code>), <code>_src/smooth.py</code> has neither <code>WrapType.SPOOL</code> nor <code>_spatial_chain_tendon</code>; <code>_src/passive.py</code>, <code>_src/util_misc.py</code> and <code>_src/types.py</code> lack the cable law or <code>tendon_cable</code> field. The solver vendored in <code>mujoco-mjx</code> 4.1.0 (<code>mujoco/mjx/third_party/mujoco_warp/_src</code>) has them. With the release's idler elbow at zero angle standalone Warp computed 3.0383/3.2035 m instead of 1.7747/1.7747 m; the winch failed with <code>mjWRAP_SPOOL</code> unsupported. A damped cable returned -2 N when slack and +19 N when shortening under tension; MuJoCo returned 0 N and -0.00125 N respectively. Cables whose stiffness could push are also refused because standalone Warp does not clamp the spring. Reject these compiled models before translating them.</td>
+<td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code></td>
+<td>A standalone mujoco-warp release handles WrapType.SPOOL and consecutive cylinder wraps in _src/smooth.py and implements the pull-only cable law.</td>
+<td><code>test_tendons.py::test_standalone_warp_refuses_unsupported_spatial_law</code></td>
+</tr>
+<tr>
+<td><code>performance.set_const</code></td>
+<td><strong>exact</strong>: Use native Warp set_const for row-local mass and inertia updates.</td>
+<td><a href="https://github.com/google-deepmind/mujoco_warp/pull/1904">Warp #1904</a> batches evaluations of the inverse weights over all rows. In a warmed 64-row chain probe with synchronization, median time fell from 7.69 to 2.49 ms for 8 DOFs and from 31.92 to 4.27 ms for 32 DOFs compared with 4.0.1. This does not replace MuJoCo C's <code>mj_setConst</code> or the MJX adapter's selected-row recomputation.</td>
+<td><code>mujoco-warp 4.1.0</code>, <code>warp-lang 1.19.0</code></td>
+<td>The native batched constant recomputation scheme or its exposed groups change.</td>
 <td>—</td>
 </tr>
 </tbody>

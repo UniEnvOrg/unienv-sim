@@ -10300,8 +10300,8 @@ JAX supplies <code>tiny</code> for a safe denominator with static shape under JI
     <div class="doc doc-contents ">
 
         <p>Screen potential rigid contacts using the compiled model's public fields.</p>
-<p>Only pairs that could mix below the floor are enumerated: a low-friction
-geom can win by priority, or both geoms must be low at equal priority.
+<p>At least one geom must be below the floor, even with geometric or minimum
+mixing. Priority still takes precedence over the scene-wide mixing rule.
 Broad phase, parked rows and subsequently edited friction are not modeled.</p>
 
 

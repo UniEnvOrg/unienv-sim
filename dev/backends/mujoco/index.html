@@ -1749,6 +1749,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Rendering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#native-41-cameras-and-tendons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native 4.1 cameras and tendons
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8786,6 +8803,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Rendering">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#native-41-cameras-and-tendons" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native 4.1 cameras and tendons
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8872,7 +8906,7 @@
 <h1 id="mujoco">MuJoCo<a class="headerlink" href="#mujoco" title="Permanent link">&para;</a></h1>
 <p>For native settings, see the generated <a href="../native-options/mujoco/">MuJoCo</a> option reference.</p>
 <p><code>unienv-sim-mujoco</code> runs <a href="https://mujoco.org">MuJoCo</a> 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mujoco[sim]"</span><span class="w">     </span><span class="c1"># MuJoCo &gt;= 4.0.1, &lt; 5</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mujoco[sim]"</span><span class="w">     </span><span class="c1"># MuJoCo == 4.1.0</span>
 </code></pre></div>
 <p>The entry point is light: discovery does not import MuJoCo or create a graphics context.</p>
 <h2 id="physics">Physics<a class="headerlink" href="#physics" title="Permanent link">&para;</a></h2>
@@ -8882,7 +8916,7 @@
 <li><strong>Per-env body properties.</strong> Persistent native Batch shares one <code>MjModel</code> and expands only fields that need per-row values. Mass edits scale inertia and recompute constants on the selected rows. Portable restitution maps to a direct <code>solref</code> at the actual physics substep. The component refuses restitution ≥ 1 and does not overwrite an authored native direct-format <code>solref</code>. Friction or restitution on explicit contact pairs is not overridden by the component.</li>
 <li><strong>Slots.</strong> Park slots switch collisions off per environment: parked geoms get zero <code>contype</code> and <code>conaffinity</code>, and are frozen, spaced apart and hidden. Activating a variant also refreshes MuJoCo’s derived body collision masks. Explicit MJCF <code>&lt;pair&gt;</code> elements bypass those masks; their row-local <code>pair_margin</code> suppresses solver constraints if either endpoint is parked. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.</li>
 <li><strong>Native handles.</strong> <code>world.native_batch</code> is the live Batch handle. <code>world.native_snapshot(row)</code> returns a detached effective <code>(MjModel, MjData)</code> with current poses and leaves Batch active. <code>world.native_model(row)</code> returns a detached model in Batch mode and a live model with one environment or in legacy mode. The legacy mutable <code>world.native</code> pair <code>(base_model, tuple[MjData, ...])</code> warns before switching to per-row stepping until full reload; use <code>native_model(row)</code> with the corresponding <code>MjData</code> in that mode. Rows with identical model settings may share a live model. If you install caller-owned models with <code>native_batch.set_models(...)</code>, Batch mode rejects framework row edits that require model expansion. Legacy mode keeps those models: framework edits mutate a model in place when only one row uses it, or copy it before editing when several rows share it. No native handle is safe to mutate while the world steps or renders.</li>
-<li><strong>Determinism.</strong> Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. <code>state(mask=..., include_native=True)</code> also saves <code>_native.mujoco</code> (including activations, integration memory and row-local runtime model parameters). Restore with <code>write_state</code> and the same packed mask on the same live build.</li>
+<li><strong>Determinism.</strong> Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. <code>native_state(mask=...)</code> captures a packed native packet, including activations, integration memory and row-local runtime model parameters. Restore with <code>write_native_state(packet, mask=...)</code>. See the <a href="../../concepts/state/">state guide</a> for the caller’s scene and backend responsibilities.</li>
 <li><strong>Object scale.</strong> A positive scalar or isotropic <code>Vec3</code> resizes the local collision and visual model at full build. Density is preserved unless <code>ObjectSpec.mass</code> sets the final mass. Per-env scale distributions and non-unit scale for native height fields or SDF geoms are unsupported.</li>
 <li>Not part of the portable contract: particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (<code>-1</code>).</li>
 </ul>
@@ -8923,6 +8957,17 @@
 <li><strong>Lighting.</strong> Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes and approximates dome occlusion with screen-space ambient occlusion. It has a conservative four-light limit. Use <a href="../../concepts/lighting-and-alternatives/">ranked lighting rigs</a> to select separately for the two variants.</li>
 <li><strong>Materials.</strong> Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. Filament interprets material color factors (including deformable RGBA) as linear, like classic GL; color textures keep their declared color space. Its PBR lighting need not match classic GL's legacy shading. The geometric camera contract is the same on both variants.</li>
 </ul>
+<h3 id="native-41-cameras-and-tendons">Native 4.1 cameras and tendons<a class="headerlink" href="#native-41-cameras-and-tendons" title="Permanent link">&para;</a></h3>
+<p>Native free and tracking orthographic views now use <code>visual/global/fovy</code> in degrees;
+zoom scales the view height. A fixed orthographic camera still uses <code>camera/fovy</code>
+in length units. Native MJCF can describe fisheye and lens distortion, but 4.1 does not yet guarantee
+a rendered projection. The portable <code>CameraSpec</code> uses pinhole intrinsics.</p>
+<p>Native MJCF spatial tendons can wrap over consecutive cylindrical idlers or use a
+multi-turn spool. A spatial tendon with <code>springlength="0 L"</code> and positive <code>L</code> now
+pulls only; the spring and damper together produce no force while slack. To retain
+the old spring/damper behavior above a small positive threshold, follow the upstream
+migration and author <code>springlength="1e-6 L"</code> explicitly. MuJoCo and both MJX
+implementations support the new behavior. Standalone Warp 4.1.0 does not.</p>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
 <p>From the package README, on MuJoCo 4.0.1, a 72-logical-CPU Xeon Gold 6154 with an RTX PRO 6000, Menagerie FR3 with 2 ms native steps:</p>
 <table>
@@ -8993,22 +9038,26 @@ RGB can differ from older recordings. Depth and label passes are unchanged.</p>
 <code>solimp = (0.995, 0.995, 0.001, 0.5, 2)</code> for the portable coefficient <code>e</code>.
 The batched impact probe covers <code>0.1</code> through <code>0.99</code>, sphere and box faces,
 rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
-At equal native <code>priority</code>, two portable geoms mix as <strong>max(e)</strong>: the
-<a href="https://mujoco.readthedocs.io/en/4.0.1/modeling.html#contact-parameters">MuJoCo contact mix</a>
+At equal native <code>priority</code>, two portable geoms mix as <strong>max(e)</strong> with the default mixing options: the
+<a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#contact-parameters">MuJoCo contact mix</a>
 takes the componentwise minimum of the negative <code>solref</code> values. A zero-e floor
 therefore does not absorb a high-e ball. Different priorities select one geom;
 authored explicit pairs override geom settings. A portable direct geom supplies
 <code>solref</code> against an ordinary positive-format geom, but the impedance can still
-mix. This is not a cross-backend material-combine policy.</p>
+mix. This is not a cross-backend material-combine policy. Per-geom and per-flex <code>solmix</code>
+were removed in 4.1. Use the scene-wide <code>option.solmix</code> and <code>option.fricmix</code> native settings
+on MuJoCo and MJX. The standalone MuJoCo Warp 4.1.0 wheel does not consume nondefault
+mixing modes.</p>
 <p>Rebound still depends on contact geometry, the cone and solve precision. MJWarp
 and MJX-Warp map restitution under elliptic and approximate it under pyramidal.
-With Warp 4.0.1's float32 <strong>Newton</strong> solver and the <strong>pyramidal</strong> cone,
+With Warp's float32 <strong>Newton</strong> solver and the <strong>pyramidal</strong> cone,
 contact weights grow as <code>impratio / μ²</code>. Low sliding friction can make the
 Cholesky solve non-finite even without restitution. MJWarp and MJX-Warp warn
 at build for potential rigid contacts below the heuristic
 <code>.025 × sqrt(impratio)</code>, using the explicit pair value, the higher-priority
-geom's value, or the maximum at equal priority. This screens the compiled model,
-not future contacts or per-row property edits. It is not a stability bound:
+geom's value, or the native <code>fricmix</code> rule at equal priority. Standalone MJWarp
+4.1.0 uses the maximum; MJX-Warp also supports minimum and geometric mixing.
+This screens the compiled model, not future contacts or per-row property edits. It is not a stability bound:
 144 simultaneous contacts produced non-finite state at up to three times
 that friction, and some pairs below the threshold never fail. Use the
 <strong>elliptic</strong> cone, <strong>CG</strong>, or tune <strong><code>impratio</code></strong> (lowering it reduces the
@@ -9017,12 +9066,15 @@ pyramidal row weights). Neither cone nor solver defaults change.</p>
 and MJX-Warp, <code>options={"adapter": {"debug_checks": True}}</code> checks public
 <code>qpos</code> and <code>qvel</code> on canonical <code>state()</code> reads and raises <code>UnienvSimError</code> on
 non-finite state. Debug reads can synchronize the device; <code>step()</code> is unchanged.
-Contact capacity is the caller's responsibility. In 4.0.1, set MJWarp's native
-<code>nconmax</code>/<code>njmax</code> (or MJX-Warp's <code>naconmax</code>/<code>njmax</code>) as needed. The MJWarp
-contact and constraint arrays can retain unused slots from a previous solve;
-without counters their contents cannot establish occupancy. The adapters do
-not replace or suppress upstream warnings. See <a href="../mjx/">MJX</a> for measured
-restitution comparisons and the MJX-Warp sensor limits.</p>
+Contact capacity is the caller's responsibility. Set MJWarp's native
+<code>nconmax</code>/<code>njmax</code> (or MJX-Warp's <code>naconmax</code>/<code>njmax</code>) as needed. Standalone
+MJWarp 4.1 exposes a <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection">per-world overflow bitmask</a>
+through <code>model, data = world.native</code> and <code>data.overflow</code>. With <code>debug_checks</code>
+on, standalone MJWarp also checks this bitmask on <code>state()</code> and raises
+<code>UnienvSimError</code> naming the native flags. MJX-Warp does not check overflow
+because its bitmask is not exposed through a public API. Neither adapter
+suppresses upstream warnings. See <a href="../mjx/">MJX</a> for restitution comparisons
+and the MJX-Warp sensor limits.</p>
 <p>Newton's
 <a href="https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html">MuJoCo solver docs</a>
 distinguish authored raw <code>solref</code> from the ordinary <code>ke</code>/<code>kd</code> mapping. In
@@ -9051,7 +9103,7 @@ through those attributes.</p>
 <td><code>lighting.area</code></td>
 <td><strong>approximated</strong>: Replace a rectangle or disk emitter with a spot approximation for GL and Filament.</td>
 <td>The MuJoCo light model has no rectangle or disk emitter.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code></td>
 <td>MJCF and the target renderer accept extended rectangle or disk emitters with area and flux.</td>
 <td>—</td>
 </tr>
@@ -9059,71 +9111,71 @@ through those attributes.</p>
 <td><code>lighting.gl.textured_dome</code></td>
 <td><strong>baked</strong>: Reduce HDR illumination to ambient plus key lights in GL, or select Filament for IBL.</td>
 <td>The legacy GL renderer lacks textured-dome image-based lighting; a skybox is not an illuminant.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code></td>
 <td>Classic GL supports environment-map illumination on geometry.</td>
 <td><code>test_render.py::test_env_map_illuminates_geometry</code></td>
 </tr>
 <tr>
 <td><code>lighting.filament.environment_occlusion</code></td>
 <td><strong>approximated</strong>: Toggle screen-space ambient occlusion for the image light; unseen geometry does not occlude it.</td>
-<td>MuJoCo 4.0.1 documents <a href="https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags">Filament AO flags</a> and lists their naming in the <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">changelog</a>. Installed <code>mjrf.Scene.configure_from_model</code> consumes <code>filament.ao.enabled</code>; pixels verified on NVIDIA Vulkan.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>MuJoCo 4.1.0 documents <a href="https://mujoco.readthedocs.io/en/4.1.0/programming/rendering.html#custom-flags">Filament AO flags</a> and lists their naming in the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a>. Installed <code>mjrf.Scene.configure_from_model</code> consumes <code>filament.ao.enabled</code>; pixels verified on NVIDIA Vulkan.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>Filament accounts for environment occluders outside the current screen.</td>
 <td><code>test_filament_lighting.py::test_filament_screen_space_dome_occlusion_vulkan</code></td>
 </tr>
 <tr>
 <td><code>lighting.filament.soft_shadows</code></td>
-<td><strong>approximated</strong>: Map the distant light angle to a Filament PCSS bulb radius; local light radii remain unsupported.</td>
-<td><a href="https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#body-light-bulbradius">MJCF light bulbradius</a> and the <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">4.0.1 changelog's PCSS migration</a> describe the control. Installed <code>mjrf.Light.set_bulb_radius</code> softens directional shadows; the audit found no local-light penumbra. The directional conversion preserves control of softness, not a calibrated penumbra width.</td>
-<td><code>mujoco 4.0.1</code></td>
-<td>Filament's MuJoCo integration verifies emitter radius for point and spot shadow maps.</td>
-<td><code>test_filament_lighting.py::test_filament_directional_bulb_softens_shadow_vulkan</code></td>
+<td><strong>mapped</strong>: Use native PCSS bulb radii for point and spot lights, and map distant light angle to the same control.</td>
+<td><a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-light-bulbradius">MJCF light bulbradius</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">PCSS migration</a> describe the control. Installed <code>mjrf.Light.set_bulb_radius</code> changes the point and spot penumbra on 4.1.0; NVIDIA Vulkan pixel probes distinguish hard, softened, and disabled shadows. The distant light angle conversion controls softness but is not a calibrated penumbra width.</td>
+<td><code>mujoco 4.1.0</code></td>
+<td>Filament can specify a directional light's angular diameter directly.</td>
+<td><code>test_filament_lighting.py::test_filament_local_bulb_softens_shadow_vulkan</code></td>
 </tr>
 <tr>
 <td><code>render.filament.color_precision</code></td>
 <td><strong>mapped</strong>: Calibrate direct lights, image lights and sky before linear RGB8 readback, then encode sRGB once.</td>
-<td>The <a href="https://github.com/google-deepmind/mujoco/blob/4.0.1/src/render/filament/core/render_target.cc">MuJoCo 4.0.1 renderer</a> reads RGB8/RGBA8 for color and single-channel R32F for depth. The installed <code>mjrf</code> exposes these formats but no floating-point RGB target. The 4.0.1 <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">changelog</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags">rendering flags</a> describe color grading; enabling it on the installed renderer also enabled temporal dithering. Calibration before readback avoids bands without that noise or another pass.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>The <a href="https://github.com/google-deepmind/mujoco/blob/4.1.0/src/render/filament/core/render_target.cc">MuJoCo 4.1.0 renderer</a> reads RGB8/RGBA8 for color and single-channel R32F for depth. The installed <code>mjrf</code> exposes these formats but no floating-point RGB target. The 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/programming/rendering.html#custom-flags">rendering flags</a> describe color grading; enabling it on the installed renderer also enabled temporal dithering. Calibration before readback avoids bands without that noise or another pass.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The MuJoCo Filament API exposes deterministic output grading or floating-point RGB readback.</td>
 <td><code>test_filament_lighting.py::test_filament_smooth_cloth_gradients_use_full_rgb8</code></td>
 </tr>
 <tr>
 <td><code>render.filament.linear_base_color</code></td>
-<td><strong>mapped</strong>: Set <code>filament.material.base_color_type=linear</code> and make portable deformables dielectric.</td>
-<td>The MuJoCo 4.0.1 <a href="https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags">rendering flags</a> document the sRGB default. The installed <code>mjrf.Scene.configure_from_model</code> applies the linear override to both rigid and custom mesh color factors; the same linear albedo yields comparable channel ratios with classic GL.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><strong>mapped</strong>: Use the renderer's default linear RGBA factors and make portable deformables dielectric.</td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">MuJoCo 4.1 changelog</a> changes Filament's material default from sRGB to linear and reduces ambient-occlusion quality defaults. The adapter no longer overrides material decoding and still encodes linear RGB8 readback as sRGB exactly once. The same linear albedo on a rigid card and dielectric cloth yields comparable channel ratios with classic GL.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The Filament integration changes default material color decoding.</td>
 <td><code>test_filament_lighting.py::test_linear_base_color_on_rigid_card_and_cloth</code></td>
 </tr>
 <tr>
 <td><code>contact.rigid_restitution</code></td>
 <td><strong>mapped</strong>: Set direct solref <code>(-100, -(1+e)/physics_dt)</code> with stiff impedance on portable geoms.</td>
-<td>MuJoCo 4.0.1 <a href="https://mujoco.readthedocs.io/en/4.0.1/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">changelog</a> describe the underlying constraint model. Verified against compiled <code>MjModel.geom_solref</code> and <code>geom_solimp</code>. Two portable direct refs at equal priority mix as max(e). Contact geometry, solver tolerance and mixing with native materials still affect rebound.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>MuJoCo 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe the underlying constraint model. Verified against compiled <code>MjModel.geom_solref</code> and <code>geom_solimp</code>. Two portable direct refs at equal priority mix as max(e). Contact geometry, solver tolerance and mixing with native materials still affect rebound.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The solver exposes an independent impact law or changes direct-solref integration or mixing.</td>
 <td><code>test_direct_restitution.py::test_direct_restitution_batched_impact</code></td>
 </tr>
 <tr>
 <td><code>physics.particles</code></td>
 <td><strong>refused</strong>: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/modeling.html#deformable-objects">MuJoCo 4.0.1 flex model</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">release history</a> describe deformable meshes, not SPH, MPM or PBD materials. Installed <code>mjmodel.h</code> and <code>mjdata.h</code> expose flex connectivity and vertices, not a particle solver.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#deformable-objects">MuJoCo 4.1.0 flex model</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">release history</a> describe deformable meshes, not SPH, MPM or PBD materials. Installed <code>mjmodel.h</code> and <code>mjdata.h</code> expose flex connectivity and vertices, not a particle solver.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>MuJoCo adds a particle solver with stable independently addressable particle state.</td>
 <td>—</td>
 </tr>
 <tr>
 <td><code>deformable.rod.axial_elasticity</code></td>
 <td><strong>approximated</strong>: Fit the shared rod edge equality's direct solref to the authored axial rigidity EA; omitted EA keeps the old near-inextensible default.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/modeling.html">4.0.1 rod and solver docs</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">4.0 changelog</a> separate bending from axial response. The installed <code>MjSpec.add_equality</code> with <code>mjEQ_FLEX</code> controls all rod edges. It cannot assign a distinct solref per edge. Explicit edge stiffness is rejected by the discrete integrator, which the current flex path requires.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html">4.1.0 rod and solver docs</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">4.0 changelog</a> separate bending from axial response. The installed <code>MjSpec.add_equality</code> with <code>mjEQ_FLEX</code> controls all rod edges. It cannot assign a distinct solref per edge. Explicit edge stiffness is rejected by the discrete integrator, which the current flex path requires.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>A discrete native rod law supports independent per-edge axial stiffness.</td>
 <td><code>test_native_contract.py::test_rod_axial_stiffness_under_distributed_load</code></td>
 </tr>
 <tr>
 <td><code>asset_parity.dry_friction_transient</code></td>
 <td><strong>approximated</strong>: Use three NoSlip iterations in the rigid loaded-asset audit when a joint has dry friction; compare the friction effort bound independently.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/modeling.html">MuJoCo 4.0.1 modeling guide</a> documents NoSlip as a friction-only correction (not an exact general multi-contact guarantee); see the <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">4.0.1 changelog</a>. <code>mjOption.noslip_iterations</code> suppresses creep in the isolated sticking joint probe. Installed MJWarp 4.0.1 <code>io.py</code> rejects this option under discrete integration; the rigid audit uses implicit-fast. No simulator default is changed.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html">MuJoCo 4.1.0 modeling guide</a> documents NoSlip as a friction-only correction (not an exact general multi-contact guarantee); see the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">4.1.0 changelog</a>. <code>mjOption.noslip_iterations</code> suppresses creep in the isolated sticking joint probe. Installed MJWarp 4.1.0 <code>io.py</code> rejects this option under discrete integration; the rigid audit uses implicit-fast. No simulator default is changed.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The solver guarantees unsmoothed multi-contact stick–slip, or the portable oracle describes solver regularization.</td>
 <td><code>test_loaded_parity_runner.py::test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction</code></td>
 </tr>
@@ -9131,7 +9183,7 @@ through those attributes.</p>
 <td><code>performance.mjs_texture_constructor</code></td>
 <td><strong>exact</strong>: Construct the texture without data, then set its public data property from bytes.</td>
 <td>MjSpec.add_texture(data=...) converts large inputs through a Python sequence of integers and rejects bytes, although the property setter accepts bytes. An upstream generator patch built against MuJoCo 4.1.1 accepts contiguous unsigned-byte buffers (including NumPy); see realquantumcookie/mujoco:perf/mjs-byte-vec-constructor. This project does not depend on it.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The constructor accepts a contiguous byte payload without element-by-element Python conversion.</td>
 <td>—</td>
 </tr>
@@ -9139,7 +9191,7 @@ through those attributes.</p>
 <td><code>performance.classic_gl_segmentation_palette</code></td>
 <td><strong>exact</strong>: Reuse the scene's Python geom wrappers and remap the native ID colors.</td>
 <td>MjvScene exposes per-geom wrappers, but not a bulk numeric view of the draw-order segid, object ID, and object type columns. Rebuilding a dynamic scene therefore still needs one pass through Python geom wrappers.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The public classic renderer exposes a bulk segmentation palette or a native semantic resolve pass.</td>
 <td><code>test_render.py::test_segmentation_native_and_derived</code></td>
 </tr>
@@ -9147,7 +9199,7 @@ through those attributes.</p>
 <td><code>performance.filament_multi_world_context</code></td>
 <td><strong>exact</strong>: Lease a separate Filament context for each live set of resources and reuse idle contexts.</td>
 <td>Context.render raised an unknown native exception when a second live model used the same Vulkan context. Separate contexts render successive frames independently; engines are retained for reuse because destroying one on NVIDIA can disrupt EGL in the same process.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code></td>
 <td>One engine can alternate between independently owned live scenes or can safely be destroyed while EGL is live.</td>
 <td>—</td>
 </tr>
@@ -9155,41 +9207,49 @@ through those attributes.</p>
 <td><code>graphics.classic_gl_context</code></td>
 <td><strong>exact</strong>: Build the classic framebuffer on the public EGL or OSMesa GLContext and use MjrContext for paired color and depth reads.</td>
 <td>The high-level Renderer has no public framebuffer/context access for the paired geometry pass.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The high-level Renderer exposes paired native ID and depth buffers.</td>
 <td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
 </tr>
 <tr>
 <td><code>physics.native_state</code></td>
 <td><strong>exact</strong>: Use public mj_getState/mj_setState for integration and retain last-solve sensor inputs separately from forwarded kinematics.</td>
-<td>MuJoCo 4.0.1 portable state and tested sensors reproduce bitwise in a never-stepped process. The simulation guide documents that derived solver outputs describe the pre-integration pose; mj_forward after restore alone would change those observations.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>MuJoCo 4.1.0 portable state and tested sensors reproduce bitwise in a never-stepped process. The simulation guide documents that derived solver outputs describe the pre-integration pose; mj_forward after restore alone would change those observations.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The integration-state flags or Batch API change.</td>
 <td><code>test_checkpoint.py::test_native_checkpoint_cross_process</code></td>
 </tr>
 <tr>
 <td><code>sensor.contact.dense_net_force</code></td>
 <td><strong>mapped</strong>: Opt into one native netforce contact sensor per selected ordinary rigid body with native_force=True; invert its direction to report the force on the body.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#sensor-contact">MuJoCo 4.0.1 contact sensor</a> documents the netforce world-frame reduction and body1/body2 direction. Installed 4.0.1 MjSpec parses the selector and reduction; Batch exposes the result through dense sensordata, so native capture need not read the ragged contact arena. The default uses the existing lazy ragged reducer and does not add work to step. Slots, flex and post-build bindings also use it.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#sensor-contact">MuJoCo 4.1.0 contact sensor</a> documents the netforce world-frame reduction and body1/body2 direction. Installed 4.1.0 MjSpec parses the selector and reduction; Batch exposes the result through dense sensordata, so native capture need not read the ragged contact arena. The default uses the existing lazy ragged reducer and does not add work to step. Slots, flex and post-build bindings also use it.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>The public Batch API can bind ragged contacts or the contact sensor's matching semantics change.</td>
 <td><code>test_native_contract.py::test_contact_force_sign_and_world_frame_on_tilted_plane</code></td>
 </tr>
 <tr>
 <td><code>physics.native_state.plugins_and_sleeping</code></td>
 <td><strong>refused</strong>: Use L0/L1, or use a model without engine plugins and sleeping.</td>
-<td>Installed MuJoCo 4.0.1 mjSTATE_INTEGRATION carries plugin_state but not arbitrary plugin_data or sleeping bookkeeping. The <a href="https://mujoco.readthedocs.io/en/4.0.1/programming/simulation.html#batched-simulation">4.0 simulation/Batch guide</a> documents that plugin memory can lie outside the state and sleeping requires persistent mjData. The <a href="https://github.com/google-deepmind/mujoco/releases/tag/4.0.1">4.0.1 GitHub release</a> and <a href="https://mujoco.readthedocs.io/en/stable/changelog.html#version-4-0-1-november-11-2026">changelog</a> do not introduce a portable packed snapshot of either resource.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>Installed MuJoCo 4.1.0 mjSTATE_INTEGRATION carries plugin_state but not arbitrary plugin_data or sleeping bookkeeping. The <a href="https://mujoco.readthedocs.io/en/4.1.0/programming/simulation.html#batched-simulation">4.0 simulation/Batch guide</a> documents that plugin memory can lie outside the state and sleeping requires persistent mjData. The <a href="https://github.com/google-deepmind/mujoco/releases/tag/4.1.0">4.1.0 GitHub release</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> do not introduce a portable packed snapshot of either resource.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>MuJoCo documents a transferable fixed-size checkpoint for plugins and sleeping trees.</td>
 <td><code>test_checkpoint.py::test_native_checkpoint_refuses_sleeping</code></td>
 </tr>
 <tr>
 <td><code>deformable.display_normals</code></td>
 <td><strong>mapped</strong>: Use the native smooth GL flex skin, or opt in to adapter-computed smooth normals in Filament.</td>
-<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#deformable-flex-flatskin">MuJoCo 4.0.1 flex reference</a> and <a href="https://mujoco.readthedocs.io/en/4.0.1/changelog.html">4.0.1 changelog</a> distinguish flex skins and rendering paths. Installed <code>mjvisualize.h</code> exposes <code>mjVIS_FLEXSKIN</code>; 4.0.1 <code>mjv_updateActiveFlex</code> computes live normals for the 2D and 3D GL skin. The installed <code>mjrf.MeshData</code> API on the Filament path accepts explicit vertex normals; it does not generate those normals for the adapter's flex mesh. Flat remains the Filament default.</td>
-<td><code>mujoco 4.0.1</code></td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#deformable-flex-flatskin">MuJoCo 4.1.0 flex reference</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">4.1.0 changelog</a> distinguish flex skins and rendering paths. Installed <code>mjvisualize.h</code> exposes <code>mjVIS_FLEXSKIN</code>; 4.1.0 <code>mjv_updateActiveFlex</code> computes live normals for the 2D and 3D GL skin. The installed <code>mjrf.MeshData</code> API on the Filament path accepts explicit vertex normals; it does not generate those normals for the adapter's flex mesh. Flat remains the Filament default.</td>
+<td><code>mujoco 4.1.0</code></td>
 <td>Filament renders native smooth MuJoCo flexes directly.</td>
 <td><code>test_filament_lighting.py::test_deformable_shading_default_and_override_pixels</code></td>
+</tr>
+<tr>
+<td><code>render.camera_lens_model</code></td>
+<td><strong>refused</strong>: Use pinhole cameras for portable output; do not assume native distortion fields imply supported rendering.</td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-camera">MuJoCo 4.1 camera reference</a> documents Kannala–Brandt fisheye and OpenCV-style distortion: “Lens distortion is currently ignored by the classic OpenGL renderer and by camera sensors” and support “will be provided by the Filament and MuJoCo Warp renderers.” Native camera fields reach <code>MjvGLCamera</code>; native Filament draws of the same off-axis markers with post-processing disabled were pixel-identical for all three lens models. Warp translation accepts only perspective and orthographic with zero distortion. The portable camera contract, depth-to-normal reconstruction and overlays take pinhole intrinsics only. For native orthographic free/tracking views, <code>visual/global/fovy</code> is now an angle and zoom changes the view height; fixed orthographic cameras still specify height in length units.</td>
+<td><code>mujoco 4.1.0</code></td>
+<td>The native renderer verifies the projection model and portable cameras carry matching unprojection.</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>

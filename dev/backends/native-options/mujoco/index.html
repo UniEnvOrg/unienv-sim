@@ -8728,7 +8728,7 @@
 
 
 <h1 id="mujoco-native-options">mujoco native options<a class="headerlink" href="#mujoco-native-options" title="Permanent link">&para;</a></h1>
-<p>Generated from <code>mujoco 4.0.1</code>.</p>
+<p>Generated from <code>mujoco 4.1.0</code>.</p>
 <p>See <a href="../../../guides/native-options/">Native Simulator Options</a> for precedence and recording. Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.</p>
 <h2 id="option"><code>option</code><a class="headerlink" href="#option" title="Permanent link">&para;</a></h2>
 <p>Set in <code>SceneSpec.physics.backends["mujoco"]</code>.</p>
@@ -8799,6 +8799,14 @@
 <td>—</td>
 <td>yes</td>
 <td>MuJoCo mjOption.enableflags; see the MuJoCo XML option reference.</td>
+</tr>
+<tr>
+<td><code>fricmix</code></td>
+<td><code>"max"</code>, <code>"geometric"</code>, <code>"min"</code></td>
+<td><code>"max"</code></td>
+<td>—</td>
+<td>yes</td>
+<td>MuJoCo mjOption.fricmix; see the MuJoCo XML option reference.</td>
 </tr>
 <tr>
 <td><code>gravity</code></td>
@@ -8935,6 +8943,14 @@
 <td>minimum <code>0</code></td>
 <td>yes</td>
 <td>MuJoCo mjOption.sleep_tolerance; see the MuJoCo XML option reference.</td>
+</tr>
+<tr>
+<td><code>solmix</code></td>
+<td><code>"average"</code>, <code>"series"</code></td>
+<td><code>"average"</code></td>
+<td>—</td>
+<td>yes</td>
+<td>MuJoCo mjOption.solmix; see the MuJoCo XML option reference.</td>
 </tr>
 <tr>
 <td><code>solver</code></td>
