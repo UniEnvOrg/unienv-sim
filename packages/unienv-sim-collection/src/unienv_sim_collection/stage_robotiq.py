@@ -1,77 +1,116 @@
-"""Stage the local FR3 × Robotiq pilot from an existing legacy checkout; no downloads."""
+"""Stage the public Menagerie FR3 × Robotiq 2F-85 from pinned local inputs."""
+import json
 from argparse import ArgumentParser
 from dataclasses import asdict
 from hashlib import sha256
-import json
 from math import degrees
 from pathlib import Path
-from shutil import copyfile
+from shutil import copytree
 from xml.etree import ElementTree as ET
 
 from unienv_sim import Asset, Pose
 from unienv_sim.assets import Frame
 from unienv_sim.assets._resources import resource_files
 from unienv_sim.assets.composition import Composition, CompositionMismatch, Mount
+from unienv_sim.assets.manifest import read_manifest
 
-FR3 = "robots/parts/arms/fr3_legacy_local"
+from .stage_allegro import ARM as FR3
+from .stage_allegro import MENAGERIE, REV, VERSION, _git
+
 ROBOTIQ = "robots/parts/eefs/robotiq_2f85"
 ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
-_VERSION = "0.1.0"
-_LOCAL_LICENCE = "LicenseRef-Legacy-Local-Only"
+CONTACT_OPTIONS = {"integrator": "implicitfast", "cone": "elliptic", "impratio": 10.}
+ARM_MANIFEST_SHA256 = "726ffbfd76435bf92c2734a4c4274c021b3529b58dcaea82baed597bd9685345"
+VENDOR = "robotiq_2f85"
+SOURCE = "2f85.xml"
+BSD = "BSD-2-Clause"
+APACHE = "Apache-2.0"
+_PARITY = Path(__file__).with_name("robotiq-parity.json")
 
 
 def _json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
-def _package(path, package_id, kind, **metadata):
-    _json(path / "package.json", {"id": package_id, "version": _VERSION, "kind": kind,
-                                 "licenses": {"**": _LOCAL_LICENCE}, **metadata})
+def _audit_arm(arm):
+    meta = json.loads((arm / "package.json").read_text(encoding="utf-8"))
+    if (meta["id"], meta["version"], meta["attribution"]["url"], meta["attribution"]["rev"]) != (FR3, VERSION, MENAGERIE, REV):
+        raise ValueError("Robotiq requires the audited Menagerie FR3 arm package")
+    if sha256((arm / "manifest.json").read_bytes()).hexdigest() != ARM_MANIFEST_SHA256:
+        raise ValueError("The FR3 manifest does not match the audited Menagerie stage")
+    read_manifest(arm)
 
 
-def _provenance(legacy, relative):
-    return {"source": relative, "source_sha256": sha256((legacy / relative).read_bytes()).hexdigest()}
+def _hashes(folder, licenses):
+    return {name: sha256((folder / name).read_bytes()).hexdigest() for name in licenses}
 
 
-def _part(root, legacy, package_id, role, relative, frames):
-    source, directory = legacy / relative, root / package_id
-    directory.mkdir(parents=True)
-    model = ET.parse(source)
-    for path, file in resource_files(source).items():
-        if path == source or (file.suffix.lower() == ".mtl" and not file.exists()):
-            continue  # Legacy MJCF supplies its own materials; some OBJ MTLs are absent.
-        dst = directory / "assets" / path.relative_to(legacy)
-        file.relative_to(legacy)  # Do not stage dependencies outside the named legacy root.
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        copyfile(file, dst)
-    for item in model.findall("./asset/*[@file]"):
-        file = (source.parent / item.get("file")).resolve()
-        item.set("file", (Path("assets") / file.relative_to(legacy)).as_posix())
-    if role == "eef":
-        for item in model.iter():
-            for key, value in item.attrib.items():
-                if value.startswith("g_"):
-                    item.set(key, value[2:])  # The assembly supplies the `g_` namespace.
-        # Named equalities survive prefixing and strict C9 read-back.
-        for item in model.findall("./equality/connect"):
-            item.set("name", f"{item.get('body1').partition('_')[0]}_four_bar")
-    model.write(directory / "model.xml", encoding="utf-8")
-    sources = {"*": "model.xml"}
-    metadata = {"attribution": _provenance(legacy, relative)}
-    if role == "eef":
-        _mjx_hulls(model, directory)
-        sources["mjx"] = {"file": "model_mjx.xml", "strict": False}
-        metadata["variants"] = {"mjx": {
-            "limit": "Reduce the Robotiq collision mesh hulls to make MJX contact processing tractable; visuals and dynamics are unchanged.",
-            "generated": {"tool": "unienv_sim_collection.stage_robotiq", "version": "1",
-                          "params": {"fibonacci_directions": 48, "axis_directions": 6, "max_vertices": 54}},
-        }}
-    _package(directory, package_id, role, **metadata)
-    _json(directory / "manifest.json", {"name": package_id.rsplit("/", 1)[1], "sources": sources,
-                                        "interface": {"role": role, "frames": frames}})
-    part = Asset.load(directory)
-    if role == "eef":
-        _require_robotiq_closure(part.ir)
+def _resources(folder, *models):
+    resources = {p for model in models for p in resource_files(model).values()}
+    if any(not p.is_relative_to(folder) or not p.is_file() for p in resources):
+        raise ValueError("The Robotiq variant has an incomplete or out-of-package resource closure")
+    return {p.relative_to(folder).as_posix() for p in resources}
+
+
+def _hand(root, repo, parity):
+    folder = root / ROBOTIQ
+    folder.mkdir(parents=True)
+    (folder / "assets").mkdir()
+
+    def upstream(path):
+        return _git(repo, "show", f"{REV}:{VENDOR}/{path}")
+
+    source = upstream(SOURCE)
+    notice = upstream("LICENSE")
+    (folder / "LICENSE-Robotiq").write_bytes(notice)
+    doc = ET.ElementTree(ET.fromstring(source, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))))
+    author_note = (f" UniEnv: modified from {VENDOR}/{SOURCE}@{REV}; root-relative mesh paths, named four-bar constraints, "
+                   "E2 implicitfast, and explicit compiled mount inertia. Vendor mechanism and servo are unchanged. ")
+    doc.getroot().insert(0, ET.Comment(author_note))
+    compiler = doc.find("compiler")
+    meshdir = compiler.attrib.pop("meshdir")
+    meshes = {}
+    for mesh in doc.findall("asset/mesh"):
+        name = (Path(meshdir) / mesh.get("file")).as_posix()
+        if Path(name).parent != Path("assets"):
+            raise ValueError(f"Unexpected mesh in the pinned Robotiq model: {name}")
+        data = upstream(name)
+        (folder / name).write_bytes(data)
+        meshes[name] = sha256(data).hexdigest()
+        mesh.set("name", Path(name).stem)
+        mesh.set("file", name)
+    for eq in doc.findall("equality/connect"):
+        eq.set("name", f"{eq.get('body1').partition('_')[0]}_four_bar")
+    equality = doc.find("equality/joint")
+    equality.set("name", "driver_equality")
+    doc.find("option").set("integrator", CONTACT_OPTIONS["integrator"])
+    model = folder / "model.xml"
+    doc.write(model, encoding="utf-8")
+    _freeze_mount_inertial(doc, model)
+    doc.write(model, encoding="utf-8")
+    if _resources(folder, model) != {model.name, *meshes}:
+        raise ValueError("Unexpected Menagerie Robotiq resource closure")
+    _mjx_hulls(doc, folder)
+    variant = folder / "model_mjx.xml"
+    licenses = dict.fromkeys(sorted(_resources(folder, model, variant) | {"LICENSE-Robotiq"}), BSD)
+    metadata = {"id": ROBOTIQ, "version": VERSION, "kind": "eef", "licenses": licenses, "parity": parity,
+                "attribution": {"url": MENAGERIE, "rev": REV, "path": VENDOR, "designer": "Robotiq",
+                                "copyright": "Copyright (c) 2013, ROS-Industrial",
+                                "source_sha256": {SOURCE: sha256(source).hexdigest(), "LICENSE": sha256(notice).hexdigest()},
+                                "changes": author_note.strip()},
+                "external": [{"name": "menagerie-robotiq-2f85", "url": MENAGERIE, "rev": REV, "path": VENDOR,
+                              "mount": ".", "include": list(meshes), "files": meshes}],
+                "variants": {"mjx": {"limit": "Reduce collision hulls for MJX contact processing; keep rendering and dynamics.",
+                                     "generated": {"tool": "unienv_sim_collection.stage_robotiq", "version": "2",
+                                                   "params": {"fibonacci_directions": 48, "axis_directions": 6,
+                                                              "max_vertex_distance_m": .00075, "min_volume_ratio": .96}}}}}
+    _json(folder / "package.json", metadata)
+    _json(folder / "manifest.json", {"name": "robotiq_2f85", "licenses": licenses, "hashes": _hashes(folder, licenses),
+                                     "sources": {"*": model.name, "mjx": {"file": variant.name, "strict": False}},
+                                     "interface": {"role": "eef", "frames": {"mount": {"link": "base_mount"},
+                                                                             "tcp": {"link": "base", "pose": [0, 0, .145, 1, 0, 0, 0]}}}})
+    part = Asset.load(folder)
+    _require_robotiq_closure(part.ir)
     return part
 
 
@@ -83,16 +122,31 @@ def _require_robotiq_closure(ir):
         raise CompositionMismatch("Robotiq 2F-85 requires both four-bar point closures and the 1:1 driver equality")
 
 
+def _freeze_mount_inertial(model, path):
+    import mujoco as mj
+
+    # Freeze the compiled vendor inertia, which otherwise depends on the
+    # selected meshes and even changes when MjSpec attaches the native part.
+    body = mj.MjModel.from_xml_path(str(path)).body("base_mount")
+
+    def values(numbers):
+        return " ".join(format(float(value), ".17g") for value in numbers)
+
+    mount = model.find("./worldbody/body[@name='base_mount']")
+    mount.insert(0, ET.Element("inertial", pos=values(body.ipos), quat=values(body.iquat),
+                               mass=values(body.mass), diaginertia=values(body.inertia)))
+
+
 def _mjx_hulls(model, directory):
     import mujoco as mj
     import numpy as np
-    from scipy.spatial import ConvexHull
     import trimesh
+    from scipy.spatial import ConvexHull
 
     native = mj.MjModel.from_xml_path(str(directory / "model.xml"))
     geoms = model.findall("./worldbody//geom")
     if len(geoms) != native.ngeom:
-        raise ValueError("Robotiq MJCF geom layout differs from the legacy fixture")
+        raise ValueError("Robotiq MJCF geom layout differs from the audited model")
     asset = model.find("./asset")
     meshes = {item.get("name"): item for item in asset.findall("mesh")}
     grid = np.arange(48)
@@ -112,13 +166,29 @@ def _mjx_hulls(model, directory):
             # Keep support points from the original hull, not an enclosing box
             # (boxes made unintended contacts and stopped the fingers mid-travel).
             vertices = points[np.unique(np.argmax(points @ directions.T, axis=0))]
-            hull = trimesh.Trimesh(vertices=vertices, faces=ConvexHull(vertices).simplices)
-            hull.fix_normals()
-            file = f"mjx/{name}.stl"
-            hull.export(directory / file)
+            original = ConvexHull(points)
+            while True:
+                simplified = ConvexHull(vertices)
+                hull = trimesh.Trimesh(vertices=vertices, faces=simplified.simplices, process=False)
+                hull.fix_normals()
+                # The hull is inscribed. Convexity bounds the directed distance
+                # from the original solid by its worst vertex distance.
+                distances = trimesh.proximity.closest_point_naive(hull, points)[1]
+                worst = int(np.argmax(distances))
+                if distances[worst] * .001 < .00075 and simplified.volume > .96 * original.volume:
+                    break
+                point = points[worst]
+                if np.any(np.all(vertices == point, axis=1)):
+                    raise ValueError(f"Cannot certify simplified Robotiq hull {name!r}")
+                vertices = np.vstack((vertices, point))
+            file = f"mjx/{name}.obj"
+            (directory / file).write_text(
+                f"# UniEnv: simplified collision hull from {VENDOR}/{item.get('file')}@{REV}\n"
+                + trimesh.exchange.obj.export_obj(hull), encoding="utf-8")
             variants[name] = name + "_mjx"
             ET.SubElement(asset, "mesh", {**item.attrib, "name": variants[name], "file": file})
         geom.set("mesh", variants[name])
+    model.getroot().insert(1, ET.Comment(f" UniEnv: generated collision-only hulls from {VENDOR}/{SOURCE}@{REV} for MJX. "))
     model.write(directory / "model_mjx.xml", encoding="utf-8")
 
 
@@ -128,6 +198,11 @@ def _isaac_usd(asset, directory):
 
     path = asset.export("usd", directory / "isaac", role="physics").path
     stage = Usd.Stage.Open(str(path))
+    stage.GetRootLayer().documentation = (
+        f"UniEnv Physics USD derived from Menagerie franka_fr3 and {VENDOR}/{SOURCE}@{REV}. "
+        "Preserves out-of-tree four-bar point joints and adds the 1:1 driver mimic schema. "
+        "See LICENSE-FR3 and LICENSE-Robotiq for the underlying assets."
+    )
     joints = {prim.GetDisplayName(): prim for prim in stage.Traverse() if prim.IsA(UsdPhysics.Joint)}
     for closure in asset.ir.loop_closures:
         joint = UsdPhysics.SphericalJoint(joints[closure.name])
@@ -144,34 +219,47 @@ def _isaac_usd(asset, directory):
     return path.relative_to(directory).as_posix()
 
 
-def stage(legacy: Path, root: Path) -> Path:
-    """Populate an unused local library root and return the staged assembly directory."""
-    legacy, root = legacy.resolve(strict=True), root.resolve()
-    provenance = _provenance(legacy, "franka_fr3_robotiq_2f85/fr3_robotiq_2f85.xml")
+def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
+    """Populate an unused local library with the public assembly and its parts."""
+    arm_library, menagerie, root = (path.resolve() for path in (arm_library, menagerie, root))
+    arm_path = arm_library / FR3
+    _audit_arm(arm_path)
+    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if _PARITY.is_file() else {}
     root.mkdir(parents=True)
-    arm = _part(root, legacy, FR3, "arm", "franka_fr3_arm/fr3_arm.xml",
-                {"flange": {"link": "fr3_link7", "pose": [0, 0, .107, 1, 0, 0, 0]}})
-    hand = _part(root, legacy, ROBOTIQ, "eef", "eef/robotiq_2f85.xml",
-                 {"mount": {"link": "fr3_flange"}, "tcp": {"link": "base", "pose": [0, 0, .159, 1, 0, 0, 0]}})
-    mount = Mount("eef_arm", "body", "flange", prefix="g_", exclude=(("fr3_link7", "g_base"),))
-    frame = Frame("tcp", "g_base", Pose((0, 0, .159)))
+    copytree(arm_path, root / FR3)
+    arm = Asset.load(root / FR3)
+    hand = _hand(root, menagerie, parity.get(ROBOTIQ, {}))
+    # The audited FR3 flange has a -45 degree turn. Neutralize it for the
+    # Menagerie base mount; retain the vendor's own base and pinch transforms.
+    mount = Mount("eef_arm", "body", "flange", Pose((0., 0., 0.), (.9238795325112867, 0., 0., .3826834323650898)),
+                  "g_", (("fr3_link7", "g_base_mount"), ("fr3_link7", "g_base")))
+    tcp = hand.interface.frames["tcp"]
+    frame = Frame("tcp", "g_" + tcp.link, tcp.origin)
     recipe = Composition("body", {"body": arm, "eef_arm": hand}, (mount,), (frame,))
     name = ASSEMBLY.rsplit("/", 1)[1]
     directory = root / ASSEMBLY
     directory.mkdir(parents=True)
     usd = _isaac_usd(Asset.compose(recipe, name=name), directory)
-    _package(directory, ASSEMBLY, "assembled", attribution=provenance)
     _json(directory / "composition.json", {"root": recipe.root, "parts": {
-        "body": f"local://{FR3}@{_VERSION}", "eef_arm": f"local://{ROBOTIQ}@{_VERSION}",
+        "body": f"local://{FR3}@{VERSION}", "eef_arm": f"local://{ROBOTIQ}@{VERSION}",
     }, "mounts": [asdict(mount)], "frames": [asdict(frame)]})
-    _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "sources": {
-        f"{backend}:physics": usd for backend in ("isaaclab", "isaaclab-newton", "ovphysx")}})
+    (directory / "LICENSE-FR3").write_bytes((arm_path / "LICENSE").read_bytes())
+    (directory / "LICENSE-Robotiq").write_bytes((root / ROBOTIQ / "LICENSE-Robotiq").read_bytes())
+    licenses = {"composition.json": APACHE, "LICENSE-FR3": APACHE, "LICENSE-Robotiq": BSD,
+                **dict.fromkeys(sorted(_resources(directory, directory / usd)), BSD)}
+    _json(directory / "package.json", {"id": ASSEMBLY, "version": VERSION, "kind": "assembled", "licenses": licenses,
+                                       "attribution": {"parts": [FR3, ROBOTIQ], "menagerie_rev": REV, "designer": "Robotiq",
+                                                       "contact_options": CONTACT_OPTIONS}, "parity": parity.get(ASSEMBLY, {})})
+    _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
+                                        "hashes": _hashes(directory, licenses), "sources": {
+                                            f"{backend}:physics": usd for backend in ("isaaclab", "isaaclab-newton", "ovphysx")}})
     return directory
 
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("legacy", type=Path, help="legacy collection assets/robots directory")
+    parser.add_argument("arm_library", type=Path, help="local library with the audited Menagerie FR3 package")
+    parser.add_argument("menagerie", type=Path, help=f"local Menagerie Git object store containing {REV}")
     parser.add_argument("root", type=Path, help="new local library root")
     args = parser.parse_args()
-    print(stage(args.legacy, args.root))
+    print(stage(args.arm_library, args.menagerie, args.root))
