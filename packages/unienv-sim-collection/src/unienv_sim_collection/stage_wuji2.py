@@ -19,7 +19,7 @@ from .embodiments._profiles import EEFS
 
 ARM = "robots/parts/arms/fr3"
 ASSEMBLY = "robots/assembled/fr3__wuji2"
-VERSION = "1.0.0"
+VERSION = "0.1.0"
 MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
 MENAGERIE_REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 ARM_MANIFEST_SHA256 = "726ffbfd76435bf92c2734a4c4274c021b3529b58dcaea82baed597bd9685345"
@@ -57,7 +57,7 @@ def _check_arm(path):
     if (metadata["id"], metadata["version"], metadata["attribution"]["rev"], metadata["attribution"].get("url")) != (
         ARM, VERSION, MENAGERIE_REV, MENAGERIE
     ):
-        raise ValueError("Wuji 2.2 requires the audited Menagerie FR3 arm package at version 1.0.0")
+        raise ValueError(f"Wuji 2.2 requires the audited Menagerie FR3 arm package at version {VERSION}")
 
 
 def _pinned(repo, path, upstream):

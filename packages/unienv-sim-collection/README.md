@@ -454,7 +454,8 @@ python -m unienv_sim_collection.stage_wuji2 /tmp/allegro-library /path/to/wuji-d
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/wuji2-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@1.0.0")`.
+Use `fr3("wuji2")`, or load the exact local stage with
+`Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@0.1.0")`.
 `fr3__wuji2` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
 can use `wuji2_left` and `wuji2_right`, both exposing `mount` (wrist mount)
 and `tcp` (the physical palm frame), with identity attachment offsets.
