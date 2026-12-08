@@ -44,6 +44,13 @@ def apply_composition_overrides(spec, before, after, overrides):
         patches = {g.name: g for g in link.collisions}
         for original in first.collisions:
             geom = spec.geom(original.name)
+            if geom is None:
+                # Portable MJCF exports allocate globally unique collider names.
+                from .segmentation import canonical_geom_name
+
+                matches = [g for g in body.geoms if canonical_geom_name(g.name, generated=True, collision=True) == original.name]
+                if len(matches) == 1:
+                    geom = matches[0]
             patch = patches.get(original.name)
             if original == patch:
                 continue
@@ -92,6 +99,17 @@ def apply_composition_overrides(spec, before, after, overrides):
                 unsupported(f"collision mask groups on {link.name}/{patch.name}")
     if after.collision_filter.groups != before.collision_filter.groups or after.collision_filter.group_exclusions != before.collision_filter.group_exclusions:
         unsupported("collision mask groups")
+    if before.collision_filter.parent_child_collisions != after.collision_filter.parent_child_collisions:
+        unsupported("parent–child collision policy")
+    exclusions = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
+    for a, b in after.collision_filter.exclude_pairs:
+        if (a, b) not in before.collision_filter.exclude_pairs and frozenset((a, b)) not in exclusions:
+            spec.add_exclude(bodyname1=a, bodyname2=b)
+    for frame in after.frames[len(before.frames):]:
+        body = spec.body(frame.link)
+        if body is None or spec.site(frame.name) is not None:
+            unsupported(f"frame {frame.name!r} on {frame.link!r}")
+        body.add_site(name=frame.name, pos=frame.origin.position, quat=frame.origin.quat)
     for first, joint in zip(before.joints, after.joints):
         native = spec.joint(joint.name)
         if first == joint:

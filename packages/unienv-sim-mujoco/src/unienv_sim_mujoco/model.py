@@ -10,7 +10,7 @@ from unienv_sim.assets.importers.mjcf import is_virtual_link, read_spec
 from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_damping
 from .segmentation import canonical_geom_name
 import numpy as np
-from unienv_sim.state.kinematics import relative_pose
+from unienv_sim.state.kinematics import compose_pose, relative_pose
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world import EntityIndex
 
@@ -260,6 +260,53 @@ def _body_pose(spec, body):
     return np.r_[body.pos, quat]
 
 
+def _top_level_pose(spec, body):
+    pose = _body_pose(spec, body)
+    frame = body.frame
+    while frame is not None:
+        pose = compose_pose(_body_pose(spec, frame), pose)
+        frame = frame.frame
+    return pose
+
+
+def _prefix(composition, name, part):
+    local = part.ir.root
+    root_name = next(link.name for link in composition.ir.links if composition.names[link.name] == (name, local))
+    return root_name, root_name.removesuffix(local)
+
+
+def _native_contact_pairs(spec, prefix="", *, scale=1.):
+    if not spec.pairs:
+        return ()
+    model = spec.compile()
+    fields = ("dim", "friction", "gap", "margin", "solimp", "solref", "solreffriction", "adhesion")
+    columns = [getattr(model, f"pair_{name}") for name in fields]
+    records = []
+    for i, pair in enumerate(zip(model.pair_geom1, model.pair_geom2)):
+        dim, friction, gap, margin, imp, ref, ref_friction, adhesion = (column[i] for column in columns)
+        names = tuple(sorted(prefix + model.geom(int(g)).name for g in pair))
+        # Same length-valued terms as scale_spec. For nested compositions the
+        # argument includes their outer assembly scales, not the scene scale.
+        records.append((names, (dim, *friction[:2], *(friction[2:] * scale), gap * scale, margin * scale,
+                                *imp[:2], imp[2] * scale, *imp[3:], *ref, *ref_friction, adhesion)))
+    return tuple(sorted(records))
+
+
+def _declared_contact_pairs(composition, prefix="", *, scale=1.):
+    for name, part in composition.parts.items():
+        _, local_prefix = _prefix(composition, name, part)
+        full_prefix = prefix + local_prefix
+        if part.composition is not None:
+            yield from _declared_contact_pairs(part.composition, full_prefix, scale=scale * (part.overrides.scale or 1.))
+        elif part.native and any(loss.feature == "explicit_contact_pair" for loss in part.input_loss.entries):
+            child = native_spec(part.file("mjcf"))
+            if part.overrides != type(part.overrides)():
+                from .composition_overrides import apply_composition_overrides
+
+                apply_composition_overrides(child, part.unpatched_part_ir(), part.selected_part_ir(), part.overrides)
+            yield from _native_contact_pairs(child, full_prefix, scale=scale)
+
+
 def _verbatim_composite(handle, backend):
     """Attach each selected native part once, keeping one collision namespace."""
     from unienv_sim.assets.composition import CompositionMismatch
@@ -282,8 +329,7 @@ def _verbatim_composite(handle, backend):
         _strip_part_keys(child)
         # Map the composed root back to the selected part's native coordinate.
         local = part_roots[name]
-        root_name = next(link.name for link in ir.links if composition.names[link.name] == (name, local))
-        prefix = root_name.removesuffix(local)
+        root_name, prefix = _prefix(composition, name, part)
         root = child.body(local)
         if root is None:
             raise CompositionMismatch(f"{backend}: composition part {name!r} has no native root {local!r}")
@@ -300,9 +346,7 @@ def _verbatim_composite(handle, backend):
         else:
             # The source top-level body defines the part's origin, not a
             # second transform on top of the mount pose.
-            from unienv_sim.state.kinematics import compose_pose
-
-            inv = relative_pose(_body_pose(child, root), np.array([0., 0., 0., 1., 0., 0., 0.]))
+            inv = relative_pose(_top_level_pose(child, root), np.array([0., 0., 0., 1., 0., 0., 0.]))
             transform = compose_pose(pose, inv)
             frame = parent.add_frame(pos=transform[:3], quat=transform[3:])
             world_name = parent.name
@@ -328,22 +372,21 @@ def _verbatim_composite(handle, backend):
     return spec
 
 
-def _check_composite(spec, composition, backend, *, transport_losses=()):
-    from warnings import warn
-    from unienv_sim.assets.composition import (CompositionMismatch, at_default_keyframe, check_realization,
-                                              _check_state_layout, _state_layout)
+def _check_composite(spec, handle, backend, *, path=None, transport_losses=()):
+    from unienv_sim.assets.composition import at_default_keyframe, certify_realization
+    from unienv_sim.assets._resources import source_fingerprint
 
+    composition = handle.composition
     actual = at_default_keyframe(read_spec(spec))
-    report = check_realization(composition.ir, actual, composition.names, toolchain=(backend, mj.__version__),
-                               transport_losses=transport_losses)
-    if not report.ok:
-        message = f"{backend}: realization of {composition.ir.name!r} differs from its graft: {'; '.join(report.problems)}"
-        if composition.replaying:
-            _check_state_layout(_state_layout(composition.ir), actual, composition.ir.name)
-        elif composition.strict:
-            raise CompositionMismatch(message)
-        warn(message, UserWarning, stacklevel=3)
-
+    declared = tuple(sorted(_declared_contact_pairs(composition, scale=handle.overrides.scale or 1.)))
+    realized = _native_contact_pairs(spec)
+    matching = (len(declared) == len(realized) and all(a == b and np.allclose(x, y, rtol=1e-8, atol=1e-10)
+                                                      for (a, x), (b, y) in zip(declared, realized)))
+    diffs = () if matching else (
+        f"native explicit contact pairs differ: expected {declared!r}, got {realized!r}",)
+    inputs = (composition.input_fingerprints(), source_fingerprint(path, actual) if path is not None else None)
+    handle.record_composition_check(certify_realization(composition, actual, backend, toolchain=(backend, mj.__version__),
+                                                        inputs=inputs, native_differences=diffs, transport_losses=transport_losses))
 
 def attach_physics(parent, path, part, pose, handle, *, backend):
     from .scaling import scale_spec
@@ -351,12 +394,19 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
     composition = handle.composition
     if composition is not None and composition.realization == "verbatim":
         child = _verbatim_composite(handle, backend)
-        _check_composite(child, composition, backend)
+        _check_composite(child, handle, backend)
         handle.prepare()
     else:
         child = native_spec(path)
-        if composition is not None and composition.realization == "generated":
-            _check_composite(child, composition, backend, transport_losses=handle.loss("mjcf").entries)
+        if composition is not None:
+            if composition.realization == "supplied" and handle.native and handle.overrides != type(handle.overrides)():
+                from unienv_sim.assets.overrides import apply_overrides
+                from .composition_overrides import apply_composition_overrides
+
+                before = handle.unpatched_part_ir()
+                after = apply_overrides(before, handle.overrides)[0]
+                apply_composition_overrides(child, before, after, handle.overrides)
+            _check_composite(child, handle, backend, path=path, transport_losses=handle.loss("mjcf").entries)
     part.generated_geom_names = path is not None and path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
@@ -398,11 +448,11 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
         wrapper.add_freejoint(name=part.wrapper + ":free", align=False)
     frame = wrapper.add_frame()
     if root is not None and not part.root_name:
-        if root.parent != child.worldbody or root.frame is not None or root.joints:
+        if root.parent != child.worldbody or root.joints or (root.frame is not None and composition is None):
             raise ValueError(f"mujoco: canonical root of {part.key!r} must be a top-level fixed body or world")
-        quat = np.asarray(root.quat if root.alt.type == mj.mjtOrientation.mjORIENTATION_QUAT else
-                          child.resolve_orientation(root.compiler.degree, root.compiler.eulerseq, root.alt))
-        offset = relative_pose(np.r_[root.pos, quat], np.array([0., 0, 0, 1, 0, 0, 0]))
+        # The verbatim root may already have a frame that normalizes its
+        # authored placement. Remove only its residual in asset coordinates.
+        offset = relative_pose(_top_level_pose(child, root), np.array([0., 0., 0., 1., 0., 0., 0.]))
         frame.pos, frame.quat = offset[:3], offset[3:]
     # World-level excludes/actuators/assets must come with the tree, not just its bodies.
     _merge_part(parent, child, frame, part.prefix, part.wrapper if part.root_name else "world")

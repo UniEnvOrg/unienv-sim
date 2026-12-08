@@ -73,6 +73,39 @@ class CompositionHandle:
     unpatched_ir: AssetIR | None = None
     reason: str = ""
 
+    def leaves(self):
+        """Yield qualified names and source handles of the selected input tree."""
+        for name, part in self.parts.items():
+            if part.composition is not None:
+                yield from ((f"{name}/{child}", leaf) for child, leaf in part.composition.leaves())
+                if part.input_path is None:
+                    continue
+            yield name, part
+
+    def require_exact_imports(self, consumer):
+        """A generated realization cannot silently drop native-only physics."""
+        from ..scene.alternatives import SelectionError
+        from .loss_policy import ASSET_RULES
+        from .source_selection import loss_fallbacks
+
+        for name, part in self.leaves():
+            decisions = loss_fallbacks(part.input_loss, "physics", consumer=consumer, ranked=False)
+            if losses := [item.feature for item in decisions if item.category in {"approximated", "dropped", "refused"}]:
+                detail = (f"Composition part {name!r} has an inexact portable physics import ({', '.join(dict.fromkeys(losses))}); "
+                          "supply a composed source for this backend or convert the part")
+                item = ASSET_RULES.decide("asset.composition.inexact_graft", name, detail=detail, consumer=consumer, role="physics")
+                raise SelectionError(detail, items=(item,))
+
+    def input_fingerprints(self):
+        """Include the selected part tree's actual sources in a realization cache key."""
+        from ._resources import source_fingerprint
+
+        result = []
+        for name, part in self.parts.items():
+            result.append((name, source_fingerprint(part.input_path, part.selected_part_ir()),
+                           part.composition.input_fingerprints() if part.composition is not None else ()))
+        return tuple(result)
+
 
 _MJCF_GROUP = re.compile(r"mjcf:([0-9a-f]+)/([0-9a-f]+)")
 
@@ -433,7 +466,8 @@ class CompositionMismatch(AssetError):
     """A native realization failed its build-time check against the graft."""
 
 
-def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, toolchain=(), transport_losses=()) -> ConsistencyReport:
+def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, toolchain=(), transport_losses=(),
+                      inputs=(), native_differences=()) -> ConsistencyReport:
     """Compare native structure, collision eligibility and keys against the graft."""
     from . import _stat_cache as cache
     from ._consistency import compare_cached, compare_features
@@ -451,7 +485,8 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
         graft = replace_ir(graft, joints=tuple(
             replace(j, limits=replace(j.limits, velocity=None)) if j.name in skip_velocity and j.limits else j
             for j in graft.joints))
-    identity = json.dumps((5, graft.to_dict(), realized.to_dict(), dict(names), toolchain), sort_keys=True, separators=(",", ":"))
+    identity = json.dumps((6, graft.to_dict(), realized.to_dict(), dict(names), toolchain, inputs, native_differences),
+                          sort_keys=True, separators=(",", ":"))
     file = cache.entry(cache.cache_dir("composition-consistency"), identity)
     cached = cache.read(file)
     if isinstance(cached, list) and all(isinstance(item, str) for item in cached):
@@ -477,8 +512,33 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
         if (left is None or right is None or left.keys() != right.keys()
                 or any(not isclose(x, right[joint], rel_tol=5e-6, abs_tol=1e-8) for joint, x in left.items())):
             problems.append(f"keyframe {key!r}: expected {left!r}, got {right!r}")
+    problems.extend(native_differences)
     cache.write(file, problems)
     return ConsistencyReport("composition", not problems, tuple(problems))
+
+
+def certify_realization(composition, actual, label, **check_options):
+    """Check a native readback and apply the composition's build/replay policy."""
+    from warnings import warn
+
+    report = check_realization(composition.ir, actual, composition.names, **check_options)
+    if not report.ok:
+        message = f"{label}: realization of {composition.ir.name!r} differs from its graft: {'; '.join(report.problems)}"
+        if composition.replaying:
+            normalized = _comparison_for_replay(composition.ir, actual)
+            _check_state_layout(_state_layout(composition.ir), normalized, composition.ir.name)
+        elif composition.strict:
+            raise CompositionMismatch(message)
+        warn(message, UserWarning, stacklevel=3)
+    return report
+
+
+def _comparison_for_replay(expected, actual):
+    from ._rename import rename_ir
+    from .source_selection import comparison_source
+
+    actual, aliases = comparison_source(expected, actual, {}, {})
+    return rename_ir(actual, aliases, {})
 
 
 def _semantic_differences(expected, actual):

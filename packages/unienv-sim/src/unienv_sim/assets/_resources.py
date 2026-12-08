@@ -89,6 +89,17 @@ def dependencies(path):
                     args = shlex.split(value, comments=True)
                     if args:
                         yield args[-1]
+    elif suffix in {".mjcf", ".xml"}:
+        from xml.etree import ElementTree as ET
+
+        try:
+            root = ET.parse(path).getroot()
+        except ET.ParseError:
+            return
+        if root.tag in {"mujoco", "mujocoinclude"}:
+            for node in root.iter("include"):
+                if name := node.get("file"):
+                    yield name
     elif suffix == ".dae":
         from xml.etree import ElementTree as ET
 
@@ -107,7 +118,13 @@ def resource_files(path):
             continue
         visited[item] = item.resolve()
         if item.is_file():
-            todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in dependencies(item))
+            for ref in dependencies(item):
+                candidate = Path(os.path.abspath(item.parent / ref))
+                # MuJoCo also searches relative to the top-level model for nested includes.
+                fallback = Path(os.path.abspath(path.parent / ref))
+                todo.append(candidate)
+                if item.suffix.lower() in {".xml", ".mjcf"} and not candidate.is_file():
+                    todo.append(fallback)
     return visited
 
 
@@ -116,7 +133,7 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import file_hash
 
-    manifest = cache.entry(root, f"2:{path}") if root is not None else None
+    manifest = cache.entry(root, f"3:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
         try:
@@ -151,6 +168,19 @@ def fingerprint(ir, *, resource_cache=None):
     for ref in sorted(references(ir)):
         path = resolve(ir, ref)
         for relative, digest in _resource_hashes(path, resource_cache):
+            h.update(os.path.relpath(relative, path.parent).encode())
+            h.update(b"missing\0" if digest is None else bytes.fromhex(digest))
+    return h.hexdigest()
+
+
+def source_fingerprint(path, ir):
+    """Hash a build source, its dependency closure, and the imported geometry bytes."""
+    from ._stat_cache import cache_dir
+
+    cache = cache_dir("composition-resources")
+    h = sha256(fingerprint(ir, resource_cache=cache).encode())
+    if path is not None:
+        for relative, digest in _resource_hashes(path, cache):
             h.update(os.path.relpath(relative, path.parent).encode())
             h.update(b"missing\0" if digest is None else bytes.fromhex(digest))
     return h.hexdigest()

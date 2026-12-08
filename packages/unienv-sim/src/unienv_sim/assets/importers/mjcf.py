@@ -79,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "9"  # recognize legacy pose metadata as authoring-only
+    version = "10"  # report explicit contact pairs from the compiled model
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -114,7 +114,7 @@ class MJCFImporter:
 # This index is used only for diagnostics. MjSpec, not ElementTree, interprets the model.
 _XML_UNSUPPORTED = {
     "extension": "plugins", "plugin": "plugins", "flexcomp": "flex", "composite": "composite",
-    "flex": "flex", "skin": "skin", "spatial": "spatial_tendon", "pair": "explicit_contact_pair",
+    "flex": "flex", "skin": "skin", "spatial": "spatial_tendon",
     "sensor": "sensor", "light": "light", "camera": "camera",
     "custom": "custom_data", "hfield": "height_field", "deformable": "deformable",
 }
@@ -219,6 +219,10 @@ class _Reader:
                    "are visual (a geom can be both); explicit contact pairs require separate support",
                    Location("mujoco/worldbody"), "Use contact masks and geom groups to separate visuals from collisions.")
         self.native_locations = self.match_locations()
+        for i, (a, b) in enumerate(zip(m.pair_geom1, m.pair_geom2)):
+            ga, gb = (self.names["geom"][g] for g in (a, b))
+            self.unsupported("explicit_contact_pair", f"{ga!r} / {gb!r}: native pair overrides masks and contact parameters",
+                             Location(f"mujoco/contact/pair[{i}]"))
         links, joints = self.links_and_joints()
         frames = tuple(Frame(name, self.names["body"][m.site_bodyid[i]], Pose(vec(m.site_pos[i]), vec(m.site_quat[i])),
                              self.f.source(self.loc("site", i)))

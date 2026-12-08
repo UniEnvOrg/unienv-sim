@@ -668,7 +668,7 @@ class AssetHandle:
         self._results = {}
         self._reports = {}
         if asset.composition is not None:
-            self._composition_checks = {}
+            self._composition_report = None
         self._used_native = None
         self._choice = None
         self._selected_ir = None
@@ -755,13 +755,27 @@ class AssetHandle:
         if self.role == "physics" and (composition := self.composition) is not None:
             items.append(ASSET_RULES.decide(f"asset.composition.{composition.realization}", self._asset.name,
                                           detail=composition.reason, role=self.role, consumer=self._consumer))
+        if self.role == "physics" and (self._composition_part or self.composition is not None) and self._verbatim(native, target):
+            sources = [(None, source.loss)] if source is not None else (
+                [(name, part.input_loss) for name, part in self.composition.leaves()] if self.composition is not None else ())
+            for name, losses in sources:
+                pairs = LossReport(tuple(replace(x, item=f"{name}/{x.item}") if name else x
+                                         for x in losses.entries if x.feature == "explicit_contact_pair"))
+                items.extend(loss_fallbacks(pairs, self.role, native_features={"explicit_contact_pair"}, **args))
         diagnostics = self._asset.diagnostics if portable_import else self._asset._patched[1]
         items.extend(diagnostic_fallbacks(diagnostics, self.role, **args))
         return tuple(dict.fromkeys(items))
 
     def _check_source(self, source, path, *, native=False):
         if source is not None and self.composition is not None:
-            return self._check_composition(source, path)
+            if any(verbatim_composition(self._backend, self.role, target) for target in self._targets()):
+                return None  # The adapter checks its actual realization after patches/export.
+            if self._composition_report is None:
+                from .composition import certify_realization
+
+                realized = apply_overrides(source.ir, self.overrides)[0]
+                self.record_composition_check(certify_realization(self.composition, realized, str(path)))
+            return self._composition_report
         return (self._asset._ranked_consistency(source, path, self._key, self.role, native=native)
                 if source is not None and self._key is not None and self.role is not None else None)
 
@@ -829,6 +843,21 @@ class AssetHandle:
         source = self._asset._alternative_imports[self.source_path]
         return self._converted_ir(source, self.source_path, native=True, apply_patches=False)[0]
 
+    @property
+    def input_path(self) -> Path | None:
+        """The selected original source, before conversion, if backed by a file."""
+        return self.source_path or self._asset._canonical_path
+
+    @property
+    def input_loss(self) -> LossReport:
+        """Portable import losses on the selected original source."""
+        source = self._asset._alternative_imports.get(self.input_path)
+        return source.loss if source is not None else LossReport()
+
+    def record_composition_check(self, report: ConsistencyReport) -> None:
+        """Keep the adapter's build-time native check on this selected handle."""
+        self._composition_report = report
+
     def composition_document(self) -> dict:
         """Serialize this composite using the same recipe and asset refs as recordings."""
         return self._asset.to_dict()
@@ -873,42 +902,14 @@ class AssetHandle:
             realization = "generated"
         else:
             realization, reason = "verbatim", "all parts can be attached from their selected native sources"
-        if realization == "generated" and self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf"):
-            for name, part in parts.items():
-                path = part.source_path or part._asset._canonical_path
-                source = part._asset._alternative_imports.get(path)
-                if source is None:
-                    continue
-                decisions = loss_fallbacks(source.loss, self.role, consumer=self._consumer, ranked=False)
-                if any(item.category in {"approximated", "dropped", "refused"} for item in decisions):
-                    detail = (f"Composition part {name!r} has an inexact portable physics import; "
-                              "supply a composed source for this backend or convert the part")
-                    item = ASSET_RULES.decide("asset.composition.inexact_graft", name, detail=detail,
-                                              consumer=self._consumer, role=self.role)
-                    raise SelectionError(detail, items=(item,))
         raw = replace_ir(ir, name=self._asset.name)
         ir, _ = apply_overrides(raw, self.overrides)
-        return CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization,
-                                 self._asset._strict_sources.get(self._key, recipe.strict), self._asset._replaying_composition,
-                                 raw, reason)
-
-    def _check_composition(self, source, path):
-        from .composition import CompositionMismatch, _check_state_layout, _state_layout, check_realization
-
-        report = self._composition_checks.get(path)
-        if report is None:
-            handle = self.composition
-            realized = apply_overrides(source.ir, self.overrides)[0]
-            report = check_realization(handle.ir, realized, handle.names)
-            if not report.ok:
-                message = f"{self._asset.name!r} realization {path} differs from its graft: {'; '.join(report.problems)}"
-                if self._asset._replaying_composition:
-                    _check_state_layout(_state_layout(handle.ir), realized, self._asset.name)
-                elif self._asset._strict_sources.get(self._key, self._asset.composition.strict):
-                    raise CompositionMismatch(message)
-                warnings.warn(message, UserWarning, stacklevel=3)
-            self._composition_checks[path] = report
-        return report
+        composition = CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization,
+                                        self._asset._strict_sources.get(self._key, recipe.strict), self._asset._replaying_composition,
+                                        raw, reason)
+        if realization == "generated" and self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf"):
+            composition.require_exact_imports(self._consumer)
+        return composition
 
     def selected_part_ir(self):
         """The role-selected part IR, including overrides and native aliases."""
@@ -1027,7 +1028,7 @@ class AssetHandle:
                 native = (self._is_native(path, target, proxy) and self._asset._repair is None
                           and not _missing_native_texture(source))
                 report = self._check_source(source, path, native=native)
-                if not report.ok and self.composition is None:
+                if report is not None and not report.ok and self.composition is None:
                     return tuple(self._refusal("canonical_mismatch", detail, path) for detail in report.problems)
                 # Native consumers may consume features the portable reader
                 # cannot decode. Without a declared native capability this is
@@ -1047,7 +1048,7 @@ class AssetHandle:
                 if resolver is not None:
                     items += tuple(self.material_decisions())
                 evaluated[value] = ((result if self._verbatim(native, target) else _merge_source(result, source)),
-                                    source, path, native, report.collision_variant)
+                                    source, path, native, report.collision_variant if report is not None else None)
                 return items
             except SelectionError as exc:
                 return exc.items or (self._refusal("source_unavailable", str(exc), path),)
@@ -1222,7 +1223,7 @@ class AssetHandle:
     @property
     def consistency(self) -> Optional[ConsistencyReport]:
         if self._asset.composition is not None:
-            return self._composition_checks.get(self.source_path)
+            return self._composition_report
         if self._choice is not None:
             path = self._choice.selection.value
             checked = self._asset._alternative_checks.get((path, self._key, self.role, self._choice.native))
