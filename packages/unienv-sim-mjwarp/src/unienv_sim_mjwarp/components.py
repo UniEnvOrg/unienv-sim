@@ -3,25 +3,24 @@
 import numpy as np
 import torch
 import warp as wp
+from unienv_interface.space import BoxSpace, DictSpace
+from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE,
     DIRECT_RESTITUTION_STIFFNESS,
     direct_restitution_damping,
 )
-from unienv_interface.space import BoxSpace, DictSpace
-from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim.world._runtime_writes import require_body_property_layout
 from unienv_sim_mujoco.assembly import iter_sampled_properties
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
-    declare_partner_sensor,
     body_contact_geoms,
     contact_geoms,
+    declare_partner_sensor,
     read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
-
-from unienv_sim.world._runtime_writes import require_body_property_layout
 
 from ._upstream import mjw
 
@@ -35,7 +34,7 @@ PROPERTY_FIELDS = {"mass": {"body_mass", "body_inertia"}, "friction": {"geom_fri
 
 def _read_rows(w, field, rows):
     values = wp.to_torch(getattr(w._model, field))
-    if field in w._checkpoint_fields:
+    if field in w._property_fields:
         return values[rows]
     n = w.batch_size if isinstance(rows, slice) else len(rows)
     return values.expand(n, *values.shape[1:])
@@ -185,7 +184,7 @@ def _set(w, writes):
 def apply_scene_properties(w, sample, mask):
     rows = w._rows(mask)
     writes = []
-    for p, prop, sampled in iter_sampled_properties(w, sample, "mjwarp", sampled_choices_only=True):
+    for p, prop, sampled in iter_sampled_properties(w, sample, sampled_choices_only=True):
         bids = [bid for bid in p.index.native_body_ids if bid >= 0]
         value = w._tensor(sampled, torch.float32)
         if prop == "mass":

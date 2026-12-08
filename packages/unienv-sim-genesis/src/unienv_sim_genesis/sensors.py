@@ -188,6 +188,7 @@ class WrenchCut:
         self.world, self.bind, self.rigid = world, bind, rigid
         self.local, self.indices, self.glob = local, indices, glob
         self.mount, self.mount_index = mount, mount_index
+        self._shared_links = not world.native.rigid_solver.is_links_info_batched
         self.q_inertial, self.gravity, self.zeros = q_inertial, gravity, zeros
         self.result = None
 
@@ -204,7 +205,10 @@ class WrenchCut:
             self.result = None
             return
         pos, quat = bind.link_pose_columns(indices)
-        com = rotate(quat, rigid.get_links_COM(local))
+        offset = rigid.get_links_COM(local)
+        if self._shared_links:
+            offset = offset.unsqueeze(0).expand_as(pos)
+        com = rotate(quat, offset)
         origin = pos[:, mount_index]
         arm = pos + com - origin[:, None, :]
         omega = rigid.get_links_ang(local)

@@ -3,17 +3,16 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 import numpy as np
-
 from unienv_sim.assets import AssetOverrides, get_exporter
-from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.export_cache import export_cached
+from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.loss_policy import transport_rules
 from unienv_sim.assets.scaling import scale_ir
 from unienv_sim.assets.source_selection import loss_fallbacks
 from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.scene.dist import Dist, Fixed
-from unienv_sim.world._runtime_writes import scale_refusal
 from unienv_sim.state.layout import slot_asset_key
+from unienv_sim.world._runtime_writes import scale_refusal
 
 
 def factor(value, key, backend):

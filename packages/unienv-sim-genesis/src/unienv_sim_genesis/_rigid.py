@@ -180,18 +180,6 @@ class RigidBinding:
         lo, hi = cls._command_bounds(a, velocity_limit, ctrl_range, value=value)
         return value.clamp(lo, hi)
 
-    def validate_sampled_bounds(self, rows):
-        for _, drives in self.native_drives.items():
-            for i, _, vel in drives:
-                self._validate_drive(i, vel, rows)
-        for drives in self.force_drives.values():
-            for i, _, vel in drives:
-                self._validate_drive(i, vel, rows)
-
-    def _validate_drive(self, i, vel, rows):
-        self._validate_bounds(self.ir.actuators[i], self.drive_value(i, "velocity_limit", vel, rows),
-                              self.drive_value(i, "ctrl_range", None, rows))
-
     def drive_value(self, index, field, nominal, rows):
         array = self.drive_overrides.get((index, field))
         return nominal if array is None else array[rows]

@@ -46,6 +46,10 @@ Edit values on `world.render_pipeline`; the next render uses the new values with
 
 Camera edits last until the camera's `resample_on` event (reset by default); light edits last until reload. Set `runtime_control=True` on a camera, light or dome to retain its current value through both. `render_state()` and `write_render_state()` capture and restore the current values. See [Recording and Replay](../guides/recording.md) to store them with physics state. Runtime control works with local fused and split renderers; the composer does not yet support remote hosts.
 
+When an edit has to rebuild renderer resources, opt in before building: set `runtime_control=True` on Madrona lights,
+Nyx domes, or textured Filament domes whose yaw or tint you intend to edit. Native setters on other routes do not
+require that flag. A refused edit does not change the retained rig.
+
 ```python
 --8<-- "examples/runtime_render_control.py"
 ```

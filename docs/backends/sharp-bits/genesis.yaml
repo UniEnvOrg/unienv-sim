@@ -1,0 +1,36 @@
+- route: genesis
+  what: Per-environment mass/COM/inertia or joint/drive overrides need the native batch_links_info or batch_dofs_info layout.
+  impact: A scene with no such values uses shared solver tables. See genesis.baseline and genesis.enabled in data/runtime-writes.json for warm step/reset with only the link layout toggled; CPU/GPU peaks include other solver allocations.
+  guidance: Author the property or distribution to enable its layout automatically. For an ad hoc mass write use runtime_body_properties=True. Friction uses the native geometry-ratio setter and does not need the link layout.
+  status: opt-in
+  evidence: test_genesis.py::test_contact_world_frame_and_mass_scaling
+- route: genesis
+  what: Rigid native checkpoints restore a whole batch using the upstream scene reset and refresh public sensor readings. Masked L2 writes are unsupported.
+  impact: See genesis.checkpoint in data/runtime-writes.json. At 1024 rows restore takes about 7.6 ms versus 0.73 ms for one step.
+  guidance: Omit the write mask, or use portable L0/L1 for selected rows.
+  status: default
+  evidence: test_checkpoint.py::test_native_batch_checkpoint
+- route: genesis
+  what: Hot scale changes would reconstruct the morph, geometry and collision data.
+  impact: See genesis.rebuild in data/runtime-writes.json. A warm full reload is roughly 0.8 s in the rigid fixture.
+  guidance: Use a fixed uniform scale per build, or pre-scaled park choices instead of a scale distribution.
+  status: refused
+  evidence: test_parity.py::test_scale_distribution_refused_before_build
+- route: genesis.batch
+  what: Editing a Madrona light rebuilds the native GPU renderer. An EGL raster world in the same process conflicts with that rebuild.
+  impact: See genesis.light-genesis.batch in data/runtime-writes.json. The measured full capture after an edit takes 1.31–1.47 s. Older RTX 3080 measurement showed about 96 MiB retained per gs-madrona 0.0.10 rebuild.
+  guidance: Declare runtime_control=True on the emitter(s) before building, and use a separate host from EGL raster; prefer static lighting or a native-setter route for frequent edits.
+  status: opt-in
+  evidence: test_madrona_cache.py::test_madrona_runtime_rebuild_scopes_cache_and_warns_once
+- route: genesis.nyx
+  what: Dome edits replace the shared SDK scene. Ordinary light edits use the native setter and do not replace it.
+  impact: See genesis.dome-genesis.nyx in data/runtime-writes.json. The 1- and 64-row captures take about 9.5 ms longer after the edit; at 1024 rows draw variability obscures the added cost.
+  guidance: Declare runtime_control=True on the dome before building. A static dome avoids scene replacement. Dynamic texture scenes cannot safely rebind their imported buffers on the replacement route.
+  status: opt-in
+  evidence: test_runtime_render.py::test_runtime_dome_tint
+- route: genesis
+  what: A sampled velocity command range must intersect every possible sampled velocity limit in physical units, including with signed gear ratios.
+  impact: Incompatible or unbounded distributions whose overlap cannot be established are refused at build. No device read or bounds reduction on reset.
+  guidance: Use an overlapping fixed interval or bounded numeric distributions. A velocity limit with no command interval needs no intersection check.
+  status: refused
+  evidence: test_parity.py::test_signed_transmission_bounds_are_intersected_in_physical_units

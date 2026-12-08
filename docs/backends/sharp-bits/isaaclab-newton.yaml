@@ -1,0 +1,6 @@
+- route: isaaclab-newton
+  what: Restitution edits stage per-shape solref and notify the solver of changed shape properties. Device tensors stay on device.
+  impact: See isaaclab-newton.contact in data/runtime-writes.json. The 1024-row setter takes about 0.93 ms versus 0.39 ms for a step. No writer work for unedited shapes.
+  guidance: Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.
+  status: opt-in
+  evidence: test_isaaclab.py::test_newton_solref_restitution_rebound

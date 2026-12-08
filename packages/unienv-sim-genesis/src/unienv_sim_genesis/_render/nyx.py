@@ -1,24 +1,33 @@
 """Nyx camera sensors, splats and live lighting."""
 
-from functools import lru_cache
 import math
+from functools import lru_cache
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from warnings import warn
 
 import numpy as np
 import torch
-
 from unienv_sim.scene.spec import DistantLight, SpotLight
+from unienv_sim.world._runtime_writes import RuntimeWriteWarning
 from unienv_sim.world.light_texture import (
-    _exr_module, linear_to_srgb, sample_texture, texture_artifact,
+    _exr_module,
+    linear_to_srgb,
+    sample_texture,
+    texture_artifact,
 )
 from unienv_sim.world.lighting import candela
 
 from .._graphics import nyx_vendor
 from .._native_options import nyx_settings
-from .._upstream import (bind_nyx_dome_replacement, bind_nyx_pose, install_nyx_recon,
-                         nyx_render_device, set_nyx_light_units)
+from .._upstream import (
+    bind_nyx_dome_replacement,
+    bind_nyx_pose,
+    install_nyx_recon,
+    nyx_render_device,
+    set_nyx_light_units,
+)
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
 
@@ -218,14 +227,19 @@ class Nyx(CameraAdapter):
 
     def finalize(self, scene):
         camera = next(iter(self.native.values()))
+        dome = self._lighting.dome
+        if dome is not None and dome.runtime_control:
+            self._replace_dome = bind_nyx_dome_replacement(camera, scene)
+            warn("Genesis Nyx runtime dome edits replace the SDK scene before the next capture "
+                 "(~9.5 ms more than capture at 1 and 64 rows in the audit); "
+                 "light edits use the native setter instead. See the backend’s Sharp bits.",
+                 RuntimeWriteWarning, stacklevel=3)
         if any(not b.mesh for b in self.cameras.world._soft.values()):
             install_nyx_recon(camera)
 
     def apply_lighting(self, scene, rig):
         camera = next(iter(self.native.values()))
         replace_dome = self._lighting.dome != rig.dome
-        if replace_dome and self._replace_dome is None:
-            self._replace_dome = bind_nyx_dome_replacement(camera, scene)
         # The portable Nyx rig has fixed light slots. set_light updates the
         # shared SceneAsset and invalidates every camera using the public API.
         if self._lighting.lights != rig.lights:

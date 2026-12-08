@@ -772,7 +772,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def _sampled_properties(self, sample):
         return [(part, prop, values, sample.env_ids) for part, prop, values in
-                iter_sampled_properties(self, sample, BACKEND.name, part_order=True)]
+                iter_sampled_properties(self, sample, part_order=True)]
 
     def _apply_properties(self, properties):
         for part, prop, values, rows in properties:

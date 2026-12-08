@@ -3,22 +3,24 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 
 import genesis as gs
 import numpy as np
 import torch
 from scipy.spatial.transform import Rotation
-
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
-from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
-from unienv_sim.components.contracts import refuse_contact_partner, select_contact_bodies
+from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
+from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract
+from unienv_sim.components.contracts import Contact as ContactContract
+from unienv_sim.components.contracts import (
+    refuse_contact_partner,
+    select_contact_bodies,
+)
 from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
-from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 from unienv_sim.world._runtime_writes import require_body_property_layout
-
-from collections.abc import Sequence
 
 from ._checkpoint import SolvedReading
 from ._rigid import rotate
@@ -305,8 +307,6 @@ def apply_sampled_properties(world, sample, rows):
         bind = world._rigids.get(name)
         if bind is None:
             continue
-        if "scale" in data and world._scale(name, data) != world.built_asset_scales[name]:
-            raise ValueError(f"Genesis object {name!r} needs a full reload to change scale")
         if "mass" in data:
             bind.native.set_mass(world._array(data["mass"]), rows)
         if "friction" in data:
@@ -353,8 +353,3 @@ def apply_sampled_overrides(world, sample, rows):
             for i, actuator in enumerate(bind.ir.actuators):
                 if actuator.joint == target:
                     bind.set_sampled_drive(i, field, world._array(value), rows)
-
-    for bind in {bind for _, bind, entry, _ in writes if entry.field in {"velocity_limit", "ctrl_range"}}:
-        # Validate after applying both sampled fields: the new pair may be
-        # valid even though one new field with the old other one was not.
-        bind.validate_sampled_bounds(rows)

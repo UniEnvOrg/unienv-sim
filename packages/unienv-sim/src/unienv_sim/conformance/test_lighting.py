@@ -5,12 +5,27 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from unienv_sim import (Alternative, Alternatives, Background, DistantLight, DomeLight, Lighting, ObjectSpec, PointLight, Pose, SceneSpec, SelectionError, SpotLight, Uniform, make_world)
+from unienv_sim import (
+    Alternative,
+    Alternatives,
+    Background,
+    DistantLight,
+    DomeLight,
+    Lighting,
+    ObjectSpec,
+    PointLight,
+    Pose,
+    SceneSpec,
+    SelectionError,
+    SpotLight,
+    Uniform,
+    make_world,
+)
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import evaluate, saturation_luminance, spot_solid_angle
 
-from .helpers import physics_for_render, lighting_camera
+from .helpers import lighting_camera, physics_for_render
 from .parity_evidence import claim
 from .scenes import grey_card, host, initialize
 
@@ -243,7 +258,7 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
     for variant, caps in variants.items():
         if "texture" in caps.dome:
             continue
-        dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False)
+        dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False, runtime_control=True)
         scene = SceneSpec(.02, cameras=[lighting_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
         world = initialize(_make_world(scene, sim_backend, num_envs=2))
         try:

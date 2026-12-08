@@ -1,0 +1,24 @@
+- route: mujoco
+  what: Mass, center of mass, inertia or armature writes refresh dependent model constants with mj_setConst.
+  impact: See mujoco.mass in data/runtime-writes.json. Only selected native models are updated; without randomization or a setter there is no constant refresh for this feature.
+  guidance: Keep resample_on="reset" only when you need new draws each episode. Use "build" for per-build draws or "reload" for per-reload draws.
+  status: opt-in
+  evidence: test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows
+- route: mujoco
+  what: Prebuilt park slots update collision and CPU batch contact signatures when the active choice changes.
+  impact: See mujoco.park in data/runtime-writes.json. The two-choice fixture takes about 135 ms for a full reset of 1024 rows, against 13 ms for its step.
+  guidance: Use park for row-local geometry changes. Avoid redrawing the choice on every reset unless needed. With no slots no parking work or storage is used.
+  status: opt-in
+  evidence: test_world.py::test_park_slots
+- route: mujoco
+  what: A reload-mode slot changes one topology for the whole batch. Object scale changes the compiled geometry and inertias.
+  impact: See mujoco.rebuild in data/runtime-writes.json for the warm full-build reference. Masked reload cannot change the shared topology.
+  guidance: Use a fixed uniform scale or pre-scaled park choices for per-environment variety. Do not use a scale distribution.
+  status: refused
+  evidence: test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload
+- route: mujoco.filament
+  what: A new textured-dome yaw or tint builds and uploads an image-light resource on a cache miss; intensity alone can reuse it.
+  impact: See mujoco.dome-mujoco.filament in data/runtime-writes.json. A new yaw for a 512×256 source adds about 214 ms at one row; no extra resource builds for an unedited rig after warm-up.
+  guidance: Declare runtime_control=True on the dome for live yaw/tint; prefer intensity edits or fixed yaw/tint when possible.
+  status: opt-in
+  evidence: test_render.py::test_env_map_illuminates_geometry

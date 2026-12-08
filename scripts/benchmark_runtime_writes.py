@@ -6,16 +6,27 @@ Use --output to retain each completed case, including an upstream refusal.
 """
 
 import argparse
+import json
 from contextlib import closing
 from dataclasses import replace
-import json
 from pathlib import Path
 from statistics import median
+from tempfile import TemporaryDirectory
 from time import perf_counter_ns
 
 import numpy as np
-
-from unienv_sim import CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSlot, ObjectSpec, Pose, Uniform, make_world
+from unienv_sim import (
+    CameraSpec,
+    DistantLight,
+    DomeLight,
+    Intrinsics,
+    Lighting,
+    ObjectSlot,
+    ObjectSpec,
+    Pose,
+    Uniform,
+    make_world,
+)
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.errors import UnsupportedError
 from unienv_sim.plugins import backends, resolve_component
@@ -45,30 +56,41 @@ def measure(world, fn, count):
     return round(median(values), 6)
 
 
-def fixture(case):
+def fixture(case, backend, tmp):
     scene = replace(contact_scene(), robots=arm_scene().robots, cameras=[])
     if case in {"mass", "contact"}:
-        key, dist = ("mass", Uniform(.08, .12)) if case == "mass" else ("friction", Uniform(.35, .65))
-        scene.objects = [replace(obj, **{key: dist}, resample_on="reset") if obj.name == "box" else obj
+        field = "mass" if case == "mass" else "restitution" if backend == "isaaclab-newton" else "friction"
+        dist = Uniform(.08, .12) if field == "mass" else Uniform(.35, .65)
+        scene.objects = [replace(obj, **{field: dist}, resample_on="reset") if obj.name == "box" else obj
                          for obj in scene.objects]
     elif case == "park":
         box = asset("box.urdf")
         scene = replace(scene, slots=[ObjectSlot("pool", [ObjectSpec("a", box), ObjectSpec("b", box)], mode="park")])
-    elif case.startswith("light-"):
-        route = case.removeprefix("light-")
+    elif case.startswith(("light-", "dome-")):
+        dome = case.startswith("dome-")
+        route = case.split("-", 1)[1]
+        texture = None
+        if route == "mujoco.filament":
+            from PIL import Image
+
+            # An asymmetric 512x256 source so every new yaw really rebakes.
+            texture = str(Path(tmp) / "dome.png")
+            Image.fromarray(np.random.default_rng(17).integers(40, 216, (256, 512, 3), dtype=np.uint8)).save(texture)
         scene = replace(scene, cameras=[CameraSpec("cam", (32, 32), Intrinsics(25, 25, 16, 16),
-                                                pose=Pose((0., 0., 1.)), outputs={"rgb": route})],
-                        lighting=Lighting(lights=[DistantLight("key", illuminance=500., runtime_control=True)]))
+                                                pose=Pose((0., 0., 1.), (0., 1., 0., 0.)), outputs={"rgb": route})],
+                        lighting=Lighting(lights=() if dome else (
+                            DistantLight("key", illuminance=500., runtime_control=True),),
+                            dome=DomeLight(texture=texture, intensity=500., runtime_control=True) if dome else None))
     return scene
 
 
-def run(args, result):
+def run(args, result, tmp):
     if args.backend == "ovphysx" and args.backend not in backends():
         # Source checkouts may have an older editable package's entry points.
         from unienv_sim_isaaclab.spec import OVPHYSX
 
         register(OVPHYSX)
-    scene = fixture(args.case)
+    scene = fixture(args.case, args.backend, tmp)
     options = {"impl": args.impl} if args.impl else {}
     if args.case == "enabled":
         options["runtime_body_properties"] = True
@@ -79,6 +101,17 @@ def run(args, result):
         initialize(world, seed=17)
         build_step = measure(world, world.step, args.samples)
         result["step_ms"] = build_step
+        result["versions"] = world.build_report()["upstream_versions"]
+        if args.case in {"baseline", "enabled"}:
+            if args.backend == "mjwarp":
+                import warp as wp
+
+                native = world._model
+                result["mutable_model_bytes"] = sum(wp.to_torch(getattr(native, name)).nbytes
+                                                    for name in world._checkpoint_fields)
+            elif args.backend == "mjx":
+                result["mutable_model_bytes"] = sum(x.nbytes for x in world.world_state.parameters.values())
+
         result["measurements_ms"] = timings = {}
 
         def time(name, fn, count=args.samples):
@@ -90,10 +123,23 @@ def run(args, result):
             time("reset_all", world.reset)
         if args.case in {"mass", "contact"}:
             props = resolve_component(args.backend, "BodyProperties")(world, "bench_properties")
-            field = "mass" if args.case == "mass" else "friction"
-            level = .11 if args.case == "mass" else .51
-            time("setter_masked", lambda: props.set("box", field, np.full((int(mask.sum()), 1), level), mask=mask))
-            time("setter_all", lambda: props.set("box", field, np.full((args.envs, 1), level)))
+            field = "mass" if args.case == "mass" else "restitution" if args.backend == "isaaclab-newton" else "friction"
+            low, high = (.09, .11) if field == "mass" else (.45, .55)
+
+            def alternating_setter(selected, n):
+                # Repeated equal writes exercise the no-op shortcut, not constant refresh.
+                first, second = (np.full((n, 1), x) for x in (low, high))
+                current = first
+
+                def edit():
+                    nonlocal current
+                    current = second if current is first else first
+                    props.set("box", field, current, mask=selected)
+
+                return edit
+
+            time("setter_masked", alternating_setter(mask, int(mask.sum())))
+            time("setter_all", alternating_setter(None, args.envs))
         elif args.case == "checkpoint":
             packet = world.native_state()
             time("restore_all", lambda: world.write_native_state(packet))
@@ -102,27 +148,37 @@ def run(args, result):
                 time("restore_masked", lambda: world.write_native_state(packet, mask=mask))
         elif args.case == "rebuild":
             time("reload_all", lambda: initialize(world), count=min(3, args.samples))
-        elif args.case.startswith("light-"):
+        elif args.case.startswith(("light-", "dome-")):
             pipe = world.render_pipeline
             pipe.render(["cam"])
             val = 500.
 
-            def edit():
+            def edit_and_capture():
                 nonlocal val
-                val = 1300. - val
-                pipe.set_light("key", illuminance=val)
+                if args.case == "dome-mujoco.filament":
+                    val += 1.
+                    pipe.set_dome(rotation=val / 100.)
+                elif args.case.startswith("dome-"):
+                    val = 1300. - val
+                    pipe.set_dome(intensity=val)
+                else:
+                    val = 1300. - val
+                    pipe.set_light("key", illuminance=val)
                 pipe.render(["cam"])
 
-            time("capture_all", lambda: pipe.render(["cam"]))
-            time("edit_and_capture_all", edit, count=min(3, args.samples))
-        report = world.build_report()
-        result["versions"] = report.get("upstream", {})
+            def refresh_capture():
+                world.step()
+                pipe.render(["cam"])
+
+            time("step_and_capture_all", refresh_capture)
+            time("edit_and_capture_all", edit_and_capture, count=min(3, args.samples))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("backend")
-    parser.add_argument("case", help="baseline, enabled, mass, contact, park, checkpoint, rebuild or light-BACKEND.VARIANT")
+    parser.add_argument("case", choices=("baseline", "enabled", "mass", "contact", "park", "checkpoint", "rebuild",
+                                 "light-genesis.batch", "dome-genesis.nyx", "dome-mujoco.filament"))
     parser.add_argument("--envs", type=int, choices=(1, 64, 1024), required=True)
     parser.add_argument("--impl", choices=("jax", "warp"), help="MJX implementation")
     parser.add_argument("--device", default=None)
@@ -131,7 +187,8 @@ def main():
     args = parser.parse_args()
     result = {"backend": args.backend, "case": args.case, "envs": args.envs, "impl": args.impl}
     try:
-        run(args, result)
+        with TemporaryDirectory(prefix="runtime-writes-") as tmp:
+            run(args, result, tmp)
     except (UnsupportedError, NotImplementedError) as exc:
         result["refused"] = str(exc)
     text = json.dumps(result, indent=2, sort_keys=True)

@@ -47,6 +47,8 @@ WORLD_RULES = ParityRules("world", (
                "require a full build for structural fields"),
     ParityRule("world.runtime_write.layout", "physics.runtime_write.layout", "refused",
                "require build-time native property storage"),
+    ParityRule("world.runtime_write.lighting", "render.runtime_write.lighting", "refused",
+               "require build-time opt-in for renderer-side lighting rebuilds"),
     ParityRule("world.reload.unsupported", "physics.masked_reload", "refused", "reject masked reload"),
     ParityRule("world.host.conflict", "world.host", "refused", "require one host for fused roles"),
     ParityRule("world.adapter.unsupported", "physics.adapter", "refused", "reject unavailable physics adapter"),

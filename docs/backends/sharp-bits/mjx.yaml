@@ -1,0 +1,12 @@
+- route: mjx
+  what: Per-environment model edits batch only the declared parameter fields. Inertia edits recompute model constants; the Warp implementation does so through a CPU mj_setConst callback.
+  impact: See mjx.jax.mass, mjx.warp.mass and their baseline/enabled pairs in data/runtime-writes.json. A 1024-row mass edit is tens of steps on the Warp path. The default has no extra parameter arrays or batched model work for unset fields.
+  guidance: Use build-time draws or JAX for frequent mass, inertia and armature variation. On the Warp path, choose resample_on="reset" only when the constant refresh is acceptable. Build with runtime_body_properties=True before making ad hoc BodyProperties writes.
+  status: opt-in
+  evidence: test_mjx.py::test_mjx_warp_masked_mass_recomputes_only_edited_rows
+- route: mjx
+  what: Slot changes that change topology require a full rebuild and warmup of the compiled graph. No masked topology or scale changes.
+  impact: See mjx.jax.rebuild in data/runtime-writes.json for warm rebuild excluding the first step; a new topology can require a fresh JIT compile later.
+  guidance: Use a fixed scale and reload mode; keep the selected slot topology fixed across resets.
+  status: refused
+  evidence: test_mjx.py::test_reload_slot_with_distinct_layouts_and_runtime_properties

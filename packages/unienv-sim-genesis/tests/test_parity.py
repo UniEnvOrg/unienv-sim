@@ -2,19 +2,34 @@
 from dataclasses import replace
 from functools import partial
 
-from genesis_test_helpers import box_link
-
 import numpy as np
 import pytest
-
-from unienv_sim import Asset, CameraSpec, HostConfig, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, Uniform, make_world
-from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, VisualGeom
+from genesis_test_helpers import box_link
+from unienv_sim import (
+    Asset,
+    CameraSpec,
+    HostConfig,
+    Intrinsics,
+    ObjectSlot,
+    ObjectSpec,
+    Pose,
+    SceneSpec,
+    Uniform,
+    make_world,
+)
+from unienv_sim.assets import (
+    AssetIR,
+    Box,
+    CollisionGeom,
+    Inertial,
+    Joint,
+    JointLimits,
+    Link,
+    VisualGeom,
+)
 from unienv_sim.assets.ir import Frame
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.state.kinematics import body_poses_from_joints
-
-
-
 
 _link = partial(box_link, size=(.12, .12, .12), mass=1., visual_name='surface', collision_name='solid')
 
@@ -134,9 +149,9 @@ def _floor(visual=None, contact=None):
 
 
 def test_textured_floor_keeps_analytic_collision(tmp_path, genesis_device):
+    from genesis import GEOM_TYPE
     from PIL import Image
     from unienv_sim.assets import PBRMaterial
-    from genesis import GEOM_TYPE
 
     path = tmp_path / 'floor.png'
     Image.new('RGB', (4, 4), (255, 32, 16)).save(path)
@@ -235,6 +250,19 @@ def test_signed_transmission_bounds_are_intersected_in_physical_units():
     with pytest.raises(ValueError, match='do not intersect'):
         RigidBinding._validate_bounds(a, torch.tensor([1., .4]), sampled)
 
+    from unienv_sim import UnsupportedError
+    from unienv_sim.assets import ActuatorOverride, AssetOverrides
+    from unienv_sim.conformance.helpers import mechanism
+    from unienv_sim_genesis._asset_parity import _validate_drive_bounds
+
+    source = mechanism(kind="velocity")
+    patch = AssetOverrides(actuators={"slide": ActuatorOverride(velocity_limit=Uniform(.4, 1.),
+                                                                   ctrl_range=Uniform((2., 3.), (3., 4.)))})
+    with pytest.raises(UnsupportedError, match="do not intersect for all draws"):
+        _validate_drive_bounds("slide", source.with_overrides(patch))
+    patch.actuators["slide"].ctrl_range = Uniform((-1., .5), (-.5, 1.))
+    _validate_drive_bounds("slide", source.with_overrides(patch))
+
 
 def test_raster_distant_shadows_can_be_enabled(genesis_device):
     from unienv_sim import DistantLight, Lighting
@@ -265,9 +293,9 @@ def test_raster_distant_shadows_can_be_enabled(genesis_device):
 
 
 def test_named_range_with_mount_collision_automatically_uses_derived(genesis_device, world_factory):
-    from unienv_sim.nodes import RangeNode
-    from unienv_sim.conformance.helpers import sensor_case
     from unienv_sim import make_env
+    from unienv_sim.conformance.helpers import sensor_case
+    from unienv_sim.nodes import RangeNode
 
     scene, config = sensor_case('Range')
     eye = Asset(AssetIR('eye', 'eye', (_link('eye'),)))
@@ -339,7 +367,13 @@ def test_masked_geom_friction_only_updates_its_collision_source(genesis_device):
 
 @pytest.mark.parametrize('physics', ['genesis', 'reference'])
 def test_ranked_mesh_backdrop_has_visual_ids_but_no_collision(physics, genesis_device):
-    from unienv_sim import Alternative, Alternatives, MeshBackdrop, SplatBackdrop, SplatSpec
+    from unienv_sim import (
+        Alternative,
+        Alternatives,
+        MeshBackdrop,
+        SplatBackdrop,
+        SplatSpec,
+    )
 
     room = Asset(AssetIR('room', 'wall', (_link('wall'),)))
     camera = CameraSpec('cam', (32, 32), Intrinsics(40, 40, 16, 16),
@@ -463,7 +497,8 @@ def test_render_same_tick_object_write_and_masked_reset(variant, pairing, genesi
     from unienv_sim.conformance.scenes import asset
 
     scene = SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
-                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose((0., 0., 0.), (0., 1., 0., 0.)))]),
+                      lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose((0., 0., 0.), (0., 1., 0., 0.)),
+                                                           runtime_control=variant == 'batch')]),
                       cameras=[CameraSpec('camera', (64, 48), Intrinsics(50., 50., 32., 24.),
                                           outputs={'rgb': f'genesis.{variant}'})])
     options = {'genesis': {'nyx_spp': 1, 'nyx_denoise': False}} if variant == 'nyx' else None
@@ -502,6 +537,8 @@ def test_raster_survives_refused_madrona_rebuild(genesis_device):
                       lighting=Lighting(lights=[DistantLight('key', illuminance=1200., pose=Pose(quat=(0., 1., 0., 0.)))]),
                       cameras=[CameraSpec(variant, (64, 48), Intrinsics(50., 50., 32., 24.),
                                           outputs={'rgb': f'genesis.{variant}'}) for variant in ('raster', 'batch')])
+    from unienv_sim import UnsupportedError
+
     world = make_world(scene, physics='genesis', num_envs=2, device=genesis_device)
     try:
         initialize(world)
@@ -510,22 +547,20 @@ def test_raster_survives_refused_madrona_rebuild(genesis_device):
             pytest.skip('probe the shared EGL display')
         original = host(pipe.render(['batch'])['batch']['rgb']).copy()
         original_rig = world._cameras.rig('batch')
-        for illuminance in (400., 200., 50.):
-            pipe.set_light('key', illuminance=illuminance)
-            pipe.render(['raster'])
-        assert world._cameras.rig('batch') == original_rig
-        assert world._cameras.rebuild_count == 0
-
-        def raster():
-            return host(pipe.render(['raster'])['raster']['rgb']).copy()
-
-        before = raster()
-        with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
-            pipe.render(['batch'])
-        assert world._cameras.rebuild_count == 0
-        np.testing.assert_array_equal(raster(), before)
-        pipe.set_light('key', illuminance=1200.)
+        before = host(pipe.render(['raster'])['raster']['rgb']).copy()
+        with pytest.raises(UnsupportedError, match='runtime_control=True'):
+            pipe.set_light('key', illuminance=400.)
+        assert world._cameras.rig('batch') == original_rig and world._cameras.rebuild_count == 0
+        np.testing.assert_array_equal(host(pipe.render(['raster'])['raster']['rgb']), before)
         np.testing.assert_array_equal(host(pipe.render(['batch'])['batch']['rgb']), original)
+
+        scene.lighting.lights[0].runtime_control = True
+        mutable = make_world(scene, physics='genesis', num_envs=2, device=genesis_device)
+        try:
+            with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
+                initialize(mutable)
+        finally:
+            mutable.close()
     finally:
         world.close()
 
@@ -539,7 +574,8 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
     def build(variant):
         return make_world(SceneSpec(.02, objects=[ObjectSpec('marker', asset('box.urdf'), fixed=True, pose=Pose((0., 0., 1.)))],
                                     lighting=Lighting(lights=[DistantLight('key', illuminance=1200.,
-                                                                           pose=Pose(quat=(0., 1., 0., 0.)))]),
+                                                                           pose=Pose(quat=(0., 1., 0., 0.)),
+                                                                           runtime_control=variant == 'batch')]),
                                     cameras=[CameraSpec('cam', (64, 48), Intrinsics(50., 50., 32., 24.),
                                                         outputs={'rgb': f'genesis.{variant}'})]),
                           physics='genesis', num_envs=2, device=genesis_device)
@@ -617,9 +653,8 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     from dataclasses import replace
 
     import genesis as gs
-
-    from unienv_sim.conformance.test_checkpoint import _assert_tree
     from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
     from unienv_sim_genesis.spec import PHYSICS
 
     assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
@@ -742,7 +777,7 @@ def test_masked_scene_reset_drops_last_contact_solve(world_factory):
     from unienv_sim.conformance.scenes import contact_scene
     from unienv_sim_genesis.components import BodyProperties, Contact
 
-    world = world_factory(contact_scene(), num_envs=2)
+    world = world_factory(contact_scene(), num_envs=2, options={"runtime_body_properties": True})
     contact = Contact(world, "touch", "box", points=4)
     env = make_env(world, [contact])
     try:
@@ -828,7 +863,7 @@ def test_native_contact_reports_touch_and_mapped_force(world_factory, substeps):
         for _ in range(210):
             world.step()
         assert host(world.native_element("touching").read()).all()
-        mass = host(world.native.entities[-1].get_links_mass())[0, 0]
+        mass = host(world.native.entities[-1].get_links_mass()).flat[0]
         measured = host(forces.get_observation()["net_force"])
         np.testing.assert_allclose(measured[:, 0, 2], mass * 9.81, atol=.1)
         np.testing.assert_allclose(measured, host(legacy.get_observation()["net_force"]), atol=2e-5, rtol=0)
@@ -1007,7 +1042,8 @@ def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
     from unienv_sim_genesis import components
     from unienv_sim_genesis._upstream import batch_checkpoint, checkpoint_arrays
 
-    world = make_world(contact_scene(), physics="genesis", device=genesis_device, num_envs=2)
+    world = make_world(contact_scene(), physics="genesis", device=genesis_device, num_envs=2,
+                       options={"runtime_body_properties": True})
     try:
         initialize(world)
         codec = world._checkpoint_codec()

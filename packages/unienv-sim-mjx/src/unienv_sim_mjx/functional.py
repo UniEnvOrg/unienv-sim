@@ -1,6 +1,6 @@
 """Device-resident MJX state and pure operations on a single compiled topology."""
-from copy import copy
 import gc
+from copy import copy
 from typing import NamedTuple
 
 from ._jax import jax, jnp  # isort: skip
@@ -11,9 +11,8 @@ from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import rotate, body_poses_from_joints
+from unienv_sim.state.kinematics import body_poses_from_joints, rotate
 from unienv_sim.state.layout import quaternion_slices, resolve_actuator_ids
-
 from unienv_sim_mujoco.contacts import check_warp_state, uses_pyramidal_newton
 
 from ._upstream import derived_data

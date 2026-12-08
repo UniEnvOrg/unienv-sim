@@ -93,7 +93,8 @@ def test_deferred_step_graph_captures_once_per_build_without_advancing_time():
 def test_per_world_mass_updates_inertia_and_changes_dynamics():
     scene = contact_scene()
     scene.objects = [scene.objects[0], replace(scene.objects[1], mass=Uniform(1., 3.))]
-    world = initialize(make_world(scene, physics="mjwarp", num_envs=4, seed=4))
+    world = initialize(make_world(scene, physics="mjwarp", num_envs=4, seed=4,
+                                  options={"runtime_body_properties": True}))
     try:
         prop = resolve_component("mjwarp", "BodyProperties")(world, "props")
         before = prop.get("box", "mass").clone()

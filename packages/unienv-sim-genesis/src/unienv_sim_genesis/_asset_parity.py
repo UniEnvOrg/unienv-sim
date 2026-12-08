@@ -1,9 +1,15 @@
 """Simulator-free Genesis adapter rules."""
 
 from collections.abc import Mapping
+from math import inf
+
+import numpy as np
 
 from unienv_sim.assets.ir import Box, Cylinder, Mesh, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh
+from unienv_sim.assets.runtime_overrides import bind_overrides
+from unienv_sim.errors import unsupported
 from unienv_sim.scene.alternatives import SelectionError
+from unienv_sim.scene.dist import Choice, Dist, Fixed, Normal, Uniform
 from unienv_sim.scene.parity import ParityRule, ParityRules
 
 
@@ -17,6 +23,8 @@ PHYSICS_ADAPTER_RULES = ParityRules("physics", (
     ParityRule("physics.genesis.amdgpu", "physics.amdgpu", "native", "select experimental upstream AMDGPU rigid physics"),
     ParityRule("physics.genesis.amdgpu.nonrigid", "physics.amdgpu.nonrigid", "refused", "require CPU or NVIDIA CUDA for deformables or particles"),
     ParityRule("physics.genesis.native_contact_layout", "sensor.ContactForce", "refused", "require build-time rigid links"),
+    ParityRule("physics.genesis.drive_bounds", "actuator.velocity_command_bounds", "refused",
+               "require sampled command bounds to intersect for every draw"),
     ParityRule("physics.genesis.wrench", "sensor.ForceTorque", "approximated", "balance the rigid subtree"),
 ))
 
@@ -30,9 +38,73 @@ def _supports_coupling(coupling, scalar):
     return coupling.follower in scalar and (coupling.leader is None or coupling.leader in scalar)
 
 
+def _extremes(value):
+    """Conservative host support of a built-in numeric distribution."""
+    if isinstance(value, Fixed):
+        value = value.value
+    if isinstance(value, Choice):
+        choices = np.asarray(value.options, dtype=float)
+        if value.p is not None:
+            choices = choices[np.asarray(value.p) > 0]
+        return choices.min(axis=0), choices.max(axis=0)
+    if isinstance(value, Uniform):
+        return np.asarray(value.low, dtype=float), np.asarray(value.high, dtype=float)
+    if isinstance(value, Normal):
+        if np.all(np.asarray(value.std) == 0):
+            x = np.clip(np.asarray(value.mean, dtype=float),
+                        -inf if value.low is None else value.low, inf if value.high is None else value.high)
+            return x, x
+        return (np.asarray(-inf if value.low is None else value.low, dtype=float),
+                np.asarray(inf if value.high is None else value.high, dtype=float))
+    if isinstance(value, Dist):
+        raise ValueError("distribution has no declared bounds")
+    x = np.asarray(value, dtype=float)
+    return x, x
+
+
+def _validate_drive_bounds(name, handle):
+    ir, overrides = handle.ir, handle.overrides
+    sampled = {}
+    for binding in bind_overrides(ir, overrides, name):
+        if binding.scope == "actuator" and binding.field in {"velocity_limit", "ctrl_range"}:
+            _, selector, field = binding.source
+            sampled.setdefault(binding.target, {})[field] = getattr(overrides.actuators[selector], field)
+    joints = {j.name: j for j in ir.movable_joints}
+    for drive in ir.actuators:
+        fields = sampled.get(drive.joint)
+        if drive.kind != "velocity" or not fields:
+            continue
+        gear = drive.control_scale / drive.gear if drive.gear else 0.
+        if not gear:
+            continue
+        command = fields.get("ctrl_range", drive.ctrl_range)
+        if command is None:
+            continue  # no interval to intersect
+        joint_limit = getattr(joints[drive.joint].limits, "velocity", None)
+        limit = fields.get("velocity_limit", inf if drive.velocity_limit is None else drive.velocity_limit)
+        try:
+            v_min, _ = _extremes(limit)
+            if joint_limit is not None:
+                v_min = np.minimum(v_min, joint_limit)
+            c_min, c_max = _extremes(command)
+            if gear > 0:
+                lower, upper = c_max[0] * gear, c_min[1] * gear
+            else:
+                lower, upper = c_min[1] * gear, c_max[0] * gear
+            if lower > v_min or upper < -v_min or not v_min >= 0:
+                raise ValueError("ctrl_range and velocity_limit do not intersect for all draws in physical command units")
+        except (ValueError, TypeError, IndexError) as exc:
+            subject = f"entity/{name}/actuator/{drive.name}"
+            raise unsupported(PHYSICS_ADAPTER_RULES, "physics.genesis.drive_bounds", subject,
+                              f"Genesis {subject}: {exc}. Use a fixed interval or bounded distributions whose "
+                              "command range intersects every possible velocity limit.",
+                              consumer="genesis:physics", role="physics") from exc
+
+
 def validate_scene(scene, assets):
     """Reject unsupported couplings before either the simulator or its host starts."""
     for name, handle in assets.items():
+        _validate_drive_bounds(name, handle)
         scalar = _scalar_joint_names(handle.ir)
         for coupling in handle.ir.couplings:
             if not _supports_coupling(coupling, scalar):

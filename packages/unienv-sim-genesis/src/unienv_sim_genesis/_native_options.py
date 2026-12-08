@@ -3,12 +3,14 @@ from collections.abc import Mapping
 from enum import Enum
 
 import numpy as np
-
 from unienv_sim.assets.ir import Plane
 from unienv_sim.errors import unsupported
 from unienv_sim.plugins import get_backend
 from unienv_sim.state.kinematics import compose_pose
-from unienv_sim.world._runtime_writes import object_specs, runtime_body_properties_option
+from unienv_sim.world._runtime_writes import (
+    object_specs,
+    runtime_body_properties_option,
+)
 from unienv_sim.world.build_report import DEFORMABLE_RULES
 from unienv_sim.world.native_options import check_versions, publish, read_schema
 

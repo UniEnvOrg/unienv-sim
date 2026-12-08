@@ -15,7 +15,11 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.assets.asset import Assets
-from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, validate_contact_endpoints
+from unienv_sim.components.contracts import (
+    contact_entity_kinds,
+    contact_partner,
+    validate_contact_endpoints,
+)
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
@@ -31,11 +35,17 @@ from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
-from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.contacts import (
-    body_contact_geoms, direct_restitution_mask, warn_warp_contact_conditioning,
+    body_contact_geoms,
+    direct_restitution_mask,
+    warn_warp_contact_conditioning,
 )
-from unienv_sim_mujoco.native_elements import add_partner_sensors, contact_body_names, partner_reader
+from unienv_sim_mujoco.flex import attach_flexes, configure_flex
+from unienv_sim_mujoco.native_elements import (
+    add_partner_sensors,
+    contact_body_names,
+    partner_reader,
+)
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -49,11 +59,21 @@ from unienv_sim_mujoco.overrides import (
 )
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
-from ._upstream import checkpoint_solver_fields, data_field, restore_checkpoint_solver_fields
+from ._upstream import (
+    checkpoint_solver_fields,
+    data_field,
+    restore_checkpoint_solver_fields,
+)
 from .cache import configure_compilation_cache
 from .components import PROPERTY_FIELDS, property_columns
 from .functional import MjxFuncWorld, put_properties
-from .sensors import add_net_contact_sensors, motion, size_contact_sensors, tactile, wrench
+from .sensors import (
+    add_net_contact_sensors,
+    motion,
+    size_contact_sensors,
+    tactile,
+    wrench,
+)
 from .spec import BACKEND, RESTITUTION_RULES
 
 _CONSTANT_OUTPUTS = {"body_invweight0", "body_subtreemass", "dof_invweight0", "tendon_invweight0"}
@@ -597,7 +617,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         ids = sample.env_ids
         writes = []
         host = self._host
-        for p, prop, sampled in iter_sampled_properties(self, sample, BACKEND.name):
+        for p, prop, sampled in iter_sampled_properties(self, sample):
             bids = np.asarray(p.index.native_body_ids)
             value = np.asarray(sampled, dtype=float)
             if prop == "mass":

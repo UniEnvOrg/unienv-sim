@@ -1,20 +1,23 @@
 """Renderer-independent runtime state, expressed in the authored rig's physical units."""
 from collections.abc import Mapping
+from warnings import warn
 
 import numpy as np
 
-from ..errors import UnsupportedError
+from ..errors import UnsupportedError, unsupported
 from ..scene.alternatives import as_alternatives
 from ..scene.dist import Dist, Fixed
 from ..scene.sample import (
     DOME_FIELDS,
     LIGHT_FIELDS,
     SceneSample,
-    pose_components,
     normalize_pose_rows,
+    pose_components,
 )
 from ..state.arrays import to_numpy
-from .lighting import resolve_backdrop_source, adapt_light
+from ._runtime_writes import RuntimeWriteWarning
+from .build_report import WORLD_RULES
+from .lighting import adapt_light, resolve_backdrop_source
 
 _SHAPES = {"pose": (7,), "color": (3,), "size": (2,)}
 
@@ -63,6 +66,41 @@ class RuntimeRenderControl:
         for backend, plans in self._lighting.items():
             for variant, plan in plans.items():
                 self._plans_by_option.setdefault(str(plan.selection.index), []).append((backend, variant, plan))
+
+        # These routes retain mutable native resources only for author-declared emitters.
+        self._rebuild_lighting = {}
+        for index, plans in self._plans_by_option.items():
+            rig = self._authored_options[index]
+            for backend, variant, plan in plans:
+                if (backend, variant) == ("genesis", "batch"):
+                    for light in rig.lights:
+                        if not light.runtime_control and self._has_direct(light.name, plan):
+                            self._rebuild_lighting[index, "lights", light.name] = "genesis.batch"
+                    if rig.dome is not None and not rig.dome.runtime_control and self._draws_dome(plan):
+                        self._rebuild_lighting[index, "dome"] = "genesis.batch"
+                if ((backend, variant) == ("genesis", "nyx") and rig.dome is not None
+                        and not rig.dome.runtime_control and self._draws_dome(plan)):
+                    self._rebuild_lighting[index, "dome"] = "genesis.nyx"
+                if ((backend, variant) == ("mujoco", "filament") and rig.dome is not None
+                        and rig.dome.texture is not None and self._draws_dome(plan)):
+                    if rig.dome.runtime_control:
+                        warn("MuJoCo Filament textured dome yaw/tint builds and uploads a new image light on a "
+                             "cache miss (~0.21 s at one row for a 512×256 HDRI fixture); intensity alone can "
+                             "reuse the image light. See the backend’s Sharp bits.",
+                             RuntimeWriteWarning, stacklevel=3)
+                    else:
+                        for field in ("color", "rotation"):
+                            self._rebuild_lighting[index, "dome", field] = "mujoco.filament"
+
+    def _lighting_rebuild_route(self, path):
+        return self._rebuild_lighting.get(path[2:]) or self._rebuild_lighting.get(path[2:-1])
+
+    def _require_lighting_mutable(self, path, label):
+        if (route := self._lighting_rebuild_route(path)) is not None:
+            raise unsupported(WORLD_RULES, "world.runtime_write.lighting", f"lighting/{label}",
+                              f"{route}: changing {label} rebuilds renderer resources. Declare runtime_control=True "
+                              "on the emitter before building or use a different renderer. See the backend’s Sharp bits.",
+                              consumer=route, role="render")
 
     def _require_runtime_sample(self):
         if not self.world._compiled:
@@ -187,7 +225,7 @@ class RuntimeRenderControl:
             return
         world = self.world
         tree = world._scene_values
-        dist, targets, specs = {}, {}, {}
+        dist, targets, specs, rebuilds = {}, {}, {}, set()
         for path, value in paths.items():
             field = path[-1]
             if path[0] != "_lighting":
@@ -210,6 +248,8 @@ class RuntimeRenderControl:
                 if spec is None or not hasattr(spec, field):
                     raise ValueError(f"{label} has no field {field!r} in lighting option index {path[2]}")
                 specs[path] = spec
+                if self._lighting_rebuild_route(path) is not None:
+                    rebuilds.add(path)
             if snapshot:
                 try:
                     _leaf(tree, path)
@@ -224,6 +264,8 @@ class RuntimeRenderControl:
             for path, (label, stream) in targets.items():
                 a, broadcast = _rows(draws.get(stream, paths[path]), path[-1], label, ids, world.batch_size,
                                      snapshot=snapshot)
+                if path in rebuilds and not np.array_equal(_leaf(tree, path)[ids], a):
+                    self._require_lighting_mutable(path, label)
                 if path in specs and (not broadcast or len(ids) != world.batch_size):
                     self._check_shared_lighting(path, label, specs[path], ids, a, snapshot)
                 edits[path] = a

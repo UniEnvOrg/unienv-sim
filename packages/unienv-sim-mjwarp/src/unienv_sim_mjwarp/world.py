@@ -16,26 +16,34 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.arrays import host_array
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.kinematics import rotate, body_poses_from_joints
+from unienv_sim.state.kinematics import body_poses_from_joints, rotate
 from unienv_sim.state.layout import (
     quaternion_slices,
     resolve_actuator_ids,
     split_slot_assets,
 )
-from unienv_sim.state.slots import assign_active_choices, set_empty_slot_pose, slot_choice_out_of_range
+from unienv_sim.state.slots import (
+    assign_active_choices,
+    set_empty_slot_pose,
+    slot_choice_out_of_range,
+)
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world._runtime_writes import authored_body_properties
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim_mujoco.contacts import (
-    PARKED_PAIR_MARGIN, check_warp_state, direct_restitution_mask, parked_pair_groups,
-    uses_pyramidal_newton, warn_warp_contact_conditioning,
-)
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
+from unienv_sim_mujoco.contacts import (
+    PARKED_PAIR_MARGIN,
+    check_warp_state,
+    direct_restitution_mask,
+    parked_pair_groups,
+    uses_pyramidal_newton,
+    warn_warp_contact_conditioning,
+)
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.model import mj
 from unienv_sim_mujoco.options import (
@@ -44,7 +52,11 @@ from unienv_sim_mujoco.options import (
     observe,
     physics_options,
 )
-from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, bind_native_overrides, prepare_native_drives
+from unienv_sim_mujoco.overrides import (
+    CONSTANT_FIELDS,
+    bind_native_overrides,
+    prepare_native_drives,
+)
 from unienv_sim_mujoco.scaling import validate_scene_scales
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 

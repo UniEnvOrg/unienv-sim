@@ -3,14 +3,32 @@ import jax
 import jax.numpy as jnp
 import numpy as np
 import pytest
-
 from unienv_interface.world import FuncWorldBasedWorld, FuncWorldNodeBasedNode
-from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, make_world
-from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
+from unienv_sim import (
+    CameraSpec,
+    Intrinsics,
+    ObjectSlot,
+    ObjectSpec,
+    Pose,
+    SceneSpec,
+    make_world,
+)
+from unienv_sim.conformance.scenes import (
+    arm_scene,
+    asset,
+    contact_scene,
+    host,
+    initialize,
+)
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
 from unienv_sim_mjx.components import FuncBodyProperties, FuncContact, declare_contact
-from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode, FuncRootPoseNode
+from unienv_sim_mjx.nodes import (
+    FuncActuatorTargetNode,
+    FuncJointStateNode,
+    FuncLinkPoseNode,
+    FuncRootPoseNode,
+)
 
 
 def test_pure_rollout_matches_adapter_and_masked_lifecycle():
@@ -71,7 +89,7 @@ def test_pure_rollout_matches_adapter_and_masked_lifecycle():
 
 @pytest.mark.parametrize("cone", ["pyramidal", "elliptic"])
 def test_functional_contact_and_body_properties(cone):
-    world = initialize(make_world(contact_scene(), physics="mjx", num_envs=3, options={"adapter": {"cone": cone}}))
+    world = initialize(make_world(contact_scene(), physics="mjx", num_envs=3, options={"adapter": {"cone": cone, "runtime_body_properties": True}}))
     try:
         pure = world.func_world
         s = pure.initial()
@@ -98,7 +116,7 @@ def test_functional_contact_and_body_properties(cone):
 def test_reload_slot_with_distinct_layouts_and_runtime_properties():
     scene = SceneSpec(.02, slots=[ObjectSlot("pick", [ObjectSpec("box", asset("box.urdf")),
           ObjectSpec("jointed", asset("ball.xml"), fixed=True)], mode="reload", p=[1, 0])])
-    world = initialize(make_world(scene, physics="mjx", num_envs=2))
+    world = initialize(make_world(scene, physics="mjx", num_envs=2, options={"runtime_body_properties": True}))
     try:
         snapshot = world.state()
         assert set(snapshot) == {"pick", "pick.box", "pick.jointed"}
@@ -334,7 +352,8 @@ def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
     from unienv_sim import NativeStateMismatch
 
     with jax.enable_x64(False):
-        world = initialize(make_world(arm_scene(), physics="mjx", device="cpu", num_envs=2))
+        world = initialize(make_world(arm_scene(), physics="mjx", device="cpu", num_envs=2,
+                                      options={"runtime_body_properties": True}))
         try:
             packet = world.native_state()
             parameters = packet["_native"]["mjx"]["parameters"]
@@ -386,7 +405,7 @@ def _require_mjx_warp():
 def test_mjx_warp_batched_contact_and_masked_reset(cone):
     _require_mjx_warp()
     world = make_world(contact_scene(), physics='mjx', num_envs=3,
-        options={'impl': 'warp', 'cone': cone, 'naconmax': 96, 'njmax': 256})
+        options={'impl': 'warp', 'cone': cone, 'naconmax': 96, 'njmax': 256, 'runtime_body_properties': True})
     declare_contact(world, 'box')
     try:
         initialize(world)
@@ -505,7 +524,14 @@ def test_mjx_per_world_geom_margin_masks_dynamic_pair(impl):
 
 @pytest.mark.parametrize('kind', ['rod', 'cloth', 'volume'])
 def test_mjx_warp_flex_lifecycle_and_attachment(kind):
-    from unienv_sim import Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Rod, VolumeGrid
+    from unienv_sim import (
+        Attachment,
+        ClothGrid,
+        DeformableSpec,
+        PhysicsSpec,
+        Rod,
+        VolumeGrid,
+    )
     from unienv_sim.errors import UnsupportedError
 
     _require_mjx_warp()
@@ -609,7 +635,15 @@ def test_mjx_warp_public_render_context_clips_model_wide():
 def test_mjx_portable_direct_restitution(impl, x64, source):
     """Exercise the compiled asset and both parameter-edit paths, not raw MJX."""
     from unienv_sim import Asset, Choice, PhysicsSpec
-    from unienv_sim.assets.ir import AssetIR, CollisionGeom, ContactParams, Inertial, Link, Plane, Sphere
+    from unienv_sim.assets.ir import (
+        AssetIR,
+        CollisionGeom,
+        ContactParams,
+        Inertial,
+        Link,
+        Plane,
+        Sphere,
+    )
 
     if impl == 'warp':
         _require_mjx_warp()
@@ -632,7 +666,9 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                 obj('impact', Sphere(.1), coefficient=batch[0] if source == 'authored' else None,
                     sampled=Choice(coefficients) if source == 'sampled' else None)])
             world = initialize(make_world(scene, physics='mjx', num_envs=len(batch),
-                                          options={'impl': impl, 'timestep': dt, 'cone': 'elliptic', 'option': {'tolerance': 1e-10}}))
+                                          options={'impl': impl, 'timestep': dt, 'cone': 'elliptic',
+                                                   'runtime_body_properties': source == 'component',
+                                                   'option': {'tolerance': 1e-10}}))
             try:
                 if source == 'component':
                     pure = world.func_world
@@ -643,6 +679,10 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                     decision, = [d for d in world.build_report()['decisions'] if d['feature'] == 'physics.restitution']
                     assert decision['category'] == 'mapped'
                 params = world.world_state.parameters
+                if source == 'authored':
+                    native = world.func_world.model
+                    params = {k: np.asarray(getattr(native, k)).reshape(1, world.host_model.ngeom, -1)
+                              for k in ('geom_solref', 'geom_solimp')}
                 collider = np.flatnonzero(world.host_model.geom_bodyid == world.index['impact'].native_body_ids[0])
                 np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -100.)
                 np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider[0], 1], -(1 + np.asarray(expected)) / dt)
@@ -662,8 +702,8 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
 @pytest.mark.parametrize('impl', ['jax', 'warp'])
 @pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
 def test_mjx_real_inertia_box_restitution(impl, cone):
-    from pathlib import Path
     import runpy
+    from pathlib import Path
 
     if impl == 'warp':
         _require_mjx_warp()
@@ -687,11 +727,12 @@ def test_mjx_warp_debug_state_checks_are_opt_in(debug):
 
 
 def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):
-    import mujoco
     from copy import copy
 
+    import mujoco
+
     _require_mjx_warp()
-    world = initialize(make_world(arm_scene(), physics='mjx', num_envs=32, options={'impl': 'warp'}))
+    world = initialize(make_world(arm_scene(), physics='mjx', num_envs=32, options={'impl': 'warp', 'runtime_body_properties': True}))
     try:
         pure = world.func_world
         state = pure.initial()

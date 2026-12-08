@@ -74,6 +74,12 @@ Entity and camera specs use `resample_on` to control when their distributions ar
 
 Sampling is counter-based: every value is a function of the seed, the environment index, that environment's episode count and the field. Resetting env 2 does not change what env 0 draws next, and draws for all selected environments happen in one vectorized call.
 
+Native setters stay available where the backend does not need extra storage. With Genesis, MJWarp and MJX, an authored
+property or distribution reserves the native rows needed for its field. If you intend to call `BodyProperties.set` later
+for an otherwise undeclared property, pass `options={"runtime_body_properties": True}` when building the world.
+MuJoCo-family mass, inertia and armature edits can recompute model constants even without rebuilding the world;
+use `resample_on="build"` if you only need a draw for each build.
+
 ## Object slots
 
 An `ObjectSlot` is a place in the scene filled by one of several objects, chosen per environment with the core's seeded streams. The slot's `mode` says how a backend realizes it:

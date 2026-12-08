@@ -22,7 +22,7 @@ class RenderSink:
     def light(self, obj, light, exposure):
         from .lighting import set_light
 
-        set_light(obj.data, light, exposure)
+        set_light(obj.data, light, exposure, validate=False)
 
 
 LIVE = RenderSink()

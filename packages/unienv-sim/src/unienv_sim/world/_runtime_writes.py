@@ -2,7 +2,7 @@
 from warnings import warn
 
 from ..errors import unsupported
-from ..scene.dist import Dist
+from ..scene.dist import Dist, Fixed
 from ..state.layout import slot_asset_key
 from .build_report import WORLD_RULES
 
@@ -23,31 +23,41 @@ def scale_refusal(backend, key):
                        "See the backend’s Sharp bits.", subject=key, consumer=f"{backend}:physics", role="physics")
 
 
-def check_physics_writes(scene, backend, bindings):
-    fields = []
+def check_physics_writes(scene, backend, bindings, options, slot_modes):
     family = {"mujoco", "mjwarp", "mjx"}
+    reset_entities = {key for key, obj in object_specs(scene) if obj.resample_on == "reset"}
+    reset_entities.update(robot.name for robot in scene.robots if robot.resample_on == "reset")
+    # One build warning covers every expensive reset field on this physics route.
+    fields = set()
     for key, obj in object_specs(scene):
-        if obj.resample_on != "reset":
+        if key not in reset_entities:
             continue
-        if backend in family and isinstance(obj.mass, Dist):
-            fields.append(f"{key}.mass")
-        if backend in {"isaaclab-newton", "ovphysx"}:
-            fields.extend(f"{key}.{field}" for field in (("restitution",) if backend == "isaaclab-newton"
-                          else ("friction", "restitution")) if isinstance(getattr(obj, field), Dist))
+        if backend in family and isinstance(obj.mass, Dist) and not isinstance(obj.mass, Fixed):
+            fields.add(f"{key}.mass")
+        props = {"isaaclab-newton": ("restitution",), "ovphysx": ("friction", "restitution")}.get(backend, ())
+        fields.update(f"{key}.{p}" for p in props if isinstance(getattr(obj, p), Dist)
+                      and not isinstance(getattr(obj, p), Fixed))
     if backend in family:
-        reset_entities = {key for key, obj in object_specs(scene) if obj.resample_on == "reset"}
-        reset_entities.update(robot.name for robot in scene.robots if robot.resample_on == "reset")
-        fields.extend(f"{key}.{b.scope}.{b.target}.{b.field}" for key in reset_entities for b in bindings.get(key, ())
+        fields.update(f"{key}.{b.scope}.{b.target}.{b.field}" for key in reset_entities for b in bindings.get(key, ())
                       if b.scope == "link" or (b.scope, b.field) == ("joint", "armature"))
+    notes = []
     if fields:
-        cause = {"mujoco": "refreshes native model constants with mj_setConst",
-                 "mjwarp": "refreshes constants for the batched model with set_const",
-                 "mjx": "recomputes batched inverse weights (Warp uses a host mj_setConst callback)",
-                 "isaaclab-newton": "updates MJWarp solref and notifies the solver of changed shape properties",
-                 "ovphysx": "round-trips native material buffers through CPU memory"}[backend]
-        warn(f"{backend}: reset resampling of {', '.join(sorted(fields))} {cause}. "
-             'Use resample_on="build" to avoid this cost on reset; see the backend’s Sharp bits.',
-             RuntimeWriteWarning, stacklevel=3)
+        cause = {"mujoco": "calls mj_setConst on the selected native models (about 0.08 ms for a one-link mass setter at N=1024)",
+                 "mjwarp": "runs batched set_const (about 7.5 ms for a one-link mass setter at N=1024)",
+                 "mjx": ("runs host mj_setConst via a JAX callback (~700 ms for a one-link mass setter at N=1024)"
+                         if options.get("impl", "jax") == "warp" else
+                         "recomputes batched inverse weights (~7 ms for a one-link mass setter at N=1024)"),
+                 "isaaclab-newton": "updates solref and notifies the solver (~0.93 ms for one body at N=1024)",
+                 "ovphysx": "round-trips the CPU-only material buffers (~2.1 ms for one body at N=1024)"}[backend]
+        notes.append(f"Reset resampling of {', '.join(sorted(fields))} {cause}. "
+                     'Use resample_on="build" to avoid these writes on reset.')
+    if backend == "mujoco":
+        parks = [slot.name for slot in scene.slots if slot_modes[slot.name] == "park" and slot.resample_on == "reset"]
+        if parks:
+            notes.append(f"Reset resampling of park slots {', '.join(parks)} switches prebuilt bodies and rebuilds "
+                         "CPU batch contact signatures (about 135 ms with two choices at N=1024).")
+    if notes:
+        warn(f"{backend}: {' '.join(notes)} See the backend’s Sharp bits.", RuntimeWriteWarning, stacklevel=3)
 
 
 def runtime_body_properties_option(world):
