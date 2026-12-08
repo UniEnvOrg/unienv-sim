@@ -58,9 +58,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libosmesa6 libvulkan1 mesa-vulkan-drivers
-          # Match mujoco-cpu until the MJCF importer supports MuJoCo 4.1.
           python -m pip install 'unienv[lossless]' \
-            './packages/unienv-sim[dev,mesh,usd,sensors,recording]' './packages/unienv-sim-mujoco[sim]' 'mujoco==4.0.1'
+            './packages/unienv-sim[dev,mesh,usd,sensors,recording]' './packages/unienv-sim-mujoco[sim]'
       - name: Run core tests with MuJoCo and HDF5
         run: python -m pytest -q -m 'not slow and not hosting' packages/unienv-sim/tests
       - name: Run real simulator hosting tests
@@ -92,7 +91,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libosmesa6 libvulkan1 mesa-vulkan-drivers
       - name: Install MuJoCo and the conformance kit
-        run: python -m pip install './packages/unienv-sim[conformance,usd]' './packages/unienv-sim-mujoco[sim]' 'mujoco==4.0.1'
+        run: python -m pip install './packages/unienv-sim[conformance,usd]' './packages/unienv-sim-mujoco[sim]'
       - name: MuJoCo unit tests and full conformance
         run: |
           python -m pytest -q packages/unienv-sim-mujoco/tests -k "not mjwarp"
