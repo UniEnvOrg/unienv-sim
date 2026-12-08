@@ -22,6 +22,7 @@ ARM = "robots/parts/arms/fr3"
 HAND = "robots/parts/eefs/leap_v1"
 ASSEMBLY = "robots/assembled/fr3__leap_v1"
 VERSION = "1.0.0"
+MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
 MENAGERIE_REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 # Identifies the shared FR3 stage's complete content-hash manifest, including
 # model, geometry, interface and notices, not just a self-declared version.
@@ -30,11 +31,15 @@ UNIENV_REV = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
 VENDOR_PATH = "leap_hand"
 LEGACY_MODEL = "unienv_genesis_collection/assets/robots/eef/leap_v1.xml"
 LEGACY_SHA256 = "096fd38236eca4ec4ca4074324c7152f48ef9e25cdaa1ae09093332661262775"
-JOINTS = EEFS["leap_v1"].hand.joints
 PADS = tuple(EEFS["leap_v1"].hand.pads)
 KP = 3.
 KD = .1
-_PARITY = Path(__file__).with_name("leap_v1-parity.json")
+_PARITY = Path(__file__).with_name("leap-v1-parity.json")
+# These directives point to files absent from the pinned model folder.
+# The authored MJCF supplies the materials; keep the original OBJ bytes.
+_ABSENT_MTL = {f"assets/{name}.mtl" for name in (
+    "mcp_joint", "pip", "dip", "fingertip", "thumb_pip", "thumb_dip", "thumb_fingertip",
+)}
 
 
 def _write(path, data):
@@ -52,12 +57,12 @@ def _check_arm(path):
         raise ValueError("The FR3 manifest does not match the audited Menagerie stage")
     read_manifest(path)  # Verify every file locked by the supplier manifest.
     if (metadata["id"], metadata["version"], metadata["attribution"]["rev"], metadata["attribution"].get("url")) != (
-        ARM, VERSION, MENAGERIE_REV, "https://github.com/google-deepmind/mujoco_menagerie"
+        ARM, VERSION, MENAGERIE_REV, MENAGERIE
     ):
         raise ValueError("LEAP v1 requires the audited Menagerie FR3 arm package at version 1.0.0")
 
 
-def _stage_hand(folder, menagerie, legacy):
+def _stage_hand(folder, menagerie, legacy, parity):
     vendor = legacy / "unienv_genesis_collection/assets/robots" / VENDOR_PATH
     source = legacy / LEGACY_MODEL
     if sha256(source.read_bytes()).hexdigest() != LEGACY_SHA256:
@@ -66,10 +71,11 @@ def _stage_hand(folder, menagerie, legacy):
     (folder / "assets").mkdir()
     doc = ET.parse(source)
     audit = {
-        "menagerie": {"url": "https://github.com/google-deepmind/mujoco_menagerie", "rev": MENAGERIE_REV, "path": VENDOR_PATH, "files": {}},
+        "menagerie": {"url": MENAGERIE, "rev": MENAGERIE_REV, "path": VENDOR_PATH, "files": {}},
         "unienv": {"rev": UNIENV_REV, "source": LEGACY_MODEL, "source_sha256": LEGACY_SHA256,
                    "builders": ["scripts/build_fr3_leap_v1_mjcf.py", "scripts/build_eef_mjcf.py"],
-                   "modifications_license": "Apache-2.0", "changes": "Legacy right-hand extraction, palm TCP and mount; rebased mesh paths and authored legacy controller damping."},
+                   "modifications_license": "Apache-2.0",
+                   "changes": "Legacy right-hand extraction, palm TCP and mount; rebased mesh paths and authored legacy controller damping."},
     }
     for upstream in ("LICENSE", "right_hand.xml", *(Path(e.get("file")).name for e in doc.findall("./asset/mesh"))):
         rel = f"assets/{upstream}" if upstream.endswith(".obj") else upstream
@@ -90,21 +96,30 @@ def _stage_hand(folder, menagerie, legacy):
     doc.find("./default/position").set("kv", str(KD))
     doc.getroot().insert(0, ET.Comment(f" UniEnv: right-hand extraction from {VENDOR_PATH}/right_hand.xml@{MENAGERIE_REV}. "))
     doc.getroot().insert(1, ET.Comment(f" UniEnv: normalize mesh paths and author legacy controller damping; modified from {LEGACY_MODEL}@{UNIENV_REV}. "))
-    path = folder / "leap_v1.xml"
-    path.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
-    resources = resource_files(path)
-    # Pinned right-hand OBJs refer to absent mtllib files. Test the
-    # upstream bytes first; the authored MJCF supplies the material opinions.
-    required = {dep for dep in resources if dep.suffix != ".mtl"}
-    if any(not dep.is_relative_to(folder) or not dep.is_file() for dep in required):
-        raise ValueError("Staged LEAP v1 has an incomplete resource closure")
+    model = folder / "leap_v1.xml"
+    model.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
+    resources = resource_files(model)
+    required = set()
+    for path_in_package, dep in resources.items():
+        if not dep.is_relative_to(folder):
+            raise ValueError(f"LEAP v1 dependency escapes the stage: {dep}")
+        relative = path_in_package.relative_to(folder).as_posix()
+        if dep.is_file():
+            required.add(path_in_package)
+        elif relative not in _ABSENT_MTL:
+            raise ValueError(f"Missing LEAP v1 resource: {relative}")
     files = {*required, folder / "LICENSE-UniEnv", folder / "LICENSE-Agarwal", folder / "NOTICE"}
     licences = {f.relative_to(folder).as_posix(): "MIT" if f in required or f.name == "LICENSE-Agarwal"
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
+    # A release can resolve these originals directly; local staging still
+    # copies them from the verified checkout and never touches the network.
+    meshes = {key: digest for key, digest in hashes.items() if key.startswith("assets/")}
+    external = {"name": "menagerie-leap-v1", "url": MENAGERIE, "rev": MENAGERIE_REV,
+                "path": VENDOR_PATH, "mount": ".", "include": list(meshes), "files": meshes}
     _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
-                                     "attribution": audit})
-    _write(folder / "manifest.json", {"name": "leap_v1", "sources": {"*": path.name}, "licenses": licences, "hashes": hashes,
+                                     "external": [external], "attribution": audit, "parity": parity})
+    _write(folder / "manifest.json", {"name": "leap_v1", "sources": {"*": model.name}, "licenses": licences, "hashes": hashes,
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "leap_palm"}, "tcp": {"link": "palm"}}}})
 
 
@@ -112,10 +127,11 @@ def stage(arm_library: Path, menagerie: Path, legacy: Path, root: Path) -> Path:
     arm_library, menagerie, legacy, root = [p.resolve() for p in (arm_library, menagerie, legacy, root)]
     arm = arm_library / ARM
     _check_arm(arm)
+    parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     root.mkdir(parents=True)
     # The shared FR3 supplier is a verified package, not legacy geometry.
     copytree(arm, root / ARM)
-    _stage_hand(root / HAND, menagerie, legacy)
+    _stage_hand(root / HAND, menagerie, legacy, parity[HAND])
     folder = root / ASSEMBLY
     folder.mkdir(parents=True)
     quat = (0., 1., 5.78353e-7, 0.)
@@ -133,7 +149,8 @@ def stage(arm_library: Path, menagerie: Path, legacy: Path, root: Path) -> Path:
                                      "licenses": {name: "Apache-2.0" for name in files},
                                      "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},
-                                     "attribution": {"parts": [ARM, HAND], "changes": "Legacy palm-to-flange mount, palm TCP and legacy position gains."}})
+                                     "attribution": {"parts": [ARM, HAND], "changes": "Legacy palm-to-flange mount, palm TCP and legacy position gains."},
+                                     "parity": parity[ASSEMBLY]})
     return folder
 
 
