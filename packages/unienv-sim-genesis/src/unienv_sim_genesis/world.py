@@ -167,8 +167,13 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def index(self) -> IndexMaps:
         return self._index
 
+    def _row_ids(self, mask):
+        if mask is None:
+            return super()._row_ids(mask)
+        return self._rows(mask)
+
     def _rows(self, mask):
-        if isinstance(mask, torch.Tensor):
+        if isinstance(mask, torch.Tensor) and mask.device.type != "cpu":
             if mask.shape != (self.batch_size,) or mask.dtype != torch.bool:
                 raise ValueError(f"Expected a boolean mask of shape ({self.batch_size},)")
             return mask.to(self.device).nonzero().flatten()
@@ -462,13 +467,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         return wrench(self, entity, link)
 
     def step(self) -> float:
-        # Validate external writes before integration, then validate the new
-        # poses before repinning can hide a body that escaped its envelope.
-        self._parking.check(self)
         for bind in self._combined_drives:
             bind.apply_combined_forces()
         self._scene.step()
-        self._parking.check(self)
         self._captures.capture(self)
         for reading in self._checkpoint_readings.values():
             reading.valid = False
@@ -476,6 +477,18 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._valid_contacts.fill_(True)
         self._cache = None
         return self.world_timestep
+
+    def _finish_build(self, *, full=True):
+        if full and self._parking.bounds is not None:
+            self._parking.check(self)
+            if self._cameras:
+                rows = self._rows(None)
+                for name, routes in self.render_plan.routes.items():
+                    if routes:
+                        pos = self._cameras.transform(name, rows)[..., :3, 3]
+                        if not bool((pos.abs().amax(-1) + self._cameras.far(name) < _PARK_ENVELOPE).all()):
+                            raise ValueError(f"Genesis camera {name!r} leaves the park visibility safety envelope; use reload")
+        return super()._finish_build(full=full)
 
     def _mounted_camera(self, mount, local, rows):
         entity = mount[0]
@@ -510,14 +523,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def draw_debug(self, primitives, mask=None):
         if self._cameras:
             self._cameras.debug_primitives = tuple(primitives)
-            self._cameras.debug_rows = frozenset(self._rows(mask).cpu().tolist())
+            self._cameras.debug_rows = frozenset(self.env_ids(mask))
 
     def render(self, requests: RenderRequests, mask: Mask = None) -> RenderOutputs:
         rows = self._rows(mask)
-        if self._parking.bounds is not None and len(rows):
-            self._parking.check(self)
-            for name in requests:
-                pose = self._cameras.transform(name, rows)[..., :3, 3]
-                if not bool((pose.abs().amax(-1) + self._cameras.far(name) < _PARK_ENVELOPE).all()):
-                    raise ValueError(f"Genesis camera {name!r} leaves the park visibility safety envelope; use reload")
         return self._cameras.render(requests, rows)

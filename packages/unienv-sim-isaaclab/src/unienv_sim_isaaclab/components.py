@@ -72,19 +72,13 @@ class BodyProperties(BodyPropertiesContract):
             raise NotImplementedError(f"{self.world.backend_name}: per-link {prop} is unavailable for welded statics")
         return bind
 
-    def _materials(self, native, body_ids, prop):
+    def _materials(self, bind, prop):
         import warp as wp
 
-        view = native.root_view
+        view = bind.native.root_view
+        body_ids = bind.index.native_body_ids
         if self.world.uses_kit:
-            if hasattr(view, "link_paths"):
-                counts = [self.world.native.physics_sim_view.create_rigid_body_view(path).max_shapes
-                          for path in view.link_paths[0]]
-                if sum(counts) != view.max_shapes:
-                    raise ValueError(f"{self.world.backend_name}: inconsistent PhysX collider topology")
-                groups = [range(sum(counts[:i]), sum(counts[:i+1])) for i in body_ids]
-            else:
-                groups = [range(view.max_shapes)]
+            groups = bind.material_groups
             data = wp.to_torch(view.get_material_properties())
             channels = (0, 1) if prop == "friction" else (2,)
         else:
@@ -112,8 +106,9 @@ class BodyProperties(BodyPropertiesContract):
             for key, (slot, i) in world._slot_sources.items():
                 if slot == entity:
                     active = world._choices[slot][rows] == i
-                    if active.any():
-                        out[active] = self._get(key, prop, rows[active])
+                    selected = rows[active]
+                    if len(selected):
+                        out[active] = self._get(key, prop, selected)
             return out
         return self._get(entity, prop, rows)
 
@@ -147,7 +142,7 @@ class BodyProperties(BodyPropertiesContract):
             data = xp.where(valid, solref_restitution(ref[..., 1], xp), 0.)[..., None]
             groups, channels = [view.body_shapes[i] for i in cols], (0,)
         else:
-            data, groups, channels = self._materials(native, cols, prop)
+            data, groups, channels = self._materials(bind, prop)
         selected = data[rows.to(data.device), :, channels[0]]
         values = torch.stack([selected[:, list(group)].mean(dim=1) if len(group) else selected.new_zeros(len(rows))
                               for group in groups], dim=-1)
@@ -159,16 +154,16 @@ class BodyProperties(BodyPropertiesContract):
 
     def _set_sampled(self, entity, prop, values, mask=None):
         w = self.world
-        rows = w._rows(mask)
-        newton_restitution = prop == "restitution" and w.uses_newton
-        if (newton_restitution or w.uses_ovphysx) and isinstance(values, (list, tuple, np.ndarray)):
+        if prop == "restitution" and w.uses_newton:
+            if not (isinstance(values, (list, tuple, np.ndarray))
+                    or isinstance(values, torch.Tensor) and values.device.type == "cpu"):
+                refuse(w.backend_name, "physics.isaac.restitution.unsupported", f"entity/{entity}",
+                       "isaaclab-newton: restitution coefficients must be supplied on the CPU; "
+                       "author restitution in the scene or pass a host array in [0, 1].")
             host_values = np.asarray(values)
-            valid = np.isfinite(host_values) & (host_values >= 0.)
-            if prop == "restitution":
-                if not (valid & (host_values <= 1.)).all():
-                    raise ValueError("Restitution must lie in [0, 1]")
-            elif not valid.all():
-                raise ValueError(f"Expected nonnegative {prop}")
+            if not np.all(np.isfinite(host_values) & (host_values >= 0.) & (host_values <= 1.)):
+                raise ValueError("isaaclab-newton: restitution must lie in [0, 1]")
+        rows = w._rows(mask)
         values = w._array(values).contiguous()
         if entity in w._choices:
             if entity in w.split_slots:
@@ -178,16 +173,15 @@ class BodyProperties(BodyPropertiesContract):
             width = len(self._binding(entity, prop).index.native_body_ids)
         if values.shape != (len(rows), width):
             raise ValueError(f"Expected {prop} with shape (selected envs, canonical bodies)")
-        if not (newton_restitution or w.uses_ovphysx) and (not torch.isfinite(values).all() or (values < 0).any()):
-            raise ValueError(f"Expected nonnegative {prop}")
         if not len(rows):
             return
         if entity in w._choices:
             for key, (slot, i) in w._slot_sources.items():
                 if slot == entity:
                     active = w._choices[slot][rows] == i
-                    if active.any():
-                        self._set(key, prop, values[active], rows[active])
+                    selected = rows[active]
+                    if len(selected):
+                        self._set(key, prop, values[active], selected)
         else:
             self._set(entity, prop, values, rows)
 
@@ -196,8 +190,6 @@ class BodyProperties(BodyPropertiesContract):
         bind = self._binding(entity, prop)
         native, cols = bind.native, bind.index.native_body_ids
         if prop != "mass":
-            if prop == "restitution" and w.uses_kit and (values > 1).any():
-                raise ValueError("Restitution must lie in [0, 1]")
             if w.uses_ovphysx:
                 self._set_ovphysx_material(entity, cols, prop, values, rows)
                 return
@@ -214,12 +206,12 @@ class BodyProperties(BodyPropertiesContract):
                 return
             import warp as wp
 
-            data, groups, channels = self._materials(native, cols, prop)
+            data, groups, channels = self._materials(bind, prop)
             if any(not len(group) for group in groups):
                 raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
             indices = rows.to(data.device)
             values = values.to(data.device)
-            if w.uses_kit and prop == "restitution" and (data[indices, :, 2] < 0).any():
+            if w.uses_kit and prop == "restitution" and bind.compliant_material:
                 raise NotImplementedError(f"{w.backend_name}: cannot overwrite compliant material with restitution")
             for column, group in enumerate(groups):
                 idx = torch.as_tensor(list(group), dtype=torch.long, device=data.device)
@@ -233,7 +225,7 @@ class BodyProperties(BodyPropertiesContract):
 
                 w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
-        self.set_mass(native, cols, rows, values)
+        self.set_mass(bind, cols, rows, values)
 
     def _set_ovphysx_material(self, entity, cols, prop, values, rows):
         import warp as wp
@@ -272,12 +264,11 @@ class BodyProperties(BodyPropertiesContract):
         write_newton_solref(view, model, refs, modes)
         manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
 
-    def set_mass(self, native, cols, rows, values, *, scale_inertia=True):
-        if (values <= 0).any():
-            raise ValueError("Mass must be strictly positive")
-        old_mass = native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
-        if (old_mass <= 0).any():
+    def set_mass(self, bind, cols, rows, values, *, scale_inertia=True):
+        native = bind.native
+        if any(col in bind.massless_bodies for col in cols):
             raise NotImplementedError(f"{self.world.backend_name}: cannot scale inertia for a massless body")
+        old_mass = native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
         inertia = native.data.body_inertia.torch[rows][:, list(cols)].reshape(*values.shape, 9)
         new_inertia = (inertia * (values / old_mass)[..., None]).contiguous() if scale_inertia else None
         body_ids = self.world._ids_tensor(cols)

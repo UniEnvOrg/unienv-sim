@@ -139,7 +139,7 @@
   reason: The Isaac Lab 3.0.0 deformable how-to exposes nodal setters, not a moving fixed-mount binding. Isaac Sim 6.2.0.0 GPU rigid-body tensors reject kinematic target writes, and a masked rigid pose write moved neither native attachment.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: A public GPU rigid-pose/kinematic API moves the attachment, and the shared masked teleport test passes for both representations.
-  probe: test_isaaclab.py::test_deformable_fixed_attachment_pose_refused
+  probe: test_isaaclab.py::test_deformable_fixed_attachment_pose_is_immutable
 - feature: render.rtx.deformable_surfaces
   rung: exact
   fallback: Draw a canonical USD boundary mesh directly from portable state.

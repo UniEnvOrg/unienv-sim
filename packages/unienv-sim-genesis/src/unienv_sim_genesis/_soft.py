@@ -362,7 +362,7 @@ def stage_mpm_native(scene, rows, payload):
     for key in _MPM_FIELDS:
         value = torch.as_tensor(payload[key], device=gs.device, dtype=gs.tc_float)
         tail = (3, 3) if key in ("C", "F") else ()
-        if value.shape != (len(rows), n, *tail) or not torch.isfinite(value).all():
+        if value.shape != (len(rows), n, *tail):
             raise ValueError(f"genesis: invalid packed MPM _native.{key}")
         values[key] = value
 

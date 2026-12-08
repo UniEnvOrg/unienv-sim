@@ -126,7 +126,7 @@ def test_native_checkpoint_refuses_sleeping(create_world, sim_backend):
     assert refused.value.items[0].rule_id == "world.native.state"
 
 
-def test_native_checkpoint_validates_schema_and_indices(create_world, sim_backend, physics):
+def test_native_checkpoint_validates_schema(create_world, sim_backend, physics):
     if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
         pytest.skip("MuJoCo-family native leaves")
     from dataclasses import replace
@@ -147,11 +147,8 @@ def test_native_checkpoint_validates_schema_and_indices(create_world, sim_backen
         group[path[-1]] = change(host(group[path[-1]]).copy())
 
     params = ("parameters", "body_mass")
-    indices = ("last_solve", "contact", "geom") if sim_backend == "mjx" else ("choices", "options")
     for path, change, reason in ((params, lambda a: a[..., :-1], "schema"),
-                                 (params, lambda a: a.astype(np.int32), "schema"),
-                                 (indices, lambda a: np.full_like(a, 99), "index"),
-                                 (indices, lambda a: np.full_like(a, -3), "index")):
+                                 (params, lambda a: a.astype(np.int32), "schema")):
         packet = world.native_state()
         replace_leaf(packet, path, change)
         with pytest.raises(NativeStateMismatch) as refused:

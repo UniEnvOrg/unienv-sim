@@ -21,7 +21,7 @@ from unienv_sim.state.layout import (
     resolve_actuator_ids,
     split_slot_assets,
 )
-from unienv_sim.state.slots import assign_active_choices, set_empty_slot_pose, slot_choice_out_of_range
+from unienv_sim.state.slots import assign_active_choices, set_empty_slot_pose
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
@@ -581,10 +581,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     raise ValueError(f"mjwarp: wrong shape for {name}.{key}: {tuple(arr.shape)}")
                 if key in f.OPTIONAL_FIELDS:
                     continue
-                if key == f.SLOT_CHOICE and (arr.is_floating_point() or arr.is_complex() or arr.dtype == torch.bool
-                         or bool(slot_choice_out_of_range(
-                             arr, len(self._slots[name]), allow_empty=self.slot_specs[name].allow_empty).any())):
-                    raise ValueError(f"mjwarp: invalid choice for {name!r}")
+                if key == f.SLOT_CHOICE and (arr.is_floating_point() or arr.is_complex() or arr.dtype == torch.bool):
+                    raise ValueError(f"mjwarp: {name}.choice must use an integer dtype")
                 if key == f.ACTIVE and arr.dtype != torch.bool:
                     raise ValueError(f"mjwarp: {name}.active must be boolean")
                 arr = arr.to(leaf.dtype).clone()
@@ -594,9 +592,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 for coords in ranges:
                     arr[:, coords] = arr[:, coords] / torch.linalg.vector_norm(arr[:, coords], dim=1, keepdim=True)
                 patch[key] = arr
-        checks = [torch.isfinite(a).all() for d in patches.values() for a in d.values()]
-        if checks and not bool(torch.stack(checks).all()):
-            raise ValueError("mjwarp: nonfinite state or invalid quaternion")
         return patches
 
     def _require_checkpoint(self):
@@ -654,7 +649,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
         layout = self._checkpoint_layout()
-        payload = self._checkpoint.validate(fields, n, layout, self._tensor)
+        payload = self._checkpoint.validate(fields, n, layout, lambda value, _: self._tensor(value))
         commit = self.stage_native_controller_write(payload.pop("controllers"), mask)
         if not n:
             return
@@ -679,11 +674,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _plan_state_write(self, rows, patches):
         """Resolve slot transfers and check the whole write before mutating buffers."""
-        checks, updates = [], []
-        for name, p in self._ordinary.items():
-            patch = patches.get(name, {})
-            if p.fixed and f.ROOT_TWIST in patch:
-                checks.append((patch[f.ROOT_TWIST] == 0).all())
+        updates = []
         for name, parts in self._slots.items():
             alias = patches.get(name, {})
             split = name in self.split_slots
@@ -698,15 +689,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                         chosen, ((p.choice, patches.get(p.entity, {}).get(f.ACTIVE)) for p in parts),
                         assign=lambda choice, flag, i: torch.where(flag, i, choice))
             if self.slot_modes[name] == "reload":
-                checks.append((chosen == previous).all())
+                chosen = previous
             saved = {k: self._read_entity(name, k, rows) for k in self._space[name].keys()
                      if not split and k not in (f.SLOT_CHOICE, f.BODY_POSE)}
             values = []
             for p in parts:
                 selected = chosen == p.choice
                 patch = patches.get(p.entity, {}) if split else {}
-                if f.ACTIVE in patch:
-                    checks.append((patch[f.ACTIVE] == selected).all())
                 merged = {}
                 for k in p.values:
                     value = patch.get(k, self._read(p, k, rows))
@@ -717,17 +706,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                         same = same[:, None]
                         transfer = alias.get(k, saved.get(k))
                         if k == f.ROOT_TWIST and p.fixed:
-                            if k in alias:
-                                checks.append((torch.where(selected[:, None], transfer, 0.) == 0).all())
                             transfer = torch.zeros_like(transfer)
                         value = torch.where(selected[:, None] if k in alias else (selected[:, None] & ~same), transfer, value)
                     if k == f.ROOT_TWIST and p.fixed:
-                        checks.append((value == 0).all())
+                        value = torch.zeros_like(value)
                     merged[k] = value
                 values.append((p, selected, merged))
             updates.append((name, chosen, values))
-        if checks and not bool(torch.stack(checks).all()):
-            raise ValueError("mjwarp: invalid slot activity/choice (reload slots are immutable) or nonzero fixed-root twist")
         return updates
 
     def write_state(self, fields: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
@@ -797,8 +782,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         n = self.batch_size if mask is None else len(rows)
         if not n:
             return
-        if self.slot_modes[slot] != "park" or bool(p.active[rows].any()):
-            raise ValueError("mjwarp: only inactive park-mode slot choices can be parked")
+        if self.slot_modes[slot] != "park":
+            raise ValueError("mjwarp: only park-mode slot choices can be parked")
         pose = self._tensor(pose, torch.float32)
         if pose.shape != (n, 7):
             raise ValueError("mjwarp: parking pose must match the selected environments")
@@ -816,7 +801,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
         value = self._tensor(values, torch.float32)
-        if value.shape != (n, len(targets)) or not bool(torch.isfinite(value).all()):
+        if value.shape != (n, len(targets)):
             raise ValueError("mjwarp: targets must be finite and match selected environment / actuator counts")
         if not targets or not n:
             return

@@ -104,22 +104,25 @@ class NewtonCheckpoint(NativeCheckpoint):
     def restore(self, fields, rows, mask):
         w = self.world
         layout = self.layout()
-        data = self.validate(fields, len(rows), layout, lambda v: torch.as_tensor(v, device=w.device))
+        data = self.validate(fields, len(rows), layout, lambda v, _: torch.as_tensor(v, device=w.device))
         commit = w.stage_native_controller_write(data.pop('controllers'), mask)
         if not len(rows):
             return
         # Between clone indices, the raw Newton transforms are expressed in a
         # different translated frame. Translation in float32 is not bit exact.
         offset = w._origins[rows] - data.pop('origin')
-        if bool(offset.any()):
-            for block in ('current', 'next'):
-                group = data[block]
-                if 'body_q' in group:
-                    group['body_q'] = group['body_q'].clone()
-                    group['body_q'][..., :3] += offset[:, None, :]
-                if 'joint_q' in group and self.free.numel():
-                    group['joint_q'] = group['joint_q'].clone()
-                    group['joint_q'][:, self.free] += offset[:, None, :]
+        def shifted(coords):
+            delta = offset[:, None, :]
+            return torch.where(delta != 0, coords + delta, coords)
+
+        for block in ('current', 'next'):
+            group = data[block]
+            if 'body_q' in group:
+                group['body_q'] = group['body_q'].clone()
+                group['body_q'][..., :3] = shifted(group['body_q'][..., :3])
+            if 'joint_q' in group and self.free.numel():
+                group['joint_q'] = group['joint_q'].clone()
+                group['joint_q'][:, self.free] = shifted(group['joint_q'][:, self.free])
 
         def write(target, source):
             for k, value in source.items():

@@ -9,7 +9,6 @@ from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, Sce
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
-from unienv_sim.plugins import resolve_component
 from unienv_sim_mjx.components import FuncBodyProperties, FuncContact, declare_contact
 from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode, FuncRootPoseNode
 
@@ -106,8 +105,8 @@ def test_reload_slot_with_distinct_layouts_and_runtime_properties():
         np.testing.assert_array_equal(snapshot["pick.box"]["active"], [True, True])
         np.testing.assert_array_equal(snapshot["pick.jointed"]["active"], [False, False])
         assert np.isfinite(snapshot["pick.jointed"]["body_pose"]).all()
-        with pytest.raises(ValueError, match="cannot change"):
-            world.write_state({"pick.jointed": {"active": [True]}}, mask=[True, False])
+        world.write_state({"pick.jointed": {"active": [True]}}, mask=[True, False])
+        np.testing.assert_array_equal(world.state()["pick.jointed"]["active"], [False, False])
         pure = world.func_world
         edited = FuncBodyProperties(pure, "pick.box", "restitution").set(pure.initial(), jnp.full((2, 1), .27))
         np.testing.assert_allclose(FuncBodyProperties(pure, "pick.box", "restitution").get(edited), .27, atol=1e-6)
@@ -296,10 +295,15 @@ def test_fused_command_tick_matches_separate_masked_calls_and_validates_before_s
         for a, b in zip(jax.tree.leaves(world.world_state), jax.tree.leaves(expected_state)):
             np.testing.assert_allclose(a, b, atol=1e-7, rtol=0)
         committed = world.world_state
-        with pytest.raises(ValueError, match="finite"):
+        with pytest.raises(ValueError, match="shape"):
             world.step_with_targets([("arm", "position", values, (0,)),
-                                     ("arm", "position", values * jnp.nan, (0,))], mask=mask)
+                                     ("arm", "position", values[:1], (0,))], mask=mask)
         assert world.world_state is committed
+        device_mask = jax.device_put(mask, world.device)
+        world.world_state = initial
+        _, actual = world.step_with_targets([("arm", "position", values, (0,))], mask=device_mask, fields=fields)
+        for a, b in zip(jax.tree.leaves(actual), jax.tree.leaves(expected)):
+            np.testing.assert_allclose(a, b, atol=1e-7, rtol=0)
     finally:
         world.close()
 

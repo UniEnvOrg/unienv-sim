@@ -190,7 +190,7 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
                                       xp.where(rows, 0, self._info["rotation_error"]))
         q = self._current_arm()
         if mask is not None:
-            q = q[self._index(self.world.env_ids(mask))]
+            q = q[self._index(self.world._row_ids(mask))]
         saved = self.world._controller_state
         saved.write(self.entity, self.name, q, mask=mask, packed=True)
 
@@ -201,8 +201,6 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         action = self._array(action, self.action_space.dtype)
         if action.shape != self.action_space.shape:
             raise ValueError(f"Expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
-        if not bool(self.backend.all(self.backend.isfinite(action))):
-            raise ValueError("EEF action must be finite")
         self._action = action
 
     def _quaternion(self, r):
@@ -213,8 +211,6 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             safe = xp.where(angle > 1e-6, angle, 1.)
             return xp.concat((xp.cos(half), r * xp.where(angle > 1e-6, xp.sin(half) / safe, 0.5)), axis=-1)
         scale = xp.max(xp.abs(r), axis=-1, keepdims=True)
-        if bool(xp.any(scale == 0)):
-            raise ValueError("EEF quaternion must be nonzero")
         r = r / scale
         return r / xp.sqrt(xp.sum(r * r, axis=-1, keepdims=True))
 
@@ -269,8 +265,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
                 else:
                     solved = solver.solve(target, q_init)
             solved = self._array(solved, self._dtype)
-            if solved.shape != q_init.shape or not bool(xp.all(xp.isfinite(solved))):
-                raise ValueError(f"IK solver must return finite joint positions with shape {q_init.shape}")
+            if solved.shape != q_init.shape:
+                raise ValueError(f"IK solver must return joint positions with shape {q_init.shape}")
             values = xp.clip(xp.concat((solved, grip), axis=-1), self._lo, self._hi)
         commands = values[:, self._target_ids]
         if self._max_change is not None:

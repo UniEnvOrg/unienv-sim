@@ -50,7 +50,7 @@ class ControllerState:
         result = {entity: dict(fields) for entity, fields in native.items()}
         if not self.values:
             return result
-        ids = None if mask is None else self.world.env_ids(mask)
+        ids = None if mask is None else self.world._row_ids(mask)
         for entity, controllers in self.values.items():
             values = {name: arr[:] if ids is None else arr[ids] for name, arr in controllers.items()}
             for arr in values.values():
@@ -59,12 +59,12 @@ class ControllerState:
             result[entity][CONTROLLER] = values
         return result
 
-    def stage(self, fields, mask, *, native=False):
+    def stage(self, fields, mask):
         """Validate and split a partial write; return native fields and a deferred L1 update."""
         updates = {}
         if not any(CONTROLLER in values for entity, values in fields.items() if entity != NATIVE):
             return fields, updates
-        ids = self.world.env_ids(mask)
+        ids = self.world._row_ids(mask)
         xp, device = self.world.backend, self.world.device
         remaining = {}
         for entity, values in fields.items():
@@ -82,8 +82,6 @@ class ControllerState:
                 arr = xp.asarray(value, dtype=old.dtype, device=device)
                 if arr.shape != (len(ids), *old.shape[1:]):
                     raise ValueError(f"Invalid shape {arr.shape} for {entity}.{CONTROLLER}.{name}")
-                if not native and not bool(xp.all(xp.isfinite(arr))):
-                    raise ValueError(f"Non-finite state for {entity}.{CONTROLLER}.{name}")
                 if len(ids) == self.world.batch_size:
                     updates[entity, name] = xp.asarray(arr, copy=True)
                 elif len(ids):

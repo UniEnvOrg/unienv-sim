@@ -186,6 +186,10 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             mask = self.backend.to_numpy(mask)
         return mask_ids(mask, self.batch_size)
 
+    def _row_ids(self, mask):
+        """Packed indices for array operations (adapters may keep them on device)."""
+        return self.env_ids(mask)
+
     def _sample(self, phase, seed, ids, *, previous=None):
         if seed is not None and len(ids):
             self.sampler._reseed(seed, ids)
@@ -597,7 +601,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         values = self._controller_state.values
         if mask is None or not values:
             return values
-        rows = self.backend.asarray(self.env_ids(mask), dtype=self.backend.default_index_dtype, device=self.device)
+        rows = self.backend.asarray(self._row_ids(mask), dtype=self.backend.default_index_dtype, device=self.device)
         return {entity: {key: value[rows] for key, value in leaves.items()} for entity, leaves in values.items()}
 
     def stage_native_controller_write(self, values, mask=None):
@@ -605,7 +609,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         from ..state.fields import CONTROLLER
 
         _, updates = self._controller_state.stage({entity: {CONTROLLER: fields} for entity, fields in values.items()},
-                                                  mask, native=True)
+                                                  mask)
         return lambda: self._controller_state.commit(updates)
 
     @property

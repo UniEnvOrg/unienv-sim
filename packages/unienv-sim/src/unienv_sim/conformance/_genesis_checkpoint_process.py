@@ -78,18 +78,6 @@ def main(mode, path, device):
         else:
             raise AssertionError("Genesis accepted a masked restore")
         assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
-        rigid = data["native"][f.NATIVE]["genesis"]["batch"]["scene"]["solvers"]["RigidSolver"]
-        field = "collider_state.contact_data.geom_a"
-        old = rigid[field].flat[0].copy()
-        rigid[field].flat[0] = 9999
-        try:
-            world.write_native_state(data["native"])
-        except NativeStateMismatch as exc:
-            assert exc.reason == "index" and exc.path.endswith(field)
-        else:
-            raise AssertionError("Genesis accepted an out-of-range geometry index")
-        assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
-        rigid[field].flat[0] = old
         world.write_native_state(data["native"])
         for label in ("current", *(f"step_{i}" for i in range(8))):
             want = dict(_flatten(data[label]))

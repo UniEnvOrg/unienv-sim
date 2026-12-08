@@ -734,8 +734,8 @@ def checkpoint_arrays(saved):
 def _sim_checkpoint_arrays(saved):
     import torch
 
-    steps = torch.as_tensor(saved.steps)
-    modified = torch.as_tensor(tuple(saved.solvers_is_modified.values()), dtype=torch.bool, device=steps.device)
+    steps = torch.as_tensor(saved.steps, device="cpu")
+    modified = torch.as_tensor(tuple(saved.solvers_is_modified.values()), dtype=torch.bool, device="cpu")
     return {"steps": steps, "modified": modified,
             "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
                         for name, solver in saved.solvers.items()}}
@@ -800,53 +800,10 @@ def checkpoint_capture(scene, layout, *, device):
             solvers[name] = {key: torch.as_tensor(arrays[key]) for key in keys}
         steps = sim.steps.clone()
         modified = torch.as_tensor([s.changelog.is_modified() for s in sim.active_solvers],
-                                   dtype=torch.bool, device=steps.device)
+                                   dtype=torch.bool, device="cpu")
         return {"steps": steps, "modified": modified, "solvers": solvers}
 
     return capture
-
-
-# UPSTREAM(adapter.batch_checkpoint.indices)
-def checkpoint_index_limits(scene, arrays):
-    """Storage bounds for index and count fields in the native rigid record."""
-    s = scene.rigid_solver
-    def get_size(key):
-        value = arrays.get(key)
-        return value.shape[0] if value is not None and value.ndim else 0
-
-    links, dofs, joints, qs = s.n_links, s.n_dofs, s.n_joints, s.n_qs
-    geoms, entities = s.n_geoms, len(s.entities)
-    verts, faces, edges = s.n_verts, s.n_faces, s.n_edges
-    contacts = get_size("collider_state.contact_data.geom_a")
-    constraints = get_size("constraint_state.active")
-    equalities = get_size("dyn_info.equalities.eq_obj1id")
-    pairs = get_size("collider_state.contact_cache.normal") or geoms * (geoms - 1) // 2
-    vgeoms = getattr(s, "n_vgeoms", 0)
-    # Endpoints may equal the length; -1 denotes an absent range/index.
-    limits = {"rigid_info.n_awake_dofs": (0, dofs),
-              "dyn_info.links.parent_idx": (-1, links - 1), "dyn_info.links.root_idx": (0, links - 1),
-              "dyn_info.links.entity_idx": (0, entities - 1), "dyn_info.geoms.link_idx": (0, links - 1),
-              "dyn_info.geoms.verts_state_start": (-1, max(s.n_free_verts, s.n_fixed_verts)),
-              "dyn_info.geoms.edge_num": (0, edges), "dyn_info.entities.n_dofs": (0, dofs),
-              "dyn_info.links.n_dofs": (0, dofs), "collider_state.sort_buffer.i_l": (0, links - 1),
-              "collider_state.contact_sort_idx": (-1, max(contacts - 1, 0)),
-              "collider_state.n_contacts": (0, contacts), "collider_state.n_contacts_hibernated": (0, contacts),
-              "constraint_state.qd_n_equalities": (0, equalities),
-              "constraint_state.island.hibernated_next_link": (-1, max(links - 1, 0)),
-              "dyn_info.equalities.eq_type": (0, 3), "dyn_state.dofs.ctrl_mode": (0, 2)}
-    for group, capacities in (("entities", {"dof": dofs, "link": links, "geom": geoms}),
-                          ("links", {"q": qs, "dof": dofs, "joint": joints, "geom": geoms, "vgeom": vgeoms}),
-                          ("joints", {"q": qs, "dof": dofs}),
-                          ("geoms", {"vert": verts, "face": faces, "edge": edges})):
-        for field, capacity in capacities.items():
-            for suffix in ("start", "end"):
-                limits[f"dyn_info.{group}.{field}_{suffix}"] = (-1, capacity)
-    for key in ("geom_a", "geom_b", "link_a", "link_b", "pair_idx"):
-        capacity = geoms if key.startswith("geom") else links if key.startswith("link") else pairs
-        limits[f"collider_state.contact_data.{key}"] = (-1, max(capacity - 1, 0))
-    for suffix in ("", "_equality", "_frictionloss", "_cone"):
-        limits[f"constraint_state.n_constraints{suffix}"] = (0, constraints)
-    return limits
 
 
 def checkpoint_template(saved):

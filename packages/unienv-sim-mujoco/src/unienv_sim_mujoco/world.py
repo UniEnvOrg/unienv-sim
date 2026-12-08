@@ -429,7 +429,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     def write_native_state(self, fields, mask=None):
         self._require_checkpoint()
         ids = self.env_ids(mask)
-        payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), to_numpy)
+        payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), lambda value, _: to_numpy(value))
         commit = self.stage_native_controller_write(payload.pop("controllers"), mask)
         if not len(ids):
             return

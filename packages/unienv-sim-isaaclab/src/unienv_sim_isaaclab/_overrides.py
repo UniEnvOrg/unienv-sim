@@ -1,4 +1,5 @@
 """Apply per-row sampled properties to compiled Isaac assets."""
+import numpy as np
 
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 
@@ -22,12 +23,12 @@ def apply_sampled_overrides(world, sample, mask=None):
         for prop in ("mass", "friction", "restitution"):
             if prop not in fields:
                 continue
-            value = world._array(fields[prop])[:, None]
+            value = np.asarray(fields[prop])[:, None]
             if prop == "mass":
                 current = body_properties.get(name, prop, mask)
-                value = value * current / current.sum(1, keepdim=True)
+                value = world._array(value) * current / current.sum(1, keepdim=True)
             else:
-                value = value.expand(-1, len(bind.ir.links))
+                value = np.broadcast_to(value, (len(value), len(bind.ir.links))).copy()
             body_properties._set_sampled(name, prop, value, mask)
         for override, values in world.sampled_overrides(sample, asset_key):
             if override.field == "default_position":
@@ -38,7 +39,7 @@ def apply_sampled_overrides(world, sample, mask=None):
                 ids = world._ids_tensor((body,))
                 scale = world._scales.get(asset_key, 1.)
                 if override.field == "mass":
-                    body_properties.set_mass(bind.native, (body,), rows, world._array(values * scale**3)[:, None],
+                    body_properties.set_mass(bind, (body,), rows, world._array(values * scale**3)[:, None],
                                               scale_inertia=override.scale_inertia)
                     continue
                 if override.field == "com":

@@ -153,7 +153,7 @@ class NativeReplay(StateReplay):
         def groups(value, space):
             # HDF5 may omit empty groups. Only restore those declared by the schema.
             if not isinstance(space, DictSpace):
-                return _array_tree(value, world.backend, world.device, batch=True)
+                return _array_tree(value, world.backend, space.device, batch=True)
             if (not isinstance(value, Mapping) or value.keys() - space.keys()
                     or any(k not in value and not isinstance(space[k], DictSpace) for k in space.keys())):
                 raise NativeStateMismatch("schema", "Native episode packet does not match its declared schema")

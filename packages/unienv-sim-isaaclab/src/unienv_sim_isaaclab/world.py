@@ -27,7 +27,7 @@ from ._deformables import (NodalBinding, author as author_deformable, author_att
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch
-from ._state import checked_state, pack_slots, plan_slot_writes, validate_device_checks
+from ._state import checked_state, pack_slots, plan_slot_writes
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
 from .spec import KIT, NEWTON, OVPHYSX
@@ -69,7 +69,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._runtime_materials_on_cpu = self.options.get(_native_options.OVPHYSX_HOST_MATERIALS, False)
         if type(self._runtime_materials_on_cpu) is not bool:
             raise ValueError("ovphysx: runtime_materials_on_cpu must be a bool")
-        self._initializing_state = False
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
@@ -96,6 +95,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
         self._native_checkpoint = None
+        self._native_checkpoint_refusal = None
         self._kit_env_cloner = None
 
     @property
@@ -125,6 +125,11 @@ class IsaacWorld(SimWorld, Renderer):
         if isinstance(data, (tuple, list)):
             return _index_tensor(self.device, tuple(data))
         return self._array(data, torch.long)
+
+    def _row_ids(self, mask):
+        if mask is None:
+            return super()._row_ids(mask)
+        return self._rows(mask)
 
     def _rows(self, mask):
         if self._reset_selection is not None and mask is self._reset_selection[0]:
@@ -322,6 +327,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._splat_poses = {}
         self._did_step = False
         self._native_checkpoint = None
+        self._native_checkpoint_refusal = None
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._checkpoint_contacts = {}
         self._checkpoint_imus = {}
@@ -670,34 +676,16 @@ class IsaacWorld(SimWorld, Renderer):
             return
         fields, commit = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
-        checks = []
-        updates = checked_state(self, fields, rows, checks)
-        validate_device_checks(checks)
-        for name, spec in self._attachment_mounts.items():
-            if self.uses_ovphysx:
-                if f.ROOT_POSE in updates.get(name, {}):
-                    if not self._initializing_state:
-                        from ._deformables import refuse as refuse_deformable
-
-                        refuse_deformable(self.backend_name, spec, "attachment",
-                                          f"cannot move fixed attachment mount {name!r}; its authored bind pose is immutable")
-                    updates[name].pop(f.ROOT_POSE)
-                continue
-            pose = updates.get(name, {}).get(f.ROOT_POSE)
-            if pose is not None:
-                old = self._rigids[name].pose[rows]
-                old_quat = old[:, 3:]
-                old_quat = old_quat / old_quat.norm(dim=1, keepdim=True)
-                quat = pose[:, 3:]
-                aligned = torch.where((quat * old_quat).sum(1, keepdim=True) < 0, -quat, quat)
-                if not (torch.allclose(pose[:, :3], old[:, :3], rtol=0, atol=1.e-7)
-                        and torch.allclose(aligned, old_quat, rtol=0, atol=2.e-7)):
-                    from ._deformables import refuse as refuse_deformable
-
-                    refuse_deformable(self.backend_name, spec, "attachment",
-                                      f"cannot move fixed attachment mount {name!r} by a pose write")
-                # Identical normalized pose writes are no-ops for this mount.
-                updates[name].pop(f.ROOT_POSE)
+        updates = checked_state(self, fields, rows)
+        for name in self._attachment_mounts:
+            patch = updates.get(name, {})
+            if f.ROOT_POSE in patch:
+                # Initial placement and snapshots echo the immutable mount pose.
+                # Do not read it back from the GPU just to compare it.
+                patch.pop(f.ROOT_POSE)
+        for name, patch in updates.items():
+            if name in self._rigids and self._rigids[name].fixed:
+                patch.pop(f.ROOT_TWIST, None)
         changes, actions = plan_slot_writes(self, rows, updates)
         if len(rows) and updates:
             self._cache = None
@@ -782,7 +770,7 @@ class IsaacWorld(SimWorld, Renderer):
         message = "Expected finite actuator values with shape (selected rows, selected actuators)"
         host = not isinstance(values, torch.Tensor) or values.device.type == "cpu"
         values = torch.as_tensor(values, dtype=torch.float32) if host else self._array(values)
-        if values.shape != (len(rows), len(ids)) or not torch.isfinite(values).all():
+        if values.shape != (len(rows), len(ids)):
             raise ValueError(message)
         values = values.to(self.device) if host else values
         if len(rows) and ids:
@@ -927,15 +915,18 @@ class NewtonWorld(IsaacWorld):
     uses_newton = True
     physics_options_group = "solver"
 
-    def _checkpoint(self):
-        self._require_native_state()
-        if self._native_checkpoint is None:
+    def _finish_build(self, *, full=True):
+        if full and "physics" in self.roles and not self.hosted_physics:
             from ._native_checkpoint import NewtonCheckpoint
 
             try:
                 self._native_checkpoint = NewtonCheckpoint(self)
             except (AttributeError, ValueError) as error:
-                self._require_native_state(f"unsupported public Newton checkpoint layout: {error}")
+                self._native_checkpoint_refusal = f"unsupported public Newton checkpoint layout: {error}"
+        return super()._finish_build(full=full)
+
+    def _checkpoint(self):
+        self._require_native_state(self._native_checkpoint_refusal)
         return self._native_checkpoint
 
     @property
@@ -953,13 +944,6 @@ class NewtonWorld(IsaacWorld):
 
 
 class OvPhysxWorld(IsaacWorld):
-    def write_initial_state(self, ids, mask):
-        self._initializing_state = True
-        try:
-            super().write_initial_state(ids, mask)
-        finally:
-            self._initializing_state = False
-
     uses_ovphysx = True
     physics_options_group = "ovphysx"
     spec = OVPHYSX

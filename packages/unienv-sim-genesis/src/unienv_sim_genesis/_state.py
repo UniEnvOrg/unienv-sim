@@ -14,13 +14,12 @@ from unienv_sim.state.fields import StateDict
 from unienv_sim.state.kinematics import body_poses_from_joints
 from unienv_sim.state.layout import resolve_actuator_ids, slot_asset_key, slot_entity
 from unienv_sim.state.slots import (
-    assign_active_choices, assign_choice_in_place, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range, validate_slot_rows,
+    assign_active_choices, empty_slot_alias, merge_slot_alias, validate_slot_rows,
 )
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space, slot_active_space, slot_choice_space
 from unienv_sim.world import EntityIndex
 from unienv_sim.world.sim_world import ActuatorTargetKind
 
-from ._park import _PARK_ENVELOPE
 from ._soft import read_mpm_native, stage_mpm_native
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
@@ -154,14 +153,6 @@ class StatePacking:
                     validate_slot_rows(value, shape, backend=self.backend, name=name, activity=key == f.ACTIVE)
                 elif value.shape != shape:
                     raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
-                if key == f.SLOT_CHOICE and slot_choice_out_of_range(
-                        value, len(self.slot_specs[name].choices), allow_empty=self.slot_specs[name].allow_empty).any():
-                    raise ValueError(f"Invalid Genesis slot choice for {name!r}")
-                if name in self._soft and not torch.isfinite(value).all():
-                    raise ValueError(f"Non-finite Genesis state for {name}.{key}")
-                if (key == f.ROOT_POSE and self._parking.bounds is not None and
-                        not bool((value[:, :3].abs() < _PARK_ENVELOPE).all())):
-                    raise ValueError(f"Genesis park root {name!r} leaves the {_PARK_ENVELOPE:g} m safety envelope; use reload")
                 out[key] = value.to(leaf.dtype)
         return checked
 
@@ -239,7 +230,6 @@ class StatePacking:
             commit_controller()
             return
         changes = self._resolve_slot_changes(updates, rows)
-        self._check_fixed_twists(updates, changes)
         if len(rows) < self.batch_size:
             self._captures.before_state_write()
         self._apply_updates(updates, changes, rows, mask)
@@ -254,46 +244,19 @@ class StatePacking:
             if name not in updates and not any(slot_entity(name, o.name) in updates for o in slot.choices):
                 continue
             alias = updates.get(name, {})
-            chosen = alias.get(f.SLOT_CHOICE, self._choices[name][rows]).clone()
-            explicit = torch.full_like(chosen, f.SLOT_CHOICE in alias, dtype=torch.bool)
-            chosen = assign_active_choices(chosen, ((i, updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE))
-                                                     for i, obj in enumerate(slot.choices)),
-                                           assign=assign_choice_in_place, explicit_rows=explicit,
-                                           conflict_message=f"Conflicting active choices for {name!r}")
-            for i, obj in enumerate(slot.choices):
-                active = updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE)
-                if active is not None and not torch.equal(active, chosen == i):
-                    raise ValueError(f"Genesis slot {name!r} needs exactly one active choice per environment")
-            if self.slot_modes[name] == "reload" and not torch.equal(chosen, self._choices[name][rows]):
-                raise ValueError(f"Genesis slot {name!r} requires a full reload to change choices")
+            previous = self._choices[name][rows]
+            chosen = previous
+            if self.slot_modes[name] != "reload":
+                chosen = alias.get(f.SLOT_CHOICE)
+                if chosen is None:
+                    chosen = assign_active_choices(
+                        previous, ((i, updates.get(slot_entity(name, obj.name), {}).get(f.ACTIVE))
+                                   for i, obj in enumerate(slot.choices)),
+                        assign=lambda choice, flag, i: torch.where(flag, i, choice))
             changes[name] = chosen
         return changes
 
-    def _check_fixed_twists(self, updates, changes):
-        # Validate all roots before writing anything. A slot alias targets only
-        # the newly selected variant, whereas a qualified write targets that
-        # variant directly, even when it is currently parked.
-        fixed_twists = []
-        for name, data in updates.items():
-            twist = data.get(f.ROOT_TWIST)
-            if twist is None:
-                continue
-            if name in self.slot_specs:
-                for i, obj in enumerate(self.slot_specs[name].choices):
-                    if obj.fixed:
-                        fixed_twists.append((name, twist[changes[name] == i]))
-            elif name in self._owner:
-                slot_name, asset_key = self._owner[name]
-                if any(obj.fixed and slot_asset_key(slot_name, obj.name) == asset_key
-                       for obj in self.slot_specs[slot_name].choices):
-                    fixed_twists.append((name, twist))
-            elif name in self._rigids and not len(self._rigids[name].root_dofs):
-                fixed_twists.append((name, twist))
-        if fixed_twists:
-            invalid = torch.stack([(twist != 0).any() for _, twist in fixed_twists])
-            if invalid.any():
-                name = fixed_twists[int(invalid.to(torch.int32).argmax())][0]
-                raise ValueError(f"Genesis: cannot set nonzero twist on fixed root {name!r}")
+
     def _apply_updates(self, updates, changes, rows, mask):
         for name, data in updates.items():
             if name not in self.slot_specs and name not in self._owner:
@@ -301,7 +264,7 @@ class StatePacking:
                     self._rigids[name].write(None if mask is None else rows, data)
                 elif name in self._soft:
                     self._soft[name].write(rows, data)
-                elif f.ACTIVE not in data or torch.any(data[f.ACTIVE]):
+                elif f.ACTIVE not in data:
                     raise ValueError(f"Genesis entity {name!r} is not loaded")
         for name, chosen in changes.items():
             self._choices[name][rows] = chosen

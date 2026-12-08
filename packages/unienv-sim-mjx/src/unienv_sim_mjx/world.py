@@ -6,7 +6,7 @@ from types import MappingProxyType
 
 from ._jax import jax, jnp  # isort: skip
 # isort: split
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 import mujoco as mj
 import numpy as np
@@ -22,7 +22,7 @@ from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
-from unienv_sim.state.layout import quaternion_slices
+from unienv_sim.state.slots import validate_slot_rows
 from unienv_sim.state.spaces import deformable_state_space
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
@@ -71,7 +71,21 @@ def _bucket_ids(ids, size):
         return ids
     capacity = min(size, 1 << (n - 1).bit_length())
     # The extra gather lanes are discarded. Extra scatter lanes are dropped.
-    return np.pad(ids, (0, capacity - n), constant_values=size)
+    if capacity == n:
+        return ids
+    xp = jnp if isinstance(ids, jax.Array) else np
+    return xp.pad(ids, (0, capacity - n), constant_values=size)
+
+
+def _packed_count(values):
+    shape = values.shape if hasattr(values, "shape") else np.shape(values)
+    return shape[0] if shape else None
+
+
+@jax.jit
+def _device_row_ids(mask):
+    size = mask.shape[0]
+    return jnp.nonzero(mask, size=size, fill_value=size)[0], jnp.count_nonzero(mask)
 
 
 @jax.jit
@@ -393,7 +407,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         finishes before publishing a new world state. This is a physics method:
         it does not run environment nodes or recorder hooks.
         """
-        rows = self.env_ids(mask)
+        commands = tuple(commands)
+        packed_n = _packed_count(commands[0][2]) if commands else None
+        rows = self._row_ids(mask, packed_n)
         fields = tuple(tuple(field) for field in fields)
         for entity, key in fields:
             self.func_world.state_space[entity][key]
@@ -403,8 +419,6 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 raise ValueError(f"mjx: unknown actuator kind {kind!r}")
             _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
             values = self._packed(values, rows, (len(ids),), self._dtype)
-            if not bool(jnp.isfinite(values).all()):
-                raise ValueError("mjx: actuator targets must be finite")
             controls.append((entity, kind, tuple(ids)))
             targets.append(values)
         write_mask = None if len(rows) == self.batch_size else self._mask(mask)
@@ -415,7 +429,25 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return dt, observation
 
     def _mask(self, mask):
-        return None if mask is None else self.backend.asarray(mask, dtype=jnp.bool_, device=self.device)
+        if mask is None:
+            return None
+        flag = self.backend.asarray(mask, device=self.device)
+        if flag.shape != (self.batch_size,) or flag.dtype != jnp.bool_:
+            raise ValueError(f"mjx: expected boolean mask of shape ({self.batch_size},)")
+        return flag
+
+    def _row_ids(self, mask, n=None):
+        if not isinstance(mask, jax.Array):
+            return self.env_ids(mask)
+        flag = self._mask(mask)
+        # A compact result has a data-dependent shape. Only its cardinality
+        # crosses to Python; the mask and actual row indices stay on device.
+        if n is not None:
+            if not 0 <= n <= self.batch_size:
+                raise ValueError(f"mjx: packed rows must not exceed batch size {self.batch_size}")
+            return _device_row_ids(flag)[0][:n]
+        indices, count = _device_row_ids(flag)
+        return indices[:int(count)]
 
     def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
@@ -425,7 +457,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self._cached = state, self.func_world.state(state)
         result = self._cached[1]
         if mask is not None:
-            ids = self.env_ids(mask)
+            ids = self._row_ids(mask)
             if len(ids) != self.batch_size:
                 result = self._gather_packed(result, ids)
         return self.overlay_controller_state(result, mask)
@@ -460,7 +492,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def native_state(self, mask=None):
         self._require_checkpoint()
-        ids = self.env_ids(mask)
+        ids = self._row_ids(mask)
         payload = self._checkpoint_payload()
         if len(ids) != self.batch_size:
             payload = self._gather_packed(payload, ids)
@@ -479,10 +511,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def write_native_state(self, fields, mask=None):
         self._require_checkpoint()
-        ids = self.env_ids(mask)
+        ids = self._row_ids(mask)
         state = self._require_state()
         layout = {**self._checkpoint_payload(), "controllers": self.native_controller_arrays()}
-        native = self._checkpoint.validate(fields, len(ids), layout, lambda value: jax.device_put(value, self.device))
+        native = self._checkpoint.validate(fields, len(ids), layout, lambda value, _: jax.device_put(value, self.device))
         commit = self.stage_native_controller_write(native.pop("controllers"), mask)
         if not len(ids):
             return
@@ -511,35 +543,25 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if f.NATIVE in fields:
             self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
             return
-        ids = self.env_ids(mask)
+        packed_n = next((_packed_count(v) for part in fields.values() for v in part.values()
+                         if not isinstance(v, Mapping)), None)
+        ids = self._row_ids(mask, packed_n)
         if not len(ids):
             return
         fields, commit = self.stage_controller_write(fields, mask)
         updates = {}
         for name, values in fields.items():
-            part = None if name in self._flexes else self._part(name)
             patch = {}
             for k, v in values.items():
                 leaf = self._space[name][k]
                 if k in f.OPTIONAL_FIELDS:
                     continue
                 if k in (f.SLOT_CHOICE, f.ACTIVE):
-                    expected = self.func_world.slot_choice[name] if k == f.SLOT_CHOICE else part.present
-                    arr = np.asarray(v)
-                    ok = arr.dtype.kind in ("iu" if k == f.SLOT_CHOICE else "b")
-                    if not ok or arr.shape != (len(ids),) or not np.all(arr == expected):
-                        raise ValueError(f"mjx: {name}.{k} cannot change in reload-mode slots until a full reload")
+                    # A portable snapshot can echo reload topology, but cannot alter it.
+                    arr = self.backend.asarray(v, device=self.device)
+                    validate_slot_rows(arr, (len(ids),), backend=self.backend, name=name, activity=k == f.ACTIVE)
                     continue
                 value = self._packed(v, ids, leaf.shape[1:], leaf.dtype)
-                if not bool(jnp.isfinite(value).all()):
-                    raise ValueError(f"mjx: nonfinite state {name}.{k}")
-                if k == f.ROOT_TWIST and part is not None and part.fixed and bool(jnp.any(value != 0)):
-                    raise ValueError(f"mjx: {name!r} is fixed; its root twist must be zero")
-                ranges = [slice(3, 7)] if k == f.ROOT_POSE else []
-                if k == f.JOINT_POS:
-                    ranges += quaternion_slices(part.ir)
-                if any(not bool(jnp.all(jnp.any(value[ids, r] != 0, axis=-1))) for r in ranges):
-                    raise ValueError(f"mjx: invalid zero quaternion in {name}.{k}")
                 patch[k] = value
             if patch:
                 updates[name] = patch
@@ -552,18 +574,16 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                              actuator_ids: Sequence[int] | None = None, mask: jax.Array | np.ndarray | None = None) -> None:
         if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjx: unknown actuator kind {kind!r}")
-        rows = self.env_ids(mask)
+        rows = self._row_ids(mask, _packed_count(values))
         _, ids = self.func_world.actuator_indices(entity, kind, actuator_ids)
         value = self._packed(values, rows, (len(ids),), self._dtype)
-        if not bool(jnp.isfinite(value).all()):
-            raise ValueError("mjx: actuator targets must be finite")
         if len(rows) and len(ids):
             self.world_state = self.func_world.set_actuator_targets(self._require_state(), entity, kind, value,
                                                                   tuple(ids), self._mask(mask))
             self._cached = None
 
     def bind_deformable_attachments(self, mask=None):
-        ids = self.env_ids(mask)
+        ids = self._row_ids(mask)
         if not len(ids):
             return
         from unienv_sim.state.kinematics import rotate

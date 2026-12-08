@@ -2,12 +2,12 @@
 from importlib.metadata import version
 
 import torch
+from unienv_sim.errors import NativeStateMismatch
 from unienv_sim.world.native_checkpoint import NativeCheckpoint
 
 from ._upstream import (
     checkpoint_arrays,
     checkpoint_capture,
-    checkpoint_index_limits,
     checkpoint_template,
     restore_batch_checkpoint,
 )
@@ -36,27 +36,10 @@ class GenesisCheckpoint(NativeCheckpoint):
         self.scene = world.native
         self.template = checkpoint_template(snapshot)
         checkpoint_layout = checkpoint_arrays(snapshot)
-        self.index_limits = checkpoint_index_limits(self.scene, checkpoint_layout["solvers"].get("RigidSolver", {}))
         self.solver_layout = _map(checkpoint_layout, lambda a: a.unsqueeze(0))
         self._capture_scene = checkpoint_capture(self.scene, checkpoint_layout, device=world.device)
         engines = {name: version(name) for name in ("genesis-world", "quadrants", "torch")}
         super().__init__(world, engines, whole_batch=True)
-
-    def valid_indices(self, path, array, packet):
-        if path[:4] == ("batch", "scene", "solvers", "RigidSolver"):
-            field = path[-1]
-            if field in ("dyn_info.equalities.eq_obj1id", "dyn_info.equalities.eq_obj2id"):
-                import genesis as gs
-
-                kind = packet["batch"]["scene"]["solvers"]["RigidSolver"]["dyn_info.equalities.eq_type"]
-                solver = self.scene.rigid_solver
-                upper = torch.where(kind == int(gs.EQUALITY_TYPE.JOINT), solver.n_joints, solver.n_links)
-                return (array >= -1) & ((array < upper) | (upper == 0) & (array == 0))
-            limits = self.index_limits.get(field)
-            if limits is not None:
-                low, high = limits
-                return (array >= low) & (array <= high)
-        return None
 
     def _adapter(self):
         w = self.world
@@ -81,7 +64,12 @@ class GenesisCheckpoint(NativeCheckpoint):
 
     def restore(self, packet):
         w = self.world
-        payload = self.validate(packet, 1, self.layout(), lambda a: torch.as_tensor(a, device=w.device))
+        def convert(value, leaf):
+            if leaf.device.type == "cpu" and isinstance(value, torch.Tensor) and value.device.type != "cpu":
+                raise NativeStateMismatch("schema", "Genesis checkpoint host metadata must be supplied on the CPU")
+            return torch.as_tensor(value, device=leaf.device)
+
+        payload = self.validate(packet, 1, self.layout(), convert)
         payload = _map(payload["batch"], lambda a: a[0])
         commit = w.stage_native_controller_write(payload.pop("controllers"))
         restore_batch_checkpoint(self.scene, payload.pop("scene"), self.template)

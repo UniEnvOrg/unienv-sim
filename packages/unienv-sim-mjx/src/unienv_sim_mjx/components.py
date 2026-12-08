@@ -121,13 +121,13 @@ class Contact(FamilyContact):
         state = self.world._require_state()
         if self.partner is not None:
             if self.world.func_world._warp and mask is not None:
-                rows = jax.device_put(np.asarray(self.world.env_ids(mask), dtype=np.int32), self.world.device)
+                rows = jax.device_put(self.world._row_ids(mask), self.world.device).astype(jnp.int32)
                 return {"net_force": self.functional.read_warp(state, rows)}
             result = self.functional.get_observation(state)
-            return result if mask is None else {"net_force": result["net_force"][self.world.env_ids(mask)]}
+            return result if mask is None else {"net_force": result["net_force"][self.world._row_ids(mask)]}
         if self.world.func_world._warp:
             if mask is not None:
-                rows = jax.device_put(np.asarray(self.world.env_ids(mask), dtype=np.int32), self.world.device)
+                rows = jax.device_put(self.world._row_ids(mask), self.world.device).astype(jnp.int32)
                 return {"net_force": self.functional.read_warp(state, rows)}
             if self.world._contact_cache is None or self.world._contact_cache[0] is not state:
                 self.world._contact_cache = state, {}
@@ -141,7 +141,7 @@ class Contact(FamilyContact):
         force = self.world._contact_cache[1][:, np.maximum(self.functional.ids, 0)]
         valid = state.contact_valid[:, None, None] & (self.functional.ids >= 0)[None, :, None]
         result = jnp.where(valid, force, jnp.nan)
-        return {"net_force": result if mask is None else result[self.world.env_ids(mask)]}
+        return {"net_force": result if mask is None else result[self.world._row_ids(mask)]}
 
 
 def _columns(host, bids, prop):
@@ -190,7 +190,7 @@ class FuncBodyProperties(FuncWorldNode):
     """Pure property operations with full-batch values and masks, for one topology.
 
     Bind via ``FuncBodyProperties(func_world, entity, prop)``. Like other functional
-    inputs, callers must respect the property domain; use BodyProperties for checked
+    inputs, callers must respect the property domain; use BodyProperties for packed
     writes. A body with mixed geom coefficients reads as NaN for that property.
     """
 
@@ -254,19 +254,15 @@ class BodyProperties(FamilyBodyProperties):
         func = FuncBodyProperties(w.func_world, entity, prop)
         value = func.get(w._require_state())
         if mask is not None:
-            value = value[w.env_ids(mask)]
-        if bool(jnp.any(jnp.isnan(value))):
-            raise ValueError(f"mjx: {entity!r} has heterogeneous geom {prop}; no scalar body value")
+            value = value[w._row_ids(mask)]
         return value
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
-        p = _part(w.func_world, entity)
-        if not p.present:
-            raise ValueError(f"mjx: {entity!r} is not built in the current reload")
-        ids = w.env_ids(mask)
-        values = np.asarray(values, dtype=float)
-        if values.shape != (len(ids), len(p.index.body_names)):
-            raise ValueError("mjx: BodyProperties values must be packed (selected envs, bodies)")
-        writes = property_columns(w._host, p.index.native_body_ids, prop, values)
-        w._edit_parameters(writes, ids, mask)
+        func = FuncBodyProperties(w.func_world, entity, prop)
+        ids = w._row_ids(mask)
+        values = w._packed(values, ids, (len(func.bids),), w._dtype)
+        if len(ids):
+            w.world_state = func.set(w._require_state(), values, w._mask(mask))
+            w._uses_direct_restitution |= prop == "restitution"
+            w._cached = None

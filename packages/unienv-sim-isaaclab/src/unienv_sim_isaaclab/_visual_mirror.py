@@ -131,11 +131,12 @@ class VisualMirror:
             out = world._zeros(len(rows), 7)
             for i, obj in enumerate(world.slot_specs[entity].choices):
                 active = chosen == i
-                if active.any():
+                selected = packed[active]
+                if len(selected):
                     key = slot_asset_key(entity, obj.name)
                     ir = world.asset_ir(key) if fused else self.irs[key]
                     poses = world.body_poses(entity) if fused else self.state[key]
-                    out[active] = resolve(ir, poses[packed[active]], link)
+                    out[active] = resolve(ir, poses[selected], link)
             return out
         key = world._variant_names.get(entity, entity)
         ir = world.asset_ir(entity) if fused else self.irs[key]

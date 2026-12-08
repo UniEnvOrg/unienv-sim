@@ -6,6 +6,8 @@ import numpy as np
 import torch
 import warp as wp
 
+from unienv_sim.scene.sample import mask_ids
+
 
 class Cuda:
     def _init_cuda(self, device):
@@ -38,8 +40,17 @@ class Cuda:
             raise ValueError(f"mjwarp: mask must be boolean with shape ({self.batch_size},)")
         return flag
 
+    def _row_ids(self, mask):
+        if mask is None:
+            return super()._row_ids(mask)
+        return self._rows(mask)
+
     def _rows(self, mask):
-        return slice(None) if mask is None else self._mask(mask).nonzero(as_tuple=True)[0]
+        if mask is None:
+            return slice(None)
+        if isinstance(mask, (np.ndarray, list, tuple)) or isinstance(mask, torch.Tensor) and mask.device.type == "cpu":
+            return self._tensor(mask_ids(mask, self.batch_size), torch.long)
+        return self._mask(mask).nonzero(as_tuple=True)[0]
 
     def _capture(self, fn):
         # Warp does not own Torch's default CUDA stream and cannot capture it.

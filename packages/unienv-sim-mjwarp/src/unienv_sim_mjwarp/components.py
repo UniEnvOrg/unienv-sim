@@ -78,32 +78,31 @@ class BodyProperties(FamilyBodyProperties):
 
     backend_label = "mjwarp"
 
-    def _parts(self, entity, prop, mask):
+    def _parts(self, entity, prop, rows, n):
         w = self.world
         if entity in w.split_slots:
             raise ValueError("mjwarp: use a slot choice for BodyProperties on a split slot")
         if prop not in self.per_env:
             raise ValueError(f"mjwarp: unknown BodyProperties property {prop!r}")
-        rows = w._rows(mask)
-        n = w.batch_size if mask is None else len(rows)
         parts = w._entity_parts(entity)
         for p in parts:
             match = w._choices[entity][rows] == p.choice if entity in w._slots else slice(None)
             if not p.present and entity not in w._slots and n:
                 raise ValueError(f"mjwarp: {p.key!r} is not built in this reload")
             if p.present:
-                ids = rows if isinstance(match, slice) else (w._all_rows if mask is None else rows)[match]
+                ids = rows if isinstance(match, slice) else (w._all_rows if isinstance(rows, slice) else rows)[match]
                 if isinstance(ids, slice) or len(ids):
                     yield p, match, ids
 
     def get(self, entity, prop, mask=None):
         w = self.world
-        n = w.batch_size if mask is None else len(w._rows(mask))
+        rows = w._rows(mask)
+        n = w.batch_size if mask is None else len(rows)
         width = len(w._entity_parts(entity)[0].ir.links)
         slot = w.slot_specs.get(entity)
         allocate = torch.zeros if slot and slot.allow_empty else torch.empty
         result = allocate((n, width), dtype=torch.float32, device=w.device)
-        for p, match, ids in self._parts(entity, prop, mask):
+        for p, match, ids in self._parts(entity, prop, rows, n):
             for i, bid in enumerate(p.index.native_body_ids):
                 if prop == "mass":
                     result[match, i] = wp.to_torch(w._model.body_mass)[ids, bid] if bid >= 0 else 0.
@@ -114,38 +113,34 @@ class BodyProperties(FamilyBodyProperties):
                     else:
                         value = read_restitution(wp.to_torch(w._model.geom_solref)[ids][:, gids],
                                                 w.world_subtimestep, w.backend)
-                    if not bool((value == value[:, :1]).all()):
-                        raise ValueError(f"mjwarp: body {bid} has heterogeneous geom {prop}; no scalar body value")
-                    result[match, i] = value[:, 0]
+                    # A scalar coefficient is undefined for heterogeneous geoms.
+                    result[match, i] = torch.where((value == value[:, :1]).all(dim=1), value[:, 0], torch.nan)
         return result
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
-        n = w.batch_size if mask is None else len(w._rows(mask))
+        rows = w._rows(mask)
+        n = w.batch_size if mask is None else len(rows)
         values = w._tensor(values, torch.float32)
         if values.shape != (n, len(w._entity_parts(entity)[0].ir.links)):
             raise ValueError("mjwarp: BodyProperties values must be packed (selected envs, bodies)")
         writes = []
-        for p, match, rows in self._parts(entity, prop, mask):
+        for p, match, selected in self._parts(entity, prop, rows, n):
             for i, bid in enumerate(p.index.native_body_ids):
-                writes.append((rows, bid, prop, values[match, i]))
+                writes.append((selected, bid, prop, values[match, i]))
         _set(w, writes)
 
 
 def _set(w, writes):
     m = w._model
-    updates, condition_updates, checks = [], [], []
+    updates, condition_updates = [], []
     mass, inertia = wp.to_torch(m.body_mass), wp.to_torch(m.body_inertia)
     changed_mass = changed_restitution = False
     for rows, bid, prop, value in writes:
         if not len(value):
             continue
-        checks.append((torch.isfinite(value) & (value >= 0)).all())
         if prop == "mass":
-            if bid < 0 or w._host.body_mass[bid] <= 0:
-                checks.append((value == 0).all())
-            else:
-                checks.append((value > 0).all())
+            if bid >= 0 and w._host.body_mass[bid] > 0:
                 scale = value / mass[rows, bid]
                 updates.append((inertia, rows, bid, inertia[rows, bid] * scale[:, None]))
                 updates.append((mass, rows, bid, value))
@@ -155,14 +150,11 @@ def _set(w, writes):
             if prop == "friction":
                 condition_updates.append(("geom_friction", rows, gids, value[:, None]))
             else:
-                checks.append((value < 1).all())
                 changed_restitution = True
                 damping = direct_restitution_damping(value, w.world_subtimestep)
                 solref = torch.stack((torch.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), dim=-1)
                 condition_updates.append(("geom_solref", rows, gids, solref[:, None, :]))
                 condition_updates.append(("geom_solimp", rows, gids, w._tensor(DIRECT_RESTITUTION_IMPEDANCE)))
-    if checks and not bool(torch.stack(checks).all()):
-        raise ValueError("mjwarp: properties require finite nonnegative values, positive inertial masses, and restitution < 1")
     for array, rows, col, value in updates:
         w._put(array, rows, col, value)
     for name, rows, gids, value in condition_updates:

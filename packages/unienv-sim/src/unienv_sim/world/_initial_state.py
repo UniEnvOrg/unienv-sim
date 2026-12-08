@@ -115,4 +115,4 @@ def write_initial_state(self, ids, mask):
                 selection = np.zeros(self.batch_size, dtype=bool)
                 selection[inactive] = True
                 self.park_slot_choice(slot.name, choice, self.slot_parking_pose(slot.name, choice, len(inactive)),
-                                      self.backend.asarray(selection, device=self.device))
+                                      selection)

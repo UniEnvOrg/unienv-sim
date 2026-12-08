@@ -21,7 +21,6 @@ class ParkPlan:
     def __init__(self):
         self.bounds = None
         self._plans = {}
-        self._target = None
         self._batch = None
 
     def invalidate(self, name):
@@ -60,9 +59,8 @@ class ParkPlan:
             self._plans[name] = None
 
     def _prepare(self, world):
-        if self._target is not None and all(p is not None for p in self._plans.values()):
+        if all(p is not None for p in self._plans.values()):
             return
-        ids, _, groups, _ = self.bounds
         for name, plan in self._plans.items():
             if plan is not None:
                 continue
@@ -71,12 +69,6 @@ class ParkPlan:
             self._plans[name] = [
                 (i, world._rigids[slot_asset_key(name, obj.name)], inactive, world.slot_parking_pose(name, i, len(inactive)))
                 for i, obj in enumerate(world.slot_specs[name].choices) if len(inactive := rows[choices != i])]
-        # Structural assignment is updated outside the hot path; reuse the
-        # full per-link bounds until a portable slot switch changes a row.
-        target = world._zeros((world.batch_size, len(ids), 3))
-        for name, choice, cols, park in groups:
-            target[:, cols] = torch.where((world._choices[name] == choice)[:, None, None], 0., park)
-        self._target = target
         # Only combine repins if every row was going to have its contacts
         # invalidated anyway, and no unrelated body can be woken. Read/write
         # just the candidate coordinates through the public rigid solver API.
@@ -97,6 +89,9 @@ class ParkPlan:
         self._batch = tuple(qs), tuple(dofs), slices
 
     def repin(self, world):
+        if self.bounds is None:
+            return
+        self._prepare(world)
         if self._batch is not None:
             qs, dofs, slices = self._batch
             solver = world._scene.rigid_solver
@@ -117,19 +112,21 @@ class ParkPlan:
         if self.bounds is None:
             return
         self._prepare(world)
-        ids, radii, _, planes = self.bounds
+        ids, radii, groups, planes = self.bounds
         if not len(ids):
             return
         solver = world._scene.rigid_solver
         pos = solver.get_links_pos(ids)
-        bounded = ((pos - self._target).abs().amax(-1) + radii < _PARK_ENVELOPE).all()
+        target = world._zeros((world.batch_size, len(ids), 3))
+        for name, choice, cols, park in groups:
+            target[:, cols] = torch.where((world._choices[name] == choice)[:, None, None], 0., park)
+        bounded = ((pos - target).abs().amax(-1) + radii < _PARK_ENVELOPE).all()
         if len(planes):
             quat = solver.get_geoms_quat(planes)
             normal = rotate(quat, quat.new_tensor((0., 0., 1.)).expand_as(quat[..., :3]))
             position = solver.get_geoms_pos(planes)
             planes_valid = ((normal[..., :2].abs() < 1e-6).all() & (normal[..., 2] > 0.).all()
                             & (position.abs() < _PARK_ENVELOPE).all())
-            # Merge both predicates so successful CUDA steps synchronize only once.
             if not bool(bounded & planes_valid):
                 if not bool(bounded):
                     raise ValueError(f"Genesis park safety envelope exceeded ({_PARK_ENVELOPE:g} m around the scene or park pose); use reload")

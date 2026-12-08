@@ -254,8 +254,6 @@ class BodyProperties(BodyPropertiesContract):
         ir = self.world.asset_ir(entity)
         if values.shape != (len(rows), len(ir.links)):
             raise ValueError(f"Genesis BodyProperties expects ({len(rows)}, {len(ir.links)}) packed mass/friction values")
-        if not torch.isfinite(values).all() or (values < 0).any() or (prop == "mass" and (values == 0).any()):
-            raise ValueError(f"Invalid Genesis {prop} coefficients")
         for bind, select in self.world._bindings(entity, rows):
             chosen = rows[select]
             if len(chosen):
