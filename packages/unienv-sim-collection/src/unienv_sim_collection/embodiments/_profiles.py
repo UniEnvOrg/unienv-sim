@@ -61,6 +61,10 @@ _DEX3_JOINTS = ("thumb_0", "thumb_1", "thumb_2", "index_0", "index_1", "middle_0
 _DEX3_PADS = ("thumb_distal", "index_distal", "middle_distal")
 
 EEFS: Mapping[str, EefControl] = {
+    "aloha_gripper": EefControl(gripper=GripperProfile(
+        joints=("left_finger_joint", "right_finger_joint"), scale=(-.0175, -.0175), offset=(.0195, .0195),
+        width=.074, depth=.04, finger_width=.0092, finger_thickness=.0012,
+        approach_axis=(0., 0., 1.), open_axis=(0., 1., 0.), pads=("left_finger", "right_finger"))),
     "robotiq_2f85": EefControl(gripper=GripperProfile(
         # The single position command drives the equality coordinate. The
         # right joint follows the closed mechanism, not a second servo.
