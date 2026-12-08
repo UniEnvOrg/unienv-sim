@@ -148,10 +148,14 @@ class BodyProperties(BodyPropertiesContract):
         w = self.world
         rows = w._rows(mask)
         newton_restitution = prop == "restitution" and w.uses_newton
-        if newton_restitution and isinstance(values, (list, tuple, np.ndarray)):
+        if (newton_restitution or w.uses_ovphysx) and isinstance(values, (list, tuple, np.ndarray)):
             host_values = np.asarray(values)
-            if not (np.isfinite(host_values) & (host_values >= 0.) & (host_values <= 1.)).all():
-                raise ValueError("Restitution must lie in [0, 1]")
+            valid = np.isfinite(host_values) & (host_values >= 0.)
+            if prop == "restitution":
+                if not (valid & (host_values <= 1.)).all():
+                    raise ValueError("Restitution must lie in [0, 1]")
+            elif not valid.all():
+                raise ValueError(f"Expected nonnegative {prop}")
         values = w._array(values).contiguous()
         if entity in w._choices:
             if entity in w.split_slots:
@@ -161,7 +165,7 @@ class BodyProperties(BodyPropertiesContract):
             width = len(self._binding(entity, prop).index.native_body_ids)
         if values.shape != (len(rows), width):
             raise ValueError(f"Expected {prop} with shape (selected envs, canonical bodies)")
-        if not newton_restitution and (not torch.isfinite(values).all() or (values < 0).any()):
+        if not (newton_restitution or w.uses_ovphysx) and (not torch.isfinite(values).all() or (values < 0).any()):
             raise ValueError(f"Expected nonnegative {prop}")
         if not len(rows):
             return
