@@ -26,6 +26,29 @@ SOURCE = "2f85.xml"
 BSD = "BSD-2-Clause"
 APACHE = "Apache-2.0"
 _PARITY = Path(__file__).with_name("robotiq-parity.json")
+_FINISHES = {
+    "metal": (.92, .40, "Satin metal."),
+    "gray": (.90, .42, "Satin gray metal linkages and pad backing."),
+    "black": (0., .72, "Matte black housing and linkage finish."),
+    "silicone": (0., .92, "Matte elastomer contact pads."),
+}
+
+
+def _materials(doc):
+    provenance = {}
+    for name, (metallic, roughness, finish) in _FINISHES.items():
+        material = doc.find(f"asset/material[@name='{name}']")
+        for key, value in (("metallic", metallic), ("roughness", roughness)):
+            material.attrib.setdefault(key, str(value))
+        provenance[name] = {"source": f"Base colour from {VENDOR}/{SOURCE}@{REV}; UniEnv scalar finish estimate; no upstream texture.",
+                            "finish": finish, "base_color": list(map(float, material.get("rgba").split())),
+                            "metallic": float(material.get("metallic")), "roughness": float(material.get("roughness"))}
+    for geom in doc.findall("worldbody//geom[@class='visual']"):
+        if geom.get("mesh") == "silicone_pad":
+            geom.set("material", "silicone")
+        elif geom.get("mesh") == "pad":
+            geom.attrib.setdefault("material", "gray")
+    return provenance
 
 
 def _json(path, value):
@@ -65,7 +88,8 @@ def _hand(root, repo, parity):
     (folder / "LICENSE-Robotiq").write_bytes(notice)
     doc = ET.ElementTree(ET.fromstring(source, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))))
     author_note = (f" UniEnv: modified from {VENDOR}/{SOURCE}@{REV}; root-relative mesh paths, named four-bar constraints, "
-                   "E2 implicitfast, and explicit compiled mount inertia. Vendor mechanism and servo are unchanged. ")
+                   "E2 implicitfast, explicit compiled mount inertia, and visual-only PBR finishes. "
+                   "Vendor mechanism and servo are unchanged. ")
     doc.getroot().insert(0, ET.Comment(author_note))
     compiler = doc.find("compiler")
     meshdir = compiler.attrib.pop("meshdir")
@@ -84,6 +108,7 @@ def _hand(root, repo, parity):
     equality = doc.find("equality/joint")
     equality.set("name", "driver_equality")
     doc.find("option").set("integrator", CONTACT_OPTIONS["integrator"])
+    materials = _materials(doc)
     model = folder / "model.xml"
     doc.write(model, encoding="utf-8")
     _freeze_mount_inertial(doc, model)
@@ -97,7 +122,7 @@ def _hand(root, repo, parity):
                 "attribution": {"url": MENAGERIE, "rev": REV, "path": VENDOR, "designer": "Robotiq",
                                 "copyright": "Copyright (c) 2013, ROS-Industrial",
                                 "source_sha256": {SOURCE: sha256(source).hexdigest(), "LICENSE": sha256(notice).hexdigest()},
-                                "changes": author_note.strip()},
+                                "changes": author_note.strip(), "visual_materials": materials},
                 "external": [{"name": "menagerie-robotiq-2f85", "url": MENAGERIE, "rev": REV, "path": VENDOR,
                               "mount": ".", "include": list(meshes), "files": meshes}],
                 "variants": {"mjx": {"limit": "Reduce collision hulls for MJX contact processing; keep rendering and dynamics.",
