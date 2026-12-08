@@ -201,7 +201,7 @@ def render_decisions(world, rows, variants, sample):
                        if ("rgb", variant) in routes]
         if soft_outputs:
             names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
-                           else (world._soft_cfgs, "deformable_warp"))
+                           else (world._soft_cfgs, f"deformable_{variant}"))
             deformables = {spec.name: spec for spec in world.scene.deformables}
             for name in names:
                 spec = deformables[name]

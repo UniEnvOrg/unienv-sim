@@ -140,4 +140,10 @@ def describe_native_options(name, describe_fields):
             if key in {"use_mujoco_cpu", "default_actuator_gear", "actuator_gears", "save_to_mjcf"}:
                 row["reserved"] = "Managed simulator device, actuator transmission or filesystem output."
         fields[key] = row
-    return version_names, {"physics": {group: fields}}
+    sections = {"physics": {group: fields}}
+    if name == "isaaclab-newton":
+        sections["render"] = {"ovrtx": {"async_rendering": {
+            "default": False, "type": "boolean", "needs_rebuild": True,
+            "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",
+        }}}
+    return version_names, sections

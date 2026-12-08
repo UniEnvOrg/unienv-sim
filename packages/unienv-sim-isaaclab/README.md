@@ -7,7 +7,7 @@ USD, Newton, or Kit.
 | Backend | Physics | Camera variant | Runtime |
 |---|---|---|---|
 | `isaaclab` | Isaac Sim PhysX, CUDA | `isaaclab.rtx` | Omniverse Kit, Isaac Sim 6.2 |
-| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.warp` | No Kit; uses Newton's Warp ray tracer |
+| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default) or `isaaclab-newton.warp` | Kit-less |
 
 ## Install into dedicated environments
 
@@ -30,8 +30,11 @@ for python in "$NEWTON_PYTHON" "$KIT_PYTHON"; do
   "$python" -m pip install --no-deps -e packages/unienv-sim-isaaclab
 done
 
-"$NEWTON_PYTHON" -m uv pip install --python "$NEWTON_PYTHON" 'isaaclab==3.0.0' \
+"$NEWTON_PYTHON" -m uv pip install --python "$NEWTON_PYTHON" -e 'packages/unienv-sim-isaaclab[newton]' \
   --index https://pypi.nvidia.com --torch-backend cu130 --index-strategy unsafe-best-match
+
+# For a dedicated Warp-only installation, use [newton-warp] instead of [newton]
+# and select renderer="warp" when creating the world.
 
 # Set this only if you accept the NVIDIA Isaac Sim EULA. Newton + Warp does not need it.
 export OMNI_KIT_ACCEPT_EULA=YES
@@ -39,6 +42,14 @@ export OMNI_KIT_ACCEPT_EULA=YES
   --overrides https://raw.githubusercontent.com/isaac-sim/IsaacLab/v3.0.0/tools/wheel_builder/uv-overrides.txt \
   --extra-index-url https://pypi.nvidia.com --torch-backend cu130 --index-strategy unsafe-best-match
 ```
+
+The `[newton]` extra uses Isaac Lab's `[ovrtx]` extra, which pins
+`ovrtx==0.5.1.385782` and `ovstage==0.2.1.385922`. The OVRTX wheel is served by
+NVIDIA's index (`https://pypi.nvidia.com`). The NVIDIA Software License Agreement
+and Product Specific Terms for Omniverse apply to both wheels; see the `LICENSE`
+files packaged with them. `ovphysx` is not needed and is not pulled in by this
+extra. OVRTX needs a supported RTX GPU and [driver][ovrtx-driver]; it cannot run
+in the same process as Kit. Warp is an explicit selection, not a fallback.
 
 Validated package versions: Python 3.12.16, Isaac Lab 3.0.0, Isaac Sim
 6.2.0.0 (Kit environment only), Newton 1.6.1, Torch 2.11.0+cu130,
@@ -182,3 +193,5 @@ Both runtimes have one live context per process. Use a separate Kit host to
 pair Newton physics with RTX; the in-process hybrid remains an unregistered
 probe. For Newton, keep solver state synchronized at each step, and leave
 solver sensors enabled for native IMU and joint-wrench observations.
+
+[ovrtx-driver]: https://nvidia-omniverse.github.io/ovrtx/0.5.1/driver_requirements.html

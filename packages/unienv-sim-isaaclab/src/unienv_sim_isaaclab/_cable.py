@@ -51,6 +51,8 @@ def author_cable(world, spec, index):
     if world._cameras and world._cameras.configs:
         from pxr import Gf, Sdf, UsdGeom
 
+        curve = world.native.stage.GetPrimAtPath(ENV0 + suffix + "/geometry/mesh")
+        world._cameras.label_visual(spec.name, curve, "surface", "surface")
         # Newton's ray tracer returns genuine capsule shape IDs; Lab resolves
         # semantics from these shape-label paths on the USD stage.
         for i in range(len(order) - 1):

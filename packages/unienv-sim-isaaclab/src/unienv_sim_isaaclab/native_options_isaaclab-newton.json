@@ -207,6 +207,16 @@
     "env_spacing",
     "timestep"
   ],
+  "render": {
+    "ovrtx": {
+      "async_rendering": {
+        "default": false,
+        "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",
+        "needs_rebuild": true,
+        "type": "boolean"
+      }
+    }
+  },
   "schema_version": 1,
   "versions": {
     "isaaclab": "3.0.0",

@@ -73,11 +73,11 @@ def kit_direct_lights(rigs):
     return authored
 
 
-def author_direct_lights(stage, rig, row, *, partitioned):
+def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False):
     from ._upstream import partition_light
 
     exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
-    root_path = _direct_light_path(row)
+    root_path = "/World/UniEnvOvrtxLights" if ovrtx else _direct_light_path(row)
     root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
     for spec in rig.lights:
@@ -133,12 +133,12 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_rgb=False, dome_mode=0):
+def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, denoise_rgb=False, dome_mode=0):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
     predicate = f"{_label_type(seg_level)}:*" if seg_level is not None else "*:*"
-    if kit:
+    if variant == "rtx":
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
 
@@ -154,6 +154,10 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_
                                "/rtx/post/tonemap/enableSrgbToGamma": True},
             ),
         )
+    elif variant == "ovrtx":
+        from ._ovrtx import renderer_cfg
+
+        renderer = renderer_cfg(options or {})
     else:
         from isaaclab_newton.renderers import NewtonWarpRendererCfg
 
@@ -173,7 +177,9 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_
         # it sees one depth/label-only camera. Keep RGB allocated natively;
         # only the requested outputs are exposed by the portable camera.
         types.append("rgb")
-    if not kit and "rgb" in outputs:
+    if variant == "ovrtx" and "rgb" in outputs:
+        types[types.index("rgb")] = "rgb_hdr"
+    if variant == "warp" and "rgb" in outputs:
         if splats and _SEG not in types:
             types.append(_SEG)  # Allocate a native shape-index image for Gaussian hits.
         if not splats:
@@ -194,8 +200,11 @@ def _packed(image):
     return image.contiguous().view(torch.int32)[..., 0]
 
 
-class Cameras:
-    def __init__(self, owner, scene, sample, prefix):
+class CameraPass:
+    def __init__(self, owner, scene, sample, prefix, variant):
+        self.variant = variant
+        self.is_rtx = variant != "warp"
+        self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
         self.world = owner
         self.cameras = {}
         self.configs = []
@@ -208,26 +217,27 @@ class Cameras:
         self._authored_dome = None
         self._authored_direct = {}
         self._set_rig(sample)
-        routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
+        routes = {name: {key for key, renderer in outputs if renderer == variant and key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
         has_rgb = any("rgb" in keys for keys in routes.values())
-        self.splats = bool(not owner.uses_kit and scene.splats and has_rgb)
+        self.splats = bool(variant == "warp" and scene.splats and has_rgb)
         # Lab applies one RTX configuration to all tiled cameras in a process.
-        denoise_rgb = owner.uses_kit and has_rgb
-        dome_mode = dome_strategy(owner.render_options) if owner.uses_kit else 0
+        denoise_rgb = variant == "rtx" and has_rgb
+        dome_mode = dome_strategy(owner.render_options) if variant == "rtx" else 0
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
         self.rtx_level = next((level for level in reversed(GEOMETRIC_LEVELS) if level in self.levels), None)
-        if owner.uses_kit:
+        if self.is_rtx:
             self.levels = {self.rtx_level} if self.rtx_level is not None else set()
         for i, spec in enumerate(scene.cameras):
             outputs = sorted(routes.get(spec.name, ()))
             if not outputs:
                 continue
-            level = self.rtx_level if owner.uses_kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level,
-                                splats=self.splats, denoise_rgb=denoise_rgb, dome_mode=dome_mode)
+            level = self.rtx_level if self.is_rtx else next((k[4:] for k in outputs if k.startswith("seg_")), None)
+            cfg = camera_config(spec, f"{prefix}/Camera_{variant}_{i}", outputs, variant, level, splats=self.splats,
+                                options=owner.render_plan.requested_options.get(variant, {}).get(variant),
+                                denoise_rgb=denoise_rgb, dome_mode=dome_mode)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -241,13 +251,23 @@ class Cameras:
                 add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
-        if not self.world.uses_kit or not self._kit_rigs or not self.configs:
+        if not self.is_rtx or not self._kit_rigs or not self.configs:
             return
         stage = self.world._sim.stage
         dome_key = self._rig.dome, self._rig.exposure_ev100
         if self._authored_dome != dome_key:
             author_dome(stage, self._rig)
             self._authored_dome = dome_key
+        if self.variant == "ovrtx":
+            previous = self._authored_direct.get(0)
+            if previous is None or (self._rig.lights, self._rig.exposure_ev100) != (previous.lights, previous.exposure_ev100):
+                author_direct_lights(stage, self._rig, 0, partitioned=False, ovrtx=True)
+            self._authored_direct[0] = self._rig
+            if previous is not None:
+                from ._ovrtx import update_lights
+
+                update_lights(self.world.native, self.configs, self._kit_rigs)
+            return
         direct = kit_direct_lights(self._kit_rigs)
         for row in self._authored_direct.keys() - direct.keys():
             stage.RemovePrim(_direct_light_path(row))
@@ -261,8 +281,8 @@ class Cameras:
         w = self.world
         if not w.render_plan.lighting:
             return
-        plan = w.lighting(w.render_capabilities.renderers[0])
-        if w.uses_kit:
+        plan = w.lighting(self.variant)
+        if self.is_rtx:
             self._kit_rigs = plan.batch(sample)
             self._rig = self._kit_rigs[0] if self._kit_rigs else None
             return
@@ -310,7 +330,7 @@ class Cameras:
 
     def _seg(self, name, level, image, info):
         entries = info.get("idToLabels", {})
-        source = self.rtx_level if self.world.uses_kit else level
+        source = self.rtx_level if self.is_rtx else level
         table = self.world.segmentation
         cached = self.seg_luts.get((name, level))
         if cached is None or cached[0] != entries:
@@ -428,7 +448,7 @@ class Cameras:
                 image = data.output[native].torch[rows]
             if key.startswith("seg_"):
                 image = self._seg(name, key[4:], image, data.info[native] or {})
-            if key == "normals" and not w.uses_kit:
+            if key == "normals" and self.variant == "warp":
                 inverse = rotation.clone()
                 inverse[:, 1:] *= -1
                 image = rotate(inverse[:, None, None], image, w.backend)
@@ -439,7 +459,9 @@ class Cameras:
 
     def _color(self, data, rows, valid):
         w, rig = self.world, self._rig
-        if w.uses_kit:
+        if self.variant == "ovrtx":
+            rgb = _encode(data.output["rgb_hdr"].torch[rows])
+        elif self.is_rtx:
             rgb = data.output["rgb"].torch[rows]
         else:
             # Warp returns native albedo and geometric normals. Its packaged
@@ -458,3 +480,53 @@ class Cameras:
                            radiance_gain(background.intensity, rig.exposure_ev100)).clip(0, 1))
             rgb = torch.where(valid[..., None], rgb, w._array(color, torch.uint8))
         return rgb
+
+
+class Cameras:
+    """Share a simulation and USD stage across independently routed camera passes."""
+
+    def __init__(self, world, scene, sample, prefix):
+        variants = sorted({variant for outputs in world.render_plan.routes.values() for _, variant in outputs})
+        self.passes = {v: CameraPass(world, scene, sample, prefix, v) for v in variants}
+        self.configs = [entry for draw in self.passes.values() for entry in draw.configs]
+        self.splats = any(draw.splats for draw in self.passes.values())
+        self.ovrtx_async = "ovrtx" in self.passes and self.passes["ovrtx"].ovrtx_async
+
+    @property
+    def cameras(self):
+        return {name: camera for draw in self.passes.values() for name, camera in draw.cameras.items()}
+
+    def label_visual(self, *args):
+        for draw in self.passes.values():
+            draw.label_visual(*args)
+
+    def instantiate(self):
+        for draw in self.passes.values():
+            draw.instantiate()
+
+    def author_lights(self):
+        for draw in self.passes.values():
+            draw.author_lights()
+
+    def update_lighting(self, sample):
+        for draw in self.passes.values():
+            draw.update_lighting(sample)
+
+    def update(self, sample, rows):
+        for draw in self.passes.values():
+            draw.update(sample, rows)
+
+    def invalidate(self):
+        for draw in self.passes.values():
+            draw.invalidate()
+
+    def render(self, requests, rows):
+        result = {name: {} for name in requests}
+        for variant, draw in self.passes.items():
+            chosen = {name: {key: v for key, v in outputs.items() if v == variant} for name, outputs in requests.items()}
+            chosen = {name: outputs for name, outputs in chosen.items() if outputs}
+            if not chosen:
+                continue
+            for name, images in draw.render(chosen, rows).items():
+                result[name].update(images)
+        return result

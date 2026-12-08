@@ -8,7 +8,7 @@ share the portable scene and state contracts but use different runtimes:
 | Physics backend | Native solver | Default renderer | Runtime |
 | --- | --- | --- | --- |
 | `isaaclab` | PhysX | `isaaclab.rtx` | Isaac Sim / Omniverse Kit |
-| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.warp` | Kit-less |
+| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Kit-less; `isaaclab-newton.warp` is opt-in |
 
 Install Isaac Lab 3 in its own Python 3.12 environment. The Kit wheel and
 its dependency resolver options differ from the kit-less install; see the
@@ -20,6 +20,35 @@ pairing RTX with a physics runtime that cannot share the Kit process.
 
 The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md)
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
+
+
+## Choose a Newton renderer
+
+```python
+world = make_world(scene, physics="isaaclab-newton")  # OVRTX
+world = make_world(scene, physics="isaaclab-newton", renderer="warp")
+```
+
+A camera output can also name `isaaclab-newton.ovrtx` or `isaaclab-newton.warp`
+explicitly. OVRTX draws in an RTX process without Kit; host Kit and Newton
+separately when pairing them. Missing wheels and unavailable hardware are typed
+errors; there is no silent fallback. Physics-only scenes do not load OVRTX.
+
+Install `unienv-sim-isaaclab[newton]` with the NVIDIA package index
+(`--extra-index-url https://pypi.nvidia.com`). Isaac Lab 3.0.0 pins
+`ovrtx==0.5.1.385782` and `ovstage==0.2.1.385922`. Both wheels are governed by
+the [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
+and the [Product Specific Terms for Omniverse](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-omniverse/).
+`ovphysx` is not required for Newton rendering. See the [OVRTX 0.5.1 driver requirements](https://nvidia-omniverse.github.io/ovrtx/0.5.1/driver_requirements.html).
+For installations that cannot use those wheels, `[newton-warp]` and
+`renderer="warp"` do not require them.
+
+OVRTX is synchronous by default. Set
+`SceneSpec(render=RenderSpec(backends={"isaaclab-newton": {"ovrtx": {"async_rendering": True}}}), ...)`
+to pipeline capture. Once primed, frames lag by one capture (not one physics
+step); the first capture and the first after reset are fresh. The supported
+Lab configuration uses the legacy detached OVRTX scene, not the experimental
+OVStage override.
 
 
 ## Deformables

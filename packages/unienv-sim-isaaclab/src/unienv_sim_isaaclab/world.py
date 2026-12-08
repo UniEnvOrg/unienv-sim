@@ -235,7 +235,9 @@ class IsaacWorld(SimWorld, Renderer):
             _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
         self._built_visual_assets = visual_assets
+        routes = self.render_plan.routes if "render" in roles else {}
         physics = launch(uses_kit=self.uses_kit, device=self.device,
+                         ovrtx=any(variant == "ovrtx" for outputs in routes.values() for _, variant in outputs),
                          options=self.options if "physics" in roles else None,
                          physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
                          kit_pair_hint=kit_pair_hint)
@@ -322,7 +324,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def _scale_asset(self, handle, scale, name):
         consumer = (f"{self.backend_name}:physics" if handle.role == "physics"
-                    else f"{self.backend_name}.{self.render_capabilities.renderers[0]}")
+                    else f"{self.backend_name}.{next(iter(self.render_plan.lighting), self.render_capabilities.renderers[0])}")
         result = scaled(handle, scale, name, consumer)
         if isinstance(result, ScaledAsset):
             self._scaled_handles.append(result)
@@ -453,7 +455,14 @@ class IsaacWorld(SimWorld, Renderer):
         self._mirror.instantiate(instantiate)
         self._splats = {key: instantiate(cfg) for key, cfg in self._splats.items()}
         if self._cameras:
-            self._cameras.instantiate()
+            try:
+                self._cameras.instantiate()
+            except (ImportError, OSError, RuntimeError) as exc:
+                if "ovrtx" in self._cameras.passes:
+                    from ._ovrtx import unavailable
+
+                    raise unavailable(f"renderer initialization failed: {exc}") from exc
+                raise
         # Clone the authored env tree for USD-backed sensors and the RTX stage.
         # The Newton cloner imports only the prototype, then replicates native bodies.
         usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
@@ -511,7 +520,19 @@ class IsaacWorld(SimWorld, Renderer):
                 raise refuse_capacity(f"PhysX did not initialize every deformable clone with {PAIR_OPTION}={capacity:,}. "
                                       "Check the PhysX log for pair-buffer or surface-limit errors; raise the buffer "
                                       "if it overflowed, otherwise reduce the clone or deformable count") from exc
+            if self._cameras and "ovrtx" in self._cameras.passes and any(
+                    term in str(exc).lower() for term in ("ovrtx", "rtx renderer", "gpu driver", "render backend")):
+                from ._ovrtx import unavailable
+
+                raise unavailable(f"renderer initialization failed: {exc}") from exc
             raise
+        if self._cameras and "ovrtx" in self._cameras.passes:
+            from unienv_sim.world.native_options import publish
+
+            from ._ovrtx import tune_products
+
+            tune_products(self._sim, self._cameras.passes["ovrtx"].configs)
+            publish(self, "render", {"ovrtx": {"async_rendering": self._cameras.ovrtx_async}})
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
             return
@@ -855,6 +876,9 @@ class IsaacWorld(SimWorld, Renderer):
             data = {"render_api": "rtx", "render_device": "nvidia:rtx", "render_gpu": None, "render_vendor": "NVIDIA"}
         else:
             data = cuda_metadata(renderer, torch.device(self.device))
+        if renderer == "ovrtx":
+            data["render_device"] = "nvidia:rtx"
+            data["latency_frames"] = int(self._cameras.ovrtx_async)
         if output == "normals":
             data.update(frame="camera", invalid="nan")
         return data

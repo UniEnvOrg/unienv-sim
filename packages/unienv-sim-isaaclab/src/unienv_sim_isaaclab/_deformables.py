@@ -209,6 +209,7 @@ def author(world, spec, index):
         visual_path = path + "/visualMaterial"
         visual.func(visual_path, visual)
         bind_visual_material(str(surface.GetPath()), visual_path, stage=stage)
+        world._cameras.label_visual(spec.name, surface.GetPrim(), "surface", "surface")
 
     return DeformableObjectCfg(prim_path=REGEX + suffix, spawn=None)
 

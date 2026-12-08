@@ -235,3 +235,38 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The T2 adapters support variant-aware contact partner bindings.
   probe: null
+- feature: render.ovrtx.portable_lighting
+  rung: mapped
+  fallback: Author shared UsdLux lights and encode the linear HDR color AOV as sRGB; leave Warp selectable.
+  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the kit-less OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear temporal light history.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  recheck_when: Lab exposes equivalent portable photometric controls and detached-stage light synchronization on its renderer config, or OVRTX removes the legacy SDK calls.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: render.ovrtx.per_env_lighting
+  rung: refused
+  fallback: Choose renderer="warp" for row-local distant lights, uniform domes or solid backgrounds.
+  reason: The Isaac Lab 3.0.0 renderer concept page documents geometry/camera partitioning, not independent runtime light rigs. Installed ovrtx_usd.py creates partition attributes for environment roots and cameras; OVRTXRenderer's clone synchronization copies transforms and geometry, not per-clone light properties. The adapter authors one shared rig and rejects sampled or masked row-local edits.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: Lab supports per-environment light properties in the detached scene, and masked distant and sphere light probes show isolated illumination.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: render.ovrtx.ovstage_override
+  rung: refused
+  fallback: Unset ISAAC_LAB_OVRTX_USE_OVSTAGE for the supported detached scene, or choose renderer="warp".
+  reason: The Isaac Lab 3.0.0 renderer documentation and installed OVRTXRendererCfg describe the OVStage path as synchronous. Lab's installed OVRTXBackend also attaches OVStage as a separate scene owner; the legacy SDK query and light-edit calls used by the adapter are not the OVStage editing API.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  recheck_when: Lab exposes a common stage-edit interface or the OVStage path passes the shared photometry, runtime edit and async capture probes.
+  probe: test_isaaclab.py::test_ovrtx_ovstage_override_refused
+- feature: render.ovrtx.gaussian_splats
+  rung: refused
+  fallback: Choose renderer="warp" for UniEnv's standalone RGB Gaussian splats.
+  reason: OVRTX 0.5.1 documents native Gaussian USD rendering and the Isaac Lab 3.0.0 renderer guide documents its AOVs. Installed Lab's OVRTXRenderer draws from the detached USD scene, not the Newton Warp model's Gaussian shapes and shape-index buffers used by this adapter. No standalone UniEnv Gaussian transport is wired to the OVRTX path.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  recheck_when: The adapter maps the portable Gaussian payload into native OVRTX USD and a projection, pose-write, occlusion and color probe passes.
+  probe: test_isaaclab.py::test_ovrtx_splats_points_to_warp
+- feature: render.ovrtx.geometric_normals
+  rung: approximated
+  fallback: Derive camera-facing geometric normals from neighboring metric depth samples.
+  reason: The Isaac Lab 3.0.0 camera docs and installed OVRTX renderer expose the NormalSD AOV but do not guarantee geometric rather than shading normals. The shared depth-derived stencil preserves the camera axes but loses pixels at silhouettes and can pick the opposite side of a two-sided sheet from Warp's authored normals.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: A native geometric camera-space normal AOV passes the rotated rigid fixture and a two-sided deformable fixture without a depth stencil.
+  probe: test_render.py::test_geometric_normals

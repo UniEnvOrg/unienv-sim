@@ -184,7 +184,8 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
     render_specs = {}
     if default is not None:
         try:
-            render_specs[default] = get_backend(default, _installed=discovered)
+            name = default.partition(".")[0]
+            render_specs[name] = get_backend(name, _installed=discovered)
         except ValueError as exc:
             _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{default}",
                     str(exc), consumer=default, role="render")

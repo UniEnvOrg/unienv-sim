@@ -6,6 +6,13 @@ from .build_report import OUTPUT_RULES, output_id
 from .segmentation import SEG_OUTPUTS, segmentation_sources
 
 
+def _alternative(capabilities, backend, variant, method, *args, **kwargs):
+    caps = capabilities[backend]
+    choices = [f"{backend}.{v}" for v in caps.renderers
+               if v != variant and getattr(caps.for_variant(v), method)(*args, **kwargs)]
+    return f"; select {' or '.join(choices)}" if choices else ""
+
+
 def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
     """Validate the wiring using specs alone; no simulator import is needed."""
     routes = {}
@@ -80,7 +87,9 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                         entity.representation, output, split=backend != fused):
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: {entity.representation} surface {output!r} needed by "
-                           f"{entity.name!r} is unsupported on this route")
+                           f"{entity.name!r} is unsupported on this route"
+                           + _alternative(capabilities, backend, variant, "draws_deformable",
+                                          entity.representation, output, split=backend != fused))
             selected[output] = backend, variant
         if scene.splats:
             rgb_route = selected.get("rgb")
@@ -99,7 +108,8 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                            f"Renderer {backend}.{variant}: {output!r} is not available with Gaussian splats; "
                            "this output needs a separate rigid-only route")
                 refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
-                       f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}")
+                       f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}"
+                       + _alternative(capabilities, backend, variant, "draws_splats", output))
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
             if not {"rgb", "depth"} <= selected.keys():
                 refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
