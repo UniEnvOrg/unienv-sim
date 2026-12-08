@@ -43,7 +43,7 @@
 - feature: render.rtx.material.normal_texture
   rung: mapped
   fallback: Use the authored tangent-space normal texture and face-corner UVs.
-  reason: Reversing the grazing light swapped the bright and dark cards, from approximately 148 vs 16 to 17 vs 148 RGB counts.
+  reason: Reversing the grazing light swapped the bright and dark cards, from approximately 107 vs 20 to 19 vs 107 RGB counts with simultaneous depth-derived normals.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Preview Surface normal-map decoding or tangent-space construction changes.
   probe: test_isaaclab.py::test_rtx_textured_card_channels

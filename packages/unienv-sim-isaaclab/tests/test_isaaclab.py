@@ -136,17 +136,26 @@ def _assert_fixed_box_teleport_moves_collision(backend, isaac_world):
 @pytest.mark.kit
 def test_kit_verbatim_collision_groups_refused_when_batched(tmp_path, isaac_backend, isaac_world):
     from unienv_sim import Asset, ObjectSpec, SelectionError, SceneSpec
-    from unienv_sim.assets.exporters.usd import USDExporter
-    from unienv_sim.conformance.scenes import asset, initialize
+    from unienv_sim.conformance.scenes import initialize
     from unienv_sim_isaaclab._runtime import prepare_kit_assets
 
     prepare_kit_assets()
-    from pxr import Usd, UsdPhysics
+    from pxr import Usd, UsdGeom, UsdPhysics
 
-    path = USDExporter().export(asset("box.urdf").ir, tmp_path, role="physics").path
-    stage = Usd.Stage.Open(str(path))
-    collider = next(p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI))
-    group = UsdPhysics.CollisionGroup.Define(stage, "/World/AuthoredGroup")
+    path = tmp_path / "native.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    # Keep the imported canonical world name when USD composes the default
+    # prim at the adapter's /Asset reference path.
+    root = UsdGeom.Xform.Define(stage, "/world").GetPrim()
+    root.SetDisplayName("world")
+    stage.SetDefaultPrim(root)
+    collider = UsdGeom.Cube.Define(stage, "/world/collider")
+    collider.CreateSizeAttr(1.)
+    collider.AddScaleOp().Set((.08, .14, .18))
+    UsdPhysics.CollisionAPI.Apply(collider.GetPrim())
+    group = UsdPhysics.CollisionGroup.Define(stage, "/world/AuthoredGroup")
     group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets([collider.GetPath()])
     stage.GetRootLayer().Save()
     model = Asset.load({"*": path, "isaaclab:physics": path})
