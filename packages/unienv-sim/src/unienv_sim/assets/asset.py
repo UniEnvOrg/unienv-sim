@@ -13,14 +13,14 @@ from dataclasses import asdict, dataclass, replace
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
-from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
+from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union, TYPE_CHECKING
 import warnings
 
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features
-from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset
+from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset, verbatim_composition
 from .source_selection import (AssetSelection, comparison_source, consumer_keys, diagnostic_fallbacks, dynamics_differences, installed_keys,
                                 loss_fallbacks)
 from ._resources import bind, replace_ir
@@ -30,6 +30,9 @@ from .ir import AssetIR
 from .manifest import _ASSET_SCHEME
 from .mesh_options import MeshImport
 from .overrides import AssetOverrides, apply_overrides, merge_overrides
+
+if TYPE_CHECKING:
+    from .composition import Composition, CompositionHandle, PartInterface
 
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
@@ -142,6 +145,25 @@ class Asset:
         self._explicit_backends = None
         self._strict_sources = {}
         self._manifest = None
+        self._interface = self._composition = None
+
+    @classmethod
+    def compose(cls, c: Composition, *, name: str, overrides: AssetOverrides | None = None) -> Asset:
+        """Compose existing assets into one canonical entity, without loading any simulator."""
+        from .composition import graft
+
+        ir, _ = graft(c, {part: asset.ir for part, asset in c.parts.items()})
+        asset = cls(replace_ir(ir, name=name), overrides=overrides)
+        asset._interface, asset._composition = c.interface, c
+        asset._sources, asset._supplied, asset._strict = dict(c.sources), bool(c.sources), c.strict
+        for key, value in asset._sources.items():
+            if isinstance(value, Alternatives):
+                asset._sources[key] = replace(value, options=tuple(
+                    replace(option, value=Path(option.value).expanduser().absolute()) for option in value.options))
+            else:
+                path = asset._sources[key] = Path(value).expanduser().resolve()
+                asset._imports[key] = asset._alternative_imports[path] = _read(path, cached=True)
+        return asset
 
     @classmethod
     def load(
@@ -193,6 +215,19 @@ class Asset:
                 from .manifest import read_manifest
 
                 manifest = read_manifest(candidate)
+                if manifest.composition is not None:
+                    import json
+
+                    from .composition import _from_document
+
+                    form = json.loads(manifest.composition.read_text(encoding="utf-8"))
+                    recipe = _from_document(form.get("composition", form))
+                    recipe = replace(recipe, interface=manifest.interface or recipe.interface, sources=manifest.sources)
+                    patches = AssetOverrides.from_dict(form["overrides"]) if "overrides" in form else None
+                    result = cls.compose(recipe, name=name or manifest.name or form.get("name") or recipe.root,
+                                         overrides=merge_overrides(patches or AssetOverrides(), overrides) if overrides else patches)
+                    result._manifest, result._strict_sources = manifest, {**manifest.strict, **(strict_sources or {})}
+                    return result
                 source, canonical = manifest.sources, manifest.canonical
                 canonical_option = manifest.canonical_option if canonical_option is None else canonical_option
                 strict_sources = {**manifest.strict, **(strict_sources or {})}
@@ -262,6 +297,11 @@ class Asset:
             asset._known, asset._families, asset._backends = known, families, backends
         asset._repair, asset._mesh = repair, mesh
         asset._manifest, asset._strict_sources = manifest, strict_sources
+        if manifest is not None and manifest.interface is not None:
+            from .composition import _validate_interface
+
+            _validate_interface(ir.name, manifest.interface, canonical_ir)
+            asset._interface = manifest.interface
         asset._sources, asset._supplied, asset._canonical, asset._strict = sources, supplied, canonical, strict
         asset._canonical_path, asset._canonical_option = canonical_path, canonical_option
         asset._alternative_imports[canonical_path] = imported
@@ -316,6 +356,14 @@ class Asset:
         return self._manifest
 
     @property
+    def composition(self) -> Composition | None:
+        return self._composition
+
+    @property
+    def interface(self) -> PartInterface | None:
+        return self._interface
+
+    @property
     def name(self) -> str:
         return self._canonical_ir.name
 
@@ -363,12 +411,25 @@ class Asset:
         from ..scene._codec import encode
 
         form = {"name": self.name, "overrides": self.overrides.to_dict()}
-        if self._sources:
-            package = self._manifest.package if self._manifest is not None else None
-            ref = package.get("ref") if package is not None else None
+        package = self._manifest.package if self._manifest is not None else None
+        ref = package.get("ref") if package is not None else None
+        if ref is not None:
+            form.update(ref=ref, package=dict(package))
+        if self._composition is not None:
+            from .composition import _document
+
+            sources = self.sources
             if ref is not None:
-                form.update(ref=ref, package=dict(package))
-            elif self._manifest is not None:
+                root = self._manifest.path.parent
+                sources = {key: (replace(value, options=tuple(replace(o, value=o.value.relative_to(root))
+                                                              for o in value.options))
+                                 if isinstance(value, Alternatives) else value.relative_to(root))
+                           for key, value in sources.items()}
+            form["composition"] = _document(replace(self._composition, sources=sources))
+            if self._strict_sources:
+                form["strict_sources"] = dict(self._strict_sources)
+        elif self._sources:
+            if ref is None and self._manifest is not None:
                 form["manifest"] = str(self._manifest.path)
             if self._strict_sources:
                 form["strict_sources"] = dict(self._strict_sources)
@@ -392,6 +453,12 @@ class Asset:
     @classmethod
     def from_dict(cls, data: dict) -> "Asset":
         overrides = AssetOverrides.from_dict(data["overrides"]) if "overrides" in data else None
+        if "composition" in data and "ref" not in data:
+            from .composition import _from_document
+
+            asset = cls.compose(_from_document(data["composition"]), name=data["name"], overrides=overrides)
+            asset._strict_sources = dict(data.get("strict_sources", {}))
+            return asset
         if "ir" in data:
             return cls(AssetIR.from_dict(data["ir"]), overrides=overrides)
         canonical = data.get("canonical", "*")
@@ -431,7 +498,8 @@ class Asset:
         from .materials import needs_resolution, replacements
 
         return (self.has_alternatives or any("." in key for key in self._sources) or any(replacements(self.overrides))
-                or any(needs_resolution(geom.material) for link in self.ir.links for geom in link.visuals))
+                or any(needs_resolution(geom.material) for link in self.ir.links for geom in link.visuals)
+                or (self.composition is not None and any(part.needs_variant_resolution for part in self.composition.parts.values())))
 
     def _ranked_consistency(self, source, path, key, role):
         checked = (path, key, role)
@@ -466,8 +534,11 @@ class AssetHandle:
     def __init__(self, asset, backend, role, key, keys=(), *, variant=None):
         self._asset, self._backend, self._role, self._key = asset, backend, role, key
         self._keys = keys
+        self._variant = variant
         self._results = {}
         self._reports = {}
+        if asset.composition is not None:
+            self._composition_checks = {}
         self._used_native = None
         self._choice = None
         self._render_ir = None
@@ -522,7 +593,7 @@ class AssetHandle:
             self._material_resolver.selections.clear()
         selected, _ = self._converted_ir(source, path, native=native)
         links = {link.name: link for link in selected.links}
-        canonical = self._asset.ir
+        canonical = self.composition.ir if self.composition is not None else self._asset.ir
         # Keep link/frame order canonical but resolve visual resources relative
         # to the selected source (or its bundle), not the canonical file.
         return replace_ir(selected, links=tuple(replace(link, visuals=links.get(link.name, link).visuals)
@@ -556,6 +627,9 @@ class AssetHandle:
         return tuple(dict.fromkeys(items))
 
     def _explicit_items(self, source, result, native, target, path, *, proxy=False):
+        if source is not None and self.composition is not None:
+            self._check_composition(source, path)
+            return self._decisions(source, result, native, target, proxy=proxy)
         check = (self._asset._ranked_consistency(source, path, self._key, self.role)
                  if source is not None and self._key is not None and self.role is not None else None)
         if check is not None and self.role is not None and not check.ok:
@@ -583,10 +657,76 @@ class AssetHandle:
         return MappingProxyType(self._reports)
 
     @property
+    def composition(self) -> CompositionHandle | None:
+        return self._composition_handle
+
+    @cached_property
+    def _composition_handle(self):
+        recipe = self._asset.composition
+        if recipe is None:
+            return None
+        from .composition import CompositionHandle, graft
+
+        parts = {name: asset.handle(self._backend, self.role, variant=self._variant) for name, asset in recipe.parts.items()}
+        for part in parts.values():
+            part.prepare()
+        ir, names = graft(recipe, {name: part._role_ir() for name, part in parts.items()})
+        def native_format(part):
+            path = part.source_path or part._asset._canonical_path
+            return _format(path) if path is not None else None
+
+        realization = "generated"
+        if self._key is not None:
+            realization = "supplied"
+        elif all(verbatim_composition(self._backend, self.role, native_format(part)) for part in parts.values()):
+            realization = "verbatim"
+        if realization == "generated" and self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf"):
+            for name, part in parts.items():
+                path = part.source_path or part._asset._canonical_path
+                source = part._asset._alternative_imports.get(path)
+                if source is None:
+                    continue
+                decisions = loss_fallbacks(source.loss, self.role, consumer=self._consumer, ranked=False)
+                if any(item.category in {"approximated", "dropped", "refused"} for item in decisions):
+                    detail = (f"Composition part {name!r} has an inexact portable physics import; "
+                              "supply a composed source for this backend or convert the part")
+                    item = ASSET_RULES.decide("asset.composition.inexact_graft", name, detail=detail,
+                                              consumer=self._consumer, role=self.role)
+                    raise SelectionError(detail, items=(item,))
+        ir, _ = apply_overrides(replace_ir(ir, name=self._asset.name), self.overrides)
+        return CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization)
+
+    def _check_composition(self, source, path):
+        from .composition import CompositionMismatch, check_realization
+
+        report = self._composition_checks.get(path)
+        if report is None:
+            handle = self.composition
+            realized = apply_overrides(source.ir, self.overrides)[0]
+            report = check_realization(handle.ir, realized, handle.names)
+            if not report.ok:
+                message = f"{self._asset.name!r} realization {path} differs from its graft: {'; '.join(report.problems)}"
+                if self._asset._strict_sources.get(self._key, self._asset.composition.strict):
+                    raise CompositionMismatch(message)
+                warnings.warn(message, UserWarning, stacklevel=3)
+            self._composition_checks[path] = report
+        return report
+
+    def _role_ir(self):
+        if self.composition is not None or self._render_ir is not None or self._key is None:
+            return self.ir
+        path = self.source_path
+        source = self._asset._alternative_imports.get(path)
+        return self._converted_ir(source, path)[0] if source is not None else self.ir
+
+    @property
     def ir(self) -> AssetIR:
         # Keep canonical link order/state for IR consumers, with the selected
         # visual geometry and its own resource context for render-only readers.
-        return self._render_ir if self._render_ir is not None else self._asset.ir
+        if self._render_ir is not None:
+            return self._render_ir
+        handle = self.composition
+        return handle.ir if handle is not None else self._asset.ir
 
     @property
     def role(self) -> Optional[Role]:
@@ -638,6 +778,9 @@ class AssetHandle:
     def _converted_ir(self, source, path, *, native=False):
         resolver = None if native else self._material_resolver
         if path == self._asset._canonical_path or source is None:
+            if (composition := self.composition) is not None:
+                return ((composition.ir, ()) if resolver is None else
+                        apply_overrides(composition.ir, AssetOverrides(), material_resolver=resolver))
             if resolver is None:
                 return self._asset.ir, ()
             base = self._asset._canonical_ir
@@ -649,7 +792,7 @@ class AssetHandle:
 
         actual = source.ir
         joints, bodies = self._asset._joint_map.get(self._key, {}), self._asset._body_map.get(self._key, {})
-        if self.ranked:
+        if self.ranked and self._asset.composition is None:
             actual, joints = comparison_source(self._asset._imports[self._asset._canonical].ir, actual, joints, bodies,
                                                render_only=self.role == "render")
         ir = rename_ir(actual, joints, bodies)
@@ -679,8 +822,9 @@ class AssetHandle:
                 source = self._asset._alternative_imports.get(path)
                 if source is None:
                     source = self._asset._alternative_imports[path] = _read(path, cached=True, mesh=self._asset._mesh)
-                report = self._asset._ranked_consistency(source, path, self._key, self.role)
-                if not report.ok:
+                report = (self._check_composition(source, path) if self.composition is not None else
+                          self._asset._ranked_consistency(source, path, self._key, self.role))
+                if not report.ok and self.composition is None:
                     return tuple(self._refusal("canonical_mismatch", detail, path) for detail in report.problems)
                 native = (self._is_native(path, target, proxy) and self._asset._repair is None
                           and not _missing_native_texture(source))
@@ -706,6 +850,10 @@ class AssetHandle:
             except SelectionError as exc:
                 return exc.items or (self._refusal("source_unavailable", str(exc), path),)
             except (AssetError, OSError) as exc:
+                from .composition import CompositionMismatch
+
+                if isinstance(exc, CompositionMismatch):
+                    raise
                 detail = "\n".join(map(str, exc.diagnostics)) if isinstance(exc, AssetError) and exc.diagnostics else str(exc)
                 return (self._refusal("source_unavailable", detail, path),)
             finally:
@@ -733,6 +881,10 @@ class AssetHandle:
         target = targets[0] if targets else None
         if self.ranked:
             self._result(target, False)
+        elif self.composition is not None and self.composition.realization == "verbatim":
+            # A native composition adapter attaches the parts directly; do
+            # not pre-export a generated file that it won't consume.
+            self._record_explicit(None, None, None, None, True)
         elif target and self.ir.deformable_rest is None:
             path = self.source_path
             native = _format(path) if path is not None else None
@@ -763,7 +915,7 @@ class AssetHandle:
         aliases = (tuple(sorted(self.joint_map.items())), tuple(sorted(self.body_map.items())))
         if self._choice is not None:
             report = self._choice
-            material = self.ir.content_hash() if self._material_resolver is not None else None
+            material = self.ir.content_hash() if self._material_resolver is not None or self._asset.composition is not None else None
             return report.resolved_path, report.target, report.native, aliases, material
         return self._asset._sources.get(self._key, self._asset._canonical_path), None, None, aliases
 
@@ -858,6 +1010,8 @@ class AssetHandle:
 
     @property
     def consistency(self) -> Optional[ConsistencyReport]:
+        if self._asset.composition is not None:
+            return self._composition_checks.get(self.source_path)
         if self.ranked and self._choice is not None:
             return ConsistencyReport(self._key, True)
         return self._asset._reports.get(self._key)

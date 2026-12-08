@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "15"
+    version = "16"  # retain portable position keyframes
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -33,12 +33,31 @@ class MJCFExporter:
             # it from a standalone source's implicit scene-placement free base.
             if ir.root == "world" and any(j.parent == ir.root and j.type == "floating" for j in ir.joints):
                 spec.add_text(name="unienv_sim_explicit_world_tree", data="1")
+            if out.physics and ir.keyframes:
+                add_position_keyframes(spec, ir.keyframes, ir.default_keyframe)
             finish(spec, out)
         except AssetError:
             raise
         except Exception as exc:
             raise out.fail("MJCF_EXPORT", exc) from exc
         return out.result(out.root / "asset.xml")
+
+
+def add_position_keyframes(spec, keyframes, default_keyframe):
+    """Write named scalar joint positions, leaving other coordinates at qpos0."""
+    import mujoco as mj
+
+    model = spec.compile()
+    scalar = (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
+    columns = {model.joint(i).name: int(model.jnt_qposadr[i]) for i in range(model.njnt)
+               if model.jnt_type[i] in scalar}
+    for name, key in keyframes.items():
+        qpos = model.qpos0.copy()
+        for joint, value in key.items():
+            qpos[columns[joint]] = value
+        spec.add_key(name=name, qpos=qpos)
+    if default_keyframe not in (None, "home"):
+        spec.add_text(name="unienv_sim_default_keyframe", data=default_keyframe)
 
 
 def new_spec(out):

@@ -59,6 +59,7 @@ def scale_ir(ir, factor, *, preserve_density=False):
 
     units = {j.name: factor if j.type == "prismatic" else 1. for j in ir.joints}
     return replace_ir(ir, links=tuple(link(l) for l in ir.links), joints=tuple(joint(j) for j in ir.joints),
+                      keyframes={name: {j: q * units[j] for j, q in row.items()} for name, row in ir.keyframes.items()},
                       frames=tuple(replace(f, origin=pose(f.origin)) for f in ir.frames),
                       loop_closures=tuple(replace(c, anchor_a=pose(c.anchor_a), anchor_b=pose(c.anchor_b)) for c in ir.loop_closures),
                       couplings=tuple(replace(c, offset=c.offset * units.get(c.follower, 1.),
