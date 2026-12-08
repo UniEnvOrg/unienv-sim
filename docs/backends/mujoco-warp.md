@@ -5,10 +5,10 @@ For native settings, see the generated [MuJoCo Warp](native-options/mjwarp.md) o
 `unienv-sim-mjwarp` runs [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) on NVIDIA GPUs: one native model simulating every environment (`nworld = num_envs`), with a batched ray tracer for cameras. It shares the MuJoCo backend's scene assembly and MJCF exports (the `mujoco` asset family), so assets supplied for `mujoco` are used here too.
 
 ```bash
-pip install -e "packages/unienv-sim-mjwarp[sim]"   # mujoco 4.0.1, mujoco-warp 4.0.1, warp-lang, torch
+pip install -e "packages/unienv-sim-mjwarp[sim]"   # mujoco 4.1.0, mujoco-warp 4.1.0, warp-lang, torch
 ```
 
-The tested stack is MuJoCo 4.0.1, MuJoCo Warp 4.0.1, warp-lang 1.19.0 and CUDA PyTorch. Without the `sim` extra the package is enough for discovery. No OpenGL context is used. The backend returns **PyTorch tensors on its CUDA device**; write tasks with the world's array backend (`self.backend` in a node).
+The tested stack is MuJoCo 4.1.0, MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA PyTorch. Without the `sim` extra the package is enough for discovery. No OpenGL context is used. The backend returns **PyTorch tensors on its CUDA device**; write tasks with the world's array backend (`self.backend` in a node).
 
 ## The Getting Started scene on MuJoCo Warp
 
@@ -43,17 +43,23 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Deformables.** Native CUDA flex rods, cloth and volumes share the [MuJoCo topology and material rules](mujoco.md#physics). Link attachments, cloth self-collision, masked reset and batched `vertex_pos` / `vertex_vel` are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.
 - Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
 
-`state(include_native=True)` captures `_native.mjwarp` integration state and
-row-local model parameters. It restores into the same live compilation and
-supports packed masks. Contact solves have no cross-run bitwise guarantee.
+`native_state(mask=...)` captures integration state, row-local model parameters
+and the last-solve inputs for declared sensors. Restore with
+`write_native_state(packet, mask=...)`; the packet contains only selected rows.
+The caller must use the same scene and backend. Contact solves have no cross-run
+bitwise guarantee.
 
 Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Plain base-color materials use the same mapping with portable defaults (metallic 0, roughness 1), so they do not inherit MJCF's glossy defaults. Native MJCF materials keep their authored settings. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
+
+Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
+(`springlength="0 L"`) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
+Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.
 
 ## Rendering
 
 One variant, `mjwarp.raytrace` (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:
 
-- HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. `VisualMaterials` supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites.
+- HWC `uint8` RGB, optical-axis `float32` depth in metres (the camera's `far` on a miss), and `int32` entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. `VisualMaterials` supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites. The ray tracer clips at the authored near and far planes; cameras with different planes are grouped into separate native render contexts.
 - Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (`Asset.load({"mujoco": path}, canonical="mujoco")`), since the IR cannot round-trip them.
 - **Lighting.** Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture `Background` uses a shared skybox and never illuminates geometry. Textured domes and area lights use [reported fallbacks](../concepts/lighting-and-alternatives.md).
 - **Gaussian splats.** `SplatSpec` accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. Composition refuses segmentation on a splat route; native IDs cannot label splats. RGB metadata reports higher-order SH reduction to DC color as `approximated`. Splat transforms and skyboxes are fixed at full reload.
@@ -61,7 +67,7 @@ One variant, `mjwarp.raytrace` (fused by default; also usable as a separate rend
 
 ## Measurements
 
-From the package's `VALIDATION.md`, on an RTX PRO 6000 Blackwell (GPU 0), Python 3.12, PyTorch 2.14, MuJoCo / MuJoCo Warp 4.0.1, Warp 1.19.0.
+From the package's `VALIDATION.md`, on an RTX PRO 6000 Blackwell (GPU 0), Python 3.12, PyTorch 2.14, MuJoCo / MuJoCo Warp 4.1.0, Warp 1.19.0.
 
 **Drift from CPU MuJoCo**, both with a 2 ms physics step and a 20 ms control interval, from identical L1 state and actuator targets:
 
@@ -128,7 +134,7 @@ run-to-run noise. Reproduce with `python scripts/benchmark_deformables.py --repo
 
 ### Deformable calibration
 
-Against MuJoCo 4.0.1, MJWarp 4.0.1 reached these normalized RMSEs on the shared fixtures:
+Against MuJoCo 4.1.0, MJWarp 4.1.0 reached these normalized RMSEs on the shared fixtures:
 
 | Case | Starting candidate | Fitted candidate |
 | --- | ---: | ---: |
@@ -154,7 +160,7 @@ not yet have a cross-backend fit against their designated Genesis reference.
 
 ### Deformable display normals
 
-MJWarp 4.0.1 ray hits shade cloth and volume triangles with geometric face
+MJWarp 4.1.0 ray hits shade cloth and volume triangles with geometric face
 normals. `create_render_context(flex_render_smooth=True)` rounds the *shape*
 of the extruded cloth rim; it does not interpolate the normals used for
 lighting. Rods use native analytic capsules. For smooth cloth or volume RGB,

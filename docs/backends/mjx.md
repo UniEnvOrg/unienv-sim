@@ -13,14 +13,13 @@ pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/un
 ```
 
 Install the JAX build for your target device separately. The validated NVIDIA
-stack is MuJoCo and MJX 4.0.1, Python 3.12 and JAX 0.12.0.1 with CUDA 13. On
+stack is MuJoCo and MJX 4.1.0, Python 3.12 and JAX 0.12.1 with CUDA 13. On
 machines with different GPU architectures, expose only the GPU being used:
 `CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false`. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
 without importing the simulator or JAX. The Warp option additionally needs the
-MJX Warp runtime and CUDA. The [upstream install guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#installation)
-provides the `mujoco-mjx[warp]==4.0.1` extra; verification used an existing
-Warp 1.19.0 environment. This option executes
+MJX Warp runtime and CUDA. The [upstream install guide](https://mujoco.readthedocs.io/en/4.1.0/mjx.html#installation)
+provides the `mujoco-mjx[warp]==4.1.0` extra, which pins `warp-lang==1.19.0`. This option executes
 `mjx.step` on Warp-backed JAX arrays, not the standalone MJWarp adapter, and
 cannot be differentiated. Set `naconmax` (whole batch) and `njmax` (per row)
 when the default capacities (128 × batch size and 512 respectively) are not
@@ -66,9 +65,10 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
 - Generalized joint coordinates, world-frame root poses/twists, body poses, and
   per-actuator position, velocity and effort targets use the canonical schema.
   Fixed roots can be moved independently of other envs without giving them
-  a dynamic root joint. `state(mask=..., include_native=True)` adds `_native.mjx`
-  for same-live-build restore, including full and one-row branching, on JAX.
-  Warp exposes portable snapshots: its batch-global buffers are not part of the packed L2 checkpoint API.
+  a dynamic root joint. On JAX, `native_state(mask=...)` and
+  `write_native_state(packet, mask=...)` support full-batch and row-local branching
+  on the same scene and backend. Warp exposes portable snapshots; its batch-global
+  last-solve buffers are not part of its native integration packet.
 - **Masks:** stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model
@@ -78,7 +78,7 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   reproducibility is per-process, not bitwise across devices.
 - **Slots:** `reload` only. A full reload can switch the single choice used by
   the batch. Masked reload resamples within the existing topology; it never
-  changes the choice. This is an adapter limitation: installed MJX 4.0.1
+  changes the choice. This is an adapter limitation: installed MJX 4.1.0
   can filter dynamic contacts using a vmapped `geom_margin` in both implementations.
   Geometry sizes and types cannot differ by row. Positive,
   uniform object scale is supported at build, preserving density.
@@ -93,14 +93,14 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   get sensors. `contact_sensor_maxmatch` is sized from the solver capacities.
   As in stock MJX, size the global `naconmax` and per-world `njmax` adapter
   options for your workload. Forces are returned as reported by upstream,
-  including partial force if capacity is exhausted. In MJX 4.0.1, the
-  [public `Data` API](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) does not
+  including partial force if capacity is exhausted. In MJX 4.1.0, the
+  [public `Data` API](https://mujoco.readthedocs.io/en/4.1.0/mjx.html) does not
   expose the Warp contact or constraint occupancy; even debug mode does not
   check capacity. Warp refreshes the inverse weights via
   MuJoCo's public `mj_setConst` on the host only for edited rows, using one model
   and scratch data per update. Full-batch edits still scale with the number of
   selected rows; these edits are not differentiable and are not part of a tick.
-- **Restitution by cone (MJX 4.0.1):** the realistic-inertia matrix comprises 72
+- **Restitution by cone (MJX 4.1.0):** the realistic-inertia matrix comprises 72
   impacts per cone (sphere, box, tilted box and edge; 1, 2 and 4 ms; six values
   of `e` between .1 and .99). With the elliptic cone, Warp and both JAX
   precisions matched CPU MuJoCo within .05 in all 72. With the default
@@ -124,7 +124,7 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   period must be a multiple of the physics step times substeps. Native feature
   support depends on implementation. Warp supports zero-DoF worlds and
   cylinder/ellipsoid against box, mesh and hfield; JAX rejects those pairs in
-  4.0.1. Hfield is not a portable IR collider.
+  4.1.0. Hfield is not a portable IR collider.
 - **Deformables:** rods, cloth and volumes use the native Warp flex solver, with
   separate canonical vertex position and velocity arrays. Masked reset retains
   the other rows, and rigid-body equality attachments follow sampled link poses.
@@ -145,11 +145,10 @@ device the MJWarp adapter imports the JAX pose buffer using DLPack, then copies
 into its renderer-owned buffers on device. MuJoCo needs pose data on the host.
 Only due cameras sync, honoring `render_mask`; the physics loop need not render.
 
-Upstream [MJX-Warp 4.0.1 batch rendering](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering)
+Upstream [MJX-Warp 4.1.0 batch rendering](https://mujoco.readthedocs.io/en/4.1.0/mjx.html#batch-rendering)
 produces native RGB and metric optical depth on CUDA. It is not a UniEnv camera
-route: the public perspective renderer in 4.0.1 still hits foreground geometry
-before the declared near plane, which can hide the intended target. The split
-MJWarp renderer implements the UniEnv clipping contract. See the [upstream
+route: 4.1.0 clips foreground and background geometry using the model-wide near
+and far planes. Use the split MJWarp renderer for independent per-camera planes. See the [upstream
 registry](#upstream-limitations) for the versioned evidence.
 
 Call `configure_compilation_cache()` from `unienv_sim_mjx.cache`, or set

@@ -13,5 +13,5 @@ RUN --mount=type=bind,from=xbarray,target=/src/xbarray,rw \
     --mount=type=bind,source=packages,target=/src/packages,rw \
     --mount=type=cache,target=/root/.cache/pip \
     python -m pip install /src/xbarray '/src/unienv[network]' '/src/packages/unienv-sim[mesh,mjcf]' \
-      "/src/packages/unienv-sim-${BACKEND}[sim]" 'mujoco==4.0.1'
+      "/src/packages/unienv-sim-${BACKEND}[sim]" 'mujoco==4.1.0'
 ENTRYPOINT ["python", "-m", "unienv_sim"]

@@ -11,7 +11,7 @@ from ._upstream import contact_force_fn, vec5
 def _pressure(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
               dim: wp.array[int], address: wp.array2d[int], world: wp.array[int],
               adhesion: wp.array[float], geom: wp.array[wp.vec2i],
-              efc_force: wp.array2d[float], njmax: int, count: wp.array[int],
+              efc_force: wp.array2d[float], count: wp.array[int],
               body: wp.array[int], pos: wp.array[wp.vec3], pose: wp.array3d[float],
               bid: int, frame_id: int, offset: wp.vec3, local_q: wp.quat,
               nx: int, ny: int, sx: float, sy: float, depth: float, out: wp.array3d[float]):
@@ -34,7 +34,7 @@ def _pressure(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
     iy = int(wp.floor((point[1] / sy + 0.5) * float(ny)))
     if wp.abs(point[2]) > depth / 2.0 or ix < 0 or ix >= nx or iy < 0 or iy >= ny:
         return
-    f = contact_force_fn(cone, frame, friction, dim, address, adhesion, efc_force, njmax, count, row, i, True)
+    f = contact_force_fn(cone, frame, friction, dim, address, adhesion, efc_force, count, row, i, True)
     compression = wp.quat_rotate_inv(q, wp.vec3(f[0], f[1], f[2]))[2] * (1.0 if a else -1.0)
     wp.atomic_add(out, row, iy, ix, wp.max(compression, 0.0) * float(nx * ny) / (sx * sy))
 
@@ -46,7 +46,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     ny, nx = shape
     c = d.contact
     args = [m.opt.cone, c.frame, c.friction, c.dim, c.efc_address, c.worldid, c.adhesion, c.geom,
-            d.efc.force, d.njmax, d.nacon, m.geom_bodyid, c.pos, world._wp_sensor_frames, bid, world._sensor_frame_ids[(entity, link)],
+            d.efc.force, d.nacon, m.geom_bodyid, c.pos, world._wp_sensor_frames, bid, world._sensor_frame_ids[(entity, link)],
             wp.vec3(*pose.position), wp.quat(x, y, z, w), nx, ny, *size, depth]
 
     def read():

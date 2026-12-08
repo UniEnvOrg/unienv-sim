@@ -22,7 +22,7 @@ dependencies = [
 usd = ["usd-core"]                # USD import / export
 hdr = ["OpenEXR>=3.3"]            # HDR environment/baked textures
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "pillow"]   # glTF / GLB visuals, mesh processing
-mjcf = ["mujoco>=4.0"]             # native MJCF parser/compiler
+mjcf = ["mujoco>=4.1.0,<5"]             # native MJCF parser/compiler
 mesh-decomposition = ["unienv-sim[mesh]", "coacd>=1.0.0"]
 viz = ["viser>=1.1,<2", "trimesh>=4.6"]                   # the universal viewer
 sensors = ["warp-lang>=1.19,<1.21", "unienv-sim[mesh]"]  # generic collision rays
@@ -43,7 +43,7 @@ docs = [
     "mike>=2.1",
     "ruff",  # formats long signatures in the API reference
 ]
-conformance = ["pytest", "mujoco>=4.0.1,<5", "unienv-sim[sensors,recording]"]  # MJCF input for the bundled portable fixtures
+conformance = ["pytest", "mujoco>=4.1.0,<5", "unienv-sim[sensors,recording]"]  # MJCF input for the bundled portable fixtures
 
 [project.entry-points."unienv_sim.asset_importers"]
 mesh = "unienv_sim.assets.importers.mesh:MeshImporter"

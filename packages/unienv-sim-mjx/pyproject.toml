@@ -8,11 +8,12 @@ version = "0.0.1"
 description = "Functional JAX MuJoCo physics for UniEnv Sim"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = ["unienv-sim==0.0.1", "unienv-sim-mujoco==0.0.1"]
 
 [project.optional-dependencies]
-sim = ["mujoco>=4.0.1,<4.1", "mujoco-mjx==4.0.1", "jax>=0.6,<0.13"]
+sim = ["mujoco==4.1.0", "mujoco-mjx==4.1.0", "jax==0.12.1"]
+warp = ["unienv-sim-mjx[sim]", "mujoco-mjx[warp]==4.1.0", "warp-lang==1.19.0"]
 
 [project.entry-points."unienv_sim.backends"]
 mjx = "unienv_sim_mjx.spec:BACKEND"

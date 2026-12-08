@@ -90,6 +90,36 @@ def test_deferred_step_graph_captures_once_per_build_without_advancing_time():
 
 
 @needs_gpu
+@pytest.mark.parametrize("debug_checks", [False, True])
+def test_contact_overflow_is_reported_only_on_debug_state_read(debug_checks):
+    import mujoco_warp as mjw
+    from unienv_sim.errors import UnienvSimError
+
+    scene = contact_scene()
+    box = scene.objects[1]
+    # Distinct simultaneous pairs must compete for the shared contact buffer.
+    scene.objects += [replace(box, name=f"box{i}", pose=Pose((.25 * i, 0, .13))) for i in range(1, 4)]
+    world = initialize(make_world(scene, physics="mjwarp", num_envs=2,
+                                  options={"adapter": {"nconmax": 1, "njmax": 1, "debug_checks": debug_checks}}))
+    try:
+        _, data = world.native
+        limits = mjw.OverflowType.NEFC | mjw.OverflowType.NARROWPHASE | mjw.OverflowType.BROADPHASE
+        for _ in range(80):
+            world.step()
+            if int(np.bitwise_or.reduce(data.overflow.numpy())) & limits:
+                break
+        else:
+            pytest.fail("the boxes fell without overflowing contact or constraint capacity")
+        if debug_checks:
+            with pytest.raises(UnienvSimError, match=r"(NEFC|NARROWPHASE|BROADPHASE).*nconmax.*njmax"):
+                world.state()
+        else:
+            assert torch.isfinite(world.state()["box"]["root_pose"]).all()
+    finally:
+        world.close()
+
+
+@needs_gpu
 def test_per_world_mass_updates_inertia_and_changes_dynamics():
     scene = contact_scene()
     scene.objects = [scene.objects[0], replace(scene.objects[1], mass=Uniform(1., 3.))]

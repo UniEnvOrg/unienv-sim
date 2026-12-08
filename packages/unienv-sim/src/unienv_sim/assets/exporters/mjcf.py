@@ -421,11 +421,14 @@ def direct_restitution_damping(coefficient, timestep):
 
 def contact_params(out, geom, timestep):
     native = geom.contact.backends.get("mujoco", {})
-    supported = ("friction", "solref", "solimp", "condim", "margin", "gap", "priority", "solmix", "solreffriction")
+    supported = ("friction", "solref", "solimp", "condim", "margin", "gap", "priority", "solreffriction")
     params = {k: v for k, v in native.items() if k in supported and k != "solreffriction"}
     for backend, values in geom.contact.backends.items():
         for k in values:
-            if backend != "mujoco" or k not in params:
+            if backend == "mujoco" and k == "solmix":
+                out.loss("contact_parameter", geom.name,
+                         "mujoco.solmix was removed per geom in MuJoCo 4.1; set scene-wide option.solmix instead")
+            elif backend != "mujoco" or k not in params:
                 out.loss("contact_parameter", geom.name, f"{backend}.{k}")
     if geom.contact.friction is not None:
         base = params.get("friction", (1., .005, .0001))

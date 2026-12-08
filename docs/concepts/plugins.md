@@ -30,7 +30,7 @@ And its registration, in the package's `pyproject.toml`:
 mujoco = "unienv_sim_mujoco.spec:BACKEND"
 
 [project.optional-dependencies]
-sim = ["mujoco>=4.0.1,<5"]   # the simulator itself: only where it is hosted
+sim = ["mujoco==4.1.0"]   # the simulator itself: only where it is hosted
 ```
 
 | `BackendSpec` field | Meaning |

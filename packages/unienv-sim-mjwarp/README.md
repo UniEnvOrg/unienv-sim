@@ -1,8 +1,8 @@
 # UniEnv Sim: MuJoCo Warp
 
 Install `unienv-sim-mjwarp[sim]` on the CUDA simulation host. Installing without the
-extra is sufficient for plugin discovery. The tested stack is MuJoCo 4.0.1,
-MuJoCo Warp 4.0.1, warp-lang 1.19.0 and CUDA-capable PyTorch. No OpenGL context
+extra is sufficient for plugin discovery. The tested stack is MuJoCo 4.1.0,
+MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA-capable PyTorch. No OpenGL context
 is used for rendering.
 
 ```python
@@ -73,11 +73,12 @@ world.close()
   actuators (e.g. site/thruster transmissions) can exist and run in the native
   model without a canonical scalar-joint target in the asset IR.
 
-`state(include_native=True, mask=...)` adds `_native.mjwarp` to the portable
-snapshot. `write_state` restores integration fields and row-local runtime model
-parameters on the same live compiled world and mask. GPU contact assembly does
-not promise bitwise re-execution. Full rebuilds, graph options, arbitrary native
-model edits, sleeping, RNG, render state and host episode state are not covered.
+`native_state(mask=...)` captures integration fields, row-local parameters and
+last-solve inputs for declared sensors. Restore with
+`write_native_state(packet, mask=...)`. Use the same scene and backend; there is
+no model-identity check. GPU contact assembly does not promise bitwise
+re-execution. Arbitrary native model edits, sleeping, RNG, render state and host
+episode state are not covered.
 
 See [Validation](VALIDATION.md) for conformance, drift, the real-asset corpus,
 performance and commands to reproduce the results.
