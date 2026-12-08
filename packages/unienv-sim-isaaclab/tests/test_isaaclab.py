@@ -160,13 +160,13 @@ def _assert_fixed_box_teleport_moves_collision(backend, isaac_world):
 
 
 @pytest.mark.gpu
-@pytest.mark.kit
+@pytest.mark.physx
 def test_kit_verbatim_collision_groups(tmp_path, isaac_backend, isaac_world):
     from unienv_sim import Asset, ClothGrid, DeformableSpec, ObjectSpec, SelectionError, SceneSpec
     from unienv_sim.conformance.scenes import initialize
-    from unienv_sim_isaaclab._runtime import prepare_kit_assets
+    from unienv_sim_isaaclab._runtime import prepare_kit_assets, prepare_ovphysx_assets
 
-    prepare_kit_assets()
+    (prepare_kit_assets if isaac_backend == "isaaclab" else prepare_ovphysx_assets)()
     from pxr import Usd, UsdGeom, UsdPhysics
 
     path = tmp_path / "native.usda"
@@ -191,8 +191,13 @@ def test_kit_verbatim_collision_groups(tmp_path, isaac_backend, isaac_world):
     other_group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets([other.GetPath()])
     group.CreateFilteredGroupsRel().SetTargets([other_group.GetPath()])
     stage.GetRootLayer().Save()
-    model = Asset.load({"*": path, "isaaclab:physics": path})
+    model = Asset.load({"*": path, f"{isaac_backend}:physics": path})
     scene = SceneSpec(.02, objects=[ObjectSpec("support", model, fixed=True)])
+    if isaac_backend == "ovphysx":
+        with pytest.raises(SelectionError, match="OvPhysX rigid replicator") as exc:
+            initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+        assert exc.value.items[0].rule_id == "physics.isaac.clone_groups.unsupported"
+        return
     world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
     try:
         assert world._kit_env_cloner is not None
@@ -1826,8 +1831,7 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
     else:
         scene = SceneSpec(.005, objects=[scene.objects[0], ObjectSpec("box", box, Pose((0, 0, .6)),
                                                                       restitution=Choice((.0, .8)) if source == "per_env" else None)])
-    options = {"runtime_materials_on_cpu": True} if isaac_backend == "ovphysx" else {}
-    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, seed=17, options=options))
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, seed=17))
     props = BodyProperties(world)
     if source == "per_env":
         np.testing.assert_allclose(host(props.get("box", "restitution"))[:, 0],

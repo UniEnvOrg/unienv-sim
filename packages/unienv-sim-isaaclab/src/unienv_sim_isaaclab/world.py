@@ -556,12 +556,16 @@ class IsaacWorld(SimWorld, Renderer):
 
                 refuse(self.backend_name, "physics.isaac.restitution.unsupported", f"entity/{name}",
                        f"{self.backend_name}: sampled restitution needs colliders on every selected body")
-            values = self._build_sample.values[self._slot_sources[name][0]]["choices"][name.split("/", 1)[1]] if name in self._slot_sources else self._build_sample.values.get(name, {})
-            if (self.uses_ovphysx and not bind.welded_static and
-                    (self._runtime_materials_on_cpu or {"restitution", "friction"} & values.keys())):
-                from ._ovphysx import material_views
+            if self.uses_ovphysx and not bind.welded_static:
+                if name in self._slot_sources:
+                    slot, _ = self._slot_sources[name]
+                    values = self._build_sample.values[slot]["choices"][name.split("/", 1)[1]]
+                else:
+                    values = self._build_sample.values.get(name, {})
+                if self._runtime_materials_on_cpu or {"restitution", "friction"} & values.keys():
+                    from ._ovphysx import material_views
 
-                bind.material_views = material_views(self, name, bind, self._sensor_paths[name])
+                    bind.material_views = material_views(self, name, bind, self._sensor_paths[name])
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             handle = self.physics_assets.get(name)

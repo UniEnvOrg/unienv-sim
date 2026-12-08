@@ -528,9 +528,11 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         if not handle.native:
             _lower_collision_groups(stage, links, prims, handle.ir)
         elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
+            reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
+                      if consumer == "ovphysx" else "the clone-local filter cannot preserve native groups")
             refuse(consumer, "physics.isaac.clone_groups.unsupported", base,
-                   f"{consumer}: batched PhysX scenes use an inverted environment collision graph and cannot preserve native USD "
-                   "collision groups; use one environment or express the exclusions in portable IR")
+                   f"{consumer}: cannot preserve native USD collision groups ({reason}); "
+                   "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, ovphysx=consumer == "ovphysx")

@@ -3,7 +3,14 @@ from functools import cache
 from importlib.util import find_spec
 from pathlib import Path
 
-from unienv_sim.errors import UnsupportedError
+from unienv_sim.errors import unsupported
+
+from ._parity import PHYSICS_RULES
+
+
+def _unsupported(rule, subject, message):
+    return unsupported(PHYSICS_RULES, f"physics.isaac.{rule}", subject, message,
+                       consumer="ovphysx:physics", role="physics")
 
 
 @cache
@@ -11,9 +18,9 @@ def prepare_schemas():
     from isaaclab.utils.version import has_kit
 
     if has_kit():
-        raise UnsupportedError("ovphysx requires a Kit-less process; use a separate host or choose isaaclab")
+        raise _unsupported("ovphysx_access", "runtime", "ovphysx requires a Kit-less process; use a separate host or choose isaaclab")
     if find_spec("ovphysx") is None:
-        raise UnsupportedError("ovphysx requires unienv-sim-isaaclab[ovphysx] from https://pypi.nvidia.com")
+        raise _unsupported("ovphysx_access", "runtime", "ovphysx requires unienv-sim-isaaclab[ovphysx] from https://pypi.nvidia.com")
     try:
         from ovphysx import codeless_schema_paths
         from ovrtx import usd_plugin_paths
@@ -32,7 +39,7 @@ def prepare_schemas():
         if paths:
             registry.RegisterPlugins(paths)
     except (ImportError, OSError, RuntimeError) as exc:
-        raise UnsupportedError(f"Could not load OvPhysX schemas: {exc}") from exc
+        raise _unsupported("ovphysx_access", "runtime", f"Could not load OvPhysX schemas: {exc}") from exc
 
 
 def rest_mesh(native, representation):
@@ -69,7 +76,8 @@ def material_views(world, entity, bind, paths):
                                                                 for row in range(world.batch_size)])
         binding = view.try_binding_for(_SHAPE_MATERIAL)
         if binding is None or binding.shape[0] != world.batch_size or binding.shape[1] != count:
-            raise UnsupportedError(f"ovphysx: cannot bind the authored collision shapes on {entity}/{link}")
+            raise _unsupported("ovphysx_material_binding", f"entity/{entity}/{link}",
+                               f"ovphysx: cannot bind the authored collision shapes on {entity}/{link}")
         result[col] = view, count
     return result
 

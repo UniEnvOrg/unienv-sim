@@ -95,7 +95,7 @@
   reason: Lab 3.0.0 release notes and the OvPhysX concept describe native clone IDs but not nested CollisionGroups. The installed public PhysX.clone(..., env_ids=[1]) on OvPhysX 0.6.4 emits "Replication of this type is not supported: 589824" for each nested USD CollisionGroup in a rigid recipe. The deformable route loads the full USD stage instead and uses an inverted environment filter; arbitrary verbatim groups are also not combined with that filter.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: Native rigid cloning replicates nested CollisionGroups and an overlapping clone probe preserves both the native exclusions and environment isolation.
-  probe: test_isaaclab.py::test_overlapping_clones_do_not_collide
+  probe: test_isaaclab.py::test_kit_verbatim_collision_groups
 - feature: joint.fixed_tendon.limits
   rung: approximated
   fallback: Set the native limit position pair and stiffness, and flush the articulation tendon properties. Limits are penalty forces, not projection constraints.
