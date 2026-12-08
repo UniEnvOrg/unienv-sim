@@ -74,6 +74,23 @@ def wrench(world, entity, link):
     return lambda: read(world.world_state.data, world.world_state.parameters, world.world_state.contact_valid)
 
 
+def jax_contact_forces(model, data, contacts):
+    """Yield contact ids and world-frame forces grouped by static contact dimension."""
+    for dim in np.unique(contacts.dim):
+        ids = np.flatnonzero((contacts.dim == dim) & (contacts.efc_address >= 0))
+        if not ids.size:
+            continue
+        pyramidal = model.opt.cone == mjx.ConeType.PYRAMIDAL
+        width = max(1, 2 * (dim - 1)) if pyramidal else dim
+        force = derived_data(data, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
+        if width == 1:
+            force = jnp.pad(force, ((0, 0), (0, 2)))
+        elif pyramidal:
+            tangents = (force[:, :4:2] - force[:, 1:4:2]) * contacts.friction[ids, :2]
+            force = jnp.concatenate((force.sum(-1, keepdims=True), tangents), -1)
+        yield ids, jnp.einsum("ni,nij->nj", force[:, :3], contacts.frame[ids])
+
+
 def tactile(world, entity, link, pose, size, shape, depth):
     if world.impl == "warp":
         raise ValueError("mjx: the tactile reducer requires the JAX per-world contact layout")
@@ -90,15 +107,10 @@ def tactile(world, entity, link, pose, size, shape, depth):
         contact = derived_data(data, "contact")
         frame = compose_pose(jnp.concatenate((data.xpos[bid], data.xquat[bid])), local, world.backend)
         out = jnp.zeros((ny * nx,), dtype=data.qpos.dtype)
-        for dim in np.unique(contact.dim):
-            ids = np.flatnonzero((contact.dim == dim) & (contact.efc_address >= 0))
-            if not ids.size:
-                continue
-            force = jnp.stack([mjx.contact_force(model, data, int(i), to_world_frame=True) for i in ids])
+        for ids, force_world in jax_contact_forces(model, data, contact):
             geoms = contact.geom[ids]
             a, b = (jnp.asarray(model.geom_bodyid)[geoms] == bid).T
             point = inverse_rotate(frame[3:], contact.pos[ids] - frame[:3], world.backend)
-            force_world = force[:, :3]
             force_pad = inverse_rotate(frame[3:], jnp.where(a[:, None], -force_world, force_world), world.backend)
             x = jnp.floor((point[:, 0] + size[0] / 2) / dx).astype(jnp.int32)
             y = jnp.floor((point[:, 1] + size[1] / 2) / dy).astype(jnp.int32)

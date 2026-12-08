@@ -17,6 +17,7 @@ from unienv_sim.state.layout import quaternion_slices, resolve_actuator_ids
 from unienv_sim_mujoco.contacts import check_warp_state, uses_pyramidal_newton
 
 from ._upstream import derived_data
+from .sensors import jax_contact_forces
 
 
 class MjxState(NamedTuple):
@@ -440,20 +441,7 @@ class MjxFuncWorld(FuncWorld):
     def _net_contact(self, d):
         contacts = derived_data(d, "contact")  # MJX 4.0.1 JAX DataImpl, not the Warp representation
         result = jnp.zeros((self.model.nbody, 3), dtype=d.qpos.dtype)
-        if not len(contacts.dim):
-            return result
-        for dim in np.unique(contacts.dim):
-            ids = np.flatnonzero((contacts.dim == dim) & (contacts.efc_address >= 0))
-            if not len(ids):
-                continue
-            width = (max(1, 2*(dim-1)) if self.model.opt.cone == mjx.ConeType.PYRAMIDAL else dim)
-            force = derived_data(d, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
-            if width == 1:
-                force = jnp.pad(force, ((0, 0), (0, 2)))
-            elif self.model.opt.cone == mjx.ConeType.PYRAMIDAL:
-                friction = contacts.friction[ids, :2]
-                force = jnp.concatenate((force.sum(-1, keepdims=True), (force[:, :4:2] - force[:, 1:4:2]) * friction), -1)
-            world = jnp.einsum("ni,nij->nj", force[:, :3], contacts.frame[ids])
+        for ids, world in jax_contact_forces(self.model, d, contacts):
             b1, b2 = jnp.asarray(self.model.geom_bodyid)[contacts.geom[ids]].T
             result = result.at[b1].add(-world).at[b2].add(world)
         return result
