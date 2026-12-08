@@ -1,21 +1,34 @@
 """P2 acceptance: deterministic offline generation, bounded cache and device ranking."""
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from hashlib import sha256
 
 import numpy as np
 import pytest
-from xbarray import get_backend_from_tensor
-
 from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
-from unienv_sim.assets import AssetIR, Box, CollisionGeom, Capsule, Cylinder, Inertial, Link
+from unienv_sim.assets import (
+    AssetIR,
+    Box,
+    Capsule,
+    CollisionGeom,
+    Cylinder,
+    Inertial,
+    Link,
+)
 from unienv_sim.conformance.controllers import contract_arm
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields as f
 from unienv_sim_collection.embodiments import GripperProfile
 from unienv_sim_collection.objects import ObjectEntry
-from unienv_sim_collection.policies import (GeometryGraspProvider, GraspCache, ReachScorer, rank_grasps,
-                                           tabletop_filter, world_grasps)
+from unienv_sim_collection.policies import (
+    GeometryGraspProvider,
+    GraspCache,
+    ReachScorer,
+    rank_grasps,
+    tabletop_filter,
+    world_grasps,
+)
+from xbarray import get_backend_from_tensor
 
 GRIPPER = GripperProfile(("jaw",), (1.,), (0.,), .08, .02, .022, .01, (0., 0., 1.), (0., 1., 0.), ("pad",))
 
@@ -67,6 +80,22 @@ def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
     assert bounded.host_bytes <= bounded.max_host_bytes
 
 
+@contextmanager
+def _assert_async_cuda(values, record_property):
+    if not str(getattr(values, "device", None)).startswith("cuda:") or type(values).__module__ != "torch":
+        yield
+        return
+    import torch
+
+    mode = torch.cuda.get_sync_debug_mode()
+    torch.cuda.set_sync_debug_mode("error")
+    try:
+        yield
+    finally:
+        torch.cuda.set_sync_debug_mode(mode)
+    record_property("torch_cuda_sync_debug", "pass")
+
+
 @pytest.mark.b7
 def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, record_property):
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "p2-cache"))
@@ -75,8 +104,9 @@ def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, re
     handle = _asset("handle", Capsule(.02, .08))
     record = ObjectEntry.from_metadata("handle", "missing://passed-as-ir", {"graspable": True})
     # Two reset rows on the actual consumer, with identical canonical assets.
-    scene = SceneSpec(.02, robots=[RobotSpec("arm", arm)], objects=[ObjectSpec("box", box, Pose((.1, .1, .1)), fixed=True),
-                      ObjectSpec("handle", handle, Pose((.1, -.1, .1)), fixed=True)])
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", arm, Pose((.01, .02, .03)))],
+                      objects=[ObjectSpec("box", box, Pose((.1, .1, .1)), fixed=True),
+                               ObjectSpec("handle", handle, Pose((.1, -.1, .1)), fixed=True)])
     world = make_world(scene, physics=collection_backend, num_envs=2)
     with closing(world):
         initialize(world)
@@ -107,8 +137,13 @@ def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, re
             # Nonuniform cost with no pose conventions hidden in the oracle.
             return xp.abs(view.candidates.position[..., 2]) * .2
 
-        rank = rank_grasps(xp, table, ids, obj, current, k=5, filter=prefer, cost=cost)
-        view = world_grasps(xp, table, ids, obj)
+        reach = ReachScorer(arm.ir, "tcp", tuple(f"q{i}" for i in range(6)), xp=xp, device=device, iterations=8)
+        rows = reach.bind(base_pose=root, joint_pos=q0)
+        targets = root[:, None, :] + arr([[[.1, 0., 0., 0., 0., 0., 0.], [1.2, 0., 0., 0., 0., 0., 0.]]])
+        with _assert_async_cuda(q0, record_property):
+            rank = rank_grasps(xp, table, ids, obj, current, k=5, filter=prefer, cost=cost)
+            view = world_grasps(xp, table, ids, obj)
+            residual = rows(xp, targets)
         poses, tcp = (xp.to_numpy(v) for v in (view.tcp, current))
         keep = xp.to_numpy(prefer(xp, view))
         expected = []
@@ -124,10 +159,7 @@ def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, re
         np.testing.assert_array_equal(xp.to_numpy(rank_grasps(xp, table, -xp.ones_like(ids), obj, current, k=3)), -1)
         # Nonidentity base and live joint context belong to the packed rows;
         # target B is outside the physical slide limit, not just expensive.
-        reach = ReachScorer(arm.ir, "tcp", tuple(f"q{i}" for i in range(6)), xp=xp, device=device, iterations=8)
-        rows = reach.bind(base_pose=root, joint_pos=q0)
-        targets = root[:, None, :] + arr([[[.1, 0., 0., 0., 0., 0., 0.], [1.2, 0., 0., 0., 0., 0., 0.]]])
-        residual = xp.to_numpy(rows(xp, targets))
+        residual = xp.to_numpy(residual)
         np.testing.assert_allclose(residual[:, 0], 0., atol=1e-4)
         assert np.all(residual[:, 1] > .69)
         record_property("reach_residuals", residual.tolist())

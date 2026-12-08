@@ -3,4 +3,4 @@ from .base import GraspProvider, GraspSet
 from .cache import GraspCache, GraspTable
 from .geometry import CONTACT_INSET, GeometryGraspProvider
 
-__all__ = ["GraspCache", "GraspProvider", "GraspSet", "GraspTable", "GeometryGraspProvider", "CONTACT_INSET"]
+__all__ = ["CONTACT_INSET", "GeometryGraspProvider", "GraspCache", "GraspProvider", "GraspSet", "GraspTable"]

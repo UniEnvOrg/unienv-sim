@@ -114,7 +114,7 @@ class GeometryGraspProvider:
 
     @property
     def key(self):
-        return f"geometry-v3:{self.samples}:{self.clearance_samples}:{self.bbox_min_fill_ratio}"
+        return f"geometry-v4:{self.samples}:{self.clearance_samples}:{self.bbox_min_fill_ratio}"
 
     def candidates(self, asset, scale, gripper, *, entry=None):
         import trimesh
@@ -161,18 +161,25 @@ class GeometryGraspProvider:
         points, faces = trimesh.sample.sample_surface(mesh, self.samples, seed=seed)
         normals = mesh.face_normals[faces]
         origins = points - 1e-6 * normals
-        ends, rays, triangles = mesh.ray.intersects_location(origins, -normals, multiple_hits=True)
-        # At an edge, accept the nearest forward triangle and break nearly
-        # equal distance ties by canonical face index, not R-tree traversal.
-        distance = np.round(np.sum((origins[rays] - ends) * normals[rays], axis=-1), 10)
+        # The triangle intersector keeps edge ties when locations are not
+        # requested. Compute their distances from the hit planes, then choose
+        # the nearest forward triangle with canonical face order as tiebreaker.
+        intersector = trimesh.ray.ray_triangle.RayMeshIntersector(mesh)
+        triangles, rays = intersector.intersects_id(origins, -normals, multiple_hits=True)
+        plane_normal = mesh.face_normals[triangles]
+        direction = -normals[rays]
+        numerator = np.sum((mesh.triangles[triangles, 0] - origins[rays]) * plane_normal, axis=-1)
+        denominator = np.sum(direction * plane_normal, axis=-1)
+        distance = np.divide(numerator, denominator, out=np.zeros_like(numerator), where=denominator != 0.)
         kept = distance > 1e-8
-        ends, rays, triangles, distance = (x[kept] for x in (ends, rays, triangles, distance))
+        rays, triangles, distance = rays[kept], triangles[kept], distance[kept]
         if not len(rays):
             return _pack()
-        order = np.lexsort((triangles, distance, rays))
+        order = np.lexsort((triangles, np.round(distance, 10), rays))
         _, first = np.unique(rays[order], return_index=True)
         keep = order[first]
-        rays, ends, triangles = rays[keep], np.round(ends[keep], 12), triangles[keep]
+        rays, triangles = rays[keep], triangles[keep]
+        ends = np.round(origins[rays] - distance[keep, None] * normals[rays], 12)
         start, n0, n1 = points[rays], normals[rays], mesh.face_normals[triangles]
         width = np.linalg.norm(ends - start, axis=-1)
         max_width = gripper.width - WIDTH_MARGIN

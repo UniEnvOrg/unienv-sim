@@ -5,13 +5,27 @@ import numpy as np
 import pytest
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BoxSpace, DictSpace
-
-from unienv_sim_collection import policies
-from unienv_sim_collection.policies import (FAILURE, ActionMap, Check, Combined, EntryTCP, Fn, Graph,
-                                           Hold, ObsMap, RefFuncPolicy, RefPolicy, Slot, compile_graph,
-                                           goto, move_object, repeat)
 from unienv_sim.scene.spec import Pose
 from unienv_sim.state.kinematics import compose_pose
+from unienv_sim_collection import policies
+from unienv_sim_collection.policies import (
+    FAILURE,
+    ActionMap,
+    Check,
+    Combined,
+    EntryTCP,
+    Fn,
+    Graph,
+    Hold,
+    ObsMap,
+    RefFuncPolicy,
+    RefPolicy,
+    Slot,
+    compile_graph,
+    goto,
+    move_object,
+    repeat,
+)
 
 
 @pytest.fixture(params=("numpy", "torch", "jax"))
