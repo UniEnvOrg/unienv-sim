@@ -58,6 +58,8 @@ def _address(world, name):
 def sensor(context, element):
     data, spec = element.data, context.builder
     kind = data.get("type")
+    if kind == "body_net_contact" and context.backend == "mujoco":
+        return _body_net_contact(context, element)
     if kind not in _SITE_TYPES | _JOINT_TYPES:
         raise ValueError(f"unsupported MuJoCo sensor type {kind!r}")
     enum = "JOINTACTFRC" if kind == "jointactuatorfrc" else kind.upper()
@@ -103,6 +105,39 @@ def sensor(context, element):
             # are unmaterialed. Keep the table nonempty without editing geoms.
             spec.add_material(name="__unienv_mjx_ray_sentinel")
     return AfterCompile(lambda world: _address(world, name_in_model))
+
+
+def _body_net_contact(context, element):
+    """Public 4.0 contact sensor, matched to one rigid body (not its subtree)."""
+    data, spec = element.data, context.builder
+    fields(data, required={"type", "entity", "bodies"})
+    part = part_for(context, data["entity"])
+    authored = tuple(link.name for link in part.ir.links)
+    requested = authored if data["bodies"] is None else tuple(data["bodies"])
+    if any(link not in authored for link in requested):
+        raise ValueError(f"unknown body on {data['entity']!r}: {requested!r}")
+    # The public parser specifies the selector and reduction encoding; don't
+    # duplicate internal enum values. Apply its intprm to the assembled spec.
+    template = mj.MjSpec.from_string('<mujoco><worldbody><body name="box"/></worldbody>'
+                                    '<sensor><contact body1="box" reduce="netforce" data="force"/>'
+                                    '</sensor></mujoco>').sensors[0].intprm.copy()
+    names = []
+    for i, link in enumerate(requested):
+        body = part.body_name(link)
+        name = f"__unienv_sensor:{element.name}:{i}" if spec.body(body) is not None else None
+        if name is not None:
+            spec.add_sensor(name=name, type=mj.mjtSensor.mjSENS_CONTACT, objtype=mj.mjtObj.mjOBJ_BODY,
+                            objname=body, intprm=template)
+        names.append(name)
+    def bind(world):
+        model = world.host_model
+        # A same-body explicit pair contributes equal-and-opposite forces to
+        # Contact. The native body selector matches just one side instead.
+        if model.nflex or np.any(model.geom_bodyid[model.pair_geom1] == model.geom_bodyid[model.pair_geom2]):
+            return None
+        return tuple(_address(world, name).slice if name is not None else None for name in names)
+
+    return AfterCompile(bind)
 
 
 def joint_effort(context, element):

@@ -8,7 +8,8 @@ import numpy as np
 
 from ..world.capabilities import PhysicsCapabilities
 from ..world.sim_world import SimWorld
-from .episode import NP
+from .episode import NP, singleton_space
+from ..state.arrays import to_numpy
 from .replay import _array_tree
 
 
@@ -67,7 +68,7 @@ class EpisodeRenderer:
     elements are not re-instantiated in the render-only role.
     """
 
-    def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None):
+    def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None, native_replay=None):
         from unienv_interface.space.space_utils.batch_utils import batch_space
 
         from ..assets._resources import fingerprint
@@ -75,7 +76,11 @@ class EpisodeRenderer:
         from ..world._compose import _compose_playback
         from ..world.make import _resolve_host_placement
 
-        self.episode = episode
+        self.episode, self.native_replay = episode, native_replay
+        if native_replay is not None and native_replay.episode is not episode:
+            raise ValueError("native_replay must be bound to the supplied episode")
+        if episode.metadata.get("canonical") is False and native_replay is None:
+            raise ValueError("Native-only playback requires a compiled NativeReplay")
         scene = episode.scene()
         if outputs is None:
             outputs = {camera.name: {"rgb": renderer} for camera in scene.cameras if "rgb" in camera.outputs}
@@ -95,11 +100,13 @@ class EpisodeRenderer:
                                   slot_modes=episode.metadata["slot_modes"])
         self.world, self.cameras = world, tuple(outputs)
         try:
-            for name, data in episode.metadata["assets"]["physics"].items():
-                if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
-                    raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
-            world._playback_space = batch_space(episode.state_space, 1)
-            world._packet = _array_tree(episode.initial["physics"], NP, None, batch=True)
+            if native_replay is None:
+                for name, data in episode.metadata["assets"]["physics"].items():
+                    if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
+                        raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
+            world._playback_space = batch_space(episode.state_space, 1) if native_replay is None else batch_space(
+                singleton_space(native_replay.world.state_space), 1)
+            world._packet = self._physics_packet(episode.initial)
             sampled = world.sampler.sample("build").values
             world._scene_values = _restore_values(sampled, episode.metadata["sampled_scene"])
             restore_effective_asset_irs(world)
@@ -109,13 +116,20 @@ class EpisodeRenderer:
             world.close()
             raise
 
+    def _physics_packet(self, packet):
+        if self.native_replay is None:
+            return _array_tree(packet["physics"], NP, None, batch=True)
+        self.native_replay._restore_packet(packet)
+        return {entity: {key: to_numpy(v) for key, v in fields.items() if not isinstance(v, Mapping)}
+                for entity, fields in self.native_replay.state().items()}
+
     def seek(self, index):
         """Render frame ``index`` (``None``: the pre-action state)."""
         packet = self.episode.initial if index is None else self.episode.frame(index)["state"]
         pipe = self.world.render_pipeline
         if "render" in packet:
             pipe.write_render_state(_array_tree(packet["render"], NP, None, batch=True))
-        self.world._packet = _array_tree(packet["physics"], NP, None, batch=True)
+        self.world._packet = self._physics_packet(packet)
         return pipe.render(self.cameras)
 
     def close(self):

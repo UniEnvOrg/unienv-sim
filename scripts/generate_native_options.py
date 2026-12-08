@@ -26,7 +26,7 @@ _ADAPTER_KEYS = {
                'nconmax', 'nccdmax', 'njmax', 'njmax_nnz'),
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
             'compilation_cache_dir'),
-    'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision'),
+    'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision', 'sap_self_contact'),
 }
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',
                   'pbd': 'PBDOptions', 'fem': 'FEMOptions', 'coupler': 'LegacyCouplerOptions'}
@@ -152,7 +152,7 @@ def genesis_options():
             row.update(default=defaults.get(k), description=row.get('description') or docs.get(k, f'Genesis {name}.{k}.'))
             if k in MANAGED:
                 row['reserved'] = MANAGED[k]
-            elif (group, k) in {('rigid', 'batch_links_info'), ('rigid', 'batch_dofs_info'), ('fem', 'enable_vertex_constraints')}:
+            elif (group, k) in {('rigid', 'batch_links_info'), ('rigid', 'batch_dofs_info')}:
                 row['reserved'] = 'Core derives this from batching, overrides or attachment requirements.'
             fields[k] = row
         groups[group] = fields

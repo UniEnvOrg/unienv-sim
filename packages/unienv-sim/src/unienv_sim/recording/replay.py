@@ -3,10 +3,14 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+import logging
 
 import numpy as np
+from unienv_interface.backends import serialize_dtype
 from unienv_interface.space import DictSpace, TupleSpace
 
+from ..errors import NativeStateMismatch
+from ..scene.contributions import SceneOpenError
 from ..state import fields as f
 from ..state.compat import check_compatible
 from .episode import NP, numpy_tree, singleton_space
@@ -59,7 +63,12 @@ class StateReplay:
         self.preflight()
 
     def preflight(self):
+        if self.episode.metadata.get("canonical") is False:
+            raise ValueError("Native-only episode requires NativeReplay with a compiled same-backend world")
         _compatible(self.episode.state_space, singleton_space(self.world.state_space))
+        self._check_sources()
+
+    def _check_sources(self):
         if self._verify_assets and self._checked_handles is not self.world.physics_assets:
             from ..assets._resources import fingerprint
 
@@ -67,6 +76,9 @@ class StateReplay:
                 if name not in self.world.physics_assets or fingerprint(self.world.physics_assets[name].ir) != asset["content_hash"]:
                     raise ValueError(f"Incompatible replay asset {name!r}: canonical content hash differs")
             self._checked_handles = self.world.physics_assets
+        self._check_render()
+
+    def _check_render(self):
         snapshot = self.episode.initial
         if self.restore_render and "render" in snapshot:
             if self.world.render_pipeline is None:
@@ -85,6 +97,75 @@ class StateReplay:
             target["render"] = _array_tree(packet["render"], NP, None, batch=True)
         w.write_record_state(target, mask=self.mask)
         return frame
+
+
+def _check_native_schema(source, target, path="_native"):
+    """Unlike portable replay, native state may not omit optional or unknown leaves."""
+    if isinstance(source, DictSpace) and isinstance(target, DictSpace):
+        if source.keys() == target.keys():
+            for key in source.keys():
+                _check_native_schema(source[key], target[key], f"{path}.{key}")
+            return
+    elif not isinstance(source, DictSpace) and not isinstance(target, DictSpace):
+        src_dtype, dst_dtype = (serialize_dtype(x.backend, x.dtype) or str(x.dtype) for x in (source, target))
+        if source.shape == target.shape and src_dtype == dst_dtype:
+            return
+    raise NativeStateMismatch("schema", f"Incompatible native replay schema at {path}", path=path)
+
+
+class NativeReplay(StateReplay):
+    """Seek native arrays in a caller-supplied world without stepping or checking scene identity."""
+
+    def preflight(self):
+        world = self.world
+        try:
+            key = (getattr(world, "_native_build_generation", None),
+                   getattr(getattr(world, "_controller_state", None), "revision", None))
+        except SceneOpenError:
+            key = (None, None)  # native_state_space supplies the typed refusal
+        if key[0] is not None and world.is_built and getattr(self, "_native_preflight", None) == key:
+            return self._native_space
+        source = self.episode.buffer.single_space["state"]
+        if "native" not in source.keys() or f.NATIVE not in source["native"].keys():
+            raise NativeStateMismatch("schema", "Episode has no native L2 recording")
+        space = world.native_state_space
+        _check_native_schema(source["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
+        recorded = self.episode.metadata.get("native_state", {}).get("engine_versions")
+        destination = space.metadata.to_dict().get("engine_versions")
+        if recorded is not None and recorded != destination:
+            logging.getLogger(__name__).warning("Native replay engine versions differ: recorded %s, destination %s",
+                                                recorded, destination)
+        self._check_render()
+        self._native_space, self._native_preflight = space, key
+        return space
+
+    def seek(self, index):
+        frame = None if index is None else self.episode.frame(index)
+        self._restore_packet(self.episode.initial if frame is None else frame["state"])
+        return frame
+
+    def _restore_packet(self, packet):
+        world = self.world
+        space = self.preflight()
+
+        def groups(value, space):
+            # HDF5 may omit empty groups. Only restore those declared by the schema.
+            if not isinstance(space, DictSpace):
+                return _array_tree(value, world.backend, world.device, batch=True)
+            if (not isinstance(value, Mapping) or value.keys() - space.keys()
+                    or any(k not in value and not isinstance(space[k], DictSpace) for k in space.keys())):
+                raise NativeStateMismatch("schema", "Native episode packet does not match its declared schema")
+            return {k: groups(value.get(k, {}) if isinstance(space[k], DictSpace) else value[k], space[k])
+                    for k in space.keys()}
+
+        target = {"native": groups(packet["native"], space)}
+        if self.restore_render and "render" in packet:
+            target["render"] = _array_tree(packet["render"], NP, None, batch=True)
+        world.write_record_state(target, mask=self.mask)
+
+    def state(self):
+        """The selected row's derived portable state on the physics device."""
+        return self.world.state(self.mask)
 
 
 def _action_check(episode, env):

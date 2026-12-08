@@ -305,6 +305,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def _finish_build(self, *, full=True):
         self._compiled = True
+        if full:
+            self._native_build_generation = object()
         items = self._record_build_decisions(full=full)
         self._parity.status = "built"
         return items
@@ -556,6 +558,55 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """
         native, updates = self._controller_state.stage(fields, mask)
         return native, lambda: self._controller_state.commit(updates)
+
+    def _require_native_state(self, detail=None, *, implemented=True):
+        from ..errors import unsupported
+        from .build_report import WORLD_RULES
+
+        if detail is None:
+            if "physics" not in self.roles:
+                detail = "this world has no physics role"
+            elif self.hosted_physics:
+                detail = "hosted physics does not transfer native state"
+            elif not self._compiled:
+                detail = "compile the world before requesting native state"
+            elif not self.capabilities.native_checkpoint:
+                detail = "no native state contract is declared"
+            elif not implemented:
+                detail = "native state is not implemented"
+            else:
+                return
+        raise unsupported(WORLD_RULES, "world.native.state", "physics/native_state",
+                          f"{self.backend_name}: {detail}", consumer=self.backend_name, role="physics")
+
+    @property
+    def native_state_space(self) -> DictSpace:
+        """Device-native checkpoint schema; whole-batch codecs expose one indivisible record."""
+        self._require_native_state(implemented=False)
+
+    def native_state(self, mask: Any = None) -> StateDict:
+        """Checkpoint packed rows (or the complete batch) without extracting portable state."""
+        self._require_native_state(implemented=False)
+
+    def write_native_state(self, native: StateDict, mask: Any = None) -> None:
+        """Restore native state without applying the portable setters."""
+        self._require_native_state(implemented=False)
+
+    def native_controller_arrays(self, mask=None):
+        """Core-owned leaves for backends building a native checkpoint."""
+        values = self._controller_state.values
+        if mask is None or not values:
+            return values
+        rows = self.backend.asarray(self.env_ids(mask), dtype=self.backend.default_index_dtype, device=self.device)
+        return {entity: {key: value[rows] for key, value in leaves.items()} for entity, leaves in values.items()}
+
+    def stage_native_controller_write(self, values, mask=None):
+        """Restore checked controller leaves after the native backend commits."""
+        from ..state.fields import CONTROLLER
+
+        _, updates = self._controller_state.stage({entity: {CONTROLLER: fields} for entity, fields in values.items()},
+                                                  mask, native=True)
+        return lambda: self._controller_state.commit(updates)
 
     @property
     @abstractmethod

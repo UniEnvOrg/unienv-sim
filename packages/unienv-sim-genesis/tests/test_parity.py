@@ -656,7 +656,7 @@ def test_genesis_unknown_constraint_schema_cannot_certify():
     assert audit_constraint_rows(None, SimpleNamespace()) is None
 
 
-def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
+def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, monkeypatch):
     from dataclasses import replace
 
     import genesis as gs
@@ -667,6 +667,13 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
 
     assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
     world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+    from unienv_sim_genesis import _upstream
+
+    assert world._batch_codec is not None  # the first native call does not prepare the layout
+    def unexpected_export(*args, **kwargs):
+        pytest.fail("native state checked compatibility after build")
+
+    monkeypatch.setattr(_upstream, "batch_checkpoint", unexpected_export)
     world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
     for _ in range(40):
         world.step()
@@ -680,6 +687,16 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
     before = world.state()
     with pytest.raises(UnsupportedError, match="requires all rows"):
         world.write_state(saved, mask)
+    # Even an all-true device mask must not launch a reduction to detect that.
+    import torch
+
+    device_mask = torch.ones(2, dtype=torch.bool, device=world.device)
+    with monkeypatch.context() as patch:
+        from unienv_sim_genesis.world import GenesisWorld
+
+        patch.setattr(GenesisWorld, "_rows", unexpected_export)
+        with pytest.raises(UnsupportedError, match="omit mask"):
+            world.write_native_state(saved, device_mask)
     _assert_tree(world.state(), before)
     path = tmp_path / "native.gstraj"
     world.save_native_checkpoint(path)
@@ -700,6 +717,43 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
     for _ in range(40):
         world.step()
     _assert_tree(world.state(), expected)
+
+
+def test_masked_scene_reset_drops_last_contact_solve(world_factory):
+    """Rigid STATE and mass are not the last solved observation record."""
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim_genesis.components import BodyProperties, Contact
+
+    world = world_factory(contact_scene(), num_envs=2)
+    contact = Contact(world, "touch", "box", points=4)
+    env = make_env(world, [contact])
+    try:
+        env.reset()
+        props = BodyProperties(world)
+        props.set("box", "mass", [[1.75], [2.5]])
+        for _ in range(80):
+            world.step()
+        scene = world.native
+        state = scene.get_state()
+        bind = world._rigids["box"]
+        mask = [True, False]
+        rows = world._rows(mask)
+        position = host(bind.native.get_qpos(envs_idx=rows)).copy()
+        last_force = host(contact.get_observation(mask)["net_force"]).copy()
+        assert last_force[0, 0, 2] > 5.
+        props.set("box", "mass", [[4.]], mask)
+        world.step()
+        props.set("box", "mass", [[1.75]], mask)
+        scene.reset(state, envs_idx=rows)
+        np.testing.assert_array_equal(host(bind.native.get_qpos(envs_idx=rows)), position)
+        np.testing.assert_array_equal(host(props.get("box", "mass", mask)), [[1.75]])
+        world._state_changed(rows)
+        world._valid_contacts[rows] = True
+        assert not np.array_equal(host(contact.get_observation(mask)["net_force"]), last_force)
+        assert host(scene.sim.steps).tolist() == [0, 81]
+    finally:
+        env.close()
 
 
 @pytest.mark.parametrize("mode,convex", [("mesh", False), ("convex_hull", True), ("convex_decomposition", True)])
@@ -857,3 +911,92 @@ def test_mesh_collision_options_reject_non_mapping():
         validate_world_keys({"mesh_collision": False})
     with pytest.raises(ValueError, match="mesh_collision.*mapping"):
         mesh_collision_options(None, False)
+
+
+def test_l2_episode_records_one_genesis_env_and_refuses_to_split_batch(world_factory, tmp_path):
+    pytest.importorskip("h5py")
+    pytest.importorskip("unienv_data")
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import contact_scene, initialize
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.nodes import RecordingNode
+    from unienv_sim.recording import Episode, NativeReplay
+
+    scene = contact_scene()
+    world = world_factory(scene, num_envs=2)
+    recorder = RecordingNode(world, directory=tmp_path / "batch", level="L2", canonical=False)
+    env = make_env(world, [recorder])
+    try:
+        with pytest.raises(UnsupportedError, match="cannot split a whole-batch checkpoint") as exc:
+            env.reset()
+        assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+    finally:
+        env.close()
+    world = world_factory(scene, num_envs=1)
+    recorder = RecordingNode(world, directory=tmp_path / "one", level="L2", canonical=False)
+    env = make_env(world, [recorder])
+    try:
+        env.reset()
+        env.step(None)
+        expected = world.state()
+    finally:
+        env.close()
+    target = initialize(world_factory(scene, num_envs=1))
+    with Episode(recorder.episodes[0]) as episode:
+        assert episode.metadata["native_state"]["whole_batch"]
+        replay = NativeReplay(target, episode, restore_render=False)
+        replay.seek(0)
+        _assert_tree(replay.state(), expected)
+
+
+def test_native_checkpoint_refuses_unrecordable_physics_callback(world_factory):
+    from unienv_sim import NativeElement
+    from unienv_sim.conformance.scenes import contact_scene, initialize
+    from unienv_sim.errors import UnsupportedError
+
+    world = world_factory(contact_scene())
+    world.scene.add(NativeElement("custom", "genesis:physics", "callback", callback=lambda ctx, el: None))
+    initialize(world)
+    with pytest.raises(UnsupportedError, match="cannot capture effects of unrecordable physics callbacks") as exc:
+        world.native_state()
+    assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+
+
+def test_native_checkpoint_refuses_slots(world_factory):
+    from unienv_sim.errors import UnsupportedError
+
+    body = Asset(AssetIR("box", "box", (_link("box"),)))
+    slot = ObjectSlot("slot", [ObjectSpec("box", body)], mode="park")
+    world = initialize(world_factory(SceneSpec(.02, slots=[slot]), num_envs=2))
+    with pytest.raises(UnsupportedError, match="requires a rigid scene without slots") as exc:
+        world.native_state()
+    assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+
+
+def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim_genesis import components
+    from unienv_sim_genesis._upstream import batch_checkpoint, checkpoint_arrays
+
+    world = make_world(contact_scene(), physics="genesis", device=genesis_device, num_envs=2)
+    try:
+        initialize(world)
+        codec = world._checkpoint_codec()
+        for _ in range(50):
+            world.step()
+        components.BodyProperties(world).set("box", "mass", [[1.75], [2.5]])
+        world.step()
+        full = checkpoint_arrays(batch_checkpoint(world.native))
+        boundary = world.native.rigid_solver.save_checkpoint(boundary_only=True).arrays
+        assert "rigid_info.qpos" in boundary
+        assert {"dyn_info.links.inertial_mass", "dyn_info.links.inertial_i"} <= full["solvers"]["RigidSolver"].keys() - boundary.keys()
+        fast = codec._capture_scene()
+        from unienv_sim.conformance._native_state_process import _flatten
+
+        for (name, expected), (actual_name, value) in zip(_flatten(full), _flatten(fast), strict=True):
+            assert name == actual_name
+            assert expected.shape == value.shape and expected.dtype == value.dtype, name
+            assert expected.tobytes() == value.tobytes(), name
+    finally:
+        world.close()

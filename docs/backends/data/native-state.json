@@ -1,0 +1,642 @@
+{
+  "kind": "native-state-benchmark",
+  "fixture": "Contact box/floor and one actuated arm per environment; no cameras",
+  "hardware": {
+    "cpu": "Intel Xeon Gold 6154",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition"
+  },
+  "scope": "Warm synchronized physics and state calls; excludes compilation and recording I/O",
+  "measurements": {
+    "mujoco": {
+      "backend": "mujoco",
+      "envs": 32,
+      "steps": 250,
+      "device": "None",
+      "engine_versions": {
+        "mujoco": "4.0.1"
+      },
+      "native_bytes": 2418,
+      "native_batch_bytes": 77376,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 828.42,
+        "step_and_native": 2293.22,
+        "restore_and_portable": 1257.87
+      },
+      "samples": {
+        "step_and_portable": [
+          821.57,
+          831.71,
+          828.42
+        ],
+        "step_and_native": [
+          2293.22,
+          2260.32,
+          2322.28
+        ],
+        "restore_and_portable": [
+          1257.87,
+          1253.23,
+          1268.59
+        ]
+      },
+      "native_force": false
+    },
+    "mjwarp": {
+      "backend": "mjwarp",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "mujoco": "4.0.1",
+        "mujoco-warp": "4.0.1",
+        "warp-lang": "1.19.0"
+      },
+      "native_bytes": 1493,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 647.17,
+        "step_and_native": 470.12,
+        "restore_and_portable": 1227.72
+      },
+      "samples": {
+        "step_and_portable": [
+          647.17,
+          645.63,
+          687.41
+        ],
+        "step_and_native": [
+          470.12,
+          469.51,
+          471.29
+        ],
+        "restore_and_portable": [
+          1224.58,
+          1305.56,
+          1227.72
+        ]
+      }
+    },
+    "mjx": {
+      "backend": "mjx",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "mujoco": "4.0.1",
+        "mujoco-mjx": "4.0.1",
+        "jax": "0.12.0.1",
+        "jaxlib": "0.12.0.1"
+      },
+      "native_bytes": 3670,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 3132.41,
+        "step_and_native": 2797.73,
+        "restore_and_portable": 3946.25
+      },
+      "samples": {
+        "step_and_portable": [
+          3132.41,
+          3014.18,
+          3472.95
+        ],
+        "step_and_native": [
+          2797.73,
+          2669.13,
+          2855.04
+        ],
+        "restore_and_portable": [
+          4350.35,
+          3754.74,
+          3946.25
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "backend": "isaaclab-newton",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "isaaclab": "3.0.0",
+        "newton": "1.6.1",
+        "mujoco": "3.12.0",
+        "mujoco-warp": "3.12.0",
+        "warp-lang": "1.17.0"
+      },
+      "native_bytes": 2658,
+      "portable_bytes": 196,
+      "microseconds": {
+        "step_and_portable": 914.93,
+        "step_and_native": 1538.35,
+        "restore_and_portable": 2248.05
+      },
+      "samples": {
+        "step_and_portable": [
+          924.52,
+          914.93,
+          914.23
+        ],
+        "step_and_native": [
+          1538.35,
+          1691.98,
+          1450.52
+        ],
+        "restore_and_portable": [
+          2248.05,
+          2057.27,
+          2286.36
+        ]
+      }
+    },
+    "genesis-cpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cpu",
+      "engine_versions": {
+        "genesis-world": "1.5.0",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 12561.5625,
+      "native_batch_bytes": 401970,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 1711.45,
+        "step_and_native": 6885.33,
+        "restore_and_portable": 9399.68
+      },
+      "samples": {
+        "step_and_portable": [
+          1711.45,
+          1826.38,
+          1708.55
+        ],
+        "step_and_native": [
+          6885.33,
+          6924.39,
+          6670.59
+        ],
+        "restore_and_portable": [
+          9528.04,
+          9399.68,
+          9262.3
+        ]
+      }
+    },
+    "genesis-gpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.5.0",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 12561.5625,
+      "native_batch_bytes": 401970,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 1854.22,
+        "step_and_native": 8444.53,
+        "restore_and_portable": 11864.52
+      },
+      "samples": {
+        "step_and_portable": [
+          1945.2,
+          1845.45,
+          1854.22
+        ],
+        "step_and_native": [
+          8531.9,
+          8444.53,
+          8377.65
+        ],
+        "restore_and_portable": [
+          11864.52,
+          12073.16,
+          11744.08
+        ]
+      }
+    },
+    "mujoco-dense-contact": {
+      "backend": "mujoco",
+      "envs": 32,
+      "steps": 250,
+      "device": "None",
+      "engine_versions": {
+        "mujoco": "4.0.1"
+      },
+      "native_bytes": 2082,
+      "native_batch_bytes": 66624,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 953.99,
+        "step_and_native": 412.94,
+        "restore_and_portable": 1247.53
+      },
+      "samples": {
+        "step_and_portable": [
+          953.99,
+          809.24,
+          978.59
+        ],
+        "step_and_native": [
+          557.86,
+          412.94,
+          339.32
+        ],
+        "restore_and_portable": [
+          1304.08,
+          1247.53,
+          1231.86
+        ]
+      },
+      "native_force": true
+    }
+  },
+  "before_compaction": {
+    "mujoco": {
+      "backend": "mujoco",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "mujoco": "4.0.1"
+      },
+      "native_bytes": 2498,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 833.8,
+        "step_and_native": 2281.23,
+        "restore_and_portable": 1119.88
+      },
+      "samples": {
+        "step_and_portable": [
+          826.92,
+          833.8,
+          937.06
+        ],
+        "step_and_native": [
+          2281.23,
+          2345.58,
+          2234.88
+        ],
+        "restore_and_portable": [
+          1088.58,
+          1119.88,
+          1130.03
+        ]
+      }
+    },
+    "mjwarp": {
+      "backend": "mjwarp",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "mujoco": "4.0.1",
+        "mujoco-warp": "4.0.1",
+        "warp-lang": "1.19.0"
+      },
+      "native_bytes": 1493,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 674.15,
+        "step_and_native": 475.94,
+        "restore_and_portable": 1233.34
+      },
+      "samples": {
+        "step_and_portable": [
+          674.15,
+          634.07,
+          677.82
+        ],
+        "step_and_native": [
+          475.94,
+          474.39,
+          503.78
+        ],
+        "restore_and_portable": [
+          1233.34,
+          1230.55,
+          1327.95
+        ]
+      }
+    },
+    "mjx": {
+      "backend": "mjx",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "mujoco": "4.0.1",
+        "mujoco-mjx": "4.0.1",
+        "jax": "0.12.0.1",
+        "jaxlib": "0.12.0.1"
+      },
+      "native_bytes": 18410,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 3291.49,
+        "step_and_native": 3419.44,
+        "restore_and_portable": 5349.01
+      },
+      "samples": {
+        "step_and_portable": [
+          3586.2,
+          3291.49,
+          2971.27
+        ],
+        "step_and_native": [
+          3411.57,
+          3745.24,
+          3419.44
+        ],
+        "restore_and_portable": [
+          5648.41,
+          5349.01,
+          4890.25
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "backend": "isaaclab-newton",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "isaaclab": "3.0.0",
+        "newton": "1.6.1",
+        "mujoco": "3.12.0",
+        "mujoco-warp": "3.12.0",
+        "warp-lang": "1.17.0"
+      },
+      "native_bytes": 2557,
+      "portable_bytes": 196,
+      "microseconds": {
+        "step_and_portable": 913.79,
+        "step_and_native": 1073.52,
+        "restore_and_portable": 2095.71
+      },
+      "samples": {
+        "step_and_portable": [
+          913.79,
+          910.39,
+          923.63
+        ],
+        "step_and_native": [
+          1039.78,
+          1208.12,
+          1073.52
+        ],
+        "restore_and_portable": [
+          2095.71,
+          2107.66,
+          2041.06
+        ]
+      }
+    }
+  },
+  "before_review": {
+    "mujoco": {
+      "backend": "mujoco",
+      "envs": 32,
+      "steps": 250,
+      "engine_versions": {
+        "mujoco": "4.0.1"
+      },
+      "native_bytes": 2082,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 889.78,
+        "step_and_native": 361.67,
+        "restore_and_portable": 1069.98
+      },
+      "samples": {
+        "step_and_portable": [
+          857.97,
+          1015.25,
+          889.78
+        ],
+        "step_and_native": [
+          351.49,
+          361.67,
+          375.51
+        ],
+        "restore_and_portable": [
+          1054.75,
+          1069.98,
+          1135.94
+        ]
+      }
+    },
+    "genesis-cpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cpu",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 1936.78,
+        "step_and_native": 6381.54,
+        "restore_and_portable": 8244.07
+      },
+      "samples": {
+        "step_and_portable": [
+          1936.78,
+          1718.25,
+          3159.7
+        ],
+        "step_and_native": [
+          6222.12,
+          6774.16,
+          6381.54
+        ],
+        "restore_and_portable": [
+          8101.9,
+          8370.28,
+          8244.07
+        ]
+      }
+    },
+    "genesis-gpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 2267.9,
+        "step_and_native": 10720.24,
+        "restore_and_portable": 12811.37
+      },
+      "samples": {
+        "step_and_portable": [
+          2282.56,
+          2267.9,
+          1805.13
+        ],
+        "step_and_native": [
+          11317.23,
+          10720.24,
+          8851.83
+        ],
+        "restore_and_portable": [
+          12858.73,
+          12811.37,
+          11774.7
+        ]
+      }
+    }
+  },
+  "before_genesis_1_5": {
+    "genesis-cpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cpu",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 2012.46,
+        "step_and_native": 3215.32,
+        "restore_and_portable": 12012.18
+      },
+      "samples": {
+        "step_and_portable": [
+          1826.1,
+          2246.67,
+          2012.46
+        ],
+        "step_and_native": [
+          3092.99,
+          3284.16,
+          3215.32
+        ],
+        "restore_and_portable": [
+          10137.78,
+          13700.74,
+          12012.18
+        ]
+      }
+    },
+    "genesis-gpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 1854.07,
+        "step_and_native": 3491.41,
+        "restore_and_portable": 11267.25
+      },
+      "samples": {
+        "step_and_portable": [
+          1854.07,
+          1718.93,
+          2146.81
+        ],
+        "step_and_native": [
+          3491.41,
+          3402.18,
+          3559.97
+        ],
+        "restore_and_portable": [
+          12068.84,
+          11267.25,
+          11230.79
+        ]
+      }
+    }
+  },
+  "genesis_1_5_fused_capture": {
+    "cuda_end_to_end": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.5.0",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 12559.53125,
+      "native_batch_bytes": 401905,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 2552.66,
+        "step_and_native": 2765.31,
+        "restore_and_portable": 13471.53
+      },
+      "samples": {
+        "step_and_portable": [
+          2350.38,
+          2583.63,
+          2552.66
+        ],
+        "step_and_native": [
+          2761.99,
+          2765.31,
+          3040.58
+        ],
+        "restore_and_portable": [
+          13471.53,
+          12391.63,
+          13615.19
+        ]
+      }
+    },
+    "raw_scene_capture_microseconds": {
+      "cpu": {
+        "fused": [
+          461.52,
+          476.96,
+          569.69
+        ],
+        "full": [
+          5356.1,
+          5462.1,
+          5086.37
+        ]
+      },
+      "cuda": {
+        "fused": [
+          1595.69,
+          1509.06,
+          1706.63
+        ],
+        "full": [
+          6724.01,
+          7515.16,
+          7549.42
+        ]
+      }
+    },
+    "note": "Raw capture used three windows of 200 iterations within the same process, after a live mass edit. Full and fused packets were identical byte for byte. End-to-end before/after rows were measured on different runs under shared load."
+  }
+}

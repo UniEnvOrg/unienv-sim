@@ -340,3 +340,24 @@ def test_active_contact_audit_checks_only_populated_jax_rows(batched_types):
     assert audit_active_contacts(data)["active_contacts"] == 0
     impl.efc_J[:, -1, -1] = np.nan
     assert audit_active_contacts(data) is None
+
+
+def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
+    from unienv_sim import NativeStateMismatch
+
+    with jax.enable_x64(False):
+        world = initialize(make_world(arm_scene(), physics="mjx", device="cpu", num_envs=2))
+        try:
+            packet = world.native_state()
+            parameters = packet["_native"]["mjx"]["parameters"]
+            saved = np.array(parameters["body_mass"])
+            assert saved.dtype == np.float32
+            parameters["body_mass"] = saved.astype(np.float64) * 2
+            assert jax.device_put(parameters["body_mass"]).dtype == np.float32
+            with pytest.raises(NativeStateMismatch, match="incompatible checkpoint dtype") as exc:
+                world.write_native_state(packet)
+            assert exc.value.reason == "schema"
+            assert exc.value.path.endswith(".parameters.body_mass")
+            np.testing.assert_array_equal(world.native_state()["_native"]["mjx"]["parameters"]["body_mass"], saved)
+        finally:
+            world.close()

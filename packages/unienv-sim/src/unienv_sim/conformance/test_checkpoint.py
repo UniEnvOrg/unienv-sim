@@ -78,9 +78,119 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     world.write_state(world.state(empty, include_native=True), empty)
     initialize(world)
     before = world.state(include_native=True)
-    with pytest.raises(ValueError, match="compiled model"):
-        world.write_state(all_saved)
+    malformed = world.native_state()
+    malformed[f.NATIVE][sim_backend].pop("integration")
+    from unienv_sim import NativeStateMismatch
+
+    with pytest.raises(NativeStateMismatch, match="incompatible checkpoint keys"):
+        world.write_native_state(malformed)
     _assert_tree(world.state(include_native=True), before)
+    world.write_state(all_saved)
+    _assert_tree(world.state(), {key: value for key, value in all_saved.items() if key != f.NATIVE})
+
+    # The filtered actuator deliberately has real activation history. Zeroing
+    # it leaves the current L0/L1 alone but must change the next integration.
+    from mujoco import mj_stateSize, mjtState
+
+    world.step()
+    expected_velocity = host(world.state()["arm"][f.JOINT_VEL]).copy()
+    edited = world.native_state()
+    packet = edited[f.NATIVE][sim_backend]
+    original = all_saved[f.NATIVE][sim_backend]
+    if sim_backend == "mujoco":
+        packed = host(original["integration"]).copy()
+        prefix = sum(mj_stateSize(world.host_model, flag) for flag in (mjtState.mjSTATE_TIME, mjtState.mjSTATE_QPOS, mjtState.mjSTATE_QVEL))
+        activation = packed[:, prefix:prefix + world.host_model.na]
+        assert np.any(activation != 0)
+        activation.fill(0.)
+        packet.update(original, integration=packed)
+    else:
+        integration = dict(original["integration"])
+        activation = host(integration["act"])
+        assert np.any(activation != 0)
+        integration["act"] = np.zeros_like(activation)
+        packet.update(original, integration=integration)
+    world.write_native_state(edited)
+    world.step()
+    assert np.max(np.abs(host(world.state()["arm"][f.JOINT_VEL]) - expected_velocity)) > 1e-6
+
+
+def test_native_checkpoint_refuses_sleeping(create_world, sim_backend):
+    if sim_backend not in {"mujoco", "mjwarp"}:
+        pytest.skip("MuJoCo-family sleeping checkpoint refusal")
+    from unienv_sim.errors import UnsupportedError
+
+    world = initialize(create_world(arm_scene(), num_envs=2, options={"option": {"enableflags": ["sleep"]}}))
+    with pytest.raises(UnsupportedError, match="sleeping") as refused:
+        world.native_state()
+    assert refused.value.items[0].rule_id == "world.native.state"
+
+
+def test_native_checkpoint_validates_schema_and_indices(create_world, sim_backend, physics):
+    if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
+        pytest.skip("MuJoCo-family native leaves")
+    from dataclasses import replace
+    from unienv_sim import NativeStateMismatch, ObjectSlot, ObjectSpec
+    from .scenes import asset
+
+    slot = ObjectSlot("options", [ObjectSpec("a", asset("box.urdf")), ObjectSpec("b", asset("box.urdf"))],
+                      p=[1., 0.], mode="reload" if sim_backend == "mjx" else "park")
+    world = initialize(create_world(replace(arm_scene(), slots=[slot]), num_envs=2))
+    before = world.native_state()
+    assert "fingerprint" not in world.native_state_space.metadata
+    assert not {"model", "version"} & before[f.NATIVE][sim_backend].keys()
+
+    def replace_leaf(packet, path, change):
+        group = packet[f.NATIVE][sim_backend]
+        for part in path[:-1]:
+            group = group[part]
+        group[path[-1]] = change(host(group[path[-1]]).copy())
+
+    params = ("parameters", "body_mass")
+    indices = ("last_solve", "contact", "geom") if sim_backend == "mjx" else ("choices", "options")
+    for path, change, reason in ((params, lambda a: a[..., :-1], "schema"),
+                                 (params, lambda a: a.astype(np.int32), "schema"),
+                                 (indices, lambda a: np.full_like(a, 99), "index"),
+                                 (indices, lambda a: np.full_like(a, -3), "index")):
+        packet = world.native_state()
+        replace_leaf(packet, path, change)
+        with pytest.raises(NativeStateMismatch) as refused:
+            world.write_native_state(packet)
+        assert refused.value.reason == reason and refused.value.path.endswith(".".join(path))
+        _assert_tree(world.native_state(), before)
+
+    # Non-physical floats in fields that are not indices are passed through.
+    space = world.state_space["arm"][f.ACTUATOR_TARGET_POS]
+    world._controller_state.register("arm", "raw", space, world.backend.zeros(space.shape, dtype=space.dtype,
+                                                                            device=world.device))
+    packet = world.native_state()
+    replace_leaf(packet, ("controllers", "arm", "raw"), lambda a: np.full_like(a, np.nan))
+    world.write_native_state(packet)
+    assert np.isnan(host(world.native_state()[f.NATIVE][sim_backend]["controllers"]["arm"]["raw"])).all()
+
+
+def test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema(create_world, sim_backend):
+    if sim_backend != "mjwarp":
+        pytest.skip("MJWarp capacity options")
+    from .scenes import contact_scene
+
+    source = initialize(create_world(contact_scene(), num_envs=2, options={"njmax": 6}))
+    target = initialize(create_world(contact_scene(), num_envs=2))
+    target.write_native_state(source.native_state())
+    _assert_tree(target.state(), source.state())
+
+
+def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
+    if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
+        pytest.skip("native checkpoint process fixture uses MuJoCo-family sensors")
+    import subprocess
+    import sys
+
+    path = str(tmp_path / "checkpoint.npz")
+    for mode in ("capture", "restore"):
+        result = subprocess.run([sys.executable, "-m", "unienv_sim.conformance._native_state_process", mode,
+                                 sim_backend, path], capture_output=True, text=True, timeout=240., check=False)
+        assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_native_batch_checkpoint(create_world, sim_backend, physics, record_property):
@@ -118,3 +228,21 @@ def test_native_batch_checkpoint(create_world, sim_backend, physics, record_prop
         world.step()
     _assert_tree(world.state(), expected)
     record_property("parity", [claim(f"{sim_backend}:physics", "adapter.batch_checkpoint", "native")])
+
+
+def test_genesis_native_checkpoint_cross_process(sim_backend, physics, tmp_path, record_property):
+    if sim_backend != "genesis" or not physics.capabilities.native_batch_checkpoint:
+        pytest.skip("Genesis whole-batch checkpoint only")
+    import os
+    import subprocess
+    import sys
+
+    from .parity_evidence import claim
+
+    path = str(tmp_path / "genesis.npz")
+    device = os.environ.get("UNIENV_GENESIS_TEST_DEVICE", "cpu")
+    for mode in ("capture", "restore", "different_model", "different_batch"):
+        result = subprocess.run([sys.executable, "-m", "unienv_sim.conformance._genesis_checkpoint_process",
+                                 mode, path, device], capture_output=True, text=True, timeout=240., check=False)
+        assert result.returncode == 0, f"{mode}: {result.stdout}{result.stderr}"
+    record_property("parity", [claim("genesis:physics", "adapter.batch_checkpoint", "native")])

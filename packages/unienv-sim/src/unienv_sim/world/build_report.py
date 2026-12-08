@@ -38,6 +38,7 @@ OUTPUT_RULES = ParityRules("output", (
 ))
 WORLD_RULES = ParityRules("world", (
     ParityRule("world.native.batch_checkpoint", "physics.native_batch_checkpoint", "refused", "require whole-batch checkpoint support"),
+    ParityRule("world.native.state", "physics.native_state", "refused", "native state unavailable"),
     ParityRule("world.native.binding", "physics.native_binding", "refused", "native binding unavailable"),
     ParityRule("world.reload.unsupported", "physics.masked_reload", "refused", "reject masked reload"),
     ParityRule("world.host.conflict", "world.host", "refused", "require one host for fused roles"),

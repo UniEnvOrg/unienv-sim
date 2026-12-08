@@ -27,6 +27,14 @@ class IMU(IMUNode):
         # The native body for a collapsed fixed descendant is the weld root.
         # Canonical FK still supplies the authored relative mounting transform.
         self._collapsed = self._binding.welded_static and self.mount[1] != self._binding.ir.root
+        if not w.uses_kit:
+            dtype = w.state_space[self.mount[0]]["root_pose"].dtype
+            placeholder = torch.empty((w.batch_size, 2, 3), device=w.device, dtype=dtype)
+            w._checkpoint_imus[self._element] = (self._solved_imu, placeholder)
+
+    def _solved_imu(self, rows):
+        data = self._imu.data
+        return torch.stack((data.lin_acc_b.torch[rows], data.ang_vel_b.torch[rows]), dim=1)
 
     def get_observation(self):
         data = self._imu.data
@@ -49,8 +57,12 @@ class IMU(IMUNode):
         else:
             omega = bind.native.data.body_link_vel_w.torch[:, self._native_body, 3:]
             reset_gyro = inverse_rotate(q, omega, self.backend)
-        return self.imu_observation(torch.where(valid, data.lin_acc_b.torch, torch.nan),
-                            torch.where(valid, data.ang_vel_b.torch, reset_gyro), q)
+        accel, gyro = data.lin_acc_b.torch, data.ang_vel_b.torch
+        if not self.world.uses_kit:
+            saved = self.world._checkpoint_imus[self._element][1]
+            restored = self.world._checkpoint_contact_rows[:, None]
+            accel, gyro = torch.where(restored, saved[:, 0], accel), torch.where(restored, saved[:, 1], gyro)
+        return self.imu_observation(torch.where(valid, accel, torch.nan), torch.where(valid, gyro, reset_gyro), q)
 
 
 class NewtonRange(RangeNode):

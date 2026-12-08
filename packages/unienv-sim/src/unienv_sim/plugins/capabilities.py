@@ -41,7 +41,7 @@ class PhysicsCapabilities:
     masked_reload: bool = False
     #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
     native_checkpoint: bool = False
-    #: Same compiled scene and whole batch; does not imply masked L2 restore.
+    #: Matching compiled model and complete batch; does not imply masked L2 restore.
     native_batch_checkpoint: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).
     body_pose_in_state: bool = False

@@ -2,6 +2,8 @@
 
 import torch
 import warp as wp
+from unienv_sim_mujoco._checkpoint_sensor import SolvedSensor
+from unienv_sim_mujoco._tactile import tactile_key
 from ._upstream import contact_force_fn, vec5
 
 
@@ -54,4 +56,4 @@ def tactile(world, entity, link, pose, size, shape, depth):
                 wp.launch(_pressure, dim=d.naconmax, inputs=[*args, wp.from_torch(out)], device=str(world.device))
         return torch.where(torch.isnan(world._contact[:, :1, :1]), torch.nan, out)
 
-    return read
+    return SolvedSensor(world, tactile_key(entity, link, pose, size, shape, depth), shape, read, dtype=torch.float32)

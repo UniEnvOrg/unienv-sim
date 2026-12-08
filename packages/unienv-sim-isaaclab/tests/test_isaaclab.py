@@ -1472,3 +1472,55 @@ def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs, layers
     print(f"Kit cloth scale: environments={num_envs}; cloths per env={layers}; pairs={capacity}; "
           f"FDs={resources['open_files']}; setup={setup:.2f} s; peak RSS="
           f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20:.2f} GiB")
+
+
+def test_native_state_public_restore(isaac_backend, tmp_path):
+    """Compare the public checkpoint boundaries in fresh simulator processes."""
+    import os
+    from pathlib import Path
+
+    probe = Path(__file__).with_name('_native_state_process.py')
+    checkpoint = tmp_path / 'state.npz'
+    upstream = {**os.environ, 'OMNI_KIT_ACCEPT_EULA': 'YES'}
+    modes = ('capture', 'restore', 'ablate') if isaac_backend == 'isaaclab-newton' else ('capture', 'restore')
+    for mode in modes:
+        command = ('restore' if mode == 'ablate' else mode, isaac_backend, str(checkpoint))
+        env = {**upstream, 'UNIENV_NEWTON_ABLATE_WARMSTART': '1'} if mode == 'ablate' else upstream
+        proc = subprocess.run([sys.executable, str(probe), *command],
+                              env=env, capture_output=True, text=True, timeout=240, check=False)
+        assert proc.returncode == 0, proc.stdout + proc.stderr
+
+
+def test_newton_native_masked_clone_translation(isaac_backend):
+    """A transferred contact sample is exact, but translating float32 world state is not."""
+    if isaac_backend != 'isaaclab-newton':
+        pytest.skip('Newton solver checkpoint only')
+    from dataclasses import replace
+
+    from unienv_sim import make_env, make_world
+    from unienv_sim.conformance.scenes import arm_scene, contact_scene, host
+    from unienv_sim.plugins import resolve_component
+    from unienv_sim.state import fields as f
+
+    world = make_world(replace(contact_scene(), robots=arm_scene().robots), physics=isaac_backend, num_envs=2)
+    touch = resolve_component(isaac_backend, 'Contact')(world, 'touch', 'box')
+    env = make_env(world, [touch])
+    source, target = [True, False], [False, True]
+    try:
+        env.reset()
+        pose = host(world.state(source)['box'][f.ROOT_POSE]).copy()
+        pose[:, 0] += .013281274
+        world.write_state({'box': {f.ROOT_POSE: pose}}, source)
+        for _ in range(60):
+            world.step()
+        before = host(world.state(source)['box'][f.ROOT_POSE]).copy()
+        force = host(touch.get_observation(source)['net_force']).copy()
+        assert force[0, 0, 2] > 0
+        world.write_native_state(world.native_state(source), target)
+        after = host(world.state(target)['box'][f.ROOT_POSE])
+        assert 0 < np.max(np.abs(after[0, :3] - before[0, :3])) < 2e-6
+        assert host(world.state(source)['box'][f.ROOT_POSE]).tobytes() == before.tobytes()
+        assert host(touch.get_observation(target)['net_force']).tobytes() == force.tobytes()
+        assert world.native_state_space.metadata['rung'] == 'approximated'
+    finally:
+        env.close()

@@ -220,7 +220,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._reset_mask = wp.to_torch(self._wp_reset)
             self._parked = tuple(p for p in self._parts.values() if p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
+            self._checkpoint_sensors = {}
+            self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
+            self._native_sensor_rows_dirty = False
             self._prepare_sensor_frames()
+            self._checkpoint = Checkpoint(self)
             self._capture_graphs()
             self._launch(self._graphs["pose"])
 
@@ -252,7 +256,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         self._checkpoint_fields = sorted(fields)
-        self._checkpoint = Checkpoint("mjwarp")
         if "render" in self.roles:
             fields.update(("geom_rgba", *_BATCH_LIGHTS))
             if self._slots:
@@ -357,6 +360,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     bind_tactile_reader = tactile
 
     def step(self):
+        if self._native_sensor_rows_dirty:
+            self._native_sensor_rows.zero_()
+            self._native_sensor_rows_dirty = False
         if "step" not in self._graphs:
             # CUDA capture records launches without executing them. Launch the
             # recorded graph exactly once below, as with eager capture.
@@ -375,6 +381,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         else:
             self._reset_mask.copy_(self._mask(mask))
             self._contact[self._reset_mask] = torch.nan
+        if self._native_sensor_rows_dirty:
+            self._native_sensor_rows[self._reset_mask] = False
+            if mask is None:
+                self._native_sensor_rows_dirty = False
         self._launch(self._graphs["reset"])
         self._invalidate_render_transforms()
         self._cached = None
@@ -429,15 +439,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            if self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
-                raise ValueError("mjwarp: native checkpoints do not support sleeping")
-            rows = self._rows(mask)
-            packed = self.batch_size if mask is None else len(rows)
-
-            def copy(tree):
-                return {k: copy(v) if isinstance(v, dict) else v[rows].clone() for k, v in tree.items()}
-
-            return self._checkpoint.pack(self.state(mask), copy(self._checkpoint_layout()), packed)
+            return {**self.state(mask), **self.native_state(mask)}
         if mask is None and self._cached is not None:
             return self.overlay_controller_state(self._cached)
         rows = self._rows(mask)
@@ -537,22 +539,63 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             raise ValueError("mjwarp: nonfinite state or invalid quaternion")
         return patches
 
+    def _require_checkpoint(self):
+        self._require_native_state()
+        if self._host.opt.enableflags & mj.mjtEnableBit.mjENBL_SLEEP:
+            self._require_native_state("native checkpoints do not support sleeping")
+
+    @property
+    def native_state_space(self):
+        self._require_checkpoint()
+        return self._checkpoint.space(self._checkpoint_layout())
+
+    def native_state(self, mask=None):
+        self._require_checkpoint()
+        rows = self._rows(mask)
+
+        def copy(tree):
+            return {k: copy(v) if isinstance(v, dict) else v.clone() if mask is None else v[rows]
+                    for k, v in tree.items()}
+
+        layout = self._checkpoint_layout()
+        layout["solved_sensors"] = {k: sensor() for k, sensor in self._checkpoint_sensors.items()}
+        return self._checkpoint.pack(copy(layout))
+
     def _checkpoint_layout(self):
         return {
-            "integration": {k: self._data_view(k) for k in _INTEGRATION},
-            "parameters": {k: wp.to_torch(getattr(self._model, k)) for k in self._checkpoint_fields},
+            "integration": {k: v for k in _INTEGRATION if (v := self._data_view(k)).numel()},
+            "parameters": {k: v for k in self._checkpoint_fields if (v := wp.to_torch(getattr(self._model, k))).numel()},
             "choices": self._choices,
             "active": {p.key: p.active for parts in self._slots.values() for p in parts},
             "parking": {p.key: wp.to_torch(p.park_q) for p in self._parked},
             "values": {p.key: p.values for p in self._parts.values()},
+            "controllers": self.native_controller_arrays(),
+            "contact_force": self._contact,
+            "sensor_inputs": self._checkpoint_sensor_inputs(),
+            "solved_sensors": {k: sensor.saved for k, sensor in self._checkpoint_sensors.items()},
         }
 
-    def _restore_checkpoint(self, fields, mask):
+    def _checkpoint_sensor_inputs(self):
+        fields = ("sensordata",) if self._host.nsensordata else ()
+        derived = {row["kind"] for row in self.sensor_selections.values() if row["computed"] == "derived"}
+        if "JointTorque" in derived:
+            fields += ("qfrc_actuator",)
+        if "IMU" in derived:
+            fields += ("cvel", "subtree_com")
+        if "ForceTorque" in derived:
+            fields += ("cfrc_int",) + (() if "IMU" in derived else ("subtree_com",))
+        result = {k: self._data_view(k) for k in fields}
+        if self._sensor_frame_ids:
+            result["frames"] = self._sensor_frames
+        return result
+
+    def write_native_state(self, fields, mask=None):
+        self._require_checkpoint()
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
         layout = self._checkpoint_layout()
         payload = self._checkpoint.validate(fields, n, layout, self._tensor)
-        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        commit = self.stage_native_controller_write(payload.pop("controllers"), mask)
         if not n:
             return
 
@@ -564,10 +607,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     target[k][rows] = v
 
         restore(layout, payload)
+        self._native_sensor_rows[rows] = True
+        self._native_sensor_rows_dirty = True
         for parts in self._slots.values():
             for part in parts:
                 self._set_visibility(part, rows)
-        self._contact[rows] = torch.nan
         self._launch(self._graphs["pose"])
         self._invalidate_render_transforms()
         self._cached = None
@@ -625,7 +669,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def write_state(self, fields: StateDict, mask: torch.Tensor | np.ndarray | None = None) -> None:
         if f.NATIVE in fields:
-            self._restore_checkpoint(fields, mask)
+            self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
             return
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
@@ -656,6 +700,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._put(self._data_view("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
         self._data_view("qacc_warmstart")[rows] = 0
         self._contact[rows] = torch.nan
+        if self._native_sensor_rows_dirty:
+            self._native_sensor_rows[rows] = False
+            if mask is None:
+                self._native_sensor_rows_dirty = False
         self._launch(self._graphs["pose"])
         self._invalidate_render_transforms()
         self._cached = None

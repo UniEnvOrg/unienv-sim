@@ -42,7 +42,7 @@ from ._rng import preserve_rng, snapshot_rng
 from ._segmentation import source_visuals
 from ._soft import SoftScene
 from ._state import StatePacking
-from ._upstream import is_initialized, reset_masked
+from ._upstream import is_initialized
 from .components import apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
@@ -119,6 +119,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cameras = None
         self._space = None
         self._captures = StepCaptures()
+        self._checkpoint_readings = {}
         self._has_park = False
         self._parking = ParkPlan()
         self._rigids = {}
@@ -200,6 +201,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cameras = None
         self._cache = None
         self._captures = StepCaptures()
+        self._batch_codec = None
+        self._batch_checkpoint_refusal = None
+        self._checkpoint_readings.clear()
         self._parking = ParkPlan()
         if self._files is not None:
             self._files.cleanup()
@@ -285,7 +289,10 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._finish_render_only(sample)
 
     def _add_rigid_entities(self, sample, physics_assets, visual_assets, folder):
-        for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
+        entities = tuple(self._iter_entities(sample))
+        if self.options.get("sap_self_contact"):
+            _native_options.validate_sap_ground(entities, physics_assets, eps=gs.EPS)
+        for i, (key, spec, values, owner) in enumerate(entities):
             handle = physics_assets[key]
             restitution = _restitution(key, spec)
             ir = _apply_object_restitution(handle.ir, restitution)
@@ -346,6 +353,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         return add_rigid(self._scene, morph, name, ir, sampled_friction)
 
     def _build_native_scene(self):
+        _native_options.validate_native_sap_ground(self._scene, gs)
         variants = self._cameras.variants if self._cameras else ()
         # Keep Nyx's selected GPU from changing the caller's current device.
         restore_device = torch.cuda.device(self.device) if "nyx" in variants and self.device.type == "cuda" else nullcontext()
@@ -364,10 +372,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._compile()
 
     def _compile(self):
-        from uuid import uuid4
-
-        self._checkpoint_ticket = torch.tensor(list(uuid4().bytes), dtype=torch.uint8, device=self.device)
-        self._checkpoint_layout = None
         self._build_native_scene()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
@@ -382,6 +386,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._parking.bind(self)
         if self._cameras:
             self._cameras.finalize(self._scene)
+        self._prepare_batch_checkpoint()
 
     def slot_parking_pose(self, slot, choice, nrows):
         p = super().slot_parking_pose(slot, choice, nrows).clone()
@@ -397,11 +402,15 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
         bind = self._rigids[key]
         rows = self._rows(mask)
+        if 0 < len(rows) < self.batch_size:
+            self._captures.before_state_write()
         self._park(bind, slot, choice, rows, capture=bind.saved is None, pose=pose)
         self._state_changed(rows)
 
     def _state_changed(self, rows, *, updates=None):
         self._valid_contacts[rows] = False
+        for reading in self._checkpoint_readings.values():
+            reading.valid = False
         self._cache = None
         if self._cameras and (updates is None or any(data.keys() - f.ACTUATOR_TARGET_FIELDS.values() for data in updates.values())):
             self._cameras.geometry_changed()
@@ -409,10 +418,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def reset_envs(self, mask: Mask = None) -> None:
         rows = self._rows(mask)
         if len(rows):
-            if self._soft and len(rows) < self.batch_size:
-                reset_masked(self._scene, rows)
-            else:
-                self._scene.reset(envs_idx=rows if mask is not None else None)
+            if len(rows) < self.batch_size:
+                self._captures.before_state_write()
+            self._scene.reset(envs_idx=rows if mask is not None else None)
             for bind in self._rigids.values():
                 if bind.last_parked is not None:
                     bind.last_parked[rows] = False
@@ -461,6 +469,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._scene.step()
         self._parking.check(self)
         self._captures.capture(self)
+        for reading in self._checkpoint_readings.values():
+            reading.valid = False
         self._parking.repin(self)
         self._valid_contacts.fill_(True)
         self._cache = None

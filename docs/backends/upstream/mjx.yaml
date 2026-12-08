@@ -84,3 +84,15 @@
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: JAX offers exact affine constraints or the portable contract describes native regularization.
   probe: test_mjx.py::test_active_contact_audit_checks_only_populated_jax_rows
+
+
+- feature: physics.native_state
+  rung: exact
+  fallback: Keep integration arrays, row model parameters, and only last-solve inputs consumed by exposed sensors. Restore with a device-side forward pass and overlay the last-solve sample.
+  reason: >-
+    The [4.0.1 MJX API](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) exposes Data and forward. The installed 4.0.1 JAX Data moves contact, efc_force and cinert to the implementation-specific payload;
+    the pinned bridge uses Data.tree_replace for these fields. Contact geometry/frames, force multipliers, and native sensor samples cannot be recovered by evaluating the next pose.
+    Intermediate matrices, Jacobians and collision workspace are not recorded. The compact format is tested for bitwise L0/L1 and sensor reads in a separate process.
+  checked_with: {mujoco: '4.0.1', mujoco-mjx: '4.0.1'}
+  recheck_when: The MJX functional state schema or engine version changes.
+  probe: test_checkpoint.py::test_native_checkpoint_cross_process

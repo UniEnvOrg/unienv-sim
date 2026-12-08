@@ -128,7 +128,7 @@ def sensor(context, element):
     data = element.data
     kind = data.get("type")
     if kind == "contact_group":
-        return _contact_group(context, data)
+        return _contact_group(context, element.name, data)
     if kind == "joint_effort":
         return _joint_effort(context, data)
     if kind not in _BUILDERS:
@@ -138,7 +138,7 @@ def sensor(context, element):
     return context.world.track_native_sensor(instantiate(cfg))
 
 
-def _contact_group(context, data):
+def _contact_group(context, element_name, data):
     import re
 
     from isaaclab.sensors import ContactSensorCfg
@@ -166,4 +166,7 @@ def _contact_group(context, data):
             if world.uses_kit:
                 world.activate_contact(path)
             result[name] = world.track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
+    if not world.uses_kit:
+        world._checkpoint_contacts[element_name] = (tuple(result.values()),
+            world._zeros(world.batch_size, len(result), 3))
     return result

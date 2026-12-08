@@ -96,3 +96,33 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: The high-level Renderer exposes paired native ID and depth buffers.
   probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: physics.native_state
+  rung: exact
+  fallback: Use public mj_getState/mj_setState for integration and retain last-solve sensor inputs separately from forwarded kinematics.
+  reason: MuJoCo 4.0.1 portable state and tested sensors reproduce bitwise in a never-stepped process. The simulation guide documents that derived solver outputs describe the pre-integration pose; mj_forward after restore alone would change those observations.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The integration-state flags or Batch API change.
+  probe: test_checkpoint.py::test_native_checkpoint_cross_process
+- feature: sensor.contact.dense_net_force
+  rung: mapped
+  fallback: Opt into one native netforce contact sensor per selected ordinary rigid body with native_force=True; invert its direction to report the force on the body.
+  reason: >-
+    The [MuJoCo 4.0.1 contact sensor](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#sensor-contact) documents the netforce world-frame reduction and body1/body2 direction.
+    Installed 4.0.1 MjSpec parses the selector and reduction; Batch exposes the result through dense sensordata, so native capture need not read the ragged contact arena.
+    The default uses the existing lazy ragged reducer and does not add work to step. Slots, flex and post-build bindings also use it.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The public Batch API can bind ragged contacts or the contact sensor's matching semantics change.
+  probe: test_native_contract.py::test_contact_force_sign_and_world_frame_on_tilted_plane
+- feature: physics.native_state.plugins_and_sleeping
+  rung: refused
+  fallback: Use L0/L1, or use a model without engine plugins and sleeping.
+  reason: >-
+    Installed MuJoCo 4.0.1 mjSTATE_INTEGRATION carries plugin_state but not arbitrary plugin_data or sleeping bookkeeping. The
+    [4.0 simulation/Batch guide](https://mujoco.readthedocs.io/en/4.0.1/programming/simulation.html#batched-simulation)
+    documents that plugin memory can lie outside the state and sleeping requires persistent mjData. The
+    [4.0.1 GitHub release](https://github.com/google-deepmind/mujoco/releases/tag/4.0.1) and
+    [changelog](https://mujoco.readthedocs.io/en/stable/changelog.html#version-4-0-1-november-11-2026)
+    do not introduce a portable packed snapshot of either resource.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: MuJoCo documents a transferable fixed-size checkpoint for plugins and sleeping trees.
+  probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping

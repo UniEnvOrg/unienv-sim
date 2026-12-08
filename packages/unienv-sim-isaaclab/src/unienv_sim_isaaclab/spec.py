@@ -56,7 +56,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
             deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
             deformable_fixed_attachment_motion=frozenset() if rtx else frozenset({"cloth", "volume"}),
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
-            worlds_per_process=1, tendon_kinds=None, loop_closure_kinds=None,
+            worlds_per_process=1, native_checkpoint=world == "NewtonWorld", tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point"}
                                            | ({"limits", "rest_interval"} if renderer == "warp" else set())),

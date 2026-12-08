@@ -3,6 +3,7 @@
 import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
+from unienv_sim.scene import NativeElement
 
 from .contacts import (
     FamilyBodyProperties,
@@ -15,11 +16,32 @@ from .contacts import (
 
 
 class Contact(FamilyContact):
+    def __init__(self, world, name, entity, bodies=None, *, native_force=False):
+        super().__init__(world, name, entity, bodies)
+        self._channel = f"_contact_{name.encode().hex()}"
+        if not native_force or world.scene_frozen or world.scene.deformables:
+            return
+        if not any(spec.name == entity for spec in (*world.scene.robots, *world.scene.objects)):
+            return
+        element = NativeElement(self._channel, "mujoco:physics", "sensor", {
+            "type": "body_net_contact", "entity": entity,
+            "bodies": None if self.bodies is None else list(self.bodies),
+        })
+        if world.scene.owners.get(self._channel) != name or element not in world.scene.native_elements:
+            world.scene.add_native_element(element, owner=self)
 
     def after_reload(self, *, priority=-50, mask=None):
         if self.entity in self.world.split_slots:
             raise ValueError("mujoco: use an explicit slot choice for Contact on a split slot")
+        try:
+            self._dense = self.world.native_element(self._channel)
+        except KeyError:
+            self._dense = None
+        # Last-solve snapshots are needed only by the ragged component path,
+        # not by cameras, tactile, wrench, or a dense contact channel.
         self.world._enable_contacts()
+        if self._dense is None:
+            self.world._checkpoint_ragged_contacts = True
         names = self.world.index[self.entity].body_names
         if self.bodies is None:
             self.bodies = names
@@ -33,6 +55,14 @@ class Contact(FamilyContact):
         world = self.world
         rows = world.env_ids(mask)
         result = np.empty((len(rows), len(self._indices), 3), np.float32)
+        if self._dense is not None:
+            data = world.sensor_field("sensordata")[rows]
+            result.fill(0)
+            for j, sl in enumerate(self._dense):
+                if sl is not None:
+                    result[:, j] = -data[:, sl]
+            result[~world._contact_valid[rows]] = np.nan
+            return {"net_force": result}
         for i, row in enumerate(rows):
             part = world._part_at(self.entity, row)
             bids = [part.index.native_body_ids[j] for j in self._indices]

@@ -9,6 +9,7 @@ from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import fields
 from functools import lru_cache
+from importlib.metadata import version
 import logging
 from pathlib import Path
 from types import MethodType
@@ -106,8 +107,8 @@ def _resolve_description(scene, morph, patch):
             return collisions, visuals
 
     rigid = scene.options.rigid
-    return Description.resolve([morph], gs.materials.Rigid(), gs.surfaces.Default(vis_mode="visual"),
-                               rigid, rigid.enable_mujoco_compatibility, name=patch.name)
+    return Description.resolve(gs.entities.Rigid(morph=morph, name=patch.name, vis=gs.options.EntityVisOptions()),
+                               gs.surfaces.Default(), rigid, rigid.enable_mujoco_compatibility)
 
 
 def _add_equalities(desc, ir, name, joints, special, scale):
@@ -159,7 +160,7 @@ def _add_description(scene, desc):
     from genesis.engine.entities.rigid_entity.description import RigidEntityDescription
 
     description = RigidEntityDescription(**{field.name: getattr(desc, field.name) for field in fields(desc)})
-    return scene._sim._add_entity(desc=description)
+    return scene.sim.add_entity(desc=description)
 
 
 # UPSTREAM(adapter.analytic_plane)
@@ -188,8 +189,8 @@ def add_plane_description(scene, morph, surface, name, root, scale, collider, su
             super()._resolve_link(l_info, j_infos, g_infos, morph, resolution)
 
     rigid = scene.options.rigid
-    desc = Description.resolve([morph], gs.materials.Rigid(), surface, rigid,
-                               rigid.enable_mujoco_compatibility, name=name)
+    desc = Description.resolve(gs.entities.Rigid(morph=morph, name=name, vis=gs.options.EntityVisOptions()),
+                               surface, rigid, rigid.enable_mujoco_compatibility)
     return _add_description(scene, desc)
 
 
@@ -246,18 +247,6 @@ def _canonical_entity_types():
             self._n_particles = len(self._particles)
             self._particle_mass = self._mass / self._n_particles
 
-        def _add_particles_to_solver(self):
-            super()._add_particles_to_solver()
-            self.active = True
-
-        def _add_vverts_to_solver(self):
-            # One canonical vertex is one physical particle. No nearest-neighbour skinning.
-            count = self.solver.n_vvert_supports
-            ids = np.repeat(np.arange(self.n_particles, dtype=gs.np_int)[:, None], count, axis=1)
-            self.solver.add_vverts(self._vvert_start, self._particle_start, self._vverts, self._particles,
-                                  np.zeros((self.n_particles, count - 1, 3), dtype=gs.np_float), ids)
-
-
     class _CanonicalVolume(FEMEntity):
         def __init__(self, verts, rest, **kwargs):
             self._canonical = verts, rest
@@ -268,8 +257,7 @@ def _canonical_entity_types():
             verts, rest = self._canonical
             # Core canonicalizes tetrahedron winding; retain every element and ID.
             self.instantiate(verts, np.array(rest.elements, dtype=gs.np_int))
-            self._vgeoms = gs.List([FEMVisGeom(self, self._vvert_start, self._vface_start,
-                _mesh(verts, rest.faces, self.surface), np.arange(len(verts), dtype=gs.np_int))])
+            self._vgeoms = gs.List([FEMVisGeom(self, _mesh(verts, rest.faces, self.surface), np.arange(len(verts), dtype=gs.np_int))])
 
 
     return _CanonicalCloth, _CanonicalVolume
@@ -278,28 +266,63 @@ def _canonical_entity_types():
 def add_canonical_deformable(scene, spec, rest, points, model, material, surface):
     import genesis as gs
 
-    _CanonicalCloth, _CanonicalVolume = _canonical_entity_types()
+    # In 1.5.0 both solver add_entity implementations ignore desc and
+    # instantiate their own class (remeshing); there is no insertion hook.
     sim = scene.sim
+    is_pbd = model == "pbd"
+    solver = sim.pbd_solver if is_pbd else sim.fem_solver
+    fields = (("n_particles", "n_edges", "n_inner_edges") if is_pbd else
+              ("n_vertices", "n_elements", "n_surfaces"))
+    counters = {name: getattr(solver, f"_{name}", None) for name in fields}
+    if (version("genesis-world") != "1.5.0" or not all(type(v) is int for v in counters.values())
+            or getattr(solver, "_entities", None) is not solver.entities
+            or getattr(sim, "_entities", None) is not sim.entities):
+        raise RuntimeError("Genesis canonical mesh registration requires the verified 1.5.0 FEM/PBD layout")
+    _CanonicalCloth, _CanonicalVolume = _canonical_entity_types()
     # Nyx only exports mesh/primitive morphs for FEM and PBD.
     # The placeholder mesh is never used for simulation or drawing.
     morph = gs.morphs.Box(size=(1., 1., 1.), collision=False)
-    kw = dict(scene=scene, material=material, morph=morph,
-              surface=surface, idx=sim.n_entities, name=spec.name)
-    if model == "pbd":
-        s = sim.pbd_solver
-        entity = _CanonicalCloth(points, rest, solver=s, particle_size=s.particle_size,
-            particle_start=s.n_particles, edge_start=s.n_edges, inner_edge_start=s.n_inner_edges,
-            vvert_start=s.n_vverts, vface_start=s.n_vfaces, **kw)
+    native_type = gs.entities.PBD if model == "pbd" else gs.entities.FEM
+    native_spec = native_type(morph=morph, material=material, name=spec.name,
+                              vis=gs.options.EntityVisOptions(debug_vis_mode="particle" if model == "pbd" else "tet"))
+    kw = dict(scene=scene, spec=native_spec, surface=surface, idx=sim.n_entities)
+    if is_pbd:
+        entity = _CanonicalCloth(points, rest, solver=solver, particle_size=solver.particle_size,
+            particle_start=solver.n_particles, edge_start=solver.n_edges, inner_edge_start=solver.n_inner_edges, **kw)
     else:
-        s = sim.fem_solver
-        if material not in s._mats:
-            s._mats.append(material)
-        material.idx = s._mats.index(material)
-        entity = _CanonicalVolume(points, rest, solver=s, v_start=s.n_vertices, el_start=s.n_elements,
-            s_start=s.n_surfaces, vvert_start=s.n_vverts, vface_start=s.n_vfaces, **kw)
-    s._entities.append(entity)
-    sim._entities.append(entity)
+        entity = _CanonicalVolume(points, rest, solver=solver, v_start=solver.n_vertices, el_start=solver.n_elements,
+            s_start=solver.n_surfaces, **kw)
+    for name, count in counters.items():
+        setattr(solver, f"_{name}", count + getattr(entity, name))
+    solver.entities.append(entity)
+    sim.entities.append(entity)
     return entity
+
+
+# UPSTREAM(adapter.mpm_stress_packet)
+_MPM_FIELDS = ("C", "F", "Jp", "actu")
+
+
+def mpm_stress_arrays(state):
+    # SolverCheckpoint keeps the exact names from the installed solver. The
+    # MPM particle arrays are particle-major, with the row axis second.
+    return {key: state.arrays[f"mpm_state.particles.{key}"] for key in _MPM_FIELDS}
+
+
+def read_mpm_stress(solver, rows):
+    import torch
+
+    return {k: torch.as_tensor(v).transpose(0, 1)[rows]
+            for k, v in mpm_stress_arrays(solver.get_state()).items()}
+
+
+def write_mpm_stress(solver, rows, values):
+    import torch
+
+    state = solver.get_state()
+    for name, array in mpm_stress_arrays(state).items():
+        torch.as_tensor(array).transpose(0, 1)[rows] = values[name]
+    solver.set_state(state, envs_idx=rows)
 
 
 # UPSTREAM(adapter.cloth_rest_tags)
@@ -316,7 +339,7 @@ def set_cloth_rest_tags(scene, bindings):
     # touching layers collide. A single tag suppresses self-collision.
     if not any(b.mesh and b.model == "pbd" for b in bindings.values()):
         return
-    field = scene.sim.pbd_solver.particles_info.pos_rest
+    field = scene.sim.pbd_solver.pbd_info.particles.pos_rest
     data = qd_to_torch(field, copy=True)
     # Separate every tag by more than any one cloth's x extent. Keep
     # original world distances within a self-colliding connected patch.
@@ -344,23 +367,6 @@ def set_cloth_rest_tags(scene, bindings):
     qd_from_torch(field, data)
 
 
-# UPSTREAM(adapter.nonrigid_masked_reset)
-def reset_masked(scene, rows):
-    """Non-rigid native set_state ignores envs_idx. Merge its states before reset."""
-    sim = scene.sim
-    snapshot = scene.get_state()
-    for i, solver in enumerate(sim.solvers):
-        state, initial = snapshot.solvers_state[i], scene._init_state.solvers_state[i]
-        if solver not in (sim.pbd_solver, sim.sph_solver, sim.mpm_solver, sim.fem_solver) or state is None:
-            snapshot.solvers_state[i] = initial
-            continue
-        for key in ("pos", "vel", "C", "F", "Jp", "actu", "active", "pressure", "free"):
-            value = getattr(state, key, None)
-            if value is not None:
-                value[rows] = getattr(initial, key)[rows]
-    scene._reset(snapshot, envs_idx=rows, keep_init=True)
-
-
 # UPSTREAM(render.nyx.recon_slot)
 def install_nyx_recon(camera):
     renderer = camera._shared_metadata.renderer
@@ -378,7 +384,8 @@ def update_nyx_recon(renderer, slot, env_index):
     entity = slot.entity
     active = entity.get_particles_active(env_index).bool().reshape(-1)
     points = entity.get_particles_pos(env_index).reshape(-1, 3)[active].cpu().numpy()
-    mesh = particles_to_mesh(np.ascontiguousarray(points), slot.solver.particle_radius, entity.surface.recon_backend)
+    mesh = particles_to_mesh(np.ascontiguousarray(points, dtype=np.float32),
+                             slot.solver.particle_radius, slot.solver.options.vis.recon_backend)
     count = min(len(mesh.vertices), slot.max_vertices)
     faces = np.asarray(mesh.faces)
     if (len(mesh.vertices) > count or len(faces) > slot.max_triangles) and slot.entity.uid not in renderer._unienv_recon_warned:
@@ -408,25 +415,6 @@ def raster_metadata(scene, api):
             restore()
 
 
-# UPSTREAM(render.raster.jit_env_active)
-def patch_raster_env_active(scene):
-    import numpy as np
-
-    # 1.4.6 sizes env_active by the largest instanced primitive.
-    # An all-soft scene has one uninstanced primitive per env and
-    # would index a one-column array at env 1. Repair per scene.
-    jit = scene.visualizer.context.jit
-    original = jit.set_primitive
-
-    def set_primitive(jit, *args):
-        original(*args)
-        width = len(jit.envs_offset) - jit.env_active.shape[1]
-        if width > 0:
-            jit.env_active = np.pad(jit.env_active, ((0, 0), (0, width)), constant_values=True)
-
-    jit.set_primitive = MethodType(set_primitive, jit)
-
-
 # UPSTREAM(render.raster.material_fixups)
 def fix_raster_materials(scene):
     import numpy as np
@@ -441,7 +429,7 @@ def fix_raster_materials(scene):
             factor = np.asarray(factor).copy()
             factor[:3] = linear_to_srgb(factor[:3])
             material.baseColorFactor = factor
-    # Genesis 1.4.6's offscreen JIT reads this spelling only when an
+    # The offscreen JIT reads this spelling only when an
     # occlusion map is bound. Install the alias on our scene materials,
     # not on Genesis's shared class or its global renderer state.
     for node in scene.visualizer.context._scene.mesh_nodes:
@@ -501,38 +489,92 @@ def nyx_render_device(camera):
     try:
         return camera._shared_metadata.renderer.device
     except AttributeError as exc:
-        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.10)") from exc
+        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.12)") from exc
 
 
 # UPSTREAM(render.nyx.live_lighting)
-def reload_nyx_lighting(camera, settings, envs):
-    import torch
+def bind_nyx_lighting(camera, scene):
+    """Check the bridge and bind lighting/editor hooks once, during build."""
+    import genesis as gs
+    from gs_nyx import nyx_py_renderer as npr
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
-    # gs-nyx 0.1.9 has no setter for a live light or environment asset.
-    # Reuse the exporter and geometry, and reload only the renderer's scene.
     meta = camera._shared_metadata
     exporter, renderer = meta.scene_exporter, meta.renderer
-    lights = [camera._convert_light_dict_to_asset(light) for light in settings]
-    asset = exporter._scene_asset
-    asset.light_resize(len(lights))
-    asset.env_map_resize(len(envs))
-    exporter._lights, exporter._env_maps = lights, envs
-    exporter._build_lights()
-    exporter._build_env_maps()
-    path = renderer._scene_file_path
-    exporter.export_to_file(path)
-    # Wait for readers of the imported Vulkan images before freeing them.
-    # PyTorch uses torch.cuda on ROCm too; synchronize Nyx's device, not the
-    # physics device, since the renderer can pick a different GPU.
-    torch.cuda.synchronize(nyx_render_device(camera))
-    meta.image_cache.clear()
-    renderer._release_interop_buffers()
-    renderer.unload_scene()
-    renderer._renderer.load_scene_from_file(path)
-    renderer._allocate_scene_buffers(exporter._entity_uuid_pairs)
-    for sensor in meta.sensors:
-        meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
-    meta.last_render_timestep = -1
+    # The plugin does not expose the SDK handle. Its documented build() and
+    # pick_pixel() protocol does describe the exporter's entity/UUID pairs.
+    try:
+        sdk, pairs = renderer._renderer, exporter._entity_uuid_pairs
+    except AttributeError as exc:
+        raise GraphicsUnavailable("Genesis Nyx: plugin does not expose its SDK bridge or instance references") from exc
+    if not isinstance(sdk, npr.NyxRenderer):
+        raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
+
+    asset = exporter.scene_asset
+    sensors = tuple(meta.sensors)
+    # Public update_camera_pose() invalidates the cache but also detaches the rig.
+    if not sensors or any(not isinstance(getattr(sensor, "_stale", None), bool) for sensor in sensors):
+        raise GraphicsUnavailable("Genesis Nyx: missing camera cache invalidation flag")
+
+    def invalidate():
+        for sensor in sensors:
+            sensor._stale = True
+
+    def description():
+        rigid = scene.rigid_solver
+        uuids = {id(entity): uid for entity, uid in pairs}
+        refs = []
+        for geom in rigid.vgeoms:
+            morph = geom.entity.morph
+            name = (geom.link.name if isinstance(morph, gs.morphs.URDF) else
+                    f"{geom.link.name}_{geom.link.vgeoms.index(geom)}" if isinstance(morph, gs.morphs.MJCF) else "")
+            refs.append((geom.entity, name))
+        mpm = scene.mpm_solver.entities
+        fluids = (gs.materials.MPM.Liquid, gs.materials.MPM.Sand, gs.materials.MPM.Snow)
+
+        def mode(entity):
+            return entity.surface.vis_mode or ("recon" if isinstance(entity.material, fluids) else "visual")
+
+        for group in (scene.fem_solver.entities, scene.pbd_solver.entities,
+                      (e for e in mpm if mode(e) == "visual"), (e for e in mpm if mode(e) == "recon"),
+                      (e for e in scene.sph_solver.entities if e.surface.vis_mode in (None, "recon"))):
+            refs.extend((e, "") for e in group)
+        result = npr.BridgeSceneDesc()
+        result.numEnvs = max(scene.n_envs, 1)
+        result.reference_resize(len(refs))
+        for i, (entity, name) in enumerate(refs):
+            if id(entity) not in uuids:
+                raise GraphicsUnavailable(f"Genesis Nyx: no SDK instance reference for {entity.name!r}")
+            ref = npr.SceneReference()
+            ref.targetUUID, ref.nodeName = uuids[id(entity)], name
+            result.set_reference(i, ref)
+        return result
+
+    # Replacement does not re-import plugin-owned dynamic texture buffers.
+    rigid = scene.rigid_solver
+    textures = rigid.render_context.dynamic_textures if rigid.vgeoms else None
+    desc = None if textures is not None and any(textures.get(v.vmesh) for v in rigid.vgeoms) else description()
+
+    def apply(settings, envs, *, replace_scene):
+        if replace_scene and desc is None:
+            raise GraphicsUnavailable("Genesis Nyx: runtime dome/slot changes with dynamic textures require "
+                                      "a public plugin API to rebind the imported buffers")
+        invalidate()
+        lights = [camera._convert_light_dict_to_asset(light) for light in settings]
+        asset.light_resize(len(lights))
+        for i, light in enumerate(lights):
+            asset.set_light(i, light)
+        if replace_scene:
+            asset.env_map_resize(len(envs))
+            for i, env in enumerate(envs):
+                asset.set_env_map(i, env)
+            done = sdk.replace_scene(asset, desc)
+        else:
+            done = sdk.sync_lights(asset)
+        if not done:
+            raise RuntimeError("Genesis Nyx: SDK could not apply the lighting")
+
+    return invalidate, apply
 
 
 # UPSTREAM(render.nyx.per_env_pose)
@@ -540,10 +582,27 @@ def set_nyx_pose(camera, transforms):
     camera._apply_camera_transform(transforms)
 
 
+# UPSTREAM(lighting.madrona_runtime_rebuild)
+def bind_batch_geometry_reset(renderer):
+    # Destroy resets the renderer but leaves the one-shot geometry retriever
+    # built. Use a fresh retriever rather than mutating its build flag or cache.
+    from genesis.vis.batch_renderer import GenesisGeomRetriever
+
+    old = getattr(renderer, "_geom_retriever", None)
+    if not isinstance(old, GenesisGeomRetriever):
+        raise RuntimeError("Genesis Madrona: missing geometry retriever; cannot rebuild runtime lighting")
+    solver, level = old.rigid_solver, old.seg_level
+
+    def reset():
+        renderer._geom_retriever = GenesisGeomRetriever(solver, level)
+
+    return reset
+
+
 # UPSTREAM(render.batch.segmentation_palette)
 def batch_palette(visualizer):
     retriever = visualizer.batch_renderer._geom_retriever
-    keys = [retriever.get_seg_key(vgeom) for vgeom in retriever.rigid_solver.vgeoms]
+    keys = [geom.seg_keys[2] for geom in retriever.geometries]
     return retriever, keys
 
 
@@ -726,75 +785,148 @@ def _constraint_rows(world, bind):
 
 # UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
 # a user-supplied Python object. Only solver arrays travel in the portable tree.
-class _CheckpointLogFilter(logging.Filter):
-    def filter(self, record):
-        return not record.getMessage().endswith("is exported without it, so a scene loaded from the file holds none.")
+def batch_checkpoint(scene):
+    return scene.__getstate__()
 
 
-def batch_checkpoint(scene, *, quiet):
+def checkpoint_arrays(saved):
+    return _sim_checkpoint_arrays(saved.sim)
+
+
+def _sim_checkpoint_arrays(saved):
+    import torch
+
+    steps = torch.as_tensor(saved.steps)
+    modified = torch.as_tensor(tuple(saved.solvers_is_modified.values()), dtype=torch.bool, device=steps.device)
+    return {"steps": steps, "modified": modified,
+            "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
+                        for name, solver in saved.solvers.items()}}
+
+
+# UPSTREAM(adapter.batch_checkpoint.boundary)
+def checkpoint_capture(scene, layout, *, device):
+    """Fused STATE + current INFO and DERIVED, in the full scene schema."""
     import genesis as gs
+    import torch
+    from genesis.utils.data import ArrayItem, ScalarItem, copy_data
+    from genesis.utils.misc import data_to_array
 
-    only_this_export = _CheckpointLogFilter()
-    if quiet:
-        gs.logger.addFilter(only_this_export)
-    try:
-        return scene.__getstate__()
-    finally:
-        if quiet:
-            gs.logger.removeFilter(only_this_export)
+    sim = scene.sim
+    systems = {type(system).__name__: system for system in (*sim.active_solvers, sim.coupler)}
+    if not layout["solvers"].keys() <= systems.keys():
+        raise RuntimeError("Genesis checkpoint systems changed; cannot prepare fused capture")
+    if not gs.use_zerocopy.is_supported:
+        # Use the same array copy as Scene.__getstate__ but do not repeat its
+        # scene export eligibility check or read descriptive metadata.
+        return lambda: _sim_checkpoint_arrays(sim.__getstate__())
+    plans = {}
+    for name, expected in layout["solvers"].items():
+        system = systems[name]
+        boundary = system.save_checkpoint(boundary_only=True).arrays
+        items = {item.name: item for item in system.data if isinstance(item, (ArrayItem, ScalarItem))}
+        if not boundary.keys() <= expected.keys() <= items.keys():
+            raise RuntimeError(f"Genesis checkpoint schema changed for {name}")
+        copied, viewed = [], {}
+        for key in expected:
+            if key in boundary:
+                continue
+            item = items[key]
+            if isinstance(item, ArrayItem):
+                try:
+                    view = data_to_array(item.array, to_torch=True, copy=False)
+                except (ValueError, TypeError, RuntimeError):
+                    pass  # No zero-copy view, e.g. an unused struct field.
+                else:
+                    if view is not None and view.shape == expected[key].shape and view.dtype == expected[key].dtype:
+                        viewed[key] = view
+                        continue
+            copied.append(item)
+        plans[name] = system, tuple(expected), viewed, copied
+
+    def capture():
+        solvers = {}
+        for name, (system, keys, viewed, copied) in plans.items():
+            arrays = system.save_checkpoint(boundary_only=True).arrays
+            if viewed:
+                if device.type == "mps":
+                    import quadrants as qd
+
+                    qd.sync()
+                views = tuple(viewed.values())
+                outputs = tuple(torch.empty_like(view) for view in views)
+                torch._foreach_copy_(outputs, views)
+                if device.type == "mps":
+                    torch.mps.synchronize()
+                arrays.update(zip(viewed, outputs, strict=True))
+            arrays.update(copy_data(copied, to_torch=True))
+            solvers[name] = {key: torch.as_tensor(arrays[key]) for key in keys}
+        steps = sim.steps.clone()
+        modified = torch.as_tensor([s.changelog.is_modified() for s in sim.active_solvers],
+                                   dtype=torch.bool, device=steps.device)
+        return {"steps": steps, "modified": modified, "solvers": solvers}
+
+    return capture
 
 
-def checkpoint_layout(saved):
+# UPSTREAM(adapter.batch_checkpoint.indices)
+def checkpoint_index_limits(scene, arrays):
+    """Storage bounds for index and count fields in the native rigid record."""
+    s = scene.rigid_solver
+    def get_size(key):
+        value = arrays.get(key)
+        return value.shape[0] if value is not None and value.ndim else 0
+
+    links, dofs, joints, qs = s.n_links, s.n_dofs, s.n_joints, s.n_qs
+    geoms, entities = s.n_geoms, len(s.entities)
+    verts, faces, edges = s.n_verts, s.n_faces, s.n_edges
+    contacts = get_size("collider_state.contact_data.geom_a")
+    constraints = get_size("constraint_state.active")
+    equalities = get_size("dyn_info.equalities.eq_obj1id")
+    pairs = get_size("collider_state.contact_cache.normal") or geoms * (geoms - 1) // 2
+    vgeoms = getattr(s, "n_vgeoms", 0)
+    # Endpoints may equal the length; -1 denotes an absent range/index.
+    limits = {"rigid_info.n_awake_dofs": (0, dofs),
+              "dyn_info.links.parent_idx": (-1, links - 1), "dyn_info.links.root_idx": (0, links - 1),
+              "dyn_info.links.entity_idx": (0, entities - 1), "dyn_info.geoms.link_idx": (0, links - 1),
+              "dyn_info.geoms.verts_state_start": (-1, max(s.n_free_verts, s.n_fixed_verts)),
+              "dyn_info.geoms.edge_num": (0, edges), "dyn_info.entities.n_dofs": (0, dofs),
+              "dyn_info.links.n_dofs": (0, dofs), "collider_state.sort_buffer.i_l": (0, links - 1),
+              "collider_state.contact_sort_idx": (-1, max(contacts - 1, 0)),
+              "collider_state.n_contacts": (0, contacts), "collider_state.n_contacts_hibernated": (0, contacts),
+              "constraint_state.qd_n_equalities": (0, equalities),
+              "constraint_state.island.hibernated_next_link": (-1, max(links - 1, 0)),
+              "dyn_info.equalities.eq_type": (0, 3), "dyn_state.dofs.ctrl_mode": (0, 2)}
+    for group, capacities in (("entities", {"dof": dofs, "link": links, "geom": geoms}),
+                          ("links", {"q": qs, "dof": dofs, "joint": joints, "geom": geoms, "vgeom": vgeoms}),
+                          ("joints", {"q": qs, "dof": dofs}),
+                          ("geoms", {"vert": verts, "face": faces, "edge": edges})):
+        for field, capacity in capacities.items():
+            for suffix in ("start", "end"):
+                limits[f"dyn_info.{group}.{field}_{suffix}"] = (-1, capacity)
+    for key in ("geom_a", "geom_b", "link_a", "link_b", "pair_idx"):
+        capacity = geoms if key.startswith("geom") else links if key.startswith("link") else pairs
+        limits[f"collider_state.contact_data.{key}"] = (-1, max(capacity - 1, 0))
+    for suffix in ("", "_equality", "_frictionloss", "_cone"):
+        limits[f"constraint_state.n_constraints{suffix}"] = (0, constraints)
+    return limits
+
+
+def checkpoint_template(saved):
     from dataclasses import replace
 
-    import torch
-
-    def shape(a):
-        tensor = torch.as_tensor(a)
-        return tensor.shape, tensor.dtype, tensor.device
-
-    solvers = {name: replace(solver, arrays={key: shape(a) for key, a in solver.arrays.items()})
-               for name, solver in saved.sim.solvers.items()}
-    return replace(saved, sim=replace(saved.sim, solvers=solvers, steps=shape(saved.sim.steps)))
+    # Keep this world's native digest/layout; never accept a description or
+    # serialized Python object from a packet. Arrays arrive via the checked codec.
+    solvers = {name: replace(solver, arrays={}) for name, solver in saved.sim.solvers.items()}
+    return replace(saved, sim=replace(saved.sim, solvers=solvers, steps=None))
 
 
-def checkpoint_packet(saved, ticket):
-    import torch
-
-    return {
-        "model": ticket.clone(),
-        "steps": torch.as_tensor(saved.sim.steps),
-        "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
-                    for name, solver in saved.sim.solvers.items()},
-    }
-
-
-def restore_batch_checkpoint(scene, packet, ticket, template):
+def restore_batch_checkpoint(scene, packet, template):
     from dataclasses import replace
 
-    import torch
-
-    def match(value, template):
-        shape, dtype, device = template
-        value = torch.as_tensor(value, device=device)
-        if value.shape != shape or value.dtype != dtype:
-            raise ValueError("genesis: incompatible checkpoint array shape or dtype")
-        return value
-
-    if (set(packet) != {"model", "steps", "solvers"}
-            or not torch.equal(match(packet["model"], (ticket.shape, ticket.dtype, ticket.device)), ticket)):
-        raise ValueError("genesis: checkpoint belongs to a different compiled model")
-    if packet["solvers"].keys() != template.sim.solvers.keys():
-        raise ValueError("genesis: checkpoint solver set does not match compiled model")
-    solvers = {}
-    for name, solver in template.sim.solvers.items():
-        arrays = packet["solvers"][name]
-        if arrays.keys() != solver.arrays.keys():
-            raise ValueError(f"genesis: invalid checkpoint array names for {name}")
-        solvers[name] = replace(solver, arrays={key: match(arrays[key], a)
-                                               for key, a in solver.arrays.items()})
-    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers,
-                steps=match(packet["steps"], template.sim.steps))))
+    solvers = {name: replace(solver, arrays=packet["solvers"][name]) for name, solver in template.sim.solvers.items()}
+    modified = dict(zip(template.sim.solvers_is_modified, packet["modified"].tolist(), strict=True))
+    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers, steps=packet["steps"],
+                                                    solvers_is_modified=modified)))
 
 
 # UPSTREAM(adapter.rod_beam_rest_positions)

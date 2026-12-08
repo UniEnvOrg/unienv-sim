@@ -11,8 +11,10 @@ class ControllerState:
         self.world = world
         self.spaces = {}
         self.values = {}
+        self.revision = 0
 
     def register(self, entity, name, space, value):
+        self.revision += 1
         self.spaces.setdefault(entity, {})[name] = space
         self.values.setdefault(entity, {})[name] = value
 
@@ -57,21 +59,21 @@ class ControllerState:
             result[entity][CONTROLLER] = values
         return result
 
-    def stage(self, fields, mask):
+    def stage(self, fields, mask, *, native=False):
         """Validate and split a partial write; return native fields and a deferred L1 update."""
         updates = {}
         if not any(CONTROLLER in values for entity, values in fields.items() if entity != NATIVE):
             return fields, updates
         ids = self.world.env_ids(mask)
         xp, device = self.world.backend, self.world.device
-        native = {}
+        remaining = {}
         for entity, values in fields.items():
             if entity == NATIVE or CONTROLLER not in values:
-                native[entity] = values
+                remaining[entity] = values
                 continue
             leaves = {k: v for k, v in values.items() if k != CONTROLLER}
             if leaves:
-                native[entity] = leaves
+                remaining[entity] = leaves
             for name, value in values[CONTROLLER].items():
                 # Optional state from a source that had a different controller stack.
                 if name not in self.spaces.get(entity, {}):
@@ -80,7 +82,7 @@ class ControllerState:
                 arr = xp.asarray(value, dtype=old.dtype, device=device)
                 if arr.shape != (len(ids), *old.shape[1:]):
                     raise ValueError(f"Invalid shape {arr.shape} for {entity}.{CONTROLLER}.{name}")
-                if not bool(xp.all(xp.isfinite(arr))):
+                if not native and not bool(xp.all(xp.isfinite(arr))):
                     raise ValueError(f"Non-finite state for {entity}.{CONTROLLER}.{name}")
                 if len(ids) == self.world.batch_size:
                     updates[entity, name] = xp.asarray(arr, copy=True)
@@ -89,7 +91,7 @@ class ControllerState:
                     # native writes must not see this scatter.
                     rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=device)
                     updates[entity, name] = xp.at(old)[rows].set(arr, copy=True)
-        return native, updates
+        return remaining, updates
 
     def commit(self, updates):
         for (entity, name), value in updates.items():

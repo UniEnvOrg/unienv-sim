@@ -111,7 +111,7 @@ class _NativeBatchRows(_Rows):
         self.batch.forward(rows)
 
     def integration_state(self, rows):
-        return self.batch.state[rows].copy()
+        return self.batch.state[rows]
 
     def reset(self, rows):
         self.batch.reset(rows, stage=mj.mjtStage.mjSTAGE_NONE)

@@ -18,6 +18,7 @@ from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
 
 from collections.abc import Sequence
 
+from ._checkpoint import SolvedReading
 from ._rigid import rotate
 
 Mask = torch.Tensor | np.ndarray | list[bool] | None
@@ -86,6 +87,16 @@ class Contact(ContactContract):
                 metadata=proprio_metadata(frame="link", body_names=body_names, units=["m"] * 3 + ["1"] * 3,
                     order=["x", "y", "z", "nx", "ny", "nz"], normal="towards body", padding="nan"))
         self.observation_space = DictSpace(self.backend, spaces, device=self.device)
+        self._native_sample = None
+        if self._native_force is not None:
+            self._native_sample = SolvedReading(self.world, self._force_element, (*shape, 3),
+                                                self._read_native_force, dtype=dtype)
+
+    def _read_native_force(self):
+        names = self.world.index[self.entity].body_names
+        if self._ids:
+            return torch.stack([self._native_force[names[i]].read_ground_truth() for i in self._ids], dim=1)
+        return self.world._zeros((self.world.batch_size, 0, 3))
 
     def get_observation(self, mask: Mask = None) -> dict[str, torch.Tensor]:
         rows = self.world._rows(mask)
@@ -96,13 +107,16 @@ class Contact(ContactContract):
                 local = bind.body_ids[self._ids]
                 snapshot = self._forces.get(bind)
                 if self._native_force is not None and len(self._ids):
-                    names = self.world.index[self.entity].body_names
-                    directions = torch.stack([self._native_force[names[i]].read_ground_truth()[chosen]
-                                              for i in self._ids], dim=1)
+                    directions = self._native_sample()[chosen]
                     force = rotate(bind.native.get_links_quat(tuple(int(i) for i in local), envs_idx=chosen), directions)
                 else:
-                    force = (bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
-                             if snapshot is None else snapshot[chosen])
+                    if snapshot is None:
+                        force = bind.native.get_links_net_contact_force(envs_idx=chosen)
+                        if force is None:  # Genesis has no force sample before its first solve.
+                            continue
+                        force = force[:, local]
+                    else:
+                        force = snapshot[chosen]
                 if bind.last_parked is not None:
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force
@@ -112,9 +126,15 @@ class Contact(ContactContract):
             output["points"] = self._points(rows)
         return output
 
+    def clear_force_snapshot(self):
+        self._forces.clear()
+
     def capture_forces(self):
-        self._forces = {bind: bind.native.get_links_net_contact_force()[:, local]
-                        for bind, (local, _, _) in self._observed_links.items()}
+        if self._native_force is not None:
+            return
+        for bind, (local, _, _) in self._observed_links.items():
+            if (force := bind.native.get_links_net_contact_force()) is not None:
+                self._forces[bind] = force[:, local]
 
     def capture_points(self, data, valid):
         """Retain capped contacts for the observed bodies before a park clears native buffers."""
@@ -147,7 +167,7 @@ class Contact(ContactContract):
         return torch.where(self.world._valid_contacts[rows, None, None, None], self._snapshot[rows], float("nan"))
 
 
-_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid restitution coefficient; "
+_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.5) has no rigid-rigid restitution coefficient; "
                       "coup_restitution applies only to the legacy rigid/non-rigid coupler")
 
 

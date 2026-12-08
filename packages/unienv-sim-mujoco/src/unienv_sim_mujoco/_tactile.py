@@ -1,8 +1,11 @@
 """Use MuJoCo's dense contact sensor as a batched transport, not as a pressure model."""
+from hashlib import sha256
+
 import numpy as np
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import rotate, compose_pose
 
+from ._checkpoint_sensor import SolvedSensor
 from .model import mj
 
 # The found field contains the full count (including contacts beyond the array).
@@ -34,6 +37,15 @@ def prepare(world):
 
 
 def tactile(world, entity, link, pose, size, shape, depth):
+    key = tactile_key(entity, link, pose, size, shape, depth)
+    return SolvedSensor(world, key, shape, _tactile(world, entity, link, pose, size, shape, depth), dtype=np.float64)
+
+
+def tactile_key(entity, link, pose, size, shape, depth):
+    return 'tactile:' + sha256(repr((entity, link, pose, tuple(size), tuple(shape), depth)).encode()).hexdigest()
+
+
+def _tactile(world, entity, link, pose, size, shape, depth):
     names = world._dense_tactile.get((entity, link))
     if names is None:
         return _ragged_tactile(world, entity, link, pose, size, shape, depth)
@@ -46,7 +58,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     ragged = _ragged_tactile(world, entity, link, pose, size, shape, depth)
 
     def read():
-        data = world._sim.sensor_field("sensordata")
+        data = world.sensor_field("sensordata")
         contact, pos, quat = (data[:, s] for s in slices)
         contact = contact.reshape(world.batch_size, _SLOTS, _WIDTH)
         valid = world._contact_valid

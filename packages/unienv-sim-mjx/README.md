@@ -95,8 +95,10 @@ work on the functional path, but reverse-mode differentiation through MJX's
 iterative constraint solver is limited (a one-iteration probe is tested). Contact
 transitions are not smooth. This plugin does not implement MJX-Warp, fluids,
 deformables, native IK, arbitrary engine sensor plugins, heterogeneous geometry
-within the batch, or portable serialization of native solver memory. Retain the immutable
-JAX state value to branch or restore exactly in-process.
+within the batch, or cross-backend serialization of native solver memory. For same-backend
+recording, `native_state()` retains device-resident integration arrays and the last-solve
+inputs for declared sensors; restore reconstructs the workspace with `mjx.forward`. For
+pure functional branching, keep the original immutable `MjxState` value.
 
 See [VALIDATION.md](VALIDATION.md) for conformance, drift, real assets and
 reproducible timings.

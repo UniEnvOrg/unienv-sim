@@ -5,12 +5,12 @@ import numpy as np
 import pytest
 from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
-from unienv_sim import CameraSpec, Fixed, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, make_env
+from unienv_sim import CameraSpec, Fixed, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, Uniform, make_env
 from unienv_sim.nodes import ActuatorTargetNode, CameraNode, JointStateNode, LinkPoseNode, RootPoseNode, TaskNode, TaskSignals
 from unienv_sim.plugins import backends, get_backend
 from unienv_sim.state import check_compatible, select
 from unienv_sim.state import fields as f
-from unienv_sim.state.kinematics import body_poses_from_joints
+from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 from unienv_sim.state.layout import joint_slices
 
 from .scenes import arm_scene, asset, assert_close, assert_equal, host, initialize
@@ -309,6 +309,26 @@ def test_floating_internal_coordinates(create_world, physics):
     snapshot = w.state()
     expected = body_poses_from_joints(internal.ir, host(snapshot["internal"][f.ROOT_POSE]), host(snapshot["internal"][f.JOINT_POS]))
     assert_close(w.body_poses("internal"), expected, atol=1e-6)
+
+
+def test_randomized_slot_and_choice_pose_build(create_world, sim_backend, physics):
+    if "mujoco" not in get_backend(sim_backend).families:
+        pytest.skip("MuJoCo-family shared assembly")
+    modes = physics.capabilities.slot_modes or frozenset()
+    mode = "park" if "park" in modes else "reload"
+    choice = ObjectSpec("box", asset("box.urdf"),
+                        pose=Uniform(Pose((.2, 0., .2)), Pose((.6, 0., .2))))
+    slot = ObjectSlot("slot", [choice], pose=Uniform(Pose((0., -1., .8)), Pose((0., -.4, .8))), mode=mode)
+    world = initialize(create_world(SceneSpec(.02, slots=[slot]), num_envs=3))
+    values = world.sampled_scene().values["slot"]
+    expected = compose_pose(values["pose"], values["choices"]["box"]["pose"])
+    actual = host(world.state()["slot"][f.ROOT_POSE])
+    np.testing.assert_allclose(actual, expected, atol=1e-6, rtol=0.)
+    assert np.ptp(actual[:, 0]) > 0 and np.ptp(actual[:, 1]) > 0
+    world.step()
+    stepped = host(world.state()["slot"][f.ROOT_POSE])
+    assert np.isfinite(stepped).all()
+    np.testing.assert_allclose(stepped[:, :2], expected[:, :2], atol=1e-6, rtol=0.)
 
 
 def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, physics):

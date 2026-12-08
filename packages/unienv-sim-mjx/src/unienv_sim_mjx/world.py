@@ -41,7 +41,7 @@ from unienv_sim_mujoco.overrides import (
 )
 from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
-from ._upstream import data_field, put_checked_model
+from ._upstream import checkpoint_solver_fields, data_field, put_checked_model, restore_checkpoint_solver_fields
 from .cache import configure_compilation_cache
 from .components import property_columns
 from .functional import MjxFuncWorld, put_properties, select_rows
@@ -51,6 +51,11 @@ from .spec import BACKEND
 _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
                 "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
+
+# The MJX Data equivalents of MuJoCo's mjSTATE_INTEGRATION flags. Forward
+# reconstructs caches; do not serialize intermediate solver matrices or Jacobians.
+_INTEGRATION = ("time", "qpos", "qvel", "act", "history", "qacc_warmstart", "plugin_state", "plastic", "ctrl",
+                "qfrc_applied", "xfrc_applied", "eq_active", "mocap_pos", "mocap_quat", "userdata")
 
 
 def _bucket_ids(ids, size):
@@ -70,11 +75,6 @@ def _gather_rows(tree, ids):
 @partial(jax.jit, static_argnums=1)
 def _trim_rows(tree, n):
     return jax.tree.map(lambda value: value[:n], tree)
-
-
-@partial(jax.jit, static_argnums=1)
-def _pad_rows(tree, capacity):
-    return jax.tree.map(lambda value: jnp.pad(value, ((0, capacity - len(value)),) + ((0, 0),) * (value.ndim - 1)), tree)
 
 
 @jax.jit
@@ -196,8 +196,31 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                            params, self.device, self._substeps)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
-        self._checkpoint = Checkpoint("mjx")
         self.world_state = self.func_world.initial()
+        derived = {item["kind"] for item in self.sensor_selections.values() if item["computed"] == "derived"}
+        sensor_fields = {"sensordata"} if host.nsensordata else set()
+        if "IMU" in derived:
+            sensor_fields.update(("xpos", "xquat", "cvel", "subtree_com"))
+        if "JointTorque" in derived:
+            sensor_fields.add("qfrc_actuator")
+        if "Tactile" in derived:
+            sensor_fields.update(("xpos", "xquat"))
+        if "ForceTorque" in derived:
+            # Input to rne_postconstraint, not the already integrated pose.
+            sensor_fields.update(("qacc", "xpos", "xquat", "xmat", "xipos", "subtree_com", "cvel", "cdof", "cdof_dot"))
+        self._checkpoint_sensor_fields = tuple(sorted(sensor_fields))
+        self._checkpoint_wrench = "ForceTorque" in derived
+        self._checkpoint_contact_pos = self._checkpoint_wrench or "Tactile" in derived
+        fw = self.func_world
+
+        def rebuild(data, integration, parameters, observed, solver):
+            data = data.replace(**integration)
+            data = mjx.forward(fw._row_model(data, parameters), data)
+            data = data.replace(**integration, **observed)
+            return restore_checkpoint_solver_fields(data, solver)
+
+        self._restore_data = jax.jit(jax.vmap(rebuild))
+        self._checkpoint = Checkpoint(self)
         self._apply_sample(self.sampled_scene(), None)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
@@ -287,11 +310,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
         if include_native:
-            ids = self.env_ids(mask)
-            leaves, _ = self._checkpoint_leaves()
-            if len(ids) != self.batch_size:
-                leaves = self._gather_packed(leaves, ids)
-            return self._checkpoint.pack(self.state(mask), {"leaves": leaves}, len(ids))
+            return {**self.state(mask), **self.native_state(mask)}
         state = self._require_state()
         if self._cached is None or self._cached[0] is not state:
             self._cached = state, self.func_world.state(state)
@@ -321,33 +340,63 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         fw = self.func_world
         return fw.entities[fw.aliases.get(name, name)]
 
-    def _checkpoint_leaves(self):
-        # Static metadata stays in the compiled tree. Store only row-batched arrays,
-        # including all solver memory and model parameters in the functional state.
-        leaves, layout = jax.tree.flatten(self._require_state())
-        return {str(i): value for i, value in enumerate(leaves)}, layout
+    @property
+    def native_state_space(self):
+        self._require_native_state()
+        return self._checkpoint.space({**self._checkpoint_payload(), "controllers": self.native_controller_arrays()})
 
-    def _restore_checkpoint(self, fields, mask):
+    def native_state(self, mask=None):
+        self._require_native_state()
         ids = self.env_ids(mask)
-        leaves, layout = self._checkpoint_leaves()
-        native = self._checkpoint.validate(fields, len(ids), {"leaves": leaves},
-            lambda value: jax.device_put(value, self.device))
-        _, commit = self.stage_controller_write({k: v for k, v in fields.items() if k != f.NATIVE}, mask)
+        payload = self._checkpoint_payload()
+        if len(ids) != self.batch_size:
+            payload = self._gather_packed(payload, ids)
+        # Immutable JAX arrays are safe snapshots until a later state replaces them.
+        return self._checkpoint.pack({**payload, "controllers": self.native_controller_arrays(mask)})
+
+    def _checkpoint_payload(self):
+        state = self._require_state()
+        integration = {k: value for k in _INTEGRATION if (value := getattr(state.data, k)).size}
+        return {"integration": integration, "parameters": state.parameters, "inactive": state.inactive,
+                "contact_valid": state.contact_valid,
+                "sensor_inputs": {k: data_field(state.data, k) for k in self._checkpoint_sensor_fields},
+                "last_solve": checkpoint_solver_fields(state.data, position=self._checkpoint_contact_pos,
+                                                       wrench=self._checkpoint_wrench,
+                                                       friction=self.func_world.model.opt.cone == mjx.ConeType.PYRAMIDAL)}
+
+    def write_native_state(self, fields, mask=None):
+        self._require_native_state()
+        ids = self.env_ids(mask)
+        state = self._require_state()
+        layout = {**self._checkpoint_payload(), "controllers": self.native_controller_arrays()}
+        native = self._checkpoint.validate(fields, len(ids), layout, lambda value: jax.device_put(value, self.device))
+        commit = self.stage_native_controller_write(native.pop("controllers"), mask)
         if not len(ids):
             return
-        updates = native["leaves"]
-        if len(ids) != self.batch_size:
+        if len(ids) == self.batch_size:
+            data = self._restore_data(state.data, native["integration"], native["parameters"],
+                                      native["sensor_inputs"], native["last_solve"])
+            self.world_state = state._replace(data=data, parameters=native["parameters"], inactive=native["inactive"],
+                                              contact_valid=native["contact_valid"])
+        else:
             padded = _bucket_ids(ids, self.batch_size)
+            ids_device = jax.device_put(padded, self.device)
+            # Repeating the last valid row makes all forward lanes valid (zero
+            # quaternions/parameters would not be). Padding scatters out of bounds.
             if len(padded) != len(ids):
-                updates = _pad_rows(updates, len(padded))
-            updates = _scatter_rows(leaves, updates, jax.device_put(padded, self.device))
-        self.world_state = jax.tree.unflatten(layout, [updates[k] for k in leaves])
+                lanes = jax.device_put(np.minimum(np.arange(len(padded)), len(ids) - 1), self.device)
+                native = _gather_rows(native, lanes)
+            data = self._restore_data(_gather_rows(state.data, ids_device), native["integration"], native["parameters"],
+                                      native["sensor_inputs"], native["last_solve"])
+            updates = state._replace(data=data, parameters=native["parameters"], inactive=native["inactive"],
+                                     contact_valid=native["contact_valid"])
+            self.world_state = _scatter_rows(state, updates, ids_device)
         self._cached = self._contact_cache = None
         commit()
 
     def write_state(self, fields: StateDict, mask: jax.Array | np.ndarray | None = None) -> None:
         if f.NATIVE in fields:
-            self._restore_checkpoint(fields, mask)
+            self.write_native_state({f.NATIVE: fields[f.NATIVE]}, mask)
             return
         ids = self.env_ids(mask)
         if not len(ids):

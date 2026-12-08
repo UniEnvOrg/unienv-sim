@@ -2,7 +2,15 @@
 
 import numpy as np
 import pytest
-from unienv_sim import ObjectSlot, ObjectSpec, PhysicsSpec, Pose, SceneSpec, make_world
+from unienv_sim import (
+    ObjectSlot,
+    ObjectSpec,
+    PhysicsSpec,
+    Pose,
+    SceneSpec,
+    make_env,
+    make_world,
+)
 from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import fields as f
@@ -75,20 +83,31 @@ def test_contact_force_sign_and_world_frame_on_tilted_plane():
     scene = SceneSpec(.02, physics=PhysicsSpec(gravity=tuple(-9.81 * normal)),
         objects=[ObjectSpec("floor", asset("floor.xml"), pose=Pose(quat=quat), fixed=True),
                  ObjectSpec("box", asset("box.urdf"), pose=Pose(tuple(.12*normal), quat))])
-    world = initialize(make_world(scene, physics="mujoco"))
+    world = make_world(scene, physics="mujoco")
     contact = resolve_component("mujoco", "Contact")
-    box = contact(world, "box_touch", "box")
-    plane = contact(world, "plane_touch", "floor")
+    box = contact(world, "box_touch", "box", native_force=True)
+    plane = contact(world, "plane_touch", "floor", native_force=True)
+    env = make_env(world, [box, plane])
     try:
-        box.after_reload()
-        plane.after_reload()
+        env.reset()
+        assert box._dense and plane._dense
+        assert np.isnan(box.get_observation()["net_force"]).all()
         for _ in range(240):
             world.step()
         force = box.get_observation()["net_force"][0, 0]
         np.testing.assert_allclose(force, 2*9.81*normal, atol=.05)
         np.testing.assert_allclose(plane.get_observation()["net_force"][0, 0], -force, atol=1e-6)
+        assert world.native_state()[f.NATIVE]["mujoco"]["contact_force"].shape == (1, 0, 3)
+        late = contact(world, "late", "box")
+        late.after_reload()
+        assert late._dense is None
+        np.testing.assert_allclose(late.get_observation()["net_force"][0, 0], force, atol=1e-6)
+        saved = world.native_state()
+        world.step()
+        world.write_native_state(saved)
+        np.testing.assert_allclose(late.get_observation()["net_force"][0, 0], force, atol=1e-6)
     finally:
-        world.close()
+        env.close()
 
 
 def test_batched_properties_scale_inertia_without_private_models():

@@ -25,28 +25,33 @@ from ..recording.episode import (
 from ..state.arrays import to_numpy
 
 
-def _asset_record(handle):
+def _asset_record(handle, *, canonical=True):
     from ..assets._resources import fingerprint
     from ..assets.ir import file_hash
 
     ir = handle.ir
     selection = getattr(handle, "provenance", None)
-    # Do not trigger new exports solely for a recording. Capture the paths and
-    # hashes already resolved by this consumer, including ordinary single sources.
+    # Native-only provenance does not hash the source, canonical geometry, or
+    # exported model. Preserve these checks for portable playback.
+    def artifact_file(path):
+        return {"path": path, **({"sha256": file_hash(path)} if canonical else {})}
+
+    # Do not trigger new exports solely for a recording.
     artifacts = []
     for target, proxy, result in handle.cached_artifacts() if hasattr(handle, "cached_artifacts") else ():
         artifacts.append({"target": target, "proxy": proxy, "path": result.path,
-                          "files": [{"path": path, "sha256": file_hash(path)} for path in result.files if path.is_file()]})
+                          "files": [artifact_file(path) for path in result.files if path.is_file()]})
     source_path = getattr(handle, "source_path", None) or (Path(ir.provenance.source_path) if ir.provenance is not None else None)
-    source_hash = file_hash(source_path) if source_path is not None and source_path.is_file() else None
-    return {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir), "source": plain(ir.provenance.__dict__)
-            if ir.provenance is not None else None,
-            "source_key": getattr(handle, "source_key", None), "source_path": source_path, "source_sha256": source_hash,
+    hashes = {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir),
+              "source_sha256": file_hash(source_path) if source_path is not None and source_path.is_file() else None
+              } if canonical else {}
+    return {**hashes, "source": plain(ir.provenance.__dict__) if ir.provenance is not None else None,
+            "source_key": getattr(handle, "source_key", None), "source_path": source_path,
             "verbatim": getattr(handle, "used_native", None), "artifacts": artifacts,
             "selection": selection.to_metadata() if selection is not None else None}
 
 
-def _build_metadata(world):
+def _build_metadata(world, *, canonical):
     from .. import __version__
     from ..assets.export_cache import simulator_versions
     from ..plugins import backends
@@ -65,9 +70,12 @@ def _build_metadata(world):
         versions[key] = {"plugin": package, "version": plugin,
                          "simulator": getattr(instance, "_target_versions", None) or simulator_versions(key),
                          "graphics": getattr(instance, "graphics_paths", {})}
-    manifests = {"physics": {name: _asset_record(handle) for name, handle in world.physics_assets.items()}}
+    def record_asset(handle):
+        return _asset_record(handle, canonical=canonical)
+
+    manifests = {"physics": {name: record_asset(handle) for name, handle in world.physics_assets.items()}}
     if pipe is not None:
-        manifests["render"] = pipe.asset_manifests(_asset_record)
+        manifests["render"] = pipe.asset_manifests(record_asset)
     build_report = world.build_report()
     scene = world.recorded_scene(build_report=build_report)
     return {"schema_version": SCHEMA_VERSION, "scene": scene.to_dict(), "core_version": __version__,
@@ -89,12 +97,15 @@ class RecordingNode(WorldNode):
 
     interval_fusable = True
 
-    def __init__(self, world, name="recording", *, directory, mask=None, level="L1", observations=False,
+    def __init__(self, world, name="recording", *, directory, mask=None, level="L1", canonical=True, observations=False,
                  video=(), include_render=None, task=""):
-        if level not in {"L0", "L1"}:
-            raise ValueError("Recording level must be L0 or L1")
+        if level not in {"L0", "L1", "L2"}:
+            raise ValueError("Recording level must be L0, L1 or L2")
+        if not canonical and level != "L2":
+            raise ValueError("canonical=False requires recording level L2")
         self.world, self.name = world, name
         self.directory, self.mask, self.level = Path(directory), mask, level
+        self.canonical = canonical
         self.video = (video,) if isinstance(video, str) else tuple(dict.fromkeys(video))
         self.observations, self.include_render, self.task = observations, include_render, task
         self.episodes = []
@@ -124,18 +135,27 @@ class RecordingNode(WorldNode):
             return
         from ..recording._batch import EpisodeBlocks, RecordingSpool
 
-        if self._spool is None:
-            self._spool = RecordingSpool(self.directory)
-
         w = self.world
-        if self._metadata is None:
-            self._metadata = _build_metadata(w)
         # Save sampled camera/light values even when static during a rollout:
         # per-row reset draws cannot be recovered from the world seed alone.
         include = w.render_pipeline is not None and bool(w.scene.cameras) if self.include_render is None else self.include_render
-        packet = storage_packet(numpy_tree(w.record_state(level=self.level, include_render=include), w.backend))
+        schema = w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)
+        native_metadata = schema["native"].metadata.to_dict() if self.level == "L2" else None
+        if native_metadata and native_metadata.get("whole_batch") and w.batch_size != 1:
+            from ..errors import unsupported
+            from ..world.build_report import WORLD_RULES
+
+            raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
+                              f"{w.backend_name}: per-environment L2 recording cannot split a whole-batch checkpoint; "
+                              "record one environment, use L1, or capture the batch with native_state()",
+                              consumer=f"{w.backend_name}:physics", role="physics")
+        if self._spool is None:
+            self._spool = RecordingSpool(self.directory)
+        if self._metadata is None:
+            self._metadata = _build_metadata(w, canonical=self.canonical)
+        packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
         phase = w.sampled_scene().values
-        state_space = singleton_space(storage_space(w.record_state_space(level=self.level, include_render=include)))
+        state_space = singleton_space(storage_space(schema))
         step = {"state": state_space, "info": TextSpace(NP, 16384), "success": BinarySpace(NP, shape=()),
                 "terminated": BinarySpace(NP, shape=()), "truncated": BinarySpace(NP, shape=()), "reward": BoxSpace(NP, shape=(), dtype=NP.float64, low=-np.inf, high=np.inf)}
         if env.action_space is not None:
@@ -169,6 +189,9 @@ class RecordingNode(WorldNode):
             sampled = row(phase, i)
             meta = {**self._metadata, "env_index": i, "source_batch_size": w.batch_size, "seed": seeds,
                     "sampled_scene": sampled, "level": self.level, "task": self.task, "video": list(self.video)}
+            if native_metadata is not None:
+                meta["canonical"] = self.canonical
+                meta["native_state"] = native_metadata
             manifest = json_text(meta)
             episode_space = DictSpace(NP, {"episode_index": BoxSpace(NP, shape=(), dtype=NP.int64, low=0, high=np.iinfo(np.int64).max),
                                            "manifest": TextSpace(NP, len(manifest) + 1024), "initial": state_space})
@@ -219,7 +242,7 @@ class RecordingNode(WorldNode):
             if len(selected_ids) != w.batch_size:
                 mask = np.zeros(w.batch_size, dtype=bool)
                 mask[selected_ids] = True
-            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, include_render=include))
+            packets[include] = storage_packet(w.record_state(mask=mask, level=self.level, canonical=self.canonical, include_render=include))
         rgb = {}
         if self.video:
             frames, _ = w.render_pipeline.render_with_rows({name: {"rgb"} for name in self.video}, mask=valid)

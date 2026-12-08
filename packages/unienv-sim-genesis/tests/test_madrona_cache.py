@@ -43,6 +43,7 @@ def test_madrona_cache_scopes_native_root_and_restores_it_on_error(tmp_path, mon
 def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypatch, caplog):
     torch = pytest.importorskip('torch')
     pytest.importorskip('genesis')
+    from genesis.vis import batch_renderer
     from unienv_sim_genesis._render.batch import Batch, _MADRONA_REBUILD_WARN_AFTER
     from unienv_sim_genesis.world import GenesisWorld
 
@@ -61,8 +62,15 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
         assert (path / 'build.lock').is_file()
         built.append(kwargs)
 
-    renderer = SimpleNamespace(destroy=lambda: None, reset=lambda: None, build=build)
-    scene = SimpleNamespace(visualizer=SimpleNamespace(batch_renderer=renderer), build=build)
+    class Retriever:
+        def __init__(self, rigid_solver, seg_level):
+            self.rigid_solver, self.seg_level = rigid_solver, seg_level
+
+    monkeypatch.setattr(batch_renderer, "GenesisGeomRetriever", Retriever)
+    renderer = SimpleNamespace(destroy=lambda: None, reset=lambda: None, build=build,
+                               _geom_retriever=Retriever(object(), 'geom'))
+    scene = SimpleNamespace(visualizer=SimpleNamespace(batch_renderer=renderer), build=build,
+                            options=SimpleNamespace(coupler=None), rigid_solver=None)
     world = SimpleNamespace(_scene=scene, _cameras=SimpleNamespace(variants={'batch'}), device='cuda:0', batch_size=2)
     class CameraOwner:
         pass
@@ -72,8 +80,12 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
     batch = Batch(cameras, scene, None)
     rig = SimpleNamespace(lights=())
     GenesisWorld._build_native_scene(world)
+    batch.finalize(scene)
     for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
+        before = renderer._geom_retriever
         batch.apply_lighting(scene, rig)
+        assert renderer._geom_retriever is not before
+        assert vars(renderer._geom_retriever) == vars(before)
         assert os.environ[cache._CACHE_ENV] == '/legacy'
     assert built == [{'n_envs': 2}] + [{}] * (_MADRONA_REBUILD_WARN_AFTER + 2)
     warnings = [r.message for r in caplog.records if 'runtime lighting rebuilds' in r.message]
