@@ -1,17 +1,20 @@
 """Generate asset-library/index.md, one card per asset package (mkdocs-gen-files).
 
 Cards come from package metadata only (no simulator is imported): id, exact
-version, tier, per-file and per-part licences, the G7 ``parity`` rows staged in
-``package.json``, the collection matrix row for assembled robots, and a load snippet.
-Images and videos come from the render store written by
-scripts/render_asset_previews.py, keyed on (content hash, renderer, render_epoch),
-and are copied into the built site only; they are never committed.
+version, tier, per-file and per-part licences, the G7 ``parity`` rows, the
+collection matrix row for assembled robots, and a load snippet. Images and videos
+are keyed on (content hash, renderer, render_epoch); see
+scripts/render_asset_previews.py. They are copied into the built site only and
+never committed.
 
 Inputs, from ``extra.asset_viewer`` in mkdocs.yml (each defaults to an environment variable):
 
+- ``published``: published asset repos (``UNIENV_SIM_ASSETS_PUBLISHED``), as ``dir://PATH``
+  roots in A4's layout: ``index.json`` and ``packages/<id>/<version>/sidecar.json``.
+  The latest unyanked version of each package is listed; tier, licences,
+  attribution and parity come from its sidecar, renders from its ``renders/``
+  directory or the render store;
 - ``staged``: local package roots (``UNIENV_SIM_ASSETS_LOCAL``), shown as staged, not published;
-- ``published``: roots holding published package versions (``UNIENV_SIM_ASSETS_PUBLISHED``).
-  This is a stand-in for the published index until A4/A7 exist;
 - ``render_store``: the render store (``UNIENV_SIM_ASSET_RENDERS``).
 
 A published package without a still for every renderer, or without licence data,
@@ -23,12 +26,15 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import sys
+import zipfile
 from html import escape
 from pathlib import Path
 
 import mkdocs_gen_files
 from unienv_sim.assets.manifest import license_labels, package_tier
+from unienv_sim_assets.ref import AssetRef, Version, parse_ref
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 try:
@@ -68,9 +74,46 @@ QUALIFIED = {"passed_with_approximation", "passed_with_documented_gaps", "approx
 def _config():
     extra = (mkdocs_gen_files.config.extra or {}).get("asset_viewer") or {}
     pick = lambda key, env: (extra.get(key) or os.environ.get(env) or "")
-    roots = lambda value: [p for p in str(value).split(os.pathsep) if p]
+    roots = lambda value: [p for p in re.split(rf"{re.escape(os.pathsep)}(?!//)", str(value)) if p]  # keeps dir://
     return (roots(pick("staged", "UNIENV_SIM_ASSETS_LOCAL")), roots(pick("published", "UNIENV_SIM_ASSETS_PUBLISHED")),
             previews.store_root(pick("render_store", previews.STORE_ENV)))
+
+
+def _published(roots):
+    """{(id, version): (Package, sidecar)} for the latest unyanked version in each A4 repo."""
+    found = {}
+    for root in roots:
+        base = Path(root.removeprefix("dir://")).expanduser()
+        index = json.loads((base / "index.json").read_text(encoding="utf-8"))
+        for pid, versions in sorted(index["packages"].items()):
+            live = [v for v, row in versions.items() if row.get("yanked") is None]
+            if not live:
+                continue
+            version = max(live, key=lambda v: Version.parse(v).precedence)
+            folder = base / "packages" / pid / version
+            sidecar = json.loads((folder / "sidecar.json").read_text(encoding="utf-8"))
+            if sidecar["digest"] != versions[version]["digest"]:
+                log.warning("asset viewer: %s@%s sidecar digest differs from %s", pid, version, base / "index.json")
+                continue
+            metadata = {**_archived_metadata(folder, sidecar), "licenses": sidecar["file_licenses"],
+                        **{key: sidecar[key] for key in ("id", "version", "kind", "attribution", "parity")}}
+            ref = str(AssetRef(pid, version, REPOS[sidecar["tier"]], sidecar["digest"]))
+            found.setdefault((pid, version), (previews.Package(ref, folder, metadata), sidecar))
+    return found
+
+
+def _archived_metadata(folder, sidecar):
+    """The package's own package.json (name, description, annotations), read from its archive."""
+    for archive in sidecar.get("archives") or []:
+        with zipfile.ZipFile(folder / archive["name"]) as bundle:
+            if "package.json" in bundle.namelist():
+                return json.loads(bundle.read("package.json"))
+    return {}
+
+
+def _key(ref):
+    parsed = parse_ref(ref)
+    return parsed.id, (parsed.spec or "").removeprefix("=")
 
 
 def _title(metadata):
@@ -169,7 +212,7 @@ def _licences(package, parts):
     rows = [(f"<code>{escape(pattern)}</code>", label) for pattern, label in (package.metadata.get("licenses") or {}).items()]
     for part in parts:
         labels = license_labels(part.metadata.get("licenses")) if part else ()
-        ref = part.ref.removeprefix("local://") if part else "missing part"
+        ref = f"{part.metadata['id']}@{part.metadata['version']}" if part else "missing part"
         rows.append((f'<span class="av-part">{escape(ref)}</span>', ", ".join(labels) or "—"))
     if not rows:
         return '<p class="av-missing-data">No licence data</p>'
@@ -177,11 +220,13 @@ def _licences(package, parts):
     return f'<table class="av-licences"><caption class="av-label">Licences</caption><tbody>{body}</tbody></table>'
 
 
-def _media(package, digest, store, slug):
+def _media(package, digest, roots, slug):
+    """Renderer tabs; each renderer's files come from the first root (a version's renders/, the store) holding a still."""
     title = _title(package.metadata)
     tabs, frames, missing = [], [], []
     for i, (name, renderer) in enumerate(previews.RENDERERS.items()):
-        files = previews.outputs(store, digest, name, animated=True) if store and digest else {}
+        found = [previews.outputs(previews.render_dir(root, name), animated=True) for root in roots]
+        files = next((f for f in found if f["still"].is_file()), found[0] if found else {})
         still, motion = files.get("still"), files.get("motion")
         active = ' aria-selected="true" tabindex="0"' if i == 0 else ' aria-selected="false" tabindex="-1"'
         note = _lighting_note(still.with_suffix(".json")) if still is not None else ""
@@ -191,7 +236,7 @@ def _media(package, digest, store, slug):
                     f'{escape(renderer.tab)}{mark}</button>')
         hidden = "" if i == 0 else " hidden"
         if still is not None and still.is_file():
-            rel = MEDIA / still.parent.relative_to(store)
+            rel = MEDIA / (digest or slug) / still.parent.relative_to(next(r for r in roots if still.is_relative_to(r)))
             _copy(still, rel / still.name)
             body = (f'<img src="{_url(rel / still.name)}" loading="lazy" decoding="async" width="{previews.RESOLUTION[0]}" '
                     f'height="{previews.RESOLUTION[1]}" alt="{escape(title)} rendered with {escape(renderer.label)}">')
@@ -234,21 +279,35 @@ def _copy(source, target):
         out.write(source.read_bytes())
 
 
-def _card(package, by_ref, published, store, matrix):
+def _part_refs(package, sidecar):
+    return list(sidecar["parts"].values()) if sidecar else previews.part_refs(package)
+
+
+def _render_key(package, sidecar, packages):
+    """The render store key: the resolver digest for a staged package, the sidecar digest when published."""
+    if sidecar is None:
+        return previews.content_hash(package.ref)
+    parts = [packages[_key(ref)] for ref in _part_refs(package, sidecar)]
+    return previews.combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
+
+
+def _card(package, sidecar, packages, store, matrix):
     meta, pid = package.metadata, package.metadata["id"]
-    parts = [by_ref.get(ref) for ref in previews.part_refs(package)]
+    published = sidecar is not None
+    parts = [packages.get(_key(ref), (None,))[0] for ref in _part_refs(package, sidecar)]
     labels = set(license_labels(meta.get("licenses")))
     for part in parts:
         labels |= set(license_labels(part.metadata.get("licenses")) if part else ())
-    tier = package_tier(labels)
+    tier = sidecar["tier"] if published else package_tier(labels)
     nc = any(package_tier(license_labels(p.metadata.get("licenses"))) == "nc" for p in [package, *filter(None, parts)])
     slug = "av-" + pid.replace("/", "-").replace("_", "-")
     try:
-        digest = previews.content_hash(package.ref)
-    except (OSError, ValueError, PermissionError) as exc:  # a broken package still gets a card, without renders
+        digest = _render_key(package, sidecar, packages)
+    except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         log.info("asset viewer: cannot hash %s: %s", package.ref, exc)
         digest = None
-    media, missing = _media(package, digest, store, slug)
+    roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
+    media, missing = _media(package, digest, roots, slug)
     if published:
         if missing:
             log.warning("asset viewer: published package %s has no render for %s", package.ref, ", ".join(missing))
@@ -292,14 +351,12 @@ def _card(package, by_ref, published, store, matrix):
 
 def main():
     staged_roots, published_roots, store = _config()
-    published = previews.discover(published_roots) if published_roots else []
-    staged = [p for p in (previews.discover(staged_roots) if staged_roots else [])
-              if p.ref not in {q.ref for q in published}]
-    # content_hash resolves parts through the local resolver: give it every root.
-    os.environ["UNIENV_SIM_ASSETS_LOCAL"] = os.pathsep.join([*published_roots, *staged_roots])
-    by_ref = {p.ref: p for p in [*published, *staged]}
+    packages = _published(published_roots)
+    for package in previews.discover(staged_roots) if staged_roots else []:
+        packages.setdefault(_key(package.ref), (package, None))
+    # content_hash resolves staged parts through the local resolver.
+    os.environ["UNIENV_SIM_ASSETS_LOCAL"] = os.pathsep.join(staged_roots)
     matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
-    published_refs = {p.ref for p in published}
     filters = "".join(f'<button type="button" aria-pressed="false" data-av-filter="{key}">{title}</button>'
                       for key, title, _ in SECTIONS)
     toolbar = ('<div class="av-toolbar" data-av-toolbar><div class="av-filters" role="group" aria-label="Filter by kind">'
@@ -311,16 +368,16 @@ def main():
         ("refused", "refused with evidence"), ("bad", "unexplained"), ("none", "not run")))
     lines = ["---", "hide:", "  - navigation", "  - toc", "---", "", "# Asset Library", "", INTRO, "", toolbar, "",
              f'<div class="av-legend" aria-label="Parity legend">{legend}</div>', ""]
-    packages = sorted(by_ref.values(), key=lambda p: p.metadata["id"])
-    if not packages:
+    listed = sorted(packages.values(), key=lambda entry: entry[0].metadata["id"])
+    if not listed:
         lines += ['!!! note "No packages yet"', "", f"    {EMPTY}", ""]
     for key, title, blurb in SECTIONS:
-        group = [p for p in packages if _section(p.metadata) == key]
+        group = [entry for entry in listed if _section(entry[0].metadata) == key]
         if not group:
             continue
         lines += [f"## {title} {{ data-av-section=\"{key}\" }}", "", blurb, "",
                   f'<div class="av-grid{" av-grid--wide" if key == "assembled" else ""}" data-av-section="{key}">',
-                  *(_card(p, by_ref, p.ref in published_refs, store, matrix) for p in group), "</div>", ""]
+                  *(_card(package, sidecar, packages, store, matrix) for package, sidecar in group), "</div>", ""]
     lines += [FOOTER, ""]
     with mkdocs_gen_files.open(OUT.as_posix(), "w") as out:
         out.write("\n".join(lines))

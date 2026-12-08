@@ -11,9 +11,10 @@ render_epoch, MOTION_VERSION)::
 An existing file is never regenerated or overwritten. Only bumping a renderer's
 ``render_epoch`` below (by hand, for a significant change to that renderer
 integration) or ``MOTION_VERSION`` (when the showcase motion changes) produces new
-files; a simulator or renderer library upgrade alone does not. Production renders
-come from the publish pipeline (A4) and are stored with each exact package version
-on the Hub; this script fills a local store for unpublished, staged packages.
+files; a simulator or renderer library upgrade alone does not. A published
+version (A4) keeps its renders beside its sidecar, in the layout below the
+content hash: ``packages/<id>/<version>/renders/<renderer>/epoch-<N>/env-<sha>/``.
+This script fills a local store for staged packages; the viewer reads both.
 
 Run it in the renderer's own environment, with the asset packages on
 ``UNIENV_SIM_ASSETS_LOCAL`` and the store in ``UNIENV_SIM_ASSET_RENDERS`` (or
@@ -153,10 +154,13 @@ def content_hash(ref: str) -> str:
 
     package = resolve(ref, offline=True)
     digest = package.digest.removeprefix("sha256:")
-    parts = part_refs(Package(ref, package.path, {}))
-    if not parts:
-        return digest
-    return sha256(json.dumps([digest, *sorted(map(content_hash, parts))]).encode()).hexdigest()
+    return combine(digest, map(content_hash, part_refs(Package(ref, package.path, {}))))
+
+
+def combine(digest: str, part_hashes) -> str:
+    """The render key of a package from its own digest and its parts' render keys."""
+    parts = sorted(part_hashes)
+    return sha256(json.dumps([digest, *parts]).encode()).hexdigest() if parts else digest
 
 
 def store_root(store=None) -> Path | None:
@@ -164,8 +168,9 @@ def store_root(store=None) -> Path | None:
     return Path(value).expanduser() if value else None
 
 
-def render_dir(store: Path, digest: str, renderer: str) -> Path:
-    return store / digest / renderer / f"epoch-{RENDERERS[renderer].render_epoch}" / f"env-{HDRI['sha256'][:12]}"
+def render_dir(root: Path, renderer: str) -> Path:
+    """Below ``<store>/<content hash>`` or a published version's ``renders/``."""
+    return root / renderer / f"epoch-{RENDERERS[renderer].render_epoch}" / f"env-{HDRI['sha256'][:12]}"
 
 
 def hdri_path(value=None) -> Path:
@@ -179,8 +184,7 @@ def hdri_path(value=None) -> Path:
     return path
 
 
-def outputs(store: Path, digest: str, renderer: str, animated: bool) -> dict[str, Path]:
-    folder = render_dir(store, digest, renderer)
+def outputs(folder: Path, animated: bool) -> dict[str, Path]:
     files = {"still": folder / "still.webp"}
     if animated:
         files["motion"] = folder / f"motion-v{MOTION_VERSION}.webm"
@@ -472,7 +476,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     trajectory = motion(asset.ir, package, embodiment)
-    files = outputs(store, digest, renderer, animated=len(trajectory) > 1)
+    files = outputs(render_dir(store / digest, renderer), animated=len(trajectory) > 1)
     todo = {k: v for k, v in files.items() if not v.exists()}
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
@@ -546,7 +550,7 @@ def plan(renderer: str, store: Path):
     for package in discover():
         asset, embodiment = _load(package)
         animated = len(motion(asset.ir, package, embodiment)) > 1
-        files = outputs(store, content_hash(package.ref), renderer, animated)
+        files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
         rows.append((package.ref, sorted(k for k, v in files.items() if not v.exists())))
     return rows
 
