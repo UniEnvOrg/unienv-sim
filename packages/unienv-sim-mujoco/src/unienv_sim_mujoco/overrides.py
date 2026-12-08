@@ -7,7 +7,7 @@ from unienv_sim.state.layout import joint_slices
 from unienv_sim.assets.exporters.mjcf import (DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS,
                                               direct_restitution_damping)
 
-from .contacts import body_contact_geoms, direct_restitution_mask, restitution_to_ratio
+from .contacts import body_contact_geoms, direct_restitution_mask
 from .model import mj
 from .segmentation import canonical_geom_name
 
@@ -131,9 +131,7 @@ def native_writes(world, model, sample):
                     factor = part.scale**3 if field == "mass" else part.scale
                     writes.append((name, (index,), value * factor))
             elif scope == "geom":
-                if field == "restitution" and world.family_name == "mjx":
-                    writes.append(("geom_solref", (index, 1), restitution_to_ratio(value, np, tiny=np.finfo(float).tiny)))
-                elif field == "restitution":
+                if field == "restitution":
                     damping = direct_restitution_damping(value, world.world_subtimestep)
                     writes.append(("geom_solref", (index,), np.stack((np.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), axis=-1)))
                     writes.append(("geom_solimp", (index,), np.broadcast_to(DIRECT_RESTITUTION_IMPEDANCE, (len(value), 5))))

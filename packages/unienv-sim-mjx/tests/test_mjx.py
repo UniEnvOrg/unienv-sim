@@ -372,7 +372,8 @@ def test_mjx_warp_batched_contact_and_masked_reset(cone):
         np.testing.assert_array_equal(reset.data.qpos[0], start.data.qpos[0])
         np.testing.assert_array_equal(reset.data.qpos[1:], moved.data.qpos[1:])
         assert np.isnan(contact.get_observation(reset)['net_force'][0]).all()
-        np.testing.assert_array_equal(contact.get_observation(reset)['net_force'][1:], force[1:])
+        # Warp sums matching contacts in nondeterministic float32 order.
+        np.testing.assert_allclose(contact.get_observation(reset)['net_force'][1:], force[1:], rtol=1e-5, atol=1e-6)
     finally:
         world.close()
 
@@ -402,19 +403,20 @@ def test_mjx_warp_collision_pairs_denied_by_jax(base, moving):
               '<hfield name="hill" nrow="2" ncol="2" size=".4 .4 .3 .1" elevation="0 0 0 0"/>')
     shape = {'box': 'size=".3 .3 .3" pos="0 0 -.3"', 'mesh': 'mesh="tet"', 'hfield': 'hfield="hill"'}[base]
     spec = mujoco.MjSpec.from_string(f'<mujoco><asset>{assets}</asset><worldbody>'
-        f'<geom type="{base}" {shape}/><body pos="0 0 .04"><freejoint/>'
+        f'<geom type="{base}" {shape}/><body name="hit" pos="0 0 .04"><freejoint/>'
         f'<geom type="{moving}" size=".08 .10 .08" mass="1"/></body></worldbody></mujoco>')
-    model = spec.compile()
     with pytest.raises(NotImplementedError, match='collision'):
-        mjx.put_model(model, impl='jax')
+        mjx.put_model(spec.compile(), impl='jax')
+    from unienv_sim_mjx.sensors import add_net_contact_sensors
+
+    name = add_net_contact_sensors(spec)[-1]
+    model = spec.compile()
+    adr = int(model.sensor(name).adr[0])
     warp = mjx.put_model(model, impl='warp')
     initial = jax.vmap(lambda _: mjx.make_data(model, impl='warp', naconmax=32, njmax=64))(jnp.arange(2))
     solved = jax.jit(jax.vmap(lambda d: mjx.step(warp, d)))(initial)
     assert np.isfinite(solved.qvel).all()
-    from unienv_sim_mjx._upstream import warp_net_contact
-
-    forces = warp_net_contact(warp, solved)
-    assert (np.linalg.norm(np.asarray(forces)[:, 1], axis=-1) > 1.).all()
+    assert (np.linalg.norm(np.asarray(solved.sensordata)[:, adr:adr+3], axis=-1) > 1.).all()
 
 
 @pytest.mark.parametrize('impl', ['jax', 'warp'])
@@ -532,28 +534,61 @@ def test_mjx_warp_public_render_context_does_not_clip_foreground():
     np.testing.assert_allclose(draw(rows, ctx.pytree())[:, 8, 12], .15, atol=.01)
 
 
-def test_mjx_warp_native_direct_solref_reverses_impact():
-    _require_mjx_warp()
-    import mujoco
-    from mujoco import mjx
+@pytest.mark.parametrize('impl,x64', [('jax', True), ('jax', False), ('warp', False)])
+@pytest.mark.parametrize('source', ['authored', 'sampled', 'component'])
+def test_mjx_portable_direct_restitution(impl, x64, source):
+    """Exercise the compiled asset and both parameter-edit paths, not raw MJX."""
+    from unienv_sim import Asset, Choice, PhysicsSpec
+    from unienv_sim.assets.ir import AssetIR, CollisionGeom, ContactParams, Inertial, Link, Plane, Sphere
 
-    host_model = mujoco.MjModel.from_xml_string('''<mujoco>
-      <option timestep=".002" gravity="0 0 0"/>
-      <default><geom friction=".01 .005 .0001" solref="-100 -750" solimp=".995 .995 .001"/></default>
-      <worldbody><geom type="plane" size="0 0 .1"/>
-        <body pos="0 0 .101"><freejoint/><geom size=".1" mass="1"/></body>
-      </worldbody></mujoco>''')
-    model = mjx.put_model(host_model, impl='warp')
-    coefficient = jnp.array([.1, .5, .95, .99])
-    rows = jnp.arange(len(coefficient))
-    data = jax.vmap(lambda _: mjx.make_data(host_model, impl='warp', naconmax=32, njmax=64))(rows)
-    data = data.replace(qvel=data.qvel.at[:, 2].set(-1.))
+    if impl == 'warp':
+        _require_mjx_warp()
+    coefficients = np.array([.1, .2, .5, .8, .9, .95, .99])
+    dt = .002
 
-    def substep(_, state):
-        def advance(d, e):
-            mapped = model.geom_solref.at[:, 1].set(-(1 + e) / host_model.opt.timestep)
-            return mjx.step(model.replace(geom_solref=mapped), d)
-        return jax.vmap(advance)(state, coefficient)
+    def obj(name, shape, coefficient=None, sampled=None, fixed=False):
+        link = Link(name, None if fixed else Inertial(1., inertia=(.02, .02, .02, 0., 0., 0.)),
+                    collisions=(CollisionGeom(name, shape, contact=ContactParams(friction=.01,
+                                                                                 restitution=coefficient)),))
+        return ObjectSpec(name, Asset(AssetIR(name, name, (link,))), fixed=fixed, restitution=sampled)
 
-    result = jax.jit(lambda d: jax.lax.fori_loop(0, 4, substep, d))(data)
-    np.testing.assert_allclose(result.qvel[:, 2], coefficient, atol=.02, rtol=0)
+    # The ground's canonical zero restitution mixes with the sphere via max(e).
+    # Test authored retiming once; the functional batch spans the full range.
+    groups = [[.95]] if source == 'authored' else [coefficients]
+    with jax.enable_x64(x64):
+        for batch in groups:
+            scene = SceneSpec(.008, physics=PhysicsSpec(gravity=(0., 0., 0.)), objects=[
+                obj('ground', Plane((2., 2.)), coefficient=0., fixed=True),
+                obj('impact', Sphere(.1), coefficient=batch[0] if source == 'authored' else None,
+                    sampled=Choice(coefficients) if source == 'sampled' else None)])
+            world = initialize(make_world(scene, physics='mjx', num_envs=len(batch),
+                                          options={'impl': impl, 'timestep': dt, 'cone': 'elliptic', 'option': {'tolerance': 1e-10}}))
+            try:
+                if source == 'component':
+                    pure = world.func_world
+                    props = FuncBodyProperties(pure, 'impact', 'restitution')
+                    world.world_state = props.set(world.world_state, jnp.asarray(batch)[:, None])
+                expected = world.sampled_scene().values['impact']['restitution'] if source == 'sampled' else batch
+                if source != 'component':
+                    decision, = [d for d in world.build_report()['decisions'] if d['feature'] == 'physics.restitution']
+                    assert decision['category'] == ('mapped' if x64 or impl == 'warp' else 'approximated')
+                params = world.world_state.parameters
+                collider = np.flatnonzero(world.host_model.geom_bodyid == world.index['impact'].native_body_ids[0])
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -100.)
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider[0], 1], -(1 + np.asarray(expected)) / dt)
+                np.testing.assert_allclose(np.asarray(params['geom_solimp'])[:, collider[0], :3],
+                                           np.tile([.995, .995, .001], (len(batch), 1)))
+                world.write_state({'impact': {'root_pose': np.tile([0., 0., .101, 1., 0., 0., 0.], (len(batch), 1)),
+                                              'root_twist': np.tile([0., 0., -1., 0., 0., 0.], (len(batch), 1))}})
+                world.step()
+                world.step()
+                ratios = host(world.state()['impact']['root_twist'])[:, 2]
+                if x64 or impl == 'warp':
+                    np.testing.assert_allclose(ratios, expected, atol=.025, rtol=0.)
+                else:
+                    # The stiff solve is not accurate in float32; check this
+                    # representative axial impact remains finite, not a claim
+                    # of parity for other contacts (see the registry matrix).
+                    assert np.isfinite(ratios).all()
+            finally:
+                world.close()

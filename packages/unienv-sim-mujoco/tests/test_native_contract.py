@@ -352,3 +352,40 @@ def test_rod_axial_stiffness_under_distributed_load(vertices, axial, backend):
         assert delta == pytest.approx(reference, rel=.26, abs=.0005), (vertices, axial, delta, reference)
     finally:
         world.close()
+
+
+def test_explicit_pair_with_two_parked_endpoints_is_masked_per_world(tmp_path):
+    from unienv_sim import NativeElement
+
+    ball = tmp_path / 'ball.xml'
+    ball.write_text('<mujoco><worldbody><geom name="collider" size=".1" '
+                    'contype="0" conaffinity="0" mass="1"/></worldbody></mujoco>')
+
+    def pair(ctx, _):
+        return ctx.builder.add_pair(name='authored', geomname1='__entity0:collider',
+                                   geomname2='__entity2:collider', margin=.01)
+
+    slots = [ObjectSlot(name, [ObjectSpec(c, str(ball)) for c in ('hit', 'other')],
+                        mode='park', p=[1, 0], pose=Pose((0, 0, z)))
+             for name, z in [('low', 0.), ('high', .18)]]
+    scene = SceneSpec(.002, slots=slots, native_elements=[NativeElement('pair', 'mujoco', 'pair', callback=pair)])
+    world = initialize(make_world(scene, physics='mujoco', num_envs=3))
+    try:
+        world.write_state({'low': {f.SLOT_CHOICE: [1]}}, [False, True, False])
+        world.write_state({'high': {f.SLOT_CHOICE: [1]}}, [False, False, True])
+        active = [True, False, False]
+        for row, on in enumerate(active):
+            model, data = world.native_snapshot(row)
+            assert (model.pair_margin[0] > 0.) == on
+            for name, pos in [('low', (0., 0., 0.)), ('high', (0., 0., .18))]:
+                # Co-locate even the parked choice to test the filter, not the distance.
+                a = world._slots[name][0].qroot
+                data.qpos[a:a+7] = (*pos, 1., 0., 0., 0.)
+            mj.mj_forward(model, data)
+            assert bool(data.nefc) == on
+        world.write_state({'low': {f.SLOT_CHOICE: [0]}, 'high': {f.SLOT_CHOICE: [1]}}, [False, True, False])
+        assert world.native_snapshot(1)[0].pair_margin[0] < 0.
+        world.write_state({'high': {f.SLOT_CHOICE: [0]}}, [False, True, False])
+        assert world.native_snapshot(1)[0].pair_margin[0] == pytest.approx(.01)
+    finally:
+        world.close()

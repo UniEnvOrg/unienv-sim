@@ -23,6 +23,7 @@ from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 
+from .contacts import PARKED_PAIR_MARGIN, parked_pair_groups
 from ._batched import simulation_rows, worker_count
 from ._render import ClassicGL, rotation
 from ._tactile import prepare as prepare_tactile
@@ -176,12 +177,11 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         sample = self.sampled_scene()
         self._choices = {name: sample.values[name]["choice"].copy().astype(np.int32) for name in self._slots}
         self._contacts = np.full((self.batch_size, m.nbody, 3), np.nan, np.float64)
-        for parts in self._slots.values():
-            for part in parts:
-                if self.slot_modes[part.slot] != "park":
-                    continue
-                if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
-                    raise ValueError(f"mujoco: explicit contact pairs are not supported for park-mode slot {part.slot!r}")
+        self._park_pairs = parked_pair_groups(m, (p for p in self._parts.values()
+            if p.present and p.slot and self.slot_modes[p.slot] == "park"))
+        self._base_pair_margin = m.pair_margin.copy()
+        if self._park_pairs:
+            fields.add("pair_margin")
         fields |= {"body_mass", "body_inertia", "geom_friction", "geom_solref", "geom_solimp"}
         if any(self.slot_modes[name] == "park" for name in self._slots):
             fields.update(self._base_collision)
@@ -672,6 +672,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         # The slot write already parks inactive rows; core passes the same pose.
         for row in self.env_ids(mask):
             self._write_part(part, row, {}, park=True)
+        self._update_park_models(self.env_ids(mask))
 
     def _update_park_models(self, rows):
         parts = [p for variants in self._slots.values() for p in variants if p.present]
@@ -688,6 +689,12 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 values = np.where(parked[changed, None], 0, self._base_collision[name][part.gids])
                 self._sim.set_model_field(name, rows[changed], (part.gids,), values)
             constants |= changed
+        if self._park_pairs and constants.any():
+            changed_rows = rows[constants]
+            for owners, ids in self._park_pairs:
+                parked = np.logical_or.reduce([self._parts[k].parked[changed_rows] for k in owners])
+                margin = np.where(parked[:, None], PARKED_PAIR_MARGIN, self._base_pair_margin[ids])
+                self._sim.set_model_field("pair_margin", changed_rows, (ids,), margin)
         self._sim.set_const(rows[constants])
         for row in rows:
             self._parked[row] = tuple(p for p in parts if p.parked[row])

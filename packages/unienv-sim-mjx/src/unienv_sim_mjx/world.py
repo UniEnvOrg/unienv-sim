@@ -29,7 +29,7 @@ from unienv_sim_mujoco.bindings import (
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
-from unienv_sim_mujoco.contacts import body_contact_geoms
+from unienv_sim_mujoco.contacts import body_contact_geoms, direct_restitution_mask
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -47,8 +47,8 @@ from ._upstream import checkpoint_solver_fields, data_field, restore_checkpoint_
 from .cache import configure_compilation_cache
 from .components import property_columns
 from .functional import MjxFuncWorld, put_properties, select_rows
-from .sensors import motion, tactile, wrench
-from .spec import BACKEND
+from .sensors import add_net_contact_sensors, motion, tactile, wrench
+from .spec import BACKEND, RESTITUTION_RULES
 
 _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
                 "tendon_invweight0"}
@@ -194,10 +194,13 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def compile(self) -> None:
         prepare_native_drives(self)
+        net_force_names = add_net_contact_sensors(self._spec) if self.impl == "warp" else ()
         host = self._spec.compile()
+        net_forces = tuple((int(host.sensor(name).refid[0]), int(host.sensor(name).adr[0]))
+                           for name in net_force_names)
         for p in self._parts.values():
             p.bind(host)
-        fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref"}
+        fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref", "geom_solimp"}
         for flex in self._flexes.values():
             flex.bind(host)
             if flex.equalities:
@@ -210,11 +213,13 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
+        self._uses_direct_restitution = bool(direct_restitution_mask(host.geom_solref, host.geom_solimp).any())
         observe(self, mj, host.opt, "mjx", model.opt)
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
-                                           params, self.device, self._substeps, capacity=self._capacity, flexes=self._flexes)
+                                           params, self.device, self._substeps, capacity=self._capacity,
+                                           flexes=self._flexes, contact_sensors=net_forces)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
         self.world_state = self.func_world.initial()
@@ -243,6 +248,20 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._restore_data = jax.jit(jax.vmap(rebuild))
         self._checkpoint = Checkpoint(self)
         self._apply_sample(self.sampled_scene(), None)
+
+    def physics_adapter_decisions(self):
+        if not self._uses_direct_restitution:
+            return ()
+        if self.impl == "jax" and self._dtype == jnp.float32:
+            rule = "physics.mjx.restitution.float32"
+            detail = ("Direct solref is compiled, but the stiff contact solve is sensitive to float32: "
+                      "18/36 impact cases differed by more than 0.05 from MuJoCo 4.0.1. "
+                      "Set JAX_ENABLE_X64=true before starting the JAX backend to use float64.")
+        else:
+            rule = "physics.mjx.restitution.mapped"
+            detail = f"Direct solref at the {self.world_subtimestep:g} s physics substep ({self.impl}, {self._dtype})"
+        return (RESTITUTION_RULES.decide(rule, "physics/restitution", consumer="mjx:physics", role="physics",
+                                        detail=detail),)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
         full = mask is None or not self.is_built
@@ -507,6 +526,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                     raise ValueError(f"mjx: {p.key!r}.{prop} requires contact geometry")
                 writes.extend(property_columns(host, target, prop, np.broadcast_to(value[:, None], (len(ids), len(target)))))
         writes.extend(native_writes(self, host, sample))
+        if any(name == "geom_solref" for name, _, _ in writes):
+            self._uses_direct_restitution = True
         self._edit_parameters(writes, ids, mask)
 
     def _edit_parameters(self, writes, ids, mask):

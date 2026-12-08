@@ -4,12 +4,14 @@ import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
+from unienv_sim.assets.exporters.mjcf import (
+    DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
+)
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
     contact_geoms,
-    ratio_to_restitution,
-    restitution_to_ratio,
+    read_restitution,
 )
 
 from .functional import put_properties, select_rows
@@ -71,8 +73,20 @@ def _columns(host, bids, prop):
         return [("body_mass", (int(bid),)) for bid in bids]
     if prop not in {"friction", "restitution"}:
         raise ValueError(f"mjx: unknown BodyProperties property {prop!r}")
-    name, comp = ("geom_friction", 0) if prop == "friction" else ("geom_solref", 1)
-    return [(name, (contact_geoms(host, bid, prop, "mjx"), comp)) for bid in bids]
+    geoms = [contact_geoms(host, bid, prop, "mjx") for bid in bids]
+    if prop == "friction":
+        return [("geom_friction", (gids, 0)) for gids in geoms]
+    return [("geom_solref", (gids,)) for gids in geoms]
+
+
+def _coefficient_writes(name, index, value, timestep, xp):
+    value = xp.broadcast_to(value[:, None], (len(value), len(index[0])))
+    if name == "geom_friction":
+        return [(name, index, value)]
+    solref = xp.stack((xp.full_like(value, -DIRECT_RESTITUTION_STIFFNESS),
+                       direct_restitution_damping(value, timestep)), axis=-1)
+    solimp = xp.broadcast_to(xp.asarray(DIRECT_RESTITUTION_IMPEDANCE, dtype=value.dtype), (*value.shape, 5))
+    return [(name, index, solref), ("geom_solimp", index, solimp)]
 
 
 def property_columns(host, bids, prop, values):
@@ -90,11 +104,9 @@ def property_columns(host, bids, prop, values):
                 raise ValueError("mjx: cannot add or remove an inertial body")
             if not inertial:
                 continue
+            writes.append((name, index, v))
         else:
-            if prop == "restitution":
-                v = restitution_to_ratio(v, np, tiny=np.finfo(float).tiny)
-            v = np.broadcast_to(v[:, None], (len(v), len(index[0])))
-        writes.append((name, index, v))
+            writes.extend(_coefficient_writes(name, index, v, host.opt.timestep, np))
     return writes
 
 
@@ -129,7 +141,7 @@ class FuncBodyProperties(FuncWorldNode):
                 values.append(x if bid >= 0 else jnp.zeros_like(x))
             else:
                 if self.prop == "restitution":
-                    x = ratio_to_restitution(x, jnp, tiny=jnp.finfo(x.dtype).tiny)
+                    x = read_restitution(x, self.world.world_subtimestep, jnp, tiny=jnp.finfo(x.dtype).tiny)
                 values.append(jnp.where(jnp.all(x == x[:, :1], axis=-1), x[:, 0], jnp.nan))
         return jnp.stack(values, axis=1)
 
@@ -139,11 +151,10 @@ class FuncBodyProperties(FuncWorldNode):
             if self.prop == "mass" and (bid < 0 or self.world.host_template.body_mass[bid] <= 0):
                 continue
             value = values[:, i]
-            if self.prop != "mass":
-                if self.prop == "restitution":
-                    value = restitution_to_ratio(value, jnp, tiny=jnp.finfo(value.dtype).tiny)
-                value = jnp.broadcast_to(value[:, None], (len(value), len(idx[0])))
-            writes.append((name, idx, value))
+            if self.prop == "mass":
+                writes.append((name, idx, value))
+            else:
+                writes.extend(_coefficient_writes(name, idx, value, self.world.world_subtimestep, jnp))
         result = put_properties(state, writes, mask)
         if self.prop == "mass" and writes:
             params = self.world._update_constants(result.parameters)

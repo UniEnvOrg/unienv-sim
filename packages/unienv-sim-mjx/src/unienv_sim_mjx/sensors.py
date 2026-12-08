@@ -2,12 +2,34 @@
 
 from ._jax import jax, jnp  # isort: skip
 # isort: split
+import mujoco as mj
 import numpy as np
 from mujoco import mjx
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import cross, compose_pose
 
-from ._upstream import contact_force_dim, data_field
+from ._upstream import data_field
+
+
+def add_net_contact_sensors(spec):
+    """Attach native world-frame contact force sensors to collision-bearing bodies."""
+    paired = {name for pair in spec.pairs for name in (pair.geomname1, pair.geomname2)}
+    names = {sensor.name for sensor in spec.sensors}
+    sensors = []
+    for body in spec.bodies:
+        if not body.name or not any(g.contype or g.conaffinity or g.name in paired for g in body.geoms):
+            continue
+        name = f"__unienv_net_contact_{len(sensors)}"
+        while name in names:
+            name += '_'
+        # <contact body2="..." data="force" reduce="netforce" num="1"/>.
+        # body2 gives the force ON the selected body; body1 gives its reaction.
+        spec.add_sensor(name=name, type=mj.mjtSensor.mjSENS_CONTACT,
+                        reftype=mj.mjtObj.mjOBJ_BODY, refname=body.name, intprm=[2, 3, 1])
+        names.add(name)
+        sensors.append(name)
+    return tuple(sensors)
+
 
 
 def motion(world, entity, link):
@@ -60,13 +82,14 @@ def tactile(world, entity, link, pose, size, shape, depth):
         frame = compose_pose(jnp.concatenate((data.xpos[bid], data.xquat[bid])), local, world.backend)
         out = jnp.zeros((ny * nx,), dtype=data.qpos.dtype)
         for dim in np.unique(contact.dim):
-            force, ids = contact_force_dim(model, data, dim)
+            ids = np.flatnonzero((contact.dim == dim) & (contact.efc_address >= 0))
             if not ids.size:
                 continue
+            force = jnp.stack([mjx.contact_force(model, data, int(i), to_world_frame=True) for i in ids])
             geoms = contact.geom[ids]
             a, b = (jnp.asarray(model.geom_bodyid)[geoms] == bid).T
             point = inverse_rotate(frame[3:], contact.pos[ids] - frame[:3], world.backend)
-            force_world = jnp.einsum("ni,nij->nj", force[:, :3], contact.frame[ids])
+            force_world = force[:, :3]
             force_pad = inverse_rotate(frame[3:], jnp.where(a[:, None], -force_world, force_world), world.backend)
             x = jnp.floor((point[:, 0] + size[0] / 2) / dx).astype(jnp.int32)
             y = jnp.floor((point[:, 1] + size[1] / 2) / dy).astype(jnp.int32)

@@ -411,3 +411,55 @@ def test_phong_material_factors_change_pixels_and_report_mapping():
             assert decisions['material.' + channel] == expected, decisions
     finally:
         w.close()
+
+
+@needs_gpu
+def test_explicit_pair_with_parked_endpoints_filters_solver_per_world(tmp_path):
+    from unienv_sim import NativeElement, ObjectSlot, PhysicsSpec
+    import warp as wp
+
+    ball = tmp_path / 'ball.xml'
+    ball.write_text('<mujoco><worldbody><geom name="collider" size=".1" '
+                    'contype="0" conaffinity="0" mass="1"/></worldbody></mujoco>')
+
+    def pair(ctx, _):
+        return ctx.builder.add_pair(name='authored', geomname1='__entity0:collider',
+                                    geomname2='__entity2:collider', margin=.01)
+
+    # Fixed choices can be physically co-located with their active twin even
+    # during substeps. The only contact in the scene is the explicit pair.
+    slots = [ObjectSlot('surface', [ObjectSpec(c, str(ball), fixed=True) for c in ('hit', 'other')],
+                        mode='park', p=[1, 0]),
+             ObjectSlot('probe', [ObjectSpec(c, str(ball)) for c in ('hit', 'other')],
+                        mode='park', p=[1, 0], pose=Pose((0, 0, .18)))]
+    scene = SceneSpec(.002, physics=PhysicsSpec(gravity=(0., 0., 0.)), slots=slots,
+                      native_elements=[NativeElement('pair', 'mjwarp', 'pair', callback=pair)])
+    world = initialize(make_world(scene, physics='mjwarp', num_envs=3))
+    try:
+        world.write_state({'surface': {'choice': [1]}}, [False, True, False])
+        world.park_slot_choice('surface', 0, [[0., 0., 0., 1., 0., 0., 0.]], [False, True, False])
+        world.write_state({'probe': {'choice': [1]}}, [False, False, True])
+        model, _ = world.native
+        torch.testing.assert_close(wp.to_torch(model.pair_margin)[:, 0].cpu(), torch.tensor([.01, -1e8, -1e8]))
+        world.step()
+        speed = world.state()['probe']['root_twist'][:, 2].cpu()
+        assert float(speed[0]) > .01
+        torch.testing.assert_close(speed[1:], torch.zeros(2))
+        world.write_state({'surface': {'choice': [0]}, 'probe': {'choice': [1]}}, [False, True, False])
+        assert float(wp.to_torch(model.pair_margin)[1, 0]) < 0.
+        world.write_state({'probe': {'choice': [0]}}, [False, True, False])
+        assert float(wp.to_torch(model.pair_margin)[1, 0]) == pytest.approx(.01)
+    finally:
+        world.close()
+
+
+@needs_gpu
+@pytest.mark.parametrize('geometry,tilt', [('sphere', 0.), ('box', 0.), ('box', .4), ('edge', .4)])
+@pytest.mark.parametrize('dt', [.001, .002, .004])
+def test_mjwarp_direct_restitution_impact_matrix(geometry, tilt, dt):
+    import runpy
+    from pathlib import Path
+
+    # Exercise exactly the same portable fixtures and assertions as CPU MuJoCo.
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    runpy.run_path(str(suite))['test_direct_restitution_batched_impact']('mjwarp', geometry, tilt, dt)

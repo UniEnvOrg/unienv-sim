@@ -1,6 +1,6 @@
 import pytest
 
-from unienv_sim import PhysicsSpec, make_world
+from unienv_sim import PhysicsSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, initialize
 
 
@@ -36,3 +36,28 @@ def test_mjx_warp_requires_cuda_and_scopes_capacity_to_impl():
                 world.freeze_scene()
         finally:
             world.close()
+
+
+def test_host_open_resolves_mjx_implementation_before_adopting_capabilities(monkeypatch):
+    from unienv_sim import __version__
+    from unienv_sim.remote.documents import scene_document
+    from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
+    from unienv_sim_mjx import world as adapter
+    from unienv_sim_mjx.spec import BACKEND
+
+    # No GPU needed: substitute only the device discovery, not the constructor,
+    # plugin selector, endpoint or plan. The latter must agree on Warp's contract.
+    class Cuda:
+        platform = 'gpu'
+
+    monkeypatch.setattr(adapter, '_device', lambda _: Cuda())
+    endpoint = Endpoint(BACKEND, MainThread())
+    scene = SceneSpec(.02)
+    try:
+        endpoint.dispatch('open', (WIRE_VERSION, __version__, ['physics'], scene_document(scene),
+                                  2, None, None, {'adapter': {'impl': 'warp'}}), {})
+        assert endpoint.obj.impl == 'warp'
+        assert endpoint.obj.capabilities.devices == ('cuda',)
+        assert endpoint.obj.capabilities.native_checkpoint is False
+    finally:
+        endpoint.close()

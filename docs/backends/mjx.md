@@ -84,8 +84,23 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   uniform object scale is supported at build, preserving density.
 - **Per-env properties:** `Contact` provides per-body net force (NaN until after
   a physics step); `BodyProperties` supports mass with inertia scaling, sliding
-  friction and approximate restitution via the positive-format MuJoCo damping ratio. The [4.0.1 direct-solref law](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) used by MuJoCo and MJWarp was tested on installed `mujoco-mjx==4.0.1` (`mujoco.mjx._src.constraint`/`solver`). JAX did not reproduce one-step rebound in the six-row impact matrix; the [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) does not advertise direct-law parity for MJX-JAX. Friction/restitution
-  on explicit contact pairs cannot be overridden through these body operations.
+  friction, and the MuJoCo-family [direct restitution mapping](mujoco.md#restitution-across-mujoco-family-solvers).
+  Friction and restitution on explicit contact pairs cannot be overridden
+  through these body operations. Warp `Contact` reads native world-frame
+  `<contact reduce="netforce">` sensors. For large contact sets, size the native
+  `contact_sensor_maxmatch` custom numeric (MJX-Warp 4.0.1 defaults to 64 per sensor
+  and world). Warp recomputes inverse weights on inertia edits using MuJoCo's
+  public host `mj_setConst`, not on physics ticks; this callback does not
+  support differentiation through those edits.
+- **Restitution precision (MJX 4.0.1):** mapped on JAX float64 (set
+  `JAX_ENABLE_X64=true` before starting the process) and on Warp. In a matrix
+  of 36 sphere, box, tilted-box and edge impacts at 1, 2 and 4 ms, JAX float64
+  matched MuJoCo within 0.05 in all 36 cases; Warp matched in 31 (two missed
+  contacts and three edge cases). JAX float32 is **approximated**: 18 of 36 cases
+  missed that tolerance, with observed rebound ratios of 1.6, 0.015 or 2.3
+  in cases where MuJoCo gave 0.5–0.96. The stiff velocity-reversal solve is
+  sensitive to float32 conditioning; lowering solver tolerance did not fix it.
+  The build report separates the exported mapping from the applied solver rung.
   Supported [per-environment asset override paths](../guides/asset-overrides.md#distributions-in-overrides)
   match the shared MuJoCo declarations. The controller's authored velocity
   bounds are distinct from a runtime per-environment velocity-limit override,

@@ -1,6 +1,6 @@
 # Blender renderer for UniEnv Sim
 
-Cycles and EEVEE, hosted through UniEnv RPC. The plugin spec imports on Python 3.10+; only the Blender host needs Python 3.13 and the `bpy` wheel.
+Cycles and EEVEE, local or hosted through UniEnv RPC. The `bpy` 5.3 pip module is Python 3.13 only. MuJoCo, MJWarp and MJX also support Python 3.13, so you can record, open the HDF5 episode and export with Blender in one environment and process. Use a separate host for a backend that pins a different Python version (such as Isaac Sim). A client that does not import `bpy` only needs Python 3.10+.
 
 From the repository checkout, install the host dependencies with a Python 3.13
 interpreter and the client dependencies with the Python interpreter that will

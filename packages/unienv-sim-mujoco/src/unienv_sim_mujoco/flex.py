@@ -112,6 +112,8 @@ def _rod_length_constraint(d, rest, masses, backend):
     # by effective edge mass. A high, flat impedance limits regularization.
     edges = rest.elements
     lengths = np.linalg.norm(rest.vertices[edges[:, 1]] - rest.vertices[edges[:, 0]], axis=1)
+    if np.any(~np.isfinite(masses[edges]) | (masses[edges] <= 0.)) or np.any(lengths <= 0.):
+        raise ValueError(f"{backend}: {d.name!r} needs positive vertex masses and edge lengths for axial stiffness")
     inv_mass = (1 / masses[edges]).sum(axis=1)
     rate = axial * inv_mass.sum() / lengths.sum()
     impedance = .995

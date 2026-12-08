@@ -106,3 +106,19 @@ def test_native_solref_is_not_retimed_or_overwritten():
             props.set('impact', 'restitution', [[.5]])
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('floor_e,ball_e', [(.8, .2), (.2, .8), (0., .9)])
+def test_unequal_portable_restitution_mixes_max(floor_e, ball_e):
+    scene = SceneSpec(.008, physics=PhysicsSpec(gravity=(0., 0., 0.)), objects=[
+        _body('ground', Plane((2., 2.)), fixed=True, authored=floor_e),
+        _body('impact', Sphere(.1), authored=ball_e)])
+    world = initialize(make_world(scene, physics='mujoco', options={'timestep': .002, 'cone': 'elliptic'}))
+    try:
+        world.write_state({'impact': {'root_pose': [[0., 0., .101, 1., 0., 0., 0.]],
+                                      'root_twist': [[0., 0., -1., 0., 0., 0.]]}})
+        for _ in range(2):
+            world.step()
+        assert world.state()['impact']['root_twist'][0, 2] == pytest.approx(max(floor_e, ball_e), abs=.025)
+    finally:
+        world.close()

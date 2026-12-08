@@ -3,11 +3,18 @@ from dataclasses import replace
 
 from unienv_sim.assets.loss_policy import register_verbatim_asset
 from unienv_sim.plugins import BackendSpec, Hosting, PhysicsCapabilities, PhysicsRole
+from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim_mujoco.family_spec import PER_ENV_OVERRIDES
 
 _NATIVE_SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 register_verbatim_asset("mjx", "physics", "mjcf")
+
+RESTITUTION_RULES = ParityRules("physics.mjx", (
+    ParityRule("physics.mjx.restitution.mapped", "physics.restitution", "mapped", "solve direct solref"),
+    ParityRule("physics.mjx.restitution.float32", "physics.restitution", "approximated",
+               "solve direct solref in JAX float32"),
+))
 
 BACKEND = BackendSpec(
     "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties", "Deformables")},
@@ -27,6 +34,7 @@ BACKEND = BackendSpec(
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),
     native_options_schema="unienv_sim_mjx:native_options_mjx.json",
+    parity_rule_tables=("unienv_sim_mjx.spec:RESTITUTION_RULES",),
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
     verified_with={"mujoco": "4.0.1", "mujoco-mjx": "4.0.1", "jax": "0.12.0.1"},
 )

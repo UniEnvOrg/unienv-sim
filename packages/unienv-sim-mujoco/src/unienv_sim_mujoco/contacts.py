@@ -5,7 +5,7 @@ from collections.abc import Sequence
 import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
-from unienv_sim.state.restitution import damping_ratio, restitution_coefficient
+from unienv_sim.state.restitution import restitution_coefficient
 from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_STIFFNESS
 
 
@@ -31,13 +31,6 @@ def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, s
         if np.any(~(positive | mapped)):
             raise ValueError(f"{backend}: restitution cannot overwrite an authored direct-format solref")
     return gids
-
-
-def restitution_to_ratio(value, xp, *, tiny=None):
-    """Positive-format law retained for the MJX JAX solver."""
-    safe = xp.where(value == 0, 1., value) if tiny is None else xp.maximum(value, tiny)
-    log = -xp.log(safe)
-    return xp.where(value == 0, 1., damping_ratio(log, hypot=xp.hypot))
 
 
 def ratio_to_restitution(ratio, xp, *, tiny=None):
@@ -70,6 +63,22 @@ def read_restitution(solref, timestep, xp, *, tiny=None):
     damping = solref[..., 1]
     old = ratio_to_restitution(xp.where(direct, 1., damping), xp, tiny=tiny)
     return xp.where(direct, xp.maximum(-damping * timestep - 1., xp.zeros_like(damping)), old)
+
+
+PARKED_PAIR_MARGIN = -1e8
+
+
+def parked_pair_groups(model, parts):
+    """Group explicit pairs by their parkable endpoint(s), after native binding."""
+    if not model.npair:
+        return ()
+    owner = {int(geom): part.key for part in parts for geom in part.gids}
+    groups = {}
+    for i, (g1, g2) in enumerate(zip(model.pair_geom1, model.pair_geom2)):
+        owners = tuple(sorted({owner[g] for g in (g1, g2) if g in owner}))
+        if owners:
+            groups.setdefault(owners, []).append(i)
+    return tuple((keys, np.asarray(ids, dtype=np.intp)) for keys, ids in groups.items())
 
 
 class FamilyContact(ContactContract):

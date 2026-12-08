@@ -16,11 +16,11 @@ from .. import __version__
 from ..assets.runtime_overrides import bind_overrides
 from ..errors import SelectionError, UnsupportedError
 from ..plugins.registry import load_symbol
-from ..scene.spec import SceneSpec
+from ..scene.spec import SceneSpec, _group_physics_options
 from ..state.layout import split_slot_assets
 from ..viz.api import DebugPrimitive
 from ..world.native_elements import plan_native
-from ..world.native_options import effective_native_options
+from ..world.native_options import effective_native_options, physics_options
 from ..world.plans import NativePlan, PhysicsPlan
 from ..world.capabilities import resolve_slot_modes
 from .components import HostComponents
@@ -248,7 +248,8 @@ class Endpoint(LeasedEndpoint):
         if "physics" in roles:
             from ..world._compose import _check_world_class, _select_physics_spec
 
-            spec = _select_physics_spec(spec, options or {})
+            options, _, _ = physics_options(spec, _group_physics_options(scene.physics.backends), options or {})
+            spec = _select_physics_spec(spec, options)
 
             cls = load_symbol(spec.physics.world)
             if "render" in roles and spec.render.renderer != spec.physics.world:

@@ -420,7 +420,7 @@ The `LossEntry.feature` vocabulary is distinct from the `Diagnostic.code` vocabu
 | --- | --- |
 | native | Verbatim native sources do not incur a conversion item. Their IR is still checked against the canonical source. |
 | exact | Fixed URDF pivot offsets and their auxiliary body (`joint_pivot`, `body`); discard alpha bytes that an opaque material never used (`texture_alpha_unused`); lossless repacking into the shared ORM slot (`texture_orm_packing`, with resampling reported separately). Render-only joint/frame projections are exact because the renderer uses the canonical poses, not an exported solver tree. Exact encodings do not waive a physical mismatch. |
-| mapped | Restitution to the MuJoCo damping model (`restitution`). |
+| mapped | Portable restitution to direct MuJoCo `solref` at the physics substep and stiff `solimp` (`restitution`); the MJX-JAX float32 solve is `approximated`. |
 | baked | glTF emission factor into a MuJoCo **emissive** layer (`texture_emissive_layer`). This preserves the kind of lighting term; it is not the optional bake into albedo. |
 | approximated | Collision and inertia derivation (`derived_collision`, `derived_inertia`), target convexification (`mesh_collision`, `usd_collision_approximation`), altered inertia and limit approximations, welded-island collision suppression, omitted tuning parameters (see `APPROXIMATED_OMISSIONS` in the rule table for the full list), articulation membership, tendon-actuator reduction on the same constraint manifold, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). Accepted physical approximations are reported for a directly selected source and refused in ranked candidates. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution. |
 | dropped | Appearance-only omissions: material bindings/shaders, MDL, texture roles, base or display colors, shading details, cameras and lighting. Physics-only target roles don't count appearance losses. |
@@ -918,7 +918,7 @@ UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies 
 
 ## 11. Processes and environments
 
-These simulators can't share one Python environment: Isaac Sim pins its own Python, Blender's `bpy` wheel needs Python 3.13, and Genesis and MJWarp pin different CUDA and NumPy stacks. RoboVerse uses isolated Python environments and avoids mixing simulators. UniEnv already has **remote execution**, so mixing is the design:
+Some simulator combinations need different environments: Isaac Sim pins its own Python, and GPU packages can pin different CUDA and NumPy stacks. Others can run together: MuJoCo, MJWarp and MJX all support the Python 3.13 version required by the `bpy` 5.3 pip wheel. UniEnv can mix environments through **remote execution** when necessary:
 
 - Each backend package runs in its own env, or Docker image, and can be hosted by a `RemoteServer`.
 - The task process composes local and remote worlds, renderers and nodes: e.g. MJWarp physics locally and a remote Blender renderer.

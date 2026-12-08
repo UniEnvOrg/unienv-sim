@@ -24,6 +24,7 @@ from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_ran
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
+from unienv_sim_mujoco.contacts import PARKED_PAIR_MARGIN, parked_pair_groups
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
@@ -188,8 +189,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     part.values[f.JOINT_POS][:, coords.start] = 1
         if part.slot and part.present and self.slot_modes[part.slot] == "park":
             m = self._host
-            if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
-                raise ValueError(f"mjwarp: explicit contact pairs are unsupported for park-mode slot {part.slot!r}")
             if np.any(m.geom_type[part.gids] == mj.mjtGeom.mjGEOM_PLANE):
                 raise ValueError(f"mjwarp: infinite planes cannot be parked ({part.key!r})")
             part.parking = self.slot_parking_pose(part.slot, part.choice, 1)
@@ -213,6 +212,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                              for name, v in self.sampled_scene().values.items() if name in self._slots}
             for part in self._parts.values():
                 self._bind_part(part)
+            self._park_pairs = tuple((tuple(self._parts[key] for key in keys), self._indexer(ids),
+                                      self._tensor(m.pair_margin[ids], torch.float32))
+                                     for keys, ids in parked_pair_groups(m, (p for p in self._parts.values()
+                                                                            if p.parking is not None)))
+            self._update_park_pairs(slice(None))
             self._build_spaces()
             self._wp_poses = wp.empty((self.batch_size, m.nbody, 7), dtype=float)
             self._poses = wp.to_torch(self._wp_poses)
@@ -254,6 +258,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
         if not self._render_only and "park" in self.slot_modes.values():
             fields.add("geom_margin")
+            if m.npair:
+                fields.add("pair_margin")
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         self._checkpoint_fields = sorted(fields)
@@ -504,6 +510,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._write_native(p, rows, values)
         self._set_visibility(p, rows)
 
+    def _update_park_pairs(self, rows):
+        for parts, columns, base_margin in self._park_pairs:
+            active = parts[0].active[rows]
+            for p in parts[1:]:
+                active = active & p.active[rows]
+            self._put(wp.to_torch(self._model.pair_margin), rows, columns,
+                      torch.where(active[:, None], base_margin, PARKED_PAIR_MARGIN))
+
     def _validate_write(self, fields, n):
         patches = {}
         for name, values in fields.items():
@@ -685,6 +699,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 for k, value in merged.items():
                     p.values[k][rows] = value
                 self._pack_slot(p, rows)
+        if updates:
+            self._update_park_pairs(rows)
         for name, flex in self._flexes.items():
             patch = patches.get(name, {})
             if f.VERTEX_POS in patch:

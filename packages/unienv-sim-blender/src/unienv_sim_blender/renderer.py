@@ -510,10 +510,10 @@ class BlenderRenderer(Renderer):
             threshold = None
             if (variant == 'eevee' and rig.dome is not None and rig.dome.texture is not None
                     and authored is not None and authored.cast_shadows is True):
-                key = rig.dome.texture, rig.dome.layout
-                if key not in self._sun_peaks:
-                    self._sun_peaks[key] = environment_sun_threshold(*key)
-                threshold = self._sun_peaks[key]
+                texture_key = rig.dome.texture, rig.dome.layout
+                if texture_key not in self._sun_peaks:
+                    self._sun_peaks[texture_key] = environment_sun_threshold(*texture_key)
+                threshold = self._sun_peaks[texture_key]
             set_environment_shadows(s, variant, rig.dome, authored,
                                     self.render_plan.requested_options.get(variant, {}).get('eevee', {}),
                                     threshold=threshold, exposure=rig.exposure_ev100)

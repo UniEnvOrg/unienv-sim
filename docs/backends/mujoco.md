@@ -15,7 +15,7 @@ The entry point is light: discovery does not import MuJoCo or create a graphics 
 - Multi-env stepping uses MuJoCo's persistent native batch (`mujoco.batch.Batch`) with its C++ worker pool. `threads` overrides the automatic worker count.
 - Physics options (in `make_world(..., options={"adapter": {...}})` or `scene.physics.backends["mujoco"]["adapter"]`): `timestep` (default: a divisor of `control_dt` near 2 ms), `substeps`, `iterations`, `integrator` (default `implicitfast` on rigid scenes, `discrete` with flex), `cone`, `impratio`, `threads`, and `render_gpu` (below). The timestep times substeps must divide `control_dt`. Unknown options raise.
 - **Per-env body properties.** Persistent native Batch shares one `MjModel` and expands only fields that need per-row values. Mass edits scale inertia and recompute constants on the selected rows. Portable restitution maps to a direct `solref` at the actual physics substep. The component refuses restitution ≥ 1 and does not overwrite an authored native direct-format `solref`. Friction or restitution on explicit contact pairs is not overridden by the component.
-- **Slots.** Park slots switch collisions off per environment: parked geoms get zero `contype` and `conaffinity`, and are frozen, spaced apart and hidden. Activating a variant also refreshes MuJoCo’s derived body collision masks. Explicit MJCF `<pair>` elements bypass those masks, so the backend rejects them on park variants. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.
+- **Slots.** Park slots switch collisions off per environment: parked geoms get zero `contype` and `conaffinity`, and are frozen, spaced apart and hidden. Activating a variant also refreshes MuJoCo’s derived body collision masks. Explicit MJCF `<pair>` elements bypass those masks; their row-local `pair_margin` suppresses solver constraints if either endpoint is parked. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.
 - **Native handles.** `world.native_batch` is the live Batch handle. `world.native_snapshot(row)` returns a detached effective `(MjModel, MjData)` with current poses and leaves Batch active. `world.native_model(row)` returns a detached model in Batch mode and a live model with one environment or in legacy mode. The legacy mutable `world.native` pair `(base_model, tuple[MjData, ...])` warns before switching to per-row stepping until full reload; use `native_model(row)` with the corresponding `MjData` in that mode. Rows with identical model settings may share a live model. If you install caller-owned models with `native_batch.set_models(...)`, Batch mode rejects framework row edits that require model expansion. Legacy mode keeps those models: framework edits mutate a model in place when only one row uses it, or copy it before editing when several rows share it. No native handle is safe to mutate while the world steps or renders.
 - **Determinism.** Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. `state(mask=..., include_native=True)` also saves `_native.mujoco` (including activations, integration memory and row-local runtime model parameters). Restore with `write_state` and the same packed mask on the same live build.
 - **Object scale.** A positive scalar or isotropic `Vec3` resizes the local collision and visual model at full build. Density is preserved unless `ObjectSpec.mass` sets the final mass. Per-env scale distributions and non-unit scale for native height fields or SDF geoms are unsupported.
@@ -73,17 +73,20 @@ MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.con
 
 ### Restitution across MuJoCo-family solvers
 
-MuJoCo CPU and MJWarp use `solref = (-100, -(1+e)/physics_dt)` and
+MuJoCo, MJWarp and both MJX implementations use `solref = (-100, -(1+e)/physics_dt)` and
 `solimp = (0.995, 0.995, 0.001, 0.5, 2)` for the portable coefficient `e`.
 The batched impact probe covers `0.1` through `0.99`, sphere and box faces,
 rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
-Rebound still depends on contact geometry, mixing and solver tolerances.
+At equal native `priority`, two portable geoms mix as **max(e)**: the
+[MuJoCo contact mix](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#contact-parameters)
+takes the componentwise minimum of the negative `solref` values. A zero-e floor
+therefore does not absorb a high-e ball. Different priorities select one geom;
+authored explicit pairs override geom settings. A portable direct geom supplies
+`solref` against an ordinary positive-format geom, but the impedance can still
+mix. This is not a cross-backend material-combine policy.
 
-MJX-JAX 4.0.1 did not reproduce the direct-law one-step reversal, so the MJX
-adapter has not adopted this law for portable inputs. The new MJX-Warp
-option does reproduce the law with native direct `solref` (batched sphere
-probe); its portable `BodyProperties` and sampled values still share MJX’s
-positive-format adapter mapping. Newton's
+Rebound still depends on contact geometry and solve precision. See [MJX](mjx.md)
+for its float32 limitations. Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
 distinguish authored raw `solref` from the ordinary `ke`/`kd` mapping. In
 [Newton 1.6.1](https://github.com/newton-physics/newton/releases/tag/v1.6.1),

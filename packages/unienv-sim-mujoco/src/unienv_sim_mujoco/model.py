@@ -8,7 +8,6 @@ default_gl()
 import mujoco as mj
 from unienv_sim.assets.importers.mjcf import is_virtual_link
 from unienv_sim.assets.exporters.mjcf import direct_restitution_damping
-from .contacts import restitution_to_ratio
 from .segmentation import canonical_geom_name
 import numpy as np
 from unienv_sim.state.kinematics import relative_pose
@@ -259,14 +258,8 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
                 for geom in body.geoms:
                     name = canonical_geom_name(geom.name, generated=True, collision=True)
                     if name in coefficients:
-                        if backend == "mjx":
-                            # JAX 4.0.1 does not reproduce direct-solref impact
-                            # reversal. Keep its previous positive format.
-                            ratio = restitution_to_ratio(coefficients[name].restitution, np)
-                            geom.solref = (.02, max(float(ratio), .001))
-                            geom.solimp = coefficients[name].backends.get("mujoco", {}).get("solimp", (.9, .95, .001, .5, 2.))
-                        else:
-                            geom.solref[1] = direct_restitution_damping(coefficients[name].restitution, parent.option.timestep)
+                        geom.solref[1] = direct_restitution_damping(
+                            coefficients[name].restitution, parent.option.timestep)
     native_root = part.body_map.get(part.ir.root, part.ir.root)
     root = child.body(native_root)
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""

@@ -1,8 +1,10 @@
 """Device-resident MJX state and pure operations on a single compiled topology."""
+from copy import copy
 from typing import NamedTuple
 
 from ._jax import jax, jnp  # isort: skip
 # isort: split
+import mujoco
 import numpy as np
 from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
@@ -65,7 +67,8 @@ class MjxFuncWorld(FuncWorld):
 
     backend = JaxComputeBackend
 
-    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, *, capacity=None, flexes=None):
+    def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, *,
+                 capacity=None, flexes=None, contact_sensors=()):
         self.model, self.state_space, self.device = model, space, device
         self.host_template = host
         self.entities, self.aliases, self.slot_choice = entities, aliases, choice
@@ -108,9 +111,7 @@ class MjxFuncWorld(FuncWorld):
         self._write = jax.jit(self._write)
         self._read = jax.jit(self._read, static_argnames=("keys",))
         if self._warp:
-            from ._upstream import warp_net_contact
-
-            self._contacts = jax.jit(lambda d: warp_net_contact(self.model, d))
+            self._contacts = jax.jit(lambda d: self._sensor_contact(d, contact_sensors))
         else:
             self._contacts = jax.jit(jax.vmap(self._net_contact))
         self._update_constants = jax.jit(jax.vmap(self._constants))
@@ -414,8 +415,36 @@ class MjxFuncWorld(FuncWorld):
             result = result.at[b1].add(-world).at[b2].add(world)
         return result
 
+    def _sensor_contact(self, data, contact_sensors):
+        forces = jnp.zeros((self.batch_size, self.model.nbody, 3), dtype=data.qpos.dtype)
+        if contact_sensors:
+            bids, addresses = np.asarray(contact_sensors).T
+            forces = forces.at[:, bids].set(data.sensordata[:, addresses[:, None] + np.arange(3)])
+        return forces
+
+    def _host_constants(self, params):
+        # Warp has no public full_m for its data layout. Compute the same
+        # reference weights as native MuJoCo using a private *copy* of the host
+        # model per callback. This runs only on inertia edits, never on ticks.
+        inputs = ("body_mass", "body_inertia", "body_ipos", "body_iquat", "dof_armature")
+        outputs = ("body_subtreemass", "body_invweight0", "dof_invweight0", "tendon_invweight0")
+        values = tuple(params.get(k, getattr(self.model, k)) for k in inputs)
+        shapes = tuple(jax.ShapeDtypeStruct(params[k].shape, params[k].dtype) for k in outputs)
+
+        def compute(*arrays):
+            model = copy(self.host_template)
+            for k, value in zip(inputs, arrays):
+                getattr(model, k)[:] = np.asarray(value)
+            mujoco.mj_setConst(model, mujoco.MjData(model))
+            return tuple(np.asarray(getattr(model, k), dtype=shape.dtype) for k, shape in zip(outputs, shapes))
+
+        weights = jax.pure_callback(compute, shapes, *values, vmap_method="sequential")
+        return {**params, **dict(zip(outputs, weights))}
+
     def _constants(self, params):
         """Reference inverse weights after inertia changes, as in MuJoCo's mj_setConst."""
+        if self._warp:
+            return self._host_constants(params)
         m = self.model.replace(**params)
         mass = m.body_mass
         subtree = mass
@@ -425,17 +454,11 @@ class MjxFuncWorld(FuncWorld):
         if not m.nv:
             return params
         initial = self._template.replace(qpos=m.qpos0)
-        if self._warp:
-            d = mjx.forward(m, initial)
-            from ._upstream import warp_full_mass
-
-            mat = warp_full_mass(m, d, self.host_template)
-        else:
-            d = mjx.com_pos(m, mjx.kinematics(m, initial))
-            if m.ntendon:
-                d = mjx.tendon(m, d)
-            d = mjx.crb(m, d)
-            mat = mjx.full_m(m, d)
+        d = mjx.com_pos(m, mjx.kinematics(m, initial))
+        if m.ntendon:
+            d = mjx.tendon(m, d)
+        d = mjx.crb(m, d)
+        mat = mjx.full_m(m, d)
         inv = jnp.linalg.inv(mat)
         dof = jnp.diag(inv)
         for start, groups in self._dof_groups:

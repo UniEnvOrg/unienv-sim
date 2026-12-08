@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "14"
+    version = "15"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -433,6 +433,8 @@ def contact_params(out, geom, timestep):
     r = geom.contact.restitution
     if r is not None and "solref" not in params:
         params["solref"] = (-DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping(r, timestep))
+        if "solimp" in params and tuple(params["solimp"]) != DIRECT_RESTITUTION_IMPEDANCE:
+            out.loss("contact_parameter", geom.name, "mujoco.solimp replaced by portable restitution impedance")
         params["solimp"] = DIRECT_RESTITUTION_IMPEDANCE
         out.loss("restitution", geom.name, f"direct MuJoCo solref at timestep {timestep:g} s", "mapped")
     elif r is not None:
