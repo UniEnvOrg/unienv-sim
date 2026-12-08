@@ -6,7 +6,7 @@ from types import SimpleNamespace
 import numpy as np  # host-only mesh I/O, ray acceleration, and irregular geometric queries
 from unienv_sim.assets._kinematics import compose, matrix, quaternion, rotation
 from unienv_sim.assets.exporters._mesh import geometry
-from unienv_sim.assets.ir import Box, Plane
+from unienv_sim.assets.ir import Box, Capsule, Cylinder, Plane
 from unienv_sim.state.kinematics import link_pose_map
 
 from .base import GraspSet
@@ -33,14 +33,41 @@ def _mesh(ir, scale):
             if isinstance(geom.geometry, Plane):
                 continue
             transform = matrix(compose(poses[link.name], geom.origin))
-            parts.extend(part.apply_transform(transform) for part in geometry(source, geom.geometry))
-    return (trimesh.util.concatenate(parts).apply_scale(scale) if parts else None,
-            len(shapes) == 1 and isinstance(shapes[0].geometry, Box))
+            shape = geom.geometry
+            if isinstance(shape, Capsule):
+                # Fixed rings for the IR capsule: trimesh.creation.capsule has
+                # changed how it counts latitude rings between releases.
+                angle = np.linspace(0., np.pi / 2., 9)
+                r = shape.radius * np.sin(angle)
+                z = shape.length / 2 + shape.radius * np.cos(angle)
+                profile = np.column_stack((np.r_[r, r[::-1]], np.r_[-z, z[::-1]]))
+                native = (trimesh.creation.revolve(profile, sections=32),)
+            else:
+                native = geometry(source, shape)
+            parts.extend(part.apply_transform(transform) for part in native)
+    primitive = None
+    if len(shapes) == 1 and isinstance(shape := shapes[0].geometry, (Box, Capsule, Cylinder)):
+        collision = shapes[0]
+        link = next(link for link in ir.links if link.collisions)
+        pose = compose(poses[link.name], collision.origin)
+        dims = shape.size if isinstance(shape, Box) else (
+            2 * shape.radius, 2 * shape.radius, shape.length + (2 * shape.radius if isinstance(shape, Capsule) else 0.))
+        primitive = (np.asarray(pose.position), dims, pose.quat)
+    if not parts:
+        return None, primitive, False
+    mesh = trimesh.util.concatenate(parts)
+    # Stable triangle order for seeded sampling and deterministic edge ties.
+    vertices, indices = np.unique(np.round(mesh.vertices * scale, 12) + 0., axis=0, return_inverse=True)
+    faces = indices[mesh.faces]
+    faces = np.take_along_axis(faces, (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3, axis=1)
+    mesh = trimesh.Trimesh(vertices=vertices, faces=np.unique(faces, axis=0), process=False)
+    return mesh, primitive, len(shapes) == 1 and isinstance(shapes[0].geometry, Box)
 
 
 def _pack(position=(), approach=(), opening=(), width=(), quality=()):
-    columns = tuple(np.asarray(x, dtype=np.float32).reshape(-1, 3) for x in (position, approach, opening))
-    return GraspSet(*columns, np.asarray(width, dtype=np.float32), np.asarray(quality, dtype=np.float32))
+    columns = tuple((np.round(np.asarray(x, dtype=float), 9) + 0.).astype(np.float32).reshape(-1, 3)
+                    for x in (position, approach, opening))
+    return GraspSet(*columns, np.round(np.asarray(width, dtype=float), 9).astype(np.float32), np.asarray(quality, dtype=np.float32))
 
 
 def _box(bounds, scale, gripper, down):
@@ -87,7 +114,7 @@ class GeometryGraspProvider:
 
     @property
     def key(self):
-        return f"geometry-v2:{self.samples}:{self.clearance_samples}:{self.bbox_min_fill_ratio}"
+        return f"geometry-v3:{self.samples}:{self.clearance_samples}:{self.bbox_min_fill_ratio}"
 
     def candidates(self, asset, scale, gripper, *, entry=None):
         import trimesh
@@ -97,13 +124,15 @@ class GeometryGraspProvider:
         if (entry is not None and not entry.graspable) or gripper.width - WIDTH_MARGIN <= MIN_WIDTH:
             return _pack()
         ir = asset.ir
-        mesh, box = _mesh(ir, scale)
+        mesh, primitive, box = _mesh(ir, scale)
         if mesh is None or not mesh.area > 0:
             return _pack()
         standing = entry.standing[0].quat if entry is not None and entry.standing else (1., 0., 0., 0.)
         down = -rotation(standing)[2]
         if entry is not None and entry.obb is not None:
             bounds, bounds_scale = entry.obb, scale
+        elif primitive is not None:
+            bounds, bounds_scale = primitive, scale
         else:
             # Oriented bounds are already in scaled metres. Fix the principal
             # axes for authored boxes via the collision mesh's OBB transform.
@@ -132,12 +161,18 @@ class GeometryGraspProvider:
         points, faces = trimesh.sample.sample_surface(mesh, self.samples, seed=seed)
         normals = mesh.face_normals[faces]
         origins = points - 1e-6 * normals
-        ends, rays, triangles = mesh.ray.intersects_location(origins, -normals, multiple_hits=False)
+        ends, rays, triangles = mesh.ray.intersects_location(origins, -normals, multiple_hits=True)
+        # At an edge, accept the nearest forward triangle and break nearly
+        # equal distance ties by canonical face index, not R-tree traversal.
+        distance = np.round(np.sum((origins[rays] - ends) * normals[rays], axis=-1), 10)
+        kept = distance > 1e-8
+        ends, rays, triangles, distance = (x[kept] for x in (ends, rays, triangles, distance))
         if not len(rays):
             return _pack()
-        # Stable ray order, irrespective of the acceleration structure's hit order.
-        order = np.argsort(rays, kind="stable")
-        rays, ends, triangles = rays[order], ends[order], triangles[order]
+        order = np.lexsort((triangles, distance, rays))
+        _, first = np.unique(rays[order], return_index=True)
+        keep = order[first]
+        rays, ends, triangles = rays[keep], np.round(ends[keep], 12), triangles[keep]
         start, n0, n1 = points[rays], normals[rays], mesh.face_normals[triangles]
         width = np.linalg.norm(ends - start, axis=-1)
         max_width = gripper.width - WIDTH_MARGIN
@@ -191,7 +226,7 @@ def _spread_pairs(
     dominant = np.abs(axes).argmax(axis=-1)
     sign = np.sign(axes[np.arange(len(axes)), dominant])
     direction_bin = np.round(axes * sign[:, None] * 2.0).astype(np.int64)
-    voxel = np.floor(midpoints / voxel_size).astype(np.int64)
+    voxel = np.floor(np.round(midpoints / voxel_size, 9)).astype(np.int64)
     buckets = np.concatenate([voxel, direction_bin], axis=-1)
     order = np_rng.permutation(len(midpoints))
     _, first = np.unique(buckets[order], axis=0, return_index=True)
