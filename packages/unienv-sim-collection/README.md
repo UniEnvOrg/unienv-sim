@@ -183,8 +183,11 @@ point closures and the coupled driver; one action commands the left driver,
 not two independent finger drives. MuJoCo and MJWarp use the original MJCF
 physics, MJX selects the `strict=false` collision-hull variant, and the Isaac
 family selects the supplied USD with explicit loop joints and driver mimic.
-The stage copies only local legacy data, records variant provenance, and is
-marked local-only; nothing is downloaded or published.
+The stage copies only local legacy data and records variant provenance. The
+legacy Robotiq mesh dependencies are **local-only**: the cleared Menagerie
+licence does not cover these unverified cached bytes. Before any publish, A6
+must source a licensed Robotiq dependency closure and rerun the acceptance
+against it. This command does not download or publish anything.
 
 `test_robotiq.py --collection-backend=<name>` checks actual loaded pad poses and
 loop gaps across the open/close sweep. Set `UNIENV_SIM_E2_STAGED_LIBRARY` to
