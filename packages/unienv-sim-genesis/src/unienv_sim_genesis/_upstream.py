@@ -15,6 +15,24 @@ from pathlib import Path
 from types import MethodType
 
 
+def _collision_sources(morph, patch, link_name, cols, assets):
+    if len(assets) == 1:
+        return assets * len(cols)
+    from xml.etree import ElementTree as ET
+
+    by_name = {geom.name: geom for geom in assets}
+    names = [info['mesh'].metadata.get('name') for info in cols]
+    if all(name is None for name in names) and len(assets) == len(cols):
+        source_name = patch.alias if patch.alias and link_name == patch.root else link_name
+        link = next((node for node in ET.parse(morph.file).findall('link') if node.get('name') == source_name), None)
+        if link is not None:
+            names = [collision.get('name') for collision in link.findall('collision')]
+    if len(names) != len(cols) or set(names) != by_name.keys():
+        raise ValueError(f'Genesis {patch.name}/{link_name}: cannot map collision sources '
+                         f'{names!r} to {list(by_name)!r}')
+    return [by_name[name] for name in names]
+
+
 # UPSTREAM(adapter.rigid_description)
 def _resolve_description(scene, morph, patch):
     import genesis as gs
@@ -39,19 +57,11 @@ def _resolve_description(scene, morph, patch):
                         # URDF parser, replacing only its meshed plane collider.
                         cols = [plane_info(from_assets[0], morph.scale)]
                         geoms[i] = [g for g in geoms[i] if not (g["contype"] or g["conaffinity"])] + cols
-                    # Genesis's unified parser retains the compiled source
-                    # name on each collision mesh. A legacy parse can split
-                    # one source into several pieces but carries no such name;
-                    # safely broadcast only on a single-source link.
-                    if len(from_assets) == 1:
-                        ordered = from_assets * len(cols)
-                    else:
-                        by_name = {g.name: g for g in from_assets}
-                        names = [info["mesh"].metadata.get("name") for info in cols]
-                        if set(names) != by_name.keys():
-                            raise ValueError(f"Genesis {patch.name}/{link_name}: cannot map named collision sources "
-                                             f"{names!r} to {list(by_name)!r}")
-                        ordered = [by_name[n] for n in names]
+                    # Prefer names from the unified parser. Genesis 1.5's
+                    # legacy URDF fallback emits collisions in XML order,
+                    # without names. A 1:1 count is required: never apply a
+                    # per-source setting by index to split collision meshes.
+                    ordered = _collision_sources(morph, patch, link_name, cols, from_assets)
                     if not cols:
                         raise ValueError(f"Genesis {patch.name}/{link_name}: cannot map contact settings to native collisions")
                     for info, geom in zip(cols, ordered, strict=True):
@@ -721,17 +731,8 @@ def import_madrona_adapter():
 
 # UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
 # a user-supplied Python object. Only solver arrays travel in the portable tree.
-def batch_checkpoint(scene, *, quiet):
-    import genesis as gs
-
-    only_this_export = _CheckpointLogFilter()
-    if quiet:
-        gs.logger.addFilter(only_this_export)
-    try:
-        return scene.__getstate__()
-    finally:
-        if quiet:
-            gs.logger.removeFilter(only_this_export)
+def batch_checkpoint(scene):
+    return scene.__getstate__()
 
 
 def checkpoint_arrays(saved):

@@ -1022,3 +1022,19 @@ def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
             assert expected.tobytes() == value.tobytes(), name
     finally:
         world.close()
+
+
+def test_legacy_collision_mapping_uses_urdf_order_and_refuses_split_sources(tmp_path):
+    from types import SimpleNamespace as ns
+    from unienv_sim_genesis._upstream import _collision_sources
+
+    path = tmp_path / 'world.urdf'
+    path.write_text('<robot><link name="alias"><collision name="floor"/>'
+                    '<collision name="wall"/></link></robot>')
+    morph, patch = ns(file=str(path)), ns(alias='alias', root='world', name='asset')
+    native = [ns(metadata={}), ns(metadata={})]
+    assets = [ns(name='wall'), ns(name='floor')]
+    cols = [{'mesh': g} for g in native]
+    assert _collision_sources(morph, patch, 'world', cols, assets) == assets[::-1]
+    with pytest.raises(ValueError, match='cannot map collision sources'):
+        _collision_sources(morph, patch, 'world', cols + cols[:1], assets)
