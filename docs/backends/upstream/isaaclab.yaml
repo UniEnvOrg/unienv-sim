@@ -13,11 +13,11 @@
   recheck_when: PhysX supports a six-DOF internal articulation joint with accessible state.
   probe: test_world.py::test_floating_internal_coordinates
 - feature: lighting.rtx.per_clone
-  rung: mapped
-  fallback: Partition direct lights by clone using the plain RTX `omni:scenePartition` token. The dome and visible sky stay shared.
-  reason: The token used by tiled cameras also isolates distant, sphere, spot, rect and disk lights. The independent review measured 177.5, 19.2, 170.7, 26.8 and 26.7 counts, respectively, with no change in the other clone. At 256 envs, an all-row edit added about 104 ms on the first subsequent capture.
+  rung: approximated
+  fallback: Share equal distant lights; partition varying or clone-local emitters with the plain RTX omni:scenePartition token. The dome and visible sky stay shared.
+  reason: The Lab 3.0.0 release notes and renderer concepts describe tiled Kit RTX and scene partitioning; installed IsaacRtxRenderer.prepare_stage authors geometry primvars and plain camera tokens. The token isolates direct lights, but simultaneous distant and dome contributions in a grey-card probe were 2.25x and 0.63x, respectively. Direct-only lights in a second probe stayed within 5%; the public UsdLux normalize attribute did not fix the discrepancy.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: The Kit RTX camera partition token or USD light partition inheritance changes.
+  recheck_when: RTX scene partitioning preserves radiometric response for partitioned direct lights combined with a shared dome.
   probe: test_isaaclab.py::test_rtx_lights_isolate_clones
 - feature: joint.fixed_tendon.limits
   rung: approximated
@@ -68,6 +68,20 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Lab exposes a public tiled-camera subframe budget, or RTX changes native-resolution reconstruction or temporal-reset semantics.
   probe: test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport
+- feature: render.rtx.rgb_denoising_small
+  rung: dropped
+  fallback: Use a tiled target at least 64 pixels in both dimensions or capture without DLAA.
+  reason: The Lab 3.0.0 renderer concepts describe tiled rendering and the installed IsaacRtxRenderer calculates columns as ceil(sqrt(view_count)). The Lab 3.0.0 API lists DLAA but does not waive the RTX resolution requirement; Isaac Sim 6.2 logs that DLSS/DLAA is skipped below 64x64. A 32x32 camera with four tiles meets the threshold, two tiles do not.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: RTX supports DLAA below 64 pixels, or IsaacRtxRenderer changes the atlas layout.
+  probe: test_isaaclab.py::test_rtx_dlaa_target_is_tiled_atlas
+- feature: render.rtx.mixed_rgb_depth
+  rung: mapped
+  fallback: Allocate a native RGB buffer for every camera in a mixed world; expose only the portable requested outputs.
+  reason: The 3.0.0 renderer how-to documents colour and metric range together on a tiled camera. The installed IsaacRtxRenderer.create_render_data sets a process-global disableColorRender for any depth-only camera in a headless process, blacking out other cameras. The workaround passes both camera orders.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: IsaacRtxRenderer disables colour per render product rather than process-wide.
+  probe: test_isaaclab.py::test_rtx_mixed_rgb_and_depth_cameras
 - feature: render.rtx.geometric_normals
   rung: approximated
   fallback: Reconstruct camera-space normals from the native batched depth buffer.
@@ -162,18 +176,25 @@
   probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
 - feature: physics.clone_isolation
   rung: mapped
-  fallback: Use one inverted group per environment and retain native whole-environment replication with explicit PhysX environment IDs for rigid scenes. Lower portable intra-asset group exclusions to explicit shape pairs.
-  reason: Isaac Sim 6.2 documents and ships Cloner.replicate_physics(enable_env_ids=True). The installed Lab 3.0.0 per-asset context passes useEnvIds=False; with one inverted group per clone the RTX-close contact test passed, but fixed-plane, welded-support, prismatic and actuator tests failed on row 1. Whole-environment replication with IDs passes the targeted matrix. The exact post-RTX lifecycle fault was not isolated.
+  fallback: Use native whole-environment replication with PhysX environment IDs for rigid scenes. Retain inverted clone groups only for the deformable USD-parse path.
+  reason: Isaac Sim 6.2 documents and ships Cloner.replicate_physics(enable_env_ids=True). The installed Lab 3.0.0 per-asset context passes useEnvIds=False. It passed fresh-process tests but lost isolation at 40 overlapping clones after an RTX world and a contact world. Whole-environment replication with IDs passed the identical sequence without USD group inversion.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: Isaac Lab exposes native environment IDs for its public cloner or its per-asset replication preserves clone-local rigid behavior in the full adapter suite.
+  recheck_when: Lab exposes native environment IDs in its public cloner, or its per-asset path preserves collisions across consecutive rendered and simulated worlds.
   probe: test_isaaclab.py::test_kit_same_clone_contacts_after_rtx_close
 - feature: physics.native_usd_clone_groups
-  rung: refused
-  fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.
-  reason: The Omni Physics collision guide documents opt-in versus opt-out group behaviours. The installed Isaac Lab 3.0.0 cloner enables inversion scene-wide and assigns an environment group to each collider, so a separate authored group graph is not preserved by this path.
+  rung: mapped
+  fallback: Compile asset-local opt-out collision groups to USD pairwise exclusions before rigid replication.
+  reason: The Omni Physics 110.1 guide documents FilteredPairsAPI and the Isaac Sim 6.2 Cloner API documents direct replication that skips USD parsing, without promising CollisionGroup support. Lab 3.0.0 release notes do not add this support; the installed Isaac Sim 6.2 native replicator logs unsupported prim type 589824 for a PhysicsCollisionGroup. Group relation targets are bounded to the same asset for the opt-out translation.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: The public cloner offers env-local filtering that preserves arbitrary native USD group rules.
-  probe: test_isaaclab.py::test_kit_verbatim_collision_groups_refused_when_batched
+  recheck_when: Isaac Sim rigid replication preserves native PhysicsCollisionGroup rules.
+  probe: test_isaaclab.py::test_kit_verbatim_collision_groups
+- feature: physics.native_usd_complex_clone_groups
+  rung: refused
+  fallback: Use one environment or express exclusions in portable IR. Deformable batches also refuse native opt-out groups.
+  reason: The Omni Physics 110.1 guide documents the scene-wide inversion used by the installed Lab 3.0.0 filter_collisions helper for deformable USD parsing. The Cloner API and Lab 3.0.0 release notes do not promise native group replication, which the installed Isaac Sim 6.2 rejects (prim type 589824). Simple asset-local opt-out rules can map to pairwise exclusions for rigid replication, but inversion, merged collections and references outside the asset cannot be lowered by that local translation.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The deformable cloner supports env-local filtering without scene-wide inversion, or the rigid replicator keeps native group graphs.
+  probe: test_isaaclab.py::test_kit_verbatim_collision_groups
 - feature: deformable.physx_mesh_audit
   rung: exact
   fallback: Compare the authored ID space against the PhysX asset's public tensor view of its rest, simulation and collision meshes; reject a mismatch.

@@ -420,4 +420,850 @@ The `LossEntry.feature` vocabulary is distinct from the `Diagnostic.code` vocabu
 | --- | --- |
 | native | Verbatim native sources do not incur a conversion item. Their IR is still checked against the canonical source. |
 | exact | Fixed URDF pivot offsets and their auxiliary body (`joint_pivot`, `body`); discard alpha bytes that an opaque material never used (`texture_alpha_unused`); lossless repacking into the shared ORM slot (`texture_orm_packing`, with resampling reported separately). Render-only joint/frame projections are exact because the renderer uses the canonical poses, not an exported solver tree. Exact encodings do not waive a physical mismatch. |
-| approximated | Restitution to the MuJoCo damping model (`restitution`). |
+| mapped | Portable restitution to direct MuJoCo `solref` at the physics substep and stiff `solimp` (`restitution`); the MJX-JAX float32 solve is `approximated`. |
+| baked | glTF emission factor into a MuJoCo **emissive** layer (`texture_emissive_layer`). This preserves the kind of lighting term; it is not the optional bake into albedo. |
+| approximated | Collision and inertia derivation (`derived_collision`, `derived_inertia`), target convexification (`mesh_collision`, `usd_collision_approximation`), altered inertia and limit approximations, Isaac Lab Newton restitution via contact damping (`restitution`), welded-island collision suppression, omitted tuning parameters (see `APPROXIMATED_OMISSIONS` in the rule table for the full list), articulation membership, tendon-actuator reduction on the same constraint manifold, tessellation and unbounded-plane truncation, plus appearance approximations (UVs, texture resolution, USD display color, visual proxies, etc.). Accepted physical approximations are reported for a directly selected source and refused in ranked candidates. Explicit loose-mesh authoring options define the canonical shape rather than a downstream substitution. |
+| dropped | Appearance-only omissions: material bindings/shaders, MDL, texture roles, base or display colors, shading details, cameras and lighting. Physics-only target roles don't count appearance losses. |
+| refused | Non-equivalent physics in ranked candidates; kinematic or constraint losses on any physics path; canonical mismatches, hard adapter constraints, and unknown or undeclared feature/action combinations. Pins do not bypass a refusal. Offline exports may still produce the portable subset with a loss report. |
+
+
+### Compiling per role
+
+A backend receives a lazy `Assets` handle per role rather than finished files. Asking it for something (`physics_assets["arm"].file("urdf")`, `visual_assets["mug"].meshes()`, `visual_assets["arm"].proxy()`) triggers that export on first access, through the cache. So a backend used only for physics that never touches its visual assets never pays for them, and the split below happens by itself. A backend used in both roles can also ask for one combined export.
+
+| Role | Exported | Left out | What it saves |
+| --- | --- | --- | --- |
+| **Physics** | Kinematic tree, joints and limits, inertia, collision geometry (primitives, hulls, cached convex decompositions), actuators, sites, deformable rest meshes | Visual meshes, textures, materials, environment maps, splats | Texture decoding and upload, visual mesh buffers on the GPU, and a smaller model to compile and keep on the GPU (Genesis, for example, then loads no visual meshes) |
+| **Render** | Kinematic tree (to place links from poses), visual meshes, PBR materials, environment maps, Gaussian splats, deformable surface meshes | Collision geometry, convex decomposition, inertia, actuators | CoACD decomposition and collision processing, which only physics needs |
+
+A physics-only backend that wants visuals for its own debug viewer asks for `proxy()`: decimated, untextured meshes, cheap to load. The cache key includes what was asked for, so each export of an asset is cached separately and built at most once.
+
+### Versioned asset packages (our asset library's standard)
+
+This is a publishing standard for **our own** hosted asset library (ported from `unienv-genesis`, published on Hugging Face), not a feature of unienv-sim: it lives in the asset library's repository and tooling. unienv-sim provides only the generic pieces it uses: loading a package from a path or manifest, and the consistency checks that compare two versions of an asset. The library's packages carry a `major.minor.revision` version, like a software package, with fixed rules for what each level may change. The rules protect what users depend on: kinematics (state layout, replay), collision geometry (behavior) and element structure (segmentation labels, collision identities).
+
+| Bump | Kinematics | Collision | Visual | Dynamics parameters |
+| --- | --- | --- | --- | --- |
+| **revision** `x.y.Z` | identical | same elements per link (count, names, order); each element the same shape within tolerance (e.g. a tuned or simplified collision mesh) | same elements per link; each element the same shape within tolerance (more or less detailed meshes, smaller files); textures and materials free | each within 5% of the previous value (mass, inertia, joint damping / friction / armature, actuator gains, contact parameters) |
+| **minor** `x.Y.0` | identical | elements may be added, removed or split (e.g. a different convex decomposition), as long as each link's collision union keeps its shape within tolerance | anything | anything |
+| **major** `X.0.0` | anything | anything | anything | anything |
+
+- **Kinematics identical** means the same joint and link names, tree, joint types, axes and limits, and forward kinematics at random configurations equal within floating-point tolerance.
+- **Dynamics parameters within 5%** means every scalar (and each component of vectors and matrices such as inertia) differs by at most 5% relative to the previous version's value; a parameter that was zero must stay zero, and a larger change requires a minor bump.
+- **Same shape within tolerance** means a two-sided Hausdorff distance of at most **max(1 cm, 2% of the link's size)** and a volume within **5%** of the previous version's. A package may tighten these in its manifest, never loosen them.
+- **Publishing checks the bump.** The library's publish script and CI on the asset repository diff the new version against the latest published one with the consistency checks, compute the smallest bump the changes require, and refuse to publish a version that is too small. The diff and parity results go into the package's changelog. Per-backend variants inside a package follow the same rules.
+- **Consequences for users:** a revision keeps every segmentation label at every level and every collision identity; a minor bump keeps entity and link labels but may change collision identities and visual-level labels; L1 state replay needs the same major version (kinematics), and a different minor or revision is allowed and reported (with a warning when the recording uses `seg_visual`).
+
+```python
+Asset.load("hf://unienv/robots/franka_robotiq@1.2")     # latest 1.2.x
+Asset.load("hf://unienv/robots/franka_robotiq@^1.2")    # latest 1.x at or above 1.2
+Asset.load("hf://unienv/robots/franka_robotiq@1.2.4")   # exact
+```
+
+The `hf://…@spec` references are resolved by a small resolver plugin shipped with the asset library, not by the core. Each published version is an immutable tag on the Hugging Face repository. The resolved exact version and content hash go into the build report and every recording, and the local cache keys everything by exact version and hash.
+
+### Loose meshes as assets
+
+A single mesh file is an asset too: `Asset.load("mug.obj")` builds a one-link rigid object from it.
+
+| Format | Handling |
+| --- | --- |
+| OBJ (+ MTL) | MTL diffuse color and texture → base color (exact); Phong specular exponent → roughness (mapped); the PBR extension keys some exporters write (roughness, metallic and their maps) read exactly; groups and objects become visuals of one link |
+| STL (ASCII / binary) | geometry only; color from options or default |
+| PLY | triangle meshes with vertex colors; a PLY holding Gaussian splats is refused here with a pointer to `SplatSpec` |
+| DAE (COLLADA), OFF | through the same mesh library the other importers use |
+| FBX and other closed formats | not natively (no permissively licensed parser); optionally converted through the hosted Blender backend |
+
+What a loose mesh lacks comes from options, which are part of the asset (serialized, and part of the cache key):
+
+```python
+Asset.load("mug.obj", mesh=MeshImport(
+    up="z",                      # OBJ / STL have no up-axis convention (glTF is Y-up by spec)
+    unit=0.001,                  # files are unitless; e.g. millimetres
+    collision="convex_hull",     # or "convex_decomposition" (CoACD), "primitive_fit", "mesh" (static only), "none"
+    density=800.0,               # or mass=0.3; inertia from the mesh volume
+))
+```
+
+Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks. Corpus discovery deliberately does not treat every robot side mesh as an independent asset: add a source with explicit patterns, for example `--source gso-mesh=/path/to/mujoco_scanned_objects --pattern 'gso-mesh=models/Perricone_MD_Neuropeptide_Facial_Conformer/model.obj'`. The default density is 1000 kg/m³; `primitive_fit` uses a bounding box. If neither the surface nor its hull encloses volume (for example, a plane), no inertia is inferred and the scene must use a fixed object. Use explicit `up` and `unit` for DAE as well; the mesh importer does not automatically apply COLLADA asset metadata. FBX files must first be converted to GLB or OBJ in Blender.
+
+### Hosted assets: sources only, everything derived is cached locally
+
+The assets we host (the library ported from `unienv-genesis`, the conformance assets) are stored as **their source files plus a small manifest**, never as IR or per-simulator exports. Parsing to IR is cheap (about 55 ms warm with the IR cache, well under a second cold for most robots), and derived files go stale whenever a converter or simulator version changes.
+
+```
+robots/franka_robotiq/
+  manifest.json     # per-backend source map, canonical key, licenses, file hashes
+  franka_robotiq.xml, franka_robotiq_mjx.xml, franka_robotiq.usd, franka_robotiq.urdf, meshes/, textures/
+```
+
+```json
+{"canonical": "*",
+ "sources": {"*": "franka_robotiq.xml",
+             "mjx": {"file": "franka_robotiq_mjx.xml", "strict": false},
+             "isaac": "franka_robotiq.usd",
+             "genesis": "franka_robotiq.urdf"}}
+```
+
+- **Different versions of one robot are normal.** The manifest is the per-backend source map (keys, lookup order, canonical source and consistency checks as in "Asset sources" above). Examples: an MJX-specific MJCF with simpler collisions and contacts (`strict: false`, so the deliberate difference is recorded, not an error), and a USD authored for PhysX for a Franka with a Robotiq gripper, since PhysX can't express the canonical model's coupling. A variant can also be a ranked `Alternatives` when the capability check should decide.
+- **Sharing**: add a backend-specific source only where one shared source would lose fidelity on that backend.
+- **Local cache** in the user's cache folder for the OS (through `platformdirs`: `~/.cache/unienv_sim` on Linux, honoring `XDG_CACHE_HOME`; `~/Library/Caches/unienv_sim` on macOS; `%LOCALAPPDATA%\unienv_sim\Cache` on Windows), or `UNIENV_SIM_CACHE` for a shared location such as a lab file system or a Docker image, holds the IR cache and every export. Not the temp folder: many systems clear it on reboot (and some keep it in RAM), which would bring cold builds back after every restart. Entries unused for 30 days are deleted automatically: "unused" is a last-use time the cache records itself (file access times are often not updated), the sweep runs at most once a day when the cache is first touched, under a lock and in a background thread, and `UNIENV_SIM_CACHE_MAX_AGE_DAYS` changes the age (0 or less turns it off, e.g. for a curated shared cache). The key covers source file hashes, converter version, exporter options and the target simulator's version, so an upgrade never reuses a stale export. Writes are atomic with per-entry locks (many processes load the same assets at once); `python -m unienv_sim assets warm <package> --backends ...` pays the cold cost ahead of a session, including native caches the simulators keep (convex decompositions, Genesis's mesh cache); `python -m unienv_sim assets prune --max-size ...` evicts least recently used entries.
+- **CI** runs the full parity checks on hosted assets from their sources and keeps the results as CI artifacts, so a broken asset is caught before publishing.
+
+### Robustness: diagnostics and the asset corpus
+
+Importers must survive the assets people actually publish. Two mechanisms:
+
+- **Diagnostics like a compiler's.** Every importer reports structured `Diagnostic`s: severity (`info`, `warning`, `error`), a stable code (`URDF_MISSING_INERTIAL`, `MESH_NOT_FOUND`, `JOINT_LIMIT_INVERTED`, `UNSUPPORTED_ELEMENT`, ...), the file, line and element path, and a hint. They print like `arm.urdf:42: warning [URDF_MISSING_INERTIAL] link has no <inertial>; mass computed from collision geometry (robot/link[@name='hand']) -- add an <inertial> block`. Recoverable problems become warnings with a stated fallback; parsers keep going to report as much as possible at once, and unrecoverable problems raise an `AssetError` carrying every diagnostic gathered, never a bare traceback.
+- **The asset corpus.** `run_corpus` takes collections of published assets (MuJoCo Menagerie, `robot_descriptions`, Google Scanned Objects, YCB, ...; 1000-2000 files) and runs each, isolated in its own process, through import → IR validation (connected tree, unique names, valid inertia, ordered limits, referenced files exist) → export to every target → re-import and comparison with the first IR → optionally loading into each installed backend. The report groups outcomes by stage and diagnostic code and compares with a previous run, so an importer change is judged by "what newly fails / newly passes" on the same corpus. It is the regression gate for importer and exporter changes.
+
+### Asset parity checks (run per asset × target)
+
+1. **Kinematics**: forward kinematics of every frame at N random joint configurations, compared between the IR and each loaded backend. Tolerance about 1e-5 m and 1e-5 rad.
+2. **Inertia**: per-link mass, center of mass and inertia tensor as the backend reports them after loading.
+3. **Limits and actuators**: joint ranges, and a step response of each position actuator compared against the IR's physical gains.
+4. **Collision**: hull volume and signed-distance samples within tolerance; self-collision pairs excluded the same way.
+5. **Visual** (optional): a reference render's silhouette and mean color per material.
+
+<a id="state"></a>
+
+## 5. Unified state
+
+State is a **nested dictionary keyed by entity name, then field**, with batched arrays at the leaves. It is described by a UniEnv `DictSpace` the World publishes after it builds the scene (`world.state_space`), so its structure, shapes and meaning are explicit and checkable.
+
+```python
+state = {
+    "arm":   {"root_pose": (N, 7), "root_twist": (N, 6),           # position + wxyz, world frame
+              "joint_pos": (N, J), "joint_vel": (N, J),            # canonical order from the asset IR
+              "actuator_target_pos": (N, A),                          # L1, canonical actuator order
+              "body_pose": (N, B, 7)},                             # optional field
+    "mug":   {"root_pose": (N, 7), "root_twist": (N, 6)},
+    "cloth": {"vertex_pos": (N, V, 3), "vertex_vel": (N, V, 3)},   # Section 6
+    "water": {"pos": (N, P, 3), "vel": (N, P, 3), "active": (N, P)},
+    "_native": {"genesis": {...}},                                 # L2: same backend only
+}
+world.write_state({"mug": {"root_pose": pose}}, mask)                  # partial writes are subtrees
+```
+
+### Writing state: teleporting anything, per environment
+
+`write_state(fields, mask)` applies immediately to the selected environments, on every backend:
+
+- **Free objects and floating-base robots**: `root_pose`, `root_twist`, `joint_pos`, `joint_vel`.
+- **Fixed objects and fixed-base robots** (`fixed=True`, `fixed_base=True`): `root_pose` is writable too, so a table, a shelf or a robot base can be moved mid-episode, differently in each environment. Collisions follow the new pose, and attached links move with it. "Fixed" means the simulator never moves it, not that the program can't: its `root_twist` is always zero, and writing a nonzero twist is an error. Backends implement it natively (MuJoCo and MJWarp as mocap bodies, Genesis by setting the fixed entity's pose, Isaac through its root-state writes); the conformance kit checks it by moving a fixed box in one environment only and dropping an object onto both positions.
+- **Slots**: the active object like any entity; changing `choice` follows the slot's mode (Section 3).
+
+Cameras and lights are not state; they move through the render pipeline (Section 9, runtime camera and light control).
+
+### Why a nested dictionary
+
+- A scene's state is exactly its entities: no fixed record with empty slots. Optional fields (`body_pose`, particles) exist only where a backend can fill them.
+- Partial reads and writes are subtrees.
+- UniEnv's spaces and metadata, replay buffers, transformations and remote execution already work on nested dictionaries, and so does JAX (a pytree), which the MJX functional world needs.
+
+### Where the nesting stops
+
+At the **field**. Joints, bodies, vertices and particles are arrays in canonical order, with their names in the space metadata (`names=[...]`), never `{"panda_joint1": 0.3, ...}`. RoboVerse's per-joint dictionary state is, by their own docs, "extremely slow"; arrays at the leaves keep state batched and fast on GPU.
+
+### Levels
+
+Which parts of the dictionary travel between backends:
+
+| Level | Contents | Crosses backends? | Used for |
+| --- | --- | --- | --- |
+| **L0 kinematic** | Per entity: root pose and twist; joint positions and velocities; deformable vertex positions and velocities; particle positions, velocities and the active mask. | ✅ yes, exactly | Replay to another backend, rendering in Blender, visualization, dataset storage. |
+| **L1 actuation** | L0 plus actuator targets, gripper latches and controller internal state (e.g. IK warm start). | ✅ yes | Resuming control mid-episode on another backend. |
+| **L2 native** | Everything under `_native.<backend>`: integration state (e.g. MuJoCo warm starts and activations), runtime parameters and core controller state. | ❌ no, matching backend and compiled model only | Native replay; exact restore where verified, approximate otherwise. |
+
+### Joint widths and slots
+
+- **Joints follow MuJoCo's generalized coordinates**: `joint_pos` is (N, nq), `joint_vel` is (N, nv). Revolute, continuous and prismatic joints take 1 / 1, spherical joints 4 (quaternion wxyz) / 3, floating joints inside an articulation 7 / 6. The space metadata carries `joint_names` and `joint_slices` (name -> q start, q length, v start, v length). A floating base is `root_pose` / `root_twist`, not a joint.
+- **Targets are per actuator**: `actuator_target_pos` / `actuator_target_vel` / `actuator_effort` are (N, A), with actuator names and their joints in the metadata.
+- **Slots**: if all choices share one layout (e.g. rigid objects), the slot is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` mask, and the slot entity holds only `choice` and the active choice's root pose and twist.
+
+### The compatibility rule
+
+A state recorded on backend A can be written to backend B when, ignoring `_native` and fields marked optional, **every key A's state carries exists in B's `state_space` with the same shape and metadata** (names, units, frame, rotation). It is a space comparison, checked before anything is written: a mismatch is reported key by key ("`arm.joint_pos`: 22 joints on A, 20 on B"), never guessed. Optional fields that B fills but A lacks are recomputed by B (e.g. `body_pose` from the joint state).
+
+<a id="deform"></a>
+
+## 6. Deformables and particles
+
+The simulators model deformable materials in very different ways: MuJoCo flex, Genesis PBD / FEM / MPM / SPH, PhysX FEM and surface deformables, Newton VBD and MPM. The design shares the **description** and the **transferable state**, and accepts that the **dynamics** will differ, measuring the difference through calibration.
+
+### DeformableSpec
+
+| Part | Shared definition |
+| --- | --- |
+| Representation | `rod` (1D: cables, ropes), `cloth` (triangle mesh), `volume` (tetrahedral mesh: soft objects, sponges), `particles` (liquid, granular, snow, elastoplastic). |
+| Geometry | The rest mesh is generated **once** in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity. Genesis uses canonical PBD cloth and tetrahedral FEM without remeshing for supplied cloth/volume topology. Rods are mapped barycentrically to a solid FEM sweep. |
+| Material | Physical parameters in SI units: density and damping; Young's modulus and Poisson ratio for rods and volumes; stretch, shear and bend stiffness and thickness for cloth; viscosity and surface tension for liquids; friction angle and cohesion for granular media. Plus per-backend override sections, as for rigid physics. |
+| Coupling | Attachments (`vertex_ids → link`, e.g. a cloth corner pinned to a gripper), self-collision on or off, friction against rigid bodies, two-way or one-way coupling. |
+| State | Meshes: `vertex_pos`, `vertex_vel` (N, V, 3). Particles: `pos`, `vel` (N, P, 3) and `active` (N, P), a mask so the particle count can vary across envs within a fixed capacity. Solver internals (MPM grids, deformation gradients, plastic strain) go to `_native`. |
+
+The rest asset is a versioned NPZ: `vertices` in asset-local metres, `elements` (zero-based segments,
+triangles or tetrahedra), and `faces` (oriented surface triangles). `Rod`, `ClothGrid`, `VolumeGrid`, and
+`ParticleBlock` are serializable procedural sources. A source may instead be an authored NPZ or OBJ/GLB/USD
+surface. Surface-to-volume conversion preserves the boundary for a closed star-shaped surface; for other
+volumes supply explicit tets. The cache is keyed by source content, representation and generation settings.
+`rest_geometry(handle.ir, spec.representation)` (or `world.rest_geometry(entity)`) returns immutable arrays;
+backends must not regenerate or compact the canonical state axis. State compatibility also checks the rest geometry signature, not just the array shape.
+
+The core writes posed rest positions and zero velocities on build and reset through `write_state`. For
+particles `particle_kind` selects the solver material family; slots `[0, initial_particles)` are active at
+reset (default: the source sample count), and `max_particles` is the fixed capacity. `active` writes must not
+renumber slots. Attachments preserve the initial vertex offset in a named rigid object's or robot's link
+frame; those positions are constrained while the attachment is active. Backends separately declare which
+representations support attachments, self-collision or one-way coupling. No backend may silently substitute
+a different particle family or ignore an unavailable coupling mode.
+
+Deformable parity follows the [feature-parity ladder](#feature-parity-one-ladder-for-everything-a-backend-cant-do-natively):
+
+| Category | Rule |
+| --- | --- |
+| Native | Native contacts, self-collision, and solver constraints where declared. |
+| Exact | Canonical topology, IDs and world-frame state transfer without remeshing. Exact state does not imply matching dynamics. |
+| Mapped | Unit-preserving material mappings, e.g. converting integrated isotropic membrane stiffness to a Young modulus and thickness. |
+| Baked | A procedural or authored source is converted once to the portable rest asset, not regenerated by the solver. |
+| Approximated | Barycentric remeshing must include the mapping and a loss entry. Near-inextensible flex rods and fitted native parameters are listed in `world.build_report()`; calibration includes residuals. |
+| Refused | Undeclared solver families, render surfaces or coupling modes; unsupported material combinations name the unmet constraint. |
+
+### Calibration: the same material won't behave the same
+
+Physical parameters map only roughly onto PBD compliance, VBD stiffness or flex parameters, so a shared material needs a calibration step. A small suite of standard tests runs on a reference backend; each other backend's native parameters are fitted to match, stored as that material's **calibrated override**, and the remaining error is reported with it:
+
+- **Cloth**: sag of a square sheet hanging from two corners; drape over a sphere.
+- **Rods**: cantilever deflection under gravity.
+- **Volumes**: compression of a cube under a known load; bounce of a dropped soft ball.
+- **Particles**: dam-break front position over time (liquids); angle of repose of a poured pile (granular).
+
+### Components and generic nodes
+
+- The `Deformables` and `Particles` components read and write the state above. See the generated support matrix for declared implementations; MuJoCo and MJWarp support rods, cloth and volume through flex, not particles.
+- `PointCloudNode` exposes canonical points and the optional particle activity mask. `DeformableKeypointsNode` selects stable IDs; `export_deformable_mesh` writes an OBJ from one environment.
+- The viewer, MuJoCo GL/Filament, MJWarp ray tracing, and Blender consume `vertex_pos`. The viewer can show particles as points; Blender can reconstruct an approximate liquid isosurface from canonical active particles or draw non-liquid particles as visual spheres. Genesis raster and Nyx also declare deformable surfaces; Genesis Madrona does not.
+
+The calibration CLI (`scripts/calibrate_deformables.py`) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE per channel. Volume fits also report held-out loads or release heights; `CalibrationResult.apply()` rejects any channel over the default 10% gate unless the caller explicitly accepts the approximation. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its [reference measurements](genesis-deformables.md). No fit changes authored SI parameters or claims overall solver equivalence.
+
+<a id="obs"></a>
+
+## 7. Observations
+
+Observations come from **generic nodes** (joint state, poses) and **components** (cameras, contacts, other sensors) whose keys, shapes and metadata are identical on every backend that implements them, and that match the real-robot adaptors (tianji, wuji, ZED), so policies move between sim and real unchanged.
+
+| Node | Keys | Metadata |
+| --- | --- | --- |
+| `JointState` (generic) | `joint_position`, `joint_velocity`, optional `actuator_effort` | `proprio`, per-joint names and units from the IR (rad or m) |
+| `LinkPose` / `EEFPose` (generic) | `position`, `orientation` | `frame` (world / base), `rotation="quat_wxyz"` |
+| `Camera` (generic, through the render pipeline) | `rgb`, `depth`, `segmentation`, `intrinsics`, `extrinsics` | `image_metadata` / `depth_metadata`, `source`, `fps`; segmentation labels map to scene entity names, not backend IDs |
+| `Contact` (component) | `net_force` per body; optional `points` | frame per body; "unknown" (NaN) until the first physics step, normalizing Genesis 1.5's `None` |
+| `Tactile`, `IMU`, ... (components) | per sensor | declared capability; native implementations allowed |
+
+> **Rendering differs by backend, and that's acceptable.** RGB images can't be identical across renderers. The contract fixes geometry (intrinsics, extrinsics, depth semantics, segmentation labels) and lets appearance vary. Each camera's metadata records the renderer and quality tier (e.g. `renderer="mjwarp_raytrace"`, `"nyx"`, `"isaac_rtx"`, `"cycles"`), so datasets know what produced each image.
+
+<a id="act"></a>
+
+## 8. Actions and the control stack
+
+Every physics backend implements **joint targets** (position, velocity, effort) through actuators with the IR's physical gains. Above that, a **controller node** turns a higher-level action (end-effector pose, delta, twist) into joint targets. By default it uses the **backend's built-in controller**; the portable solver is the fallback and the explicit choice for cross-simulator work.
+
+![Control stack](img/control-stack.svg)
+
+### Built-in first, one definition
+
+Built-in controllers are usually the fastest and best integrated (they run inside the backend's step, on its device). Each is registered as an **override** of the standard controller node, so it must meet that node's definition: the target frame, what "delta" is relative to, clamping, rate. The conformance kit checks it by tracking reference trajectories within tolerance.
+
+The portable solver is used where a backend has no built-in IK (MuJoCo, MJX, MJWarp), and on request (`solver="portable"`) when the *same* action must give the *same* joint targets on every simulator, e.g. for the drift check or a cross-simulator benchmark. Its robot model comes from the same asset IR, so its kinematics can't disagree with the simulator's. Which controller produced the targets is recorded in the action metadata.
+
+### PyRoki vs cuRobo
+
+|  | PyRoki | cuRobo |
+| --- | --- | --- |
+| Runtime | JAX: CPU, GPU, TPU, AMD | CUDA only (NVIDIA) |
+| Batched | vmap over envs | yes, very fast |
+| Collision-aware planning | basic (spheres, costs) | full motion generation, MPC |
+| Role | fallback / parity IK | planner, demo generation |
+
+**Action spaces** carry UniEnv's `action_metadata(control=..., mode=..., frame=..., rotation=...)`, so a policy, dataset or wrapper can tell an absolute end-effector pose in the base frame from a joint-position delta without guessing.
+
+See the [end-effector control guide](../guides/eef-control.md) and
+[Phase 2 control validation](control-validation.md) for the implementation contract and measurements.
+
+<a id="native"></a>
+
+## 9. Native code and universal visualization
+
+### Native nodes
+
+A node can be written for one or more specific backends and declares e.g. `backends = {"blender"}`. In-process code can access the backend’s native handle (the `bpy` scene, Genesis `Scene`, Isaac stage, `mjModel` / `mjData`). Hosted native handles stay on the host: task-side nodes can contribute supported JSON native elements without receiving those handles. The composer:
+
+- Accepts it only on matching backends. Elsewhere, either an error (`required=True`) or skipped with a note (`required=False`, for looks-only nodes).
+- Supports **variants**: `NodeVariants(blender=StudioLook, isaacsim=RtxLook, default=BasicLook)` picks per backend, for example rich lighting in Blender and a plain default elsewhere.
+- Marks a task that needs a native node as non-portable in the support matrix, automatically.
+
+### Native elements: what nodes put into the simulator before the build
+
+Some things must exist in the simulator before it is built: MuJoCo sensors are compiled into the model (and into MJWarp's CUDA graph), Genesis sensors are added before `scene.build()`, Isaac sensors are part of its scene config. Rather than a portable spec type for each of them in `SceneSpec`, a node contributes **native elements** to the scene while it is constructed (Section 3, "Nodes contribute to the scene"):
+
+```python
+NativeElement(
+    name="wrist_ft",
+    backend="mujoco",          # override-key grammar: backend, backend.variant, backend:role, family, "*"
+    kind="sensor",             # resolved by that backend's handler for this kind
+    data={"type": "force", "site": ("arm", "link7_ft")},   # plain JSON data
+)
+```
+
+| Rule | Behavior |
+| --- | --- |
+| Applied at build | Each backend registers a handler per `kind` (entry-point group `unienv_sim.native_elements`): MuJoCo adds the sensor to the `MjSpec` before compiling, Genesis before `scene.build()`, Isaac to its scene config. The handler validates `data` and fails with a clear error naming the element and its owner. Elements for other backends are ignored, and recorded as such. |
+| Data, not code | Elements are plain JSON data, so they reach a physics process elsewhere (remote execution) and go into recordings. An in-process escape hatch taking a Python callable exists for prototyping, and is marked non-recordable. |
+| After the build | `world.native_element(name)` returns what was built (a MuJoCo sensor address, a Genesis sensor object, an Isaac sensor), for the node that added it. |
+| Not only sensors | Anything a backend-specific node needs before the build: MuJoCo tendons or equalities added on the fly, Isaac physics materials, Genesis MPM emitters, a Blender compositor node. |
+
+**Sensors are node contracts with implementations per backend**, not scene specs. The user only writes the node:
+
+```python
+ForceTorqueNode(world, "wrist_ft", mount=("arm", "link7"))   # contract: (N, 6) wrench, N and N·m, in the sensor frame
+IMUNode(world, "base_imu", mount=("go2", "base"))           # specific force m/s², angular velocity rad/s, orientation wxyz
+```
+
+- **The contract** (units, frame, sign conventions, what is measured) is the node's, and the conformance kit tests it against analytic cases: an IMU at rest reads +g up and a known spin rate on the gyro; a force/torque sensor under a hanging known mass reads m·g; a tactile pad under a known box reads its weight on the right taxels; a range sensor facing a wall at 2 m reads 2 m.
+- **Implementations**: a native one per backend where registered (it contributes native elements in its constructor and reads them after the build, e.g. MuJoCo `force` + `torque` site sensors from `sensordata`), otherwise the generic one, derived from state and components (wrench from `Contact` and constraint forces). The node picks at construction, through the native-override mechanism; `impl=` forces one. The choice is in the build report and in the output metadata (`computed="native"` or `"derived"`); a derived reading is never presented as equivalent.
+- **Noise, latency and dropout** are not part of a sensor's contract; they are the sensor-realism wrapper nodes (Section 17), so real and simulated sensors share a schema.
+- **Portability across backends** comes from the node configuration, which the environment records: replaying on another backend recreates the sensors through that backend's implementations. A recorded scene holds the native elements of the backend it ran on.
+- **What stays a portable scene element**: cameras, lights and splats. They are render-side, and the render pipeline itself needs them portably (one camera drawn by several renderers, split and remote renderers, the overlay and the viewer).
+
+Planned sensor nodes, in order: IMU, force/torque, joint torque, tactile (per-taxel pressure on a link's surface region), range / lidar rays against collision geometry.
+
+### Universal viewer (viser)
+
+One browser viewer for every backend, built on [viser](https://viser.studio) the way [mjlab's viser viewer](https://mujocolab.github.io/mjlab/main/source/viewers.html) is for MuJoCo Warp, but fed only by what every backend produces: the SceneSpec, the **visual assets** (exported once as GLB per link) and the **L0 state** each frame.
+
+- **Build**: one viser mesh handle per link and env from the visual assets; deformable surfaces and particle surfaces as dynamic meshes; splats through viser's Gaussian splat support.
+- **Update**: link poses from `state[entity]["body_pose"]` (or forward kinematics from the joint state when a backend doesn't fill it), vertex positions for deformables. That is all, so it works the same for MuJoCo, MJX, MJWarp, Genesis, Isaac, a remote host or a recorded episode.
+- **Envs**: a chosen subset (a `mask`), laid out in a grid or one at a time, since streaming thousands of envs to a browser isn't useful; mjlab caps at 32.
+- **Panels**: camera images, plots of observations and rewards, an episode scrubber for recordings, and buttons wired to node actions (reset, pause, step).
+- **Remote**: the viewer subscribes through UniEnv's remote execution, so it runs on a laptop while training runs headless on a server.
+- **Known limit** (shared with mjlab): visual randomization (colors, textures, sizes) isn't reflected unless the `VisualMaterials` component publishes its changes to the viewer.
+
+### Debug drawing: native first, then a depth-aware overlay
+
+One API, `viz.arrow()`, `viz.frame()`, `viz.points()`, `viz.lines()`, `viz.sphere()`, `viz.mesh()`, `viz.text()`, in world coordinates, per env, with a lifetime (one frame, or until cleared).
+
+**Debug drawing is opt-in.** The `viz.*` calls do nothing, and cost nothing, unless something that consumes them is enabled: the viewer, a camera's `rgb_debug` output, or a backend's own window. When enabled, each primitive goes to up to three places:
+
+| Destination | How it's drawn |
+| --- | --- |
+| **Viewer** | Always, as viser primitives. |
+| **Camera images, natively** | Only when the renderer can draw into its own scene **and keep the drawing out of the clean `rgb`**, e.g. MuJoCo rendering once without and once with user geoms in `mjvScene`. A renderer declares this as a capability (`debug_draw_separate_pass`); occlusion and lighting are then correct for free. Native drawing that would also show up in `rgb` (debug objects added to the shared scene) is used only for the backend's own window. |
+| **Camera images, as an overlay** | Otherwise (e.g. MJWarp's ray tracer): the pipeline rasterizes the primitives with the camera's intrinsics and extrinsics into color and depth, and composites them where they are **nearer than the scene depth**, so an arrow behind the robot is hidden behind it. Only the scene's depth is needed, from this renderer or another one (below). |
+
+The overlay is **not backend-specific**: it is part of the core render pipeline and needs only the camera's intrinsics and extrinsics (from the `CameraSpec`), the primitives (world coordinates) and a depth image from whichever renderer supplies depth for that camera. One implementation serves every backend; only the native path is per backend. Drawn primitives appear only in `rgb_debug`, never in `rgb`, so training and datasets stay clean.
+
+### The render pipeline: outputs from different renderers
+
+Each camera output can come from a different renderer. The pipeline renders each renderer once per camera tick for all the cameras and outputs that need it, then composes:
+
+```python
+CameraSpec("front", intrinsics=..., pose=...,
+           outputs={"rgb": "genesis.nyx",          # path-traced colour
+                    "depth": "genesis.raster",     # cheap, exact depth
+                    "seg_link": "genesis.raster",
+                    "rgb_debug": "overlay"})       # rgb + depth-aware debug drawing
+```
+
+![Render pipeline](img/render-pipeline.svg)
+
+- **Why mix**: a path tracer gives the best colour but is slow and noisy for depth and segmentation; a rasterizer or MJWarp's ray tracer gives exact depth and labels cheaply. The tianji scene already does this by hand (Nyx RGB, depth and segmentation from a second Genesis camera).
+- **What has to hold**: every renderer contributing to one camera uses the same camera model (intrinsics, extrinsics, resolution) and the same geometry. The render conformance check's projection test is what guarantees the outputs line up pixel for pixel; a mixed pairing is listed only after it passes.
+- **Geometry that only one renderer has**: A camera can explicitly pair splat RGB with a rigid-only depth, segmentation or normals route. Per-output `includes_splats` metadata makes the mismatch visible. A depth-tested overlay still requires depth that sees the splats. For liquids, routes must declare deformable-surface support.
+- **Metadata**: each output records the producing renderer (`renderer="genesis.nyx"`, `"genesis.raster"`, `"overlay"`) and its eligible global rows (`render_env_ids`). Query a segmentation output's label table with `world.render_pipeline.segmentation_labels(camera_name, level)` after build; each `seg_*` output's metadata also carries it (see Segmentation below).
+- **Render masks**: `render_mask` restricts split renderers, not fused renderers. The overlay uses the intersection of the rows available from its RGB and depth routes. Dense camera observations fill rows outside the output's render mask with zero (`rgb`/`rgb_debug`), NaN (`depth`/`normals`), or −1 (`seg_*`). In particular, unrendered depth is distinct from a rendered background pixel (+∞). Direct pipeline render calls return compact arrays; a call-time mask further intersects the eligible rows.
+- **Intrinsics presets**: the core accepts an application-registered name in `CameraSpec.intrinsics` and resolves it to `Intrinsics` before routing. Presets specify an exact resolution; the core does not infer rescaling and ships no calibrations.
+
+### Runtime camera and light control
+
+Entities move through `write_state` and actuator targets; cameras and lights move through the render pipeline, so every renderer drawing them (fused, split or remote) applies the change at its next render:
+
+```python
+pipe = world.render_pipeline
+pipe.set_camera_pose("front", pose)                         # (7,): the same pose in every env
+pipe.set_camera_pose("front", poses, mask=env_mask)         # (n, 7): one pose per selected env
+pipe.camera_pose("front")                                   # (N, 7): current poses
+
+pipe.set_light("sun", pose=pose, illuminance=6e4)           # fields of the light's own type and units
+pipe.set_light("lamp", power=Uniform(400, 900), mask=env_mask)
+pipe.set_dome(intensity=1.5, rotation=0.3)                  # dome values (not its texture)
+pipe.light("sun")                                           # current values
+
+snapshot = pipe.render_state()                              # camera poses and light / dome values, (N, ...)
+pipe.write_render_state(snapshot, mask=None)                # restore, e.g. for replay
+```
+
+| Rule | Behavior |
+| --- | --- |
+| Frames and units | Poses are position + wxyz, in the world frame, or relative to the mount for a camera with `mount=(entity, link)` (it keeps following the link). Light fields keep the units of their type: `illuminance` in lux for `DistantLight`, `power` in lumens for the others, dome `intensity` in nits per texel. Values may be fixed or distributions; distributions are drawn from the core's seeded streams. |
+| Only values, never structure | Pose, color, temperature, intensity / power, cone angle and softness, radius / size, and dome intensity, rotation and tint. Changing a light's type, adding or removing lights, or swapping a dome or background texture is structural (Section 3). |
+| Which renderers | A light is addressed by name. It applies to every renderer whose selected `Lighting` option contains that light, including a light the renderer approximates (a `RectLight` drawn as a spot keeps its name and source). Lights extracted by the core (the dome's key light) follow `set_dome`. A name that no renderer draws is an error. |
+| Per environment | A camera pose may always differ per environment. A light or dome value may differ per environment only on renderers declaring it (`LightingCapabilities.per_env`); otherwise a call with per-environment values or a partial mask is an error naming the renderer, never one value silently used for all. |
+| Until when | A set value holds until the field's next resample point: camera poses at reset, lighting at reload. `runtime_control=True` on a `CameraSpec` or a light hands the value to the program for good: the spec's value is the initial one, and resets and reloads no longer overwrite it. |
+| Recording | `render_state()` is recorded with the physics state when cameras or lights are runtime-controlled (camera outputs already carry `extrinsics` per frame), so replay renders what was seen. |
+
+### Segmentation
+
+Segmentation has four levels, each its own camera output, so one camera can produce several at once:
+
+| Output | One ID per | Label |
+| --- | --- | --- |
+| `seg_entity` | robot, object, slot, deformable (actor / instance level) | `"mug"`, `"arm"`, `"target"` |
+| `seg_link` | link of an entity | `"arm/link4"`, `"target.mug/body"` |
+| `seg_visual` | visual geometry element of a link (a mesh or primitive of the asset IR) | `"arm/link4/visual_1"` |
+| `seg_class` | user-assigned semantic class | `"cup"`, `"robot"` |
+
+- **Keys never contain a nesting separator.** Output names use `_` (as `rgb_debug` does), because observations are flattened with `/` or `.` when recorded. The old single `seg` output is renamed `seg_link`; there is no alias. Labels are values, not keys, so they use `/` to read naturally.
+- **The user picks the levels; nothing finer is rendered.** A renderer renders at the finest level among those requested for that camera, never finer, and derives the coarser requested levels from the same ID image with one lookup (a gather on the GPU, NumPy on CPU renderers). Asking only for `seg_entity` uses a renderer's native entity IDs where it has them (Genesis `segmentation_level="entity"`, Isaac instance segmentation); requesting a level finer than a renderer's `RenderCapabilities.seg_levels` is an error at build. `seg_class` is derived from link-level IDs (per-link classes), so it needs `link` or finer.
+- **IDs are assigned by the core, not by backends.** The core numbers everything deterministically from the scene: entities in scene order, links in each asset's canonical order, visuals in IR order, classes alphabetically; `0` is background, `-1` an unrendered row. Every renderer maps its native IDs onto these, so the same pixel gets the same ID on every renderer, in every environment and across rebuilds, and masks compare directly across simulators. Slot choices share the slot's entity ID; at finer levels each choice's links and visuals have their own IDs (`"target.mug/body"`).
+- **Classes**: `RobotSpec.semantic` / `ObjectSpec.semantic` (optional string), overridable per link through `LinkOverride.semantic` (e.g. `"gripper"` on finger links); pixels without a class get `0`.
+- **Labels**: `segmentation_labels(camera, level)` returns `{id: label}`; the output metadata carries the same table.
+- **Conformance**: per declared level, IDs and labels match the core's table, pixels agree with the projected known geometry, and derived levels agree with native ones; the lookup cost is measured per renderer.
+
+### Any physics with any renderer
+
+Because rendering is a separate role (Section 2), MuJoCo Warp physics can get Cycles, RTX or Nyx images, and Genesis physics can get MJWarp's cheap batched cameras when VRAM is tight. Re-rendering a recorded episode is the same mechanism with no physics at all: recorded state goes straight into a renderer's `sync()`.
+
+<a id="backends"></a>
+
+## 10. Backends, capabilities and components
+
+Every physics backend implements the World interface, so every physics backend gets the generic nodes; every render backend implements the renderer interface. What differs is which **components** each role can offer, and that follows from its capabilities. Each backend package declares one capability table per role, read by the composer and the generated support matrix. Values below are from this session's research (2026-12-06): local source reads for Genesis 1.5 / MuJoCo 4.0, docs for the rest.
+
+| Capability | MuJoCo | MJX | MJWarp | Genesis | Isaac Sim / Lab | Blender |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Roles** | physics + render | physics | physics + render | physics + render | physics + render | render |
+| **Physics role** |  |  |  |  |  |  |
+| World type | World | FuncWorld (+ stateful adapter) | World | World | World | ❌ n/a |
+| Parallel envs | 🟡 processes | ✅ vmap | ✅ GPU | ✅ GPU | ✅ GPU | ❌ n/a |
+| Compile / startup | ✅ none | 🟡 XLA JIT | 🟡 Warp, cached | 🟡 Quadrants, cached | 🟡 Kit start / Warp | ❌ n/a |
+| Object slot modes (`slot_modes`) | `park`, `reload` | `reload` | `park`, `reload` | `park`, `reload` | `park`, `reload` | n/a |
+| Per-env asset overrides (`per_env_overrides`) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | [Declared paths](../guides/asset-overrides.md#distributions-in-overrides) | Mass, COM, inertia; joint default position, armature, friction, damping; actuator kp/kd, effort and control range | n/a |
+| Cloth / soft | ✅ flex | ❌ not provided | 🟡 flex, experimental | ✅ PBD cloth and tetrahedral FEM; 🟡 rod via FEM beam | Not exposed (PhysX and Newton have upstream solvers) | ❌ n/a |
+| Liquids / granular | ❌ no | ❌ no | ❌ no | ✅ SPH / PBD / MPM liquids; MPM granular, snow, elastoplastic | Not exposed (upstream Newton MPM) | ❌ n/a |
+| Devices | ✅ CPU | ✅ JAX CPU / CUDA (ROCm unverified) | 🟡 CUDA; ROCm Warp (Instinct) | CPU and NVIDIA CUDA; experimental AMD ROCm rigid physics only (upstream, not verified here) | NVIDIA CUDA only | ❌ n/a |
+| **Render role** |  |  |  |  |  |  |
+| Renderers | classic GL, Filament | ❌ none: pair with one | Warp ray tracer | Rasterizer, batch (Madrona), Nyx | RTX tiled, Newton Warp | Cycles, EEVEE |
+| Batched cameras | 🟡 per camera | ❌ n/a | ✅ yes, cheap | ✅ batch / Nyx | ✅ tiled | 🟡 serial by selected row and camera |
+| PBR materials | ✅ Filament | ❌ n/a | ❌ base color only | 🟡 full raster; Nyx scalar r/m | RTX: base color, scalar metallic/roughness, emissive (and native MDL); Warp: base color | 🟡 full metallic/roughness model except imported AO |
+| Image-based lighting | ✅ Filament; classic: skybox | ❌ n/a | ❌ background only | ✅ Nyx | RTX: native dome; Warp: uniform ambient, no texture lighting | ✅ world HDRI |
+| Gaussian splats | ❌ no | ❌ n/a | ✅ RGB/depth | ✅ Nyx RGB only (build-time pose shared by all envs) | Newton Warp: RGB, degree-zero SH; RTX/NuRec not exposed | ✅ native Blender 5.3 RGB (.ply; .spz import available); geometry passes separate |
+| Outputs on (`output_devices`) | host arrays | n/a | CUDA arrays | host or Torch `cuda` (raster); Torch `cuda` (batch, Nyx) | CUDA arrays | host arrays |
+| Draws with (`graphics`) | OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe) | n/a | Warp on NVIDIA CUDA | OpenGL via EGL or OSMesa; Madrona on NVIDIA CUDA; Nyx on Vulkan with NVIDIA CUDA or upstream-documented AMD ROCm/HIP | Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA | Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL |
+| **Typical use** | reference physics, parity anchor | JAX pipelines, gradients | fast RL, cheap cameras | multi-physics, rich materials | photoreal batched cameras | offline renders, figures |
+
+**MJX is a FuncWorld**, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a **pure-JAX path** (MJX's FuncWorld with functional nodes) keeps `jit`, `lax.scan` over whole rollouts and autodiff where supported by the upstream solver. For everything else it is wrapped by UniEnv's **stateful adapter** (`FuncWorldBasedWorld`, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.
+
+### Array placement and graphics paths
+
+`RenderCapabilities.output_devices` describes where native image arrays are returned (`cpu` is host memory,
+`cuda` is device memory, also the PyTorch device name on ROCm). The composer checks it against the device of a **fused** world. Physics keeps its own
+`devices` field. Split renderers choose their own output device if the world's is unsupported; camera observations
+are converted by the pipeline. A renderer returning a NumPy array can still draw on a GPU.
+
+Each renderer variant declares ordered `Graphics(api, devices, verified)` entries. A device family is `cpu`,
+`<vendor>:<compute-api>` (e.g. `nvidia:cuda`, `nvidia:rtx`, `amd:hip`, `intel:oneapi`, `apple:metal`), or
+`gpu:<api>` for vendor-neutral graphics (e.g. `gpu:opengl`, `gpu:vulkan`). `devices` documents supported upstream
+paths; `verified` is the subset exercised here. For example, `Graphics("vulkan", ("gpu:vulkan", "cpu"),
+("gpu:vulkan", "cpu"))` says the same API can draw using a hardware ICD or software Mesa. The [support matrix](../backends/support-matrix.md)
+marks verified paths separately.
+
+`make_world(..., render_options={"mujoco": {"device": {"filament": "cpu"}}})` chooses software Vulkan for Filament.
+The `graphics` and `device` keys optionally pin an API or drawing device family and may be variant-keyed mappings.
+Default selection is the first available verified path, unless a backend selects a documented path for its
+already chosen runtime (Genesis Nyx detects a ROCm PyTorch build). A pinned path is never silently replaced,
+even when it is unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
+`RenderRole.graphics_setup` checks and prepares local loaders before simulator imports; the composer exposes the
+selected `(api, device)` pairs as `Renderer.graphics_paths` and passes options separately from physics options.
+Each renderer instance holds paths only for its routed variants, including when ranked asset sources require several
+instances of the same backend. Remote roles resolve availability inside each host, not in the client interpreter.
+
+Output metadata carries `render_api`, `render_device` (device family), `render_gpu` (local renderer index when known,
+otherwise `None`), and optionally `render_hardware` (driver-reported name) and `render_vendor`. Overlay metadata
+inherits its base RGB renderer's drawing provenance. The conformance projection probe runs both fused and split
+pairings for every verified local path, reporting each separately; `--graphics-path BACKEND.VARIANT/API/DEVICE`
+can force a documented path for verification.
+
+### Adapters from functional to stateful
+
+UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies (`FuncPolicyBasedPolicy`), worlds and nodes:
+
+| Adapter | Behavior |
+| --- | --- |
+| `FuncWorldBasedWorld(func_world)` | A `World` holding `world_state`; each lifecycle call (`step`, `reset(mask)`, `reload`, `reload_stage2`, `after_*`) calls the functional method and stores the returned state. For `unienv-sim` it also maps the World interface (`state()`, `write_state(fields, mask)`, `set_actuator_targets`) onto the functional versions the plugin provides. |
+| `FuncWorldNodeBasedNode(func_node, world)` | A `WorldNode` holding its `node_state`; each lifecycle method reads the current world state from the adapted world, calls the functional method, and writes back both. Priorities and spaces are copied. The world state is threaded through nodes in priority order, the same order `FuncWorldEnv` uses, so behavior matches. |
+
+### Components planned per backend (first versions)
+
+`Contact` and `BodyProperties` are built on MuJoCo, MJWarp and Genesis; the rest are planned. Every row also gets all generic nodes through its World. Sensors (IMU, force/torque, tactile, ...) are not components: they are sensor nodes with native implementations per backend (Section 9, native elements).
+
+| Backend | Components | Likely overrides of generic nodes |
+| --- | --- | --- |
+| MuJoCo (CPU) | renderers classic / Filament; `Contact`, `BodyProperties`, `Deformables` (flex) | none needed (CPU, cheap calls) |
+| MJX | `Contact`, `BodyProperties`; no render role (pair with MJWarp's or any renderer) | functional nodes for the pure-JAX path; the stateful path uses the generic nodes through the adapter |
+| MuJoCo Warp | renderer ray tracer (splats); `Contact`, `BodyProperties` | `LinkPose`, `JointState` from GPU arrays inside the CUDA graph |
+| Genesis | renderers Nyx, batch, rasterizer; `Contact`, `BodyProperties`, `Particles` (MPM / SPH / PBD), `Deformables` | `LinkPose` |
+| Isaac Lab PhysX / Newton | `Contact`, `BodyProperties` (Newton approximates restitution via `solref`); renderers RTX tiled / Warp | IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos |
+| Blender | renderers Cycles / EEVEE; render role only; `VisualMaterials` not yet shipped | n/a (no physics World) |
+
+<a id="process"></a>
+
+## 11. Processes and environments
+
+Some simulator combinations need different environments: Isaac Sim pins its own Python, and GPU packages can pin different CUDA and NumPy stacks. Others can run together: MuJoCo, MJWarp and MJX all support the Python 3.13 version required by the `bpy` 5.3 pip wheel. UniEnv can mix environments through **remote execution** when necessary:
+
+- Each backend package runs in its own env, or Docker image, and can be hosted by a `RemoteServer`.
+- The task process composes local and remote worlds, renderers and nodes: e.g. MJWarp physics locally and a remote Blender renderer.
+- The asset converter runs where its tools are (USD → MDL baking needs Kit), writes to the shared cache, and everyone else reads from it.
+- The universal viewer is just another remote subscriber.
+
+<a id="verify"></a>
+
+## 12. Verification
+
+| Check | What it does | Runs |
+| --- | --- | --- |
+| Asset parity | Kinematics, inertia, limits, actuator step response and collision, per asset × backend (Section 4). | on asset change; nightly |
+| Drift between backends | Same SceneSpec, same initial L1 state, same joint-target sequence (from the portable solver) on two backends; per-step drift of L0. Not required to be zero (physics differs), but it must not get worse: CI fails when a metric is at least 10% higher than in the last release, ignoring values below a numerical floor. | per backend pair, nightly |
+| Deformable calibration | The calibration suite (Section 6) per material × backend; fitted overrides and remaining error stored with the material. | on material or backend change |
+| Replay gate | A task's demos replay to success on their own backend (≥ 0.8), the do-nothing policy fails, and two replays agree. | per task × backend, before calling it supported |
+| Contract tests | The World interface on every backend (state round trips, the compatibility rule, masks, ordering, both reload stages), the generic nodes on top of it, and each component against its contract: spaces, metadata, shapes, the NaN-before-first-step rule. | CI per backend package |
+| Controller conformance | Each built-in controller tracks reference end-effector trajectories within tolerance of the standard controller definition (frame, delta semantics, clamping). | CI per backend package |
+| Render conformance | Each renderer draws reference scenes with known geometry: projected positions of known points match the intrinsics and extrinsics, depth is metric and matches the geometry, segmentation labels are entity names, declared PBR / env-map / splat support shows in probe images. | CI per backend package |
+| Physics × render pairing | For each supported pairing, a scene stepped on one backend and rendered on the other: rendered link positions match the physics poses, deformable vertices line up. | nightly, per pairing in use |
+| Generated support matrix | Built from capability declarations plus the latest check results, published with each release, with tiers (verified / best effort / experimental). | release |
+
+<a id="example"></a>
+
+## 13. What using it looks like
+
+```python
+from unienv_sim import SceneSpec, RobotSpec, ObjectSpec, CameraSpec, Pose, Uniform
+from unienv_sim import Alternatives, Alternative, Lighting, DomeLight, Background, DistantLight
+from unienv_sim import Asset, make_world, make_env
+from unienv_sim.nodes import JointStateNode, CameraNode, TaskNode, TaskSignals
+from unienv_sim.controllers import EEFPoseController
+
+scene = SceneSpec(
+    control_dt=1 / 15,
+    robots=[RobotSpec("arm", asset=Asset.load("robots/tianji_marvin_wuji.usd"))],
+    objects=[ObjectSpec("mug", asset=Asset.load("objects/mug.glb"),             # glTF keeps PBR
+                        pose=Uniform(...), mass=Uniform(0.2, 0.4), resample_on="reset")],
+    cameras=[CameraSpec("front", resolution=(1280, 720), intrinsics=my_calibrated_intrinsics, pose=...,
+                        outputs={"rgb": None, "depth": None})],
+    lighting=Alternatives(                                           # chosen per renderer, see "Ranked alternatives"
+        Alternative(100, Lighting(dome=DomeLight(texture="hdri/studio.exr"), lights=())),
+        Alternative(0, Lighting(background=Background(texture="hdri/studio.exr"), dome=None,
+                                lights=[DistantLight("sun", illuminance=5e4, angle=0.)])),
+    ),
+)
+
+world = make_world(scene, physics="mjwarp", num_envs=64, seed=0)   # render defaults to the same backend (fused)
+
+
+class PickPlace(TaskNode):                                          # reward / termination / success as one node
+    def evaluate(self, state):
+        lifted = state["mug"]["root_pose"][:, 2] > 0.9
+        return TaskSignals(reward=lifted * 1.0, terminated=lifted & False, success=lifted)
+
+
+env = make_env(world, [
+    JointStateNode(world, "arm_state", entity="arm"),
+    CameraNode(world, "front_cam", camera="front"),
+    EEFPoseController(world, "eef", entity="arm", links="right_tcp", mode="delta", frame="base"),
+                                                   # built-in IK if the backend has one, else PyRoki;
+                                                   # solver="portable" for identical targets everywhere
+    PickPlace(world, max_episode_steps=300),
+])                                                 # info["success"] is promoted to the top level
+context, obs, info = env.reset(seed=0)
+
+# Same task, photoreal frames: physics stays in MJWarp, cameras rendered by a remote Blender
+world = make_world(scene, physics="mjwarp", render="blender",
+                   render_host="tcp://localhost:7701", render_mask=first_two_envs)
+```
+
+<a id="roboverse"></a>
+
+## 14. Lessons from RoboVerse
+
+| Take | Avoid |
+| --- | --- |
+| Fail fast: a missing feature raises or warns, naming the backend. | Breadth before verification: 12 backends, but only MuJoCo and Isaac Sim verified per release. |
+| A replay gate and task health check before calling a task supported. | Migrating thousands of tasks without one (3,083 → 62 after the gate). |
+| Honest support tiers. | A support matrix written by hand that drifts from the code. |
+| One success signal, separate from termination; a fixed evaluation protocol. | Twelve evaluation loops with four different success rules. |
+| Hybrid rendering (MuJoCo physics, another renderer). | Control reduced to joint targets, with end-effector control rewritten inside each task. |
+| Gaussian splats as a first-class camera input. | Putting every optional feature on the handler: N methods per feature, `NotImplementedError` where missing. |
+| Version-pinned simulator ranges. | Alphabetical joint order; body counts that differ by backend. |
+
+<a id="roadmap"></a>
+
+## 15. Roadmap
+
+**Feature parity**, the point at which code from `unienv-genesis`, `unienv-mjwarp` and `unienv-isaacsim` may move in, means the physics and rendering adaptors for those backends are done in `unienv-sim`.
+
+### Phase 0
+
+**Asset IR and converters** for the robots we use (Franka FR3 + hands, Tianji Marvin + Wuji) and a YCB subset: importers (URDF, MJCF via `mjSpec`, USD), exporters (MJCF, URDF + GLB, USD), loss reports, parity checks on MuJoCo and Genesis. Smallest step that pays off on its own: it fixes the PBR-through-MJCF problem in Genesis today.
+
+### Phase 1
+
+**SceneSpec, the World and renderer interfaces and the generic nodes** on MuJoCo CPU, MJWarp and Genesis (both roles, fused), built from the existing `unienv-mjwarp` and `unienv-genesis`; `CameraNode` over each backend's renderer, and `Contact` as the first component. L0 / L1 state, the drift check between MuJoCo and MJWarp as the first backend pair. **All three are registered as plugins** (Section 16) from the start, so the plugin API is exercised by first-party code.
+
+### Phase 2
+
+**Controller nodes**: the standard controller definition, built-in controllers registered as overrides (Genesis, Isaac), PyRoki as the fallback (MuJoCo, MJX, MJWarp), cuRobo planning service second. Re-express the tianji teleop control path on it.
+
+### Phase 3
+
+**Visualization**: the viser viewer for every backend (from visual assets and L0 state), the debug drawing API (native first, depth-aware overlay otherwise), the render pipeline with outputs from different renderers; L0 recording and **Blender as the first render-only backend** (remote `bpy`, using the `cip-render` experience); split physics / render pairings and per-role asset export.
+
+### Phase 4
+
+**Isaac Lab 3** as a normal (stateful) World, building on the collaborator's `reload_stage2` restructure. **MJX** afterwards (MuJoCo Warp comes first, in Phase 1), as its own package: a FuncWorld on the JAX implementation, used statefully through UniEnvPy's `FuncWorldBasedWorld`. The generated support matrix and nightly parity runs; publish tiers.
+
+### Phase 5
+
+**Deformables and particles**: `DeformableSpec`, the cached rest meshes and particle samplings, the `Deformables` / `Particles` contracts, native MuJoCo/MJWarp flex simulation and the calibration suite, and Genesis PBD cloth, FEM volumes, and SPH/PBD/MPM particles.
+
+<a id="plugins"></a>
+
+## 16. Backend plugins
+
+A new simulator (Drake, SAPIEN, MuJoCo Playground variants, a lab-internal engine) should be addable from an **external package**, with no change to the core and no fork. A plugin provides a **physics role** (a World, the handler of Section 2), a **render role** (a renderer), or both, plus whatever **components** each role supports; a physics role gets every generic node for free. The rule that keeps this honest: **first-party backends are plugins too**. They live in the same repository as the core, but each as its own package with its own heavy dependencies, registered through the same entry points as an outside plugin, so the plugin API can't fall behind what the built-in backends need:
+
+```
+unienv-sim/                      # one repository
+  packages/
+    unienv-sim/                  # core: SceneSpec, asset IR, generic nodes, registry, conformance kit
+    unienv-sim-mujoco/           # first-party plugins: each its own pip package and entry point
+    unienv-sim-mjx/
+    unienv-sim-mjwarp/
+    unienv-sim-genesis/
+    unienv-sim-isaaclab/
+    unienv-sim-blender/          # render-only
+```
+
+Keeping them in one repository means a change to a contract and every first-party plugin's adaptation land in one commit, and CI runs each plugin's conformance kit against the core it was changed with. Keeping them as separate packages means a user installs only the simulators they use, and a remote host installs only its own.
+
+![Plugin discovery and resolution](img/plugin-discovery.svg)
+
+### Extension points
+
+Each is a Python entry-point group. A package can provide any subset; a backend package usually provides only the first.
+
+| Entry-point group | Key → value | Example |
+| --- | --- | --- |
+| `unienv_sim.backends` | backend name → a `BackendSpec` with a physics role, a render role, or both, each with its components (and overrides) | `drake = "unienv_sim_drake.spec:BACKEND"`; a render-only package such as a Blender, Unreal or splat renderer registers here too |
+| `unienv_sim.components` | `"<backend>:<Kind>"` → a component (or an override of a generic node) for a backend the package *doesn't* own | `"genesis:Tactile" = "tacto_gs:Tactile"`, `"genesis:VisualMaterials" = "my_pkg:Materials"` |
+| `unienv_sim.asset_importers` | format → importer into the asset IR | SDF, Gazebo worlds, OnShape exports |
+| `unienv_sim.asset_exporters` | target → exporter from the IR, returning files plus a loss report | Drake's SDFormat dialect |
+
+Native nodes (Section 9) need no registry: they are ordinary classes that declare `backends = {...}`, imported by whoever uses them.
+
+### The backend spec
+
+The spec module must import nothing heavy, so `python -m unienv_sim backends` can list every installed backend, its version, its capabilities, components and contract support without importing Isaac Sim or Genesis. The simulator is imported only when `make_world` asks for it.
+
+```python
+# unienv_sim_drake/spec.py: imports only unienv_sim, never pydrake
+from unienv_sim.plugins import BackendSpec, PhysicsRole, RenderRole, PhysicsCapabilities, RenderCapabilities, Hosting
+
+BACKEND = BackendSpec(
+    name="drake",
+    physics=PhysicsRole(
+        world="unienv_sim_drake.world:DrakeWorld",        # the handler; "module:attr", resolved lazily
+        world_type="world",                                 # or "funcworld"
+        components={"Contact": "unienv_sim_drake.components:Contact"},
+        overrides={},                                         # e.g. {"LinkPose": "...:FastLinkPose"}
+        asset_targets=("drake_sdf", "urdf"),                  # physics export: no visuals
+        capabilities=PhysicsCapabilities(parallel_envs="processes", devices=("cpu",),
+                                         deterministic="per_process"),
+    ),
+    render=RenderRole(                                        # omit for a physics-only backend
+        renderer="unienv_sim_drake.render:DrakeRenderer",
+        asset_targets=("gltf",),                              # visual export: no collision
+        capabilities=RenderCapabilities(outputs=frozenset({"rgb", "depth", "seg_link"}), batched=False,
+                                        material_channels=frozenset({"base_color"})),
+    ),
+    contracts={"World": ">=1.0,<2", "Renderer": ">=1.0,<2", "Contact": ">=1.0,<2"},
+    hosting=Hosting(python=">=3.10", extras="sim", docker="ghcr.io/me/drake-sim:1.2"),
+)
+```
+
+```toml
+# pyproject.toml of the plugin
+[project.entry-points."unienv_sim.backends"]
+drake = "unienv_sim_drake.spec:BACKEND"
+
+[project.optional-dependencies]
+sim = ["drake>=1.40"]          # heavy part: only in the env that actually hosts the simulator
+```
+
+### Resolution rules
+
+| Situation | Behavior |
+| --- | --- |
+| Two packages register the same backend name | Error at discovery, naming both distributions. Backend names are global; the convention is `unienv-sim-<backend>` on PyPI. |
+| Two providers for `"genesis:Tactile"` | Error unless the user chooses: `impl="my_pkg"` when creating it, or `[components] "genesis:Tactile" = "my_pkg"` in `unienv_sim.toml`. No hidden priority. |
+| A generic node with an override available | The override is used; `impl="generic"` forces the generic version (useful when debugging a mismatch). |
+| Plugin's World contract doesn't match the core | The backend is listed but disabled, with the reason. A mismatch on one *component* contract disables only that component. |
+| A scene needs a capability the backend doesn't declare | `make_world` fails before importing the simulator, naming the backend and the missing capability (e.g. "liquids: needed by ObjectSpec 'water'"). |
+| A task uses a component the backend doesn't have | Error at composition naming the kind and listing which installed backends provide it. |
+| Physics and render roles from different packages | Paired through `sync()`: zero-copy in the same process when devices match, otherwise through remote execution. The pairing is listed in the support matrix only after the pairing check passes. |
+| One package, both roles | Fused by default; `render="other"` splits them on request. |
+| Quick experiments, no packaging | `unienv_sim.plugins.register(spec)` at runtime, same checks; marked "unregistered" in listings. |
+| Disabling a plugin | `UNIENV_SIM_DISABLE=drake,my_pkg`; nothing from it is imported. |
+
+### Versioned contracts
+
+There are three kinds of contract. The **World interface** (Section 2) is the one every physics backend must meet and the only thing generic nodes depend on. The **renderer interface** is the one every render backend must meet. Each **component kind** (`Contact`, `BodyProperties`, `VisualMaterials`, ...) has its own. A contract is a `Protocol` class plus a written spec of spaces, metadata keys, lifecycle phases and edge cases (mask handling, both reload stages, NaN before the first step), versioned with semantic versioning: a minor version adds optional fields or keys, a major version changes meaning. The core supports the current and previous major version of each contract for one release cycle.
+
+### Conformance kit
+
+`pip install unienv-sim[conformance]` provides a pytest plugin that turns the core's own verification into something any backend author runs:
+
+```
+pytest --pyargs unienv_sim.conformance --backend drake --report conformance-drake.json
+```
+
+- **World interface** (physics role): state round trips (write then read), masks, canonical ordering against the asset IR, both reload stages, then the generic nodes' own tests on top of it.
+- **Renderer interface** (render role): the render conformance scenes of Section 12: projection, metric depth, segmentation labels.
+- **Components**: contract tests for each component the spec claims, at the claimed versions.
+- **Overrides**: each override must match the generic node it replaces within tolerance on the reference scenes.
+- **Asset parity** on bundled reference assets: a two-link arm, a Franka FR3, a box with known inertia, a mug with full PBR maps, a tendon-coupled finger.
+- **Capability probes**: each declared capability is exercised (declared liquid `particles` must pour; declared full `material_channels` must render the reference mug's metallic map).
+- **Drift** against MuJoCo CPU as the reference, on the reference scenes; reported, not gated.
+
+The JSON report (plugin version, core version, environment, results) ships with each plugin release. The support matrix reads it: a backend is **conformant** when its latest report passes on the current contracts, **declared** when it only has a spec, and **experimental** when it says so. The website lists every backend that registers.
+
+### Backends that run in another environment
+
+The spec's `hosting` field says what the simulator needs. The user's environment installs the plugin *without* its heavy extra (spec only); the hosting environment, Docker image or machine installs it *with* it and runs `python -m unienv_sim host drake`, a UniEnv `RemoteServer` for that backend. `make_world(scene, "drake", host="tcp://...")` then returns a remote World. Generic nodes run in the task process by default. A [configured `HostNode`](../guides/remote-hosting.md#run-configured-nodes-on-the-host) places an installed generic or native action/observation provider in the physics host, with actions and observations piggybacked on physics ticks. On split render hosts such as Blender, installed native render nodes can access the native scene during host-local hooks. This is how Isaac Sim (pinned Python) and Blender (`bpy` on Python 3.13) fit next to a Genesis or MJWarp process.
+
+> **What a plugin author does.** (1) For a physics role, write the World: build from SceneSpec, the lifecycle, `state()`, `write_state()`, joint targets and index maps. That alone gives joint state, end-effector control, tasks, recording and the viewer, and it can be paired with any existing renderer. For a render role, write the renderer: build visuals, `sync()`, `render()`; it can then render any existing physics backend. (2) Add components for what each role offers (contacts, extra camera outputs, ...). (3) Write a spec module and one entry point. (4) Pick an asset target the core already exports, or register an exporter. (5) Run the conformance kit and ship its report. Nothing in the core changes.
+
+<a id="tasks"></a>
+
+## 17. Tasks, success and recording
+
+### Success
+
+Every environment reports `info["success"]`: a boolean of shape (N,), **separate from termination** (an episode can end without success, and a task may keep running after success). Exactly one task node owns it. UniEnv's `WorldEnv` nests each node's info under the node's name, so the `unienv-sim` composer lifts the task node's `success` to the top level; this needs no change to UniEnvPy. Whether success also terminates the episode is the task's choice (`success_terminates`).
+
+### Recording: state is the source of truth
+
+| Recorded | Contents |
+| --- | --- |
+| Per step | The action, the observations chosen for recording, the L0 / L1 state dictionary, and `info` (including `success`). |
+| Per episode | The SceneSpec, the hashes of the resolved assets, the per-env seeds, the physics and render backends with their versions, and the outcome. |
+| Images | Only when asked for (stored as video), since state plus scene can regenerate them. |
+
+Recordings use UniEnvPy's existing replay buffers and storage, which already carry spaces and metadata, and export to LeRobot through the existing `unienv_data` writer. Two kinds of replay:
+
+- **State replay**: write each recorded state back and render; exact on any backend, so the same episode can be re-rendered with any renderer (e.g. Blender) at any time.
+- **Action replay**: start from the first recorded state and re-simulate the recorded actions; diverges across backends, and is what the replay gate uses.
+
+### Sensor realism
+
+Noise models, observation and action latency, and camera image processing come later, as **wrapper nodes** around the components and the action path, so the components themselves stay ideal and every backend shares one implementation.
+
+### Determinism
+
+Best effort, and never at a performance cost:
+
+- **The core's scene sampling is reproducible per environment.** Draws are counter-based: every value is a function of (seed, env index, that env's episode count, field), computed for all selected environments in one vectorized operation. A given seed gives the same sampled scene per environment on every backend, whichever other environments reset at the same time, with no per-environment loop.
+- **Simulator-internal randomness is seeded at the granularity the simulator supports** (`PhysicsCapabilities.seeding`: `none`, `global` (one seed for the batch, derived from the world seed) or `per_env`). Finer seeding is never emulated (no splitting batches, no one-by-one resets).
+- **No bitwise guarantee**: GPU backends with atomic reductions (MuJoCo Warp among them) can vary between runs. The `deterministic` capability says what a backend offers, and tests never depend on more than it declares.
+
+<a id="repo"></a>
+
+## 18. Repository and engineering
+
+```
+unienv-sim/
+  packages/
+    unienv-sim/src/unienv_sim/
+      scene/          SceneSpec, specs, distributions, slots
+      assets/         asset IR, importers (USD, URDF, MJCF, glTF), exporters, cache, parity checks
+      state/          state spaces, the compatibility rule, forward kinematics
+      world/          World and Renderer interfaces, make_world, pairing and sync, render pipeline
+      nodes/          generic nodes, task base, recording
+      controllers/    standard controller definition, PyRoki / cuRobo solvers
+      components/     component contracts (Contact, IMU, BodyProperties, Deformables, Particles, VisualMaterials)
+      viz/            viz API, overlay rasterizer, viser viewer
+      plugins/        BackendSpec, registry, entry points
+      conformance/    pytest plugin, reference scenes and assets
+    unienv-sim-mujoco/    unienv-sim-mjwarp/    unienv-sim-genesis/
+    unienv-sim-isaaclab/  unienv-sim-blender/   unienv-sim-mjx/
+  docs/
+```
+
+| Topic | Decision |
+| --- | --- |
+| Python | Core: `>=3.10`. A backend package may narrow its range to what its simulator supports (Isaac Sim and Blender's `bpy` pin specific Python versions); remote hosting covers the mismatch. |
+| CUDA | `>=12.8` for GPU backends (needed for Blackwell GPUs). |
+| Releases | All packages in the repository are released together, with one version and one tag. |
+| CI | On every pull request, on GitHub-hosted runners: the core without simulators, and the MuJoCo CPU backend with its conformance kit. Nightly and on demand, on the verification host (scheduled outside GitHub): `scripts/nightly.py` runs each backend serially, with hosted assets, physics drift, render pairing checks and generated evidence. GPU jobs require per-job memory and utilization headroom; reaching the wait limit defers the job and leaves the previous support snapshot in place. |
+| Performance | Best effort for now; dedicated tuning rounds later. |
+| Tests | Three levels. Core unit tests (`packages/unienv-sim/tests`) for backend-independent logic, importers included on small fixture files. The conformance kit runs one small shared set of reference assets and scenes against every backend (contracts, asset parity, capability probes, drift), so a new backend is covered by registering. Backend packages test only what is specific to them. |
+
+<a id="decisions"></a>
+
+## 19. Decisions
+
+| Decision | Options | Leaning |
+| --- | --- | --- |
+| Canonical interchange file format | (a) USD + glTF + sidecar, (b) MJCF via mjSpec, (c) URDF + GLB + sidecar, (d) IR JSON + mesh files | Decided: (d). The IR round-trips through JSON, so IR JSON plus its mesh / texture files is a lossless store with no sidecar. USD is the main export format (Isaac, Newton, exchange); MuJoCo gets MJCF generated through `mjSpec`; Genesis, PyRoki and cuRobo get URDF + GLB. Any format works as input. |
+| Where SceneSpec lives | New package, or inside UniEnvPy | Decided: the new `unienv-sim` repository; UniEnvPy stays simulator-free. |
+| Repository layout | One repository per backend, or one repository with a package per backend | Decided: one repository, `unienv-sim`, with a package per backend, all registered as plugins and released together. No code moves in from `unienv-genesis`, `unienv-mjwarp` or `unienv-isaacsim` until feature parity: the physics and rendering adaptors for those backends are done in `unienv-sim`. |
+| Default IK | Backend built-in, PyRoki (JAX), cuRobo (CUDA) | Decided: the backend's built-in controller; PyRoki where there is none and for parity; cuRobo for planning. |
+| Drift tolerance | Report only, absolute thresholds, or regression thresholds | Decided: report per backend pair and reference scene; CI fails when a drift metric is at least **10% higher than in the last release**, ignoring values below a small numerical floor so float noise can't trigger it. Contact-rich scenes compared by outcome distributions over many seeds. |
+| MJX path | A normal World, a FuncWorld, or both; JAX or Warp implementation underneath | Decided: MuJoCo Warp and MJX are separate packages with their own implementations; **MuJoCo Warp first**. MJX later, as a FuncWorld on the JAX implementation, used statefully through `FuncWorldBasedWorld`. |
+| Name | `unienv-sim`, `unienv-scene`, ... | Decided: `unienv-sim`. |
+| Reference backend for deformable calibration | Genesis, MuJoCo flex, or per representation | Decided: per representation: MuJoCo for rods and cloth, Genesis for volumes and particles. |
+| What a backend loads for a role it isn't playing | Nothing (enforced), or its own choice through the lazy handles | Decided: its own choice; the handles make unused assets free, and the conformance kit reports which exports each role triggered. |
+| Syncing a separate renderer | Every physics step, or only when a camera is due; all envs, or a chosen subset | Decided: only when a camera is due, and only the envs in its `render_mask`. |
+| Supplied per-backend file disagrees with the canonical source | Error, warning, or silently trust the supplied file | Decided: error by default; `strict=False` warns and marks the asset in the support matrix. Never silent. |
+| Rasterizer for the debug overlay (core, one for all backends) | nvdiffrast, a small Warp rasterizer, or offscreen OpenGL / EGL | Decided: a small Warp rasterizer on the device where the depth image already is; offscreen GL as the fallback. |
+| Debug drawing | Always on, or opt-in | Decided: opt-in. `viz.*` calls are no-ops unless the viewer, an `rgb_debug` output or a backend window consumes them; drawings never appear in `rgb`. |
+| Contract versioning | One version for everything, or one for the World interface plus one per component kind | Decided: one version for the World interface plus one per component kind (`World 1.x`, `Contact 1.x`). |
+| Different objects in different envs | Native per-env assets, emulation, or user's choice | Decided: slots with a user-chosen mode, `ObjectSlot("target", choices=[mug, bowl, can], mode=...)`, the choice drawn per env from the core's seeded streams. `"native"`: the backend's own support (for example Isaac multi-asset spawning, if masked choice changes are supported; Genesis heterogeneous entities fix that assignment at build). `"park"`: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart even when a backend can filter their contacts per environment, for example via MJWarp’s batched geom margins). `"reload"`: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in native → park → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index. |
+| Collision filtering | Per-backend bitmasks, or explicit pairs and groups in the IR | Decided: explicit exclude pairs and named collision groups in the asset IR, translated by each exporter and checked by the asset parity tests. Importers turn the bitmasks and exclude pairs already in an asset (MJCF `contype` / `conaffinity` / `<exclude>`, URDF / USD filters) into pairs and groups first. |
+| Asset override distributions | Build-only knobs or masked runtime edits | Decided: `per_env_overrides` names paths generated from the override dataclasses, such as `link.mass` and `actuator.kp`. Each declared field can differ per environment and be rewritten for selected rows at the owner’s `resample_on`, without a rebuild. Masked reload events still require `masked_reload`. Build-only parameters are not declared. |
+| Renderer hardware | One ambiguous `devices` field or separate graphics and array placement | Decided: `output_devices` is native array placement; ordered `Graphics` paths declare drawing API, upstream devices and the verified subset. Explicit unavailable selections error. |
+| Seeding | Each backend's own randomness, or the core's | Decided: the core draws all scene randomization (poses, masses, materials, slot choices) from per-env seeded streams, so one seed gives the same sampled scene on every backend. |
+| Timesteps | Identical physics `dt`, or a shared control rate | Decided: the control rate is shared; each backend chooses its physics `dt` and substeps, recorded in metadata. |
+| Real robots as a backend | A plugin with a "real" physics role, or separate | Deferred: how far `unienv-sim`'s components generalize to UniEnv as a whole (and to `RealWorld`) is decided later. |
+| Reference assets for the conformance kit | Which assets can ship in an Apache-2.0 package | Checked 2026-12-06: Menagerie `franka_fr3` is Apache-2.0 (its LICENSE must ship with it; the copy in `unienv-genesis` lacks it); YCB scans are CC BY 4.0 and Google Scanned Objects CC BY 4.0 (attribution in NOTICE; the MJCF/URDF wrappers are MIT); `wuji2_hand` is MIT; the Tianji Marvin and first Wuji hand models carry no license, so they stay out. The PBR mug comes from Poly Haven (CC0); the two-link arm, box and tendon finger are written for the kit. |
+| Success signal | A new node signal, or an info key | Decided: `info["success"]`, (N,) boolean, separate from termination, owned by one task node and lifted to the top level by the `unienv-sim` composer. |
+| Recording format | Images, state, or both | Decided: state is the source of truth (L0 / L1 per step, scene and seeds per episode) in UniEnvPy's replay buffers; images only on request; LeRobot export through `unienv_data`. |
+| First-class L2 native state | Always extract L1, or expose a native-only snapshot and restore path | Decided: `native_state_space`, `native_state(mask)` and `write_native_state(packet, mask)` carry fixed device-resident arrays including controller state. Load arrays as-is; validate only schema and indices used to address storage. No model identity or recorded-version gate. Callers must rebuild the same scene and backend; a compatible shape does not make physics defined in a different scene. `state()` derives portable L0/L1 and the compatibility flag returns both. `NativeReplay` uses native-only recordings without stepping; backend and version provenance are informational. Save integration memory, mutable parameters and the last-solve inputs needed by sensors; recompute other derived values where possible. |
+| Sensor realism | In the components, or as wrappers | Decided: later, as wrapper nodes. |
+| Determinism | Bitwise guarantees, or best effort | Decided: best effort at no performance cost. Core scene sampling is per-environment reproducible through vectorized counter-based draws; simulator randomness is seeded at the granularity the simulator supports (`seeding`: none / global / per_env), never emulated more finely. |
+| Python, CUDA, releases |  | Decided: Python `>=3.10` (backend packages may narrow it), CUDA `>=12.8`, all packages released together. |
+| Performance targets |  | Deferred: best effort now, tuning rounds later. |
+| Batch size | Optional batching (`None` for one env), or always batched | Decided: always batched in unienv-sim (`num_envs >= 1`, shapes `(N, ...)`); UniEnv core and real-robot adaptors keep `batch_size=None`; the per-environment schemas match, and `BatchifyWrapper` / `UnBatchifyWrapper` bridge sim and real. |
+| Conflicting providers | Error, priority numbers, or explicit user choice | Decided: error unless the user picks one explicitly (`impl=` or `unienv_sim.toml`). No hidden priority. |
+| Listing third-party backends | Any package, or only ones with a published conformance report | Decided: list any that register. |
+| Backends that support different things (lighting, materials, asset formats) | Per-feature fallback rules, or ranked complete options | Decided: ranked `Alternatives`, chosen per consumer: an explicit per-backend override, else the highest priority needing no fallback, else the fewest fallbacks (or highest priority with `select="priority"`), approximated through a fixed, reported table. Meaning-changing fallbacks (lost per-env variation) are never applied. Lighting first, then asset sources and materials. |
+| Lighting model | One env-map field, or typed lights plus separate background and dome | Decided: UsdLux-style typed classes (`DistantLight`, `PointLight`, `SpotLight`, `RectLight`, `DiskLight`, `Background`, `DomeLight`); lumens for local lights, lux for distant lights, nits for backgrounds and domes, one scene exposure. |
+| Segmentation levels | One `seg` output, or one output per level | Decided: `seg_entity`, `seg_link`, `seg_visual`, `seg_class` (no `/` or `.` in keys); the renderer renders only the finest requested level and derives coarser ones with one lookup; IDs are assigned by the core, identical across renderers; labels like `"arm/link4"`. Slot choice entities stay `"<slot>.<choice>"`, so entity and choice names may not contain `.`. |
+| Scene editing by nodes | Frozen at `make_world`; editable at any time; contributions at construction only | Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at `make_env` / first build / `freeze_scene()`, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred. |
+| Blender recording export | Add a shot IR; bake renderer placement; export only pixels | Decided: consume canonical L0 packets through `EpisodeRenderer` and bake the Blender renderer's placement into editable transforms and native Geometry Nodes animation bakes. An explicit shared layout offsets each env; direct lights are linked per row, and `sim/` is verifiable while users edit surrounding Blender data directly. Pack bakes by default; very large bakes can use a native relative bundle. A local Blender interpreter can reopen disk-backed episodes from a different Python environment. |
+| Sensors | Portable sensor specs in `SceneSpec`, or nodes with per-backend implementations | Decided: sensor nodes own the contract; native implementations inject `NativeElement`s (plain data, applied by per-backend handlers at build) through scene contributions, with a generic derived implementation as fallback marked `computed="derived"`. Cameras, lights and splats stay portable scene elements. |
+| Storing hosted assets | Ship IR and per-simulator exports, or only sources | Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location. |
+| Feature parity | Per-feature ad hoc fallbacks, or one policy | Decided: one ladder (native → exact → mapped → baked → approximated → dropped → refused) with a rule table per domain; every rung below native is a reported `FallbackItem` with its category; meaning-changing rules are opt-in; derived artifacts are cached; conformance checks exact and mapped claims and measures approximations. |
+| Asset versions (our library) | Unversioned, or semantic versions with checked rules | Decided, as our asset library's own standard (its repository and tooling, not unienv-sim): `major.minor.revision`; a revision keeps kinematics, element structure and shapes (within max(1 cm, 2% of link size) Hausdorff and 5% volume) and may change textures, mesh detail and dynamics parameters within 5%; a minor may change visual geometry freely and collision elements as long as each link's collision union keeps its shape; a major is anything. Publishing computes the required bump and refuses a smaller one. |
+
+---
+
+Draft for discussion. Backend capability values come from this session's investigation (2026-12-06): local source reads of Genesis 1.5 / gs-nyx 0.1.12 and MuJoCo 4.0.1, and docs for MJWarp, Isaac Lab 3.0, Newton and RoboVerse 1.0. Cells marked "unverified" have not been tested.

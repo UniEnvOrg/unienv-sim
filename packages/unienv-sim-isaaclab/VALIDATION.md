@@ -143,21 +143,18 @@ done
 
 ### Kit rigid clone isolation
 
-Isaac Lab 3.0.0 / Isaac Sim 6.2.0.0, RTX PRO 6000 Blackwell. Both modes
-used the same inverted USD groups. The native path enables per-environment
-IDs through Isaac Sim's `Cloner`; the USD baseline parses the same clones
-without the physics replicator. These are medians of two warmed builds and
-36 timed 5 ms ticks after 12 warm-up ticks per build (CUDA synchronized).
-GPU utilization was 0–1% at admission; the machine is shared.
+Isaac Lab 3.0.0 / Isaac Sim 6.2.0.0, RTX PRO 6000 Blackwell. The
+independent re-review compared native environment IDs alone (no group graph)
+with USD parsing and one inverted group per clone. Second warm builds:
 
-| Scene | Native replication: build / tick | USD parsing: build / tick |
+| Scene | Native replication | USD parsing |
 | --- | --- | --- |
-| 1,024 rigid boxes | 1.54 s / 2.15 ms | 1.75 s / 2.66 ms |
-| 512 two-link arms | 1.55 s / 4.61 ms | 2.14 s / 5.68 ms |
+| 1,024 rigid boxes | 1.95 s | 2.58 s |
+| 512 two-link arms | 1.56 s | 2.25 s |
 
-Process peaks across the two fixtures: native 8.48 GiB RSS / 6,386 MiB GPU;
-USD 8.54 GiB RSS / 6,802 MiB GPU. The main correctness probe combines an
-RTX stage close and same-clone contact in the next stage. The overlapping
-clone, masked fixed support, prismatic and per-row actuator tests provide
-separate checks: the Lab per-asset replicator with inverted groups alone
-passed the RTX-close probe but did not pass all of those tests.
+Peak RSS was 8.0–8.6 GiB across the reviewer runs. Tick time did not
+improve. A 40-clone overlap fixture worked in a fresh process with Lab's
+per-asset replicator, but lost clone isolation after an RTX stage and
+contact world in sequence. With native environment IDs, the stack height
+was 0.09000 m and lateral drift was about 6e-8 m. The adapter keeps a
+regression for an overlapping batch after that lifecycle.

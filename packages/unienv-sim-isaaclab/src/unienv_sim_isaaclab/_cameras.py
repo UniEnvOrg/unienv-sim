@@ -1,6 +1,7 @@
 """Isaac Lab tiled cameras with calibrated projection and portable labels."""
 import ast
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -45,12 +46,37 @@ def author_dome(stage, rig):
             rotation.Set(math.degrees(float(dome_cfg.rotation)))
 
 
-def author_direct_lights(stage, rig, row):
-    from ._upstream import partition_light
+def _direct_light_path(row):
     from ._visual_mirror import ENV
 
+    return "/World/UniEnvLights" if row is None else ENV.format(row) + "/UniEnvLights"
+
+
+def kit_direct_lights(rigs):
+    """Share equal distant lights; local emitters must follow each clone origin."""
+    first = rigs[0]
+    if len(rigs) == 1:
+        return {0: first}
+    candidates = {light.name: light for light in first.lights if isinstance(light, DistantLight)}
+    for rig in rigs[1:]:
+        if rig.exposure_ev100 != first.exposure_ev100:
+            candidates.clear()
+            break
+        current = {light.name: light for light in rig.lights}
+        candidates = {name: light for name, light in candidates.items() if current.get(name) == light}
+    authored = {None: replace(first, lights=tuple(candidates.values()))} if candidates else {}
+    for row, rig in enumerate(rigs):
+        lights = tuple(light for light in rig.lights if light.name not in candidates)
+        if lights:
+            authored[row] = replace(rig, lights=lights)
+    return authored
+
+
+def author_direct_lights(stage, rig, row, *, partitioned):
+    from ._upstream import partition_light
+
     exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
-    root_path = ENV.format(row) + "/UniEnvLights"
+    root_path = _direct_light_path(row)
     root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
     for spec in rig.lights:
@@ -90,7 +116,8 @@ def author_direct_lights(stage, rig, row):
         light.CreateIntensityAttr(float(intensity) * exposure)
         light.CreateColorAttr(Gf.Vec3f(*spec.color))
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(spec.cast_shadows)
-        partition_light(light.GetPrim(), row)
+        if partitioned:
+            partition_light(light.GetPrim(), row)
         set_pose(light.GetPrim(), (*spec.pose.position, *spec.pose.quat))
     for path in previous:
         stage.RemovePrim(path)
@@ -139,6 +166,11 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_
     lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
                                      apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
+    if denoise_rgb and "rgb" not in outputs:
+        # Lab 3.0.0 otherwise disables colour for *all* render products when
+        # it sees one depth/label-only camera. Keep RGB allocated natively;
+        # only the requested outputs are exposed by the portable camera.
+        types.append("rgb")
     if not kit and "rgb" in outputs:
         if splats and _SEG not in types:
             types.append(_SEG)  # Allocate a native shape-index image for Gaussian hits.
@@ -171,7 +203,8 @@ class Cameras:
         self._frame_cache = None
         self._rig = None
         self._kit_rigs = ()
-        self._authored_kit_rigs = ()
+        self._authored_dome = None
+        self._authored_direct = {}
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
@@ -208,13 +241,18 @@ class Cameras:
         if not self.world.uses_kit or not self._kit_rigs or not self.configs:
             return
         stage = self.world._sim.stage
-        previous = self._authored_kit_rigs
-        if not previous or self._rig.dome != previous[0].dome or self._rig.exposure_ev100 != previous[0].exposure_ev100:
+        dome_key = self._rig.dome, self._rig.exposure_ev100
+        if self._authored_dome != dome_key:
             author_dome(stage, self._rig)
-        for row, rig in enumerate(self._kit_rigs):
-            if not previous or (rig.lights, rig.exposure_ev100) != (previous[row].lights, previous[row].exposure_ev100):
-                author_direct_lights(stage, rig, row)
-        self._authored_kit_rigs = self._kit_rigs
+            self._authored_dome = dome_key
+        direct = kit_direct_lights(self._kit_rigs)
+        for row in self._authored_direct.keys() - direct.keys():
+            stage.RemovePrim(_direct_light_path(row))
+        for row, rig in direct.items():
+            current = self._authored_direct.get(row)
+            if current is None or (rig.lights, rig.exposure_ev100) != (current.lights, current.exposure_ev100):
+                author_direct_lights(stage, rig, row, partitioned=(row is not None and len(self._kit_rigs) > 1))
+        self._authored_direct = direct
 
     def _set_rig(self, sample):
         w = self.world

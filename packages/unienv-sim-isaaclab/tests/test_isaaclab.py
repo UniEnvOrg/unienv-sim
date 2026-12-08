@@ -67,14 +67,23 @@ def test_normal_in_camera_frame(isaac_backend, isaac_world):
 @pytest.mark.kit
 def test_kit_same_clone_contacts_after_rtx_close(isaac_backend, isaac_world):
     from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, SceneSpec
-    from unienv_sim.conformance.scenes import asset, initialize
+    from unienv_sim.conformance.scenes import arm_scene, asset, host, initialize
 
     camera = CameraSpec("camera", (32, 32), Intrinsics(32, 32, 16, 16), outputs={"depth": None})
     scene = SceneSpec(.02, objects=[ObjectSpec("marker", asset("box.urdf"), fixed=True)], cameras=[camera])
     world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
     world.render_pipeline.render(["camera"])
     world.close()
-    _assert_fixed_box_teleport_moves_collision(isaac_backend, isaac_world)
+    _assert_fixed_box_teleport_moves_collision(isaac_backend, isaac_world).close()
+
+    scene = SceneSpec(.02, robots=arm_scene().robots, objects=[ObjectSpec("stack", asset("box.urdf"))])
+    overlap = initialize(isaac_world(scene, physics=isaac_backend, num_envs=40, options={"env_spacing": .05}))
+    for _ in range(5):
+        overlap.step()
+    state = overlap.state()
+    np.testing.assert_allclose(host(state["stack"]["root_pose"])[:, :2], 0., atol=1e-5)
+    arm = host(state["arm"]["joint_pos"])
+    assert np.isfinite(arm).all() and np.ptp(arm, axis=0).max() < 1e-5
 
 
 @pytest.mark.parametrize("split", [False, True])
@@ -111,13 +120,11 @@ def test_overlapping_clones_do_not_collide(isaac_backend, isaac_world):
                        physics=backend, num_envs=2, options={"env_spacing": .05})
     initialize(world)
     if backend == "isaaclab":
-        # Separate USD groups remain authored while native PhysX environment
-        # IDs isolate the rigid clones, even with overlapping coordinates.
+        # Native PhysX environment IDs isolate the rigid clones by themselves.
         stage = world.native.stage
         scene = stage.GetPrimAtPath(world.native.cfg.physics_prim_path)
         assert scene.GetAttribute("physxScene:envIdInBoundsBitCount").Get() == 4
-        assert stage.GetPrimAtPath("/World/UniEnvCollisionGroups/group0")
-        assert stage.GetPrimAtPath("/World/UniEnvCollisionGroups/group1")
+        assert not stage.GetPrimAtPath("/World/UniEnvCollisionGroups")
         assert world._kit_env_cloner is not None
     for _ in range(5):
         world.step()
@@ -148,12 +155,13 @@ def _assert_fixed_box_teleport_moves_collision(backend, isaac_world):
     np.testing.assert_allclose(host(settled["support"]["root_twist"]), 0.)
     z = host(settled["drop"]["root_pose"])[:, 2]
     assert .16 < z[0] < .24 and z[1] < -.5, z
+    return world
 
 
 @pytest.mark.gpu
 @pytest.mark.kit
-def test_kit_verbatim_collision_groups_refused_when_batched(tmp_path, isaac_backend, isaac_world):
-    from unienv_sim import Asset, ObjectSpec, SelectionError, SceneSpec
+def test_kit_verbatim_collision_groups(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import Asset, ClothGrid, DeformableSpec, ObjectSpec, SelectionError, SceneSpec
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim_isaaclab._runtime import prepare_kit_assets
 
@@ -175,13 +183,35 @@ def test_kit_verbatim_collision_groups_refused_when_batched(tmp_path, isaac_back
     UsdPhysics.CollisionAPI.Apply(collider.GetPrim())
     group = UsdPhysics.CollisionGroup.Define(stage, "/world/AuthoredGroup")
     group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets([collider.GetPath()])
+    other = UsdGeom.Cube.Define(stage, "/world/other")
+    other.AddTranslateOp().Set((0, 0, 0.5))
+    UsdPhysics.CollisionAPI.Apply(other.GetPrim())
+    other_group = UsdPhysics.CollisionGroup.Define(stage, "/world/OtherGroup")
+    other_group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets([other.GetPath()])
+    group.CreateFilteredGroupsRel().SetTargets([other_group.GetPath()])
     stage.GetRootLayer().Save()
     model = Asset.load({"*": path, "isaaclab:physics": path})
     scene = SceneSpec(.02, objects=[ObjectSpec("support", model, fixed=True)])
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+    try:
+        assert world._kit_env_cloner is not None
+        assert not world.native.stage.GetPrimAtPath("/World/UniEnvCollisionGroups")
+        from pxr import Sdf
+
+        for row in (0, 1):
+            root_path = f"/World/envs/env_{row}/Entity0/Asset"
+            group = world.native.stage.GetPrimAtPath(root_path + "/AuthoredGroup")
+            assert group and not group.IsActive()
+            collider = world.native.stage.GetPrimAtPath(root_path + "/collider")
+            assert UsdPhysics.FilteredPairsAPI(collider).GetFilteredPairsRel().GetTargets() == [Sdf.Path(root_path + "/other")]
+        assert any(row["rule_id"] == "physics.isaac.clone_groups.pairs" for row in world.build_report()["isaac_parity"])
+    finally:
+        world.close()
+    soft_scene = SceneSpec(.02, objects=[ObjectSpec("support", model, fixed=True)],
+                           deformables=[DeformableSpec("cloth", "cloth", ClothGrid((.1, .1), (3, 3)))])
     with pytest.raises(SelectionError, match="cannot preserve native USD collision groups") as exc:
-        initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+        initialize(isaac_world(soft_scene, physics=isaac_backend, num_envs=2))
     assert exc.value.items[0].rule_id == "physics.isaac.clone_groups.unsupported"
-    initialize(isaac_world(scene, physics=isaac_backend, num_envs=1))
 
 
 @pytest.mark.gpu
@@ -1132,7 +1162,7 @@ def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world, kind):
     print(f"{kind}: native smooth vs flat RGB mean absolute difference {smooth_change:.3f}; "
           f"default vs explicit smooth {agreement:.3f}")
     assert smooth_change > 2. and default_change > 2.
-    assert agreement < .8 * min(smooth_change, default_change), (agreement, smooth_change, default_change)
+    assert agreement < .25 * min(smooth_change, default_change), (agreement, smooth_change, default_change)
 
 
 @pytest.mark.gpu
@@ -1419,13 +1449,18 @@ def test_rtx_lights_isolate_clones(tmp_path, isaac_backend, isaac_world, kind):
     print(f"{kind} dark={dark}, row 0 lit={first}")
     assert first[0] > dark[0] + 5
     assert abs(first[1] - dark[1]) < 2
+    stage = world.native.stage
+    path = "/World/envs/env_0/UniEnvLights/light_6b6579"
+    assert stage.GetPrimAtPath(path).GetAttribute("omni:scenePartition").Get() == "env_0"
     pipe.set_light("key", mask=[False, True], **fields)
     second = render()
     assert abs(second[0] - first[0]) < 2
     assert second[1] > dark[1] + 5
-    assert any(row["rule_id"] == "output.isaac.rtx_light_partition" for row in world.build_report()["isaac_parity"])
-    assert world.native.stage.GetPrimAtPath("/World/envs/env_0/UniEnvLights/light_6b6579").GetAttribute(
-        "omni:scenePartition").Get() == "env_0"
+    if kind == "distant":
+        assert not stage.GetPrimAtPath(path)
+        assert stage.GetPrimAtPath("/World/UniEnvLights/light_6b6579")
+    else:
+        assert stage.GetPrimAtPath(path)
 
 
 @pytest.mark.gpu
@@ -1640,7 +1675,7 @@ def test_rtx_textured_card_channels(tmp_path, isaac_backend, isaac_world, channe
 
 @pytest.mark.gpu
 @pytest.mark.newton
-@pytest.mark.parametrize("source", ["geometry", "per_env"])
+@pytest.mark.parametrize("source", ["geometry", "per_env", "runtime"])
 def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
     from dataclasses import replace
 
@@ -1659,12 +1694,13 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
                                          ObjectSpec("control", box, Pose((.6, 0, .6)))])
     else:
         scene = SceneSpec(.005, objects=[scene.objects[0], ObjectSpec("box", box, Pose((0, 0, .6)),
-                                                                      restitution=Choice((.0, .8)))])
+                                                                      restitution=Choice((.0, .8)) if source == "per_env" else None)])
     world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, seed=17))
     props = BodyProperties(world)
     if source == "per_env":
         np.testing.assert_allclose(host(props.get("box", "restitution"))[:, 0],
                                    world.sampled_scene().values["box"]["restitution"], atol=1e-6)
+    if source != "geometry":
         props.set("box", "restitution", [[0.], [0.]])
         props.set("box", "restitution", [[.9]], mask=[False, True])
         np.testing.assert_allclose(host(props.get("box", "restitution")), [[0.], [.9]], atol=1e-6)
@@ -1675,7 +1711,7 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
         world.step()
         s = world.state()
         vz.append([host(s["box"]["root_twist"])[1, 2],
-                   host(s["box" if source == "per_env" else "control"]["root_twist"])[0, 2]])
+                   host(s["control" if source == "geometry" else "box"]["root_twist"])[0, 2]])
     # Measure the first impact, not the smallest speed in the settling tail.
     velocities = np.asarray(vz)
     impact = -velocities.min(axis=0)
@@ -1822,6 +1858,7 @@ def test_rtx_rgb_denoising_after_camera_teleport(tmp_path, isaac_backend, isaac_
         pipe.set_camera_pose("cam", pose)
         return {key: host(value)[0].copy() for key, value in pipe.render(["cam"])["cam"].items()}
 
+    steady = capture(right)
     previous, moved = capture(left), capture(right)
     assert world.native.get_physics_step_count() == physics_steps
     # Inspect a non-edge patch of the card. A second difference removes broad
@@ -1834,7 +1871,6 @@ def test_rtx_rgb_denoising_after_camera_teleport(tmp_path, isaac_backend, isaac_
     assert (previous["seg_visual"][145:170, 230:265] != 0).all()
     assert (moved["seg_visual"][145:170, 230:265] == 0).all()
     assert np.isinf(moved["depth"][145:170, 230:265]).all()
-    steady = capture(right)
     np.testing.assert_array_equal(moved["seg_visual"], steady["seg_visual"])
     np.testing.assert_array_equal(moved["depth"], steady["depth"])
     world.reset()
@@ -1842,6 +1878,79 @@ def test_rtx_rgb_denoising_after_camera_teleport(tmp_path, isaac_backend, isaac_
     for actual in (moved, reset):
         ghost = actual["rgb"][145:170, 230:265].astype(float) - steady["rgb"][145:170, 230:265]
         assert np.max(np.abs(ghost)) <= 3
+        assert np.abs(actual["rgb"].astype(float) - steady["rgb"]).mean() < 1.
     np.testing.assert_array_equal(reset["seg_visual"], steady["seg_visual"])
     np.testing.assert_array_equal(reset["depth"], steady["depth"])
     assert any(row["rule_id"] == "output.isaac.rtx_rgb_denoising" for row in world.build_report()["isaac_parity"])
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+@pytest.mark.parametrize("kind", ["distant", "point"])
+def test_rtx_light_brightness_across_batch_sizes(tmp_path, isaac_backend, isaac_world, kind):
+    from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, PointLight, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+
+    light = (DistantLight("key", illuminance=1700., cast_shadows=False) if kind == "distant" else
+             PointLight("key", pose=Pose((0, 0, 2.)), power=28000., radius=.09, cast_shadows=False))
+    camera = CameraSpec("camera", (64, 64), Intrinsics(64, 64, 32, 32), pose=Pose((0, 0, 2.), (0, 1, 0, 0)),
+                        outputs={"rgb": None})
+    lighting = Lighting(dome=DomeLight(intensity=120.) if kind == "distant" else None, lights=[light])
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[camera], lighting=lighting)
+    measurements = []
+    for batch in (1, 2, 4):
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=batch))
+        try:
+            rgb = host(world.render_pipeline.render(["camera"])["camera"]["rgb"])[:, 26:38, 26:38].astype(float) / 255.
+            linear = np.where(rgb <= .04045, rgb / 12.92, ((rgb + .055) / 1.055) ** 2.4)
+            measurements.append(linear.mean(axis=(1, 2, 3)))
+            rules = [row for row in world.build_report()["isaac_parity"]
+                     if row["rule_id"] == "output.isaac.rtx_light_partition"]
+            assert bool(rules) == (kind == "point" and batch > 1)
+            if rules:
+                assert rules[0]["category"] == "approximated"
+            if kind == "distant" and batch > 1:
+                assert world.native.stage.GetPrimAtPath("/World/UniEnvLights/light_6b6579")
+        finally:
+            world.close()
+    print(f"{kind}: linear grey-card brightness N=1,2,4: {measurements}")
+    assert measurements[0][0] > .06
+    for values in measurements[1:]:
+        np.testing.assert_allclose(values, measurements[0][0], rtol=.1)
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+@pytest.mark.parametrize("rgb_first", [True, False])
+def test_rtx_mixed_rgb_and_depth_cameras(tmp_path, isaac_backend, isaac_world, rgb_first):
+    from unienv_sim import CameraSpec, Intrinsics, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+
+    pose = Pose((0, 0, 1.64), (0, 1, 0, 0))
+    rgb = CameraSpec("colour", (64, 64), Intrinsics(70, 70, 32, 32), pose=pose, outputs={"rgb": None})
+    depth = CameraSpec("range", (64, 64), Intrinsics(70, 70, 32, 32), pose=pose, outputs={"depth": None})
+    scene = SceneSpec(.02, cameras=[rgb, depth] if rgb_first else [depth, rgb], objects=[grey_card(tmp_path / "card.urdf")])
+    world = initialize(isaac_world(scene, physics=isaac_backend))
+    pipe = world.render_pipeline
+    depth_only = pipe.render(["range"])["range"]
+    assert set(depth_only) == {"depth"}
+    assert abs(host(depth_only["depth"])[0, 32, 32] - 1.63) < 1e-5
+    frames = pipe.render(["colour", "range"])
+    assert set(frames["colour"]) == {"rgb"} and set(frames["range"]) == {"depth"}
+    assert host(frames["colour"]["rgb"])[0, 30:34, 30:34].mean() > 20
+    np.testing.assert_array_equal(host(frames["range"]["depth"]), host(depth_only["depth"]))
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+@pytest.mark.parametrize("num_envs, category", [(2, "dropped"), (4, "mapped")])
+def test_rtx_dlaa_target_is_tiled_atlas(isaac_backend, isaac_world, num_envs, category):
+    from unienv_sim import CameraSpec, Intrinsics, SceneSpec
+    from unienv_sim.conformance.scenes import initialize
+
+    camera = CameraSpec("cam", (32, 32), Intrinsics(32, 32, 16, 16), outputs={"rgb": None})
+    world = initialize(isaac_world(SceneSpec(.02, cameras=[camera]), physics=isaac_backend, num_envs=num_envs))
+    [decision] = [row for row in world.build_report()["isaac_parity"]
+                  if row["rule_id"].startswith("output.isaac.rtx_rgb_denoising")]
+    assert decision["category"] == category
+    assert ("64×32" if num_envs == 2 else "64×64") in decision["detail"]

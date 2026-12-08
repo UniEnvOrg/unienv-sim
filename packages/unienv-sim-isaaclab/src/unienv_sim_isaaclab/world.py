@@ -86,6 +86,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._scales = {}
         self._scaled_handles = []
         self._restitution = {}
+        self._replicated_groups = {}
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
@@ -303,6 +304,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._build_sample = sample
         self._scaled_handles = []
         self._restitution = {}
+        self._replicated_groups = {}
         self._splats = {}
         self._splat_poses = {}
         self._did_step = False
@@ -330,11 +332,15 @@ class IsaacWorld(SimWorld, Renderer):
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
-        links, joints, mapped_restitution = spawn_physics(
+        batched_kit = self.uses_kit and self.batch_size > 1
+        links, joints, mapped_restitution, mapped_groups = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
-            isolate_clones=self.uses_kit and self.batch_size > 1,
+            isolate_clones=batched_kit and bool(self.scene.deformables),
+            replicate_rigids=batched_kit and not self.scene.deformables,
             overrides=self.physics_plan.override_bindings.get(name, ()))
         self._restitution[name] = mapped_restitution, "restitution" in values
+        if mapped_groups:
+            self._replicated_groups[name] = mapped_groups
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             destinations = links
@@ -459,14 +465,12 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         from isaaclab.cloner import replicate
 
-        # PhysX's Lab cloner replicates assets individually with useEnvIds=False.
-        # Keep one USD collision group per clone. Rigid-only scenes additionally
-        # use Sim's whole-environment replicator and its native broad-phase IDs;
-        # deformables are not supported by either native replicator.
+        # Whole-environment replication provides native rigid clone isolation.
+        # Deformables instead need USD parsing and an explicit group per clone.
         kit_deformables = self.uses_kit and bool(self._soft_cfgs)
         batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not kit_deformables
         replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or kit_deformables))
-        if self.uses_kit and self.batch_size > 1 and (self._entries or self._soft_cfgs):
+        if kit_deformables and self.batch_size > 1:
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
@@ -514,6 +518,11 @@ class IsaacWorld(SimWorld, Renderer):
             bind = self._rigids[name] = Binding(
                 self, entry, self._native_assets[name],
                 overrides=self.physics_plan.override_bindings.get(name, ()))
+            if not self.uses_kit and self._restitution[name][1] and bind.restitution_groups is None:
+                from ._refusals import refuse
+
+                refuse(self.backend_name, "physics.isaac.restitution.unsupported", f"entity/{name}",
+                       f"{self.backend_name}: sampled restitution needs colliders on every selected body")
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             handle = self.physics_assets.get(name)

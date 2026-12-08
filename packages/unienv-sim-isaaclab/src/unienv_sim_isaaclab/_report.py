@@ -93,6 +93,8 @@ def physics_decisions(world):
                 yield from items
     for name, bind in world._rigids.items():
         entity = f"entity/{name}"
+        if groups := world._replicated_groups.get(name):
+            yield item("clone_groups.pairs", entity, f"compile opt-out exclusions for PhysX replication: {', '.join(groups)}")
         if world._scales.get(name, 1.) != 1.:
             yield item("uniform_scale", entity)
         dynamics = {field: {draw.target for draw in world.physics_plan.override_bindings.get(name, ())
@@ -133,20 +135,39 @@ def physics_decisions(world):
 
 
 def _rtx_decisions(world, variant, sample):
-    outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
-               for output, renderer in routes if output == "rgb" and renderer == variant]
-    if not outputs:
+    cameras = [camera for camera in world.scene.cameras if ("rgb", variant) in world.render_plan.routes.get(camera.name, ())]
+    if not cameras:
         return
     consumer = f"{world.backend_name}.{variant}"
+    outputs = [output_id(camera.name, "rgb") for camera in cameras]
 
-    def item(rule, subject, detail=""):
+    def item(rule, subject, detail="", affected=outputs):
         decision = RENDER_RULES.decide(f"output.isaac.{rule}", subject, consumer=consumer, role="render", detail=detail)
-        return {**decision.to_metadata(), "outputs": outputs}
+        return {**decision.to_metadata(), "outputs": affected}
 
-    yield item("rtx_rgb_denoising", "camera/rgb", "native-resolution DLAA; two subframes with no physics step")
+    # IsaacRtxRenderer packs the entire batch into a near-square tiled target.
+    cols = math.ceil(math.sqrt(world.batch_size))
+    rows = math.ceil(world.batch_size / cols)
+    for camera in cameras:
+        w, h = camera.resolution
+        width, height = cols * w, rows * h
+        target = f"RTX atlas {width}×{height}"
+        affected = [output_id(camera.name, "rgb")]
+        if min(width, height) < 64:
+            yield item("rtx_rgb_denoising_small", f"camera/{camera.name}/rgb",
+                       f"{target}; RTX skips DLAA below 64×64", affected)
+        else:
+            yield item("rtx_rgb_denoising", f"camera/{camera.name}/rgb",
+                       f"{target}; native-resolution DLAA, two subframes without a physics step", affected)
     if world.batch_size > 1:
-        for light in world.lighting(variant).at(sample).lights:
-            yield item("rtx_light_partition", f"light/{light.name}", "omni:scenePartition=env_i per cloned USD light")
+        from ._cameras import kit_direct_lights
+
+        direct = kit_direct_lights(world.lighting(variant).batch(sample))
+        names = {light.name for row, rig in direct.items() if row is not None for light in rig.lights}
+        for name in sorted(names):
+            yield item("rtx_light_partition", f"light/{name}",
+                       "omni:scenePartition=env_i; one grey-card probe measured 2.25× direct and 0.63× dome "
+                       "radiance. Direct-only measurements were within 5%; no universal correction")
     for entity, handle in world._built_visual_assets.items():
         for link in handle.ir.links:
             for visual in link.visuals:

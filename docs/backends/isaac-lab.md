@@ -249,29 +249,45 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 
 ## Kit / PhysX parity
 
-- **Clone collision isolation (mapped):** Kit uses one inverted USD collision
-  group per clone. Rigid-only batches keep native PhysX replication through
-  Isaac Sim 6.2's `Cloner.replicate_physics(enable_env_ids=True)`, which assigns
-  collision IDs to the whole environment. Lab 3.0.0's per-asset replicator
-  disables those IDs; with that route, even a single USD collision group per
-  clone left clone 1 failing fixed support, prismatic and actuator tests. The
-  environment-ID route passes those probes and also preserves contact in a
-  second world after RTX closes. This does not identify the internal cause of
-  the original post-RTX bug. Deformable scenes still parse authored USD clones
-  because native PhysX replication rejects their schemas. Portable exclusions
-  use `PhysicsFilteredPairsAPI`. Batched verbatim USD with its own group graph
-  still requires one environment or portable IR exclusions. See the
-  [Isaac Sim Cloner API](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.cloner/docs/index.html)
+- **Clone collision isolation (mapped):** rigid-only batches use Isaac Sim
+  6.2's `Cloner.replicate_physics(enable_env_ids=True)` without an inverted
+  group per clone. Lab 3.0.0's per-asset replicator disables these IDs. In a
+  fresh process that route worked, but 40 overlapping clones lost isolation
+  after an RTX world and a contact world in the same process; the environment-ID
+  route passed. Warm builds were about 0.6 s faster than parsing the same scene
+  through USD; no tick-speed advantage was verified. The native replicator
+  logs an unsupported prim type for `PhysicsCollisionGroup`. Portable and
+  verbatim asset-local opt-out exclusions are compiled to `PhysicsFilteredPairsAPI`
+  for rigid replication. Inverted, merged or external native group rules
+  cannot use that translation; use one environment or portable IR exclusions.
+  Deformable batches still parse USD with one inverted group per clone and
+  refuse native groups because they require an independent group graph.
+  See the [Isaac Sim Cloner API](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.cloner/docs/index.html)
   and the [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering).
-- **Lighting (mapped):** the RTX camera partition token also isolates distant,
-  sphere, spot, rectangle and disk lights. The dome and visible sky are shared.
-  An all-row light edit at 256 environments added about 104 ms to the next
-  capture in the independent probe; it does not affect steady-state capture.
+- **Lighting:** equal distant lights are shared; varying distant lights are
+  partitioned. Sphere, spot, rectangle and disk lights follow each clone's
+  origin and stay partitioned, even when their local poses and settings match.
+  The dome and visible sky are shared. The equal-rig grey-card regression
+  measured linear RGB means 0.487 (one clone), 0.465 (two) and 0.468–0.506
+  (four), versus the previous 1.9× batched brightening in the audit. The
+  partition route is **approximated**: the audit measured 2.25× direct and
+  0.63× dome radiance in combined-light tests. In a second fixture direct-only
+  distant and sphere lights stayed within 5%, but partitioned distant plus
+  dome nearly saturated the card. `UsdLux.LightAPI` normalization did not fix
+  it. These measurements depend on the rig and aren't rescaling factors.
+  At 256 environments an all-row partitioned edit added about 104 ms to the
+  next capture in the independent probe, not to steady-state capture.
 - **RGB denoising:** Kit uses native-resolution DLAA for scenes with RTX RGB.
   Each fresh RGB capture resets the previous frame's accumulation and renders
   two subframes at the requested state, without stepping physics. Cached frames
-  and depth/segmentation-only requests do not incur the extra subframe. The
-  cloth and grey-card teleport probes preserve metric depth and segmentation
+  and depth/segmentation-only requests do not incur the extra subframe. At
+  256 × 64×64, the independent probe measured 49–55 ms per step and RGB
+  capture, up from 27–29 ms. RTX skips DLAA for a tiled render target if either
+  atlas dimension is below 64 pixels; the BuildReport marks denoising dropped
+  on the affected camera. If RGB and depth-only cameras share an RTX renderer,
+  internal RGB buffers are allocated on all cameras to prevent Lab 3.0.0's
+  process-global setting from blacking out the RGB cameras. The public
+  output list does not change. The cloth and grey-card teleport probes preserve metric depth and segmentation
   exactly; the small residual RGB differences are concentrated at object edges.
   The [Lab 3.0.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.renderers.html)
   exposes DLAA and the DLSS Performance/Balanced/Quality upscaling modes, not
@@ -317,7 +333,10 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   effective restitution **0.170 at a request of 0.9** (absolute error **0.730**).
   The old 10 ms constant produced 0.134; the MuJoCo reference gave 0.268.
   The ledger and `isaac_restitution_reference` in the BuildReport identify
-  these as fixture measurements, not a runtime restitution predictor.
+  these as fixture measurements, not a runtime restitution predictor. The
+  compiled binding verifies that every body has a shape for body-wide edits;
+  runtime-only edits also record the approximation. Device inputs must satisfy
+  the `[0, 1]` restitution contract without a readback validation pass.
   Time-varying USD restitution is
   refused: the [3.0.0 Newton schema API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html)
   and installed `apply_mujoco_collision` write constant `mjc:solref` values;

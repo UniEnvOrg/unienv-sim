@@ -330,6 +330,34 @@ def _lower_collision_groups(stage, links, prims, ir):
             prim.SetActive(False)
 
 
+def _replicable_native_groups(base, prims):
+    """Preserve native intra-asset opt-out rules in the rigid replicator."""
+    groups = [UsdPhysics.CollisionGroup(p) for p in prims if p.IsA(UsdPhysics.CollisionGroup)]
+    if not groups:
+        return ()
+    known = {g.GetPath() for g in groups}
+    exclusions = {g.GetPath(): g.GetFilteredGroupsRel().GetTargets() for g in groups}
+    if any(g.GetInvertFilteredGroupsAttr().Get() or g.GetMergeGroupNameAttr().Get() for g in groups) or any(
+            target not in known for targets in exclusions.values() for target in targets):
+        refuse("isaaclab", "physics.isaac.clone_groups.unsupported", base,
+               "isaaclab: rigid replication cannot preserve native USD collision groups with inverted, merged "
+               "or external group references; use one environment or portable IR exclusions")
+    queries = {g.GetPath(): g.GetCollidersCollectionAPI().ComputeMembershipQuery() for g in groups}
+    colliders = [p for p in prims if p.HasAPI(UsdPhysics.CollisionAPI)]
+    members = {group: [p for p in colliders if query.IsPathIncluded(p.GetPath())] for group, query in queries.items()}
+    targets = {}
+    for group, excluded in exclusions.items():
+        for other in excluded:
+            for prim in members[group]:
+                targets.setdefault(prim, set()).update(p.GetPath() for p in members[other] if p != prim)
+    for prim, excluded in targets.items():
+        rel = UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel()
+        rel.SetTargets(sorted(set(rel.GetTargets()) | excluded))
+    for group in groups:
+        group.GetPrim().SetActive(False)
+    return tuple(str(path) for path, excluded in exclusions.items() if excluded)
+
+
 def validate_newton_usd(source, asset):
     # Native speed caps may not be present in the canonical IR. Check the
     # selected USD before authoring anything on the stage.
@@ -489,19 +517,19 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, overrides=()):
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, replicate_rigids=False, overrides=()):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
     if newton and not handle.native:
         _tune_newton_colliders(stage, links, prims, handle.ir)
-    if isolate_clones and not newton:
+    if isolate_clones or replicate_rigids:
         if not handle.native:
             _lower_collision_groups(stage, links, prims, handle.ir)
-        elif any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
+        elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
             refuse("isaaclab", "physics.isaac.clone_groups.unsupported", base,
-                   "isaaclab: batched Kit scenes use an inverted environment collision graph and cannot preserve native USD "
+                   "isaaclab: batched Kit deformable scenes use an inverted environment collision graph and cannot preserve native USD "
                    "collision groups; use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
@@ -516,8 +544,9 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)
+    groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    return links, joints, mapped
+    return links, joints, mapped, groups
 
 
 def _copy_material_binding(stage, file, source, target):
