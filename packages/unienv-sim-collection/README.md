@@ -17,8 +17,9 @@ for _ in range(250):  # or use the task's rollout horizon
     policy.observe_transition(action, obs, .02)  # pass the environment's actual control interval
 ```
 
-Use `RefFuncPolicy.from_env` for explicit, JIT-compatible state. A policy needs full batches even
-on a masked reset. `Graph.then` chains successful exits; `via=` rewires one phase, and `embed()`
+Use `RefFuncPolicy.from_env` for explicit, JIT-compatible state. Supply full batches on masked
+reset unless the graph supports packed reset observations (see grasp below). `Graph.then` chains
+successful exits; `via=` rewires one phase, and `embed()`
 namespaces reusable graphs. `Fn` and `Check` read observations and state, and must be pure and defined
 on the full batch (even inactive rows). `Carry` stores the grasp transform at entry and follows a
 world pose, observation, callback, or reset-initialized slot for the destination. Pose commands
@@ -585,6 +586,12 @@ can reconsider the pose while excluding attempted candidates; its eager `any()`
 gate synchronizes on **every** CUDA control step when enabled, even without a
 retry. `visualize_action` additionally draws the selected grasp's axes on the
 explicit debug overlay.
+
+For the FR3 acceptance fixture, set `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` and
+`UNIENV_SIM_E2_STAGED_LIBRARY` as above, then run
+`tests/test_pick_place.py --collection-backend=<name>`. The
+[collection matrix](../../docs/backends/data/collection-matrix.json) separates
+nominal placement, induced-miss recovery, and the paired legacy comparison.
 
 ## Rigid keypoint tracking
 
