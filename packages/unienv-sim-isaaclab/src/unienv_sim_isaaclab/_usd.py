@@ -12,7 +12,7 @@ from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd
 from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
 
 from ._drives import bound, drive_plan, physical_speed_cap, physx_drive_damping
-from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
+from ._refusals import NEWTON_SPEED_CAP, refuse
 from ._tendons import author_tendons
 from ._usd_joints import joint_axis
 
@@ -195,23 +195,65 @@ def _couplings(ir, prims):
         follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Double).Set(c.multiplier)
 
 
-def _newton_planar(prim, joint):
+def _newton_d6(prim, joint):
     from unienv_sim.assets.exporters.usd import quaternion as matrix_quaternion, set_joint
     from unienv_sim.assets.importers.primitives import compose_pose
     from unienv_sim.state.kinematics import planar_axes
 
     # Newton's USD parser only creates axes with authored limits. Express the
     # unbounded coordinates explicitly, using the canonical (x,y,normal) basis.
+    native = UsdPhysics.Joint(prim)
+    native.CreateExcludeFromArticulationAttr(False)
+    axes = ("transX", "transY", "transZ", "rotX", "rotY", "rotZ")
     basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
     local = Pose(joint.pivot, basis)
-    native = UsdPhysics.Joint(prim)
     set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
               compose_pose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
-    for axis in ("transX", "transY", "transZ", "rotX", "rotY", "rotZ"):
+    free_axes = ("transX", "transY", "rotZ")
+    for axis in axes:
         limit = UsdPhysics.LimitAPI.Apply(prim, axis)
-        free = axis in {"transX", "transY", "rotZ"}
+        free = axis in free_axes
         limit.CreateLowAttr(-float("inf") if free else 1.)
         limit.CreateHighAttr(float("inf") if free else -1.)
+
+
+def _newton_floating(stage, root, prim, joint):
+    """A parent-frame XYZ translation chain with a native unit-quaternion ball."""
+    from unienv_sim.assets.exporters.usd import set_joint
+
+    old = UsdPhysics.Joint(prim)
+    parent, child = (rel.GetTargets()[0] for rel in (old.GetBody0Rel(), old.GetBody1Rel()))
+    original_parent = parent
+    collide = old.GetCollisionEnabledAttr().Get()
+    old.GetPrim().SetActive(False)
+    scope = root.GetPath().AppendChild(f"UniEnvFloating_{prim.GetName()}")
+    UsdGeom.Scope.Define(stage, scope)
+    cache = UsdGeom.XformCache()
+    origin = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(child))
+    scope_to_world = cache.GetLocalToWorldTransform(root)
+    transform = origin * scope_to_world.GetInverse()
+    names = []
+    for i, axis in enumerate(("X", "Y", "Z")):
+        part = UsdGeom.Xform.Define(stage, scope.AppendChild(f"SlideBody{axis}"))
+        part.AddTransformOp().Set(transform)
+        UsdPhysics.RigidBodyAPI.Apply(part.GetPrim())
+        mass = UsdPhysics.MassAPI.Apply(part.GetPrim())
+        mass.CreateMassAttr(1.e-6)
+        mass.CreateDiagonalInertiaAttr(Gf.Vec3f(1.e-9))
+        mass.CreateCenterOfMassAttr(Gf.Vec3f(0.))
+        mass.CreatePrincipalAxesAttr(Gf.Quatf(1.))
+        name = f"{scope.name}_slide_{axis}"
+        native = UsdPhysics.PrismaticJoint.Define(stage, scope.AppendChild(name))
+        native.CreateAxisAttr(axis)
+        set_joint(native, parent, part.GetPath(), joint.origin if not i else Pose(), Pose(), collision=False)
+        names.append(name)
+        parent = part.GetPath()
+    ball_name = f"{scope.name}_ball"
+    ball = UsdPhysics.SphericalJoint.Define(stage, scope.AppendChild(ball_name))
+    set_joint(ball, parent, child, Pose(), Pose(), collision=False)
+    if not collide:
+        UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(child)).CreateFilteredPairsRel().AddTarget(original_parent)
+    return (*names, ball_name)
 
 
 def _weld_colliders(stage, root, links, prims):
@@ -288,9 +330,37 @@ def _lower_collision_groups(stage, links, prims, ir):
             prim.SetActive(False)
 
 
+def _replicable_native_groups(base, prims):
+    """Preserve native intra-asset opt-out rules in the rigid replicator."""
+    groups = [UsdPhysics.CollisionGroup(p) for p in prims if p.IsA(UsdPhysics.CollisionGroup)]
+    if not groups:
+        return ()
+    known = {g.GetPath() for g in groups}
+    exclusions = {g.GetPath(): g.GetFilteredGroupsRel().GetTargets() for g in groups}
+    if any(g.GetInvertFilteredGroupsAttr().Get() or g.GetMergeGroupNameAttr().Get() for g in groups) or any(
+            target not in known for targets in exclusions.values() for target in targets):
+        refuse("isaaclab", "physics.isaac.clone_groups.unsupported", base,
+               "isaaclab: rigid replication cannot preserve native USD collision groups with inverted, merged "
+               "or external group references; use one environment or portable IR exclusions")
+    queries = {g.GetPath(): g.GetCollidersCollectionAPI().ComputeMembershipQuery() for g in groups}
+    colliders = [p for p in prims if p.HasAPI(UsdPhysics.CollisionAPI)]
+    members = {group: [p for p in colliders if query.IsPathIncluded(p.GetPath())] for group, query in queries.items()}
+    targets = {}
+    for group, excluded in exclusions.items():
+        for other in excluded:
+            for prim in members[group]:
+                targets.setdefault(prim, set()).update(p.GetPath() for p in members[other] if p != prim)
+    for prim, excluded in targets.items():
+        rel = UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel()
+        rel.SetTargets(sorted(set(rel.GetTargets()) | excluded))
+    for group in groups:
+        group.GetPrim().SetActive(False)
+    return tuple(str(path) for path, excluded in exclusions.items() if excluded)
+
+
 def validate_newton_usd(source, asset):
-    # A verbatim USD can carry native material opinions absent from the
-    # canonical IR. Inspect the source before authoring anything on stage.
+    # Native speed caps may not be present in the canonical IR. Check the
+    # selected USD before authoring anything on the stage.
     for p in Usd.PrimRange(asset.GetDefaultPrim()):
         if p.IsA(UsdPhysics.Joint):
             for attr in p.GetAuthoredAttributes():
@@ -299,14 +369,6 @@ def validate_newton_usd(source, asset):
                             attr.GetName().endswith(":maxJointVelocity"))):
                     if attr.ValueMightBeTimeVarying() or attr.Get() not in (None, math.inf):
                         refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
-        if not p.HasAPI(UsdPhysics.CollisionAPI):
-            continue
-        material, _ = UsdShade.MaterialBindingAPI(p).ComputeBoundMaterial(materialPurpose="physics")
-        api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
-        if api:
-            attr = api.GetRestitutionAttr()
-            if attr.HasAuthoredValueOpinion() and (attr.ValueMightBeTimeVarying() or attr.Get() != 0.):
-                refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", str(material.GetPath()), f"{NEWTON_RESTITUTION}: {source}:{material.GetPath()}")
 
 
 def _prepare_asset_prim(stage, base, handle, pose, newton):
@@ -323,6 +385,24 @@ def _prepare_asset_prim(stage, base, handle, pose, newton):
     root.GetReferences().AddReference(source)
     links = find_links(stage, root, handle)
     return source, root, links
+
+
+def _newton_restitution(prims):
+    from ._contact import author_restitution
+
+    for prim in prims:
+        if not prim.HasAPI(UsdPhysics.CollisionAPI) or prim.GetAttribute("mjc:solref").HasAuthoredValue():
+            continue  # An explicit native contact reference takes precedence.
+        material, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial(materialPurpose="physics")
+        api = UsdPhysics.MaterialAPI(material.GetPrim()) if material else None
+        if api:
+            attr = api.GetRestitutionAttr()
+            if attr.ValueMightBeTimeVarying():
+                refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", str(prim.GetPath()),
+                       f"isaaclab-newton: time-varying USD restitution is not supported: {attr.GetPath()}")
+            if attr.HasAuthoredValue():
+                author_restitution(prim, attr.Get())
+                yield str(prim.GetPath())
 
 
 def _tune_newton_colliders(stage, links, prims, ir):
@@ -373,7 +453,9 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
                 joint_prims[j.name] = p
                 _joint_dynamics(p, j, newton=newton)
                 if newton and j.type == "planar":
-                    _newton_planar(p, j)
+                    _newton_d6(p, j)
+                if newton and j.type == "floating":
+                    joints[j.name] = _newton_floating(stage, root, p, j)
         # The plugin owns drive dispatch, including multiple actuators per joint.
         # Remove authored drives so they cannot apply an extra/pseudo target.
         for axis in ("angular", "linear"):
@@ -435,24 +517,20 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, overrides=()):
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, replicate_rigids=False, overrides=()):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
     if newton and not handle.native:
         _tune_newton_colliders(stage, links, prims, handle.ir)
-    if isolate_clones and not newton:
+    if isolate_clones or replicate_rigids:
         if not handle.native:
             _lower_collision_groups(stage, links, prims, handle.ir)
-        elif any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
-            from unienv_sim.errors import UnsupportedError
-            from unienv_sim.world.build_report import DEFORMABLE_RULES
-
-            message = "isaaclab: batched deformables need an inverted environment collision graph; supplied USD contains native collision groups"
-            item = DEFORMABLE_RULES.decide("deformable.clone_isolation.unsupported", base, consumer="isaaclab:physics",
-                                          role="physics", detail=message)
-            raise UnsupportedError(message, items=(item,))
+        elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
+            refuse("isaaclab", "physics.isaac.clone_groups.unsupported", base,
+                   "isaaclab: batched Kit deformable scenes use an inverted environment collision graph and cannot preserve native USD "
+                   "collision groups; use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed)
@@ -460,13 +538,15 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     else:
         _finalize_rigid(canonical_root, links, roots, fixed)
         joints = {}
+    mapped = tuple(_newton_restitution(prims)) if newton else ()
     _restore_plane_geometry(stage, links, handle)
     if fixed and not articulated:
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)
+    groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    return root, links, joints
+    return links, joints, mapped, groups
 
 
 def _copy_material_binding(stage, file, source, target):

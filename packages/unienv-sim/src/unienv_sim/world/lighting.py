@@ -9,12 +9,13 @@ Physical PBR APIs which already apply the Lambertian 1/pi must not apply it agai
 from __future__ import annotations
 
 import math
-from dataclasses import asdict, dataclass, fields, replace
-from functools import cached_property, lru_cache
-from typing import Sequence
+from dataclasses import asdict, dataclass, field, fields, replace
+from functools import cached_property, lru_cache, partial
+from typing import Callable, Sequence
 
 import numpy as np
 
+from ..plugins.registry import load_symbol
 from ..scene.alternatives import Alternatives, FallbackItem, Selection, choose
 from ..scene.dist import Choice, Dist, Fixed, Normal, Uniform
 from ..scene.lighting_math import (
@@ -209,13 +210,24 @@ def _rig_rules(lighting, caps):
     return _RigRules(sky, coupled, dome_kind, reduce_dome, ambient, key, kind, action, gradient, tint)
 
 
-def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True, consumer: str = "") -> list[FallbackItem]:
-    """Describe required fallbacks without opening textures or sampling distributions.
+def renderer_lighting_rules(spec, variant, num_envs, options):
+    """Bind the same simulator-free rules when planning locally or on a host."""
+    if spec.render.lighting_rules:
+        return partial(load_symbol(spec.render.lighting_rules), variant=variant, num_envs=num_envs, options=dict(options))
+    return None
 
-    The capability declaration alone drives the decision; consumer is retained
-    for callers that share their evaluation and selection arguments.
-    """
-    return _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env)
+
+def varying_light_fields(light):
+    return _varying_fields(light, ("pose", "power", "illuminance"))
+
+
+def evaluate(lighting: Lighting, caps: LightingCapabilities, *, per_env: bool = True, consumer: str = "",
+             rules=None) -> list[FallbackItem]:
+    """Describe required fallbacks without opening textures or sampling distributions."""
+    items = _rule_items(lighting, caps, _rig_rules(lighting, caps), per_env)
+    if rules is not None:
+        items.extend(rules(lighting))
+    return items
 
 
 def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
@@ -229,7 +241,7 @@ def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
     if per_env:
         if "lights" not in caps.per_env:
             for light in lighting.lights:
-                block("lights", f"light/{light.name}", _varying_fields(light, ("pose", "power", "illuminance")),
+                block("lights", f"light/{light.name}", varying_light_fields(light),
                       f"light {light.name!r}")
         for part, item in (("dome", lighting.dome), ("background", sky)):
             if part not in caps.per_env:
@@ -246,7 +258,7 @@ def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
             if light.temperature_k is not None:
                 items.append(_item("temperature", f"light/{light.name}", f"light {light.name!r}"))
         elif per_env:
-            block("lights", f"light/{light.name}", _varying_fields(light, ("pose", "power", "illuminance")),
+            block("lights", f"light/{light.name}", varying_light_fields(light),
                   f"light {light.name!r}")
     shadow_group = [light for light in lights if _shadows(caps, light_kind(light))]
     if (caps.shared_shadow_switch and any(light.cast_shadows for light in shadow_group)
@@ -453,6 +465,13 @@ class ResolvedLighting:
     selection: Selection[Lighting]
     capabilities: LightingCapabilities
     backdrop_background: Background | None = None
+    option_rules: Callable | None = field(default=None, compare=False, repr=False)
+
+    @cached_property
+    def renderer_decisions(self):
+        if self.option_rules is None:
+            return ()
+        return tuple(replace(item, consumer=self.selection.consumer) for item in self.option_rules(self.selection.value))
 
     @property
     def lighting(self) -> Lighting:
@@ -473,7 +492,7 @@ class ResolvedLighting:
     def resamples(self) -> bool:
         """Whether any authored field in this option can change across reloads."""
         value = self.selection.value
-        return (any(_varying_fields(light, ("pose", "power", "illuminance")) for light in value.lights)
+        return (any(varying_light_fields(light) for light in value.lights)
                 or bool(_varying_fields(value.background, _image_fields(value.background)))
                 or bool(_varying_fields(value.dome, _image_fields(value.dome))))
 
@@ -486,7 +505,7 @@ class ResolvedLighting:
     def applied(self, sample: SceneSample) -> tuple[FallbackItem, ...]:
         """Distinct rules realized by at least one row in the given build sample."""
         values = sample.values["_lighting"]["options"][str(self.selection.index)]
-        traced = {}
+        traced = {(item.rule_id, item.subject_id): item for item in self.renderer_decisions}
         for row in _materialization_rows(values, len(sample.env_ids)):
             items = []
             lighting = sampled_lighting(self.selection.value, values, row)
@@ -508,7 +527,7 @@ class ResolvedLighting:
             key = tuple(repr(np.asarray(v[row]).tolist()) if v.dtype.hasobject else v[row].tobytes() for v in inputs)
             entry = by_input.get(key)
             if entry is None:
-                fallback = []
+                fallback = list(self.renderer_decisions)
                 rig = self._materialize(values, row, self.capabilities, fallback)
                 applied = asdict(rig)
                 applied["lights"] = [{**row, "kind": light_kind(light)} for row, light in zip(applied["lights"], rig.lights)]
@@ -547,8 +566,8 @@ def _leaves(tree):
 
 
 def resolve(value: Lighting | Alternatives[Lighting], caps: LightingCapabilities, *, consumer: str,
-            override_keys: Sequence[str] = (), num_envs: int = 2) -> ResolvedLighting:
+            override_keys: Sequence[str] = (), num_envs: int = 2, rules=None) -> ResolvedLighting:
     """Choose a plan from specs alone; materialization is deferred until a build sample exists."""
-    selection = choose(value, lambda lighting: evaluate(lighting, caps, per_env=num_envs > 1, consumer=consumer),
+    selection = choose(value, lambda lighting: evaluate(lighting, caps, per_env=num_envs > 1, rules=rules),
                        consumer=consumer, override_keys=override_keys)
-    return ResolvedLighting(selection, caps)
+    return ResolvedLighting(selection, caps, option_rules=rules)

@@ -3,6 +3,7 @@ import math
 
 from unienv_sim.world.build_report import DEFORMABLE_RULES, output_id
 
+from ._contact import REBOUND_NOTE, REBOUND_PROBE
 from ._deformables import physx_contact_radius
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
@@ -10,8 +11,11 @@ from ._parity import PHYSICS_RULES, RENDER_RULES
 
 def report_sections(report):
     """Project Isaac decisions from the assembled ledger, including hosted routes."""
-    return {"isaac_parity": [item for item in report["decisions"]
-                             if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]}
+    decisions = [item for item in report["decisions"] if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
+    data = {"isaac_parity": decisions}
+    if any(item["rule_id"] == "physics.isaac.restitution.solref" for item in decisions):
+        data["isaac_restitution_reference"] = dict(REBOUND_PROBE)
+    return data
 
 
 def physics_decisions(world):
@@ -89,6 +93,8 @@ def physics_decisions(world):
                 yield from items
     for name, bind in world._rigids.items():
         entity = f"entity/{name}"
+        if groups := world._replicated_groups.get(name):
+            yield item("clone_groups.pairs", entity, f"compile opt-out exclusions for PhysX replication: {', '.join(groups)}")
         if world._scales.get(name, 1.) != 1.:
             yield item("uniform_scale", entity)
         dynamics = {field: {draw.target for draw in world.physics_plan.override_bindings.get(name, ())
@@ -102,46 +108,123 @@ def physics_decisions(world):
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
+            if not world.uses_kit and joint.type == "floating":
+                yield item("floating.ball_chain", subject, "quaternion ball avoids the Euler singularity; three noncolliding 1e-6 kg translation links add inertia")
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
+        if not world.uses_kit:
+            mapped, sampled = world._restitution.get(name, ((), False))
+            if sampled:
+                yield item("restitution.solref", entity, f"sampled restitution sets per-shape solref; {REBOUND_NOTE}")
+            elif mapped:
+                yield item("restitution.solref", entity, f"authored per-shape solref on {', '.join(mapped)}; {REBOUND_NOTE}")
+        if world.uses_kit:
+            from ._tendons import physx_penalty
+
+            for tendon in bind.ir.tendons:
+                if penalty := physx_penalty(world, tendon):
+                    bounds, gain = penalty
+                    rule = "soft_limit" if tendon.range is not None else "rest_interval"
+                    yield item(f"tendon.{rule}", f"{entity}/{tendon.name}",
+                               f"bounds={bounds}; limitStiffness={gain:g}; static tendon extension = applied tendon force / stiffness")
         for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",
                            "per-substep SI effort on the portable servo law, not an implicit OEM drive")
 
 
-def render_decisions(world, rows, variants):
+def _rtx_decisions(world, variant, sample):
+    cameras = [camera for camera in world.scene.cameras if ("rgb", variant) in world.render_plan.routes.get(camera.name, ())]
+    if not cameras:
+        return
+    consumer = f"{world.backend_name}.{variant}"
+    outputs = [output_id(camera.name, "rgb") for camera in cameras]
+
+    def item(rule, subject, detail="", affected=outputs):
+        decision = RENDER_RULES.decide(f"output.isaac.{rule}", subject, consumer=consumer, role="render", detail=detail)
+        return {**decision.to_metadata(), "outputs": affected}
+
+    # IsaacRtxRenderer packs the entire batch into a near-square tiled target.
+    cols = math.ceil(math.sqrt(world.batch_size))
+    rows = math.ceil(world.batch_size / cols)
+    for camera in cameras:
+        w, h = camera.resolution
+        width, height = cols * w, rows * h
+        target = f"RTX atlas {width}×{height}"
+        affected = [output_id(camera.name, "rgb")]
+        if min(width, height) < 64:
+            yield item("rtx_rgb_denoising_small", f"camera/{camera.name}/rgb",
+                       f"{target}; RTX skips DLAA below 64×64", affected)
+        else:
+            yield item("rtx_rgb_denoising", f"camera/{camera.name}/rgb",
+                       f"{target}; native-resolution DLAA, two subframes without a physics step", affected)
+    if world.batch_size > 1:
+        from ._cameras import kit_direct_lights
+
+        direct = kit_direct_lights(world.lighting(variant).batch(sample))
+        names = {light.name for row, rig in direct.items() if row is not None for light in rig.lights}
+        for name in sorted(names):
+            yield item("rtx_light_partition", f"light/{name}",
+                       "omni:scenePartition=env_i isolates the analytic light without light-sampled dome radiance")
+    for entity, handle in world._built_visual_assets.items():
+        for link in handle.ir.links:
+            for visual in link.visuals:
+                material = visual.material
+                if material is None:
+                    continue
+                subject = f"entity/{entity}/{link.name}/{visual.name}"
+                if material.alpha_mode == "mask":
+                    yield item("rtx_opacity_mask", subject)
+                    if material.opacity_texture:
+                        yield item("rtx_opacity_texture", subject)
+                if material.normal_texture:
+                    yield item("rtx_normal_texture", subject, "contrast sign verified; tangent basis and angular strength are native")
+
+
+def render_decisions(world, rows, variants, sample):
     for handle in world._scaled_handles:
         if handle.role == "render":
             for _, items in handle.decisions.values():
                 rows.extend(item.to_metadata() for item in items)
     for variant in variants:
+        if variant == "rtx":
+            rows.extend(_rtx_decisions(world, variant, sample))
         soft_outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                         for output, renderer in routes if renderer == variant]
+        rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
+                       if ("rgb", variant) in routes]
         if soft_outputs:
-            if variant == "rtx":
-                names, rule = world._soft_visuals, "deformable_mirror"
-            else:
-                names, rule = world._soft_cfgs, "deformable_warp"
+            names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
+                           else (world._soft_cfgs, "deformable_warp"))
+            deformables = {spec.name: spec for spec in world.scene.deformables}
             for name in names:
-                decision = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
-                                              consumer=f"{world.backend_name}.{variant}", role="render", subject=name)
-                rows.append({**decision.to_metadata(), "outputs": soft_outputs})
+                spec = deformables[name]
+
+                def record(rule, outputs, detail=""):
+                    item = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
+                                              consumer=f"{world.backend_name}.{variant}", role="render",
+                                              subject=name, detail=detail)
+                    rows.append({**item.to_metadata(), "outputs": outputs})
+
+                record(rule, soft_outputs)
+                if not rgb_outputs:
+                    continue
+                if variant == "rtx" and world.render_options.get("deformable_shading", "smooth") == "smooth":
+                    record("deformable_rtx_smooth", rgb_outputs,
+                           "RTX Catmull–Clark shading at refinement zero preserves canonical geometry")
                 if variant == "warp":
-                    rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
-                                   if ("rgb", variant) in routes]
-                    if rgb_outputs:
-                        dropped = RENDER_RULES.decide("output.isaac.deformable_warp_material", f"deformable/{name}",
-                                                     consumer=f"{world.backend_name}.{variant}", role="render", subject=name,
-                                                     detail="Requested RGB colour and opacity do not reach native soft shading")
-                        rows.append({**dropped.to_metadata(), "outputs": rgb_outputs})
-        affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
-                    for output, renderer in routes if output == "rgb" and renderer == variant]
-        if affected:
+                    if spec.representation == "rod":
+                        record("deformable_warp_cable_color", rgb_outputs)
+                    else:
+                        record("deformable_warp_material", rgb_outputs,
+                               "Synthetic soft-triangle hits cannot address native shape colours")
+                    if spec.color[3] != 1.:
+                        record("deformable_warp_opacity", rgb_outputs)
+        if rgb_outputs:
             for name in world._splats:
                 item = RENDER_RULES.decide("output.isaac.splat.dc", f"splat/{name}", subject=name,
                                           consumer=f"{world.backend_name}.{variant}", role="render",
                                           detail="degree-zero spherical harmonics, RGB only")
-                rows.append({**item.to_metadata(), "outputs": affected})
+                rows.append({**item.to_metadata(), "outputs": rgb_outputs})
     return rows

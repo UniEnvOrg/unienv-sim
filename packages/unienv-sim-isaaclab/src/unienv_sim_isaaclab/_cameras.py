@@ -1,6 +1,7 @@
 """Isaac Lab tiled cameras with calibrated projection and portable labels."""
 import ast
 import math
+from dataclasses import replace
 
 import numpy as np
 
@@ -14,6 +15,7 @@ from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
+from ._lighting import dome_strategy
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
@@ -25,12 +27,14 @@ def _label_type(level):
     return f"unienv_{level}"
 
 
-def author_lights(stage, rig):
+def author_dome(stage, rig):
     """Shared native Kit rig. Scene EV sets the gain relative to the default EV9."""
     # Match the camera's linear EV9 grey-card response; only the scene EV
     # changes this reference gain. Use the same exposure for native UsdLux types.
     exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
-    if rig.dome is not None:
+    if rig.dome is None:
+        stage.RemovePrim("/World/UniEnvDome")
+    else:
         dome_cfg = rig.dome
         dome = UsdLux.DomeLight.Define(stage, "/World/UniEnvDome")
         dome.CreateIntensityAttr(float(dome_cfg.intensity) * exposure)
@@ -41,12 +45,45 @@ def author_lights(stage, rig):
             authored = UsdGeom.Xformable(dome.GetPrim())
             rotation = authored.GetRotateZOp() or authored.AddRotateZOp()
             rotation.Set(math.degrees(float(dome_cfg.rotation)))
-    root = UsdGeom.Scope.Define(stage, "/World/UniEnvLights")
+
+
+def _direct_light_path(row):
+    from ._visual_mirror import ENV
+
+    return "/World/UniEnvLights" if row is None else ENV.format(row) + "/UniEnvLights"
+
+
+def kit_direct_lights(rigs):
+    """Share equal distant lights; local emitters must follow each clone origin."""
+    first = rigs[0]
+    if len(rigs) == 1:
+        return {0: first}
+    candidates = {light.name: light for light in first.lights if isinstance(light, DistantLight)}
+    for rig in rigs[1:]:
+        if rig.exposure_ev100 != first.exposure_ev100:
+            candidates.clear()
+            break
+        current = {light.name: light for light in rig.lights}
+        candidates = {name: light for name, light in candidates.items() if current.get(name) == light}
+    authored = {None: replace(first, lights=tuple(candidates.values()))} if candidates else {}
+    for row, rig in enumerate(rigs):
+        lights = tuple(light for light in rig.lights if light.name not in candidates)
+        if lights:
+            authored[row] = replace(rig, lights=lights)
+    return authored
+
+
+def author_direct_lights(stage, rig, row, *, partitioned):
+    from ._upstream import partition_light
+
+    exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
+    root_path = _direct_light_path(row)
+    root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
     for spec in rig.lights:
         # Stable per-source names prevent a generated fallback light becoming
         # a different native light if another light's intensity crosses zero.
-        path = f"/World/UniEnvLights/light_{spec.name.encode().hex()}"
+        path = f"{root_path}/light_{spec.name.encode().hex()}"
         previous.discard(Sdf.Path(path))
         if isinstance(spec, DistantLight):
             light = UsdLux.DistantLight.Define(stage, path)
@@ -80,6 +117,8 @@ def author_lights(stage, rig):
         light.CreateIntensityAttr(float(intensity) * exposure)
         light.CreateColorAttr(Gf.Vec3f(*spec.color))
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(spec.cast_shadows)
+        if partitioned:
+            partition_light(light.GetPrim(), row)
         set_pose(light.GetPrim(), (*spec.pose.position, *spec.pose.quat))
     for path in previous:
         stage.RemovePrim(path)
@@ -94,7 +133,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
+def camera_config(spec, path, outputs, kit, seg_level, *, splats=False, denoise_rgb=False, dome_mode=0):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -103,12 +142,14 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
         from isaaclab_physx.renderers import IsaacRtxRendererCfg
         from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
 
-        # Temporal AA blends the previous camera pose into the next sensor
-        # frame. A linear tone curve also preserves light ratios before sRGB.
+        # DLAA denoises at native resolution. RGB capture clears temporal
+        # history before accumulating subframes at the requested state.
+        # A linear tone curve preserves light ratios before sRGB.
         renderer = IsaacRtxRendererCfg(
-            colorize_semantic_segmentation=True, semantic_filter=predicate,
+            colorize_semantic_segmentation=True, semantic_filter=predicate, enable_scene_partitioning=True,
             global_settings=IsaacRtxRendererGlobalSettingsCfg(
-                ambient_light_intensity=0., antialiasing_mode="Off", subpixel_mode=0,
+                ambient_light_intensity=0., antialiasing_mode="DLAA" if denoise_rgb else "Off", subpixel_mode=0,
+                dome_light_upper_lower_strategy=dome_mode,
                 carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
                                "/rtx/post/tonemap/enableSrgbToGamma": True},
             ),
@@ -127,6 +168,11 @@ def camera_config(spec, path, outputs, kit, seg_level, *, splats=False):
     lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
                                      apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
+    if denoise_rgb and "rgb" not in outputs:
+        # Lab 3.0.0 otherwise disables colour for *all* render products when
+        # it sees one depth/label-only camera. Keep RGB allocated natively;
+        # only the requested outputs are exposed by the portable camera.
+        types.append("rgb")
     if not kit and "rgb" in outputs:
         if splats and _SEG not in types:
             types.append(_SEG)  # Allocate a native shape-index image for Gaussian hits.
@@ -158,10 +204,17 @@ class Cameras:
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
+        self._kit_rigs = ()
+        self._authored_dome = None
+        self._authored_direct = {}
         self._set_rig(sample)
         routes = {name: {key for key, _ in outputs if key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
-        self.splats = bool(not owner.uses_kit and scene.splats and any("rgb" in keys for keys in routes.values()))
+        has_rgb = any("rgb" in keys for keys in routes.values())
+        self.splats = bool(not owner.uses_kit and scene.splats and has_rgb)
+        # Lab applies one RTX configuration to all tiled cameras in a process.
+        denoise_rgb = owner.uses_kit and has_rgb
+        dome_mode = dome_strategy(owner.render_options) if owner.uses_kit else 0
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
         # filter for every RTX camera, then derive any coarser device images.
@@ -173,7 +226,8 @@ class Cameras:
             if not outputs:
                 continue
             level = self.rtx_level if owner.uses_kit else next((k[4:] for k in outputs if k.startswith("seg_")), None)
-            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level, splats=self.splats)
+            cfg = camera_config(spec, f"{prefix}/Camera{i}", outputs, owner.uses_kit, level,
+                                splats=self.splats, denoise_rgb=denoise_rgb, dome_mode=dome_mode)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -187,8 +241,21 @@ class Cameras:
                 add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
-        if self.world.uses_kit and self._rig is not None:
-            author_lights(self.world._sim.stage, self._rig)
+        if not self.world.uses_kit or not self._kit_rigs or not self.configs:
+            return
+        stage = self.world._sim.stage
+        dome_key = self._rig.dome, self._rig.exposure_ev100
+        if self._authored_dome != dome_key:
+            author_dome(stage, self._rig)
+            self._authored_dome = dome_key
+        direct = kit_direct_lights(self._kit_rigs)
+        for row in self._authored_direct.keys() - direct.keys():
+            stage.RemovePrim(_direct_light_path(row))
+        for row, rig in direct.items():
+            current = self._authored_direct.get(row)
+            if current is None or (rig.lights, rig.exposure_ev100) != (current.lights, current.exposure_ev100):
+                author_direct_lights(stage, rig, row, partitioned=(row is not None and len(self._kit_rigs) > 1))
+        self._authored_direct = direct
 
     def _set_rig(self, sample):
         w = self.world
@@ -196,7 +263,8 @@ class Cameras:
             return
         plan = w.lighting(w.render_capabilities.renderers[0])
         if w.uses_kit:
-            self._rig = plan.at(sample)
+            self._kit_rigs = plan.batch(sample)
+            self._rig = self._kit_rigs[0] if self._kit_rigs else None
             return
         rigs = plan.batch(sample)
         count = len(rigs)
@@ -270,8 +338,8 @@ class Cameras:
 
     def render(self, requests, rows):
         w = self.world
-        # RTX accumulates samples on consecutive native renders; drawing a core
-        # debug overlay must not change the sensor frame at the same state.
+        # Drawing a core debug overlay must not change the sampled sensor
+        # frame at the same state.
         if self._frame_cache is not None:
             old_requests, old_rows, frames = self._frame_cache
             if (rows is old_rows or torch.equal(rows, old_rows)) and all(
@@ -281,7 +349,8 @@ class Cameras:
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         select = slice(None) if rows is w._all_rows else rows
-        rotations = self._draw(chosen, select, rows)
+        subframes = w.uses_kit and any("rgb" in outputs for outputs in requests.values())
+        rotations = self._draw(chosen, select, rows, denoise_rgb=subframes)
         gaussian_shapes = None
         if self.splats and len(rows):
             from newton import GeoType
@@ -294,7 +363,7 @@ class Cameras:
         self._frame_cache = (requests, rows, result)
         return result
 
-    def _draw(self, chosen, select, rows):
+    def _draw(self, chosen, select, rows, *, denoise_rgb):
         w = self.world
         rotations = {}
         if len(rows):
@@ -317,7 +386,12 @@ class Cameras:
 
                     write_render_meshes(w, w.state(mask=None), w._rows(None))
                 w._sim.forward()
-            w._sim.render()
+            if denoise_rgb:
+                from ._upstream import capture_kit_rgb
+
+                capture_kit_rgb(w._sim)
+            else:
+                w._sim.render()
         return rotations
 
     def _gather(self, name, spec, outputs, rows, select, rotation, gaussian_shapes):

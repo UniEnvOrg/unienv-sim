@@ -303,7 +303,8 @@ class Endpoint(LeasedEndpoint):
             geometry = {key: decode(value, geometry_types[key]) for key, value in (backdrop or {}).items()}
             table = open_segmentation(segmentation)
             routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
-            plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size)
+            plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size,
+                                  render_options=obj.render_options)
             native = None
             if "physics" not in self.roles:
                 native = NativePlan(*plan_native(self.scene, None, {spec.name: spec},

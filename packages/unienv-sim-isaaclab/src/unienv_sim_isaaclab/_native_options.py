@@ -5,7 +5,14 @@ from unienv_sim.plugins import get_backend
 from unienv_sim.world.native_options import check_versions, publish, schema_fields, validate
 
 
-ADAPTER_KEYS = ("timestep", "env_spacing")
+# Units are native force per unit tendon-length error; the solver may exceed
+# the bounds under load. A portable tendon does not specify this penalty gain.
+PHYSX_LIMIT_STIFFNESS = 5e5
+PHYSX_LIMIT_OPTION = "fixed_tendon_limit_stiffness"
+
+
+def adapter_keys(name):
+    return ("timestep", "env_spacing", "fixed_tendon_limit_stiffness") if name == "isaaclab" else ("timestep", "env_spacing")
 
 
 def _configure(cls, values, name, group):
@@ -80,6 +87,8 @@ def observe(world, cfg, *, kit_clone_resources=None):
     target = cfg if world.uses_kit else cfg.solver_cfg
     _, groups = schema_fields(get_backend(name), "physics")
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
+    if world.uses_kit:
+        effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
     if kit_clone_resources is not None:
         effective["deformable_clone_resources"] = kit_clone_resources
     publish(world, "physics", effective)

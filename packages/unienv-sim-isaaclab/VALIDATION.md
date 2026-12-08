@@ -47,7 +47,10 @@ The [nightly](../../docs/guides/running-conformance.md#refreshing-the-reports-on
 also supports interpreter configuration and GPU admission. The committed
 [Kit](../../docs/backends/reports/isaaclab.json) and
 [Newton](../../docs/backends/reports/isaaclab-newton.json) reports are snapshots,
-not requirements for count-for-count parity. Tests use typed `SelectionError`
+not requirements for count-for-count parity. The matrix uses versioned capability
+declarations while stale archived reports await the next complete nightly
+publication; do not substitute a focused pytest report for a published suite.
+Tests use typed `SelectionError`
 for preflight refusals. Unsupported runtime edits raise `NotImplementedError`;
 malformed or out-of-range data raises `ValueError`.
 
@@ -137,3 +140,21 @@ for n in 512 1024-three-cloths 2048; do
       --report "build/kit-cloth-$n.json" "$pkg/tests/test_isaaclab.py::test_deformable_kit_clone_scale[$n]" || exit "$?"
 done
 ```
+
+### Kit rigid clone isolation
+
+Isaac Lab 3.0.0 / Isaac Sim 6.2.0.0, RTX PRO 6000 Blackwell. The
+independent re-review compared native environment IDs alone (no group graph)
+with USD parsing and one inverted group per clone. Second warm builds:
+
+| Scene | Native replication | USD parsing |
+| --- | --- | --- |
+| 1,024 rigid boxes | 1.95 s | 2.58 s |
+| 512 two-link arms | 1.56 s | 2.25 s |
+
+Peak RSS was 8.0–8.6 GiB across the reviewer runs. Tick time did not
+improve. A 40-clone overlap fixture worked in a fresh process with Lab's
+per-asset replicator, but lost clone isolation after an RTX stage and
+contact world in sequence. With native environment IDs, the stack height
+was 0.09000 m and lateral drift was about 6e-8 m. The adapter keeps a
+regression for an overlapping batch after that lifecycle.

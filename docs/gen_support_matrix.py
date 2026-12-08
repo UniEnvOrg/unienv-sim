@@ -62,6 +62,8 @@ PHYSICS_ROWS = {
     "actuator_kinds": "Actuator command kinds",
     "native_checkpoint": "Native masked checkpoint",
     "native_batch_checkpoint": "Native whole-batch checkpoint",
+    "fixed_tendon_features": "Fixed tendon features",
+    "unsupported_internal_joints": "Unsupported internal joints",
     "deformables": "Deformables",
     "deformable_attachments": "Deformable attachments",
     "deformable_fixed_attachment_motion": "Attachments on teleported fixed mounts",
@@ -73,6 +75,7 @@ PHYSICS_ROWS = {
 }
 RENDER_ROWS = {
     "outputs": "Camera outputs",
+    "depth_normals": "Geometric normals derived from depth",
     "seg_levels": "Segmentation levels",
     "batched": "Batched cameras",
     "pbr": "PBR materials (summary)",

@@ -77,3 +77,106 @@ def cable_attachment(stage, path, curve, target, indices, offsets):
         and prim.CreateAttribute("physics:indices0", Sdf.ValueTypeNames.IntArray).Set(list(indices))
         and prim.CreateAttribute("physics:coords1", Sdf.ValueTypeNames.Vector3fArray).Set(Vt.Vec3fArray.FromNumpy(offsets))
         and prim.CreateAttribute("physics:attachmentEnabled", Sdf.ValueTypeNames.Bool).Set(True))
+
+
+def replicate_kit_rigid(stage, env_template, count):
+    """Use the public Isaac Sim 6.2 cloner's physics environment IDs."""
+    from unienv_sim.errors import unsupported
+
+    from ._parity import PHYSICS_RULES
+
+    try:
+        from omni.kit.app import get_app
+
+        manager = get_app().get_extension_manager()
+        if not manager.is_extension_enabled("isaacsim.core.cloner"):
+            manager.set_extension_enabled_immediate("isaacsim.core.cloner", True)
+        from isaacsim.core.cloner import Cloner
+
+        paths = [env_template.format(row) for row in range(count)]
+        cloner = Cloner(stage=stage)
+        cloner.replicate_physics(paths[0], paths, paths[0].rsplit("/", 1)[0],
+                                  env_template.partition("{}")[0], enable_env_ids=True)
+    except (ImportError, AttributeError, RuntimeError, TypeError) as exc:
+        message = ("Batched rigid Kit worlds need Isaac Sim's isaacsim.core.cloner with native environment IDs; "
+                   "install the supported Isaac Sim runtime or use num_envs=1")
+        raise unsupported(PHYSICS_RULES, "physics.isaac.clone_replication.unsupported", "scene/clones", message,
+                          consumer="isaaclab:physics", role="physics") from exc
+    return cloner
+
+
+def unregister_kit_rigid(cloner, source):
+    # The public clone operation can unregister without cloning a new prim.
+    cloner.clone(source, [source], replicate_physics=False, unregister_physics_replication=True)
+
+
+def rtx_smooth_polygon_mesh(mesh):
+    """Kit's per-prim subdivision refinement override (Isaac Sim 6.2)."""
+    from pxr import Sdf, UsdGeom
+
+    from unienv_sim.errors import unsupported
+
+    from ._parity import RENDER_RULES
+
+    prim = mesh.GetPrim()
+    if not (mesh.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.catmullClark)
+            and prim.CreateAttribute("refinementEnableOverride", Sdf.ValueTypeNames.Bool).Set(True)
+            and prim.CreateAttribute("refinementLevel", Sdf.ValueTypeNames.Int).Set(0)):
+        raise unsupported(RENDER_RULES, "output.isaac.deformable_rtx_smooth_unavailable", str(prim.GetPath()),
+                          "Kit RTX could not set per-mesh zero refinement; select deformable_shading='flat'",
+                          consumer="isaaclab.rtx", role="render")
+
+
+def capture_kit_rgb(sim):
+    """Accumulate two native RTX subframes without advancing the timeline."""
+    import omni.usd
+    from isaaclab_physx.renderers.isaac_rtx_renderer_utils import (
+        ensure_isaac_rtx_render_update,
+    )
+
+    # An on-demand frame can follow skipped physics ticks, a camera teleport,
+    # or a masked edit. Do not seed it with another portable observation.
+    omni.usd.get_context().reset_renderer_accumulation()
+    for _ in range(2):
+        sim.render()  # Start a new Lab render generation, not a physics step.
+        ensure_isaac_rtx_render_update(force=True)
+
+
+def partition_light(prim, row):
+    """Match the plain RTX camera partition token, not geometry's primvar."""
+    from pxr import Sdf
+
+    attr = prim.CreateAttribute("omni:scenePartition", Sdf.ValueTypeNames.Token)
+    if not attr or not attr.Set(f"env_{row}"):
+        raise RuntimeError(f"Could not set RTX scene partition on {prim.GetPath()}")
+
+
+# Newton 1.6.1 SolverMuJoCo custom shape attributes. RAW is the mode generated
+# by the public MujocoCollisionCfg fragment for an explicitly authored solref.
+SOLREF = "mujoco.solref"
+SOLREF_MODE = "mujoco.solref_mode"
+SOLREF_RAW = 1
+
+
+def newton_solref(view, model):
+    """Native per-shape contact references in this asset's batched shape order."""
+    import warp as wp
+
+    from ._refusals import refuse
+
+    try:
+        solref = wp.to_torch(view.get_attribute(SOLREF, model)[:, 0])
+        mode = wp.to_torch(view.get_attribute(SOLREF_MODE, model)[:, 0])
+        if solref.shape != (*mode.shape, 2):
+            raise ValueError("unexpected shape for MuJoCo contact parameters")
+    except (AttributeError, KeyError, TypeError, ValueError) as exc:
+        refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", "geom/restitution",
+               f"isaaclab-newton: runtime restitution needs batched Newton MuJoCo shape attributes: {exc}")
+    return solref, mode
+
+
+def write_newton_solref(view, model, solref, mode):
+    import warp as wp
+
+    view.set_attribute(SOLREF, model, wp.from_torch(solref[:, None].contiguous(), dtype=wp.vec2))
+    view.set_attribute(SOLREF_MODE, model, wp.from_torch(mode[:, None].contiguous(), dtype=wp.int32))

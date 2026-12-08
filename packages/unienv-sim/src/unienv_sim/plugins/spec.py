@@ -60,6 +60,9 @@ class RenderRole:
     #: Native contribution kind -> host-local handler ("module:callable").
     native_elements: Mapping[str, str] = field(default_factory=dict)
     host_nodes: Mapping[str, str] = field(default_factory=dict)
+    #: Simulator-free lighting decisions for a rig and (if supplied) a per-env light edit.
+    #: "module:callable" accepting (rig, *, variant, num_envs, options, edited_light=None).
+    lighting_rules: Optional[str] = None
 
 
 @dataclass(frozen=True)

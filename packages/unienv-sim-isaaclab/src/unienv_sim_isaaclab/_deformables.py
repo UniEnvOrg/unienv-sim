@@ -236,17 +236,6 @@ def author_attachments(world, spec, cfg):
                 refuse(world.backend_name, spec, "attachment", "needs the registered OmniPhysicsVtxXformAttachment schema")
 
 
-def filter_deformable_clones(world):
-    """Use Isaac Lab's authored PhysX scene route: USD clones + env groups."""
-    from isaaclab.cloner import filter_collisions
-
-    from ._visual_mirror import ENV
-
-    if world.batch_size > 1:
-        filter_collisions(world.native.stage, world.native.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
-                          [ENV.format(row) for row in range(world.batch_size)])
-
-
 def author_render_mesh(world, spec, index, rest=None):
     from isaaclab.sim.spawners.materials import PreviewSurfaceCfg
     from isaaclab.sim.utils import bind_visual_material
@@ -271,7 +260,15 @@ def author_render_mesh(world, spec, index, rest=None):
     mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(points.astype(np.float32)))
     mesh.CreateFaceVertexCountsAttr([3] * len(rest.faces))
     mesh.CreateFaceVertexIndicesAttr(rest.faces.ravel().tolist())
-    mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
+    # Native subdivision at refinement zero interpolates live shading normals
+    # without subdividing the boundary. Do not set it on the simulation mesh.
+    smooth = world.render_options.get("deformable_shading", "smooth") == "smooth"
+    if smooth:
+        from ._upstream import rtx_smooth_polygon_mesh
+
+        rtx_smooth_polygon_mesh(mesh)
+    else:
+        mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
     mesh.CreateDoubleSidedAttr(spec.representation == "cloth")
     path = str(mesh.GetPath())
     visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])

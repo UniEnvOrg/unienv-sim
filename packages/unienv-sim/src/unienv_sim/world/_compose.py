@@ -33,7 +33,7 @@ from ._routes import plan_routes
 from .backdrop import instance_backdrop
 from .capabilities import RenderCapabilities, resolve_slot_modes
 from .graphics import device_kind
-from .lighting import ResolvedLighting, resolve
+from .lighting import ResolvedLighting, renderer_lighting_rules, resolve
 from .native_options import physics_options, validate_sections
 from .native_options import render_groups as resolve_native_render
 from .pipeline import RenderPipeline
@@ -226,7 +226,7 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
     return render_specs, capabilities, routes
 
 
-def _resolve_lighting(scene, default, render_specs, capabilities, routes, discovered, num_envs):
+def _resolve_lighting(scene, default, render_specs, capabilities, routes, discovered, num_envs, options):
     override_keys = installed_keys({name: status.spec for name, status in discovered.items()})
     if isinstance(scene.lighting, Alternatives) and scene.lighting.overrides:
         check_override_keys(scene.lighting, override_keys,
@@ -244,8 +244,10 @@ def _resolve_lighting(scene, default, render_specs, capabilities, routes, discov
         consumer = f"{name}.{variant}"
         families = tuple(f for f in render_specs[name].families if f != name)
         keys = consumer_keys(name, "render", families, variant)
+        rules = renderer_lighting_rules(render_specs[name], variant, num_envs, options.get(name, {}))
         plans.setdefault(name, {})[variant] = resolve(scene.lighting, caps.for_variant(variant).lighting,
-                                                     consumer=consumer, override_keys=keys, num_envs=num_envs)
+                                                     consumer=consumer, override_keys=keys, num_envs=num_envs,
+                                                     rules=rules)
     return _RenderRoutes(default, render_specs, capabilities, routes, override_keys, variants, plans)
 
 
@@ -267,13 +269,8 @@ def _resolve_hosts(placement, spec, render):
     return _Hosts(p_host, r_hosts)
 
 
-def _plan_options(scene, spec, render, options, render_options):
+def _plan_options(scene, spec, render, options):
     render_specs, variants = render.specs, render.variants
-    render_options = {} if render_options is None else render_options
-    if not isinstance(render_options, Mapping) or any(not isinstance(v, Mapping) for v in render_options.values()):
-        raise ValueError("render_options must map backend names to renderer options")
-    if unknown := render_options.keys() - render_specs.keys():
-        raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     physics_backends = _group_physics_options(scene.physics.backends)
     if physics_backends is not scene.physics.backends:
         scene = replace(scene, physics=replace(scene.physics, backends=physics_backends))
@@ -284,7 +281,7 @@ def _plan_options(scene, spec, render, options, render_options):
         requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
         native_render.update({(name, variant): values for variant, values in requested.items()})
         render_sections.update({(name, variant): row for variant, row in dispositions.items()})
-    return scene, render_options, _Options(merged, option_overrides, physics_sections, render_sections, native_render)
+    return scene, _Options(merged, option_overrides, physics_sections, render_sections, native_render)
 
 
 def _plan_native(scene, spec, render, assets, hosts):
@@ -441,9 +438,14 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
     scene = resolve_intrinsics_presets(scene)
     specs, caps, routes = _resolve_renderers(scene, spec, discovered, placement.default_render,
                                                num_envs, device, render_mask)
-    render = _resolve_lighting(scene, placement.default_render, specs, caps, routes, discovered, num_envs)
+    render_options = {} if render_options is None else render_options
+    if not isinstance(render_options, Mapping) or any(not isinstance(v, Mapping) for v in render_options.values()):
+        raise ValueError("render_options must map backend names to renderer options")
+    if unknown := render_options.keys() - specs.keys():
+        raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
+    render = _resolve_lighting(scene, placement.default_render, specs, caps, routes, discovered, num_envs, render_options)
     hosts = _resolve_hosts(placement, spec, render)
-    scene, render_options, options = _plan_options(scene, spec, render, options, render_options)
+    scene, options = _plan_options(scene, spec, render, options)
     assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
     native = _plan_native(scene, spec, render, assets, hosts)
     for check in checks:
