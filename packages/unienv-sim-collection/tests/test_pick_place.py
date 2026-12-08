@@ -45,7 +45,7 @@ def _objects(root, monkeypatch):
     package = root / 'objects' / 'fixture' / 'cube'
     package.mkdir(parents=True)
     (package / 'package.json').write_text(json.dumps({
-        'id': 'objects/fixture/cube', 'version': '1.0.0', 'licenses': {'**': 'MIT'},
+        'id': 'objects/fixture/cube', 'version': '0.1.0', 'licenses': {'**': 'MIT'},
         'metadata': {'graspable': True, 'obb': [[0, 0, 0], [.04, .04, .04], [1, 0, 0, 0]]}}))
     (package / 'manifest.json').write_text('{"sources":{"*":"cube.urdf"}}')
     (package / 'cube.urdf').write_text('''<robot name="cube"><link name="cube">
@@ -77,7 +77,7 @@ def _embodiment(variant, backend, request, root, monkeypatch):
             prepare_newton_assets()
             if backend == 'ovphysx':
                 prepare_ovphysx_assets()
-    return Embodiment.from_assembled(f'local://{ASSEMBLY}@1.0.0')
+    return Embodiment.from_assembled(f'local://{ASSEMBLY}@0.1.0')
 
 
 @pytest.mark.b7
