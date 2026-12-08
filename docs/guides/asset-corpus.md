@@ -152,13 +152,16 @@ An asset with only documented gaps is
 are counted as `passed_with_approximation` when no other gaps apply.
 
 For a revision-pinned Linux/NVIDIA sweep, use `scripts/asset_parity_sweep.py`
-from a clean checkout under a dedicated cgroup with `MemoryMax=23500000000`
-and `MemorySwapMax=0`. Pass `--source` for each corpus root, `--package` for
+from a clean checkout. Pass `--source` for each corpus root, `--package` for
 hosted manifests, `--gpu-index` for the dedicated 20 GiB verification GPU,
 and `--host-python backend=/absolute/path/to/python` for each Isaac backend.
 The launcher runs one asset subprocess (plus an isolated host when needed) at
 a time, reserves enough VRAM to keep the device below 20 decimal GB available,
-and records the observed per-process peaks and commit on each row. JSON snapshots
+and records the observed per-process peaks and commit on each row. An RSS
+watchdog terminates a pair at 23.5 decimal GB to leave headroom below the 24 GB
+limit between samples. If a dedicated cgroup with `MemoryMax` at or below
+24 decimal GB and `MemorySwapMax=0` is already in effect, it provides an
+additional kernel-enforced bound; systemd is not required. JSON snapshots
 never combine rows from different revisions. Restart an interrupted run with
 `--resume` and the same arguments to continue from the last recorded pair.
 Resume rejects a changed checkout, settings, or source plan. A budget breach

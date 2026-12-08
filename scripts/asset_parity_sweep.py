@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Strict, single-revision Linux/NVIDIA loaded parity sweep under a hard cgroup cap."""
+"""Strict, single-revision Linux/NVIDIA loaded parity sweep with RSS and VRAM guards."""
 import argparse
 from contextlib import contextmanager
+import ctypes
 import fcntl
 import hashlib
 import json
@@ -17,6 +18,7 @@ from time import sleep
 from _repo import ROOT
 
 HOST_LIMIT = 24_000_000_000
+HOST_RSS_STOP = 23_500_000_000  # Leave headroom between RSS samples.
 GPU_LIMIT = 20_000_000_000
 BACKENDS = ('mujoco', 'mjwarp', 'genesis', 'isaaclab', 'isaaclab-newton', 'mjx')
 
@@ -33,12 +35,77 @@ def revision(expected=None):
 
 
 def cgroup():
-    parent, child = Path('/sys/fs/cgroup'), Path('/proc/self/cgroup').read_text().split('0::')[1].strip()
-    scope = parent / child.lstrip('/')
-    limit = int((scope / 'memory.max').read_text().replace('max', str(HOST_LIMIT + 1)))
-    if limit > HOST_LIMIT or (scope / 'memory.swap.max').read_text().strip() != '0':
-        raise RuntimeError('Run in a dedicated cgroup with MemoryMax <= 24000000000 and MemorySwapMax=0')
-    return scope, limit
+    """Use a dedicated cgroup for extra kernel enforcement when one is configured."""
+    try:
+        child = next(line.removeprefix('0::') for line in Path('/proc/self/cgroup').read_text().splitlines()
+                     if line.startswith('0::'))
+        scope = Path('/sys/fs/cgroup') / child.lstrip('/')
+        limit = int((scope / 'memory.max').read_text())
+        if limit <= HOST_LIMIT and (scope / 'memory.swap.max').read_text().strip() == '0':
+            return scope, limit
+    except (OSError, StopIteration, ValueError):
+        pass
+    return None, None
+
+
+def process_stat(path):
+    # comm is parenthesized and can contain a space or a closing parenthesis.
+    fields = (path / 'stat').read_text().rpartition(') ')[2].split()
+    return int(fields[1]), int(fields[19])  # PPID and start time
+
+
+def descendants(root, exclude):
+    children = {}
+    for path in Path('/proc').iterdir():
+        if not path.name.isdecimal() or int(path.name) in exclude:
+            continue
+        try:
+            parent, start = process_stat(path)
+        except (OSError, IndexError, ValueError):  # process exited or is inaccessible
+            continue
+        children.setdefault(parent, []).append((int(path.name), start))
+    pending = [root]
+    while pending:
+        for pid, start in children.get(pending.pop(), ()):
+            yield pid, start
+            pending.append(pid)
+
+
+def _pidfd_api():
+    try:
+        return os.pidfd_open, signal.pidfd_send_signal
+    except AttributeError:
+        # Some Linux simulator Python builds omit the stdlib bindings.
+        libc = ctypes.CDLL(None, use_errno=True)
+
+        def checked(result):
+            if result < 0:
+                code = ctypes.get_errno()
+                raise OSError(code, os.strerror(code))
+            return result
+
+        def open_pid(pid):
+            return checked(libc.pidfd_open(pid, 0))
+
+        def send(fd, sig):
+            checked(libc.pidfd_send_signal(fd, int(sig), None, 0))
+
+        return open_pid, send
+
+
+def kill_owned(pids):
+    open_pid, send = _pidfd_api()
+    for pid, start in reversed(tuple(pids)):
+        try:
+            # A pidfd also closes the race with PID reuse after reading /proc.
+            fd = open_pid(pid)
+            try:
+                if process_stat(Path(f'/proc/{pid}'))[1] == start:
+                    send(fd, signal.SIGKILL)
+            finally:
+                os.close(fd)
+        except (OSError, IndexError, ValueError):  # captured process is gone
+            pass
 
 
 def _reserve(ready):
@@ -89,26 +156,38 @@ def measured_pair(run_pair, scope, limit, gpu, reserve, free, commit):
         if reserve and reserve.poll() is not None:
             raise RuntimeError('GPU reservation was lost')
         done = Event()
-        peaks = dict(host_rss_kib=0, gpu_mib=0, gpu_budget_hit=False)
-        excluded_pids = {str(os.getpid()), str(reserve.pid) if reserve else ''}
+        peaks = dict(host_rss_kib=0, gpu_mib=0, host_budget_hit=False, gpu_budget_hit=False)
+        owner = os.getpid()
+        excluded = {reserve.pid} if reserve else set()
 
         def children():
-            return set((scope / 'cgroup.procs').read_text().split()) - excluded_pids
+            return dict(descendants(owner, excluded))
 
         def events():
-            return dict(line.split() for line in (scope / 'memory.events').read_text().splitlines())
+            return dict(line.split() for line in (scope / 'memory.events').read_text().splitlines()) if scope else {}
 
         def rss():
-            while not done.is_set():
-                for pid in children():
-                    try:
-                        fields = Path(f'/proc/{pid}/status').read_text().splitlines()
-                    except OSError:
-                        continue
-                    for line in fields:
-                        if line.startswith('VmHWM:'):
-                            peaks['host_rss_kib'] = max(peaks['host_rss_kib'], int(line.split()[1]))
-                done.wait(.04)
+            try:
+                while not done.is_set():
+                    pids = children()
+                    for pid in pids:
+                        try:
+                            fields = Path(f'/proc/{pid}/status').read_text().splitlines()
+                        except OSError:
+                            continue
+                        for line in fields:
+                            if line.startswith('VmHWM:'):
+                                high = int(line.split()[1])
+                                peaks['host_rss_kib'] = max(peaks['host_rss_kib'], high)
+                                if high * 1024 >= HOST_RSS_STOP:
+                                    peaks['host_budget_hit'] = True
+                    if peaks['host_budget_hit']:
+                        kill_owned(pids.items())
+                        return
+                    done.wait(.04)
+            except (OSError, ValueError) as exc:
+                peaks['rss_monitor_unavailable'] = str(exc)
+                kill_owned(children().items())
 
         def vram():
             while not done.is_set():
@@ -118,12 +197,13 @@ def measured_pair(run_pair, scope, limit, gpu, reserve, free, commit):
                                                      text=True, timeout=4)
                 except (OSError, subprocess.SubprocessError):
                     peaks['gpu_monitor_unavailable'] = True
+                    kill_owned(children().items())
                     return
-                pids |= children()
+                pids.update(children())
                 by_pid = {}
                 for line in output.splitlines():
                     fields = line.split()
-                    if len(fields) >= 4 and fields[1] in pids and fields[3].isdigit():
+                    if len(fields) >= 4 and fields[1].isdigit() and int(fields[1]) in pids and fields[3].isdigit():
                         device, pid, usage = int(fields[0]), fields[1], int(fields[3])
                         by_pid[pid] = by_pid.get(pid, 0) + usage
                         # A context on another card isn't proof of compute
@@ -132,11 +212,7 @@ def measured_pair(run_pair, scope, limit, gpu, reserve, free, commit):
                 peaks['gpu_mib'] = max(peaks['gpu_mib'], max(by_pid.values(), default=0))
                 peaks['gpu_budget_hit'] |= peaks['gpu_mib'] * 1024**2 > GPU_LIMIT or reserve.poll() is not None
                 if peaks['gpu_budget_hit']:
-                    for pid in children():
-                        try:
-                            os.kill(int(pid), signal.SIGKILL)
-                        except ProcessLookupError:
-                            pass
+                    kill_owned(children().items())
                     return
 
         before = events()
@@ -150,10 +226,12 @@ def measured_pair(run_pair, scope, limit, gpu, reserve, free, commit):
             for thread in threads:
                 thread.join()
         revision(commit)
-        kills = int(events()['oom_kill']) - int(before['oom_kill'])
-        row.update(audit_commit=commit, resources=dict(peaks, cgroup_limit_bytes=limit, oom_kills=kills,
+        kills = int(events().get('oom_kill', 0)) - int(before.get('oom_kill', 0))
+        row.update(audit_commit=commit, resources=dict(peaks, host_rss_stop_bytes=HOST_RSS_STOP,
+                                                       cgroup_limit_bytes=limit, oom_kills=kills,
                                                        gpu_device=gpu, reserved_free_bytes=free))
-        if kills or peaks['gpu_budget_hit'] or peaks.get('gpu_monitor_unavailable'):
+        if kills or any(peaks.get(key) for key in ('host_budget_hit', 'gpu_budget_hit',
+                                                   'rss_monitor_unavailable', 'gpu_monitor_unavailable')):
             row['status'] = 'incomplete'
             row['items'].append(dict(check='resource_limit', subject=row['source'], category='refused',
                                      status='unavailable', cause='resource_budget', detail=str(row['resources'])))
@@ -234,6 +312,12 @@ def main():
         cli.error(str(exc))
     if {'isaaclab', 'isaaclab-newton'} & set(args.backends) - hosted.keys():
         cli.error('Provide an explicit --host-python for each Isaac backend')
+    try:
+        open_pid, _ = _pidfd_api()
+        os.close(open_pid(os.getpid()))
+        process_stat(Path('/proc/self'))
+    except (AttributeError, OSError) as exc:
+        cli.error(f'Cannot monitor local worker processes (requires Linux with pidfd support): {exc}')
     scope, limit = cgroup()
     commit = revision()
     out = args.out_dir.resolve()
@@ -259,7 +343,9 @@ def main():
     plan = dict(commit=commit, backends=args.backends, inputs=inputs, source_revisions=sources,
                 manifest_sha256=manifests, command=sys.argv, python=sys.executable,
                 settings=dict(gpu=args.gpu_index, samples=args.samples, timeout=args.timeout, seed=args.seed,
-                              visuals=args.visuals, hosts=hosted, workers=workers, host_memory_bytes=limit))
+                              visuals=args.visuals, hosts=hosted, workers=workers,
+                              host_memory_bytes=HOST_LIMIT, host_rss_stop_bytes=HOST_RSS_STOP,
+                              cgroup_limit_bytes=limit))
     status = 0
     from unienv_sim.assets.cache_store import cache_home
 
