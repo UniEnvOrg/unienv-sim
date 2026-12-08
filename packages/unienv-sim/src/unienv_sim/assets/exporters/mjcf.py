@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "15"
+    version = "17"  # retain portable position keyframes through mesh repair
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -33,12 +33,30 @@ class MJCFExporter:
             # it from a standalone source's implicit scene-placement free base.
             if ir.root == "world" and any(j.parent == ir.root and j.type == "floating" for j in ir.joints):
                 spec.add_text(name="unienv_sim_explicit_world_tree", data="1")
-            finish(spec, out)
+            finish(spec, out, keyframes=out.physics and bool(ir.keyframes))
         except AssetError:
             raise
         except Exception as exc:
             raise out.fail("MJCF_EXPORT", exc) from exc
         return out.result(out.root / "asset.xml")
+
+
+def _add_position_keyframes(spec, model, keyframes, default_keyframe):
+    """Write named scalar joint positions, leaving other coordinates at qpos0."""
+    import mujoco as mj
+
+    scalar = (int(mj.mjtJoint.mjJNT_HINGE), int(mj.mjtJoint.mjJNT_SLIDE))
+    columns = {model.joint(i).name: int(model.jnt_qposadr[i]) for i in range(model.njnt)
+               if model.jnt_type[i] in scalar}
+    for name, key in sorted(keyframes.items()):
+        qpos = model.qpos0.copy()
+        for joint, value in key.items():
+            qpos[columns[joint]] = value
+        spec.add_key(name=name, qpos=qpos)
+    if default_keyframe is None and "home" in keyframes:
+        spec.add_text(name="unienv_sim_no_default_keyframe", data="1")
+    elif default_keyframe not in (None, "home"):
+        spec.add_text(name="unienv_sim_default_keyframe", data=default_keyframe)
 
 
 def new_spec(out):
@@ -54,15 +72,19 @@ def new_spec(out):
     return spec
 
 
-def finish(spec, out, filename="asset.xml"):
+def finish(spec, out, filename="asset.xml", *, keyframes=False):
     # Compile with the exact relative filenames that will be serialized.
     # Leave valid native assets unchanged. If MuJoCo names an invalid collision
     # mesh, try the appropriate fallback only on that resource.
     repaired = set()
     while True:
         try:
-            # MuJoCo 4 compiles during to_xml if the spec has no model yet.
-            # This is the same validation path; avoid explicitly compiling first.
+            # Keys need the compiled joint columns. Keep this compile in the
+            # same repair loop; keyless assets still compile only via to_xml.
+            if keyframes:
+                model = spec.compile()
+                _add_position_keyframes(spec, model, out.ir.keyframes, out.ir.default_keyframe)
+                keyframes = False
             xml = spec.to_xml()
             break
         except ValueError as exc:

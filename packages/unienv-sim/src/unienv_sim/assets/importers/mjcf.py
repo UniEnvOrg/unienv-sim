@@ -32,6 +32,7 @@ from ..ir import (
     LoopClosure,
     Mesh,
     PBRMaterial,
+    SCALAR_JOINT_TYPES,
     Plane,
     Sphere,
     Tendon,
@@ -59,7 +60,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "6"
+    version = "8"  # retain an explicitly absent default keyframe
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -95,7 +96,7 @@ class MJCFImporter:
 _XML_UNSUPPORTED = {
     "extension": "plugins", "plugin": "plugins", "flexcomp": "flex", "composite": "composite",
     "flex": "flex", "skin": "skin", "spatial": "spatial_tendon", "pair": "explicit_contact_pair",
-    "sensor": "sensor", "keyframe": "keyframe", "light": "light", "camera": "camera",
+    "sensor": "sensor", "light": "light", "camera": "camera",
     "custom": "custom_data", "hfield": "height_field", "deformable": "deformable",
 }
 
@@ -218,9 +219,30 @@ class _Reader:
             links, joints = links[1:], [joint for joint in joints if joint != top[0]]
             self.f.add("info", "MJCF_FREE_BASE", "isolated free base is represented by the scene root pose and twist",
                        Location("mujoco/worldbody"), "Set initial placement with SceneSpec.")
+        scalar = {j.name for j in joints if j.type in SCALAR_JOINT_TYPES}
+        columns = tuple((name, m.jnt_qposadr[i]) for i, name in enumerate(self.names["joint"]) if name in scalar)
+        keys = {}
+        for i in range(m.nkey):
+            name = m.key(i).name
+            if name:
+                keys[name] = {joint: float(m.key_qpos[i, col]) for joint, col in columns}
+            portable = m.qpos0.copy()
+            for _, col in columns:
+                portable[col] = m.key_qpos[i, col]
+            if (not name or m.key_time[i] or any(np.any(data[i]) for data in (m.key_qvel, m.key_act, m.key_ctrl))
+                    or not np.array_equal(portable, m.key_qpos[i])
+                    or not np.array_equal(m.key_mpos[i], m.body_pos[m.body_mocapid >= 0].ravel())
+                    or not np.array_equal(m.key_mquat[i], m.body_quat[m.body_mocapid >= 0].ravel())):
+                self.unsupported("keyframe", f"key {name or i!r}: only named scalar positions are portable",
+                                 Location(f"mujoco/keyframe/key[{i}]"))
+        default_key = self.spec.text("unienv_sim_default_keyframe")
+        default_name = default_key.data if default_key is not None else "home"
+        if self.spec.text("unienv_sim_no_default_keyframe") is not None:
+            default_name = None
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt,
-                     provenance=self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version))
+                     provenance=self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version),
+                     keyframes=keys, default_keyframe=default_name if default_name in keys else None)
         return self.f.result(ir)
 
     def index_xml(self):
@@ -272,7 +294,9 @@ class _Reader:
                 if item.tag in {"plugin", "extension", "attach", "model"}:
                     self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
                 known_custom = item.tag == "custom" and len(item) and all(
-                    field.tag == "text" and field.get("name") == "unienv_sim_explicit_world_tree" for field in item)
+                    field.tag == "text" and field.get("name") in {
+                        "unienv_sim_explicit_world_tree", "unienv_sim_default_keyframe",
+                        "unienv_sim_no_default_keyframe"} for field in item)
                 generated_flex = item.tag == "flex" and owner is not None and owner.tag == "deformable"
                 if item.tag in {"geom", "flex", "flexcomp", "contact"} and "solmix" in item.attrib:
                     self.f.add("error", "MJCF_REMOVED_SOLMIX", "MuJoCo 4.1 removed per-geom and per-flex solmix", loc,
