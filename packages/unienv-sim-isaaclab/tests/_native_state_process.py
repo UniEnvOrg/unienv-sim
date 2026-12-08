@@ -90,7 +90,10 @@ try:
                     assert value.tobytes() == file['portable/'+key].tobytes(), key
                 assert live_force.tobytes() == file['sensor'].tobytes()
                 if environ.get('UNIENV_NEWTON_ABLATE_WARMSTART'):
-                    residual = np.max(np.abs(after['arm/joint_vel'] - file['next/arm/joint_vel']))
+                    # Different GPU architectures can concentrate the warm-start difference in
+                    # the settled contact body rather than the non-contacting arm.
+                    residual = max(float(np.max(np.abs(value - file['next/'+key]), initial=0.))
+                                   for key, value in after.items())
                     assert residual > 0., residual
                 else:
                     for key, value in after.items():
