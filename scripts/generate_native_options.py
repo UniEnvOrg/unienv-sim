@@ -22,10 +22,10 @@ from unienv_sim.world.native_options import json_value
 # names so misspelled flat keys also fail before importing a backend.
 _ADAPTER_KEYS = {
     'mujoco': ('timestep', 'substeps', 'iterations', 'integrator', 'threads', 'cone', 'impratio', 'render_gpu'),
-    'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph',
+    'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph', 'debug_checks',
                'nconmax', 'nccdmax', 'njmax', 'njmax_nnz'),
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
-            'compilation_cache_dir', 'impl', 'naconmax', 'njmax'),
+            'compilation_cache_dir', 'debug_checks', 'impl', 'naconmax', 'njmax'),
     'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision'),
 }
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',

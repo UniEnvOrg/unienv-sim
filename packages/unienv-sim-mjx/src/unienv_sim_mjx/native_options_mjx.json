@@ -313,8 +313,8 @@
     }
   },
   "physics_adapter_keys": [
-    "debug_checks",
     "compilation_cache_dir",
+    "debug_checks",
     "cone",
     "impl",
     "impratio",
