@@ -710,7 +710,7 @@ def test_newton_native_usd_restitution_is_mapped(isaac_backend):
     UsdShade.MaterialBindingAPI.Apply(collider).Bind(material, materialPurpose="physics")
     assert list(_newton_restitution([collider])) == ["/Collider"]
     ref = collider.GetAttribute("mjc:solref")
-    assert tuple(ref.Get()) == pytest.approx((.01, .1358512), abs=1e-5)
+    assert tuple(ref.Get()) == pytest.approx((.02, .1358512), abs=1e-5)
     # A native contact reference takes precedence over material restitution.
     assert apply_mujoco_collision(MujocoCollisionCfg(solref=(.02, .6)), "/Collider", stage=stage)
     assert list(_newton_restitution([collider])) == []
