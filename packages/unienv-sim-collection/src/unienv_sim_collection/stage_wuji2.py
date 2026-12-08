@@ -76,12 +76,23 @@ def _stage_hand(root, upstream, legacy, side, parity):
         raise ValueError(f"Wuji 2.2 staging requires the audited {side} UniEnv MJCF")
     vendor_xml = f"{VENDOR_PATH}/mjcf/{side}.xml"
     vendor_licence = _pinned(upstream, cache / "LICENSE", "LICENSE")
-    vendor_source = _pinned(upstream, cache / "mjcf" / f"{side}.xml", vendor_xml)
+    vendor_model = cache / "mjcf" / f"{side}.xml"
+    vendor_source = _pinned(upstream, vendor_model, vendor_xml)
     folder.mkdir(parents=True)
     copyfile(cache / "LICENSE", folder / "LICENSE-Wuji")
     for name in ("LICENSE", "NOTICE"):
         (folder / ("LICENSE-UniEnv" if name == "LICENSE" else name)).write_bytes(_git(legacy, "show", f"{UNIENV_REV}:{name}"))
     doc = ET.parse(source)
+    vendor_mount_name = f"{side[0]}_mount"
+    original_mount = ET.parse(vendor_model).find(f"./worldbody/body[@name='{vendor_mount_name}']/inertial")
+    mount = doc.find("./worldbody/body[@name='mount']")
+    if (original_mount is None or mount.find("inertial").attrib != original_mount.attrib
+            or float(original_mount.get("mass")) <= 0):
+        raise ValueError(f"The staged {side} wrist mount must retain the vendor inertial")
+    mount_mesh = f"meshes/{side}/{vendor_mount_name}.STL"
+    if not any(node.get("name") == "mount" and Path(node.get("file")).name == f"{vendor_mount_name}.STL"
+               for node in doc.findall("./asset/mesh")):
+        raise ValueError(f"The staged {side} wrist mount must use the pinned vendor mesh")
     meshes = {}
     for node in doc.findall("./asset/mesh"):
         relative = f"meshes/{side}/{Path(node.get('file')).name}"
@@ -112,6 +123,8 @@ def _stage_hand(root, upstream, legacy, side, parity):
              "sha256": {vendor_xml: vendor_source, "LICENSE": vendor_licence},
              "frame_notes": "mount and tcp follow the physical wrist and palm with identity offsets. "
                             "The right wrist-relative TCP basis is the left rotated 180° about z.",
+             "mount_inertial": {"source": f"{vendor_xml}@{VENDOR_REV}#body={vendor_mount_name}/inertial",
+                               "mass_kg": float(original_mount.get("mass")), "collision_mesh": mount_mesh},
              "modifications": {"license": "Apache-2.0", "source": legacy_path, "rev": UNIENV_REV,
                                "sha256": _LEGACY_SHA[side], "builders": ["scripts/build_fr3_wuji2_mjcf.py", "scripts/build_eef_mjcf.py"],
                                "changes": "Named wrist mount and palm TCP; legacy position gains and root-relative mesh paths."}}

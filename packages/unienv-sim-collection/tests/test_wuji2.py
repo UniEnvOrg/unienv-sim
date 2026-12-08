@@ -65,6 +65,9 @@ def test_wuji2(collection_backend, monkeypatch, record_property):
     hand = {side: Asset.load(f"local://{part}@{VERSION}") for side, part in SIDES.items()}
     for side, asset in hand.items():
         assert {name: frame.link for name, frame in asset.interface.frames.items()} == {"mount": "mount", "tcp": "palm"}
+        mount = next(link for link in asset.ir.links if link.name == "mount")
+        assert mount.inertial.mass == pytest.approx(.069)
+        assert len(mount.collisions) == 1 and mount.collisions[0].geometry.path == f"meshes/{side}/{side[0]}_mount.STL"
         assert tuple(j.name for j in asset.ir.movable_joints) == JOINTS
         assert all((root / SIDES[side] / note).is_file() for note in ("LICENSE-Wuji", "LICENSE-UniEnv", "NOTICE"))
     emb = Embodiment.from_assembled(f"local://{ASSEMBLY}@{VERSION}")

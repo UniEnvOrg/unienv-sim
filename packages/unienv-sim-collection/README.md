@@ -458,6 +458,9 @@ Use `Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@1.0.0")`.
 `fr3__wuji2` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
 can use `wuji2_left` and `wuji2_right`, both exposing `mount` (wrist mount)
 and `tcp` (the physical palm frame), with identity attachment offsets.
+The white vendor `l_mount`/`r_mount` is the actual mounting link, with an
+active collider using its pinned STL. Its 69 g mass and inertia come from the
+matching `inertial` element in the pinned vendor MJCF, not a mesh density fit.
 The legacy TCP bases are mirrored: relative to the wrist mount, the right TCP
 is rotated 180° about z from the left. The joint and pad names agree. The home,
 20 legacy controller gains and the vendor position/effort limits are authored
