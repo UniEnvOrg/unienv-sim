@@ -3,7 +3,6 @@ from argparse import ArgumentParser
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import urlopen
 from xml.etree import ElementTree as ET
 
 from unienv_sim_assets.spec import read_lock, read_spec
@@ -11,7 +10,6 @@ from unienv_sim_assets.spec import read_lock, read_spec
 
 LIBRARY = Path(__file__).resolve().parents[1] / "library"
 FR3 = "robots/parts/arms/fr3"
-STUDIO = "hdri/studio_small_09"
 
 
 def checked(path, digest):
@@ -42,7 +40,7 @@ def shade(source, materials, *, marvin_base):
     return ET.tostring(doc, encoding="utf-8") + b"\n"
 
 
-def prepare(out, *, fr3=None, marvin=None, hdri=None, tier=None, library=LIBRARY):
+def prepare(out, *, fr3=None, marvin=None, tier=None, library=LIBRARY):
     """Reproduce a locked intake from an E3 FR3 stage and an E4 NC stage."""
     out = out.resolve()
     if out.exists():
@@ -62,23 +60,14 @@ def prepare(out, *, fr3=None, marvin=None, hdri=None, tier=None, library=LIBRARY
                 scheme, _, relative = source.partition(":")
                 if scheme != "intake":
                     continue
-                if spec.id == STUDIO:
-                    if hdri is None:
-                        with urlopen(spec.attribution["file"], timeout=30) as response:
-                            data = response.read(8 * 1024 * 1024)
-                    else:
-                        data = hdri.read_bytes()
-                    if sha256(data).hexdigest() != spec.attribution["sha256"]:
-                        raise ValueError("Studio Small 09 differs from the pinned asset-card HDRI")
-                else:
-                    source_dir = fr3 if spec.id == FR3 else marvin
-                    if source_dir is None:
-                        flag = "--fr3-library" if spec.id == FR3 else "--marvin-library"
-                        raise ValueError(f"{spec.id} requires {flag}")
-                    incoming = source_dir / relative
-                    data = checked(incoming, unshaded.get(name, locked.files[name]))
-                    if name in unshaded:
-                        data = shade(data, spec.attribution["materials"], marvin_base=spec.id.endswith("/marvin_base"))
+                source_dir = fr3 if spec.id == FR3 else marvin
+                if source_dir is None:
+                    flag = "--fr3-library" if spec.id == FR3 else "--marvin-library"
+                    raise ValueError(f"{spec.id} requires {flag}")
+                incoming = source_dir / relative
+                data = checked(incoming, unshaded.get(name, locked.files[name]))
+                if name in unshaded:
+                    data = shade(data, spec.attribution["materials"], marvin_base=spec.id.endswith("/marvin_base"))
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
                 dest = root / relative
@@ -93,6 +82,5 @@ if __name__ == "__main__":
     parser.add_argument("--repo", choices=("public", "nc"), help="prepare only one tier (default: both)")
     parser.add_argument("--fr3-library", type=Path, help="local E3 stage with the pinned Menagerie FR3")
     parser.add_argument("--marvin-library", type=Path, help="local E4 stage with the gated Marvin inputs")
-    parser.add_argument("--hdri", type=Path, help="local copy of the pinned 2K HDRI (otherwise downloaded)")
     args = parser.parse_args()
-    prepare(args.out, fr3=args.fr3_library, marvin=args.marvin_library, hdri=args.hdri, tier=args.repo)
+    prepare(args.out, fr3=args.fr3_library, marvin=args.marvin_library, tier=args.repo)
