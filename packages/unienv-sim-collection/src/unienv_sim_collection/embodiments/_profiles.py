@@ -1,0 +1,61 @@
+"""Control profiles by asset part ID; physical parameters belong to the assets."""
+from dataclasses import dataclass, field
+from math import isfinite
+from typing import Any, Mapping
+
+from unienv_sim.scene.spec import Vec3
+
+
+@dataclass(frozen=True)
+class GripperProfile:
+    """Map a scalar action to physical position targets: q = scale * u + offset."""
+
+    joints: tuple[str, ...]
+    scale: tuple[float, ...]
+    offset: tuple[float, ...]
+    width: float
+    depth: float
+    finger_width: float
+    finger_thickness: float
+    approach_axis: Vec3
+    open_axis: Vec3
+    pads: tuple[str, ...]
+    open: float = -1.
+    close: float = 1.
+
+    def __post_init__(self):
+        if not self.joints or len(set(self.joints)) != len(self.joints) or not (
+                len(self.joints) == len(self.scale) == len(self.offset)):
+            raise ValueError("Gripper joints must be distinct and each needs a scale and offset")
+        if not all(map(isfinite, (*self.scale, *self.offset, self.open, self.close))) or self.open >= self.close:
+            raise ValueError("Gripper command map must be finite with open < close")
+
+
+@dataclass(frozen=True)
+class HandProfile:
+    joints: tuple[str, ...]
+    pads: Mapping[str, str]
+    synergies: Mapping[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class ArmControl:
+    joints: tuple[str, ...]
+    reference_speed: float | None = None
+
+
+@dataclass(frozen=True)
+class EefControl:
+    gripper: GripperProfile | None = None
+    hand: HandProfile | None = None
+
+
+ARMS: Mapping[str, ArmControl] = {
+    "fr3": ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4),
+}
+EEFS: Mapping[str, EefControl] = {
+    "franka_hand": EefControl(gripper=GripperProfile(
+        joints=("finger_joint1", "finger_joint2"), scale=(-.02, -.02), offset=(.02, .02),
+        width=.08, depth=.02, finger_width=.022, finger_thickness=.01,
+        approach_axis=(0., 0., 1.), open_axis=(0., 1., 0.), pads=("left_finger", "right_finger"))),
+}

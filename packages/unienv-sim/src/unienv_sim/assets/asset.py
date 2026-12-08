@@ -194,6 +194,7 @@ class Asset:
         self._strict_sources = {}
         self._manifest = None
         self._interface = self._composition = None
+        self._composition_names = MappingProxyType({})
         self._replaying_composition = False
         self._recorded_package = self._recorded_sources = None
 
@@ -202,9 +203,10 @@ class Asset:
         """Compose existing assets into one canonical entity, without loading any simulator."""
         from .composition import graft
 
-        ir, _ = graft(c, {part: asset.ir for part, asset in c.parts.items()})
+        ir, names = graft(c, {part: asset.ir for part, asset in c.parts.items()})
         asset = cls(replace_ir(ir, name=name), overrides=overrides)
         asset._interface, asset._composition = c.interface, c
+        asset._composition_names = MappingProxyType(names)
         asset._sources, asset._supplied, asset._strict = dict(c.sources), bool(c.sources), c.strict
         for key, value in asset._sources.items():
             if isinstance(value, Alternatives):
@@ -436,6 +438,11 @@ class Asset:
     @property
     def composition(self) -> Composition | None:
         return self._composition
+
+    @property
+    def composition_names(self):
+        """Canonical name to (immediate part ID, name in that part)."""
+        return self._composition_names
 
     @property
     def interface(self) -> PartInterface | None:
