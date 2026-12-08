@@ -429,11 +429,56 @@
   probe: test_parity.py::test_kinematic_taxel_is_not_a_native_pressure_provider
 - feature: adapter.batch_checkpoint
   rung: native
-  fallback: Use the scene checkpoint array record for whole-batch restore into the same live compilation only, or save a standalone native .gstraj file.
-  reason: The 1.4.6 SceneCheckpoint protocol restores solver integration state; the portable adapter does not deserialize pickles.
+  fallback: Use the array record for a matching rigid batch, or write a Genesis-only .gstraj file. Never deserialize a checkpoint object from a UniEnv packet.
+  reason: >-
+    The installed 1.4.6 SceneCheckpoint copies solver arrays and validates the destination layout.
+    The adapter checks the received array schema and replaces only the destination template's solver arrays.
+    No source model identifier or layout token travels in the packet.
+    It saves managed last-solve sensor samples that the native restart clears.
+    The [1.4.5 Checkpoints guide](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html) describes the record and same-layout requirement. The [1.4.6 release/changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6) retains this API; 1.4.7 separately expands solver and coupler capability reporting (#3766).
+  checked_with: {genesis-world: '1.4.6', quadrants: '1.4.0'}
+  recheck_when: SceneCheckpoint layout changes or independent row restore is supported.
+  probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
+- feature: adapter.batch_checkpoint.indices
+  rung: exact
+  fallback: Check the storage bounds of indices and counts in the rigid checkpoint before loading arrays.
+  reason: >-
+    [Genesis 1.4.5 checkpoint docs](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html)
+    document the scene-level load; the [1.4.6 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6)
+    retains solver snapshots. Installed 1.4.6 RigidSolver.save_checkpoint exposes flat array keys, including topology and
+    contact indices described in utils/array_class.py. The adapter checks addressing bounds, not physics values or scene identity.
   checked_with: {genesis-world: '1.4.6'}
-  recheck_when: SceneCheckpoint layout changes or the scene checkpoint is supported with adapter slot state.
-  probe: test_checkpoint.py::test_native_batch_checkpoint
+  recheck_when: Genesis provides checked array-level restore or changes the rigid checkpoint schema.
+  probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
+- feature: adapter.batch_checkpoint.boundary
+  rung: exact
+  fallback: Use fused RigidSolver.save_checkpoint with boundary_only=True when the full-scene schema matches; use Scene.__setstate__ for restore.
+  reason: >-
+    The [Checkpoints guide](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html)
+    and [1.4.6 release changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6) describe checkpoint
+    and differentiable replay. Installed 1.4.6 base_solver.py documents boundary-only saves and fused device copies.
+    Match INFO, STATE and DERIVED against a full local record and allow only verified unused placeholders. The fused load
+    path does not send state-change notifications or restart the simulator, recorders and sensor caches as Scene.__setstate__
+    does, so retain the scene restore and full-record fallback rather than calling those private restart hooks.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: A scene checkpoint can use the fused restore while retaining its lifecycle and sensor invalidation.
+  probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
+- feature: adapter.batch_checkpoint.recording
+  rung: refused
+  fallback: Use a one-environment Genesis world for L2 per-env recording, use L0/L1, or store the whole-batch packet separately.
+  reason: >-
+    Installed Genesis 1.4.6 checkpoint arrays have mixed row axes and shared values, and Scene.__setstate__ requires the entire matching EnvironmentLayout. The [Checkpoints guide (1.4.5)](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html) documents a scene record, not independent env trajectories; [1.4.6 and 1.4.7 releases/changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases) do not add a row checkpoint protocol.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Upstream exposes row checkpointing or UniEnv adds whole-batch episode storage.
+  probe: test_parity.py::test_l2_episode_records_one_genesis_env_and_refuses_to_split_batch
+- feature: adapter.batch_checkpoint.callbacks
+  rung: refused
+  fallback: Use recordable native declarations or a portable packet.
+  reason: >-
+    Installed Genesis 1.4.6 Scene._reject_unexportable warns that callbacks are left out. The [1.4.5 Checkpoints guide](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html) notes that the checkpoint omits callbacks; [1.4.6 and 1.4.7 GitHub releases/changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases) do not add a way to restore arbitrary callback state.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: Native checkpoints can capture and restore unrecordable physics callback state.
+  probe: test_parity.py::test_native_checkpoint_refuses_unrecordable_physics_callback
 - feature: adapter.soft_batch_checkpoint
   rung: refused
   fallback: Use portable state and the existing MPM stress packet; full rigid snapshots do not replace these paths.

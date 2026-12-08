@@ -61,3 +61,22 @@
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: Warp exports a device-callable contact force decoder and its input vector type.
   probe: test_sensors.py::test_sensor_analytics
+- feature: physics.native_state
+  rung: exact
+  fallback: Copy nonempty row-batched integration, parameters and last-solve inputs on device; update kinematics with the existing pose graph. Copy extra motion and wrench fields only for declared derived sensors.
+  reason: Tested current L0/L1 and contact/IMU/tactile/wrench match bitwise in a fresh process. This does not promise bitwise continuation through a subsequent nondeterministic GPU solve.
+  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  recheck_when: MuJoCo Warp changes its public Data fields or constraint/sensor layout.
+  probe: test_checkpoint.py::test_native_checkpoint_cross_process
+- feature: physics.native_state.sleeping
+  rung: refused
+  fallback: Disable sleeping for native checkpoints or use portable state.
+  reason: >-
+    Installed MuJoCo Warp 4.0.1 has additional mutable sleeping state not carried by the adapter's packed integration fields.
+    The [MuJoCo Warp documentation](https://mujoco.readthedocs.io/en/stable/mjwarp/index.html) and
+    [MuJoCo Warp GitHub releases](https://github.com/google-deepmind/mujoco_warp/releases) do not specify a portable
+    fixed-size sleep checkpoint; the [MuJoCo changelog](https://mujoco.readthedocs.io/en/stable/changelog.html#version-4-0-1-november-11-2026)
+    and simulation guide likewise distinguish persistent sleep data from integration state.
+  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  recheck_when: A portable sleeping checkpoint layout is verified.
+  probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping

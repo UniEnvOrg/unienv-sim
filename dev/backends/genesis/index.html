@@ -7328,6 +7328,8 @@
       
         
       
+        
+      
     
     
     
@@ -7703,6 +7705,34 @@
     
   
     make
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/native_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    native_checkpoint
   
 
     
@@ -9095,7 +9125,7 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <li><strong>End-effector control.</strong> <code>EEFPoseController</code> defaults to a batched native Genesis IK override that keeps the portable action, limits and L1 state; <code>solver="portable"</code> selects PyRoki (or NumPy). Native IK solves an open tree and does not enforce loop or tendon constraints on the controlled path; named TCP offsets and selected arm joints are respected.</li>
 <li><strong>Sensors.</strong> IMU is native. The Range node uses native <code>Lidar</code> (an alias for <code>Raycaster</code>) with the authored ray directions; it defaults to the derived raycast when the mount link has colliders, because the native probe cannot exclude its own mount. The <code>Contact</code> component defaults to the solver query. For ordinary rigid entities in scenes without slots or deformables, <code>Contact(..., native_force=True)</code> opts into <code>ContactForce</code> mapped from link to world coordinates; it costs extra work and still does not supply points. At 2,048 box/floor environments on an RTX PRO 6000 Blackwell Max-Q, median synchronized step/read times were 1.13/0.28 ms (default), 1.88/0.57 ms (native), and 0.72 ms per step with no Contact component (five windows of 150 calls each). A standalone <code>sensor</code> native element with <code>type="contact_force"</code> reads the raw vector. The native <code>Contact</code> predicate is available as a <code>sensor</code> native element with <code>type="contact"</code> and <code>mount=[entity, link]</code>.</li>
 <li><strong>Shaft effort and tactile pressure.</strong> <code>JointTorqueNode</code> uses the portable applied-actuator effort in Genesis; forcing its Genesis-native provider is refused. Read the separate shaft measurement as a raw <code>NativeElement</code> (<code>kind="sensor"</code>, data <code>{"type": "joint_torque", "entity": "arm", "joints": [...]}</code>) using <code>read_ground_truth()</code>. This is <code>joint_shaft_effort</code>, not <code>actuator_effort</code>. A 1.2 s sinusoidal probe (armature 0.5, damping 2, friction 0.5) differed by <strong>6.01 Nm peak</strong>, <strong>5.45 Nm RMS</strong>, or <strong>254%</strong> of peak commanded effort. <code>KinematicTaxel</code> is refused for the native pressure contract: it reported the same <strong>93.92 Pa</strong> for 0.2, 2 and 20 kg. The derived <code>TactileNode</code> bins actual solver contact forces instead. Native range error was 0.12 µm on the analytic fixture. Force/torque remains a rigid-subtree estimate, not a native constraint-wrench readout; weld/loop, tendon or coupling cuts and unreported external forces or rigid-soft moments are not supported.</li>
-<li><strong>Checkpoints.</strong> <code>state(include_native=True)</code> / <code>write_state(packet)</code> use Genesis's native whole-batch checkpoint on the same live compiled rigid scene without slots; the shared checkpoint probe verifies bitwise portable replay from the native packet alone. The per-compile ticket rejects reloads, different worlds/processes and partial masks. The probe payload is approximately 147 kB per environment; sensor and camera runtime histories are not in it. Existing masked state and MPM stress packets are unchanged. <code>save_native_checkpoint(path)</code> writes a standalone <code>.gstraj</code> (Genesis data only). Sensor histories and recorders restart on restore; this is not a checkpoint of the application or renderer.</li>
+<li><strong>Checkpoints.</strong> <code>native_state_space</code>, <code>native_state()</code> and <code>write_native_state()</code> expose one whole-batch rigid record, without slots. The loader checks the array schema and index bounds, using the destination scene’s local Genesis record template. The caller must supply the same scene and backend. A fresh CPU or CUDA process can restore the same scene at the same batch width; the conformance fixture reproduced portable state, controller leaves, IMU and contact observations bitwise. Masks selecting fewer than all rows are refused. <code>state(include_native=True)</code> is the combined compatibility form; the separate packed MPM stress path is unchanged. The per-environment recording writer supports Genesis L2 only for <code>num_envs=1</code>. <code>save_native_checkpoint(path)</code> still writes a standalone Genesis <code>.gstraj</code> with no adapter state. Raw native sensor histories, recorders, and renderer state are not part of the L2 contract.</li>
 <li>Geometry scale accepts a positive scalar or equal XYZ triple, fixed at build; scale distributions are refused. It preserves density; <code>ObjectSpec.mass</code> sets the final mass in kilograms. Scaled joint defaults and named camera mounts use the selected choice’s scaled canonical frames, including in split and hosted rendering.</li>
 </ul>
 <p>Genesis loads URDF + GLB exports, generated from the canonical IR (<code>asset_targets=("urdf+glb",)</code>), so it keeps the declared PBR channels on its rasterizer. An entity-wide <code>mesh_approximation</code> request is <strong>mapped</strong> to <code>FileMorph</code>: <code>mesh</code> disables convexification, <code>convex_hull</code> disables decomposition, and <code>convex_decomposition</code> decomposes when the hull differs from the mesh. <code>options={"mesh_collision": {...}}</code> can supply Genesis's <code>decompose_object_error_threshold</code>, <code>decompose_robot_error_threshold</code> or a <code>coacd_options</code> mapping for the decomposition path. Mixed or partly unspecified requests retain default cooking and report an approximation; the adapter does not change individual geoms through parser internals.</p>
@@ -9903,11 +9933,43 @@ was found in those engine/docs trees). The latest docs include features from
 </tr>
 <tr>
 <td><code>adapter.batch_checkpoint</code></td>
-<td><strong>native</strong>: Use the scene checkpoint array record for whole-batch restore into the same live compilation only, or save a standalone native .gstraj file.</td>
-<td>The 1.4.6 SceneCheckpoint protocol restores solver integration state; the portable adapter does not deserialize pickles.</td>
+<td><strong>native</strong>: Use the array record for a matching rigid batch, or write a Genesis-only .gstraj file. Never deserialize a checkpoint object from a UniEnv packet.</td>
+<td>The installed 1.4.6 SceneCheckpoint copies solver arrays and validates the destination layout. The adapter checks the received array schema and replaces only the destination template's solver arrays. No source model identifier or layout token travels in the packet. It saves managed last-solve sensor samples that the native restart clears. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">1.4.5 Checkpoints guide</a> describes the record and same-layout requirement. The <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6">1.4.6 release/changelog</a> retains this API; 1.4.7 separately expands solver and coupler capability reporting (#3766).</td>
+<td><code>genesis-world 1.4.6</code>, <code>quadrants 1.4.0</code></td>
+<td>SceneCheckpoint layout changes or independent row restore is supported.</td>
+<td><code>test_checkpoint.py::test_genesis_native_checkpoint_cross_process</code></td>
+</tr>
+<tr>
+<td><code>adapter.batch_checkpoint.indices</code></td>
+<td><strong>exact</strong>: Check the storage bounds of indices and counts in the rigid checkpoint before loading arrays.</td>
+<td><a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">Genesis 1.4.5 checkpoint docs</a> document the scene-level load; the <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6">1.4.6 release</a> retains solver snapshots. Installed 1.4.6 RigidSolver.save_checkpoint exposes flat array keys, including topology and contact indices described in utils/array_class.py. The adapter checks addressing bounds, not physics values or scene identity.</td>
 <td><code>genesis-world 1.4.6</code></td>
-<td>SceneCheckpoint layout changes or the scene checkpoint is supported with adapter slot state.</td>
-<td><code>test_checkpoint.py::test_native_batch_checkpoint</code></td>
+<td>Genesis provides checked array-level restore or changes the rigid checkpoint schema.</td>
+<td><code>test_checkpoint.py::test_genesis_native_checkpoint_cross_process</code></td>
+</tr>
+<tr>
+<td><code>adapter.batch_checkpoint.boundary</code></td>
+<td><strong>exact</strong>: Use fused RigidSolver.save_checkpoint with boundary_only=True when the full-scene schema matches; use Scene.<strong>setstate</strong> for restore.</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">Checkpoints guide</a> and <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6">1.4.6 release changelog</a> describe checkpoint and differentiable replay. Installed 1.4.6 base_solver.py documents boundary-only saves and fused device copies. Match INFO, STATE and DERIVED against a full local record and allow only verified unused placeholders. The fused load path does not send state-change notifications or restart the simulator, recorders and sensor caches as Scene.<strong>setstate</strong> does, so retain the scene restore and full-record fallback rather than calling those private restart hooks.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>A scene checkpoint can use the fused restore while retaining its lifecycle and sensor invalidation.</td>
+<td><code>test_checkpoint.py::test_genesis_native_checkpoint_cross_process</code></td>
+</tr>
+<tr>
+<td><code>adapter.batch_checkpoint.recording</code></td>
+<td><strong>refused</strong>: Use a one-environment Genesis world for L2 per-env recording, use L0/L1, or store the whole-batch packet separately.</td>
+<td>Installed Genesis 1.4.6 checkpoint arrays have mixed row axes and shared values, and Scene.<strong>setstate</strong> requires the entire matching EnvironmentLayout. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">Checkpoints guide (1.4.5)</a> documents a scene record, not independent env trajectories; <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">1.4.6 and 1.4.7 releases/changelog</a> do not add a row checkpoint protocol.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Upstream exposes row checkpointing or UniEnv adds whole-batch episode storage.</td>
+<td><code>test_parity.py::test_l2_episode_records_one_genesis_env_and_refuses_to_split_batch</code></td>
+</tr>
+<tr>
+<td><code>adapter.batch_checkpoint.callbacks</code></td>
+<td><strong>refused</strong>: Use recordable native declarations or a portable packet.</td>
+<td>Installed Genesis 1.4.6 Scene._reject_unexportable warns that callbacks are left out. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">1.4.5 Checkpoints guide</a> notes that the checkpoint omits callbacks; <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">1.4.6 and 1.4.7 GitHub releases/changelog</a> do not add a way to restore arbitrary callback state.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Native checkpoints can capture and restore unrecordable physics callback state.</td>
+<td><code>test_parity.py::test_native_checkpoint_refuses_unrecordable_physics_callback</code></td>
 </tr>
 <tr>
 <td><code>adapter.soft_batch_checkpoint</code></td>

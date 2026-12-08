@@ -7126,6 +7126,8 @@
       
         
       
+        
+      
     
     
     
@@ -7501,6 +7503,34 @@
     
   
     make
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/world/native_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    native_checkpoint
   
 
     
@@ -8012,10 +8042,54 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.world" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;world
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.backend" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.engine_versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;engine_versions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.rung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;rung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;space
       
     </span>
   </a>
@@ -8038,6 +8112,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;valid_indices
       
     </span>
   </a>
@@ -8683,10 +8768,54 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.world" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;world
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.backend" class="md-nav__link">
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.engine_versions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;engine_versions
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.rung" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;rung
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.space" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;space
       
     </span>
   </a>
@@ -8709,6 +8838,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;validate
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;valid_indices
       
     </span>
   </a>
@@ -8747,7 +8887,7 @@
 <a id="unienv_sim_mujoco.checkpoint"></a>
     <div class="doc doc-contents first">
 
-        <p>Packed, opt-in native checkpoints tied to a live compiled world.</p>
+        <p>Device-native packed checkpoints for the MuJoCo family.</p>
 
 
 
@@ -8771,7 +8911,7 @@
             <td><code><a class="autorefs autorefs-internal" title="            Checkpoint (unienv_sim_mujoco.checkpoint.Checkpoint)" href="#unienv_sim_mujoco.checkpoint.Checkpoint">Checkpoint</a></code></td>
             <td>
               <div class="doc-md-description">
-                
+                <p>Attach informational engine versions to the shared array schema.</p>
               </div>
             </td>
           </tr>
@@ -8803,12 +8943,16 @@
 
 
 <a href="#unienv_sim_mujoco.checkpoint.Checkpoint" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Checkpoint</span><span class="p">(</span><span class="n">backend</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Checkpoint</span><span class="p">(</span><span class="n">world</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+            <p class="doc doc-class-bases">
+              Bases: <code><a class="autorefs autorefs-internal" title="            NativeCheckpoint (unienv_sim.world.native_checkpoint.NativeCheckpoint)" href="../../unienv_sim/world/native_checkpoint/#unienv_sim.world.native_checkpoint.NativeCheckpoint">NativeCheckpoint</a></code></p>
 
 
+
+        <p>Attach informational engine versions to the shared array schema.</p>
 
 
 
@@ -8831,6 +8975,14 @@
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            space (unienv_sim_mujoco.checkpoint.Checkpoint.space)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.space">space</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            pack (unienv_sim_mujoco.checkpoint.Checkpoint.pack)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.pack">pack</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -8842,7 +8994,15 @@
               <td><code><a class="autorefs autorefs-internal" title="            validate (unienv_sim_mujoco.checkpoint.Checkpoint.validate)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.validate">validate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Validate recursively before any native buffer or controller is changed.</p>
+                  <p>Reject incompatible arrays or out-of-bound indices, not physics values.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            valid_indices (unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices">valid_indices</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
                 </div>
               </td>
             </tr>
@@ -8863,12 +9023,57 @@
       </thead>
       <tbody>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            world
+
+
+  
+      instance-attribute
+   (unienv_sim_mujoco.checkpoint.Checkpoint.world)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.world">world</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="            backend
 
 
   
       instance-attribute
    (unienv_sim_mujoco.checkpoint.Checkpoint.backend)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.backend">backend</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            engine_versions
+
+
+  
+      instance-attribute
+   (unienv_sim_mujoco.checkpoint.Checkpoint.engine_versions)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.engine_versions">engine_versions</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            rung
+
+
+  
+      instance-attribute
+   (unienv_sim_mujoco.checkpoint.Checkpoint.rung)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.rung">rung</a></code></td>
             <td>
             </td>
             <td>
@@ -8895,6 +9100,28 @@
 
 
 
+<h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.world" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">world</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim_mujoco.checkpoint.Checkpoint.world" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.world.native_checkpoint.NativeCheckpoint(world)">world</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.backend" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">backend</span>
 
@@ -8904,7 +9131,51 @@
   </span>
 
 <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.backend" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">backend</span> <span class="o">=</span> <span class="n"><span title="unienv_sim_mujoco.checkpoint.Checkpoint(backend)">backend</span></span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">backend</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.world.native_checkpoint.NativeCheckpoint(world)">world</span></span><span class="o">.</span><span class="n"><span title="unienv_sim.world.native_checkpoint.NativeCheckpoint(world).backend_name">backend_name</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.engine_versions" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">engine_versions</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim_mujoco.checkpoint.Checkpoint.engine_versions" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">engine_versions</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.world.native_checkpoint.NativeCheckpoint(engine_versions)">engine_versions</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.rung" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">rung</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim_mujoco.checkpoint.Checkpoint.rung" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">rung</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.world.native_checkpoint.NativeCheckpoint(rung)">rung</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -8919,12 +9190,30 @@
 <div class="doc doc-object doc-function">
 
 
+<h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.space" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">space</span>
+
+
+<a href="#unienv_sim_mujoco.checkpoint.Checkpoint.space" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">space</span><span class="p">(</span><span class="n">layout</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.pack" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">pack</span>
 
 
 <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.pack" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">pack</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="n">payload</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">pack</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -8947,7 +9236,25 @@
 
     <div class="doc doc-contents ">
 
-        <p>Validate recursively before any native buffer or controller is changed.</p>
+        <p>Reject incompatible arrays or out-of-bound indices, not physics values.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">valid_indices</span>
+
+
+<a href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">valid_indices</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">array</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
 
 
     </div>

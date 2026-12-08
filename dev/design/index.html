@@ -7123,6 +7123,8 @@
       
         
       
+        
+      
     
     
     
@@ -7498,6 +7500,34 @@
     
   
     make
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/world/native_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    native_checkpoint
   
 
     
@@ -10600,9 +10630,9 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td><strong>L2 native</strong></td>
-<td>Everything under <code>_native.&lt;backend&gt;</code>: MuJoCo <code>mjData</code> warm starts and activations, PhysX buffers, Genesis solver state, MPM deformation gradients and plastic state.</td>
-<td>❌ no, same backend only</td>
-<td>Exact save / restore and deterministic branching (e.g. tree search).</td>
+<td>Everything under <code>_native.&lt;backend&gt;</code>: integration state (e.g. MuJoCo warm starts and activations), runtime parameters and core controller state.</td>
+<td>❌ no, matching backend and compiled model only</td>
+<td>Native replay; exact restore where verified, approximate otherwise.</td>
 </tr>
 </tbody>
 </table>
@@ -11820,6 +11850,11 @@ can force a documented path for verification.</p>
 <td>Recording format</td>
 <td>Images, state, or both</td>
 <td>Decided: state is the source of truth (L0 / L1 per step, scene and seeds per episode) in UniEnvPy's replay buffers; images only on request; LeRobot export through <code>unienv_data</code>.</td>
+</tr>
+<tr>
+<td>First-class L2 native state</td>
+<td>Always extract L1, or expose a native-only snapshot and restore path</td>
+<td>Decided: <code>native_state_space</code>, <code>native_state(mask)</code> and <code>write_native_state(packet, mask)</code> carry fixed device-resident arrays including controller state. Load arrays as-is; validate only schema and indices used to address storage. No model identity or recorded-version gate. Callers must rebuild the same scene and backend; a compatible shape does not make physics defined in a different scene. <code>state()</code> derives portable L0/L1 and the compatibility flag returns both. <code>NativeReplay</code> uses native-only recordings without stepping; backend and version provenance are informational. Save integration memory, mutable parameters and the last-solve inputs needed by sensors; recompute other derived values where possible.</td>
 </tr>
 <tr>
 <td>Sensor realism</td>

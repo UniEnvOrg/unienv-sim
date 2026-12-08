@@ -7217,6 +7217,8 @@
       
         
       
+        
+      
     
     
     
@@ -7592,6 +7594,34 @@
     
   
     make
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/native_checkpoint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    native_checkpoint
   
 
     
@@ -8914,6 +8944,14 @@ For measured throughput, first-call compilation, render sync and drift, see
 <td><code>mujoco-mjx 4.0.1</code></td>
 <td>MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.</td>
 <td><code>test_sensors.py::test_sensor_analytics</code></td>
+</tr>
+<tr>
+<td><code>physics.native_state</code></td>
+<td><strong>exact</strong>: Keep integration arrays, row model parameters, and only last-solve inputs consumed by exposed sensors. Restore with a device-side forward pass and overlay the last-solve sample.</td>
+<td>The <a href="https://mujoco.readthedocs.io/en/4.0.1/mjx.html">4.0.1 MJX API</a> exposes Data and forward. The installed 4.0.1 JAX Data moves contact, efc_force and cinert to the implementation-specific payload; the pinned bridge uses Data.tree_replace for these fields. Contact geometry/frames, force multipliers, and native sensor samples cannot be recovered by evaluating the next pose. Intermediate matrices, Jacobians and collision workspace are not recorded. The compact format is tested for bitwise L0/L1 and sensor reads in a separate process.</td>
+<td><code>mujoco 4.0.1</code>, <code>mujoco-mjx 4.0.1</code></td>
+<td>The MJX functional state schema or engine version changes.</td>
+<td><code>test_checkpoint.py::test_native_checkpoint_cross_process</code></td>
 </tr>
 </tbody>
 </table>
