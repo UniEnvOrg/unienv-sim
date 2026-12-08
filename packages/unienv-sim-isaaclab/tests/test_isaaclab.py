@@ -1304,7 +1304,7 @@ def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs, layers
     # Give each patch an in-env support; accelerate just one row onto it.
     # The 1024×3 case must keep real cloth/rigid interactions, not only build a view.
     scene.objects = [ObjectSpec(f"support{i}", asset("box.urdf"), fixed=True,
-                                pose=Pose((.15, .32*i, 1.38)), scale=1.3) for i in range(layers)]
+                                pose=Pose((.15, .32*i, 1.299)), scale=2.2) for i in range(layers)]
     start = time.monotonic()
     world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=num_envs, options={"env_spacing": 2.}))
     setup = time.monotonic() - start
