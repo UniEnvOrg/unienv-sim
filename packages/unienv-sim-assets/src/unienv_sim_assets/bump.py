@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal
 
-from unienv_sim.assets import Asset, AssetError, AssetIR, Mesh, Plane
+from unienv_sim.assets import Asset, AssetError, AssetIR, Box, Mesh, Plane
 from unienv_sim.assets._consistency import compare_cached
 from unienv_sim.assets._kinematics import matrix
 from unienv_sim.assets._rename import rename_ir
@@ -32,14 +32,6 @@ _B7 = {
 
 class MissingBackendSpec(UnienvSimError):
     """A B7 source selection cannot be certified without its adapter declaration."""
-
-
-def _needs_backend_selection(asset):
-    return asset.composition is not None or any(
-        not (key.endswith(":render") or "." in key) and (
-            key != asset._canonical or isinstance(value, Alternatives) or
-            asset._joint_map.get(key) or asset._body_map.get(key))
-        for key, value in asset.sources.items())
 
 
 def _require_backend_specs(*assets):
@@ -136,8 +128,6 @@ def _dynamics_changes(a, b, tolerance):
             if g.name in geoms:
                 h = geoms[g.name]
                 yield from _scalar_changes(g.contact, h.contact, tolerance, f"{before.name}/{g.name}.contact")
-                yield from _scalar_changes(g.mesh_approximation, h.mesh_approximation, tolerance,
-                                           f"{before.name}/{g.name}.mesh_approximation")
     for j, k in zip(a.joints, b.joints):
         for key in keys:
             yield from _scalar_changes(getattr(j, key), getattr(k, key), tolerance, f"{j.name}.{key}")
@@ -151,7 +141,7 @@ def _dynamics_changes(a, b, tolerance):
 
 
 def _geometry_equal(a, b, g, h):
-    if g.origin != h.origin:
+    if g.origin != h.origin or getattr(g, "mesh_approximation", None) != getattr(h, "mesh_approximation", None):
         return False
     x, y = g.geometry, h.geometry
     # Normals and UVs affect appearance, not the shape.
@@ -184,57 +174,86 @@ def _mesh(ir, geom):
 
 
 def _solid(ir, geom):
-    if isinstance(geom.geometry, Plane):
-        raise ValueError("a plane has no solid volume")
+    import numpy as np
+
+    # A tessellated curved primitive is not its exact surface or volume.
+    if not isinstance(geom.geometry, (Box, Mesh, TriangleMesh)):
+        raise ValueError("no certified polyhedral solid for this geometry")
+    approximation = getattr(geom, "mesh_approximation", None)
+    if approximation not in (None, "mesh", "convex_hull"):
+        raise ValueError(f"cannot determine the effective {approximation} solid")
     mesh = _mesh(ir, geom)
-    if getattr(geom, "mesh_approximation", None) == "convex_hull":
-        # This hull is the authored physical collider, unlike an envelope of
-        # multiple colliders, which would fill real gaps between pieces.
+    if approximation == "convex_hull":
         mesh = mesh.convex_hull
-    # The conversion can split vertices at UV/material boundaries. Rejoin
-    # coincident positions without filling holes or changing the surface.
-    mesh.merge_vertices(merge_tex=True, merge_norm=True)
+    # Rejoin exactly coincident render vertices, without rounding away gaps.
+    vertices, remap = np.unique(mesh.vertices, axis=0, return_inverse=True)
+    mesh.faces = remap[mesh.faces]
+    mesh.vertices = vertices
     mesh.fix_normals()
-    if not mesh.is_volume:
+    if not mesh.is_volume or not isfinite(mesh.volume):
         raise ValueError("mesh is not a watertight solid")
     return mesh
 
 
 def _union(ir, geoms):
-    from trimesh.boolean import union
-
     parts = [_solid(ir, g) for g in geoms]
-    mesh = parts[0] if len(parts) == 1 else union(parts, engine="manifold")
-    if not mesh.is_volume:
+    if len(parts) == 1:
+        return parts[0]
+
+    from manifold3d import Manifold, Mesh64, OpType
+    from trimesh import Trimesh
+
+    # Keep input precision: trimesh's Manifold wrapper casts vertices to float32.
+    solids = [Manifold(Mesh64(p.vertices, p.faces.astype("uint64"))) for p in parts]
+    if any(s.is_empty() for s in solids):
+        raise ValueError("Manifold rejected a component solid")
+    result = Manifold.batch_boolean(solids, OpType.Add).to_mesh64()
+    mesh = Trimesh(vertices=result.vert_properties, faces=result.tri_verts, process=False)
+    if not mesh.is_volume or not isfinite(mesh.volume):
         raise ValueError("union is not a watertight solid")
     return mesh
 
 
 def _surface_distance(a, b, bound):
-    """Deterministic two-sided sampled Hausdorff, using exact point-to-triangle queries."""
+    """Certify an upper bound on both directed distances or explain the refusal."""
     import numpy as np
     from trimesh.proximity import closest_point
 
+    if np.array_equal(a.vertices, b.vertices) and np.array_equal(a.faces, b.faces):
+        return 0.
+
     def directed(source, target):
-        # Vertices alone miss holes such as a slit between two pieces. Include
-        # those plus triangle interiors and edge midpoints. Refine at the scale
-        # of the tolerance; cap the workload and never sample randomly.
-        def chunks():
-            vertices = source.vertices
-            for start in range(0, len(vertices), 2048):
-                yield vertices[start:start + 2048]
-            faces = source.triangles
-            size = np.max(np.linalg.norm(faces - faces[:, [1, 2, 0]], axis=-1), axis=1)
-            levels = np.ceil(np.clip(size / max(bound, 1e-12), 2, 16)).astype(int)
-            for n in np.unique(levels):
-                triangles = faces[levels == n]
-                weights = np.array([(i / n, j / n, 1 - (i + j) / n) for i in range(n + 1) for j in range(n + 1 - i)])
-                batch = max(1, 2048 // len(weights))
-                for start in range(0, len(triangles), batch):
-                    yield (weights @ triangles[start:start + batch]).reshape(-1, 3)
+        # Distance to a surface is 1-Lipschitz: throughout each triangle it
+        # is at most d(center) plus the farthest vertex radius. Subdivide
+        # only triangles whose upper bound still exceeds tolerance.
+        pending = source.triangles
+        upper, queries = 0., 0
+        for _ in range(9):
+            queries += len(pending)
+            if queries > 250_000:
+                break
+            refine = []
+            for start in range(0, len(pending), 128):
+                tri = pending[start:start + 128]
+                center = tri.mean(axis=1)
+                distance = closest_point(target, center)[1]
+                if not np.isfinite(distance).all():
+                    raise ValueError("nonfinite surface distance")
+                if distance.max() - pad > bound:
+                    raise ValueError(f"Hausdorff sample {distance.max():.6g} m exceeds {bound:.6g} m")
+                limits = distance + np.linalg.norm(tri - center[:, None], axis=-1).max(axis=1) + pad
+                near = limits <= bound
+                upper = max(upper, float(limits[near].max(initial=0.)))
+                if not near.all():
+                    refine.append(tri[~near])
+            if not refine:
+                return upper
+            x, y, z = np.concatenate(refine).transpose(1, 0, 2)
+            xy, yz, zx = (x + y) / 2, (y + z) / 2, (z + x) / 2
+            pending = np.stack((x, xy, zx, xy, y, yz, zx, yz, z, xy, yz, zx), axis=1).reshape(-1, 3, 3)
+        raise ValueError(f"Hausdorff upper bound ≤ {bound:.6g} m not established")
 
-        return max(float(closest_point(target, points)[1].max()) for points in chunks())
-
+    pad = 32 * np.finfo(float).eps * max(bound, np.abs(a.vertices).max(), np.abs(b.vertices).max())
     return max(directed(a, b), directed(b, a))
 
 
@@ -248,8 +267,8 @@ def _shapes(a, b, old, new, tolerance, *, merge, bound):
         if volume > tolerance.volume_relative and not isclose(volume, tolerance.volume_relative, rel_tol=1e-12):
             return False, f"{names}: relative volume change {volume:.6g} > {tolerance.volume_relative:.6g}"
         distance = _surface_distance(u, v, bound)
-        return (distance <= bound,
-                f"{names}: sampled Hausdorff {distance:.6g} m (bound {bound:.6g} m), relative volume change {volume:.6g}")
+        return True, (f"{names}: Hausdorff upper bound {distance:.6g} m (limit {bound:.6g} m), "
+                      f"relative volume change {volume:.6g}")
     except (OSError, ValueError, ImportError, RuntimeError) as exc:
         return False, f"{'union unverified' if merge else 'shape unverified'} for {names}: {exc}"
 
@@ -305,7 +324,7 @@ def _geometry_changes(a, b, tolerance, *, physics):
                     element_changes.append(("revision" if near else "minor", f"{name}/{g.name}: {detail}"))
             if field == "collisions" and (structure or any(rung == "minor" for rung, _ in element_changes)):
                 near, detail = compare(old, new, merge=True)
-                cause = "ordered collision elements changed" if structure else "collider shape outside per-element tolerance"
+                cause = "ordered collision elements changed" if structure else "per-element collision tolerance not met or unverified"
                 yield ("minor" if near else "major"), f"{name}: {cause}; {detail}"
             else:
                 yield from element_changes
@@ -329,14 +348,17 @@ class _Source:
     ir: AssetIR
     key: str | None = None
     option: str | int | None = None
-    path: Path | None = None
+    paths: tuple[tuple[tuple[str, ...], Path], ...] = ()
+
+    def native_bytes(self):
+        return {part: _file_bytes(path) for part, path in self.paths}
 
 
 def _changes(old, new, tolerance, *, physics):
     a, b = old.ir, new.ir
     same = _content(a, physics=physics) == _content(b, physics=physics)
     if same:
-        if old.path is not None and new.path is not None and _file_bytes(old.path) != _file_bytes(new.path):
+        if old.native_bytes() != new.native_bytes():
             yield "revision", "native-only change, not compared"
         return
     if physics and (kinematics := tuple(_kinematic_changes(a, b))):
@@ -357,12 +379,12 @@ def _options(asset, key):
 
 def _canonical(asset):
     value = asset.sources.get(asset._canonical)
+    paths = (((), asset._canonical_path),) if asset._canonical_path is not None else ()
     if not isinstance(value, Alternatives):
-        return _Source(asset.ir, asset._canonical, path=asset._canonical_path)
+        return _Source(asset.ir, asset._canonical, paths=paths)
     index = value.index(asset._canonical_option) if asset._canonical_option is not None else value.ranked()[0]
     option = value.options[index]
-    return _Source(asset.ir, asset._canonical, option.name if option.name is not None else option.priority,
-                   asset._canonical_path)
+    return _Source(asset.ir, asset._canonical, option.name if option.name is not None else option.priority, paths)
 
 
 def _effective(asset, handle, canonical):
@@ -373,14 +395,25 @@ def _effective(asset, handle, canonical):
     option = report.selection.option if report is not None and handle.ranked else None
     return _Source(handle.selected_part_ir(), handle.source_key,
                    (option.name if option.name is not None else option.priority) if option else None,
-                   report.selection.value if report is not None and handle.ranked else handle.input_path)
+                   tuple(_input_paths(handle)))
+
+
+def _input_paths(handle, part=()):
+    report = handle.provenance
+    # A converted ranked selection records the original input in its report.
+    path = report.selection.value if report is not None and handle.ranked else handle.input_path
+    if path is not None:
+        yield part, path  # A supplied composite consumes this file instead of its parts.
+    elif handle.composition is not None:
+        for name, child in sorted(handle.composition.parts.items()):
+            yield from _input_paths(child, (*part, name))
 
 
 def _literal(asset, key, option, path):
     path = Path(path).resolve()
     ir = _read(path, cached=True, mesh=asset.mesh_options).ir
     ir = rename_ir(ir, asset._joint_map.get(key, {}), asset._body_map.get(key, {}))
-    return _Source(apply_overrides(ir, asset.overrides)[0], key, option, path)
+    return _Source(apply_overrides(ir, asset.overrides)[0], key, option, (((), path),))
 
 
 def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTolerances()) -> BumpReport:
@@ -402,27 +435,38 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
             findings.append(BumpFinding("major" if physics else "minor", key, after.option,
                                         f"source unverified: {exc}", consumer, before.key, before.option))
         if (before.key, before.option) == (after.key, after.option):
-            seen.add((after.key, after.option))
+            seen.add((after.key, after.option, physics))
 
-    use_backends = any(_needs_backend_selection(asset) for asset in (old, new))
+    use_backends = any(asset.sources or asset.composition is not None for asset in (old, new))
     if use_backends:
         _require_backend_specs(old, new)
     compare(a, b)
     for key in sorted(old.sources.keys() ^ new.sources.keys()):
         findings.append(BumpFinding("revision", key, None, "source key added" if key in new.sources else "source key removed"))
-    for backend in (_B7 if use_backends else ()):
-        handles = (old.handle(backend, "physics"), new.handle(backend, "physics"))
+
+    def compare_consumer(backend, role, variant=None):
+        handles = (old.handle(backend, role, variant=variant), new.handle(backend, role, variant=variant))
         keys = tuple(h.source_key for h in handles)
+        physics = role == "physics"
         if old.composition is None and new.composition is None and all(
-                key is None or (key == canonical.key and not handle.ranked and
+                key is None or (physics and key == canonical.key and not handle.ranked and
                                 not asset._joint_map.get(key) and not asset._body_map.get(key))
                 for key, canonical, handle, asset in zip(keys, (a, b), handles, (old, new))):
-            continue  # Both select the canonical representations already compared.
+            return  # Both select the canonical representations already compared.
+        consumer = backend if physics else f"{backend}.{variant}" if variant else f"{backend}:render"
         try:
-            compare(_effective(old, handles[0], a), _effective(new, handles[1], b), consumer=backend)
+            compare(_effective(old, handles[0], a), _effective(new, handles[1], b), consumer=consumer, physics=physics)
         except (AssetError, OSError, ImportError, ValueError) as exc:
-            findings.append(BumpFinding("major", keys[1] or keys[0] or "*", None,
-                                        f"effective source unverified: {exc}", backend, keys[0]))
+            findings.append(BumpFinding("major" if physics else "minor", keys[1] or keys[0] or "*", None,
+                                        f"effective source unverified: {exc}", consumer, keys[0]))
+
+    for backend in (_B7 if use_backends else ()):
+        compare_consumer(backend, "physics")
+        renders = tuple(render for asset in (old, new) if (render := asset._backends[backend].render) is not None)
+        if renders:
+            compare_consumer(backend, "render")
+            for variant in sorted({v for render in renders for v in render.capabilities.renderers}):
+                compare_consumer(backend, "render", variant)
 
     for key in sorted(old.sources.keys() & new.sources.keys()):
         oa, ob = _options(old, key), _options(new, key)
@@ -437,7 +481,7 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
         for option in sorted(oa.keys() | ob.keys(), key=repr):
             if option not in oa or option not in ob:
                 findings.append(BumpFinding("revision", key, option, "ranked source option added or removed"))
-            elif (key, option) not in seen:
+            elif (key, option, physics) not in seen:
                 try:
                     compare(_literal(old, key, option, oa[option]), _literal(new, key, option, ob[option]), physics=physics)
                 except (AssetError, OSError, ImportError, ValueError) as exc:

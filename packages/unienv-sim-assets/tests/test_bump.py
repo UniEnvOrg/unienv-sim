@@ -4,14 +4,26 @@ import pytest
 
 from unienv_sim import Asset, Pose
 from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Joint, Link
+from unienv_sim.assets.ir import TriangleMesh
 from unienv_sim_assets.bump import required_bump
 
 
 @pytest.mark.parametrize(("change", "rung"), [("same", "none"), ("fk", "major"), ("split", "minor"),
-                                             ("mass_4", "revision"), ("mass_6", "minor"), ("zero", "minor")])
+                                             ("mass_4", "revision"), ("mass_6", "minor"), ("zero", "minor"),
+                                             ("split_with_gap", "major"), ("mesh_approximation", "major")])
 def test_required_bump_version_table(change, rung):
     link = Link("tip", Inertial(1., inertia=(.1, .1, .1, 0., 0., 0.)),
                 collisions=(CollisionGeom("collider", Box((.2, .1, .1))),))
+    if change == "split_with_gap":
+        link = replace(link, collisions=(CollisionGeom("collider", Box((.06, .021, .021))),))
+    elif change == "mesh_approximation":
+        # Extruded U: its convex hull has over twice the mesh's volume.
+        outline = ((0, 0), (.24, 0), (.24, .24), (.20, .24), (.20, .04), (.04, .04), (.04, .24), (0, .24))
+        cap = ((0, 1, 4), (0, 4, 5), (0, 5, 6), (0, 6, 7), (1, 2, 3), (1, 3, 4))
+        sides = tuple(face for i in range(8) for j in ((i + 1) % 8,) for face in ((i, j, j + 8), (i, j + 8, i + 8)))
+        mesh = TriangleMesh(tuple((x, y, z) for z in (0., .24) for x, y in outline),
+                            tuple((c, b, a) for a, b, c in cap) + tuple((a + 8, b + 8, c + 8) for a, b, c in cap) + sides)
+        link = replace(link, collisions=(CollisionGeom("collider", mesh, mesh_approximation="convex_hull"),))
     edge = Joint("joint", "revolute", "base", link.name)
     original = AssetIR("asset", "base", (Link("base"), link), (edge,))
     if change == "fk":
@@ -19,6 +31,11 @@ def test_required_bump_version_table(change, rung):
     elif change == "split":
         link = replace(link, collisions=tuple(CollisionGeom(name, Box((.1, .1, .1)), origin=Pose((x, 0., 0.)))
                                               for name, x in (("left", -.05), ("right", .05))))
+    elif change == "split_with_gap":
+        link = replace(link, collisions=tuple(CollisionGeom(name, Box((.029, .021, .021)), origin=Pose((x, 0., 0.)))
+                                              for name, x in (("left", -.0155), ("right", .0155))))
+    elif change == "mesh_approximation":
+        link = replace(link, collisions=(replace(link.collisions[0], mesh_approximation="mesh"),))
     elif change.startswith("mass_"):
         link = replace(link, inertial=replace(link.inertial, mass=1.04 if change == "mass_4" else 1.06))
     elif change == "zero":
@@ -28,3 +45,7 @@ def test_required_bump_version_table(change, rung):
     assert report.required == rung
     if rung != "none":
         assert any(row.source_key == "*" and row.required == rung for row in report.findings)
+    if change == "split_with_gap":
+        assert any("Hausdorff" in row.detail and "union unverified" in row.detail for row in report.findings)
+    elif change == "mesh_approximation":
+        assert any("relative volume change 0.555556" in row.detail for row in report.findings)
