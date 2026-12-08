@@ -10,6 +10,7 @@ generated from the IR on first access, through a content-addressed cache.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, replace
+from contextvars import ContextVar
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
@@ -34,6 +35,9 @@ from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
 if TYPE_CHECKING:
     from .composition import Composition, CompositionHandle, PartInterface
+
+# Scene source discovery may recurse through packages before a handle exists.
+_prepare_usd_import = ContextVar("prepare_usd_import", default=None)
 
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
@@ -74,6 +78,8 @@ def _format(path):
 
 
 def _read(path, *, cached=False, mesh=None):
+    if _format(path) == "usd" and (prepare := _prepare_usd_import.get()) is not None:
+        prepare()
     if _format(path) == "ir-json":
         from .exporters.ir_json import read
 

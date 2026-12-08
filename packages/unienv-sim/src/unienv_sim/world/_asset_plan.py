@@ -6,7 +6,7 @@ from pathlib import Path
 
 from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
-from ..assets.asset import Asset, Assets
+from ..assets.asset import Asset, Assets, _prepare_usd_import
 from ..assets.convert import AssetError
 from ..assets.overrides import AssetOverrides
 from ..assets.runtime_overrides import (
@@ -128,19 +128,38 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     physics = spec.name
     render_specs, override_keys = render.specs, render.override_keys
     p_host, r_hosts = hosts.physics, hosts.render
-    assets = _sources(scene, physics=physics)
+    preparation = {name: selection.prepare_assets for name, selection in {**render_specs, physics: spec}.items()
+                   if (p_host if name == physics else r_hosts[name]) is None and selection.prepare_assets is not None}
+    prepared = set()
+
+    def prepare(name):
+        if name not in prepared:
+            load_symbol(preparation[name])(device=device)
+            prepared.add(name)
+
+    def prepare_usd():
+        for name in preparation:
+            prepare(name)
+
+    # Discover manifests and recipes without starting a runtime. Prepare before
+    # the first USD import, including one nested in a part or a resolver result.
+    if preparation:
+        token = _prepare_usd_import.set(prepare_usd)
+        try:
+            assets = _sources(scene, physics=physics)
+        finally:
+            _prepare_usd_import.reset(token)
+    else:
+        assets = _sources(scene, physics=physics)
     ranked = any(asset.needs_variant_resolution for asset in assets.values())
     composed = any(asset.composition is not None for asset in assets.values())
-    for name, selection in {**render_specs, physics: spec}.items():
-        host = p_host if name == physics else r_hosts[name]
-        if host is not None or selection.prepare_assets is None:
-            continue
+    for name in preparation:
         attachment = (composed and name == physics and any(attaches_converted_parts(name, "physics", target)
-                                                            for target in selection.physics.asset_targets))
+                                                            for target in spec.physics.asset_targets))
         if ranked or attachment:
             # Composite validation can resolve per-part target files before the
             # world builds, even when no source selection is ranked.
-            load_symbol(selection.prepare_assets)(device=device)
+            prepare(name)
     if spec.physics.validate_scene is not None:
         load_symbol(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
     from ..assets.materials import replacements, validate_replacement
