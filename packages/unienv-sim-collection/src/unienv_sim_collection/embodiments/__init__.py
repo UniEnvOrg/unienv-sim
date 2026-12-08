@@ -1,7 +1,9 @@
 """Build-time robot composition and portable action/observation nodes."""
+from __future__ import annotations
+
 from dataclasses import dataclass, field, replace
 from pathlib import Path
-from typing import Literal, Mapping
+from typing import Literal, Mapping, TYPE_CHECKING
 
 from unienv_sim import Asset, Pose, RobotSpec
 from unienv_sim.assets import Frame
@@ -11,6 +13,10 @@ from unienv_sim.controllers.ik_model import link_paths
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
 from unienv_sim.plugins import resolve_component
 from unienv_sim.scene import Value
+
+if TYPE_CHECKING:
+    from unienv_sim.world.sim_world import SimWorld
+    from ..scenes import Footprint
 
 from ._gripper import GripperActionNode
 from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile
@@ -24,12 +30,9 @@ def _load(ref):
         return ref
     if isinstance(ref, Path) or "://" in ref or Path(ref).exists():
         return Asset.load(ref)
-    # Local paths and C1 URIs do not need the optional package library.
-    import unienv_sim_assets
+    # Short library selectors are not URIs; resolve them at build time.
+    from unienv_sim_assets import load
 
-    load = getattr(unienv_sim_assets, "load", None)
-    if load is None:
-        raise ValueError("Library selectors require the unienv-sim-assets resolver; otherwise pass a manifest path")
     return load(ref)
 
 
@@ -109,11 +112,14 @@ class Embodiment:
             flange = min(candidates, key=lambda f: chain.index(canonical_frames[f].link), default=None)
             aliases = [f for f in ir.frames if (f.name == "tcp" or f.name.endswith("_tcp")) and f.link == canonical_frames[tcp].link
                        and f.origin == canonical_frames[tcp].origin and f.name != tcp]
-            side = (("arm" if aliases[0].name == "tcp" else aliases[0].name.removesuffix("_tcp")) if aliases else
-                    _side(flanges[flange]) if flange else "arm")
+            if len(aliases) > 1:
+                raise ValueError(f"Multiple exported TCP aliases for {tcp!r}")
+            alias = aliases[0].name if aliases else None
+            side = ("arm" if alias == "tcp" else alias.removesuffix("_tcp")) if alias else (
+                _side(flanges[flange]) if flange else "arm")
             if side in frames:
                 raise ValueError(f"Ambiguous embodiment side {side!r}; export distinct <side>_tcp frames")
-            frames[side] = aliases[0].name if aliases else tcp
+            frames[side] = alias or tcp
             if flange:
                 flange_frames[side] = flange
             if eef:
@@ -151,10 +157,10 @@ class Embodiment:
 class EmbodimentHandle:
     entity: str
     embodiment: Embodiment
-    _world: object
+    _world: SimWorld
     _base_pose: Value[Pose] = Pose()
 
-    def footprint(self):
+    def footprint(self) -> Footprint:
         """World-XY bounds of the fixed base collision geometry (not the moving arm)."""
         from ._footprint import footprint
 
@@ -212,12 +218,16 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     root, export = "body", interface
     if mount is not None:
         mount = _load(mount)
-        if mount.interface is None or mount.interface.role != "mount":
-            raise ValueError("The optional support must export a mount interface")
+        support = mount.interface
+        if support is None or support.role not in {"mount", "base"}:
+            raise ValueError("The optional support must export a mount or base interface")
         parts["mount"] = mount
-        mounts.append(Mount("body", "mount", "child", prefix="b_"))
-        exported = {key: replace(frame, link="b_" + frame.link) for key, frame in interface.frames.items()}
-        export = PartInterface(interface.role, {k: f for k, f in exported.items() if k != "base"})
+        mounts.append(Mount("body", "mount", "child" if support.role == "mount" else "mount", prefix="b_"))
+        exported = {key: replace(frame, link="b_" + frame.link) for key, frame in interface.frames.items()
+                    if key != "base" and (key != "parent" or support.role == "mount")}
+        if interface.role == "mount" and support.role == "mount":
+            exported["parent"] = support.frames["parent"]
+        export = None if interface.role == "mount" and support.role == "base" else PartInterface(interface.role, exported)
         root = "mount"
     selected = eefs if isinstance(eefs, Mapping) else {"arm": eefs}
     if not selected:
