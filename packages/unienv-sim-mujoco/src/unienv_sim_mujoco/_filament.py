@@ -15,15 +15,13 @@ from .gpu import filament_context
 from .lighting import skybox_radiance
 from .model import mj
 
-# With post-processing disabled, the wheel uses a fixed camera exposure
-# and returns linear RGB8. Undo that fixed gain, then present sRGB like the
-# other variants. The native light setter takes lux for distant lights and
-# on-axis candela for local lights (confirmed with an inverse-square probe).
-_FIXED_CAMERA_GAIN = 8.
-_FILAMENT_DIRECT = 10625.
-_FILAMENT_IBL = 10625.
-_DEFAULT_SKY_INTENSITY = 5000.
-_SRGB8 = np.rint(linear_to_srgb(np.minimum(1., np.arange(256)*_FIXED_CAMERA_GAIN/255.))*255.).astype(np.uint8)
+# Calibrate direct/IBL intensities to the native camera and linear albedo at
+# full RGB8 range. The sky has its own calibration. The old 8x gain *after*
+# readback amplified linear quantization to ~32 levels between black and white.
+_FILAMENT_DIRECT = 40000.
+_FILAMENT_IBL = 40000.
+_DEFAULT_SKY_INTENSITY = 40000.
+_SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
 
 
 def _sky_ktx(rgb, gain):
@@ -107,7 +105,7 @@ class Filament:
             mesh = self.context.create_mesh(config)
             drawable = self.context.create_renderable(api.RenderableParams(cast_shadow=True, receive_shadow=True))
             drawable.set_material(api.Material(color=np.asarray(flex.spec.color, np.float32),
-                                    roughness=.8, segmentation_id=model.ngeom + flex.id + 1))
+                                    metallic=0., roughness=.8, segmentation_id=model.ngeom + flex.id + 1))
             self._flex.append((flex, radius, f, two_sided, smooth, config, mesh, drawable))
 
     def _update_flex(self, data):

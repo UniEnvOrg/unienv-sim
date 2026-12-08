@@ -82,11 +82,14 @@ class ClassicGL:
                 self._spec.add_numeric(name="filament.ao.enabled", data=[0.])
             else:
                 ao.data = [0.]
-            shadows = self._spec.text("filament.shadows.type")
-            if shadows is None:
-                self._spec.add_text(name="filament.shadows.type", data="pcss")
-            else:
-                shadows.data = "pcss"
+            # Portable base-color factors are linear; texture decoding is independent.
+            for name, data in (("shadows.type", "pcss"), ("material.base_color_type", "linear")):
+                name = f"filament.{name}"
+                text = self._spec.text(name)
+                if text is None:
+                    self._spec.add_text(name=name, data=data)
+                else:
+                    text.data = data
         for variant, plan in self.render_plan.lighting.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}

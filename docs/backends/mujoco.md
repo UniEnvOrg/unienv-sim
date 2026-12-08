@@ -38,8 +38,8 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
   Native visual geometry in supplied render assets must have a canonical match for `seg_visual`; an unmappable visible geom fails the build.
 - Both variants draw canonical deformable surfaces and assign `entity/surface/surface` visual IDs. `VisualMaterials` supports row-local base RGBA for ordinary meshes on either variant. A separate MuJoCo renderer can draw another backend’s canonical mesh state.
 - Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.
-- **Lighting.** Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes without dome occlusion and has a conservative four-light limit. Use [ranked lighting rigs](../concepts/lighting-and-alternatives.md) to select separately for the two variants.
-- **Materials.** Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. The geometric camera contract is the same on both variants.
+- **Lighting.** Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes and approximates dome occlusion with screen-space ambient occlusion. It has a conservative four-light limit. Use [ranked lighting rigs](../concepts/lighting-and-alternatives.md) to select separately for the two variants.
+- **Materials.** Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. Filament interprets material color factors (including deformable RGBA) as linear, like classic GL; color textures keep their declared color space. Its PBR lighting need not match classic GL's legacy shading. The geometric camera contract is the same on both variants.
 
 ## Measurements
 
@@ -79,7 +79,11 @@ keeps flat shading by default: its custom flex draw consumes normals supplied
 by the adapter, so smoothing requires accumulating new normals from the live
 vertices at every draw. Set `render_options={"mujoco": {"deformable_shading": "smooth"}}`
 to opt in to that work on Filament, or use `"flat"` to show facets on GL.
-These modes do not modify physics state.
+These modes do not modify physics state. Filament calibrates light and sky intensity before the
+linear RGB8 readback and then encodes sRGB once. That avoids amplifying the
+readback's quantization into contour bands, with no extra render pass or change
+to the normals. It also removes the old readback gain on native emissive contributions;
+RGB can differ from older recordings. Depth and label passes are unchanged.
 
 ### Restitution across MuJoCo-family solvers
 

@@ -33,6 +33,29 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: Filament's MuJoCo integration verifies emitter radius for point and spot shadow maps.
   probe: test_filament_lighting.py::test_filament_directional_bulb_softens_shadow_vulkan
+- feature: render.filament.color_precision
+  rung: mapped
+  fallback: Calibrate direct lights, image lights and sky before linear RGB8 readback, then encode sRGB once.
+  reason: >-
+    The [MuJoCo 4.0.1 renderer](https://github.com/google-deepmind/mujoco/blob/4.0.1/src/render/filament/core/render_target.cc)
+    reads RGB8/RGBA8 for color and single-channel R32F for depth. The installed `mjrf` exposes these formats but no
+    floating-point RGB target. The 4.0.1 [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) and
+    [rendering flags](https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags) describe color grading;
+    enabling it on the installed renderer also enabled temporal dithering. Calibration before readback avoids bands
+    without that noise or another pass.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The MuJoCo Filament API exposes deterministic output grading or floating-point RGB readback.
+  probe: test_filament_lighting.py::test_filament_smooth_cloth_gradients_use_full_rgb8
+- feature: render.filament.linear_base_color
+  rung: mapped
+  fallback: Set `filament.material.base_color_type=linear` and make portable deformables dielectric.
+  reason: >-
+    The MuJoCo 4.0.1 [rendering flags](https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags)
+    document the sRGB default. The installed `mjrf.Scene.configure_from_model` applies the linear override to
+    both rigid and custom mesh color factors; the same linear albedo yields comparable channel ratios with classic GL.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The Filament integration changes default material color decoding.
+  probe: test_filament_lighting.py::test_linear_base_color_on_rigid_card_and_cloth
 - feature: contact.rigid_restitution
   rung: mapped
   fallback: Set direct solref `(-100, -(1+e)/physics_dt)` with stiff impedance on portable geoms.
