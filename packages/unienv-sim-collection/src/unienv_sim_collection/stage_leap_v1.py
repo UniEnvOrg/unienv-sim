@@ -16,6 +16,7 @@ from unienv_sim.assets._resources import resource_files
 from unienv_sim.assets.composition import Mount
 from unienv_sim.assets.manifest import read_manifest
 
+from ._stage_materials import attribution as material_attribution, finish, mjcf_materials, pinned_files
 from .embodiments._profiles import EEFS
 
 ARM = "robots/parts/arms/fr3"
@@ -96,6 +97,10 @@ def _stage_hand(folder, menagerie, legacy, parity):
     doc.find("./default/position").set("kv", str(KD))
     doc.getroot().insert(0, ET.Comment(f" UniEnv: right-hand extraction from {VENDOR_PATH}/right_hand.xml@{MENAGERIE_REV}. "))
     doc.getroot().insert(1, ET.Comment(f" UniEnv: normalize mesh paths and author legacy controller damping; modified from {LEGACY_MODEL}@{UNIENV_REV}. "))
+    finishes = {"leap1_black": finish(0, .72, "Matte black structural covers and links."),
+                "leap1_white": finish(0, .9, "Light matte fingertip contact surfaces.")}
+    mjcf_materials(doc, folder, finishes)
+    audit.update(material_attribution(finishes, "Retained colours from the pinned UniEnv right-hand LEAP v1 MJCF."))
     model = folder / "leap_v1.xml"
     model.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
     resources = resource_files(model)
@@ -109,14 +114,13 @@ def _stage_hand(folder, menagerie, legacy, parity):
         elif relative not in _ABSENT_MTL:
             raise ValueError(f"Missing LEAP v1 resource: {relative}")
     files = {*required, folder / "LICENSE-UniEnv", folder / "LICENSE-Agarwal", folder / "NOTICE"}
-    licences = {f.relative_to(folder).as_posix(): "MIT" if f in required or f.name == "LICENSE-Agarwal"
+    licences = {f.relative_to(folder).as_posix(): "MIT" if (f in required and f.name != "pbr-materials.xml") or f.name == "LICENSE-Agarwal"
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
     # A release can resolve these originals directly; local staging still
     # copies them from the verified checkout and never touches the network.
     meshes = {key: digest for key, digest in hashes.items() if key.startswith("assets/")}
-    external = {"name": "menagerie-leap-v1", "url": MENAGERIE, "rev": MENAGERIE_REV,
-                "path": VENDOR_PATH, "mount": ".", "include": list(meshes), "files": meshes}
+    external = pinned_files("menagerie-leap-v1", MENAGERIE, MENAGERIE_REV, VENDOR_PATH, meshes)
     _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
                                      "external": [external], "attribution": audit, "parity": parity})
     _write(folder / "manifest.json", {"name": "leap_v1", "sources": {"*": model.name}, "licenses": licences, "hashes": hashes,

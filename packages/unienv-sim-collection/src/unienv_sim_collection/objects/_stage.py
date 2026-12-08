@@ -1,7 +1,7 @@
 """Stage a selection from the pinned legacy checkout into local A2 roots.
 
-No network and no publication. Asset payloads are copied as authored; object
-catalogue metadata and derived geometry are written to staged package.json.
+No network and no publication. Stage the local geometry and texture files
+unchanged, adding finish layers and catalogue metadata beside them.
 """
 from __future__ import annotations
 
@@ -10,12 +10,14 @@ import ast
 import json
 from pathlib import Path
 import re
+import shlex
 import shutil
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 from unienv_sim_assets.licenses import package_tier
 
+from .._stage_materials import attribution as material_attribution, finish, mjcf_materials
 from .catalog import GRASPABLE
 
 _DATASETS = {
@@ -49,6 +51,63 @@ def _gso_masses(legacy):
             if isinstance(target, ast.Name) and target.id in keys:
                 literals[target.id] = ast.literal_eval(node.value)
     return tuple(literals[key] for key in keys)
+
+
+def _scan_finish(collection, tags):
+    tags = set(tags)
+    if tags & {"fabric", "blanket", "curtain", "rug", "throw_pillow_covers", "stuffed_toys"}:
+        return finish(0, .88, "Matte textile category in the source catalogue.")
+    if tags & {"metal", "stainless_steel", "aluminum", "aluminium"}:
+        return finish(.92, .42, "Explicit metal category in the source catalogue; estimated satin finish.")
+    if tags & {"glass", "wine_glasses"}:
+        return finish(0, .22, "Glass category in the source catalogue; preserve scan opacity, not simulated transmission.")
+    return finish(0, {"gso": .72, "abo": .66}[collection],
+                  "Catalogue dielectric default for a combined scan with no reliable material category or surface masks.")
+
+
+def _scan_material(payload, model, collection, tags):
+    row = _scan_finish(collection, tags)
+    if collection == "gso":
+        path = payload / model
+        doc = ElementTree.parse(path)
+        mjcf_materials(doc, payload, {"material_0": row})
+        doc.write(path, encoding="utf-8")
+        materials = {"material_0": row}
+        color_source = "Retained texture.png from the legacy GSO scan (CC-BY-4.0)."
+    else:
+        obj = payload / model
+        # Rebind the OBJ to our separate MTL. Only the mtllib line changes;
+        # vertex positions, normals, face groups and UVs stay byte-for-byte.
+        lines = obj.read_bytes().splitlines(keepends=True)
+        refs = [(i, line.strip().split(maxsplit=1)[1].decode("utf-8")) for i, line in enumerate(lines)
+                if line.lstrip().startswith((b"mtllib ", b"mtllib\t"))]
+        if len(refs) != 1:
+            raise ValueError(f"Expected one material library in {obj.name}")
+        idx, original = refs[0]
+        source = payload / original
+        if not source.resolve().is_relative_to(payload.resolve()):
+            raise ValueError(f"Material library escapes ABO scan: {original}")
+        mtl, materials = [], {}
+        for line in source.read_text(encoding="utf-8").splitlines():
+            tokens = shlex.split(line, comments=True)
+            if not tokens:
+                mtl.append(line)
+                continue
+            key, *args = tokens
+            if key.lower() in {"pm", "pr", "map_pm", "map_pr"}:
+                raise ValueError(f"Unexpected authored PBR in ABO input {original}; retain it explicitly")
+            mtl.append(line)
+            if key.lower() == "newmtl":
+                materials[" ".join(args)] = row
+                mtl.extend((f"Pm {row['metallic']}", f"Pr {row['roughness']}"))
+        if not materials:
+            raise ValueError(f"No material definitions in ABO input {original}")
+        layer = source.with_name("pbr-materials.mtl")
+        layer.write_text("\n".join(mtl) + "\n", encoding="utf-8")
+        lines[idx] = f"mtllib {layer.relative_to(payload).as_posix()}\n".encode("utf-8")
+        obj.write_bytes(b"".join(lines))
+        color_source = f"Retained base colour, map_Kd and UVs from the legacy ABO scan ({original}, CC-BY-NC-4.0)."
+    return material_attribution(materials, color_source)
 
 
 def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[str]):
@@ -98,6 +157,8 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
                 shutil.copyfile(source / "LICENSE", payload / "LICENSE")
             record = {"id": id, "version": "0.1.0", "kind": "object", "metadata": metadata,
                       "tier": package_tier(licenses.values()), "licenses": licenses}
+            if collection != "ycb":
+                record["attribution"] = _scan_material(payload, model, collection, metadata["tags"])
             (payload / "package.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             (payload / "manifest.json").write_text(json.dumps({"sources": {"*": model}}, indent=2) + "\n", encoding="utf-8")
             payload.rename(target)

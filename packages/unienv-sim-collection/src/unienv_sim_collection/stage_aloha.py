@@ -16,8 +16,10 @@ from unienv_sim.assets._resources import resource_files
 from unienv_sim.assets.composition import Mount
 from unienv_sim.assets.manifest import read_manifest
 
+from ._stage_materials import attribution as material_attribution, finish, mjcf_materials, pinned_files
 from .embodiments._profiles import EEFS
 
+MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
 ARM = "robots/parts/arms/fr3"
 HAND = "robots/parts/eefs/aloha_gripper"
 ASSEMBLY = "robots/assembled/fr3__aloha_gripper"
@@ -139,6 +141,21 @@ def _stage_hand(folder, menagerie, legacy, parity):
     contact = ET.SubElement(doc.getroot(), "contact")
     for pad in PADS:
         ET.SubElement(contact, "exclude", body1="gripper_base", body2=pad)
+    finishes = {"aloha_black": finish(0, .52, "Black coated ViperX bracket and wrist hardware."),
+                "aloha_camera": finish(0, .68, "Matte molded D405 camera housing (the mesh has no separate lens)."),
+                "aloha_finger": finish(0, .8, "Matte custom finger surfaces, not exposed polished metal.")}
+    assets = doc.find("asset")
+    color = assets.find("material[@name='aloha_black']").attrib["rgba"]
+    for name in ("aloha_camera", "aloha_finger"):
+        ET.SubElement(assets, "material", name=name, rgba=color)
+    for geom in doc.findall("./worldbody//geom[@class='aloha_visual']"):
+        mesh = geom.attrib["mesh"]
+        if mesh == "aloha_d405_solid":
+            geom.set("material", "aloha_camera")
+        elif mesh.startswith("aloha_vx300s_8_custom_finger_"):
+            geom.set("material", "aloha_finger")
+    mjcf_materials(doc, folder, finishes)
+    audit.update(material_attribution(finishes, "Retained black from the pinned UniEnv ALOHA gripper MJCF (BSD-3-Clause derivative)."))
     path = folder / "aloha_gripper.xml"
     path.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
     variant = _mjx_hulls(folder, doc)
@@ -148,10 +165,12 @@ def _stage_hand(folder, menagerie, legacy, parity):
     files = {*resources, folder / "LICENSE-UniEnv", folder / "LICENSE-Trossen", folder / "NOTICE"}
     # Inherited BSD terms on the derivative XML; attribution and
     # LICENSE-UniEnv cover the Apache-licensed changes.
-    licences = {f.relative_to(folder).as_posix(): "BSD-3-Clause" if f in resources or f.name == "LICENSE-Trossen"
+    licences = {f.relative_to(folder).as_posix(): "BSD-3-Clause" if (f in resources and f.name != "pbr-materials.xml") or f.name == "LICENSE-Trossen"
                 else "Apache-2.0" for f in sorted(files)}
     hashes = {f.relative_to(folder).as_posix(): sha256(f.read_bytes()).hexdigest() for f in sorted(files)}
-    _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences,
+    meshes = {k: v for k, v in hashes.items() if k.startswith("assets/")}
+    upstream = pinned_files("menagerie-aloha", MENAGERIE, MENAGERIE_REV, VENDOR_PATH, meshes)
+    _write(folder / "package.json", {"id": HAND, "kind": "eef", "version": VERSION, "licenses": licences, "external": [upstream],
                                      "attribution": audit, "parity": parity,
                                      "variants": {"mjx": {
                                          "limit": "MJX-JAX finger mesh contacts remain engaged after the reopen command.",

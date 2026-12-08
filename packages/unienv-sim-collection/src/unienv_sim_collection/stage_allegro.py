@@ -15,6 +15,7 @@ from unienv_sim.assets import Frame
 from unienv_sim.assets._resources import resource_files
 from unienv_sim.assets.composition import Mount
 
+from ._stage_materials import attribution as material_attribution, finish, mjcf_materials, pinned_files
 from .embodiments._profiles import EEFS
 
 MENAGERIE = "https://github.com/google-deepmind/mujoco_menagerie"
@@ -58,10 +59,13 @@ def _extract(repo, path, scratch):
 
 
 def _package(path, package_id, kind, licence, attribution):
-    metadata = {"id": package_id, "version": VERSION, "kind": kind, "licenses": {"**": licence},
+    metadata = {"id": package_id, "version": VERSION, "kind": kind, "licenses": {"**": licence, **({"pbr-materials.xml": "Apache-2.0"} if package_id == HAND else {})},
                 "attribution": attribution}
     parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     metadata["parity"] = parity[package_id]
+    if package_id == HAND:
+        metadata["external"] = [pinned_files("menagerie-allegro", MENAGERIE, REV, attribution["path"],
+                                             {k: v for k, v in attribution["source_sha256"].items() if k.startswith("assets/")})]
     if package_id == ARM:
         metadata["metadata"] = {"shared_coverage": parity["arm_shared_coverage"]}
     _write(path / "package.json", metadata)
@@ -108,7 +112,13 @@ def _part(root, package_id, role, source, licence, frames):
     if meshdir:
         for mesh in doc.findall("./asset/mesh[@file]"):
             mesh.set("file", (PurePosixPath(meshdir) / mesh.get("file")).as_posix())
+    materials = {}
     if role == "eef":
+        finishes = {"black": finish(0, .64, "Dark matte housing and link covers."),
+                    "white": finish(0, .9, "Light elastomer fingertip covers.")}
+        mjcf_materials(doc, folder, finishes)
+        materials = material_attribution(finishes, "Retained colours from the pinned Wonik Allegro Menagerie MJCF (BSD-2-Clause).")
+        changed["pbr-materials.xml"] = "UniEnv metallic-roughness estimates; original material colours retained."
         palm = doc.find("./worldbody/body[@name='palm']")
         # The Menagerie visualization orientation is not the mounting frame.
         palm.attrib.pop("quat")
@@ -131,12 +141,13 @@ def _part(root, package_id, role, source, licence, frames):
     changed[filename] = ("Root-relative mesh filenames, legacy palm orientation and home keyframe." if role == "eef"
                          else "Root-relative mesh filenames; retained home qpos and let core restore identical position actuator targets.")
     attribution = {"model": title, "url": MENAGERIE, "rev": REV, "path": source.parent.name,
-                   "source_sha256": inputs, "changes": changed}
+                   "source_sha256": inputs, "changes": changed, **materials}
     _package(folder, package_id, role, licence, attribution)
-    hashes = {name: sha256((folder / name).read_bytes()).hexdigest() for name in sorted((inputs.keys() - {source.name}) | {filename})}
+    owned = {filename, "pbr-materials.xml"} if materials else {filename}
+    hashes = {name: sha256((folder / name).read_bytes()).hexdigest() for name in sorted((inputs.keys() - {source.name}) | owned)}
     _write(folder / "manifest.json", {"name": package_id.rsplit("/", 1)[1], "sources": {"*": filename},
                                      "interface": {"role": role, "frames": frames}, "hashes": hashes,
-                                     "licenses": {name: licence for name in hashes}})
+                                     "licenses": {name: "Apache-2.0" if name == "pbr-materials.xml" else licence for name in hashes}})
 
 
 def stage(repo: Path, root: Path) -> Path:

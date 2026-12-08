@@ -107,6 +107,23 @@ a fresh world with one recipe using `table(world, "table", recipe)` instead.
 An unsupported park slot is reported as `slot.unsupported`, not silently
 changed to a single batch-wide choice.
 
+### Material provenance
+
+The procedural S1/S2 table and floor use original UniEnv scalar PBR finishes,
+with no texture or third-party asset. The tabletop represents satin-finished
+wood (metallic `0`, roughness `.62`), the legs powder-coated steel (`0`, `.53`),
+and the floor matte concrete (`0`, `.81`). They use the same `PBRMaterial`
+definitions in every backend; callers can still provide their own materials.
+
+Locally staged robot parts record finish estimates in `attribution.materials`
+along with the original base-colour source. Material values are visual
+estimates, not measured optical constants. The generated MJCFs reference the
+UniEnv `pbr-materials.xml` layer; generated recipes such as `fr3__dex3` inherit
+finish and provenance from their parts. The local stagers still materialize
+verified files to run offline. Where files match a public pinned Git blob,
+`external` records mark the unchanged meshes as references rather than files
+to include in a release. The latest visual stage needs a fresh output path.
+
 ## Object catalogue
 
 `unienv-sim-collection[assets]` reads a collection's staged package metadata
@@ -146,7 +163,13 @@ The same staging utility supports available GSO and ABO objects by their
 case-sensitive legacy IDs. YCB retains its MIT source licence, GSO models carry
 CC BY 4.0 for the meshes/textures and MIT for the MJCF, and ABO entries carry
 a local CC BY-NC 4.0 hold (never public). GSO staging keeps the legacy mass
-table and measures bounds from the MJCF-referenced collision hulls. No
+table and measures bounds from the MJCF-referenced collision hulls. Generic
+GSO and ABO stages preserve the scan's UVs and base-colour textures. UniEnv
+records the finish rule in `attribution.materials`: the default is a dielectric
+(metallic `0`, roughness `.72` for GSO and `.66` for ABO); explicit textile,
+metal or glass categories use finish-specific scalars. A single scan material
+is not split into guessed regions. The ABO OBJ references a separate authored
+MTL layer so the original image and all mesh coordinates stay unchanged. No
 third-party asset payload is included here.
 Run `test_objects.py --collection-backend=<name>` with `UNIENV_SIM_LEGACY_GENESIS`
 pointing to that checkout for the acceptance; it stages into its own scratch root.
