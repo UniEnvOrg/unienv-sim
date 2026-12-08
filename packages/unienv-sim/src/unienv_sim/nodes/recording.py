@@ -25,28 +25,33 @@ from ..recording.episode import (
 from ..state.arrays import to_numpy
 
 
-def _asset_record(handle):
+def _asset_record(handle, *, canonical=True):
     from ..assets._resources import fingerprint
     from ..assets.ir import file_hash
 
     ir = handle.ir
     selection = getattr(handle, "provenance", None)
-    # Do not trigger new exports solely for a recording. Capture the paths and
-    # hashes already resolved by this consumer, including ordinary single sources.
+    # Native-only provenance does not hash the source, canonical geometry, or
+    # exported model. Preserve these checks for portable playback.
+    def artifact_file(path):
+        return {"path": path, **({"sha256": file_hash(path)} if canonical else {})}
+
+    # Do not trigger new exports solely for a recording.
     artifacts = []
     for target, proxy, result in handle.cached_artifacts() if hasattr(handle, "cached_artifacts") else ():
         artifacts.append({"target": target, "proxy": proxy, "path": result.path,
-                          "files": [{"path": path, "sha256": file_hash(path)} for path in result.files if path.is_file()]})
+                          "files": [artifact_file(path) for path in result.files if path.is_file()]})
     source_path = getattr(handle, "source_path", None) or (Path(ir.provenance.source_path) if ir.provenance is not None else None)
-    source_hash = file_hash(source_path) if source_path is not None and source_path.is_file() else None
-    return {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir), "source": plain(ir.provenance.__dict__)
-            if ir.provenance is not None else None,
-            "source_key": getattr(handle, "source_key", None), "source_path": source_path, "source_sha256": source_hash,
+    hashes = {"ir_hash": ir.content_hash(), "content_hash": fingerprint(ir),
+              "source_sha256": file_hash(source_path) if source_path is not None and source_path.is_file() else None
+              } if canonical else {}
+    return {**hashes, "source": plain(ir.provenance.__dict__) if ir.provenance is not None else None,
+            "source_key": getattr(handle, "source_key", None), "source_path": source_path,
             "verbatim": getattr(handle, "used_native", None), "artifacts": artifacts,
             "selection": selection.to_metadata() if selection is not None else None}
 
 
-def _build_metadata(world):
+def _build_metadata(world, *, canonical):
     from .. import __version__
     from ..assets.export_cache import simulator_versions
     from ..plugins import backends
@@ -65,9 +70,12 @@ def _build_metadata(world):
         versions[key] = {"plugin": package, "version": plugin,
                          "simulator": getattr(instance, "_target_versions", None) or simulator_versions(key),
                          "graphics": getattr(instance, "graphics_paths", {})}
-    manifests = {"physics": {name: _asset_record(handle) for name, handle in world.physics_assets.items()}}
+    def record_asset(handle):
+        return _asset_record(handle, canonical=canonical)
+
+    manifests = {"physics": {name: record_asset(handle) for name, handle in world.physics_assets.items()}}
     if pipe is not None:
-        manifests["render"] = pipe.asset_manifests(_asset_record)
+        manifests["render"] = pipe.asset_manifests(record_asset)
     build_report = world.build_report()
     scene = world.recorded_scene(build_report=build_report)
     return {"schema_version": SCHEMA_VERSION, "scene": scene.to_dict(), "core_version": __version__,
@@ -144,7 +152,7 @@ class RecordingNode(WorldNode):
         if self._spool is None:
             self._spool = RecordingSpool(self.directory)
         if self._metadata is None:
-            self._metadata = _build_metadata(w)
+            self._metadata = _build_metadata(w, canonical=self.canonical)
         packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
         phase = w.sampled_scene().values
         state_space = singleton_space(storage_space(schema))

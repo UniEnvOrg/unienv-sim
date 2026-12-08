@@ -499,7 +499,8 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             metadata = episode.metadata["native_state"]
             assert metadata["backend"] == "mujoco"
             assert "fingerprint" not in metadata and "mujoco" in metadata["engine_versions"]
-            # Neither version provenance nor asset hashes gate native playback.
+            assert "content_hash" not in episode.metadata["assets"]["physics"]["arm"]
+            # Neither version provenance nor legacy asset hashes gate native playback.
             metadata["engine_versions"] = {"mujoco": "0.0.0"}
             episode.metadata["assets"]["physics"]["arm"]["content_hash"] = "not-the-same-asset"
             with pytest.raises(ValueError, match="NativeReplay"):
