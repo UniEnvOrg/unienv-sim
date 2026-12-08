@@ -195,18 +195,18 @@ def _geom_patterns(overrides, shared_targets, collision_targets, warn):
 
 
 def disabled_collision_keys(overrides, targets):
-    """Return native collision keys disabled by the winning scoped rule.
+    """Return native collision keys whose effective enabled override is false.
 
-    ``targets`` includes native contacts without a counterpart in portable IR,
-    such as endpoints of MJCF explicit pairs with zero contact masks.
+    Shared rules can win over collision-only rules. Resolve both against the
+    native targets, including explicit MJCF pair endpoints with zero masks.
     """
     targets = tuple(targets)
     _, rules = _geom_patterns(overrides, targets, targets, lambda *_: None)
     disabled = set()
     for key, patches in rules.items():
-        for _, section, patch in reversed(patches):
+        for _, _, patch in reversed(patches):
             if patch.enabled is not None:
-                if patch.enabled is False and (patch.collision_only or section == "collision_geoms"):
+                if patch.enabled is False:
                     disabled.add(key)
                 break
     return disabled
