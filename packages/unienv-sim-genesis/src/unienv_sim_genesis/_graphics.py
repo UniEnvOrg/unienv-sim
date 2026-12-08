@@ -18,6 +18,13 @@ def nyx_vendor(value):
     return value.lower()
 
 
+def deformable_shading(options):
+    mode = options.get("deformable_shading", "smooth")
+    if mode not in ("smooth", "flat"):
+        raise ValueError("genesis: deformable_shading must be smooth or flat")
+    return mode
+
+
 def _rocm():
     try:
         import torch
@@ -27,6 +34,7 @@ def _rocm():
 
 
 def setup(backend, variants, options):
+    deformable_shading(options)
     # Backend-wide options are shared by split instances (e.g. separate raster).
     vendor = nyx_vendor(options.get("gpu_vendor")) if "nyx" in variants else None
     family = {"amd": "amd:hip", "nvidia": "nvidia:cuda"}.get(vendor)
@@ -66,7 +74,7 @@ def setup(backend, variants, options):
     if "nyx_denoise" in options and type(options["nyx_denoise"]) is not bool:
         raise ValueError("Genesis nyx_denoise must be boolean")
     result = configure_graphics(backend, variants, options, available=available,
-                                extra_options=("nyx_spp", "nyx_denoise", "gpu_vendor"))
+                                extra_options=("nyx_spp", "nyx_denoise", "gpu_vendor", "deformable_shading"))
     if "raster" in result:
         configure_gl_loader(backend, result["raster"][0], environment=lambda platform: {"MUJOCO_GL": platform})
     return result

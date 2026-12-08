@@ -14,6 +14,7 @@ from unienv_sim.world.camera_outputs import camera_output_space
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from .._graphics import deformable_shading
 from .._segmentation import Segmentation
 from ..spec import BACKEND
 from ._adapter import CameraAdapter
@@ -37,6 +38,12 @@ class Cameras:
         self.routes = {c.name: set(world.render_plan.routes.get(c.name, ())) for c in scene.cameras}
         self.cameras = {c.name: c for c in scene.cameras if self.routes[c.name]}
         self.variants = {v for route in self.routes.values() for _, v in route}
+        self.deformable_shading = deformable_shading(world.render_options)
+        # The Nyx plugin's dynamic mesh exporter does not take the raster
+        # Surface.smooth setting. Do not silently accept an unavailable mode.
+        if self.deformable_shading == "flat" and scene.deformables and self.variants - {"raster"}:
+            raise ValueError("genesis: flat deformable shading is only supported by raster; "
+                             f"requested with {sorted(self.variants - {'raster'})}")
         self.segmentation = Segmentation(world, self.routes)
         if any(world.device.type not in cap.for_variant(v).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
