@@ -467,9 +467,10 @@ def test_mjwarp_direct_restitution_impact_matrix(geometry, tilt, dt, cone):
 
 
 @needs_gpu
-def test_mjwarp_rejects_unstable_pyramidal_restitution():
+@pytest.mark.parametrize('debug', [False, True])
+def test_mjwarp_debug_state_checks_are_opt_in(debug):
     import runpy
     from pathlib import Path
 
     suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
-    runpy.run_path(str(suite))['check_pyramidal_restitution_conditioning']('mjwarp')
+    runpy.run_path(str(suite))['check_debug_state']('mjwarp', debug)

@@ -10,16 +10,13 @@ import numpy as np
 from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
-from unienv_sim.errors import UnienvSimError
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate, body_poses_from_joints
 from unienv_sim.state.layout import quaternion_slices, resolve_actuator_ids
 
-from unienv_sim_mujoco.contacts import (
-    check_warp_restitution, check_warp_state, unsafe_warp_restitution, warp_restitution_friction_floor,
-)
+from unienv_sim_mujoco.contacts import check_warp_state, uses_pyramidal_newton
 
-from ._upstream import derived_data, warp_contact_counts
+from ._upstream import derived_data
 
 
 class MjxState(NamedTuple):
@@ -64,14 +61,14 @@ def _unit(q):
     return q / jnp.where(norm > 0, norm, 1.)
 
 
-def check_observation_flag(flag, fail, *args):
+def check_observation_flag(flag, fail):
     """Eager typed errors; under JIT call the host only on the failure branch."""
     if isinstance(flag, jax.core.Tracer):
         def raise_error(_):
-            jax.debug.callback(fail, *args)
+            jax.debug.callback(fail)
         jax.lax.cond(flag, raise_error, lambda _: None, operand=None)
     elif flag:
-        fail(*args)
+        fail()
 
 
 class MjxFuncWorld(FuncWorld):
@@ -84,7 +81,7 @@ class MjxFuncWorld(FuncWorld):
     backend = JaxComputeBackend
 
     def __init__(self, host, model, space, entities, aliases, choice, parameters, device, substeps, *,
-                 capacity=None, flexes=None, contact_sensors=()):
+                 capacity=None, flexes=None, contact_sensors=(), debug_checks=False):
         self.model, self.state_space, self.device = model, space, device
         self.host_template = host
         self.entities, self.aliases, self.slot_choice = entities, aliases, choice
@@ -104,8 +101,8 @@ class MjxFuncWorld(FuncWorld):
         self._dof_groups = tuple((int(i), width) for i, jt in zip(host.jnt_dofadr, host.jnt_type)
                                  for width in ({0: (3, 3), 1: (3,)}.get(jt, ()),) if width)
         self._warp = model.impl == mjx.Impl.WARP
-        self._friction_floor = warp_restitution_friction_floor(host) if self._warp else 0.
-        self._restitution_unsafe = jax.jit(self._restitution_unsafe)
+        self.debug_checks = self._warp and debug_checks
+        self._pyramidal_newton = self.debug_checks and uses_pyramidal_newton(host)
         if self._warp:
             # vmap honors Warp's native batch-global contact buffers; ordinary
             # PyTree broadcasting would duplicate each buffer for every row.
@@ -127,15 +124,12 @@ class MjxFuncWorld(FuncWorld):
         self._command_tick = jax.jit(self._command_tick, static_argnames=("controls", "fields"))
         self._write = jax.jit(self._write)
         self._read = jax.jit(self._read, static_argnames=("keys",))
-        self._read_warp_state = jax.jit(self._read_warp_state, static_argnames=("keys",))
+        if self.debug_checks:
+            self._read_checked_state = jax.jit(self._read_checked_state, static_argnames=("keys",))
         if self._warp:
-            self.contact_match_limit = (int(host.numeric("contact_sensor_maxmatch").data[0])
-                                        if contact_sensors else 0)
             self._contact_sensor_addresses = np.full(model.nbody, -1, dtype=int)
             for body, address in contact_sensors:
                 self._contact_sensor_addresses[body] = address
-            self._contact_capacity = capacity["naconmax"]
-            self._constraint_capacity = capacity["njmax"]
         else:
             self._contacts = jax.jit(jax.vmap(self._net_contact))
         self._update_constants = (jax.jit(self._host_constants) if self._warp else
@@ -247,13 +241,16 @@ class MjxFuncWorld(FuncWorld):
     def state(self, state, *, fields=None):
         """Read all canonical fields, or a static tuple of (entity, field) pairs."""
         keys = tuple((name, k) for name in self.state_space.keys() for k in self.state_space[name].keys()) if fields is None else fields
-        if not self._warp:
+        if not self.debug_checks:
             return self._read(state, keys)
-        values, nonfinite = self._read_warp_state(state, keys)
-        check_observation_flag(nonfinite, lambda: check_warp_state(False, "mjx-warp"))
+        values, nonfinite = self._read_checked_state(state, keys)
+        check_observation_flag(nonfinite, self._nonfinite_error)
         return values
 
-    def _read_warp_state(self, state, keys):
+    def _nonfinite_error(self):
+        check_warp_state(False, "mjx-warp", pyramidal_newton=self._pyramidal_newton)
+
+    def _read_checked_state(self, state, keys):
         d = state.data
         return self._read(state, keys), ~(jnp.isfinite(d.qpos).all() & jnp.isfinite(d.qvel).all())
 
@@ -462,62 +459,22 @@ class MjxFuncWorld(FuncWorld):
         return result
 
     def contact_reader(self, ids):
-        """Compile one force gather with capacity and validity checks."""
+        """Gather native world-frame force and mark rows without a solved observation."""
         addresses = self._contact_sensor_addresses[np.maximum(ids, 0)]
         active = (ids >= 0) & (addresses >= 0)
         columns = np.maximum(addresses, 0)
 
         @jax.jit
         def read(data, valid, rows):
-            nacon, nefc = warp_contact_counts(data)
             valid = valid[rows]
             if active.any():
-                sensors = data.sensordata[rows[:, None, None], columns[None, :, None] + np.arange(4)]
-                matches = jnp.any(valid[:, None] & active & (sensors[..., 0] > self.contact_match_limit))
-                force = jnp.where(active[None, :, None], sensors[..., 1:], 0.)
+                force = data.sensordata[rows[:, None, None], columns[None, :, None] + np.arange(3)]
+                force = jnp.where(active[None, :, None], force, 0.)
             else:
-                matches = jnp.bool_(False)
                 force = jnp.zeros((len(rows), len(ids), 3), dtype=data.qpos.dtype)
-            # Unlike nacon, some constraint paths can leave the counter at capacity.
-            constraints = jnp.any(valid & (nefc[rows] >= self._constraint_capacity))
-            contacts = jnp.any(valid) & jnp.any(nacon > self._contact_capacity)
-            finite = jnp.isfinite(data.qpos[rows]).all() & jnp.isfinite(data.qvel[rows]).all()
-            # One host scalar read. The result and error bits are produced by the same dispatch.
-            flags = (matches.astype(jnp.int32) | (constraints.astype(jnp.int32) << 1)
-                     | (contacts.astype(jnp.int32) << 2) | ((~finite).astype(jnp.int32) << 3))
-            return jnp.where(valid[:, None, None] & (ids >= 0)[None, :, None], force, jnp.nan), flags
+            return jnp.where(valid[:, None, None] & (ids >= 0)[None, :, None], force, jnp.nan)
 
         return read
-
-    def check_contact_flags(self, flags):
-        def check(value):
-            bits = int(value)
-            if bits & 8:
-                check_warp_state(False, "mjx-warp")
-            if bits & 4:
-                raise UnienvSimError(f"mjx-warp: contact solver capacity naconmax={self._contact_capacity} exceeded; "
-                                     "increase naconmax before reading Contact")
-            if bits & 2:
-                raise UnienvSimError(f"mjx-warp: constraint capacity njmax={self._constraint_capacity} reached; "
-                                     "increase njmax before reading Contact")
-            if bits & 1:
-                raise UnienvSimError(f"mjx-warp: contact sensor match limit {self.contact_match_limit} exceeded; "
-                                     "increase contact_sensor_maxmatch or the contact and constraint capacities")
-
-        if isinstance(flags, jax.core.Tracer):
-            check_observation_flag(flags != 0, check, flags)
-        else:
-            check(flags)
-
-    def _restitution_unsafe(self, solref, solimp, friction, mask):
-        unsafe = unsafe_warp_restitution(solref, solimp, friction, self._friction_floor, jnp)
-        return jnp.any(unsafe if mask is None else unsafe & mask[:, None])
-
-    def check_restitution(self, params, mask):
-        if not self._friction_floor:
-            return
-        unsafe = self._restitution_unsafe(params["geom_solref"], params["geom_solimp"], params["geom_friction"], mask)
-        check_observation_flag(unsafe, lambda: check_warp_restitution(True, self._friction_floor, "mjx-warp"))
 
     def _host_constants(self, params, mask):
         # Use one host model and data per batch callback. Only selected rows

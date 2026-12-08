@@ -403,32 +403,6 @@ def test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row():
         contact = FuncContact(pure, 'floor_force', 'floor')
         fz = np.asarray(contact.get_observation(stepped)['net_force'])[:, :, 2].sum(axis=1)
         np.testing.assert_allclose(fz, [-40 * 2 * 9.81, 0.], atol=16.)
-        # Exercise the overflow error without first exhausting the solver's
-        # actual capacity (the native sensor reports the pre-truncation count).
-        address = pure._contact_sensor_addresses[contact.ids[0]]
-        corrupt = stepped._replace(data=stepped.data.replace(
-            sensordata=stepped.data.sensordata.at[0, address].set(pure.contact_match_limit + 1)))
-        with pytest.raises(UnienvSimError, match='contact sensor match limit'):
-            contact.get_observation(corrupt)
-    finally:
-        world.close()
-
-
-@pytest.mark.parametrize('capacity', ['naconmax', 'njmax'])
-def test_mjx_warp_contact_reports_real_solver_overflow(capacity):
-    _require_mjx_warp()
-    floor = contact_scene().objects[0]
-    boxes = [ObjectSpec(f'box_{i}', asset('box.urdf'), pose=Pose((.23 * i, 0., .081))) for i in range(12)]
-    options = {'impl': 'warp', 'cone': 'elliptic', 'naconmax': 256, 'njmax': 512, capacity: 32}
-    world = make_world(SceneSpec(.004, objects=[floor, *boxes]), physics='mjx', num_envs=2, options=options)
-    contact = resolve_component('mjx', 'Contact')(world, 'contact', 'floor')
-    try:
-        initialize(world)
-        contact.after_reload()
-        assert np.isnan(contact.get_observation()['net_force']).all()
-        world.step()
-        with pytest.raises(UnienvSimError, match=capacity):
-            contact.get_observation()
     finally:
         world.close()
 
@@ -482,7 +456,7 @@ def test_mjx_warp_collision_pairs_denied_by_jax(base, moving):
     initial = jax.vmap(lambda _: mjx.make_data(model, impl='warp', naconmax=32, njmax=64))(jnp.arange(2))
     solved = jax.jit(jax.vmap(lambda d: mjx.step(warp, d)))(initial)
     assert np.isfinite(solved.qvel).all()
-    assert (np.linalg.norm(np.asarray(solved.sensordata)[:, adr+1:adr+4], axis=-1) > 1.).all()
+    assert (np.linalg.norm(np.asarray(solved.sensordata)[:, adr:adr+3], axis=-1) > 1.).all()
 
 
 @pytest.mark.parametrize('impl', ['jax', 'warp'])
@@ -672,13 +646,14 @@ def test_mjx_real_inertia_box_restitution(impl, cone):
         runpy.run_path(str(suite))['test_direct_restitution_batched_impact'](f'mjx.{impl}', 'box', 0., .001, cone)
 
 
-def test_mjx_warp_rejects_unstable_pyramidal_restitution():
+@pytest.mark.parametrize('debug', [False, True])
+def test_mjx_warp_debug_state_checks_are_opt_in(debug):
     import runpy
     from pathlib import Path
 
     _require_mjx_warp()
     suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
-    runpy.run_path(str(suite))['check_pyramidal_restitution_conditioning']('mjx')
+    runpy.run_path(str(suite))['check_debug_state']('mjx', debug)
 
 
 def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):

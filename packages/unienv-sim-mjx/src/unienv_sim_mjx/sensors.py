@@ -23,16 +23,15 @@ def add_net_contact_sensors(spec, body_names, capacity, *, constraints=512):
         name = f"__unienv_net_contact_{len(sensors)}"
         while name in names:
             name += '_'
-        # <contact body2="..." data="found force" reduce="netforce" num="1"/>.
+        # <contact body2="..." data="force" reduce="netforce" num="1"/>.
         # body2 gives the force ON the selected body; body1 gives its reaction.
         spec.add_sensor(name=name, type=mj.mjtSensor.mjSENS_CONTACT,
-                        reftype=mj.mjtObj.mjOBJ_BODY, refname=body.name, intprm=[3, 3, 1])
+                        reftype=mj.mjtObj.mjOBJ_BODY, refname=body.name, intprm=[1 << int(mj.mjtConDataField.mjCONDATA_FORCE), 3, 1])
         names.add(name)
         sensors.append(name)
     if sensors:
         # Any row may use the entire global buffer. A contact needs at least
         # one solver constraint to exert force; njmax bounds useful matches.
-        # The native found count still diagnoses overflow before returning force.
         matches = min(capacity, constraints)
         limit = spec.numeric("contact_sensor_maxmatch")
         if limit is None:

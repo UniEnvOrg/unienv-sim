@@ -74,9 +74,7 @@ class FuncContact(FuncWorldNode):
 
 
     def read_warp(self, state, rows):
-        force, flags = self._read(state.data, state.contact_valid, rows)
-        self.world.check_contact_flags(flags)
-        return force
+        return self._read(state.data, state.contact_valid, rows)
 
 
 class Contact(FamilyContact):
@@ -208,10 +206,7 @@ class FuncBodyProperties(FuncWorldNode):
         if values.shape != expected:
             raise ValueError(f"mjx: expected body properties of shape {expected}, got {values.shape}")
         mask = self.world._mask(mask)
-        result = self._set(state, values, mask)
-        if self.prop in ("friction", "restitution"):
-            self.world.check_restitution(result.parameters, mask)
-        return result
+        return self._set(state, values, mask)
 
 
 class BodyProperties(FamilyBodyProperties):

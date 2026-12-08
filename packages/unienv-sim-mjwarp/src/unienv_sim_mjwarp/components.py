@@ -16,7 +16,7 @@ from unienv_sim_mujoco.contacts import (
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    check_warp_restitution, read_restitution, unsafe_warp_restitution,
+    read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
 
@@ -49,7 +49,6 @@ class Contact(FamilyContact):
 
     def get_observation(self, mask=None):
         w = self.world
-        w._check_step_state()
         rows = w._rows(mask)
         local = w._contact[rows]
         unknown = torch.isnan(local[:, :1, :1])
@@ -151,12 +150,6 @@ def _set(w, writes):
                 condition_updates.append(("geom_solimp", rows, gids, w._tensor(DIRECT_RESTITUTION_IMPEDANCE)))
     if checks and not bool(torch.stack(checks).all()):
         raise ValueError("mjwarp: properties require finite nonnegative values, positive inertial masses, and restitution < 1")
-    if condition_updates and w._restitution_friction_floor and (changed_restitution or w._uses_direct_restitution):
-        candidates = {name: wp.to_torch(getattr(m, name)).clone() for name in _CONTACT_FIELDS}
-        for name, rows, gids, value in condition_updates:
-            target = candidates[name][..., 0] if name == "geom_friction" else candidates[name]
-            w._put(target, rows, gids, value)
-        _check_restitution(w, *(candidates[name] for name in _CONTACT_FIELDS))
     for array, rows, col, value in updates:
         w._put(array, rows, col, value)
     for name, rows, gids, value in condition_updates:
@@ -190,27 +183,11 @@ def apply_scene_properties(w, sample, mask):
     _set(w, writes)
 
 
-_CONTACT_FIELDS = ("geom_solref", "geom_solimp", "geom_friction")
-
-
-def _check_restitution(world, solref, solimp, friction):
-    floor = world._restitution_friction_floor
-    check_warp_restitution(unsafe_warp_restitution(solref, solimp, friction, floor, torch).any(), floor, "mjwarp")
-
-
 def apply_native_overrides(w, sample, mask):
     writes = native_writes(w, w._host, sample)
     rows = w._rows(mask)
     m = w._model
     uses_direct = any(name == "geom_solref" for name, _, _ in writes)
-    if w._restitution_friction_floor and (uses_direct or (
-            w._uses_direct_restitution and any(name == "geom_friction" for name, _, _ in writes))):
-        candidates = {name: wp.to_torch(getattr(m, name)).clone() for name in _CONTACT_FIELDS}
-        for name, index, values in writes:
-            if name in candidates:
-                buffer = candidates[name]
-                buffer[(rows, *index)] = w._tensor(values, buffer.dtype)
-        _check_restitution(w, *(candidates[name] for name in _CONTACT_FIELDS))
     w._uses_direct_restitution |= uses_direct
     for name, index, values in writes:
         buffer = wp.to_torch(getattr(m, "body_mass" if name == "mass_only" else name))

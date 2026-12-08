@@ -60,49 +60,82 @@ def direct_restitution_mask(solref, solimp, xp=np):
     return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
 
 
-def warp_restitution_friction_floor(model):
-    """Conservative friction floor for Warp 4.0.1's float32 Newton factorization.
-
-    The pyramidal contact rows have diagonal weight proportional to
-    ``impratio / (mu**2 * (1 + mu**2))``. At the default impratio this
-    keeps some margin below the poorly conditioned region near mu=.02.
-    This heuristic is not a bound on Hessian conditioning for every scene.
-    """
-    from .model import mj
-
-    if model.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL and model.opt.solver == mj.mjtSolver.mjSOL_NEWTON:
-        return .025 * np.sqrt(max(float(model.opt.impratio), mj.mjMINVAL))
-    return 0.
-
-
 WARP_CONDITIONING_REMEDIES = "select cone='elliptic', use solver='CG', or tune impratio (lowering it reduces these row weights)"
 
 
-def unsafe_warp_restitution(solref, solimp, friction, floor, xp=np):
-    return direct_restitution_mask(solref, solimp, xp) & (friction[..., 0] < floor)
+def uses_pyramidal_newton(model):
+    from .model import mj
 
-def check_warp_restitution(unsafe, floor, backend):
-    if unsafe:
-        from unienv_sim.errors import SelectionError
-
-        raise SelectionError(f"{backend}: float32 Newton conditioning with the pyramidal cone in Warp 4.0.1: "
-                             f"a restitution-bearing geom has sliding friction below {floor:.4g}; "
-                             f"{WARP_CONDITIONING_REMEDIES}")
+    return model.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL and model.opt.solver == mj.mjtSolver.mjSOL_NEWTON
 
 
-def validate_warp_solref(model, backend):
-    floor = warp_restitution_friction_floor(model)
-    if floor:
-        unsafe = unsafe_warp_restitution(model.geom_solref, model.geom_solimp, model.geom_friction, floor)
-        check_warp_restitution(unsafe.any(), floor, backend)
+def low_friction_pairs(model, floor):
+    """Screen potential rigid contacts using the compiled model's public fields.
+
+    Only pairs that could mix below the floor are enumerated: a low-friction
+    geom can win by priority, or both geoms must be low at equal priority.
+    Broad phase, parked rows and subsequently edited friction are not modeled.
+    """
+    from .model import mj
+
+    if model.opt.disableflags & (mj.mjtDisableBit.mjDSBL_CONTACT | mj.mjtDisableBit.mjDSBL_CONSTRAINT):
+        return
+    sliding = model.geom_friction[:, 0]
+    priority = model.geom_priority
+    excluded = set(model.exclude_signature)
+    explicit = {tuple(sorted((int(a), int(b)))) for a, b in zip(model.pair_geom1, model.pair_geom2)}
+    for i, (a, b) in enumerate(zip(model.pair_geom1, model.pair_geom2)):
+        if model.pair_dim[i] > 1 and model.pair_friction[i, 0] < floor:
+            yield int(a), int(b), float(model.pair_friction[i, 0])
+    body = model.geom_bodyid
+    weld = model.body_weldid[body]
+    parent = model.body_weldid[model.body_parentid[weld]]
+    dofs = model.body_dofnum[weld]
+    group, accepts = model.geom_contype, model.geom_conaffinity
+    dim = model.geom_condim
+    filter_parent = not model.opt.disableflags & mj.mjtDisableBit.mjDSBL_FILTERPARENT
+    low = (sliding < floor) & ((group != 0) | (accepts != 0))
+    indices = np.arange(model.ngeom) if low.any() else None
+    for a in np.flatnonzero(low):
+        lower = (priority < priority[a]) & (dim[a] > 1)
+        equal = (priority == priority[a]) & (sliding < floor) & (indices > a)
+        equal &= (dim > 1) | (dim[a] > 1)
+        eligible = (lower | equal) & (((group[a] & accepts) | (accepts[a] & group)) != 0)
+        eligible &= (weld[a] != weld) & ((dofs[a] != 0) | (dofs != 0))
+        if filter_parent and weld[a] != 0:
+            eligible &= (weld == 0) | ((parent != weld[a]) & (parent[a] != weld))
+        if model.geom_type[a] == mj.mjtGeom.mjGEOM_PLANE:
+            eligible &= model.geom_type != mj.mjtGeom.mjGEOM_PLANE
+        for b in np.flatnonzero(eligible):
+            if tuple(sorted((a, b))) in explicit or (min(body[a], body[b]) << 16) + max(body[a], body[b]) in excluded:
+                continue
+            yield int(a), int(b), float(sliding[a] if priority[a] > priority[b] else max(sliding[a], sliding[b]))
 
 
-def check_warp_state(finite, backend):
+def warn_warp_contact_conditioning(model, backend):
+    """Warn once per build; the single-box calibration is a heuristic, not a stability bound."""
+    if not uses_pyramidal_newton(model):
+        return
+    from warnings import warn
+
+    floor = .025 * np.sqrt(float(model.opt.impratio))
+    pair = next(low_friction_pairs(model, floor), None)
+    if pair is not None:
+        a, b, mu = pair
+        warn(f"{backend}: float32 Newton conditioning with the pyramidal cone: geoms "
+             f"{model.geom(a).name or a!r} and {model.geom(b).name or b!r} mix to sliding friction {mu:g}, "
+             f"below the heuristic {floor:.4g}. The solve may become non-finite; {WARP_CONDITIONING_REMEDIES}. "
+             "Enable adapter debug_checks to diagnose non-finite state at observation.", RuntimeWarning, stacklevel=3)
+
+
+def check_warp_state(finite, backend, *, pyramidal_newton):
     if not finite:
         from unienv_sim.errors import UnienvSimError
 
-        raise UnienvSimError(f"{backend}: observed non-finite physics state after a step; reset or reload the world. "
-                             f"For poorly conditioned pyramidal Newton contacts, {WARP_CONDITIONING_REMEDIES}.")
+        message = f"{backend}: observed non-finite physics state; reset or reload the world."
+        if pyramidal_newton:
+            message += f" For poorly conditioned pyramidal Newton contacts, {WARP_CONDITIONING_REMEDIES}."
+        raise UnienvSimError(message)
 
 
 def read_restitution(solref, timestep, xp, *, tiny=None):

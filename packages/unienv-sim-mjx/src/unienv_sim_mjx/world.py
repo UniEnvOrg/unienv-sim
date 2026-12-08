@@ -31,7 +31,7 @@ from unienv_sim_mujoco.bindings import (
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.contacts import (
-    body_contact_geoms, direct_restitution_mask, validate_warp_solref,
+    body_contact_geoms, direct_restitution_mask, warn_warp_contact_conditioning,
 )
 from unienv_sim_mujoco.options import (
     apply_physics_options,
@@ -123,6 +123,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self.impl = self.options.get("impl", "jax")
         if self.impl not in ("jax", "warp"):
             raise ValueError("mjx: impl must be 'jax' or 'warp'")
+        self._debug_checks = self.options.get("debug_checks", False)
+        if type(self._debug_checks) is not bool or (self._debug_checks and self.impl != "warp"):
+            raise ValueError("mjx: debug_checks must be a boolean and is only for impl='warp'")
         self._capacity = {k: self.options[k] for k in ("naconmax", "njmax") if k in self.options}
         if self.impl == "jax" and self._capacity:
             raise ValueError("mjx: naconmax and njmax are only for impl='warp'")
@@ -236,7 +239,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                            if self._contact_requests else ())
         host = self._spec.compile()
         if self.impl == "warp":
-            validate_warp_solref(host, "mjx-warp")
+            warn_warp_contact_conditioning(host, "mjx-warp")
         net_forces = tuple((int(host.sensor(name).refid[0]), int(host.sensor(name).adr[0]))
                            for name in net_force_names)
         for p in self._parts.values():
@@ -260,7 +263,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
                                            params, self.device, self._substeps, capacity=self._capacity,
-                                           flexes=self._flexes, contact_sensors=net_forces)
+                                           flexes=self._flexes, contact_sensors=net_forces,
+                                           debug_checks=self._debug_checks)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
         self.world_state = self.func_world.initial()
@@ -303,8 +307,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 detail = ("Pyramidal cone at sliding friction .05: JAX float32 missed 9/72 realistic-inertia impacts "
                           "by more than 0.05 (worst 0.217); float64 matched within .05. Use elliptic for the mapped route.")
             else:
-                detail = ("Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; lower friction "
-                          "can make float32 Newton ill-conditioned. Use elliptic for mapped restitution.")
+                detail = ("Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; the build-time friction heuristic "
+                          "warns about possible float32 Newton conditioning problems. Use elliptic for mapped restitution.")
         return (RESTITUTION_RULES.decide(rule, "physics/restitution", consumer="mjx:physics", role="physics",
                                         detail=detail),)
 
@@ -580,8 +584,6 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         packed = [(name, idx, self._packed(v, ids, np.shape(v)[1:], self._dtype)) for name, idx, v in writes]
         selected = self._mask(mask)
         result = put_properties(self._require_state(), packed, selected)
-        if any(name in ("geom_solref", "geom_friction") for name, _, _ in writes):
-            self.func_world.check_restitution(result.parameters, selected)
         if any(name in _CHANGED_INERTIA for name, _, _ in writes):
             params = self.func_world._update_constants(result.parameters, selected)
             result = result._replace(parameters=params)

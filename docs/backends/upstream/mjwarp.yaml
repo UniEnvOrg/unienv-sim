@@ -19,10 +19,12 @@
     Installed `mujoco_warp._src.collision_core.contact_material_params` mixes equal-priority direct refs as max(e).
     All 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05, all 72
     pyramidal impacts were finite and matched within .003. In the 4.0.1 Warp pyramidal solver,
-    contact weights grow with `impratio / mu²`; stiff low-friction restitution can cause float32 Newton Cholesky
-    failure regardless of the authored restitution or timestep cutoff. The adapter guards restitution-bearing
-    geoms below `.025 * sqrt(impratio)` for this cone/solver. Use elliptic, CG, or tune `impratio` (lowering it
-    reduces these row weights). The default pyramidal result is reported as approximated.
+    contact weights grow with `impratio / mu²`; contact can cause float32 Newton Cholesky failure
+    even without restitution. The adapter warns at build when compiled rigid pairs mix below the
+    `.025 * sqrt(impratio)` heuristic. This is not a stability bound; dense contact can fail above it.
+    Use elliptic, CG, or tune `impratio` (lowering it reduces these row weights). The default
+    pyramidal result is reported as approximated. Optional `debug_checks` uses only public `qpos`
+    and `qvel` at canonical state observation, with no default runtime checks.
   checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
   recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
   probe: test_mjwarp.py::test_mjwarp_direct_restitution_impact_matrix

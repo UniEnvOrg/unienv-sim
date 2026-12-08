@@ -152,53 +152,54 @@ def test_mjcf_export_reports_replacement_of_authored_impedance(tmp_path):
     np.testing.assert_allclose(native.geom_solimp[0], [.995, .995, .001, .5, 2.])
 
 
-def check_pyramidal_restitution_conditioning(backend):
-    from unienv_sim.errors import SelectionError, UnienvSimError
+@pytest.mark.parametrize(('priority', 'pair', 'warns'), [(0, '', False), (2, '', True),
+    (0, '<pair geom1="floor" geom2="box" friction=".01 .01 .005 .0001 .0001"/>', True),
+    (2, '<pair geom1="floor" geom2="box" condim="1"/>', False)])
+def test_warp_conditioning_warning_uses_mixed_pair_friction(priority, pair, warns):
+    import warnings
 
-    scene = SceneSpec(.008, objects=[_body('impact', Box((.2, .2, .2)), inertia=1./150., friction=.01)])
-    make = lambda dt, **option: make_world(scene, physics=backend, num_envs=2, options={
-        'timestep': dt, 'option': option, **({'impl': 'warp'} if backend == 'mjx' else {})})
-    mask = np.array([False, True])
-    world = initialize(make(.004))
+    import mujoco as mj
+    from unienv_sim_mujoco.contacts import warn_warp_contact_conditioning
+
+    model = mj.MjModel.from_xml_string(f"""<mujoco><worldbody>
+      <geom name="floor" type="plane" size="1 1 .1" friction=".5"/>
+      <body pos="0 0 .4"><freejoint/>
+      <geom name="box" type="box" size=".2 .2 .2" friction=".01" priority="{priority}"/>
+      </body></worldbody><contact>{pair}</contact></mujoco>""")
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        warn_warp_contact_conditioning(model, 'warp')
+    assert len(caught) == int(warns)
+    if warns:
+        assert 'mix to sliding friction 0.01' in str(caught[0].message)
+        assert 'elliptic' in str(caught[0].message)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        model.opt.cone = mj.mjtCone.mjCONE_ELLIPTIC
+        warn_warp_contact_conditioning(model, 'warp')
+    assert not caught
+
+
+def check_debug_state(backend, debug):
+    from unienv_sim.errors import UnienvSimError
+
+    scene = SceneSpec(.008, objects=[_body('impact', Box((.2, .2, .2)), inertia=1./150.)])
+    options = {'debug_checks': debug}
+    if backend == 'mjx':
+        options['impl'] = 'warp'
+    world = initialize(make_world(scene, physics=backend, num_envs=2, options={'option': {'cone': 'elliptic'}, 'adapter': options}))
     try:
-        props = resolve_component(backend, 'BodyProperties')(world, 'restitution')
-        # Moderate restitution and a long step still hit the conditioning guard.
-        with pytest.raises(SelectionError, match='float32 Newton.*pyramidal cone.*sliding friction.*elliptic.*CG.*impratio'):
-            props.set('impact', 'restitution', [[.5]], mask)
-        props.set('impact', 'friction', [[.1]], mask)
-        props.set('impact', 'restitution', [[.99]], mask)
-        with pytest.raises(SelectionError, match='sliding friction'):
-            props.set('impact', 'friction', [[.01]], mask)
-        np.testing.assert_allclose(host(props.get('impact', 'friction'))[:, 0], [.01, .1])
-        if backend == 'mjx':
-            from unienv_sim_mjx.components import FuncBodyProperties
-            pure = world.func_world
-            with pytest.raises(SelectionError, match='sliding friction'):
-                FuncBodyProperties(pure, 'impact', 'restitution').set(pure.initial(), [[.5], [.5]])
-        # Exercise the lazy typed failure independently of the heuristic. Step
-        # must remain asynchronous; the failure appears on observing state.
         world.step()
         if backend == 'mjx':
             state = world.world_state
             world.world_state = state._replace(data=state.data.replace(qvel=state.data.qvel.at[0, 0].set(np.nan)))
         else:
             world.tensor('qvel')[0, 0] = float('nan')
-        with pytest.raises(UnienvSimError, match='non-finite physics state'):
-            world.state()
-    finally:
-        world.close()
-    scene.objects[0].restitution = .5
-    world = make(.004)
-    try:
-        with pytest.raises(SelectionError, match='sliding friction'):
-            initialize(world)
-    finally:
-        world.close()
-    # CG avoids this particular Newton factorization failure; higher e and a
-    # shorter dt alone do not trigger the guard (also covered by the matrix).
-    world = initialize(make(.001, solver='CG'))
-    try:
-        world.step()
-        assert np.isfinite(host(world.state()['impact']['root_twist'])).all()
+        if debug:
+            with pytest.raises(UnienvSimError, match='non-finite physics state') as error:
+                world.state()
+            assert 'pyramidal' not in str(error.value)
+        else:
+            assert not np.isfinite(host(world.state()['impact']['root_twist'])[0]).all()
     finally:
         world.close()

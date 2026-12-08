@@ -26,7 +26,7 @@ from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco.contacts import (
     PARKED_PAIR_MARGIN, check_warp_state, direct_restitution_mask, parked_pair_groups,
-    validate_warp_solref, warp_restitution_friction_floor,
+    uses_pyramidal_newton, warn_warp_contact_conditioning,
 )
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
@@ -77,10 +77,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._spec = self._model = self._data = None
         self._graphs = {}
         self._contexts = {}
+        self._debug_checks = False
         if self._render_only:
             Renderer.__init__(self, num_envs=num_envs, device=device)
         else:
             SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
+            self._debug_checks = self.options.get("debug_checks", False)
+            if type(self._debug_checks) is not bool:
+                raise ValueError("mjwarp: debug_checks must be a boolean")
             self._defer_step_graph = self.options.get("defer_step_graph", False)
             if type(self._defer_step_graph) is not bool:
                 raise ValueError("mjwarp: defer_step_graph must be a boolean")
@@ -206,10 +210,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def compile(self) -> None:
         m, d, fields = self._compile_host()
         self._uses_direct_restitution = False
-        self._check_state_pending = False
         if not self._render_only:
-            validate_warp_solref(m, "mjwarp")
-            self._restitution_friction_floor = warp_restitution_friction_floor(m)
+            warn_warp_contact_conditioning(m, "mjwarp")
             self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp).any())
         with self._cuda():
             self._build_model_and_data(m, d, fields)
@@ -249,8 +251,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
         mode = "elliptic" if elliptic else "pyramidal"
         detail = ("Direct solref; realistic-inertia impact matrix matched MuJoCo within 0.05 under elliptic"
-                  if elliptic else "Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; lower friction "
-                                   "can make float32 Newton ill-conditioned. Use elliptic for mapped restitution.")
+                  if elliptic else "Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; the build-time friction heuristic "
+                                   "warns about possible float32 Newton conditioning problems. Use elliptic for mapped restitution.")
         return (RESTITUTION_RULES.decide(f"physics.mjwarp.restitution.{mode}", "physics/restitution",
                                         consumer="mjwarp:physics", role="physics", detail=detail),)
 
@@ -385,7 +387,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._graphs["step"] = self._capture(self._step_graph)
             self.graph_capture_seconds += time.perf_counter() - start
         self._launch(self._graphs["step"])
-        self._check_state_pending = True
         self._invalidate_render_transforms()
         self._cached = None
         return self.world_timestep
@@ -454,13 +455,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return out
 
     def _check_step_state(self):
-        if self._check_state_pending:
-            positions, velocities = self._data_view("qpos"), self._data_view("qvel")
-            check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp")
-            self._check_state_pending = False
+        positions, velocities = self._data_view("qpos"), self._data_view("qvel")
+        check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
+                         pyramidal_newton=uses_pyramidal_newton(self._host))
 
     def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
-        self._check_step_state()
+        if self._debug_checks:
+            self._check_step_state()
         if include_native:
             return {**self.state(mask), **self.native_state(mask)}
         if mask is None and self._cached is not None:

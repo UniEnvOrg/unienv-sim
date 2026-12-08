@@ -3,7 +3,6 @@
 
 from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
-from warnings import catch_warnings, filterwarnings
 
 from unienv_sim.errors import UnienvSimError
 
@@ -57,23 +56,6 @@ def restore_checkpoint_solver_fields(data, fields):
     updates = {f"_impl.{name}": value for name, value in fields.items() if name != "contact"}
     updates.update((f"_impl.contact.{name}", value) for name, value in fields["contact"].items())
     return data.tree_replace(updates)
-def warp_contact_counts(data):
-    """Return the global encounter count and per-row constraint counts.
-
-    4.0.1 has no dedicated device getter (get_data transfers the full tree).
-    Use its attribute compatibility API for the two counters only. This
-    does not read or depend on the layout of contact/constraint buffers.
-    """
-    if not _supported_data_layout() or data.impl.value != "warp":
-        raise UnienvSimError("mjx-warp: device contact counts are verified only for mujoco-mjx 4.0.1")
-    try:
-        with catch_warnings():
-            filterwarnings("ignore", message=r"Accessing `(nacon|nefc)` directly from `Data` is deprecated\.",
-                           category=DeprecationWarning)
-            return data.nacon, data.nefc
-    except AttributeError as exc:
-        raise UnienvSimError("mjx-warp: no verified device contact count accessor") from exc
-
 
 
 def has_initialized_gpu_client() -> bool:

@@ -91,10 +91,12 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   the first build; for `FuncContact`, call `declare_contact(world, entity, bodies=None)`
   from `unienv_sim_mjx.components` before compilation. Only requested bodies
   get sensors. `contact_sensor_maxmatch` is sized from the solver capacities.
-  When observing forces, a fused device check checks the sensor's `found`, the
-  shared `naconmax` and the per-row `njmax` before returning any partial result.
-  Eager reads raise `UnienvSimError`; a failed JIT read surfaces the same
-  diagnostic in JAX's callback error. Warp refreshes the inverse weights via
+  As in stock MJX, size the global `naconmax` and per-world `njmax` adapter
+  options for your workload. Forces are returned as reported by upstream,
+  including partial force if capacity is exhausted. In MJX 4.0.1, the
+  [public `Data` API](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) does not
+  expose the Warp contact or constraint occupancy; even debug mode does not
+  check capacity. Warp refreshes the inverse weights via
   MuJoCo's public `mj_setConst` on the host only for edited rows, using one model
   and scratch data per update. Full-batch edits still scale with the number of
   selected rows; these edits are not differentiable and are not part of a tick.
@@ -104,12 +106,14 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   precisions matched CPU MuJoCo within .05 in all 72. With the default
   pyramidal cone at sliding friction .05, both Warp routes stayed within .003;
   JAX float32 missed .05 in 9 of 72 (worst .217), and JAX float64 matched within
-  .05 throughout. Set `JAX_ENABLE_X64=true` before startup for double precision. With Warp 4.0.1, low sliding friction on
-  restitution-bearing geoms can cause float32 Newton Cholesky to fail under
-  pyramidal contact. The default-friction floor for the guard is `.025` at
-  `impratio=1` (scaled by `sqrt(impratio)`). Use elliptic for mapped restitution,
-  use CG to avoid the factorization, or tune `impratio` (lowering reduces the
-  pyramidal row weights). The adapters do not silently change native settings.
+  .05 throughout. Set `JAX_ENABLE_X64=true` before startup for double precision.
+  Warp emits a build-time warning for the [low mixed-friction heuristic](mujoco.md#restitution-across-mujoco-family-solvers)
+  on the pyramidal Newton solver, with or without restitution. Remedies are
+  elliptic, CG, or tuning `impratio` (lowering it reduces pyramidal row weights).
+  `options={"adapter": {"impl": "warp", "debug_checks": True}}` opts in to
+  checking public `qpos` and `qvel` on canonical state observation. An eager
+  read raises `UnienvSimError`; a failed jitted read surfaces the same message
+  in JAX's callback error. By default those reads and syncs are not added.
   Supported [per-environment asset override paths](../guides/asset-overrides.md#distributions-in-overrides)
   match the shared MuJoCo declarations. The controller's authored velocity
   bounds are distinct from a runtime per-environment velocity-limit override,

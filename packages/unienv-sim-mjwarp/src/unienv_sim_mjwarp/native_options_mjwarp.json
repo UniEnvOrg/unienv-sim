@@ -310,6 +310,7 @@
     }
   },
   "physics_adapter_keys": [
+    "debug_checks",
     "cone",
     "defer_step_graph",
     "impratio",

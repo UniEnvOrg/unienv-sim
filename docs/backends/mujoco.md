@@ -101,17 +101,29 @@ mix. This is not a cross-backend material-combine policy.
 
 Rebound still depends on contact geometry, the cone and solve precision. MJWarp
 and MJX-Warp map restitution under elliptic and approximate it under pyramidal.
-With Warp 4.0.1's float32 **Newton** solver and the **pyramidal** cone, stiff
-restitution plus low sliding friction can make the contact Hessian too poorly
-conditioned for Cholesky factorization. The guard checks the smallest sliding
-friction on a restitution-bearing geom against `.025 × sqrt(impratio)`, not a
-cutoff on `e` or on timestep. It uses the geom's own friction as a conservative
-estimate; actual mixed contact friction, inertia and constraints affect the
-solve. Use the **elliptic** cone for parity, **CG** to avoid this factorization,
-or tune **`impratio`** (lowering it reduces these pyramidal row weights; recheck
-rebound). Neither cone nor solver defaults change. Non-finite native positions
-or velocities raise `UnienvSimError` when observed via canonical state, without
-a host sync in `step()`. See [MJX](mjx.md) for the measured comparisons.
+With Warp 4.0.1's float32 **Newton** solver and the **pyramidal** cone,
+contact weights grow as `impratio / μ²`. Low sliding friction can make the
+Cholesky solve non-finite even without restitution. MJWarp and MJX-Warp warn
+at build for potential rigid contacts below the heuristic
+`.025 × sqrt(impratio)`, using the explicit pair value, the higher-priority
+geom's value, or the maximum at equal priority. This screens the compiled model,
+not future contacts or per-row property edits. It is not a stability bound:
+144 simultaneous contacts produced non-finite state at up to three times
+that friction, and some pairs below the threshold never fail. Use the
+**elliptic** cone, **CG**, or tune **`impratio`** (lowering it reduces the
+pyramidal row weights). Neither cone nor solver defaults change.
+
+By default there are no runtime diagnostics added by the adapters. In MJWarp
+and MJX-Warp, `options={"adapter": {"debug_checks": True}}` checks public
+`qpos` and `qvel` on canonical `state()` reads and raises `UnienvSimError` on
+non-finite state. Debug reads can synchronize the device; `step()` is unchanged.
+Contact capacity is the caller's responsibility. In 4.0.1, set MJWarp's native
+`nconmax`/`njmax` (or MJX-Warp's `naconmax`/`njmax`) as needed. The MJWarp
+contact and constraint arrays can retain unused slots from a previous solve;
+without counters their contents cannot establish occupancy. The adapters do
+not replace or suppress upstream warnings. See [MJX](mjx.md) for measured
+restitution comparisons and the MJX-Warp sensor limits.
+
 Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
 distinguish authored raw `solref` from the ordinary `ke`/`kd` mapping. In

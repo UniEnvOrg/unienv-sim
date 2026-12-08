@@ -150,10 +150,12 @@
     All 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. In the 72 pyramidal cases with
     sliding friction .05, Warp's worst error was .003; JAX float32 missed .05 in 9 cases (worst .217), and
     JAX float64 matched within .05. In the 4.0.1 Warp pyramidal solver,
-    contact weights grow with `impratio / mu²`; stiff low-friction restitution can cause float32 Newton Cholesky
-    failure regardless of the authored restitution or timestep cutoff. The adapter guards restitution-bearing
-    geoms below `.025 * sqrt(impratio)` for this cone/solver. Use elliptic, CG, or tune `impratio` (lowering it
-    reduces these row weights). The default pyramidal result is reported as approximated.
+    contact weights grow with `impratio / mu²`; contact can cause float32 Newton Cholesky failure
+    even without restitution. The adapter warns at build when compiled rigid pairs mix below the
+    `.025 * sqrt(impratio)` heuristic. This is not a stability bound; dense contact can fail above it.
+    Use elliptic, CG, or tune `impratio` (lowering it reduces these row weights). The default
+    pyramidal result is reported as approximated. Optional `debug_checks` uses only public `qpos`
+    and `qvel` at canonical state observation, with no default runtime checks.
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: Warp and JAX float32 solve the low-friction pyramidal impacts without non-finite state or excessive error.
   probe: test_mjx.py::test_mjx_real_inertia_box_restitution
@@ -163,9 +165,10 @@
   reason: >-
     The [4.0.1 XML reference](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#sensor-contact) defines `reduce="netforce"`
     in the global frame. The installed Warp sensor honors `body2` for force on the selected body. The adapter
-    compiles only requested bodies' sensors, sizes `contact_sensor_maxmatch` from the solver capacities and
-    checks `found` plus solver contact and constraint counts on device. Installed MJX 4.0.1 exposes the two
-    counters through its deprecated Data compatibility attributes; the adapter does not read private contact buffers.
+    compiles only requested bodies' sensors and sizes `contact_sensor_maxmatch` from the solver capacities.
+    Installed public `mjx.Data` and the [MJX 4.0.1 documentation](https://mujoco.readthedocs.io/en/4.0.1/mjx.html)
+    expose `sensordata`, not Warp contact or constraint occupancy. Users set `naconmax` and `njmax`; there
+    are no adapter-side overflow checks, and upstream warnings pass through unchanged.
   checked_with: {mujoco-mjx: '4.0.1'}
-  recheck_when: MJX-Warp exposes a public unbounded net contact accumulator.
+  recheck_when: A public upstream overflow notification becomes available (check the MuJoCo Warp 4.1 port).
   probe: test_mjx.py::test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row
