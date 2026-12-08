@@ -120,13 +120,18 @@ MJWarp's benchmark already used integration state and a dense contact reduction;
 its byte count is unchanged in this fixture. The new codec avoids copying empty buffers and does not include
 derived motion/wrench inputs unless a declared sensor needs them. MJX now stores the integration fields
 and the last-solve inputs used by observations, not the full `Data` PyTree. Restore runs a device-side
-forward pass, then overlays the saved last solve without changing the integration history. Genesis keeps
-an indivisible checkpoint, so bytes per environment is an amortized value. The fast 1.4.6 boundary read
-could select all checkpoint data kinds. The 1.5.0 boundary read retains only state; it omits solver model
-and derived data needed for restart. The 32-row probe found 28 of 153 rigid solver arrays in the
-boundary, with no masses or inertias. The full scene path preserves those arrays, solver flags and
-sensor lifecycle. Native capture on 1.5 is slower than the fused 1.4.6 capture even though the full
-packet shrank to 401,970 bytes.
+forward pass, then overlays the saved last solve without changing the integration history.
+
+Genesis's table entries above are historical measurements before the 1.5 fused adapter capture.
+On 1.5 the native boundary API saves only STATE (28 of the 153 rigid arrays in this fixture).
+The adapter now pairs it with batched copies of the live INFO and DERIVED arrays, so it retains
+runtime mass/inertia and the last solve without changing the full scene restore path. In a paired
+32-row microbenchmark with a live mass edit, scene capture fell from **7.52 to 1.60 ms on CUDA**
+and **5.36 to 0.48 ms on CPU**; every array was byte-identical. The new CUDA end-to-end medians
+were **2.77 ms** step + native capture, **2.55 ms** step + portable state, and **13.47 ms** restore +
+portable state. The earlier **8.44 ms** step + native capture was a separate run on the same fixture.
+No restore speedup is claimed. The full batch packet is about **402 kB** before compression;
+bytes per environment is an amortized value.
 
 On the current MuJoCo-family path, the same benchmark measured `write_native_state()` + `state()` at
 **1.23 ms** (MuJoCo CPU, default Contact), **1.33 ms** (dense Contact), **1.24 ms** (MJWarp CUDA) and

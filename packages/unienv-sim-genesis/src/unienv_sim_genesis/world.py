@@ -288,7 +288,10 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._finish_render_only(sample)
 
     def _add_rigid_entities(self, sample, physics_assets, visual_assets, folder):
-        for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
+        entities = tuple(self._iter_entities(sample))
+        if self.options.get("sap_self_contact"):
+            _native_options.validate_sap_ground(entities, physics_assets, eps=gs.EPS)
+        for i, (key, spec, values, owner) in enumerate(entities):
             handle = physics_assets[key]
             restitution = _restitution(key, spec)
             ir = _apply_object_restitution(handle.ir, restitution)
@@ -349,6 +352,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         return add_rigid(self._scene, morph, name, ir, sampled_friction)
 
     def _build_native_scene(self):
+        _native_options.validate_native_sap_ground(self._scene, gs)
         variants = self._cameras.variants if self._cameras else ()
         # Keep Nyx's selected GPU from changing the caller's current device.
         restore_device = torch.cuda.device(self.device) if "nyx" in variants and self.device.type == "cuda" else nullcontext()

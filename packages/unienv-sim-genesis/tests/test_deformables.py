@@ -309,6 +309,45 @@ def test_particle_attachment_preserves_link_offset(world_factory, model, rung):
                for i in world.build_report()["fallbacks"])
 
 
+@pytest.mark.parametrize("case", ["second", "tilted", "movable"])
+def test_sap_ground_refusals(world_factory, case, tmp_path):
+    from dataclasses import replace
+
+    from unienv_sim import Asset, ObjectSpec
+    from unienv_sim.assets import AssetIR, CollisionGeom, Link, Plane
+    from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
+    from unienv_sim.errors import UnsupportedError
+
+    grid = DeformableSpec("sample", "volume", VolumeGrid((.1, .1, .1), (2, 2, 2)))
+    rest = rest_geometry(prepare_deformable_asset(grid).ir, "volume")
+    source = tmp_path / "cube.npz"
+    np.savez(source, vertices=np.vstack([rest.vertices, np.zeros((1, 3))]),
+             tets=np.column_stack([rest.faces, np.full(len(rest.faces), len(rest.vertices))]))
+    volume = replace(grid, asset=str(source), self_collision=True)
+    tilt = Pose(quat=(2**-.5, 2**-.5, 0., 0.)) if case == "tilted" else Pose()
+    plane = Asset(AssetIR("plane", "floor", (Link("floor", collisions=(CollisionGeom("ground", Plane(), tilt),)),)))
+    floor = ObjectSpec("floor", plane, fixed=case != "movable")
+    objects = [floor, replace(floor, name="extra")] if case == "second" else [floor]
+    detail = {"second": "only one fixed upward", "tilted": "must face up", "movable": "must be fixed"}
+    with pytest.raises(UnsupportedError, match=rf"sap_self_contact:.*{detail[case]}") as error:
+        initialize(world_factory(SceneSpec(.002, objects=objects, deformables=[volume]), options={"sap_self_contact": True}))
+    assert error.value.items[0].category == "refused"
+
+
+def test_sap_native_terrain_refusal(genesis_device):
+    from types import SimpleNamespace
+
+    import genesis as gs
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_genesis._native_options import validate_native_sap_ground
+
+    terrain = SimpleNamespace(type=gs.GEOM_TYPE.TERRAIN, entity=SimpleNamespace(name="native_terrain"))
+    scene = SimpleNamespace(options=SimpleNamespace(coupler=gs.options.SAPCouplerOptions()),
+                            rigid_solver=SimpleNamespace(entities=[SimpleNamespace(geoms=[terrain])]))
+    with pytest.raises(UnsupportedError, match="terrain is not supported"):
+        validate_native_sap_ground(scene, gs)
+
+
 def test_volume_self_contact_is_opt_in_at_default_precision(world_factory, tmp_path):
     from dataclasses import replace
 

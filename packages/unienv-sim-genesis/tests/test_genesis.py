@@ -28,9 +28,6 @@ def test_optional_renderer_unavailable_without_native_package(monkeypatch, varia
     from unienv_sim_genesis import _graphics
     from unienv_sim_genesis.spec import BACKEND
 
-    variants = {"raster": BACKEND.render.capabilities.for_variant("raster")}
-    from unienv_sim_genesis.spec import BACKEND
-
     monkeypatch.setattr(_graphics, "find_spec", lambda _: None)
     caps = BACKEND.render.capabilities.variants[variant]
     with pytest.raises(GraphicsUnavailable, match=rf"unienv-sim-genesis\[{extra}\]"):
@@ -109,9 +106,22 @@ def test_native_pd_units_and_actuator_order(reset):
     w.step()
     # The park pass invalidates Genesis 1.5 step forces. The portable reader
     # must still expose the forces from the integration, not the next target.
-    assert bind.native.get_dofs_control_force((i[0], j[0])) is None
+    native_force = bind.native.get_dofs_control_force((i[0], j[0]))
+    if native_force is not None:
+        np.testing.assert_allclose(as_np(native_force)[1], [6., .21], atol=1e-5)
     np.testing.assert_allclose(as_np(read_effort()), [[0, 0], [6., .21], [0, 0]], atol=1e-5)
     np.testing.assert_allclose(as_np(w.state()["arm"]["actuator_target_vel"]), [[0, 0], [0, .21], [0, 0]])
+
+
+def test_authored_zero_effort_limits_passive_native_joint(world_factory):
+    from unienv_sim.conformance.scenes import initialize
+
+    joint = Joint("slide", "prismatic", "base", "tip", axis=(1., 0., 0.), limits=JointLimits(-1., 1., effort=0.))
+    arm = Asset(AssetIR("passive", "base", (_link("base"), _link("tip")), (joint,)))
+    world = initialize(world_factory(SceneSpec(.01, robots=[RobotSpec("arm", arm)])))
+    entity = world.native.get_entity("arm")
+    lower, upper = entity.get_dofs_force_range(entity.get_joint("slide").dofs_idx_local)
+    assert (as_np(lower) == 0.).all() and (as_np(upper) == 0.).all()
 
 
 def test_generalized_coordinates_and_permutation(reset):

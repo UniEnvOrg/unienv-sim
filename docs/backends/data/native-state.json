@@ -573,5 +573,70 @@
         ]
       }
     }
+  },
+  "genesis_1_5_fused_capture": {
+    "cuda_end_to_end": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.5.0",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 12559.53125,
+      "native_batch_bytes": 401905,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 2552.66,
+        "step_and_native": 2765.31,
+        "restore_and_portable": 13471.53
+      },
+      "samples": {
+        "step_and_portable": [
+          2350.38,
+          2583.63,
+          2552.66
+        ],
+        "step_and_native": [
+          2761.99,
+          2765.31,
+          3040.58
+        ],
+        "restore_and_portable": [
+          13471.53,
+          12391.63,
+          13615.19
+        ]
+      }
+    },
+    "raw_scene_capture_microseconds": {
+      "cpu": {
+        "fused": [
+          461.52,
+          476.96,
+          569.69
+        ],
+        "full": [
+          5356.1,
+          5462.1,
+          5086.37
+        ]
+      },
+      "cuda": {
+        "fused": [
+          1595.69,
+          1509.06,
+          1706.63
+        ],
+        "full": [
+          6724.01,
+          7515.16,
+          7549.42
+        ]
+      }
+    },
+    "note": "Raw capture used three windows of 200 iterations within the same process, after a live mass edit. Full and fused packets were identical byte for byte. End-to-end before/after rows were measured on different runs under shared load."
   }
 }

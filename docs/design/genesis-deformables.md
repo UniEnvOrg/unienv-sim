@@ -44,11 +44,13 @@ is applied automatically. A separate 0.20 s conformance check verifies visible
 bending and limited axial stretch. Raw reports: [static](../backends/data/genesis-rod-static.json)
 and [dynamic](../backends/data/genesis-rod-dynamic.json).
 
-**Genesis 1.5.0 recheck.** Replaying the same CPU traces with the existing 1.4.6
-fixture-specific fits, without refitting, gives static relative RMSE **92.37% → 0.43%**
-(Genesis mean tip drop 1.002 mm → 13.085 mm; MuJoCo 13.140 mm) and dynamic
-relative RMSE **69.99% → 67.84%**. The fitted moduli are 763815 Pa (static)
-and 16831.19 Pa (dynamic). The rod remains approximated; these fits are not defaults.
+**Genesis 1.5.0 recheck, CPU.** On the same static fixture the nominal 10 MPa
+run has **92.37%** relative RMSE (1.002 mm mean tip drop; MuJoCo: 13.140 mm).
+Using 763815 Pa, the static fit from 1.4.6 unchanged, gives **0.43%**
+(13.085 mm). On the separate dynamic fixture, the nominal 20000 Pa run gives
+**69.99%** relative RMSE; the unchanged 1.4.6 dynamic fit of 16831.19 Pa gives
+**67.84%**. These are fixture-specific comparisons, not new fits or defaults.
+The rod remains approximated.
 
 ```sh
 python scripts/calibrate_deformables.py genesis rod_cantilever --reference mujoco \
