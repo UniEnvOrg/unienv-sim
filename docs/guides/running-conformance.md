@@ -92,7 +92,9 @@ The exit status is nonzero for a failed check or drift regression; a run with
 only deferrals shows `DEFERRED` and exits zero, not `PASSED`. A full
 run with no deferrals refreshes `docs/backends/reports/<backend>.json` and
 `nightly-pairings.json`, including failed results rather than retaining a stale
-passing tier. A deferred run retains the previous support snapshot. The runner
+passing tier. Publication keeps archived package-level results, supplemental
+probes and any pairings the nightly did not rerun. A deferred run retains the
+previous support snapshot. The runner
 does not commit or push reports. A release maintainer reviews
 and commits the intended snapshot. See [`baselines/drift.json`](https://github.com/UniEnvOrg/unienv-sim/blob/main/baselines/drift.json)
 for the frozen pre-release inputs; pass `--baseline` for a reviewed release
@@ -101,6 +103,8 @@ snapshot. An isolated conformance invocation remains report-only.
 The summaries also compare each backend's `verified_with` versions against
 stable upstream releases. New versions and unavailable lookups are advisory:
 they do not change the nightly result, the support tier, or installed packages.
+Only simulator and renderer releases, or dependencies named in a backend's
+limitation or sharp-bits evidence, prompt a parity rescan.
 
 The default asset jobs run portable package parity and open the bundled
 corpus's generated MJCF and USD in their native readers. Each selected
