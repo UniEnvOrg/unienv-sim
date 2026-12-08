@@ -54,6 +54,8 @@ _FR3_CONTROL = ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference
 ARMS: Mapping[str, ArmControl] = {
     "fr3": _FR3_CONTROL,
     "fr3_legacy_local": _FR3_CONTROL,
+    **{f"marvin_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)
+       for side in ("left", "right")},
 }
 _ALLEGRO_FINGERS = ("ff", "mf", "rf", "th")
 _ALLEGRO_PADS = tuple(f"{finger}_{segment}" for finger in _ALLEGRO_FINGERS for segment in ("proximal", "medial", "distal"))
