@@ -564,6 +564,28 @@ rows. It returns ordered object-local candidate indices (`-1` for empty or unava
 batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
 regenerate candidates, or transfer values to the host.
 
+### Grasp and pick-place reference graphs
+
+Use `grasp(object_pose_path, table, gripper=profile, pad_force=pad_force_path, …)`
+for a standalone grasp, or `pick_place(…, goal=Obs(goal_path), grasp_options={…})`
+for lift, transfer, lower, release and retreat. Bind each graph with `RefPolicy.from_env`
+and an `ActionMap` for the EEF and normalized gripper actions. With
+`ObjectRelocateTask(..., observe_contact=True)`, `('task', 'pad_force')` gives the
+forces on the pads **from the target object**, and `('task', 'goal')` gives the
+sampled world pose. Use the task's `info['success']` to measure placement; the
+policy's `status()['success']` only reports that the graph finished.
+
+Reset ranks only selected rows, including when `Env.reset(mask=...)` returns
+packed observations. Provide `asset_choice` for a table indexing an object slot,
+and optionally `reach=ReachScorer.from_embodiment(...)` and `joint_pos` when
+ranking should reject poses outside the arm's reach. Pregrasp, approach and close
+from object-local candidates track the object's live pose. On a failed grasp
+check, the default advances the saved rank on device. `rerank_on_retry=True`
+can reconsider the pose while excluding attempted candidates; its eager `any()`
+gate synchronizes on **every** CUDA control step when enabled, even without a
+retry. `visualize_action` additionally draws the selected grasp's axes on the
+explicit debug overlay.
+
 ## Rigid keypoint tracking
 
 Install `unienv-sim-collection[keypoints]`. Route both `depth` and `seg_link`
@@ -637,25 +659,3 @@ static mesh cooker's decomposition; its render source stays unchanged.
 B7: set `UNIENV_SIM_MARVIN_LIBRARY` to the staged library, with the audited
 `robots/parts/eefs/aloha_gripper@0.1.0` available locally for the nested
 station fixture, and run `tests/test_marvin.py --collection-backend=<name>`.
-
-### Grasp and pick-place reference graphs
-
-Use `grasp(object_pose_path, table, gripper=profile, pad_force=pad_force_path, …)`
-for a standalone grasp, or `pick_place(…, goal=Obs(goal_path), grasp_options={…})`
-for lift, transfer, lower, release and retreat. Bind each graph with `RefPolicy.from_env`
-and an `ActionMap` for the EEF and normalized gripper actions. With
-`ObjectRelocateTask(..., observe_contact=True)`, `('task', 'pad_force')` gives the
-forces on the pads **from the target object**, and `('task', 'goal')` gives the
-sampled world pose. Use the task's `info['success']` to measure placement; the
-policy's `status()['success']` only reports that the graph finished.
-
-Reset ranks only selected rows, including when `Env.reset(mask=...)` returns
-packed observations. Provide `asset_choice` for a table indexing an object slot,
-and optionally `reach=ReachScorer.from_embodiment(...)` and `joint_pos` when
-ranking should reject poses outside the arm's reach. Pregrasp, approach and close
-from object-local candidates track the object's live pose. On a failed grasp
-check, the default advances the saved rank on device. `rerank_on_retry=True`
-can reconsider the pose while excluding attempted candidates; its eager `any()`
-gate synchronizes on **every** CUDA control step when enabled, even without a
-retry. `visualize_action` additionally draws the selected grasp's axes on the
-explicit debug overlay.
