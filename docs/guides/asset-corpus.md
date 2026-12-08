@@ -140,11 +140,13 @@ RepX capture on an owned, disposable load. The eligible pair table is absent
 from RepX. It remains `unavailable` with `coverage: documented_limitation`
 and a named upstream reference. If a RepX extension shape lacks a geometry
 record, the audit still compares its count and filter membership, and marks
-only its geometry unavailable. A matched single convex shape reduced below the
-PhysX GPU hull budget is a measured approximation only when its canonical hull
-exceeds the 64-vertex or 64-polygon limit. The report preserves both hull counts,
-volume, sampled signed-distance residual, and unchanged gates; it does not
-count an out-of-gate approximation as a measured pass.
+only its geometry unavailable. A matched single convex shape is attributed to
+PhysX's GPU complexity cap only when the canonical hull exceeds 64 vertices or
+64 polygons and the reduced cooked hull meets both limits. Thin-shape inflation
+is a separate finding, with canonical and cooked thickness measured along the
+same axis. The report preserves hull counts, volume, sampled signed-distance
+residual, and unchanged gates; it does not count an out-of-gate approximation
+as a measured pass.
 An asset with only documented gaps is
 `passed_with_documented_gaps`, not `passed`; verified numerical approximations
 are counted as `passed_with_approximation` when no other gaps apply.
@@ -222,10 +224,11 @@ coverage causes are:
   damping, ideal bounded dry friction, and affine couplings, not dynamic contact
   or loop closures. The audit screens deterministic interior poses for contacts
   using the assembled CPU model on MuJoCo, MJWarp, and MJX, and a native collision
-  query on Genesis. On PhysX the audit additionally screens for positive
-  contact forces reported by the native sensor after a zero-target baseline
-  step; it does not infer absence of contact from zero net force. It is a pose screen, not evidence that two narrowphase
-  implementations produce identical contacts. If a nominal command has too
+  query on Genesis. PhysX and Newton screen for positive solver forces after
+  a baseline step. PhysX reports net forces per body; Newton's sensor enables
+  the public per-contact force buffer. Neither check establishes that two
+  narrowphase implementations produce identical contact sets, and zero net
+  force alone is not evidence of no contacts. If a nominal command has too
   little predicted signal, the probe grows it using the canonical generalized
   inertia, drive gains and friction—not by selecting the command that best fits
   the backend. It never exceeds four times the nominal local perturbation,
