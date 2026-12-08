@@ -51,13 +51,15 @@
   rung: refused
   fallback: Use fused Newton Warp for cloth depth, or split Kit RTX for depth and IDs.
   reason: >-
-    Isaac Lab 3.0.0's NewtonWarpRenderer.render (newton_warp_renderer.py:627–638) reads geometry from
-    its SceneDataProvider into the Newton particle buffer at the physics clone plan's geometry_offsets.
-    The UniEnv split Warp route has no independent bridge from MuJoCo cloth vertices to that buffer.
-    This is distinct from the fused soft-triangle ID limitation: a depth-only cloth request is already refused
-    with MuJoCo 4.1.0 as the physics backend.
+    Isaac Lab 3.0.0's NewtonWarpRenderer binds a render resource and SceneDataProvider
+    (newton_warp_renderer.py:471–479, 627–642). The offsets are for the render model's deformable visual
+    paths (newton_manager.py:171–198), not the physics model. Newton 1.6.1's Warp render context uses
+    model.tri_indices for topology and state.particle_q for live vertices (render_context.py:133–173).
+    UniEnv's split Warp mirror updates rigid poses only (_visual_mirror.py:71–111); it does not bind
+    MuJoCo cloth topology or update the render model's cloth vertices. A depth-only split request
+    with MuJoCo 4.1.0 is therefore refused even without the separate cloth ID limitation.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: The Newton Warp adapter can bind and update cloth geometry independently of the Newton physics clone plan.
+  recheck_when: The UniEnv split Warp mirror can bind cloth topology and update vertices from the external physics world.
   probe: test_isaaclab.py::test_deformable_warp_segmentation_refused
 - feature: render.warp.deformable_segmentation
   rung: refused

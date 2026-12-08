@@ -511,9 +511,20 @@ def documented_coverage(rows, backend):
         return []
     ledger = ROOT / "docs/backends/upstream" / f"{backend}.yaml"
     try:
-        keys = set(re.findall(r"^- feature: ([a-zA-Z0-9_.-]+)[ \t]*$", ledger.read_text(encoding="utf-8"), re.M))
+        text = ledger.read_text(encoding="utf-8")
     except FileNotFoundError:
         return []
+    import yaml
+
+    try:
+        records = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid upstream limitation ledger {ledger}: {exc}") from exc
+    fields = {"feature", "rung", "fallback", "reason", "recheck_when"}
+    keys = {record["feature"] for record in records if isinstance(record, dict)
+            and all(isinstance(record.get(field), str) and record[field].strip() for field in fields)
+            and isinstance(record.get("checked_with"), dict) and record["checked_with"]
+            and "probe" in record} if isinstance(records, list) else set()
     documented = []
     for row in incomplete:
         items = [item for item in row.get("items", ()) if item["status"] != "skipped"]
@@ -529,7 +540,7 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
     path = directory / f"{label}.json"
     python = args.interpreters[backend]
     command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
-               "--backends", backend, "--out", path, "--require-coverage", "--timeout", "300"]
+               "--backends", backend, "--out", path, "--timeout", "300"]
     # Exact fixture inputs keep unrelated files (including geometry under a
     # corpus root) out of the default gate; explicit extra roots are opt-in.
     for source in (*(CORPUS_FIXTURE / filename for filename in CORPUS_SUBSET), *args.corpus_source):
@@ -556,17 +567,17 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
                 or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]):
             raise ValueError("missing or inconsistent loaded asset parity evidence")
         job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}))
+        if job["status"] != "passed":
+            return job
+        if job.get("returncode") != 0:
+            raise ValueError("loaded parity did not exit normally")
         documented = documented_coverage(rows, backend)
         if documented:
             job["documented_incomplete"] = documented
         remaining = counts["incomplete"] - len(documented)
         if counts["failed"] or remaining:
             job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {remaining} incomplete of {len(rows)} assets")
-        elif documented and job.get("returncode") == 1:
-            # The CLI remains strict: --require-coverage exits 1 for these rows.
-            job["status"] = "passed"
-            job.pop("reason", None)
-    except (KeyError, OSError, TypeError, ValueError) as exc:
+    except (ImportError, KeyError, OSError, TypeError, ValueError) as exc:
         job.update(status="failed", reason=str(exc))
     return job
 

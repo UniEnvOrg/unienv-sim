@@ -54,7 +54,7 @@ export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
 python3 scripts/nightly.py --output-dir build/nightly
 ```
 
-Run from any working directory with Python 3.11+ on Linux. Install each backend's
+Run from any working directory with Python 3.11+ and PyYAML on Linux. Install each backend's
 documented simulator extra and `pytest` in the corresponding interpreter. The
 Isaac interpreters must retain their upstream MuJoCo/Warp versions: install
 `pytest`, not the `conformance` extra, there. The runner overlays this checkout's
