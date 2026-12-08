@@ -3603,7 +3603,9 @@
         ],
         "rows_reseeded_by_masked_reset": 1,
         "slot_mask": "parked only in selected row",
-        "depth_tolerance_m": 0.02
+        "depth_tolerance_m": 0.02,
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.2999997138977051
       }
     },
     "mjwarp": {
@@ -3630,7 +3632,8 @@
           "cupti_scopes": 10,
           "cuda_wait_calls": 0,
           "host_device_transfers": 0
-        }
+        },
+        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
       }
     },
     "mjx": {
@@ -3651,7 +3654,8 @@
         "rows_reseeded_by_masked_reset": 1,
         "slot_mask": "not applicable: slot.unsupported (C4 park)",
         "depth_tolerance_m": 0.02,
-        "camera_transport": "The split camera already synchronizes GPU poses to host; see docs/backends/mjx.md#rendering-and-performance. The tracker adds no readback."
+        "camera_transport": "The split camera already synchronizes GPU poses to host; see docs/backends/mjx.md#rendering-and-performance. The tracker adds no readback.",
+        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
       }
     },
     "genesis": {
@@ -3679,7 +3683,8 @@
           "cupti_scopes": 10,
           "cuda_wait_calls": 0,
           "host_device_transfers": 0
-        }
+        },
+        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
       }
     },
     "isaaclab": {
@@ -3700,7 +3705,8 @@
         "rows_reseeded_by_masked_reset": 1,
         "slot_mask": "parked only in selected row",
         "depth_tolerance_m": 0.08,
-        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target."
+        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target.",
+        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
       }
     },
     "isaaclab-newton": {
@@ -3727,7 +3733,8 @@
           "cupti_scopes": 10,
           "cuda_wait_calls": 0,
           "host_device_transfers": 0
-        }
+        },
+        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
       }
     },
     "ovphysx": {
@@ -3748,7 +3755,8 @@
         "rows_reseeded_by_masked_reset": 1,
         "slot_mask": "parked only in selected row",
         "depth_tolerance_m": 0.08,
-        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target."
+        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target.",
+        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
       }
     }
   }

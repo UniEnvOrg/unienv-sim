@@ -1,4 +1,4 @@
-"""B7: follow a rigid surface, hide it behind a second object, and mask a parked slot."""
+"""B7: follow a rigid surface, exercise same-link self-occlusion, and mask a parked slot."""
 from contextlib import closing
 from math import cos, sin
 
@@ -29,7 +29,7 @@ def test_rigid_keypoints(collection_backend, record_property):
     backend = collection_backend
     camera = CameraSpec("cam", (96, 80), Intrinsics(80., 80., 48., 40.), Pose((0., 0., .2)),
                         mount=("camera_base", "base"), outputs=dict.fromkeys(("depth", "seg_link"), _ROUTES[backend]))
-    objects = [_box("target", (.55, .50, .30), (0., 0., 2.)), _box("occluder", (.64, .64, .15), (1.5, 0., .8)),
+    objects = [_box("target", (.55, .50, .30), (0., 0., 2.)),
                _box("camera_base", (.05, .05, .05), (0., 0., -.2))]
     scene = SceneSpec(.02, cameras=[camera], objects=objects, physics=PhysicsSpec(gravity=(0., 0., 0.)))
     park = backend != "mjx"  # C4 park is slot.unsupported on MJX; its split camera is still tested.
@@ -37,7 +37,7 @@ def test_rigid_keypoints(collection_backend, record_property):
         spec = _box("sample", (.28, .35, .20), (0., 0., 0.), fixed=True)
         scene.slots = [ObjectSlot("slot", (spec,), mode="park", pose=Pose((-.75, 0., 1.9)), allow_empty=True)]
     # RTX has temporal depth reconstruction at this small resolution. The
-    # occluder is over a metre closer, well outside the 8 cm test tolerance.
+    # near and far box faces are .30 m apart, above the 8 cm test tolerance.
     tolerance = .08 if backend in {"isaaclab", "ovphysx"} else .02
     counts = []
     uniform = UniformPixelProposer()
@@ -84,12 +84,21 @@ def test_rigid_keypoints(collection_backend, record_property):
             assert error < 1. and vis.sum(axis=1).min() >= 8, vis
 
             only_first = np.array([True, False])
-            write_pose("occluder", (.10, 0., .8), mask=only_first)
+            # Self-occlusion: flip the box so the seeded front face is now
+            # its back face. Segmentation still says target/base.
+            write_pose("target", moved, (0., 0., 1., 0.), mask=only_first)
             if park:
                 world.write_state({"slot": {f.SLOT_CHOICE: np.array([-1], dtype=np.int32)}}, mask=only_first)
             occult, *_ = env.step(None)
-            _, behind, vis_occluded = observed(occult["track"])
-            np.testing.assert_allclose(behind, points_now, atol=2e-5)
+            pixels, behind, vis_occluded = observed(occult["track"])
+            np.testing.assert_allclose(behind[1], points_now[1], atol=2e-5)
+            pipeline = world.render_pipeline
+            frame = pipeline.observation("cam", ("depth", "seg_link"))
+            label = next(i for i, name in pipeline.segmentation_labels("cam", "link").items() if name == "target/base")
+            x, y = np.floor(pixels[0] + .5).astype(int).T
+            np.testing.assert_array_equal(host(frame["seg_link"])[0, y, x], label)
+            gaps = behind[0, :, 2] - host(frame["depth"])[0, y, x]
+            assert np.min(gaps) > tolerance, gaps
             assert not vis_occluded[0].any()
             np.testing.assert_array_equal(vis_occluded[1], vis[1])
             if park:
@@ -108,5 +117,6 @@ def test_rigid_keypoints(collection_backend, record_property):
             record_property("max_error_px", float(error))
             record_property("motion_visible", vis.sum(axis=1).tolist())
             record_property("occluded_visible", vis_occluded.sum(axis=1).tolist())
+            record_property("min_same_link_depth_gap_m", float(np.min(gaps)))
             record_property("slot_mask", "parked only in selected row" if park else "not applicable: slot.unsupported (C4 park)")
             record_property("masked_seed_rows", counts[before_reset:])
