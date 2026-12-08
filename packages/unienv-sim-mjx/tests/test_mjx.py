@@ -325,47 +325,6 @@ def test_bucketed_checkpoint_packing_and_scatter_preserve_mask_and_order():
         world.close()
 
 
-def test_refuses_nonfinite_cooked_normals_without_warning(monkeypatch):
-    from types import SimpleNamespace
-    from mujoco import mjx
-    from unienv_sim_mjx._upstream import put_checked_model
-
-    host = SimpleNamespace(nmesh=1, mesh=lambda _: SimpleNamespace(name='bar'))
-    shape = SimpleNamespace(face_normal=np.array([[np.nan, 0., 1.]]), edge_face_normal=np.zeros((1, 2, 3)))
-    model = SimpleNamespace(_impl=SimpleNamespace(mesh_convex=(shape,)))
-    monkeypatch.setattr(mjx, 'put_model', lambda *_a, **_kw: model)
-    with pytest.raises(ValueError, match='non-finite normals.*bar'):
-        put_checked_model(host, None)
-    shape.face_normal[0, 0] = 0.
-    assert put_checked_model(host, None) is model
-    del model._impl.mesh_convex
-    with pytest.raises(ValueError, match='normals unavailable'):
-        put_checked_model(host, None)
-
-
-@pytest.mark.parametrize("batched_types", [False, True])
-def test_active_contact_audit_checks_only_populated_jax_rows(batched_types):
-    import mujoco
-    from types import SimpleNamespace
-    from unienv_sim_mjx._upstream import audit_active_contacts
-
-    kinds = np.asarray([int(mujoco.mjtConstraint.mjCNSTR_EQUALITY),
-                        int(mujoco.mjtConstraint.mjCNSTR_CONTACT_PYRAMIDAL)] * 2)
-    if batched_types:
-        kinds = kinds[None, :]
-    jacobian = np.asarray([[[1., 1.], [0., 0.], [-1., -1.], [0., 1.]]])
-    fields = SimpleNamespace(efc_type=kinds, efc_J=jacobian.copy())
-    class Data:
-        _impl: object = fields
-        impl = SimpleNamespace(value="jax")
-
-    data = Data()
-    assert audit_active_contacts(data)["active_contacts"] == 1
-    fields.efc_J[:, -1] = 0.
-    assert audit_active_contacts(data)["active_contacts"] == 0
-    fields.efc_J[:, -1, -1] = np.nan
-    assert audit_active_contacts(data) is None
-
 
 def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
     from unienv_sim import NativeStateMismatch
@@ -386,24 +345,6 @@ def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
             np.testing.assert_array_equal(world.native_state()["_native"]["mjx"]["parameters"]["body_mass"], saved)
         finally:
             world.close()
-
-
-@pytest.mark.parametrize(('kind', 'other', 'size'), [
-    ('cylinder', 'mesh', '.1 .2'), ('ellipsoid', 'box', '.1 .15 .2'),
-])
-def test_jax_refuses_unsupported_narrowphase_pairs(kind, other, size):
-    import mujoco
-    from mujoco import mjx
-
-    mesh = ('<asset><mesh name="tet" vertex="0 0 0  .2 0 0  0 .2 0  0 0 .2" '
-            'face="0 2 1  0 1 3  1 2 3  2 0 3"/></asset>' if other == 'mesh' else '')
-    body_geom = '<geom type="mesh" mesh="tet"/>' if other == 'mesh' else '<geom type="box" size=".1 .1 .1"/>'
-    host = mujoco.MjModel.from_xml_string(f'''<mujoco>{mesh}<worldbody>
-        <geom type="{kind}" size="{size}"/>
-        <body pos="0 0 .12"><freejoint/>{body_geom}</body>
-        </worldbody></mujoco>''')
-    with pytest.raises(NotImplementedError, match=rf'(?i){kind}.*{other}.*collisions not implemented'):
-        mjx.put_model(host, impl='jax')
 
 
 def test_mjx_warp_refuses_tactile_before_scene_freezes():

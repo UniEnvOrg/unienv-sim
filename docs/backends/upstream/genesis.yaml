@@ -144,14 +144,14 @@
   reason: Public collision queries return contacts at the probed configuration, not the set of eligible pairs. Absence of contact at one pose does not establish a filter decision.
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Genesis exposes the eligible collision-pair table.
-  probe: test_parity.py::test_mjcf_world_plane_supports_a_floating_child
+  probe: null
 - feature: asset_parity.plane_on_moving_link
   rung: refused
   fallback: Use an immovable owner for an analytic plane. A world-link floor with a floating descendant is supported.
   reason: The adapter restores an infinite plane only on an immovable link; it does not substitute a finite collider for an authored moving infinite surface.
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Moving analytic planes have a verified Genesis contract.
-  probe: test_parity.py::test_refuses_analytic_plane_on_a_moving_link
+  probe: null
 - feature: render.raster.segmentation_decode
   rung: mapped
   fallback: Use Genesis's decoded IDs and map them into the canonical label table on the output device.

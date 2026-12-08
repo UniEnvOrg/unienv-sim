@@ -189,7 +189,7 @@
     0.01228 m/s measured response versus the ideal 0.02037 m/s, but cannot be used as stable evidence.
   checked_with: {newton: '1.6.1', isaaclab: '3.0.0'}
   recheck_when: Newton exposes a public same-pose constraint readback and certified stepped contacts.
-  probe: test_isaaclab.py::test_newton_public_audit_does_not_certify_unobserved_constraints
+  probe: null
 
 
 - feature: physics.native_state

@@ -78,7 +78,7 @@
     See the feature-parity table at https://mujoco.readthedocs.io/en/stable/mjx.html.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX JAX implements cylinder–mesh narrowphase.
-  probe: test_mjx.py::test_jax_refuses_unsupported_narrowphase_pairs
+  probe: test_mjx.py::test_mjx_warp_collision_pairs_denied_by_jax
 - feature: physics.collision.ellipsoid_box
   rung: refused
   fallback: Select `impl="warp"` or native MuJoCo.
@@ -87,7 +87,7 @@
     See the feature-parity table at https://mujoco.readthedocs.io/en/stable/mjx.html.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX JAX implements ellipsoid–box narrowphase.
-  probe: test_mjx.py::test_jax_refuses_unsupported_narrowphase_pairs
+  probe: test_mjx.py::test_mjx_warp_collision_pairs_denied_by_jax
 - feature: physics.static_only_model
   rung: mapped
   fallback: Select `impl="warp"` on CUDA for zero-DoF worlds; the JAX implementation cannot advance them on CPU.
@@ -151,14 +151,14 @@
   reason: WX250S's gripper bar has a finite upstream input hull but MJX 4.0.1 reduces two cooked facets to two distinct corners, producing two non-finite face normals. The adapter refuses the resulting model before the invalid normals can propagate into step results.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: The JAX mesh cooker keeps a valid nondegenerate polygon after merging and resampling coplanar facets.
-  probe: test_mjx.py::test_refuses_nonfinite_cooked_normals_without_warning
+  probe: null
 - feature: physics.actuator_response.constraint_impedance
   rung: approximated
   fallback: Keep the canonical equality manifold and explain the loaded response using the JAX solver's measured constraint resistance.
   reason: Across three Menagerie RBY1 models, the finger drives move at about 0.01118 m/s over a 2 ms step, rather than the 0.01731 m/s hard-equality prediction. Using the two active JAX equality rows with canonical inertia and drive gains explains all six measurements within 0.0000084 m/s. The audit does not change the solver.
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
   recheck_when: JAX offers exact affine constraints or the portable contract describes native regularization.
-  probe: test_mjx.py::test_active_contact_audit_checks_only_populated_jax_rows
+  probe: null
 
 
 - feature: physics.native_state

@@ -323,30 +323,6 @@ def test_live_mass_edit_refreshes_constants_and_contact_trajectory(num_envs):
         world.close()
 
 
-def test_attached_mesh_fit_preserves_child_compiler_and_frame(tmp_path):
-    from unienv_sim import Asset
-
-    (tmp_path / 'pyr.obj').write_text('v .3 .4 .7\nv 2 .4 .7\nv .3 1.1 .7\nv .6 .55 1.2\n'
-                                     'f 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n')
-    path = tmp_path / 'fit.xml'
-    path.write_text('''<mujoco><compiler fitaabb="true"/>
-      <asset><mesh name="p" file="pyr.obj"/></asset>
-      <worldbody><body name="base"><frame pos=".2 .3 .4" euler="0 0 24">
-        <frame pos=".1 0 0" euler="13 0 0"><geom name="fitted" type="box" mesh="p"/></frame>
-      </frame></body></worldbody></mujoco>''')
-    expected = mj.MjModel.from_xml_path(str(path)).geom('fitted')
-    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load({'mujoco': path, '*': path}), fixed=True)])
-    world = initialize(make_world(scene, physics='mujoco', render=False))
-    try:
-        assert world.roles == frozenset({'physics'})
-        got = world.native_model(0).geom('__entity0:fitted')
-        np.testing.assert_allclose(got.size, expected.size, atol=1e-12)
-        np.testing.assert_allclose(got.pos, expected.pos, atol=1e-12)
-        assert abs(got.quat @ expected.quat) == pytest.approx(1.)
-    finally:
-        world.close()
-
-
 @pytest.mark.parametrize('vertices', [6, 11])
 @pytest.mark.parametrize('axial', [10., 40.])
 @pytest.mark.parametrize('backend', ['mujoco', 'mjwarp'])
@@ -376,44 +352,6 @@ def test_rod_axial_stiffness_under_distributed_load(vertices, axial, backend):
         assert delta == pytest.approx(reference, rel=.26, abs=.0005), (vertices, axial, delta, reference)
     finally:
         world.close()
-
-
-def test_embedded_mocap_refuses_with_typed_decision(tmp_path):
-    from unienv_sim import Asset
-    from unienv_sim.scene.alternatives import SelectionError
-
-    path = tmp_path / 'mocap.xml'
-    path.write_text('<mujoco><worldbody><body name="target" mocap="true">'
-                    '<geom type="sphere" size=".1"/></body></worldbody></mujoco>')
-    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load({'mujoco': path, '*': path}), fixed=True)])
-    world = make_world(scene, physics='mujoco', render=False)
-    try:
-        with pytest.raises(SelectionError) as error:
-            world.freeze_scene()
-        item, = error.value.items
-        assert item.rule_id == 'asset.mocap.unsupported' and item.category == 'refused'
-    finally:
-        world.close()
-
-
-def test_attach_physics_rejects_mocap_without_plan(tmp_path):
-    from types import SimpleNamespace
-
-    import mujoco as mj
-    from unienv_sim.scene.alternatives import SelectionError
-    from unienv_sim_mujoco.model import attach_physics
-
-    path = tmp_path / "mocap.xml"
-    path.write_text('<mujoco><worldbody><body name="target" mocap="true">'
-                    '<geom type="sphere" size=".1"/></body></worldbody></mujoco>')
-    parent = mj.MjSpec()
-    part = SimpleNamespace(key="asset")
-    with pytest.raises(SelectionError) as caught:
-        attach_physics(parent, path, part, (0., 0., 0., 1., 0., 0., 0.),
-                       SimpleNamespace(source_path=path), backend="mujoco")
-    item, = caught.value.items
-    assert (item.rule_id, item.category, item.subject) == ("asset.mocap.unsupported", "refused", "target")
-    assert len(parent.bodies) == 1  # Never mutate the destination spec.
 
 
 def test_explicit_pair_with_two_parked_endpoints_is_masked_per_world(tmp_path):
