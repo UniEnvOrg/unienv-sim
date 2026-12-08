@@ -11,6 +11,9 @@ license = "Apache-2.0"
 requires-python = ">=3.10"
 dependencies = ["unienv-sim==0.0.1", "unienv>=1.1.0", "xbarray>=1.2.0"]
 
+[project.optional-dependencies]
+assets = ["unienv-sim-assets==0.0.1"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

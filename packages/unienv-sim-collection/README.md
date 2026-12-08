@@ -85,3 +85,47 @@ Run the S1 acceptance with `python -m pytest packages/unienv-sim-collection/test
 none is supplied. Pass `--scene-hdri=/path/to/studio.hdr --scene-frames=/path/to/output`
 for RGB/depth evidence and optionally `--scene-renderer=genesis.nyx` (Nyx RGB with raster
 metric depth and IDs) or `--scene-renderer=blender.cycles` (split rendering).
+
+## Object catalogue
+
+`unienv-sim-collection[assets]` reads a collection's staged package metadata
+under `objects/<collection>` in `UNIENV_SIM_ASSETS_LOCAL`. Tag filtering requires
+all requested tags, uses sorted package IDs, and does not read meshes or talk to
+the Hub. The default tier is `public`; explicitly select `tier="nc"` to list
+non-commercial objects when not in public-only mode. `spec()` and `slot()`
+carry refs and placement defaults only; scene build loads them through A2 and
+reapplies the active licence policy.
+
+```python
+from unienv_sim import Pose
+from unienv_sim_collection.objects import ObjectSet
+
+objects = ObjectSet.from_catalog("ycb", tags=("tool", "box_gripper_graspable"))
+world.scene.add_slot(objects.slot("tool", pose=Pose((0, 0, .5))))
+# Or use objects.spec(0, "tool", mass=.2) for a single explicitly placed choice.
+```
+
+Staged metadata preserves ordered language annotations, tags, standing poses in
+wxyz and the legacy graspability labels. The geometry fields describe native
+metre units before per-scene scale: the legacy local AABB is stored as an OBB
+with identity orientation, and radius is half its local XY diagonal. A `tool`
+tag is not a functional frame; only authored named poses appear in `functional`.
+Backend slot restrictions still apply (e.g. MJX selects one choice for the
+whole batch in reload mode).
+
+To stage the local acceptance inputs without contacting the Hub, run the
+following against the legacy `e8d0530` checkout:
+
+```sh
+python -m unienv_sim_collection.objects._stage /path/to/unienv-genesis /tmp/object-pkgs ycb cracker_box hammer power_drill
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/object-pkgs
+```
+
+The same staging utility supports available GSO and ABO objects by their
+case-sensitive legacy IDs. YCB retains its MIT source licence, GSO models carry
+CC BY 4.0 for the meshes/textures and MIT for the MJCF, and ABO entries carry
+a local CC BY-NC 4.0 hold (never public). GSO staging keeps the legacy mass
+table and measures bounds from the MJCF-referenced collision hulls. No
+third-party asset payload is included here.
+Run `test_objects.py --collection-backend=<name>` with `UNIENV_SIM_LEGACY_GENESIS`
+pointing to that checkout for the acceptance; it stages into its own scratch root.
