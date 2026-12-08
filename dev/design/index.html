@@ -10632,7 +10632,7 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td>Geometry</td>
-<td>The rest mesh is generated <strong>once</strong> in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity. Genesis uses canonical PBD cloth and tetrahedral FEM without remeshing; it refuses rods.</td>
+<td>The rest mesh is generated <strong>once</strong> in the asset pipeline and cached: deterministic triangulation or tetrahedralization, or a particle sampling with a fixed seed and a fixed maximum count. Every capable backend uses that same topology, so vertex and particle state transfers exactly. A backend that has to remesh maps through barycentric coordinates and records the approximation in the loss report. MuJoCo and MJWarp use explicit flex connectivity. Genesis uses canonical PBD cloth and tetrahedral FEM without remeshing for supplied cloth/volume topology. Rods are mapped barycentrically to a solid FEM sweep.</td>
 </tr>
 <tr>
 <td>Material</td>
@@ -11081,7 +11081,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>✅ flex</td>
 <td>❌ not provided</td>
 <td>🟡 flex, experimental</td>
-<td>✅ PBD cloth, tetrahedral FEM; no rods</td>
+<td>✅ PBD cloth and tetrahedral FEM; 🟡 rod via FEM beam</td>
 <td>Not exposed (PhysX and Newton have upstream solvers)</td>
 <td>❌ n/a</td>
 </tr>
@@ -11099,7 +11099,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>✅ CPU</td>
 <td>✅ JAX CPU / CUDA (ROCm unverified)</td>
 <td>🟡 CUDA; ROCm Warp (Instinct)</td>
-<td>✅ CUDA, amdgpu, CPU</td>
+<td>CPU and NVIDIA CUDA; experimental AMD ROCm rigid physics only (upstream, not verified here)</td>
 <td>NVIDIA CUDA only</td>
 <td>❌ n/a</td>
 </tr>
@@ -11162,7 +11162,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>host arrays</td>
 <td>n/a</td>
 <td>CUDA arrays</td>
-<td>host or CUDA (raster); CUDA (batch, Nyx)</td>
+<td>host or Torch <code>cuda</code> (raster); Torch <code>cuda</code> (batch, Nyx)</td>
 <td>CUDA arrays</td>
 <td>host arrays</td>
 </tr>
@@ -11171,7 +11171,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <td>OpenGL via EGL or OSMesa; Filament via Vulkan (GPU or lavapipe)</td>
 <td>n/a</td>
 <td>Warp on NVIDIA CUDA</td>
-<td>OpenGL via EGL or OSMesa; Madrona and Nyx on NVIDIA CUDA</td>
+<td>OpenGL via EGL or OSMesa; Madrona on NVIDIA CUDA; Nyx on Vulkan with NVIDIA CUDA or upstream-documented AMD ROCm/HIP</td>
 <td>Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA</td>
 <td>Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL</td>
 </tr>
@@ -11189,7 +11189,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <p><strong>MJX is a FuncWorld</strong>, the one functional backend: its state is an immutable JAX pytree passed through pure, jittable functions, so a <strong>pure-JAX path</strong> (MJX's FuncWorld with functional nodes) keeps <code>jit</code>, <code>lax.scan</code> over whole rollouts and autodiff where supported by the upstream solver. For everything else it is wrapped by UniEnv's <strong>stateful adapter</strong> (<code>FuncWorldBasedWorld</code>, below), after which it behaves like every other backend and the stateful generic nodes, controllers and tasks work unchanged; each functional call is still jitted, only the loop between calls is Python. The generic nodes need functional versions only for use on the pure-JAX path; MJX's own functional nodes cover that first.</p>
 <h3 id="array-placement-and-graphics-paths">Array placement and graphics paths<a class="headerlink" href="#array-placement-and-graphics-paths" title="Permanent link">&para;</a></h3>
 <p><code>RenderCapabilities.output_devices</code> describes where native image arrays are returned (<code>cpu</code> is host memory,
-<code>cuda</code> is device memory). The composer checks it against the device of a <strong>fused</strong> world. Physics keeps its own
+<code>cuda</code> is device memory, also the PyTorch device name on ROCm). The composer checks it against the device of a <strong>fused</strong> world. Physics keeps its own
 <code>devices</code> field. Split renderers choose their own output device if the world's is unsupported; camera observations
 are converted by the pipeline. A renderer returning a NumPy array can still draw on a GPU.</p>
 <p>Each renderer variant declares ordered <code>Graphics(api, devices, verified)</code> entries. A device family is <code>cpu</code>,
@@ -11200,8 +11200,9 @@ paths; <code>verified</code> is the subset exercised here. For example, <code>Gr
 marks verified paths separately.</p>
 <p><code>make_world(..., render_options={"mujoco": {"device": {"filament": "cpu"}}})</code> chooses software Vulkan for Filament.
 The <code>graphics</code> and <code>device</code> keys optionally pin an API or drawing device family and may be variant-keyed mappings.
-Default selection is the first available verified path. A pinned path is never silently replaced, even when it is
-unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
+Default selection is the first available verified path, unless a backend selects a documented path for its
+already chosen runtime (Genesis Nyx detects a ROCm PyTorch build). A pinned path is never silently replaced,
+even when it is unverified. Loaders with process-wide state (notably EGL vs. OSMesa) may require a fresh process. An optional lazy
 <code>RenderRole.graphics_setup</code> checks and prepares local loaders before simulator imports; the composer exposes the
 selected <code>(api, device)</code> pairs as <code>Renderer.graphics_paths</code> and passes options separately from physics options.
 Each renderer instance holds paths only for its routed variants, including when ranked asset sources require several

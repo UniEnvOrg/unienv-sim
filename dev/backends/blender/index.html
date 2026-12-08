@@ -8871,7 +8871,7 @@
 <p>The pose-sync RPC alone took 0.36–0.59 ms median across those masks. Fused rendering has no <code>sync()</code> call or state transfer. Reproduce with <code>scripts/benchmark_remote_blender.py</code>.</p>
 <p>The separate <code>scripts/benchmark_blender_placement.py</code> microbenchmark used 32 linked objects. At 8 and 64 rows, one re-posed set took 0.23 and 0.41 ms per placement/dependency-graph update, versus 1.96 and 4.13 ms for switching between per-env collections. Re-posing kept 32 object blocks instead of 256 or 2,048. The timed placement stage excludes rasterization and serialization, which dominate the end-to-end numbers.</p>
 <h2 id="upstream-limitations">Upstream limitations<a class="headerlink" href="#upstream-limitations" title="Permanent link">&para;</a></h2>
-<p>Known constraints in the audited upstream releases, not a list of missing adapter features. See <a href="../../contributing/#rescanning-after-an-upstream-release">Rescanning after an upstream release</a>.</p>
+<p>Known constraints and verified routes in the audited upstream releases, not a list of missing adapter features. See <a href="../../contributing/#rescanning-after-an-upstream-release">Rescanning after an upstream release</a>.</p>
 <p><a href="../upstream/blender.yaml">Registry source</a>.</p>
 <table>
 <thead>

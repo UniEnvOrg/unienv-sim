@@ -1917,6 +1917,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#upstream-refusal-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream refusal evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#upstream-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8871,6 +8882,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#upstream-refusal-evidence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upstream refusal evidence
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#upstream-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8904,11 +8926,11 @@
 <h1 id="genesis">Genesis<a class="headerlink" href="#genesis" title="Permanent link">&para;</a></h1>
 <p>For native settings, see the generated <a href="../native-options/genesis/">Genesis</a> option reference.</p>
 <p><code>unienv-sim-genesis</code> runs rigid physics and cameras through one batched <a href="https://genesis-world.readthedocs.io">Genesis</a> scene. It targets Genesis 1.4.6 on Python 3.12 or newer.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[sim]"</span><span class="w">     </span><span class="c1"># genesis-world &gt;= 1.4.6, &lt; 1.5</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[sim]"</span><span class="w">     </span><span class="c1"># genesis-world &gt;= 1.4.6, &lt; 1.4.7</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[batch]"</span><span class="w">   </span><span class="c1"># optional: the Madrona batch renderer</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[nyx]"</span><span class="w">     </span><span class="c1"># optional: the Nyx path tracer</span>
 </code></pre></div>
-<p>Discovery does not import Genesis. The backend returns <strong>PyTorch tensors on its device</strong>, so write tasks with the world's array backend (<code>self.backend</code> in a node) rather than NumPy; Getting Started's task does. Select the GPU with <code>CUDA_VISIBLE_DEVICES</code> before starting the process: Genesis's CPU / CUDA initialization and its global seed are process-wide.</p>
+<p>Discovery does not import Genesis. The backend returns <strong>PyTorch tensors on its device</strong>, so write tasks with the world's array backend (<code>self.backend</code> in a node) rather than NumPy; Getting Started's task does. On NVIDIA, use <code>CUDA_VISIBLE_DEVICES</code> to control which GPUs PyTorch sees before starting the process; on AMD use <code>ROCR_VISIBLE_DEVICES</code>. Genesis initialization and its global seed are process-wide.</p>
 <h2 id="kernel-cache-and-startup">Kernel cache and startup<a class="headerlink" href="#kernel-cache-and-startup" title="Permanent link">&para;</a></h2>
 <p>The first build for a new kernel configuration can take minutes. Genesis's <code>Scene.build()</code> allocates the solver and resets it, executes a first simulation step to compile the solver kernels, then prepares the visualizer. Both the build/reset phase and the first step can trigger JIT work. This is separate from loading the asset and exporting or parsing its URDF.</p>
 <ul>
@@ -9059,6 +9081,7 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <p>The cube starts where it did on MuJoCo: scene draws come from the core's per-environment streams, not the backend, so the same seed gives the same scene on every backend.</p>
 <h2 id="physics">Physics<a class="headerlink" href="#physics" title="Permanent link">&para;</a></h2>
 <ul>
+<li>Physics runs on CPU or on the Torch <code>cuda</code> device family. With NVIDIA PyTorch it uses <code>gs.cuda</code>; with ROCm PyTorch it selects <code>gs.amdgpu</code>. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/initialization.html">Genesis 1.4.5 initialization guide</a> and <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.5">1.4.5 release notes</a> document the AMD path. Installed Genesis 1.4.6 (<code>genesis/__init__.py</code>, <code>utils/misc.py:get_device</code>) uses Quadrants 1.4.0 and marks AMD experimental. The adapter allows this upstream-experimental path for rigid physics only; deformables and particles require CPU or NVIDIA CUDA. The upstream AMD fixes are for rigid simulation, and we do not have AMD hardware to validate the other solvers. The BuildReport records that status. Genesis replaced its incomplete Vulkan <strong>physics</strong> backend with AMD ROCm in <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v0.4.0">0.4.0</a>; Nyx's Vulkan renderer is independent of that change.</li>
 <li>State is in canonical IR order; root twists and contact forces are in world coordinates. Spherical joints keep their quaternion coordinates; internal floating and planar joints map to grouped native translation and rotation DOFs.</li>
 <li>Drives use native PD where a DOF has one drive; when several actuators share a DOF, their separately clipped forces are summed. Velocity commands are clamped to the intersection of the signed transmission command range and physical velocity limit. Adapter feedback for shared or biased drives is evaluated once per world step; holding that force across multiple native substeps is reported as an approximation.</li>
 <li>Options: <code>timestep</code> (default: a divisor of <code>control_dt</code> no larger than 2 ms), <code>substeps</code>, <code>rigid</code> (Genesis rigid-solver options other than the ones the adapter manages: timestep, gravity, batched link information), and <code>logging_level</code> (default <code>warning</code>). Genesis records go through Python’s <code>genesis</code> logger, not its stdout console. Configure Nyx sampling with <code>render_options={"genesis": {"nyx_spp": 4, "nyx_denoise": True}}</code> for both fused and split renderers.</li>
@@ -9070,10 +9093,12 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <li><strong>Components.</strong> <code>Contact</code> reports per-link net force, NaN on selected rows until a physics step. Request <code>points=N</code> for up to <code>N</code> body-local <code>[x, y, z, nx, ny, nz]</code> contact samples per link, NaN padded. <code>BodyProperties</code> sets masked, per-environment mass (scaling inertia) and friction. The <code>ObjectSpec</code> <code>mass</code> and <code>friction</code> shorthands can be sampled per environment and are reapplied on reset. Named colliders can have distinct friction, including independent masked <code>geom.friction</code> writes. Static restitution in <code>[0, 1)</code> (on a collider or via the object shorthand, which replaces the collider value) maps to native contact-solver damping with a time-step-dependent stability floor. It is an approximation: at a 2 ms step a sphere released at 0.40 m over a matched floor rebounded to about 0.05, 0.18 and 0.29 m for coefficients 0, 0.5 and 0.8. Sampled and <code>BodyProperties</code> restitution, and unrecognized Genesis-specific contact fields, are refused.</li>
 <li><strong>Constraints and tendons.</strong> Point / weld loop closures, scalar joint equalities and simple fixed tendons are restored from the IR (not lost in the URDF export). A force-free unbounded tendon measures length without a constraint; a fixed length on one or two scalar joints becomes a joint equality. For an MJCF position or velocity drive on a one-coordinate tendon, the importer projects the transmission onto that coordinate, preserving work along the equality (not how force is distributed away from it); this supports the Menagerie Panda hand and Robotiq 2F-85 drives. Tendon springs, damping, length intervals and spatial, nonlinear or irreducible transmissions are rejected with a diagnostic. Commands are physical targets: command the Panda fingers in metres, not raw MJCF controls (0–255).</li>
 <li><strong>End-effector control.</strong> <code>EEFPoseController</code> defaults to a batched native Genesis IK override that keeps the portable action, limits and L1 state; <code>solver="portable"</code> selects PyRoki (or NumPy). Native IK solves an open tree and does not enforce loop or tendon constraints on the controlled path; named TCP offsets and selected arm joints are respected.</li>
-<li><strong>Sensors.</strong> IMU is native; Range defaults to the derived raycast when the mount link has colliders (the native probe cannot exclude its own mount). Joint torque reads drive effort. Force/torque balances a rigid subtree’s gravity, acceleration and measured contacts; weld/loop, tendon or coupling cuts and unreported external forces or rigid-soft moments are not supported. It is an estimate, not a native constraint-wrench readout.</li>
+<li><strong>Sensors.</strong> IMU is native. The Range node uses native <code>Lidar</code> (an alias for <code>Raycaster</code>) with the authored ray directions; it defaults to the derived raycast when the mount link has colliders, because the native probe cannot exclude its own mount. The <code>Contact</code> component defaults to the solver query. For ordinary rigid entities in scenes without slots or deformables, <code>Contact(..., native_force=True)</code> opts into <code>ContactForce</code> mapped from link to world coordinates; it costs extra work and still does not supply points. At 2,048 box/floor environments on an RTX PRO 6000 Blackwell Max-Q, median synchronized step/read times were 1.13/0.28 ms (default), 1.88/0.57 ms (native), and 0.72 ms per step with no Contact component (five windows of 150 calls each). A standalone <code>sensor</code> native element with <code>type="contact_force"</code> reads the raw vector. The native <code>Contact</code> predicate is available as a <code>sensor</code> native element with <code>type="contact"</code> and <code>mount=[entity, link]</code>.</li>
+<li><strong>Shaft effort and tactile pressure.</strong> <code>JointTorqueNode</code> uses the portable applied-actuator effort in Genesis; forcing its Genesis-native provider is refused. Read the separate shaft measurement as a raw <code>NativeElement</code> (<code>kind="sensor"</code>, data <code>{"type": "joint_torque", "entity": "arm", "joints": [...]}</code>) using <code>read_ground_truth()</code>. This is <code>joint_shaft_effort</code>, not <code>actuator_effort</code>. A 1.2 s sinusoidal probe (armature 0.5, damping 2, friction 0.5) differed by <strong>6.01 Nm peak</strong>, <strong>5.45 Nm RMS</strong>, or <strong>254%</strong> of peak commanded effort. <code>KinematicTaxel</code> is refused for the native pressure contract: it reported the same <strong>93.92 Pa</strong> for 0.2, 2 and 20 kg. The derived <code>TactileNode</code> bins actual solver contact forces instead. Native range error was 0.12 µm on the analytic fixture. Force/torque remains a rigid-subtree estimate, not a native constraint-wrench readout; weld/loop, tendon or coupling cuts and unreported external forces or rigid-soft moments are not supported.</li>
+<li><strong>Checkpoints.</strong> <code>state(include_native=True)</code> / <code>write_state(packet)</code> use Genesis's native whole-batch checkpoint on the same live compiled rigid scene without slots; the shared checkpoint probe verifies bitwise portable replay from the native packet alone. The per-compile ticket rejects reloads, different worlds/processes and partial masks. The probe payload is approximately 147 kB per environment; sensor and camera runtime histories are not in it. Existing masked state and MPM stress packets are unchanged. <code>save_native_checkpoint(path)</code> writes a standalone <code>.gstraj</code> (Genesis data only). Sensor histories and recorders restart on restore; this is not a checkpoint of the application or renderer.</li>
 <li>Geometry scale accepts a positive scalar or equal XYZ triple, fixed at build; scale distributions are refused. It preserves density; <code>ObjectSpec.mass</code> sets the final mass in kilograms. Scaled joint defaults and named camera mounts use the selected choice’s scaled canonical frames, including in split and hosted rendering.</li>
 </ul>
-<p>Genesis loads URDF + GLB exports, generated from the canonical IR (<code>asset_targets=("urdf+glb",)</code>), so it keeps full PBR materials on its rasterizer.</p>
+<p>Genesis loads URDF + GLB exports, generated from the canonical IR (<code>asset_targets=("urdf+glb",)</code>), so it keeps the declared PBR channels on its rasterizer. An entity-wide <code>mesh_approximation</code> request is <strong>mapped</strong> to <code>FileMorph</code>: <code>mesh</code> disables convexification, <code>convex_hull</code> disables decomposition, and <code>convex_decomposition</code> decomposes when the hull differs from the mesh. <code>options={"mesh_collision": {...}}</code> can supply Genesis's <code>decompose_object_error_threshold</code>, <code>decompose_robot_error_threshold</code> or a <code>coacd_options</code> mapping for the decomposition path. Mixed or partly unspecified requests retain default cooking and report an approximation; the adapter does not change individual geoms through parser internals.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -9088,7 +9113,7 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <tbody>
 <tr>
 <td><code>genesis.raster</code> (default)</td>
-<td>RGB, metric optical-axis depth, geometric normals, entity, link and visual segmentation (plus semantic classes)</td>
+<td>RGB, separate debug RGB, metric optical-axis depth, geometric normals, entity, link and visual segmentation (plus semantic classes)</td>
 <td>GLB base color, metallic / roughness, normal, occlusion and emission maps</td>
 <td>CUDA or CPU</td>
 <td>OpenGL / EGL GPU (verified); OSMesa CPU (not verified here)</td>
@@ -9104,11 +9129,13 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <td><code>genesis.nyx</code></td>
 <td>RGB, including Gaussian splats</td>
 <td>Albedo, scalar roughness / metallic</td>
-<td>CUDA</td>
-<td>Nyx, NVIDIA CUDA (verified)</td>
+<td>Torch <code>cuda</code> (CUDA or ROCm)</td>
+<td>Vulkan ray tracing; NVIDIA CUDA (verified), AMD ROCm/HIP (documented upstream, not verified here)</td>
 </tr>
 </tbody>
 </table>
+<p>Raster's OpenGL/EGL path is vendor-neutral, tested here on NVIDIA. AMD can use a compatible <code>libEGL</code>/OpenGL driver (e.g. Mesa exposing EGL device enumeration and platform-device support); no ROCm is needed for CPU-output raster. Installed 1.4.6 <code>vis/rasterizer.py</code> selects the GL loader independently of the physics backend, in line with the <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/rasterizer.html">Rasterizer API</a> and <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.0">1.4.0 OSMesa release note</a> (#3302). Madrona remains NVIDIA-only: installed 1.4.6 <code>vis/batch_renderer.py</code> requires <code>gs.cuda</code>. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/batch_renderer.html">BatchRenderer API</a> requires <code>gs-madrona</code>; its <a href="https://github.com/Genesis-Embodied-AI/gs-madrona/releases/tag/v0.0.10">0.0.10 release notes</a> describe CUDA external-memory interop, not HIP.</p>
+<p>Nyx 0.1.9 / plugin 0.1.10 require a GPU PyTorch build and a Vulkan ray-tracing device; there is no CPU fallback. AMD additionally requires a ROCm-supported RDNA 2 or newer GPU, ROCm 6.x or 7.x PyTorch, and on Linux system <code>libdrm</code> and <code>libdrm_amdgpu</code>. The denoiser uses OIDN HIP on AMD. See Nyx's <a href="https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html">GPU guide</a>, <a href="https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/installation.html">installation</a> and <a href="https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html">changelog</a>. <code>render_options={"genesis": {"gpu_vendor": "amd"}}</code> (or <code>"nvidia"</code>) selects the vendor for the <strong>whole scene</strong>: the first Nyx camera's <code>NyxCameraOptions.gpu_vendor</code> configures the shared renderer. Leave it unset for upstream's default (most VRAM). On a mixed-vendor host, set it to the vendor of the installed PyTorch GPU runtime if automatic selection picks an incompatible GPU. Nyx reports its actual GPU in the image metadata, not the physics GPU. <code>render_path_verified</code> is false for AMD Nyx, and the BuildReport flags the unverified path. Selecting HIP interop for ROCm PyTorch does not set <code>gpu_vendor</code> on the SDK.</p>
 <p>For software rasterization request <code>render_options={"genesis": {"graphics": "opengl-osmesa"}}</code> in a fresh process with <code>libOSMesa</code> installed. CPU output or CPU physics does not imply software rasterization. A requested path that cannot run raises an error.</p>
 <ul>
 <li><strong>Lighting.</strong> Raster has up to four distant or point lights, a uniform dome, and a color background. Hard distant shadows work when every direct light is distant and requests them; the GL shadow switch is shared. Madrona batch supports distant, point and spot lights with shadows, but no adjustable dome or background. Madrona preserves the spot cutoff but not the authored smooth falloff. Nyx supports distant, point and spot lights and uniform or textured domes. Its dome illuminates the scene and is visible as the sky; it cannot be hidden or given an independent background, and dome occlusion remains on. The Nyx Python SDK does not expose authored area-emitter dimensions. Lighting is shared across Genesis environments; use <a href="../../concepts/lighting-and-alternatives/">ranked alternatives</a> to choose per variant.</li>
@@ -9124,7 +9151,7 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <li>The mask selects the returned rows; the native renderer may still render the full camera batch.</li>
 <li>Segmentation ids are stable within a scene, with names in the output metadata.
   A supplied render asset with no canonical correspondence for its visual geoms cannot provide <code>seg_visual</code>.</li>
-<li><code>rgb_debug</code> uses the core's depth-tested overlay (with RGB and depth outputs); Genesis has no separate native debug pass.</li>
+<li><code>genesis.raster</code> has a separate native <code>rgb_debug</code> pass (<code>Scene.add_camera(debug=True)</code>). Drawings are depth-tested and row masks do not change clean RGB. The adapter sets row-local marker transforms and draws the batch once. Unqualified debug follows the <code>rgb</code> variant: Madrona or Nyx uses the core overlay when valid RGB and depth are routed, otherwise the request is refused. Route <code>rgb_debug</code> to <code>"overlay"</code> for the core depth-tested overlay with RGB and depth inputs. Madrona and Nyx do not offer this native raster marker pass.</li>
 <li>As a separate renderer for another backend's physics, Genesis updates each visual link from the synced canonical link poses; it does not re-simulate. A scene with no Genesis camera requests exports no visuals.</li>
 </ul>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
@@ -9381,16 +9408,78 @@ native geom hits directly to each camera's requested IDs.</p>
 <h2 id="deformables-and-particles">Deformables and particles<a class="headerlink" href="#deformables-and-particles" title="Permanent link">&para;</a></h2>
 <p>Genesis preserves the canonical cloth triangles and volume tetrahedra, and the
 fixed indices of liquid, granular, snow and elastoplastic particle slots. PBD
-cloth and elastic FEM volumes support rigid-link attachments. The legacy coupler
-handles two-way rigid contact; no rods, FEM cloth via IPC, or one-way coupling
-are advertised. The optional MPM native state preserves stress history during
-same-model replay.</p>
+cloth, elastic FEM volumes and approximated FEM rod beams support rigid-link
+attachments. PBD and MPM also attach particle slots to rigid links (kinematic
+mapping and compliant approximation, respectively). The legacy coupler handles
+two-way rigid contact. Volume self-contact via SAP, FEM cloth via IPC, and
+one-way coupling are not offered. The optional masked MPM state preserves stress
+history during same-model replay.</p>
 <p>Raster renders cloth, volume and reconstructed particle surfaces with depth and
 semantic IDs. Nyx renders RGB for cloth, volume and SPH/MPM reconstructions;
 Madrona remains rigid-only. See the <a href="../../design/genesis-deformables/">calibration and performance measurements</a>
 and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options and limitations.</p>
+<h2 id="upstream-refusal-evidence">Upstream refusal evidence<a class="headerlink" href="#upstream-refusal-evidence" title="Permanent link">&para;</a></h2>
+<p>The installed source is <code>genesis-world==1.4.6</code> (Quadrants 1.4.0, Madrona
+0.0.10, Nyx 0.1.9 / plugin 0.1.10). The exact
+<a href="https://genesis-world.readthedocs.io/en/v1.4.6/">1.4.6 docs URL</a> returns 404;
+we compared the <a href="https://genesis-world.readthedocs.io/en/v1.4.5/">1.4.5 docs</a>
+and the <a href="https://genesis-world.readthedocs.io/en/latest/">latest docs</a> against
+the installed code and GitHub release changelogs for
+<a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.0">1.4.0</a>,
+<a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6">1.4.6</a>,
+<a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.7">1.4.7</a> and
+<a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0">1.5.0</a>.
+Genesis publishes changes in GitHub release bodies (no separate <code>CHANGELOG.md</code>
+was found in those engine/docs trees). The latest docs include features from
+<code>main</code> that are not in the 1.5.0 wheel.</p>
+<table>
+<thead>
+<tr>
+<th>Retained constraint</th>
+<th>Documentation / changelog vs installed source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SAP volume self-collision is not enabled</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/sap_coupler.html">SAP guide</a> limits it to rigid and FEM. Installed <code>SAPCoupler.__init__</code> raises in fp32; 1.4.7 #3762 adds fp32. In 1.4.6, switching the process to f64 and all scene contacts to SAP is not a per-volume operation.</td>
+</tr>
+<tr>
+<td>No native L2 mask</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html">Checkpoints guide</a> describes whole-scene continuation, and the <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">release changelog</a> does not provide a row restore API. Installed <code>Scene.__setstate__</code> validates the whole layout, without <code>envs_idx</code>; 1.4.7 nonrigid masked-reset fixes do not add masked checkpoints.</td>
+</tr>
+<tr>
+<td>SPH attachments / nonportable coupling</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/index.html">coupling guide</a> describes interactions, not SPH link bindings. Installed <code>SPHEntity</code> has no link attachment API; 1.4.6 #3679 and 1.4.7 #3752/#3775 describe MPM attachment fixes, while the SPH notes describe contact and pressure fixes. The <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/ipc_coupler.html">IPC guide</a> describes its solver-owned coupling; installed 1.4.6 IPC rejects FEM vertex constraints, and the masked-teleport probe did not preserve the written pose (see the deformables notes).</td>
+</tr>
+<tr>
+<td>Spatial/passive tendons, sampled restitution, joint reaction wrench</td>
+<td>The joints/actuator and <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/contact.html">contact sensing</a> guides and changelogs through 1.5.0 describe equality constraints and shaft effort, not spatial routing, passive tendon dynamics or a cut wrench. Installed <code>utils/mjcf.py</code>, <code>JointTorqueSensor</code> and <code>Rigid.coup_restitution</code> confirm these boundaries: the last is a build-time nonrigid-coupling coefficient.</td>
+</tr>
+<tr>
+<td>No masked slot reload or collider toggle</td>
+<td>The Genesis <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/index.html">configuration guide</a> and the 1.4.4/1.4.7 release notes describe heterogeneous build-time properties and later entity specs, not row-scoped replacement of those assignments. Installed 1.4.6 <code>RigidEntity</code> has batch property setters but no masked geometry/filter reassignment; park/reload retain their existing constraints.</td>
+</tr>
+<tr>
+<td>No one-way portable deformable coupling; no Madrona soft surfaces or Nyx PBD liquid surface</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/physics/coupling/index.html">coupling guide</a>, BatchRenderer/Nyx guides and 1.4.6–1.5.0 release notes do not add these paths. Installed <code>LegacyCouplerOptions.rigid_{pbd,fem,mpm,sph}</code> controls participation by solver pair, not one-way force. Genesis 1.4.6 <code>vis/batch_renderer.py</code> gathers rigid geometry only; the 0.1.10 Nyx plugin's recon slots are MPM and SPH only.</td>
+</tr>
+<tr>
+<td>Per-row lights and splat poses; Madrona rebuild with a live EGL context</td>
+<td>Genesis <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/lights.html">lights</a>, <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html">BatchRenderer</a> and the <a href="https://github.com/Genesis-Embodied-AI/genesis-nyx/blob/main/docs/source/user_guide/changelog.md">Nyx changelog (0.1.9 / 0.1.10)</a> describe scene lights and batched cameras, not row-specific lights, field instances or isolated Madrona live updates. Installed <code>VisOptions.lights</code>, Madrona <code>BatchRenderer</code> and Nyx scene light fields are scene-wide. The EGL coexistence probe is specific to the installed builds (<code>EGL_BAD_CONTEXT</code>).</td>
+</tr>
+<tr>
+<td>Native collision-only Range on a colliding mount</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/raycaster.html">Raycaster API</a> and 1.4.6 raycast changes do not expose an exclusion for its own link. Installed <code>gs.sensors.Raycaster</code> has no link-exclusion field and can include opted-in visual raycasting. The portable derived path remains available.</td>
+</tr>
+<tr>
+<td>Live visual material variants and newer raster APIs</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/surfaces_textures.html">texture guide</a> and 1.5.0 #3828 describe <code>DynamicTexture</code>, absent in installed <code>options/textures.py</code>. The latest <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/cameras.html">camera guide</a> is ahead of the release for raster <code>FisheyeLens</code> and spot lights, absent from the installed raster builder. Direct <code>Surface</code> map handling from main is separate from our existing GLB channel transport.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="upstream-limitations">Upstream limitations<a class="headerlink" href="#upstream-limitations" title="Permanent link">&para;</a></h2>
-<p>Known constraints in the audited upstream releases, not a list of missing adapter features. See <a href="../../contributing/#rescanning-after-an-upstream-release">Rescanning after an upstream release</a>.</p>
+<p>Known constraints and verified routes in the audited upstream releases, not a list of missing adapter features. See <a href="../../contributing/#rescanning-after-an-upstream-release">Rescanning after an upstream release</a>.</p>
 <p><a href="../upstream/genesis.yaml">Registry source</a>.</p>
 <table>
 <thead>
@@ -9414,8 +9503,8 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 </tr>
 <tr>
 <td><code>deformable.rod</code></td>
-<td><strong>refused</strong>: Reject rod simulation; choose a backend with a rod representation.</td>
-<td>Genesis exposes cloth/volume materials, but no rod or cable material with a bending model.</td>
+<td><strong>approximated</strong>: Sweep the open centreline into a square-section FEM.Elastic beam, with area preserved and link clamps on cross-sections.</td>
+<td>A solid corotated beam couples bending and axial stiffness; it is not a Cosserat rod. The build report includes the four equal barycentric weights and native section vertex IDs per canonical keypoint.</td>
 <td><code>genesis-world 1.4.6</code></td>
 <td>A native rod or cable solver supports bending with authored topology.</td>
 <td><code>test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching</code></td>
@@ -9447,7 +9536,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <tr>
 <td><code>render.nyx.per_env_splat_pose</code></td>
 <td><strong>refused</strong>: Use one build-time pose shared across environments and Nyx cameras.</td>
-<td>Gaussian light fields are scene assets, not per-environment instances in the Nyx sensor bridge.</td>
+<td>Installed gs-nyx-plugin 0.1.10 builds Gaussian light fields as scene assets, not per-environment instances. The Nyx rendering guide and gs-nyx 0.1.9 / plugin 0.1.10 changelog describe batched camera rendering, not per-row light-field poses.</td>
 <td><code>gs-nyx-plugin 0.1.10</code>, <code>gs-nyx 0.1.9</code></td>
 <td>Nyx accepts per-environment light-field transforms or instance visibility.</td>
 <td>—</td>
@@ -9455,7 +9544,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <tr>
 <td><code>lighting.per_env</code></td>
 <td><strong>refused</strong>: Broadcast the same rig; reject per-environment light/dome variation.</td>
-<td>Raster, Madrona and Nyx expose scene-wide light sources, not environment-scoped light state.</td>
+<td>Installed Genesis 1.4.6 VisOptions.lights, gs-madrona 0.0.10 BatchRenderer lights and gs-nyx-plugin 0.1.10 light fields are scene-wide. The Genesis rendering guides, 1.4.6–1.5.0 release notes and Nyx 0.1.9 / 0.1.10 changelog do not add row-scoped lights.</td>
 <td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code>, <code>gs-nyx-plugin 0.1.10</code></td>
 <td>Any camera path exposes row-scoped lights or domes and isolates their illumination.</td>
 <td><code>test_lighting.py::test_per_env_sampled_light_reaches_native_rows</code></td>
@@ -9471,7 +9560,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <tr>
 <td><code>physics.spatial_and_passive_tendons</code></td>
 <td><strong>refused</strong>: Only the supported fixed-tendon subset is reduced to joint equalities; do not reduce arbitrary passive/spatial tendons to those equalities.</td>
-<td>The rigid solver has joint equalities but no native spatial routing, passive tendon dynamics or tendon length inequalities for this path.</td>
+<td>Installed 1.4.6 utils/mjcf.py and rigid solver describe joint equalities, not spatial routing, passive tendon dynamics or tendon inequalities. The Genesis joints/actuators and dynamic-equality guides and release changelogs through 1.5.0 do not provide those APIs.</td>
 <td><code>genesis-world 1.4.6</code></td>
 <td>A native tendon API can apply passive forces/limits or handle routed spatial tendons.</td>
 <td>—</td>
@@ -9527,7 +9616,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <tr>
 <td><code>lighting.madrona_egl_coexistence</code></td>
 <td><strong>refused</strong>: Keep batch lighting static or use a separate simulator host process for each renderer. Raster-only frames remain available after a refused rebuild.</td>
-<td>Madrona destroy/rebuild invalidates live Genesis EGL raster contexts in the same process, even for a different world. Rebinding the old context fails with EGL_BAD_CONTEXT.</td>
+<td>On the installed Genesis 1.4.6 / gs-madrona 0.0.10 path, Madrona destroy/rebuild invalidates live same-process EGL raster contexts (EGL_BAD_CONTEXT). The BatchRenderer guide and Genesis release changelog through 1.5.0 do not document an isolated live light update.</td>
 <td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
 <td>Genesis exposes a public in-place update or adapter handle, or rebuilding Madrona leaves existing EGL contexts usable.</td>
 <td><code>test_parity.py::test_raster_survives_refused_madrona_rebuild</code></td>
@@ -9585,7 +9674,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <td><strong>mapped</strong>: Merge selected rows into the native scene snapshot and reset without replacing the initial snapshot.</td>
 <td>Non-rigid set_state ignores envs_idx.</td>
 <td><code>genesis-world 1.4.6</code></td>
-<td>Scene.reset honours envs_idx for the non-rigid solvers.</td>
+<td>genesis-world 1.4.7 (#3758,</td>
 <td><code>test_deformables.py::test_deformable_render_honors_live_state</code></td>
 </tr>
 <tr>
@@ -9649,7 +9738,7 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <td><strong>mapped</strong>: Reuse the exporter and geometry, reload light assets, and rebind camera interop.</td>
 <td>Nyx exposes no live setter for lights or environment maps.</td>
 <td><code>gs-nyx-plugin 0.1.10</code>, <code>gs-nyx 0.1.9</code></td>
-<td>The bridge can update the light rig without reallocating render buffers.</td>
+<td>gs-nyx-plugin 0.1.12 with gs-nyx 0.1.12 and genesis-world 1.5.0 adds NyxCameraSensor.set_light (outside our Genesis pin). Recheck lights separately from dome updates.</td>
 <td><code>test_runtime_render.py::test_runtime_light_photometry</code></td>
 </tr>
 <tr>
@@ -9707,6 +9796,214 @@ and <code>packages/unienv-sim-genesis/DEFORMABLES.md</code> for solver options a
 <td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
 <td>The renderer namespaces cached binaries by the full compile target.</td>
 <td><code>test_madrona_cache.py::test_madrona_cache_separates_kernel_compile_targets</code></td>
+</tr>
+<tr>
+<td><code>physics.loop_closure_kinds</code></td>
+<td><strong>native</strong>: Bind point and weld constraints directly.</td>
+<td>Genesis 1.4.6 accepts CONNECT and WELD equalities.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Genesis changes available equality types or their resolution.</td>
+<td><code>test_capabilities.py::test_loop_closure</code></td>
+</tr>
+<tr>
+<td><code>physics.actuator_kinds</code></td>
+<td><strong>native</strong>: Use native position, velocity and effort controls; combined feedback still uses the reported adapter path.</td>
+<td>The installed RigidEntity exposes control_dofs_position, control_dofs_velocity and control_dofs_force.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Genesis changes DOF drive or effort-limit semantics.</td>
+<td><code>test_actuation.py::test_l1_replay_multiple_drives_per_joint</code></td>
+</tr>
+<tr>
+<td><code>adapter.rod_beam_rest_positions</code></td>
+<td><strong>mapped</strong>: Read the built FEMEntity.init_positions and elems to resolve section corners and validate positive tetrahedron orientation on writes.</td>
+<td>The public Mesh morph tetrahedralizes the sweep and can insert vertices; section IDs cannot be assumed. The adapter checks accessor shape, finite values and corner correspondence, then fails closed.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Genesis offers a documented pre-build tetrahedral rest vertex accessor.</td>
+<td><code>test_deformables.py::test_rod_large_bend_rotates_sections</code></td>
+</tr>
+<tr>
+<td><code>deformable.attachment.pbd</code></td>
+<td><strong>mapped</strong>: PBDBaseEntity.fix_particles_to_link binds the authored slots and row indices.</td>
+<td>The kinematic binding preserves the rest offset in the link frame.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>The PBD attachment API or attachment update ordering changes.</td>
+<td><code>test_deformables.py::test_particle_attachment_preserves_link_offset</code></td>
+</tr>
+<tr>
+<td><code>deformable.attachment.mpm</code></td>
+<td><strong>approximated</strong>: MPMEntity.set_particle_constraints binds the authored slots with a batched mask and damped springs.</td>
+<td>The moving-link offset has lag under the spring model. The 1.4.6 release fixes stiff-spring divergence (#3679); 1.4.7 fixes link lag and particle order dependence (#3752,</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>genesis-world 1.4.7 (moving-link fixes); remeasure displacement and compliance.</td>
+<td><code>test_deformables.py::test_particle_attachment_preserves_link_offset</code></td>
+</tr>
+<tr>
+<td><code>deformable.attachment.sph</code></td>
+<td><strong>refused</strong>: Explicitly choose a PBD or MPM liquid material if its contact/viscosity trade-offs are acceptable.</td>
+<td>Installed 1.4.6 SPHEntity/solver expose no link-attachment setter. The latest SPH API and 1.4.6/1.4.7/1.5.0 release changelogs describe SPH contact/pressure fixes, not an attachment path (see Genesis backend refusal evidence).</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>A release adds a public SPH link-attachment API.</td>
+<td><code>test_deformables.py::test_sph_attachment_is_refused</code></td>
+</tr>
+<tr>
+<td><code>sensor.Contact</code></td>
+<td><strong>native</strong>: Use the boolean Contact sensor through a native element; it does not supply points or a force vector.</td>
+<td>Contact is a per-link threshold predicate, not a measurement of the contact-force vector.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Contact changes its link filtering or threshold semantics.</td>
+<td><code>test_parity.py::test_native_contact_reports_touch_and_mapped_force</code></td>
+</tr>
+<tr>
+<td><code>sensor.ContactForce</code></td>
+<td><strong>mapped</strong>: Rotate native link-local ContactForce to the world frame for the ordinary rigid Contact component.</td>
+<td>The native sensor reports local force and adds simulation and observation overhead. Opt in with Contact(native_force=True); default and point queries use the legacy solver path.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>ContactForce accepts a world-frame output option or adds contact point locations.</td>
+<td><code>test_parity.py::test_native_contact_reports_touch_and_mapped_force</code></td>
+</tr>
+<tr>
+<td><code>sensor.ContactForce.layout</code></td>
+<td><strong>refused</strong>: Use the default solver Contact path for slots, deformables, or post-build observers.</td>
+<td>Installed Genesis 1.4.6 contact_force.py binds a fixed rigid link during scene build; it cannot track an adapter slot as its selection changes. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/contact.html">1.4.5 contact API</a> documents a single fixed link; <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">Genesis GitHub releases/changelog</a> up to 1.5.0 do not add adapter slot or rigid-soft force coverage for this sensor.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Native ContactForce can bind dynamic slot selections and cover rigid-soft impulse loads.</td>
+<td><code>test_parity.py::test_native_contact_reports_touch_and_mapped_force</code></td>
+</tr>
+<tr>
+<td><code>deformable.attachment.vertex</code></td>
+<td><strong>mapped</strong>: Bind cloth/volume vertices or all four corners of an attached rod section to the named rigid link.</td>
+<td>PBD and FEM enforce the authored link-local offsets with prescribed kinematics; a compliant weld is not inferred.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Vertex constraint semantics or the FEM rod section mapping change.</td>
+<td><code>test_deformables.py::test_rod_beam_build_report</code></td>
+</tr>
+<tr>
+<td><code>sensor.JointTorque</code></td>
+<td><strong>refused</strong>: Do not substitute the native shaft reading for actuator effort; keep JointTorqueNode on the portable provider.</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/other.html">Genesis joint sensor API</a> and installed 1.4.6 engine/sensors/joint_torque.py define shaft effort including armature, damping and friction; <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">GitHub release notes</a> through 1.5.0 do not add an actuator-only mode.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Native sensor exposes separately selectable shaft and actuator effort.</td>
+<td><code>test_parity.py::test_native_joint_torque_dynamic_residual</code></td>
+</tr>
+<tr>
+<td><code>sensor.joint_shaft_effort</code></td>
+<td><strong>native</strong>: Read the Genesis joint_torque NativeElement as a separate native quantity.</td>
+<td>With armature 0.5, damping 2 and friction 0.5 the shaft reading differs from applied actuator effort by 6.01 Nm peak and 5.45 Nm RMS, or 254% of peak applied actuator effort.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Genesis changes the shaft effort definition.</td>
+<td><code>test_parity.py::test_native_joint_torque_dynamic_residual</code></td>
+</tr>
+<tr>
+<td><code>sensor.Tactile</code></td>
+<td><strong>refused</strong>: Use the derived solver-contact pressure grid; KinematicTaxel is a geometry probe, not a pressure provider.</td>
+<td>Installed 1.4.6 options/sensors/tactile.py uses penetration depth and relative velocity, not solver load. Measured pressure from the rejected mapping was 93.92 Pa for each of 0.2, 2 and 20 kg on the same pad. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/tactile.html">1.4.5 tactile API</a> and <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/engine/sensors/tactile.html">1.5.0 tactile API</a> document the spring-damper model. <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">Genesis GitHub releases and changelog</a> for 1.4.6, 1.4.7 and 1.5.0 do not list a solver-load taxel output.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>A native tactile grid bins solver normal contact load over the cells.</td>
+<td><code>test_parity.py::test_kinematic_taxel_is_not_a_native_pressure_provider</code></td>
+</tr>
+<tr>
+<td><code>adapter.batch_checkpoint</code></td>
+<td><strong>native</strong>: Use the scene checkpoint array record for whole-batch restore into the same live compilation only, or save a standalone native .gstraj file.</td>
+<td>The 1.4.6 SceneCheckpoint protocol restores solver integration state; the portable adapter does not deserialize pickles.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>SceneCheckpoint layout changes or the scene checkpoint is supported with adapter slot state.</td>
+<td><code>test_checkpoint.py::test_native_batch_checkpoint</code></td>
+</tr>
+<tr>
+<td><code>adapter.soft_batch_checkpoint</code></td>
+<td><strong>refused</strong>: Use portable state and the existing MPM stress packet; full rigid snapshots do not replace these paths.</td>
+<td>Installed 1.4.6 Scene._reject_unexportable rejects the adapter's non-rigid entities without an exportable description; the MPM test exercises that configuration. The Checkpoints guide and the Genesis 1.4.0 scene-export changelog (#3281, #3288, #3294) require an exportable scene and do not supply non-rigid entity descriptions on this path.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>Recheck on upgrade to 1.4.7 (#3766 checkpoint capabilities) and 1.5.0 (is_checkpointable on PBD, MPM and kinematic entities), plus upstream</td>
+<td><code>test_deformables.py::test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched</code></td>
+</tr>
+<tr>
+<td><code>adapter.masked_checkpoint</code></td>
+<td><strong>refused</strong>: Use portable masked state or the existing masked MPM stress packet; do not apply a whole-batch checkpoint to a mask.</td>
+<td>Installed 1.4.6 Scene.<strong>setstate</strong> takes a whole checkpoint and has no environment selector. The Checkpoints guide documents whole-scene restore; the 1.4.6–1.5.0 GitHub release notes / changelog do not supply a row selector.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>A release accepts a row selector on the native solver-memory checkpoint, not merely on reset or SimState.</td>
+<td><code>test_parity.py::test_batch_checkpoint_is_bit_exact_but_not_masked</code></td>
+</tr>
+<tr>
+<td><code>render.raster.debug_pass</code></td>
+<td><strong>native</strong>: Use a separate Scene.add_camera(debug=True) output, with public per-row marker transforms, rendered once for the batch.</td>
+<td>Raster depth-tests native marker meshes. Madrona and Nyx do not expose the same marker pass.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>genesis-world 1.5.0 reworks debug settings; verify marker isolation and calibrated projection again.</td>
+<td><code>test_render.py::test_debug_pass_does_not_contaminate_rgb</code></td>
+</tr>
+<tr>
+<td><code>deformable.volume.self_collision</code></td>
+<td><strong>refused</strong>: Keep the legacy coupler; use a simulator that can provide volume self-contact at the requested placement and precision.</td>
+<td>The installed SAPCouplerOptions.enable_fem_self_tet_contact path needs implicit FEM and process-global gs.init(precision='64'); the SAP guide limits coupling to rigid and FEM (no PBD, MPM, SPH or gradients). It changes coupling for the entire scene, including volumes not requesting self-contact. No UniEnv process precision or scene-wide SAP contract is opted in by DeformableSpec.self_collision. The Genesis 1.4.7 changelog fixes fp32 (#3762); installed 1.4.7 source inspected by review renames the flag to enable_fem_self_collision.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>When upgrading past the 1.4.6 pin, recheck 1.4.7 fp32 SAP and renamed option; still verify scene-wide effects and implicit FEM.</td>
+<td><code>test_deformables.py::test_volume_self_contact_stays_refused_on_process_default_precision</code></td>
+</tr>
+<tr>
+<td><code>asset.mesh_collision</code></td>
+<td><strong>mapped</strong>: Pass uniform collision policy through FileMorph convexify and decompose thresholds, with optional CoACD tuning for decomposition.</td>
+<td>URDF has no portable collision-cooking mode. Genesis 1.4.6 FileMorph knobs are entity-wide; mixed or partly unspecified mesh requests still use default cooking and are approximated.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>URDF transport can carry independently authored per-geom modes without using parser internals.</td>
+<td><code>test_parity.py::test_entity_wide_mesh_collision_mode</code></td>
+</tr>
+<tr>
+<td><code>render.raster.dynamic_texture</code></td>
+<td><strong>refused</strong>: Use authored textures at build; do not claim portable live visual material variants.</td>
+<td>Installed 1.4.6 options/textures.py exports BatchTexture but not DynamicTexture. The latest texture guide and Genesis 1.5.0 notes (#3828) describe the runtime API.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>genesis-world 1.5.0 with DynamicTexture (outside the pin).</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>render.raster.fisheye_spot_surface_maps</code></td>
+<td><strong>mapped</strong>: Use portable pinhole intrinsics, the declared raster light types, and GLB PBR channel transport.</td>
+<td>The latest docs describe calibrated raster fisheye, native SpotLight and direct Surface normal/occlusion map handling from main after 1.5.0. The 1.4.6 raster camera/light builders do not expose those APIs; existing GLB normal/occlusion transport is independent.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>First genesis-world release after 1.5.0 containing these main-branch APIs (unreleased in the checked changelog).</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>physics.amdgpu</code></td>
+<td><strong>native</strong>: Choose gs.amdgpu for rigid physics when PyTorch's cuda device uses ROCm; keep gs.cuda on NVIDIA.</td>
+<td>The 1.4.5 initialization guide (https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/initialization.html) and release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.5) document AMD support and fixes. The 0.4.0 release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v0.4.0) replaced the incomplete Vulkan physics backend. Installed 1.4.6 genesis/<strong>init</strong>.py and utils/misc.py:get_device select Quadrants 1.4.0 AMDGPU with ROCm torch and report it as experimental. The mock probe tests selection only; AMD hardware was not verified here.</td>
+<td><code>genesis-world 1.4.6</code>, <code>quadrants 1.4.0</code></td>
+<td>AMD hardware is available for full Genesis physics conformance on ROCm.</td>
+<td><code>test_gpu_paths.py::test_genesis_amdgpu_not_vulkan</code></td>
+</tr>
+<tr>
+<td><code>render.batch.nvidia_only</code></td>
+<td><strong>refused</strong>: Use raster or Nyx for an AMD GPU.</td>
+<td>The 1.4.5 BatchRenderer docs (https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/batch_renderer.html) require gs-madrona. The 0.0.10 release (https://github.com/Genesis-Embodied-AI/gs-madrona/releases/tag/v0.0.10) documents CUDA external memory; the installed Genesis 1.4.6 vis/batch_renderer.py explicitly requires gs.backend == gs.cuda.</td>
+<td><code>genesis-world 1.4.6</code>, <code>gs-madrona 0.0.10</code></td>
+<td>Madrona and the Genesis BatchRenderer both support non-CUDA PyTorch.</td>
+<td><code>test_gpu_paths.py::test_nyx_gpu_backends</code></td>
+</tr>
+<tr>
+<td><code>render.raster.gpu_backends</code></td>
+<td><strong>native</strong>: Use vendor-neutral OpenGL/EGL, or OSMesa for software output.</td>
+<td>The Rasterizer API (https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/rasterizer.html) and 1.4.0 release (https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.0, #3302) document the offscreen paths. Installed 1.4.6 vis/rasterizer.py uses PyOpenGL/EGL or OSMesa independently of the Torch runtime. EGL needs a working driver and device extensions, not ROCm for CPU arrays. Hardware EGL was verified on NVIDIA, not AMD Mesa.</td>
+<td><code>genesis-world 1.4.6</code></td>
+<td>AMD hardware is available to exercise EGL raster without ROCm.</td>
+<td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
+</tr>
+<tr>
+<td><code>render.nyx.gpu_backends</code></td>
+<td><strong>native</strong>: Use Vulkan with the CUDA or HIP runtime provided by PyTorch. Set gpu_vendor on the first Nyx camera for the shared renderer, or leave it unset (most VRAM).</td>
+<td>The GPU guide (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html), installation guide (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/installation.html) and wheel changelog (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html, gs-nyx 0.1.9 / gs-nyx-plugin 0.1.10) document Vulkan ray tracing, ROCm 6.x/7.x PyTorch and removal of cudaDevice. Installed nyx_camera_options.py exposes gpu_vendor; nyx_camera_sensor.py consumes the first sensor setting and rejects CPU Torch, and nyx_external_memory.py uses torch.version.hip to choose HIP versus CUDA imports. The adapter reads the shared renderer's device through the upstream boundary for both metadata and safe interop teardown. AMD RDNA 2+ hardware is documented upstream, not locally verified. CPU rendering through Nyx is refused; use raster instead.</td>
+<td><code>gs-nyx-plugin 0.1.10</code>, <code>gs-nyx 0.1.9</code></td>
+<td>AMD hardware becomes available for conformance, or the plugin publicly exposes the shared renderer device on the camera.</td>
+<td><code>test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation</code></td>
+</tr>
+<tr>
+<td><code>physics.amdgpu.nonrigid</code></td>
+<td><strong>refused</strong>: Select CPU or NVIDIA CUDA for Genesis deformables and particles.</td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/initialization.html">1.4.5 initialization guide</a> lists ROCm, while the <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.5">1.4.5 GitHub release notes</a> describe AMD solver fixes for rigid simulation. Installed 1.4.6 genesis/<strong>init</strong>.py labels Quadrants AMDGPU experimental. This is an adapter restriction for lack of non-rigid verification, not a claim that every upstream AMD soft solver is broken.</td>
+<td><code>genesis-world 1.4.6</code>, <code>quadrants 1.4.0</code></td>
+<td>An AMD GPU is available to run non-rigid conformance for this backend.</td>
+<td><code>test_gpu_paths.py::test_genesis_amdgpu_not_vulkan</code></td>
 </tr>
 </tbody>
 </table>
