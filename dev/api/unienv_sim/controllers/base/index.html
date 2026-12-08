@@ -9442,7 +9442,12 @@ solver actually used is recorded in the action metadata.</p>
 
 
 <a href="#unienv_sim.controllers.base.Solver.setup" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">setup</span><span class="p">(</span><span class="n">ir</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="n">links</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">],</span> <span class="n">joints</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">setup</span><span class="p">(</span><span class="n">ir</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">,</span> <span class="n">links</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="            Frame
+
+
+  
+      dataclass
+   (unienv_sim.assets.ir.Frame)" href="../../assets/ir/#unienv_sim.assets.ir.Frame">Frame</a></span><span class="p">],</span> <span class="n">joints</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">])</span> <span class="o">-&gt;</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9502,7 +9507,17 @@ Solvers that consume the wider joint vector and warm start opt in with <code>use
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">world</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            SimWorld (unienv_sim.world.sim_world.SimWorld)" href="../../world/sim_world/#unienv_sim.world.sim_world.SimWorld">SimWorld</a></span><span class="p">,</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">entity</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">links</span><span class="p">:</span> <span class="n"><span title="typing.Union">Union</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]],</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">links</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="            Frame
+
+
+  
+      dataclass
+   (unienv_sim.assets.ir.Frame)" href="../../assets/ir/#unienv_sim.assets.ir.Frame">Frame</a></span> <span class="o">|</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="n"><a class="autorefs autorefs-internal" title="            Frame
+
+
+  
+      dataclass
+   (unienv_sim.assets.ir.Frame)" href="../../assets/ir/#unienv_sim.assets.ir.Frame">Frame</a></span><span class="p">],</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">joints</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="o">*</span><span class="p">,</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">mode</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"absolute"</span><span class="p">,</span> <span class="s2">"delta"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"delta"</span><span class="p">,</span>
@@ -9521,7 +9536,8 @@ Solvers that consume the wider joint vector and warm start opt in with <code>use
 
 
         <p>A flat batched action: xyz + rotation per link, then absolute gripper joint positions.</p>
-<p>Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
+<p>Pass a Frame for an explicit link-local target; string lookup is body-first.
+Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
 <code>info["unreachable"]</code> means the returned joint targets miss the pose tolerance, not proof that
 no other IK branch could reach it. Reported errors are per link and evaluated at commanded q.</p>
 <p><code>max_joint_speed</code> optionally caps the change from the last commanded joint target per
@@ -9914,7 +9930,12 @@ control step, in rad/s or m/s. A map caps only the named arm or gripper joints.<
   </span>
 
 <a href="#unienv_sim.controllers.base.EEFPoseController.links" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">links</span> <span class="o">=</span> <span class="p">(</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(links)">links</span></span><span class="p">,)</span> <span class="k">if</span> <span class="n"><span title="isinstance">isinstance</span></span><span class="p">(</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(links)">links</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">)</span> <span class="k">else</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">(</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(links)">links</span></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">links</span> <span class="o">=</span> <span class="p">(</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(links)">links</span></span><span class="p">,)</span> <span class="k">if</span> <span class="n"><span title="isinstance">isinstance</span></span><span class="p">(</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(links)">links</span></span><span class="p">,</span> <span class="p">(</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            Frame
+
+
+  
+      dataclass
+   (unienv_sim.assets.ir.Frame)" href="../../assets/ir/#unienv_sim.assets.ir.Frame">Frame</a></span><span class="p">))</span> <span class="k">else</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">(</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(links)">links</span></span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
