@@ -282,6 +282,10 @@ class Endpoint(LeasedEndpoint):
 
     def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=()):
         obj, spec = self.obj, self.spec
+        if spec.prepare_assets and any("composition" in doc for doc in archive["physics"].values()):
+            # Recipe loading can import native part files. Give the simulator
+            # its normal asset preparation before opening those files here.
+            load_symbol(spec.prepare_assets)(device=obj.device)
         physics, visual = open_assets(archive)
         sample = open_sample(sample)
         if "physics" in self.roles:
