@@ -18,7 +18,8 @@ import numpy as np
 from unienv_sim import CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSlot, ObjectSpec, Pose, Uniform, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, initialize
 from unienv_sim.errors import UnsupportedError
-from unienv_sim.plugins import resolve_component
+from unienv_sim.plugins import backends, resolve_component
+from unienv_sim.plugins.registry import register
 
 
 def fence(world):
@@ -62,8 +63,15 @@ def fixture(case):
 
 
 def run(args, result):
+    if args.backend == "ovphysx" and args.backend not in backends():
+        # Source checkouts may have an older editable package's entry points.
+        from unienv_sim_isaaclab.spec import OVPHYSX
+
+        register(OVPHYSX)
     scene = fixture(args.case)
     options = {"impl": args.impl} if args.impl else {}
+    if args.case == "enabled":
+        options["runtime_body_properties"] = True
     if args.backend == "ovphysx" and args.case == "contact":
         options["runtime_materials_on_cpu"] = True
     mask = np.arange(args.envs) % 2 == 0
@@ -77,7 +85,7 @@ def run(args, result):
             timings[name] = measure(world, fn, count)
             print(f"{args.backend} {args.case} N={args.envs} {name}: {timings[name]:.6f} ms", flush=True)
 
-        if args.case in {"baseline", "mass", "contact", "park"}:
+        if args.case in {"baseline", "enabled", "mass", "contact", "park"}:
             time("reset_masked", lambda: world.reset(mask=mask))
             time("reset_all", world.reset)
         if args.case in {"mass", "contact"}:
@@ -114,7 +122,7 @@ def run(args, result):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("backend")
-    parser.add_argument("case", help="baseline, mass, contact, park, checkpoint, rebuild or light-BACKEND.VARIANT")
+    parser.add_argument("case", help="baseline, enabled, mass, contact, park, checkpoint, rebuild or light-BACKEND.VARIANT")
     parser.add_argument("--envs", type=int, choices=(1, 64, 1024), required=True)
     parser.add_argument("--impl", choices=("jax", "warp"), help="MJX implementation")
     parser.add_argument("--device", default=None)

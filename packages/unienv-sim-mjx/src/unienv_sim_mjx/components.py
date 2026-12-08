@@ -12,6 +12,7 @@ from unienv_sim.components.contracts import (
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
 )
+from unienv_sim.world._runtime_writes import require_body_property_layout
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
@@ -145,6 +146,10 @@ class Contact(FamilyContact):
         return {"net_force": result if mask is None else result[self.world._row_ids(mask)]}
 
 
+PROPERTY_FIELDS = {"mass": {"body_mass", "body_inertia"}, "friction": {"geom_friction"},
+                   "restitution": {"geom_solref", "geom_solimp"}}
+
+
 def _columns(host, bids, prop):
     if prop == "mass":
         return [("body_mass", (int(bid),)) for bid in bids]
@@ -201,7 +206,7 @@ class FuncBodyProperties(FuncWorldNode):
     """
 
     def __init__(self, world, entity, prop, *, name="body_properties"):
-        self.world, self.prop, self.name = world, prop, name
+        self.world, self.entity, self.prop, self.name = world, entity, prop, name
         p = _part(world, entity)
         if not p.present:
             raise ValueError(f"mjx: {entity!r} is not built in the current reload")
@@ -218,7 +223,11 @@ class FuncBodyProperties(FuncWorldNode):
     def get(self, state):
         values = []
         for bid, (name, idx) in zip(self.bids, self.columns):
-            x = state.parameters[name][(slice(None), *idx)]
+            if name in state.parameters:
+                x = state.parameters[name][(slice(None), *idx)]
+            else:
+                shared = getattr(self.world.model, name)[idx]
+                x = jnp.broadcast_to(shared, (self.world.batch_size, *shared.shape))
             if self.prop == "mass":
                 values.append(x if bid >= 0 else jnp.zeros_like(x))
             else:
@@ -244,6 +253,8 @@ class FuncBodyProperties(FuncWorldNode):
         return result
 
     def set(self, state, values, mask=None):
+        if not PROPERTY_FIELDS[self.prop] <= self.world.parameter_fields:
+            require_body_property_layout("mjx", self.entity, self.prop)
         expected = (self.world.batch_size, len(self.bids))
         if not isinstance(values, jax.core.Tracer) and (host := host_array(values)) is not None and host.shape == expected:
             # Unselected rows are outside the write's value domain. If row
@@ -277,6 +288,8 @@ class BodyProperties(FamilyBodyProperties):
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
+        if prop in PROPERTY_FIELDS and not PROPERTY_FIELDS[prop] <= w.func_world.parameter_fields:
+            require_body_property_layout("mjx", entity, prop)
         func = FuncBodyProperties(w.func_world, entity, prop)
         ids = w._row_ids(mask)
         if (host := host_array(values)) is not None and host.shape == (len(ids), len(func.bids)):
