@@ -210,7 +210,7 @@ class Cameras:
                 image = image[host_rows]
                 packed_on_host = True
             image = np.ascontiguousarray(image)
-        value = torch.as_tensor(image, device=self.world.device)
+        value = self.world.backend.asarray(image, device=self.world.device)
         if value.ndim == len(shape):
             value = value[None]
         if not packed_on_host and len(rows) != self.world.batch_size:

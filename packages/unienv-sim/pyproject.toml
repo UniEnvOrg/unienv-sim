@@ -12,6 +12,7 @@ requires-python = ">= 3.10"
 dependencies = [
     # Staged HDF5 replay adoption and the negotiated remote APIs.
     "unienv>=1.1.0",
+    "xbarray>=1.2.0",
     "numpy",
     "packaging",
     "pillow>=10.1",  # debug text bitmap rasterization

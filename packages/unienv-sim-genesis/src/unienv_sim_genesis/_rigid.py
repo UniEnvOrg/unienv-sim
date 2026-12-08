@@ -9,6 +9,7 @@ from functools import partial
 
 import genesis as gs
 import torch
+from unienv_interface.backends.pytorch import PyTorchComputeBackend as xp
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
@@ -154,8 +155,12 @@ class RigidBinding:
         if a.kind == "velocity":
             if isinstance(velocity_limit, torch.Tensor) or isinstance(lo, torch.Tensor):
                 template = value if value is not None else next(x for x in (velocity_limit, lo) if isinstance(x, torch.Tensor))
-                cast = lambda x: torch.as_tensor(x, device=template.device, dtype=template.dtype)
-                lo, hi = torch.maximum(cast(lo), -cast(velocity_limit)), torch.minimum(cast(hi), cast(velocity_limit))
+                def operand(x):
+                    return x.to(device=template.device, dtype=template.dtype) if isinstance(x, torch.Tensor) else float(x)
+
+                velocity_limit = operand(velocity_limit)
+                lo = xp.maximum(operand(lo), -velocity_limit)
+                hi = xp.minimum(operand(hi), velocity_limit)
             else:
                 lo, hi = max(lo, -velocity_limit), min(hi, velocity_limit)
         return lo, hi

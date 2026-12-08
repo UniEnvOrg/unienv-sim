@@ -507,9 +507,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             for union, requests in groups.items():
                 mask = None
                 if len(union) != self.world.batch_size:
-                    npmask = np.zeros(self.world.batch_size, dtype=bool)
-                    npmask[sorted(union)] = True
-                    mask = xp.asarray(npmask, device=device)
+                    # _render resolves global row IDs on the host.
+                    mask = np.zeros(self.world.batch_size, dtype=bool)
+                    mask[sorted(union)] = True
                 frames, selected = self._render(requests, mask)
                 for item in ((cam, key) for cam, keys in requests.items() for key in keys):
                     cam, key = item

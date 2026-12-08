@@ -113,7 +113,7 @@ class BodyProperties(FamilyBodyProperties):
                         value = wp.to_torch(w._model.geom_friction)[ids][:, gids, 0]
                     else:
                         value = read_restitution(wp.to_torch(w._model.geom_solref)[ids][:, gids],
-                                                w.world_subtimestep, torch)
+                                                w.world_subtimestep, w.backend)
                     if not bool((value == value[:, :1]).all()):
                         raise ValueError(f"mjwarp: body {bid} has heterogeneous geom {prop}; no scalar body value")
                     result[match, i] = value[:, 0]

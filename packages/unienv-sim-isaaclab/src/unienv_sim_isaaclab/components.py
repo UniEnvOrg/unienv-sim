@@ -143,7 +143,8 @@ class BodyProperties(BodyPropertiesContract):
             view = native.root_view
             ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
             valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
-            data = torch.where(valid, solref_restitution(ref[..., 1], torch), 0.)[..., None]
+            xp = self.world.backend
+            data = xp.where(valid, solref_restitution(ref[..., 1], xp), 0.)[..., None]
             groups, channels = [view.body_shapes[i] for i in cols], (0,)
         else:
             data, groups, channels = self._materials(native, cols, prop)
@@ -263,7 +264,7 @@ class BodyProperties(BodyPropertiesContract):
         # gathered ArticulationView scatters back into the live model.
         refs, modes = refs.clone(), modes.clone()
         indices = rows.to(refs.device)
-        ratios = solref_ratio(values.to(refs.device), torch)
+        ratios = solref_ratio(values.to(refs.device), w.backend)
         for column, idx in enumerate(groups):
             refs[indices[:, None], idx, 0] = TIME_CONSTANT
             refs[indices[:, None], idx, 1] = ratios[:, column, None]

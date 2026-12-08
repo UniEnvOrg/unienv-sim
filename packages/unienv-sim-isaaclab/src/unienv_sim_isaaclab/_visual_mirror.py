@@ -113,7 +113,7 @@ class VisualMirror:
     def mount_pose(self, entity, link, rows):
         world = self.world
         fused = "physics" in world.roles
-        packed = rows if fused else torch.searchsorted(self.rows, rows)
+        packed = rows if fused else world.backend.searchsorted(self.rows, rows)
 
         def resolve(ir, poses, name):
             frame = next((frame for frame in ir.frames if frame.name == name), None)

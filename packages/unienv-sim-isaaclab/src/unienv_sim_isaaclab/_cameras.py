@@ -355,6 +355,7 @@ class CameraPass:
                 self._dirty_poses.add(name)
 
     def _seg(self, name, level, image, info):
+        xp = self.world.backend
         entries = info.get("idToLabels", {})
         source = self.rtx_level if self.is_rtx else level
         table = self.world.segmentation
@@ -374,13 +375,13 @@ class CameraPass:
                     ident = table.lookups[source, level][ident]
                 keyvals.append((value, ident))
             keyvals = sorted(keyvals) or [(0, 0)]
-            keys = torch.tensor([k for k, _ in keyvals], dtype=torch.int32, device=image.device)
-            ids = torch.tensor([v for _, v in keyvals], dtype=torch.int32, device=image.device)
+            keys = xp.asarray([k for k, _ in keyvals], dtype=xp.int32, device=image.device)
+            ids = xp.asarray([v for _, v in keyvals], dtype=xp.int32, device=image.device)
             cached = self.seg_luts[name, level] = (dict(entries), keys, ids)
         _, keys, ids = cached
         pixels = _packed(image) if image.shape[-1] == 4 else image[..., 0]
-        indices = torch.searchsorted(keys, pixels).clamp(max=len(keys)-1)
-        return torch.where(keys[indices] == pixels, ids[indices], 0)
+        indices = xp.clip(xp.searchsorted(keys, pixels), max=len(keys) - 1)
+        return xp.where(keys[indices] == pixels, ids[indices], 0)
 
     def render(self, requests, rows):
         w = self.world
@@ -472,6 +473,7 @@ class CameraPass:
         if self.splats and "rgb" in outputs:
             import warp as wp
 
+            # Signed storage avoids take's per-frame normalization and preserves the -1 miss sentinel.
             index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
             gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
             gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]

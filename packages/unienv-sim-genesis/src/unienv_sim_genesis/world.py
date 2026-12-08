@@ -176,7 +176,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             if self._all_rows is None:
                 self._all_rows = torch.arange(self.batch_size, device=self.device)
             return self._all_rows
-        return torch.as_tensor(mask_ids(mask, self.batch_size), dtype=torch.long, device=self.device)
+        return self.backend.asarray(mask_ids(mask, self.batch_size), dtype=self.backend.int64, device=self.device)
 
     def _array(self, value, dtype=None):
         return self.backend.asarray(value, dtype=dtype or gs.tc_float, device=self.device)

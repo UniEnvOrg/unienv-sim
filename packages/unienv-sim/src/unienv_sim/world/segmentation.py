@@ -113,8 +113,7 @@ def gather_ids(table, image):
     """One lookup on the producing renderer's device; both arrays are int32."""
     if isinstance(image, np.ndarray):
         return table[image]
-    # Torch advanced indexing promotes int32 indices to a full-size int64 image.
-    # index_select accepts int32; flatten/reshape are views on contiguous output.
+    # IDs are nonnegative: index_select keeps int32 and skips take's per-pixel negative-index normalization.
     if type(image).__module__.split(".")[0] == "torch":
         return table.index_select(0, image.reshape(-1)).reshape(image.shape)
     return table[image]
