@@ -478,8 +478,11 @@ Set `UNIENV_SIM_E3_WUJI2_LIBRARY=/tmp/wuji2-library` and run
 mount, gains and limit acceptance. The collection matrix records the right
 FR3 assembly and the bare left hand. `wuji2-parity.json` records standard
 seed-0 loaded parity for all three packages. MJX-JAX passes native FK
-acceptance, but its loaded-parity JIT can exceed the 900 s worker deadline.
-No collision variant is shipped for compilation time alone.
+acceptance. Both bare hands passed loaded parity; the left needed the longer
+3600 s deadline for compile-heavy MJX audits. The assembly hit the standard
+900 s deadline, and its retry was stopped before the 24 GB RSS ceiling.
+Both raw attempts are recorded under `gave_up`; no collision variant is
+shipped for compilation time alone.
 
 ## Grasp candidates and ranked reset rows
 

@@ -53,18 +53,51 @@
       }
     },
     "mjx": {
-      "status": "incomplete",
-      "cause": "worker_timeout",
-      "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
-      "deadline_seconds": 900,
-      "observed_elapsed_seconds": 898,
-      "observed_peak_rss_kib": 15513476,
+      "status": "passed",
       "variant": "*",
+      "attempts": [
+        {
+          "seed": 0,
+          "raw_seed_0_status": "incomplete",
+          "raw_worker_cause": "worker_interrupted",
+          "completed_checks": false,
+          "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+          "deadline_seconds": 900,
+          "observed_elapsed_seconds": 898,
+          "observed_peak_rss_kib": 15513476
+        },
+        {
+          "seed": 0,
+          "raw_seed_0_status": "passed",
+          "completed_checks": true,
+          "deadline_seconds": 3600,
+          "observed_peak_rss_kib": 15478320,
+          "observed_gpu_peak_mib": 3326,
+          "last_sample_seconds": 931.5,
+          "wall_seconds": 933.51,
+          "exit_code": 0
+        }
+      ],
       "evidence": {
+        "raw_seed_0_status": "passed",
         "seed": 0,
-        "raw_seed_0_status": "incomplete",
-        "raw_worker_cause": "worker_interrupted",
-        "completed_checks": false
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
       }
     },
     "genesis": {
@@ -415,18 +448,91 @@
       }
     },
     "mjx": {
-      "status": "incomplete",
-      "cause": "worker_timeout",
-      "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
-      "deadline_seconds": 900,
-      "observed_elapsed_seconds": 896,
-      "observed_peak_rss_kib": 14379124,
+      "status": "gave_up",
+      "cause": "resource_budget",
+      "reason": "Stopped native worker before the 24 GB RSS ceiling",
       "variant": "*",
+      "attempts": [
+        {
+          "seed": 0,
+          "raw_seed_0_status": "incomplete",
+          "raw_worker_cause": "worker_interrupted",
+          "completed_checks": false,
+          "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+          "deadline_seconds": 900,
+          "observed_elapsed_seconds": 896,
+          "observed_peak_rss_kib": 14379124
+        },
+        {
+          "seed": 0,
+          "raw_seed_0_status": "incomplete",
+          "completed_checks": false,
+          "deadline_seconds": 3600,
+          "observed_peak_rss_kib": 23013332,
+          "observed_gpu_peak_mib": 1172,
+          "last_sample_seconds": 1141.5,
+          "resource_limit": "Stopped native worker before the 24 GB RSS ceiling",
+          "wall_seconds": 1143.59,
+          "exit_code": 1,
+          "raw_worker_cause": "worker_interrupted",
+          "reason": "Stopped native worker before the 24 GB RSS ceiling"
+        }
+      ],
       "evidence": {
         "seed": 0,
         "raw_seed_0_status": "incomplete",
         "raw_worker_cause": "worker_interrupted",
         "completed_checks": false
+      },
+      "give_up": {
+        "reason": {
+          "kind": "unknown",
+          "detail": "Stopped native worker before the 24 GB RSS ceiling"
+        },
+        "attempts": [
+          {
+            "remedy": "Standard seed-0 canonical audit",
+            "variant": "*",
+            "params": {
+              "seed": 0,
+              "timeout_seconds": 900
+            },
+            "result": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+            "evidence": {
+              "seed": 0,
+              "raw_seed_0_status": "incomplete",
+              "raw_worker_cause": "worker_interrupted",
+              "completed_checks": false,
+              "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+              "deadline_seconds": 900,
+              "observed_elapsed_seconds": 896,
+              "observed_peak_rss_kib": 14379124
+            }
+          },
+          {
+            "remedy": "Compile-heavy canonical rerun",
+            "variant": "*",
+            "params": {
+              "seed": 0,
+              "timeout_seconds": 3600
+            },
+            "result": "Stopped native worker before the 24 GB RSS ceiling",
+            "evidence": {
+              "seed": 0,
+              "raw_seed_0_status": "incomplete",
+              "completed_checks": false,
+              "deadline_seconds": 3600,
+              "observed_peak_rss_kib": 23013332,
+              "observed_gpu_peak_mib": 1172,
+              "last_sample_seconds": 1141.5,
+              "resource_limit": "Stopped native worker before the 24 GB RSS ceiling",
+              "wall_seconds": 1143.59,
+              "exit_code": 1,
+              "raw_worker_cause": "worker_interrupted",
+              "reason": "Stopped native worker before the 24 GB RSS ceiling"
+            }
+          }
+        ]
       }
     },
     "genesis": {
