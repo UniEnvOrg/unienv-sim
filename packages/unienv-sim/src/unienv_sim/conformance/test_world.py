@@ -331,6 +331,52 @@ def test_randomized_slot_and_choice_pose_build(create_world, sim_backend, physic
     np.testing.assert_allclose(stepped[:, :2], expected[:, :2], atol=1e-6, rtol=0.)
 
 
+def test_empty_slot_refuses_reload_at_composition(create_world, physics):
+    from unienv_sim.errors import UnsupportedError
+
+    if "reload" not in physics.capabilities.slot_modes:
+        pytest.skip("backend does not implement reload slots")
+    slot = ObjectSlot("slot", [ObjectSpec("a", asset("box.urdf"))], mode="reload", allow_empty=True)
+    with pytest.raises(UnsupportedError, match="allow_empty=True.*not reload"):
+        initialize(create_world(SceneSpec(.02, slots=[slot])))
+
+
+def test_empty_slot_parks_every_choice_and_isolates_rows(create_world, physics):
+    from unienv_sim.errors import UnsupportedError
+
+    modes = physics.capabilities.slot_modes
+    slot = ObjectSlot("slot", [ObjectSpec("box", asset("box.urdf"), pose=Pose((0., 0., 1.))),
+                               ObjectSpec("arm", asset("arm.xml"), pose=Pose((0., 0., 2.)))],
+                      p=[1., 0.], allow_empty=True)
+    scene = SceneSpec(.02, slots=[slot])
+    if not modes & {"park", "native"}:
+        with pytest.raises(UnsupportedError, match="allow_empty|object slots"):
+            initialize(create_world(scene))
+        pytest.skip("backend has no park or native slot mode; build refusal verified")
+    world = initialize(create_world(scene, num_envs=3))
+    middle = [False, True, False]
+    other = [True, False, True]
+    initial = world.state()
+    assert_equal(initial["slot"][f.SLOT_CHOICE], [0, 0, 0])
+    world.write_state({"slot": {f.SLOT_CHOICE: [-1]}}, mask=middle)
+    parked = world.state()
+    assert_equal(parked["slot"][f.SLOT_CHOICE], [0, -1, 0])
+    assert_close(parked["slot"][f.ROOT_POSE][1], [0., 0., 0., 1., 0., 0., 0.])
+    assert_state(world.state(other), {name: {k: host(v)[other] for k, v in data.items()}
+                                      for name, data in initial.items()})
+    assert_equal(parked["slot.box"][f.ACTIVE], [True, False, True])
+    assert_equal(parked["slot.arm"][f.ACTIVE], [False, False, False])
+    for _ in range(3):
+        world.step()
+    assert_state(world.state(middle), {name: {k: host(v)[middle] for k, v in data.items()}
+                                       for name, data in parked.items()})
+    world.write_state(parked)
+    assert_equal(world.state()["slot"][f.SLOT_CHOICE], [0, -1, 0])
+    world.write_state({"slot": {f.SLOT_CHOICE: [0]}}, mask=middle)
+    assert_equal(world.state()["slot.box"][f.ACTIVE], [True, True, True])
+    assert_close(world.state()["slot"][f.ROOT_POSE][1], parked["slot.box"][f.ROOT_POSE][1])
+
+
 def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, physics):
     if "reload" not in physics.capabilities.slot_modes:
         pytest.skip("reload slot mode not declared")

@@ -31,6 +31,10 @@ def resolve_slot_modes(scene, caps: PhysicsCapabilities, backend: str) -> dict[s
                        f"declared slot_modes: {sorted(caps.slot_modes)}")
             refusals.append(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", detail=message,
                                              subject=slot.name, consumer=f"{backend}:physics", role="physics"))
+        elif slot.allow_empty and mode == "reload":
+            message = f"Backend {backend!r}: slot {slot.name!r} has allow_empty=True, which requires park or native mode, not reload"
+            refusals.append(SLOT_RULES.decide("slot.unsupported", f"slot/{slot.name}", detail=message,
+                                             subject=slot.name, consumer=f"{backend}:physics", role="physics"))
         else:
             result[slot.name] = mode
     if refusals:

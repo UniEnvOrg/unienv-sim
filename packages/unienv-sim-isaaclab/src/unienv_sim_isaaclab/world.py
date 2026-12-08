@@ -560,7 +560,7 @@ class IsaacWorld(SimWorld, Renderer):
             space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
             space[f.SLOT_CHOICE] = slot_choice_space((obj.name for obj in slot.choices), self.batch_size,
                                                      backend=self.backend, device=self.device, dtype=torch.int32,
-                                                     semantic=False)
+                                                     semantic=False, allow_empty=slot.allow_empty)
             if split:
                 self._index[slot.name] = EntityIndex((), (slot.name,), (), ())
             for obj in slot.choices:

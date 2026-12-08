@@ -69,6 +69,9 @@ class Contact(FamilyContact):
             return {"net_force": result}
         for i, row in enumerate(rows):
             part = world._part_at(self.entity, row)
+            if part is None:
+                result[i] = 0.
+                continue
             bids = [part.index.native_body_ids[j] for j in self._indices]
             forces = world._contact_forces(row) if part.present else None
             if forces is None:

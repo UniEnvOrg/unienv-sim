@@ -17,7 +17,7 @@ from unienv_sim.state.layout import (
     resolve_actuator_ids,
     split_slot_assets,
 )
-from unienv_sim.state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range
+from unienv_sim.state.slots import assign_active_choices, assign_choice_in_place, set_empty_slot_pose, slot_choice_out_of_range
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer, SimWorld
@@ -260,7 +260,10 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def _part_at(self, entity, row):
         parts = self._entity_parts(entity)
-        return parts[self._choices[entity][row]] if len(parts) > 1 else parts[0]
+        if entity not in self._slots:
+            return parts[0]
+        selected = self._choices[entity][row]
+        return parts[selected] if selected >= 0 else None
 
     def _refresh(self, rows):
         ids = rows[self._dirty[rows]]
@@ -350,7 +353,12 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             choices = self._choices[name][ids]
             split = name in self.split_slots
             keys = (f.ROOT_POSE, f.ROOT_TWIST) if split else tuple(parts[0].values)
-            state[name] = {f.SLOT_CHOICE: choices, **{k: np.empty_like(parts[0].values[k][ids]) for k in keys}}
+            if self.slot_specs[name].allow_empty:
+                alias = {k: np.zeros_like(parts[0].values[k][ids]) for k in keys}
+                set_empty_slot_pose(alias, parts[0].ir)
+            else:
+                alias = {k: np.empty_like(parts[0].values[k][ids]) for k in keys}
+            state[name] = {f.SLOT_CHOICE: choices, **alias}
             for i, part in enumerate(parts):
                 selected = choices == i
                 for k in keys:
@@ -492,7 +500,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 leaf = space[k]
                 if arr.shape != (n, *leaf.shape[1:]):
                     raise ValueError(f"mujoco: wrong shape for {name}.{k}: {arr.shape}")
-                if k == f.SLOT_CHOICE and (arr.dtype.kind not in "iu" or np.any(slot_choice_out_of_range(arr, len(self._slots[name])))):
+                if k == f.SLOT_CHOICE and (arr.dtype.kind not in "iu" or np.any(slot_choice_out_of_range(
+                        arr, len(self._slots[name]), allow_empty=self.slot_specs[name].allow_empty))):
                     raise ValueError(f"mujoco: invalid choice for {name!r}")
                 if k == f.ACTIVE and arr.dtype != np.bool_:
                     raise ValueError(f"mujoco: {name}.active must be boolean")
@@ -557,7 +566,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 old, new = self._choices[name][row], choices[name][ri]
                 alias = {k: arr[ri] for k, arr in patches.get(name, {}).items() if k != f.SLOT_CHOICE}
                 split = name in self.split_slots
-                if not split and old != new:
+                if not split and old != new and old >= 0 and new >= 0:
                     alias = {**{k: arr[row] for k, arr in parts[old].values.items() if k not in f.OPTIONAL_FIELDS}, **alias}
                     if parts[new].fixed:
                         alias[f.ROOT_TWIST] = np.zeros(6)
@@ -710,7 +719,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if targets and len(ids):
             parts = self._entity_parts(entity)
             for part in parts:
-                selected = self._choices[entity][ids] == part.choice if len(parts) > 1 else np.ones(len(ids), bool)
+                selected = self._choices[entity][ids] == part.choice if entity in self._slots else np.ones(len(ids), bool)
                 rows, packed = ids[selected], values[selected]
                 part.values[f.ACTUATOR_TARGET_FIELDS[kind]][np.ix_(rows, targets)] = packed
                 if part.present:
