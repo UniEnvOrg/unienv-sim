@@ -74,12 +74,13 @@ def test_native_mjcf_bypasses_portable_reader_losses(backend, form, concave_mesh
     model.write_text(f'''<mujoco model="loaded"><asset><mesh name="mesh" file="{concave_mesh.name}"/></asset>
       <worldbody><body name="base"><body name="tip"><joint name="slide" type="slide"/>
         <geom name="collider" type="mesh" mesh="mesh"/></body></body></worldbody>
-      <keyframe><key name="bookmark" qpos=".1"/></keyframe></mujoco>''')
+      <keyframe><key name="bookmark" qpos=".1" qvel=".2"/></keyframe></mujoco>''')
     key = f"{backend}:physics"
     source = (model if form == "single" else {"*": model, key: model if form == "map" else
               Alternatives(Alternative(1, model), fallback="strict")})
     asset = Asset.load(source)
-    assert "keyframe" in asset.handle("reference", "physics").loss("ir-json").features()
+    assert asset.ir.keyframes == {"bookmark": {"slide": .1}}
+    assert "keyframe" in asset.handle("reference", "physics").loss("ir-json").features()  # velocity remains native-only
     handle = asset.handle(backend, "physics")
     assert handle.file("mjcf") == handle.source_path == model
     assert handle.provenance.native and not handle.provenance.selection.fallbacks and not handle.loss("mjcf")

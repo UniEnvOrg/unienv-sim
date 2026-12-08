@@ -424,7 +424,7 @@ def _tune_newton_colliders(stage, links, prims, ir):
             p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
 
 
-def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, scene_base=False):
+def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, scene_base=False, ovphysx=False):
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
     for p in roots:
@@ -437,7 +437,7 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
 
         anchor = UsdPhysics.FixedJoint.Define(stage, spare)
         set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
-        UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
+        UsdPhysics.ArticulationRootAPI.Apply(stage.GetPrimAtPath(base) if ovphysx else anchor.GetPrim())
     else:
         UsdPhysics.ArticulationRootAPI.Apply(canonical_root if scene_base else root)
 
@@ -566,7 +566,7 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, replicate_rigids=False, overrides=()):
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, replicate_rigids=False, overrides=(), consumer="isaaclab"):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
     ir = handle.ir
     scene_base = ir.scene_base_joint
@@ -579,13 +579,16 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         if not handle.native:
             _lower_collision_groups(stage, links, prims, handle.ir)
         elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
-            refuse("isaaclab", "physics.isaac.clone_groups.unsupported", base,
-                   "isaaclab: batched Kit deformable scenes use an inverted environment collision graph and cannot preserve native USD "
-                   "collision groups; use one environment or express the exclusions in portable IR")
+            reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
+                      if consumer == "ovphysx" else "the clone-local filter cannot preserve native groups")
+            refuse(consumer, "physics.isaac.clone_groups.unsupported", base,
+                   f"{consumer}: cannot preserve native USD collision groups ({reason}); "
+                   "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose,
-                             fixed and scene_base is None, scene_base=scene_base is not None)
+                             fixed and scene_base is None, scene_base=scene_base is not None,
+                             ovphysx=consumer == "ovphysx")
         joints = _author_drives(stage, root, prims, handle, newton, overrides)
     else:
         mobile_links = {name: links[name] for name in ir.mobile_links} if scene_base else links

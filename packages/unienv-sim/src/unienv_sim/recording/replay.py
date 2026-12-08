@@ -74,7 +74,9 @@ class StateReplay:
 
             for name, asset in self.episode.metadata["assets"]["physics"].items():
                 if name not in self.world.physics_assets or fingerprint(self.world.physics_assets[name].ir) != asset["content_hash"]:
-                    raise ValueError(f"Incompatible replay asset {name!r}: canonical content hash differs")
+                    # The state space was already checked; a different asset is worth a warning, not a refusal.
+                    logging.getLogger(__name__).warning(
+                        "Replay asset %r differs from the recording (canonical content hash)", name)
             self._checked_handles = self.world.physics_assets
         self._check_render()
 

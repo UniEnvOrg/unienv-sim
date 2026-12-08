@@ -11,10 +11,10 @@ from typing import Any, Union, get_args, get_origin, get_type_hints
 import numpy as np
 
 from .alternatives import Alternative, Alternatives
-from .dist import Choice, Dist, Fixed, Normal, Uniform
+from .dist import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from .native import NativeElement
 
-_DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice)}
+_DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice, PlanarPose)}
 _UNIONS = (Union, UnionType)
 _MARKERS = ("_float", "_tuple", "_mapping")
 _MAX_SCHEMA_LOOKUPS = 512

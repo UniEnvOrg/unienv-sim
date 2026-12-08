@@ -1,13 +1,21 @@
-"""Validate and load a sources-only hosted asset package."""
+"""Validate and load an asset package's sources or composition recipe."""
+from __future__ import annotations
+
 from dataclasses import dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from typing import Mapping
+from typing import Mapping, TYPE_CHECKING
 from types import MappingProxyType
 
 from ..scene.alternatives import Alternative, Alternatives
+
+if TYPE_CHECKING:
+    from .composition import PartInterface
+
+
+_ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 
 
 @dataclass(frozen=True)
@@ -20,10 +28,15 @@ class AssetManifest:
     hashes: Mapping[str, str]
     canonical_option: str | int | None = None
     name: str | None = None
+    package: Mapping | None = None
+    interface: PartInterface | None = None
+    composition: Path | None = None
 
     def files(self):
-        return tuple(dict.fromkeys(path for src in self.sources.values() for path in (
-            (o.value for o in src.options) if isinstance(src, Alternatives) else (src,))))
+        sources = (path for src in self.sources.values() for path in (
+            (o.value for o in src.options) if isinstance(src, Alternatives) else (src,)))
+        recipe = () if self.composition is None else (self.composition,)
+        return tuple(dict.fromkeys((*sources, *recipe)))
 
     def load(self, **kwargs):
         from .asset import Asset
@@ -40,9 +53,18 @@ def read_manifest(path):
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("version", 1) != 1:
             raise ValueError("expected a version 1 asset manifest")
-        invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes"}
+        invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes",
+                                 "package", "interface", "composition"}
         if invalid:
             raise ValueError(f"unknown manifest fields: {sorted(invalid)}")
+        package = data.get("package")
+        if "package" in data and not isinstance(package, dict):
+            raise ValueError("package must be an object")
+        if package is not None and "ref" in package:
+            ref = package["ref"]
+            match = _ASSET_SCHEME.match(ref) if isinstance(ref, str) else None
+            if not match or match.end() == len(ref):
+                raise ValueError("package.ref must be a URI with a scheme and nonempty target")
 
         def resolve(name):
             if not isinstance(name, str) or not name or "\\" in name or ":" in name:
@@ -73,10 +95,19 @@ def read_manifest(path):
                 if actual.hexdigest() != digest.lower():
                     raise ValueError(f"SHA-256 mismatch for {file!r}")
 
+        composition = resolve(data["composition"]) if "composition" in data else None
+        if composition is not None and composition.suffix != ".json":
+            raise ValueError("composition must reference a JSON recipe file")
+        interface = None
+        if "interface" in data:
+            from .composition import decode_interface
+
+            interface = decode_interface(data["interface"])
         sources, strict = {}, {}
-        if not isinstance(data.get("sources"), dict) or not data["sources"]:
-            raise ValueError("sources must be a nonempty object")
-        for key, value in data["sources"].items():
+        authored = data.get("sources", {} if composition is not None else None)
+        if not isinstance(authored, dict) or not authored and composition is None:
+            raise ValueError("sources must be a nonempty object (unless a composition is provided)")
+        for key, value in authored.items():
             if isinstance(value, str):
                 sources[key] = resolve(value)
                 continue
@@ -96,10 +127,11 @@ def read_manifest(path):
             else:
                 raise ValueError(f"{key}: expected either a file or ranked options")
         canonical = data.get("canonical", "*")
-        if canonical not in sources:
+        if composition is None and canonical not in sources:
             raise ValueError(f"canonical source {canonical!r} is not in sources")
         return AssetManifest(path, canonical, MappingProxyType(sources), MappingProxyType(strict),
-                             MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"))
+                             MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"),
+                             MappingProxyType(package) if package is not None else None, interface, composition)
     except (OSError, ValueError, TypeError) as exc:
         raise ValueError(f"{path}: {exc}") from exc
 

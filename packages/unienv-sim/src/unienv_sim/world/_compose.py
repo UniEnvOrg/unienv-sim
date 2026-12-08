@@ -184,7 +184,8 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
     render_specs = {}
     if default is not None:
         try:
-            render_specs[default] = get_backend(default, _installed=discovered)
+            name = default.partition(".")[0]
+            render_specs[name] = get_backend(name, _installed=discovered)
         except ValueError as exc:
             _refuse(OUTPUT_RULES, "output.instance.unsupported", f"renderer/{default}",
                     str(exc), consumer=default, role="render")
@@ -251,13 +252,22 @@ def _resolve_lighting(scene, default, render_specs, capabilities, routes, discov
     return _RenderRoutes(default, render_specs, capabilities, routes, override_keys, variants, plans)
 
 
+def _fused_variants(physics, render, assets):
+    if (groups := assets.groups.get(physics)) is None:
+        return None  # no variant partition: use the ordinary fused policy
+    first = groups[0]
+    return () if render.capabilities[physics].for_variant(first[0]).render_only else first
+
+
 def _resolve_hosts(placement, spec, render):
     physics, default, render_specs = spec.name, render.default, render.specs
     p_host = placement.physics
     if placement.requested_render is not None and default is None:
         raise ValueError("render_host needs a default render backend")
     r_hosts = {name: placement.renderer(name, physics) for name in render_specs}
-    if r_hosts.get(physics) is not None:
+    same_variant = tuple(v for b, v in render.variants if b == physics)
+    separate = same_variant and all(render.capabilities[physics].for_variant(v).render_only for v in same_variant)
+    if not separate and r_hosts.get(physics) is not None:
         if p_host is not None and r_hosts[physics] != p_host:
             _refuse(WORLD_RULES, "world.host.conflict", "world/host",
                     "Fused physics and render roles must use the same host", consumer=physics, role="physics")
@@ -267,6 +277,11 @@ def _resolve_hosts(placement, spec, render):
                 f"Backend {physics!r}: {spec.physics.world_type!r} SimWorld adapter is not implemented",
                 consumer=physics, role="physics")
     return _Hosts(p_host, r_hosts)
+
+
+def _render_host(name, physics, hosts):
+    host = hosts.render[name]
+    return hosts.physics if host is None and name == physics else host
 
 
 def _plan_options(scene, spec, render, options):
@@ -286,8 +301,8 @@ def _plan_options(scene, spec, render, options):
 
 def _plan_native(scene, spec, render, assets, hosts):
     physics, render_specs, variants = spec.name, render.specs, render.variants
-    p_host, r_hosts, render_groups = hosts.physics, hosts.render, assets.groups
-    fused_variants = render_groups[physics][0] if physics in render_groups else None
+    p_host, r_hosts = hosts.physics, hosts.render
+    fused_variants = _fused_variants(physics, render, assets)
     for element in scene.native_elements:
         _key(element.name, "native element")
         if (p_host is not None or any(host is not None for host in r_hosts.values())) and not element.recordable:
@@ -313,12 +328,15 @@ def _plan_instances(physics, render, assets, hosts, render_options):
     from .graphics import configure_graphics
 
     render_specs, variants = render.specs, render.variants
-    p_host, r_hosts, render_groups = hosts.physics, hosts.render, assets.groups
+    render_groups = assets.groups
     for name, groups in render_groups.items():
-        host = p_host if name == physics else r_hosts[name]
-        if len(groups) > 1 and host is not None and host.address is not None:
+        host = _render_host(name, physics, hosts)
+        separate_from_same_host = (name == physics and _fused_variants(physics, render, assets) == ()
+                                   and hosts.physics is not None and host is not None
+                                   and host.address == hosts.physics.address)
+        if (len(groups) > 1 or separate_from_same_host) and host is not None and host.address is not None:
             _refuse(OUTPUT_RULES, "output.host.variants", f"renderer/{name}",
-                    f"Ranked sources or backdrops for {name!r} require separate renderer instances; "
+                    f"Renderer variants, ranked sources or backdrops for {name!r} require separate renderer instances; "
                     "use a launching HostConfig instead of one attached host address", consumer=name, role="render")
 
     # Validate backend-wide settings before narrowing them to the variants an
@@ -331,7 +349,7 @@ def _plan_instances(physics, render, assets, hosts, render_options):
         for key in ("graphics", "device"):
             if isinstance(value := settings.get(key), Mapping) and (unknown := value.keys() - active.keys()):
                 raise ValueError(f"{name}: render_options {key!r} names unrouted variants {sorted(unknown)}")
-        host = p_host if name == physics else r_hosts[name]
+        host = _render_host(name, physics, hosts)
         for i, group in enumerate(render_groups.get(name, (tuple(active),))):
             selected = {v: active[v] for v in group if v in active}
             local_options = {k: ({v: value[v] for v in selected if v in value}
@@ -347,7 +365,7 @@ def _plan_instances(physics, render, assets, hosts, render_options):
 def _construct(scene, *, spec, render, hosts, options, assets, native, instances, modes, simulate,
                num_envs, device, seed, render_mask, sensor_choices, sensor_nodes, ledger):
     physics, render_specs, capabilities, default = spec.name, render.specs, render.capabilities, render.default
-    p_host, r_hosts = hosts.physics, hosts.render
+    p_host = hosts.physics
     handles, override_plans, split = assets.handles, assets.override_plans, assets.split
     plans, backdrop_plans = render.lighting, assets.backdrops
     render_asset_variants, render_groups = assets.variants, assets.groups
@@ -355,8 +373,8 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
     paths, instance_options, group_variants = instances.paths, instances.options, instances.variants
     report_providers = tuple(load_symbol(provider) for provider in dict.fromkeys(
         backend.report_sections for backend in (spec, *render_specs.values())) if provider is not None)
-    roles = frozenset() if not simulate else frozenset(
-        {"physics", "render"} if physics in render_specs else {"physics"})
+    fused = physics in render_specs and _fused_variants(physics, render, assets) != ()
+    roles = frozenset() if not simulate else frozenset({"physics", "render"} if fused else {"physics"})
     if p_host is None:
         world_class = load_symbol(spec.physics.world)
         if simulate:
@@ -367,7 +385,8 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
         from ..remote.sensors import attach_hosted_node
 
         world = RemoteSimWorld(spec, p_host, scene, roles=roles, num_envs=num_envs, device=device, seed=seed, options=options.physics,
-                               render_options=instance_options.get((physics, 0)), graphics_variants=group_variants.get((physics, 0), ()),
+                               render_options=instance_options.get((physics, 0)) if fused else None,
+                               graphics_variants=group_variants.get((physics, 0), ()) if fused else (),
                                sensor_choices=sensor_choices)
     renderers, routed_renderers, extra_render_assets = {}, {}, {}
     try:
@@ -379,14 +398,14 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                                 recorded_options=options.runtime_overrides, physics_sections=options.physics_sections,
                                 render_sections=options.render_sections), check_timestep=True)
         for name, r in render_specs.items():
-            host = p_host if name == physics else r_hosts[name]
+            host = _render_host(name, physics, hosts)
             groups = render_groups.get(name, (group_variants[name, 0],))
             for i, group in enumerate(groups):
                 active = group_variants[name, i]
                 rc = r.render.capabilities
                 output_devices = set.intersection(*(set(rc.for_variant(v).output_devices) for v in active)) if active else rc.output_devices
                 output_device = device if device is None or device_kind(device) in output_devices else None
-                if name == physics and not i:
+                if name == physics and not i and fused:
                     renderer = world
                 elif host is None:
                     factory = load_symbol(r.render.standalone_renderer or r.render.renderer)

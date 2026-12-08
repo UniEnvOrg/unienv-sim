@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Lock
 from time import monotonic
 
@@ -127,12 +128,16 @@ def _file_key(path):
 
 @lru_cache(maxsize=_MAX_DECODED_IMAGES)
 def _image(key, layout):
-    rgb = _read(key[0])
+    return _decode_texture(key[0], layout)
+
+
+def _decode_texture(path, layout):
+    rgb = _read(path)
     h, w = rgb.shape[:2]
     if layout == "latlong" and w != 2 * h:
-        raise ValueError(f"Expected a 2:1 lat-long image, got {w}x{h}: {key[0]}")
+        raise ValueError(f"Expected a 2:1 lat-long image, got {w}x{h}: {path}")
     if layout == "cubemap" and (w % 4 or h * 4 != w * 3):
-        raise ValueError(f"Expected a 4x3 cubemap cross, got {w}x{h}: {key[0]}")
+        raise ValueError(f"Expected a 4x3 cubemap cross, got {w}x{h}: {path}")
     if layout not in ("latlong", "cubemap"):
         raise ValueError(f"Unknown environment texture layout: {layout!r}")
     rgb.flags.writeable = False
@@ -223,8 +228,7 @@ def _latlong_at(ij, h, w):
     return np.stack((np.sin(theta)*np.cos(phi), np.sin(theta)*np.sin(phi), np.cos(theta)), axis=-1)
 
 
-def _reduce(key, layout):
-    rgb = _image(key, layout)
+def _reduce(rgb, layout):
     regions = list(_regions(rgb, layout))
     average = sum(np.einsum("ij,ijc->c", omega, image) for image, omega, _ in regions) / (4*np.pi)
     mean = average @ LUMA
@@ -257,32 +261,22 @@ def _digest(recipe):
     return sha256(json.dumps(recipe, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
 
-@lru_cache(maxsize=_MAX_TEXTURE_METADATA)
-def _source_digest(key):
-    digest = sha256()
-    with Path(key[0]).open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1 << 20), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
 _ARTIFACTS = OrderedDict()
 _ARTIFACTS_LOCK = Lock()
 _ARTIFACTS_MAX = 128
 _ARTIFACT_REFRESH_SECONDS = 60.
 
 
-def _artifact(recipe, suffix, write):
+def _cached_artifact(identity, create):
     """Amortize disk locks/touches across rows without pinning pruned files."""
-    digest = _digest(recipe)
-    key = (cache_store.cache_home(), digest, suffix)
+    key = (cache_store.cache_home(), identity)
     now = monotonic()
     with _ARTIFACTS_LOCK:
         previous = _ARTIFACTS.get(key)
         if previous is not None and now - previous[1] < _ARTIFACT_REFRESH_SECONDS and previous[0].is_file():
             _ARTIFACTS.move_to_end(key)
             return previous[0]
-    path = cache_store.derived_file("lighting", digest, suffix, write)
+    path = create()
     with _ARTIFACTS_LOCK:
         _ARTIFACTS[key] = path, monotonic()
         _ARTIFACTS.move_to_end(key)
@@ -291,18 +285,43 @@ def _artifact(recipe, suffix, write):
     return path
 
 
+def _artifact(recipe, suffix, write):
+    digest = _digest(recipe)
+    return _cached_artifact((digest, suffix), lambda: cache_store.derived_file("lighting", digest, suffix, write))
+
+
+def texture_artifact(source, layout, *, recipe, suffix, write):
+    """Cache a derived file. ``write(path, rgb)`` receives the exact hashed source's pixels."""
+    key = _file_key(source)
+    extension = Path(key[0]).suffix.lower()
+
+    def create():
+        snapshot = Path(key[0]).read_bytes()
+        digest = _digest((recipe, extension, layout, sha256(snapshot).hexdigest()))
+
+        def bake(path):
+            # The decoders (notably OpenEXR) take filenames. Use a private copy
+            # of the hashed bytes; the original may have been replaced by now.
+            with TemporaryDirectory(dir=path.parent) as directory:
+                frozen = Path(directory) / f"source{extension}"
+                frozen.write_bytes(snapshot)
+                rgb = _decode_texture(frozen, layout)
+            write(path, rgb)
+
+        return cache_store.derived_file("lighting", digest, suffix, bake)
+
+    return _cached_artifact((key, _digest((recipe, layout)), suffix), create)
+
+
 def reduce_texture(path, layout="latlong", *, profile=()):
     """Solid-angle RGB mean and projected integral of the brightest region's excess radiance."""
-    key = _file_key(path)
-    recipe = ("lighting-reduce-v1", Path(key[0]).suffix.lower(), _source_digest(key), layout, profile)
-
-    def write(destination):
-        result = _reduce(key, layout)
+    def write(destination, rgb):
+        result = _reduce(rgb, layout)
         destination.write_text(json.dumps([list(map(float, result.average)),
                                            None if result.key_direction is None else list(map(float, result.key_direction)),
                                            list(map(float, result.key_lux))], allow_nan=False), encoding="utf-8")
 
-    file = _artifact(recipe, ".json", write)
+    file = texture_artifact(path, layout, recipe=("lighting-reduce-v2", profile), suffix=".json", write=write)
     return _read_reduction(_file_key(file))
 
 
@@ -330,15 +349,12 @@ def bake_gradient(gradient, *, profile=()):
 
 def tint_texture(path, layout, color, *, profile=()):
     """Multiply scene-linear texels by a fixed tint in a persistent artifact."""
-    key = _file_key(path)
     color = tuple(map(float, color))
-    recipe = ("lighting-tint-v1", Path(key[0]).suffix.lower(), _source_digest(key), layout, color, profile)
 
-    def write(path):
-        rgb = (_image(key, layout) * color).astype(np.float32)
-        np.save(path, rgb, allow_pickle=False)
+    def write(path, rgb):
+        np.save(path, (rgb * color).astype(np.float32), allow_pickle=False)
 
-    return str(_artifact(recipe, ".npy", write))
+    return str(texture_artifact(path, layout, recipe=("lighting-tint-v2", color, profile), suffix=".npy", write=write))
 
 
 def generated_texture(rgb, *, exr=True):

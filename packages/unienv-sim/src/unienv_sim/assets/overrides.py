@@ -20,6 +20,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence, Tuple, Union
 from ..scene.alternatives import Alternatives
 from ..scene.dist import Dist, Value
 from ..scene.spec import Pose, Vec3
+from ._resources import replace_ir
 from .convert import Diagnostic
 from .ir import Actuator, AssetIR, CollisionFilter, Frame, Geometry, Inertial, JointLimits, PBRMaterial
 
@@ -308,8 +309,8 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
         filt = CollisionFilter(groups, _pairs(filt.group_exclusions, patch.group_exclusions),
                                _pairs(filt.exclude_pairs, patch.exclude_pairs),
                                filt.parent_child_collisions or patch.parent_child_collisions)
-    return replace(ir, links=tuple(links), joints=tuple(joints), actuators=tuple(drives),
-                   frames=(*ir.frames, *overrides.add_frames), collision_filter=filt), tuple(diagnostics)
+    return replace_ir(ir, links=tuple(links), joints=tuple(joints), actuators=tuple(drives),
+                      frames=(*ir.frames, *overrides.add_frames), collision_filter=filt), tuple(diagnostics)
 
 
 def _pairs(before, after):

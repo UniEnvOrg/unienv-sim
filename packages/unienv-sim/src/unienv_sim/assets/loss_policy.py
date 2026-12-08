@@ -122,6 +122,12 @@ _ASSET_RULES.extend(ParityRule(f"asset.diagnostic.{code.lower()}", f"asset.{code
 _ASSET_RULES.extend((
     ParityRule("asset.source_unavailable", "asset.source_unavailable", "refused", "reject", refusal_code="unavailable"),
     ParityRule("asset.canonical_mismatch", "asset.canonical_mismatch", "refused", "reject", refusal_code="inconsistent"),
+    ParityRule("asset.composition.inexact_graft", "asset.composition", "refused", "reject inexact portable graft",
+               refusal_code="asset.composition.inexact_graft"),
+    ParityRule("asset.native_variant_difference", "asset.native_variant_difference", "approximated",
+               "retain native variant value", requires_opt_in=True),
+    ParityRule("asset.collision_variant", "asset.collision_geometry", "approximated", "use authored backend colliders",
+               requires_opt_in=True),
 ))
 ASSET_RULES = ParityRules("asset", _ASSET_RULES)
 
@@ -155,3 +161,15 @@ def register_verbatim_asset(backend, role, source_format):
 
 def verbatim_asset(backend, role, source_format):
     return (backend, role, source_format) in _VERBATIM
+
+
+_VERBATIM_COMPOSITION = set()
+
+
+def register_verbatim_composition(backend: str, role: str, source_format: str) -> None:
+    """Declare that this adapter can natively attach parts of the source format."""
+    _VERBATIM_COMPOSITION.add((backend, role, source_format))
+
+
+def verbatim_composition(backend, role, source_format):
+    return (backend, role, source_format) in _VERBATIM_COMPOSITION

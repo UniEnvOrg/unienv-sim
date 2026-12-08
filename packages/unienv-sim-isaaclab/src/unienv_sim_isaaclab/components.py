@@ -94,7 +94,15 @@ class BodyProperties(BodyPropertiesContract):
             channels = (0,)
         return data, groups, channels
 
+    def _require_runtime_materials(self, prop):
+        world = self.world
+        if world.uses_ovphysx and prop in {"friction", "restitution"} and not world._runtime_materials_on_cpu:
+            refuse(world.backend_name, "physics.isaac.ovphysx_material_host.refused", prop,
+                   f"ovphysx: runtime {prop} access uses CPU-only shape buffers. Author it in the scene or "
+                   "enable options={'runtime_materials_on_cpu': True} to allow synchronous transfers.")
+
     def get(self, entity, prop, mask=None):
+        self._require_runtime_materials(prop)
         world = self.world
         rows = world._rows(mask)
         if entity in world._choices:
@@ -114,7 +122,24 @@ class BodyProperties(BodyPropertiesContract):
         native, cols = bind.native, bind.index.native_body_ids
         if prop == "mass":
             return native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
-        if prop == "restitution" and not self.world.uses_kit:
+        if self.world.uses_ovphysx:
+            import warp as wp
+
+            from ._ovphysx import _SHAPE_MATERIAL
+
+            bind = self.world._rigids[self.world._variant_names.get(entity, entity)]
+            channel = 1 if prop == "friction" else 2
+            columns = []
+            for col in cols:
+                entry = bind.material_views.get(col)
+                if entry is None:
+                    columns.append(self.world._zeros(len(rows)))
+                else:
+                    view, count = entry
+                    data = wp.to_torch(view.get_attribute(_SHAPE_MATERIAL))
+                    columns.append(data[rows.to(data.device), :count, channel].mean(1).to(self.world.device))
+            return torch.stack(columns, dim=-1)
+        if prop == "restitution" and self.world.uses_newton:
             view = native.root_view
             ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
             valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
@@ -128,13 +153,21 @@ class BodyProperties(BodyPropertiesContract):
         return values.to(self.world.device)
 
     def set(self, entity, prop, values, mask=None):
+        self._require_runtime_materials(prop)
+        self._set_sampled(entity, prop, values, mask)
+
+    def _set_sampled(self, entity, prop, values, mask=None):
         w = self.world
         rows = w._rows(mask)
-        newton_restitution = prop == "restitution" and not w.uses_kit
-        if newton_restitution and isinstance(values, (list, tuple, np.ndarray)):
+        newton_restitution = prop == "restitution" and w.uses_newton
+        if (newton_restitution or w.uses_ovphysx) and isinstance(values, (list, tuple, np.ndarray)):
             host_values = np.asarray(values)
-            if not (np.isfinite(host_values) & (host_values >= 0.) & (host_values <= 1.)).all():
-                raise ValueError("Restitution must lie in [0, 1]")
+            valid = np.isfinite(host_values) & (host_values >= 0.)
+            if prop == "restitution":
+                if not (valid & (host_values <= 1.)).all():
+                    raise ValueError("Restitution must lie in [0, 1]")
+            elif not valid.all():
+                raise ValueError(f"Expected nonnegative {prop}")
         values = w._array(values).contiguous()
         if entity in w._choices:
             if entity in w.split_slots:
@@ -144,7 +177,7 @@ class BodyProperties(BodyPropertiesContract):
             width = len(self._binding(entity, prop).index.native_body_ids)
         if values.shape != (len(rows), width):
             raise ValueError(f"Expected {prop} with shape (selected envs, canonical bodies)")
-        if not newton_restitution and (not torch.isfinite(values).all() or (values < 0).any()):
+        if not (newton_restitution or w.uses_ovphysx) and (not torch.isfinite(values).all() or (values < 0).any()):
             raise ValueError(f"Expected nonnegative {prop}")
         if not len(rows):
             return
@@ -164,7 +197,10 @@ class BodyProperties(BodyPropertiesContract):
         if prop != "mass":
             if prop == "restitution" and w.uses_kit and (values > 1).any():
                 raise ValueError("Restitution must lie in [0, 1]")
-            if prop == "restitution" and not w.uses_kit:
+            if w.uses_ovphysx:
+                self._set_ovphysx_material(entity, cols, prop, values, rows)
+                return
+            if prop == "restitution" and w.uses_newton:
                 if bind.restitution_groups is None:
                     refuse(w.backend_name, "physics.isaac.restitution.unsupported", f"entity/{entity}",
                            f"{w.backend_name}: runtime restitution needs colliders on every selected body")
@@ -197,6 +233,24 @@ class BodyProperties(BodyPropertiesContract):
                 w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
         self.set_mass(native, cols, rows, values)
+
+    def _set_ovphysx_material(self, entity, cols, prop, values, rows):
+        import warp as wp
+
+        from ._ovphysx import _SHAPE_MATERIAL
+
+        w = self.world
+        views = w._rigids[w._variant_names.get(entity, entity)].material_views
+        if any(col not in views for col in cols):
+            raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
+        channels = slice(2) if prop == "friction" else slice(2, 3)
+        for index, col in enumerate(cols):
+            view, count = views[col]
+            data = wp.to_torch(view.get_attribute(_SHAPE_MATERIAL))
+            indices = rows.to(data.device)
+            data[indices, :count, channels] = values[:, index, None, None].to(data.device)
+            view.set_attribute(_SHAPE_MATERIAL, wp.from_torch(data.contiguous()),
+                               indices=wp.from_torch(indices.int().contiguous()))
 
     def _set_newton_restitution(self, view, groups, values, rows):
         from newton import ModelFlags

@@ -13,12 +13,19 @@ def setup(backend, variants, options):
         raise ValueError(f"{backend}: deformable_shading must be smooth or flat")
     if shading == "smooth" and "warp" in variants:
         message = ("isaaclab-newton.warp: smooth deformable shading is unavailable; "
-                   "use deformable_shading='flat' or select Kit RTX for smooth cloth and volume")
+                   "use deformable_shading='flat' or select OVRTX or Kit RTX for smooth cloth and volume")
         item = RENDER_RULES.decide("output.isaac.deformable_warp_smooth", "deformable.surface",
                                    consumer="isaaclab-newton.warp", role="render", detail=message)
         raise UnsupportedError(message, items=(item,))
+    def available(variant, *_):
+        if variant == "ovrtx":
+            from ._ovrtx import check_available
+
+            return check_available(backend)
+        return cuda_unavailable()
+
     extra = ("deformable_shading",)
     if "rtx" in variants:
         dome_strategy(options)
         extra += (DOME_STRATEGY,)
-    return configure_graphics(backend, variants, options, available=lambda *_: cuda_unavailable(), extra_options=extra)
+    return configure_graphics(backend, variants, options, available=available, extra_options=extra)

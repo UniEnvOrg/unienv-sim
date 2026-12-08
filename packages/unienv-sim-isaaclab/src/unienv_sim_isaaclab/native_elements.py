@@ -16,7 +16,7 @@ def _ray_pattern(directions, cfg, device):
 
 def _joint_effort(context, data):
     world = context.world
-    if context.role != "physics" or world.uses_kit or set(data) != {"type", "entity"}:
+    if context.role != "physics" or not world.uses_newton or set(data) != {"type", "entity"}:
         raise ValueError("Joint effort element requires the Newton physics role and an entity")
     entry = world.native_entry(data["entity"])
     if entry is None or not entry.joints:
@@ -33,7 +33,7 @@ def _resolve_mount(context, data, kind):
         optional |= {"position", "quat"}
     if kind == "range":
         required |= {"directions", "max_range"}
-        if world.uses_kit:
+        if not world.uses_newton:
             required.add("mesh_prim_path")
     if context.role != "physics" or not required <= data.keys() <= required | optional:
         raise ValueError(f"Expected physics role, fields {sorted(required)}, and optional {sorted(optional)}")
@@ -74,7 +74,7 @@ def _imu(world, data, entity, link, path, pose):
 def _contact_force(world, data, entity, link, path, pose):
     from isaaclab.sensors import ContactSensorCfg
 
-    if world.uses_kit:
+    if not world.uses_newton:
         world.activate_contact(path)
     return ContactSensorCfg(prim_path=path)
 
@@ -91,7 +91,7 @@ def _joint_wrench(world, data, entity, link, path, pose):
 def _range(world, data, entity, link, path, pose):
     from isaaclab.sensors import RayCasterCfg
     from isaaclab.sensors.ray_caster.patterns.patterns_cfg import PatternBaseCfg
-    from pxr import UsdGeom
+    from pxr import UsdGeom, UsdPhysics
     from ._usd import set_pose
 
     directions = np.asarray(data["directions"], dtype=float)
@@ -108,11 +108,33 @@ def _range(world, data, entity, link, path, pose):
         set_pose(prim, (*pose.position, *pose.quat))
     args = dict(prim_path=frame, spawn=None, max_distance=far,
                 pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
-    if world.uses_kit:
+    if not world.uses_newton:
         target = data["mesh_prim_path"]
         if not isinstance(target, str) or not UsdGeom.Mesh.Get(world.native.stage, target):
-            raise ValueError("Kit RayCaster needs an explicit static USD Mesh path")
-        cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
+            raise ValueError(f"{world.backend_name} RayCaster needs an explicit USD Mesh path")
+        if world.uses_ovphysx:
+            from isaaclab.sensors import MultiMeshRayCasterCfg
+            from ._visual_mirror import ENV, REGEX
+
+            prim = world.native.stage.GetPrimAtPath(target)
+            parent = prim
+            while parent and not parent.IsPseudoRoot() and not parent.HasAPI(UsdPhysics.RigidBodyAPI):
+                if "OmniPhysicsDeformableBodyAPI" in parent.GetAppliedSchemas():
+                    from unienv_sim.errors import unsupported
+
+                    from ._parity import PHYSICS_RULES
+
+                    raise unsupported(PHYSICS_RULES, "physics.isaac.ovphysx_range_deformable", target,
+                                      "ovphysx: native Range accepts static or rigid USD meshes, not deforming targets",
+                                      consumer="ovphysx:physics", role="physics")
+                parent = parent.GetParent()
+            tracked = bool(parent and parent.HasAPI(UsdPhysics.RigidBodyAPI))
+            if tracked and target.startswith(ENV.format(0) + "/"):
+                target = target.replace(ENV.format(0), REGEX, 1)
+            cfg = MultiMeshRayCasterCfg(mesh_prim_paths=[MultiMeshRayCasterCfg.RaycastTargetCfg(
+                prim_expr=target, track_mesh_transforms=tracked)], **args)
+        else:
+            cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
     else:
         from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor_cfg import NewtonRaycastSensorCfg
 
@@ -178,13 +200,13 @@ def _contact_group(context, element_name, data):
         if filtered and not filters:
             result[name] = None  # no other body can contribute a force on this one
             continue
-        if world.uses_kit:
+        if not world.uses_newton:
             world.activate_contact(path)
         # Newton's body expressions resolve to the native counterpart shape
-        # tables; Kit resolves the prim filters in its PhysX tensor view.
+        # tables; PhysX resolves the prim filters in its PhysX tensor view.
         cfg = ContactSensorCfg(prim_path=path, filter_prim_paths_expr=filters)
         result[name] = world.track_native_sensor(instantiate(cfg))
-    if not world.uses_kit:
+    if world.uses_newton:
         world._checkpoint_contacts[element_name] = (tuple(result.values()), filtered,
             world._zeros(world.batch_size, len(result), 3))
     return result

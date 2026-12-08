@@ -28,7 +28,7 @@ def apply_sampled_overrides(world, sample, mask=None):
                 value = value * current / current.sum(1, keepdim=True)
             else:
                 value = value.expand(-1, len(bind.ir.links))
-            body_properties.set(name, prop, value, mask)
+            body_properties._set_sampled(name, prop, value, mask)
         for override, values in world.sampled_overrides(sample, asset_key):
             if override.field == "default_position":
                 continue  # SimWorld writes sampled generalized coordinates.
@@ -43,7 +43,7 @@ def apply_sampled_overrides(world, sample, mask=None):
                     continue
                 if override.field == "com":
                     coms = world._array(values * scale)[:, None, :]
-                    if world.uses_kit:
+                    if not world.uses_newton:
                         pose = bind.native.data.body_com_pose_b.torch[rows[:, None], ids].clone()
                         pose[..., :3] = coms
                         coms = pose
@@ -76,7 +76,7 @@ def apply_sampled_overrides(world, sample, mask=None):
                         bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                             joint_viscous_friction_coeff=draws, joint_ids=ids, env_ids=rows)
                 else:
-                    extra = {"joint_dynamic_friction_coeff": draws} if world.uses_kit else {}
+                    extra = {"joint_dynamic_friction_coeff": draws} if not world.uses_newton else {}
                     bind.native.write_joint_friction_coefficient_to_sim_index(
                         joint_friction_coeff=draws, joint_ids=ids, env_ids=rows, **extra)
                 continue

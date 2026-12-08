@@ -329,6 +329,9 @@ class AssetIR:
     #: For deformables: the cached rest mesh (tri / tet) or particle sampling, by path.
     deformable_rest: Optional[str] = None
     provenance: Optional[Provenance] = None
+    #: Authored named positions of scalar joints, in canonical coordinates.
+    keyframes: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
+    default_keyframe: Optional[str] = None
     #: Free placement of a mobile subtree inside an otherwise anchored scene.
     scene_base: Optional[str] = None
 
@@ -370,10 +373,11 @@ class AssetIR:
         """SHA-256 of typed IR data and directly referenced file contents, excluding provenance.
 
         Sequence order is significant; mapping insertion order and source location are not.
-        References are resolved relative to the source file, or cwd for a standalone IR.
-        Unreadable references get a distinct marker; validate before using the IR.
+        References use bundle bindings when present; otherwise they are relative to
+        the source file or cwd. Unreadable references get a distinct marker.
         """
         base = Path(self.provenance.source_path).parent if self.provenance else Path.cwd()
+        bound = getattr(self, "_bundle_paths", {})
         dependencies: dict[str, Optional[str]] = {}
 
         def encode(value):
@@ -383,9 +387,12 @@ class AssetIR:
                     if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
-                    if item is None and ((isinstance(value, JointLimits) and f.name == "planning_velocity")
-                                         or (isinstance(value, AssetIR) and f.name == "scene_base")):
-                        continue  # preserve hashes for assets which do not use the new field
+                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe") and not item:
+                        continue  # keep hashes unchanged for existing assets with no keyframes
+                    if isinstance(value, JointLimits) and f.name == "planning_velocity" and item is None:
+                        continue  # keep existing canonical hashes for assets with no planning metadata
+                    if isinstance(value, AssetIR) and f.name == "scene_base" and item is None:
+                        continue  # preserve the unmarked asset's hash
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")
                         or (isinstance(value, PBRMaterial) and f.name.endswith("_texture"))
@@ -393,7 +400,7 @@ class AssetIR:
                     ):
                         if item not in dependencies:
                             try:
-                                dependencies[item] = file_hash(base / item)
+                                dependencies[item] = file_hash(bound[item] if item in bound else base / item)
                             except (OSError, ValueError):
                                 dependencies[item] = None
                         item = [item, dependencies[item]]
@@ -415,7 +422,12 @@ class AssetIR:
         """Plain JSON-serializable form; with the mesh / texture files it references, a lossless store."""
         from ..scene._codec import encode
 
-        return encode(self)
+        data = encode(self)
+        if not self.keyframes:
+            data.pop("keyframes")
+        if self.default_keyframe is None:
+            data.pop("default_keyframe")
+        return data
 
     @classmethod
     def from_dict(cls, data: dict) -> "AssetIR":

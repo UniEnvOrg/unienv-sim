@@ -142,6 +142,8 @@ class LightingCapabilities:
     shadow_lights: Optional[FrozenSet[LightKind]] = None
     #: The native environment map is also visible to camera rays and cannot be hidden.
     dome_background_coupled: bool = False
+    #: A visible dome supplies the sky natively, but an independent sky can replace it.
+    native_dome_background: bool = field(default=False, kw_only=True)
     #: Whether occlusion of image-based lighting can be controlled.
     texture_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
     uniform_dome_shadows: Literal["always", "never", "toggle"] = "toggle"
@@ -180,6 +182,8 @@ class RenderCapabilities:
     renderers: Tuple[str, ...] = ("default",)
     outputs: FrozenSet[str] = frozenset({"rgb", "depth"})
     batched: bool = True
+    #: Build this variant on a visual-only copy, even with same-backend physics.
+    render_only: bool = field(default=False, kw_only=True)
     lighting: LightingCapabilities = LightingCapabilities()
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False

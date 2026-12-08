@@ -76,10 +76,10 @@ class _ComposedWorld:
         return self.scene.frozen
 
     def _composed_backends(self):
-        names = [self.backend_name, self._composed_default_renderer]
+        names = [self.backend_name, (self._composed_default_renderer or "").partition(".")[0]]
         names.extend(route.partition(".")[0] for camera in self.scene.cameras for route in camera.outputs.values()
                      if route and route != "overlay")
-        return tuple(dict.fromkeys(name for name in names if name is not None))
+        return tuple(dict.fromkeys(name for name in names if name))
 
     def bind_on_freeze(self, callback):
         """Give a declaration the concrete backend once the authored scene is frozen."""

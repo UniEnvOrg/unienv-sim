@@ -8,6 +8,7 @@ from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.world.backdrop import BACKDROP
 
 from ._assets import visual_files
+from ._nyx_visuals import visual_files as nyx_visual_files
 from ._glb import restore_glb_materials
 from ._native.plane import add_plane
 from ._segmentation import source_visuals
@@ -31,7 +32,8 @@ class RenderScene:
         coords = torch.tensor([[*pose.position, *pose.quat]], dtype=gs.tc_float, device=self.device)
         q = body_poses_from_joints(ir, coords, None, backend=self.backend, device=self.device)
         links = {link.name: (i, link) for i, link in enumerate(ir.links)}
-        for name, path in visual_files(handle, folder, BACKDROP):
+        export = nyx_visual_files if "nyx" in self._cameras.variants else visual_files
+        for name, path in export(handle, folder, BACKDROP):
             i, link = links[name]
             position = q[0, i].tolist()
             entity = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False,
@@ -45,6 +47,8 @@ class RenderScene:
         # Each visible link is an independent kinematic root; sync consumes canonical link
         # poses instead of trying to run the other simulator's articulation in Genesis.
         deformables = {spec.name for spec in self.scene.deformables}
+        nyx = "nyx" in self._cameras.variants
+        export = nyx_visual_files if nyx else visual_files
         for i, (key, handle) in enumerate(self.visual_assets.items()):
             if key in deformables or key == BACKDROP:
                 continue
@@ -59,7 +63,7 @@ class RenderScene:
                 self._cameras.segmentation.bind(plane, key, handle.ir.links[0], None)
             else:
                 sources = []
-                for link, path in visual_files(handle, folder, i):
+                for link, path in export(handle, folder, key if nyx else i):
                     native = self._scene.add_entity(gs.morphs.URDF(file=str(path), fixed=True, collision=False, scale=scale,
                         merge_fixed_links=False, batch_fixed_verts=self.batch_size > 1), name=f"{key}:{link}")
                     restore_glb_materials(native.desc)

@@ -95,13 +95,13 @@ class Binding:
         ids = tuple(-1 if name in self.anchored else order.index(bodies[name]) for name in body_names)
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] if n in self.joints else -1 for n in names), ids)
         self.restitution_groups = None
-        if not world.uses_kit and not self.welded_static:
+        if world.uses_newton and not self.welded_static:
             groups = native.root_view.body_shapes
             if all(body >= 0 and len(groups[body]) for body in ids):
                 self.restitution_groups = tuple(world._ids_tensor(tuple(groups[body])) for body in ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         self.servo = drive_plan(ir, overrides)
-        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.uses_kit else set()
+        self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if not world.uses_newton else set()
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
                               for i, a in enumerate(ir.actuators) if a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])

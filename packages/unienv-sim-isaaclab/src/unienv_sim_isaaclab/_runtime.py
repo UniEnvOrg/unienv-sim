@@ -34,7 +34,15 @@ def prepare_newton_assets(*, device=None):
     import newton_usd_schemas  # noqa: F401
 
 
-def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(), kit_pair_hint=None):
+def prepare_ovphysx_assets(*, device=None):
+    """Load the wheel's codeless PhysX schemas before any asset opens a stage."""
+    from ._ovphysx import prepare_schemas
+
+    prepare_schemas()
+
+
+def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(), kit_pair_hint=None,
+           ovrtx=False, ovphysx=False):
     global _mode
     if sys.version_info[:2] != PYTHON_VERSION:
         raise RuntimeError("Isaac Lab 3 requires Python 3.12; see the plugin installation instructions")
@@ -42,18 +50,30 @@ def launch(*, uses_kit, device, options=None, physics_scene=None, proxy_bodies=(
     from isaaclab.sim import SimulationCfg, SimulationContext
     from isaaclab.utils.version import has_kit
 
+    backend = "ovphysx" if ovphysx else "isaaclab-newton"
+    if ovrtx and has_kit():
+        from ._ovrtx import unavailable
+
+        raise unavailable("OVRTX and Kit cannot share a process; host one renderer separately", backend)
     if SimulationContext.instance() is not None:
         raise RuntimeError("Isaac Lab 3 allows only one live SimulationContext per process; close the existing world first")
     if (_mode is not None and _mode != (uses_kit, device)) or (not uses_kit and has_kit()):
         raise RuntimeError("Kit and kit-less Isaac Lab (or multiple Isaac devices) require separate processes")
     from ._native_options import configure
 
-    if physics_scene is not None and physics_scene.deformables and not uses_kit:
+    if ovphysx:
+        prepare_ovphysx_assets()
+
+    if physics_scene is not None and physics_scene.deformables and not (uses_kit or ovphysx):
         from ._deformables import newton_config
 
         physics = newton_config(physics_scene, options or {}, proxy_bodies)
     else:
-        physics = configure(uses_kit=uses_kit, options=options, kit_pair_hint=kit_pair_hint)
+        physics = configure(uses_kit=uses_kit, options=options, kit_pair_hint=kit_pair_hint, ovphysx=ovphysx)
+    if ovrtx:
+        from ._ovrtx import launch_ovrtx
+
+        launch_ovrtx(backend)
     if _mode is None:
         if uses_kit and not has_kit() and "pxr.Tf" in sys.modules:
             raise RuntimeError("Standalone USD is already loaded. Start Kit with prepare_kit_assets() before loading USD, "

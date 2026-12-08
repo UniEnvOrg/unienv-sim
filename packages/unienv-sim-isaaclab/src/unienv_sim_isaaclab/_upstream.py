@@ -109,8 +109,8 @@ def unregister_kit_rigid(cloner, source):
     cloner.clone(source, [source], replicate_physics=False, unregister_physics_replication=True)
 
 
-def rtx_smooth_polygon_mesh(mesh):
-    """Kit's per-prim subdivision refinement override (Isaac Sim 6.2)."""
+def rtx_smooth_polygon_mesh(mesh, *, consumer="isaaclab.rtx"):
+    """Native RTX refinement override: interpolate without subdividing."""
     from pxr import Sdf, UsdGeom
 
     from unienv_sim.errors import unsupported
@@ -122,8 +122,8 @@ def rtx_smooth_polygon_mesh(mesh):
             and prim.CreateAttribute("refinementEnableOverride", Sdf.ValueTypeNames.Bool).Set(True)
             and prim.CreateAttribute("refinementLevel", Sdf.ValueTypeNames.Int).Set(0)):
         raise unsupported(RENDER_RULES, "output.isaac.deformable_rtx_smooth_unavailable", str(prim.GetPath()),
-                          "Kit RTX could not set per-mesh zero refinement; select deformable_shading='flat'",
-                          consumer="isaaclab.rtx", role="render")
+                          f"{consumer} could not set per-mesh zero refinement; select deformable_shading='flat'",
+                          consumer=consumer, role="render")
 
 
 def capture_kit_rgb(sim):

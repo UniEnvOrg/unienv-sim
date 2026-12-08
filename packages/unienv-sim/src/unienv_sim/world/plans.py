@@ -128,6 +128,11 @@ class RenderInputs:
         return self.render_plan.lighting[variant]
 
     def render_adapter_decisions(self, sample, variants):
+        """Return parity rows scoped to logical ``outputs`` or to ``native_outputs``.
+
+        Both scopes take report output IDs. The composer expands native scopes
+        to the logical outputs that consume those passes on the row's renderer.
+        """
         return _lighting_decisions(self, sample, variants)
 
 

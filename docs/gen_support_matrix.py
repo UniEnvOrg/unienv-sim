@@ -43,7 +43,7 @@ REPORTS = Path("docs/backends/reports")
 UPSTREAM = Path("docs/backends/upstream")
 OUT = Path("backends/support-matrix.md")
 PAGE_NAMES = {"reference-camera": "reference", "mjwarp": "mujoco-warp",
-              "isaaclab": "isaac-lab", "isaaclab-newton": "isaac-lab"}
+              "isaaclab": "isaac-lab", "isaaclab-newton": "isaac-lab", "ovphysx": "isaac-lab"}
 PARITY_ORDER = ("native", "exact", "mapped", "baked", "approximated", "dropped", "refused")
 SENSOR_KINDS = {"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}
 
@@ -101,6 +101,7 @@ LIGHTING_ROWS = {
     "dome": "Dome lighting",
     "texture_dome_shadows": "Textured-dome occlusion",
     "dome_background_coupled": "Dome coupled to visible sky",
+    "native_dome_background": "Native dome sky with independent override",
     "background": "Independent background",
     "per_env": "Per-environment lighting",
 }

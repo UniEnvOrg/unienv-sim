@@ -14,7 +14,7 @@ dependencies = ["unienv-sim==0.0.1"]
 [project.optional-dependencies]
 sim = ["genesis-world==1.5.0", "unienv-sim[mesh]==0.0.1"]
 batch = ["gs-madrona==0.0.10"]
-nyx = ["gs-nyx-plugin==0.1.12", "gs-nyx==0.1.12"]
+nyx = ["unienv-sim[hdr]==0.0.1", "gs-nyx-plugin==0.1.12", "gs-nyx==0.1.12"]
 
 [project.entry-points."unienv_sim.backends"]
 genesis = "unienv_sim_genesis.spec:BACKEND"

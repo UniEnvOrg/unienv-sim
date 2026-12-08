@@ -2,13 +2,13 @@
 
 See [the support matrix](https://unienvorg.github.io/unienv-sim/dev/backends/support-matrix/) for published
 conformance coverage and [README.md](README.md) for runtime setup. Do not
-install the MuJoCo 4.x anchor into either Isaac interpreter.
+install the MuJoCo 4.x anchor into any Isaac interpreter.
 
 ## Reproduce the full suites
 
 Run from the checkout root. Set absolute interpreter paths (`KIT_PYTHON`,
 `NEWTON_PYTHON`, `CPU_ANCHOR_PYTHON`) and select appropriate physical devices
-as `KIT_GPU` and `NEWTON_GPU`. Run one Kit process at a time. Set the EULA
+as `KIT_GPU` and `NEWTON_GPU`. Run one Kit or Newton GPU process at a time. Set the EULA
 variable only if you accept the terms. Use the same checkout on `PYTHONPATH`
 for the tests and the separate CPU anchor.
 
@@ -53,6 +53,47 @@ publication; do not substitute a focused pytest report for a published suite.
 Tests use typed `SelectionError`
 for preflight refusals. Unsupported runtime edits raise `NotImplementedError`;
 malformed or out-of-range data raises `ValueError`.
+
+## Newton renderer environments
+
+Use an interpreter with the `[newton]` extra for the full suite. Shared rendering
+cases exercise the default OVRTX route and explicit Warp outputs, including
+both in the same Newton world. To keep an existing Warp-only interpreter for
+physically isolated investigations, add a separate interpreter to the local
+nightly configuration:
+
+```toml
+[alternate_python]
+isaaclab-newton-ovrtx = "/absolute/path/to/unienv-sim-newton-ovrtx/bin/python"
+```
+
+The runner still looks up `isaaclab-newton` under `[python]`, so copy the OVRTX
+interpreter path there for a regular full nightly. The alternate entry does
+not select a renderer or change how missing packages are handled.
+
+## OvPhysX on a separate interpreter
+
+Install `[ovphysx]` in a dedicated Kit-less interpreter with the pinned
+NVIDIA dependencies. With `PYTHONPATH` set as above, run the same shared and
+adapter suites together. The plugin registration must come from this checkout
+(e.g. install the adapter editable in the dedicated test environment).
+
+```sh
+: "${OVPHYSX_PYTHON:?Absolute path to the Kit-less OvPhysX Python}"
+"$OVPHYSX_PYTHON" -m pytest -p unienv_sim_conformance --backend ovphysx \
+    packages/unienv-sim/src/unienv_sim/conformance packages/unienv-sim-isaaclab/tests \
+    --drift-anchor mujoco --anchor-subprocess --anchor-python "$CPU_ANCHOR_PYTHON" \
+    --report build/ovphysx.json
+```
+
+Record rigid comparison data against Kit in a separate process with the
+same scene and effective physics tick. The two-clone check uses
+`conformance.scenes.contact_scene()` and `arm_scene()`: write the Kit L0
+packet into OvPhysX before stepping, record root pose/twist and native
+`Contact.net_force` for 120 box-drop steps, and record arm joint position
+and velocity for 200 steps at 5 ms. Write the two sinusoidal arm targets
+`[.25*sin(7*t), .35*sin(5*t)]` and their negation every four steps.
+Keep the displayed frame comparisons separate from the numerical physics test.
 
 ## Drift reference
 

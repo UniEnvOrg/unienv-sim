@@ -16,6 +16,7 @@ def rename_ir(ir, joints, links):
 
     filt = ir.collision_filter
     return replace_ir(ir, scene_base=j(ir.scene_base), root=b(ir.root), links=tuple(replace(l, name=b(l.name)) for l in ir.links),
+                      keyframes={name: {j(joint): q for joint, q in row.items()} for name, row in ir.keyframes.items()},
                       joints=tuple(replace(x, name=j(x.name), parent=b(x.parent), child=b(x.child)) for x in ir.joints),
                       frames=tuple(replace(x, link=b(x.link)) for x in ir.frames),
                       actuators=tuple(replace(x, joint=j(x.joint)) for x in ir.actuators),
