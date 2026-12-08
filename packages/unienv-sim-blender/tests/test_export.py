@@ -419,7 +419,9 @@ def test_mujoco_hdf5_records_exports_and_verifies_in_one_process(bpy, tmp_path):
         initial_z = episode.initial['physics']['box']['root_pose'][2]
         last_z = episode.frame(2)['state']['physics']['box']['root_pose'][2]
         assert last_z < initial_z
+        active_scene, mainfile = bpy.context.scene, bpy.data.filepath
         report = export_blend(episode, path, host=False)
+        assert bpy.context.scene == active_scene and bpy.data.filepath == mainfile
         assert report.frames == 4 and report.blend_bytes > 0
         assert verify_blend(path, episode, host=False)
         with bpy.data.libraries.load(str(path)) as (src, dst):
