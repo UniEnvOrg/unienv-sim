@@ -210,6 +210,11 @@ def author(world, spec, index):
         visual.func(visual_path, visual)
         bind_visual_material(str(surface.GetPath()), visual_path, stage=stage)
         world._cameras.label_visual(spec.name, surface.GetPrim(), "surface", "surface")
+        if ("ovrtx" in world._cameras.passes
+                and world.render_options.get("deformable_shading", "smooth") == "smooth"):
+            from ._upstream import rtx_smooth_polygon_mesh
+
+            rtx_smooth_polygon_mesh(surface, consumer="isaaclab-newton.ovrtx")
 
     return DeformableObjectCfg(prim_path=REGEX + suffix, spawn=None)
 

@@ -238,7 +238,7 @@
 - feature: render.ovrtx.portable_lighting
   rung: mapped
   fallback: Author shared UsdLux lights and encode the linear HDR color AOV as sRGB; leave Warp selectable.
-  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the kit-less OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear temporal light history.
+  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the kit-less OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear synchronous temporal history after camera or light edits. Camera.update_batch prepares requested products together; the adapter does not reset unprimed history when restoring a snapshot.
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
   recheck_when: Lab exposes equivalent portable photometric controls and detached-stage light synchronization on its renderer config, or OVRTX removes the legacy SDK calls.
   probe: test_runtime_render.py::test_runtime_light_photometry
@@ -270,3 +270,10 @@
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
   recheck_when: A native geometric camera-space normal AOV passes the rotated rigid fixture and a two-sided deformable fixture without a depth stencil.
   probe: test_render.py::test_geometric_normals
+- feature: render.ovrtx.deformable_shading
+  rung: mapped
+  fallback: OVRTX uses native Catmull–Clark smooth shading at zero refinement; set deformable_shading="flat" to display the facets.
+  reason: The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  recheck_when: The legacy scene binding or native zero-refinement support changes, or Lab exposes an explicit smooth-shading config.
+  probe: test_isaaclab.py::test_ovrtx_deformable_native_shading

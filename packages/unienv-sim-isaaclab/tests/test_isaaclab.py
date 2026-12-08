@@ -1297,6 +1297,60 @@ def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
     assert np.linalg.norm(normals[0, y, x]) == pytest.approx(1., abs=.05)
 
 
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_ovrtx_deformable_native_shading(isaac_backend, isaac_world, kind):
+    from pxr import UsdGeom
+
+    from unienv_sim import (CameraSpec, ClothGrid, DeformableSpec, DomeLight, Intrinsics,
+                            Lighting, PhysicsSpec, Pose, SceneSpec, VolumeGrid)
+    from unienv_sim.conformance.scenes import host, initialize
+
+    camera = CameraSpec("cam", (112, 100), Intrinsics(116, 116, 55.5, 49.5),
+                        pose=Pose((0, 0, -.24)), outputs=dict.fromkeys(("rgb", "depth", "seg_visual")))
+    shape = ClothGrid((.62, .58), (8, 8)) if kind == "cloth" else VolumeGrid((.62, .58, .15), (8, 8, 2))
+    soft = DeformableSpec("soft", kind, shape, pose=Pose((0, 0, .7)), color=(.09, .46, .93, 1.))
+    scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=Lighting(dome=DomeLight(intensity=120.)),
+                      physics=PhysicsSpec(gravity=(0, 0, 0)))
+    frames = []
+    for mode in (None, "flat"):
+        options = {isaac_backend: {"deformable_shading": mode}} if mode else {}
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, render_options=options))
+        try:
+            mask = [False, True]
+            pos = host(world.state(mask=mask)["soft"]["vertex_pos"]).copy()
+            x, y = pos[..., 0], pos[..., 1]
+            pos[..., 2] += .062 * np.sin(12*x + .45) * np.cos(8*y - .31) + .035 * np.sin(17*y)
+            world.write_state({"soft": {"vertex_pos": pos}}, mask=mask)
+            data = world.render_pipeline.render(["cam"], mask=mask)["cam"]
+            frames.append({key: host(value)[0].copy() for key, value in data.items()})
+            mesh = UsdGeom.Mesh.Get(world.native.stage, "/World/envs/env_1/Deformable0/surface")
+            assert mesh.GetSubdivisionSchemeAttr().Get() == ("none" if mode else "catmullClark")
+            assert not mesh.GetNormalsAttr().HasAuthoredValueOpinion()
+            if not mode:
+                assert mesh.GetPrim().GetAttribute("refinementLevel").Get() == 0
+            rules = {item["rule_id"] for item in world.build_report()["isaac_parity"]}
+            assert ("output.isaac.deformable_rtx_smooth" in rules) == (mode is None)
+            assert "output.isaac.deformable_ovrtx_color" in rules
+        finally:
+            world.close()
+    smooth, flat = frames
+    hit = flat["seg_visual"] != 0
+    assert hit.sum() > 1000
+    np.testing.assert_array_equal(smooth["seg_visual"], flat["seg_visual"])
+    np.testing.assert_allclose(smooth["depth"], flat["depth"], rtol=0, atol=1.e-5)
+    rgb = np.median(smooth["rgb"][hit].astype(float), axis=0)
+    assert rgb[2] > rgb[1] + 10 and rgb[1] > rgb[0] + 10, rgb
+    # The RGB edge contrast across the same interior triangles decreases with
+    # native smooth normals, without filtering either metric or label pixels.
+    def contrast(frame):
+        image = frame["rgb"].astype(float)
+        return np.abs(image[:, 1:] - image[:, :-1])[hit[:, 1:] & hit[:, :-1]].mean()
+    print(f"{kind} OVRTX first capture colour {rgb}; interior RGB edge contrast {contrast(flat):.3f} -> {contrast(smooth):.3f}")
+    assert contrast(smooth) < contrast(flat)
+
+
 def test_deformable_warp_segmentation_refused():
     from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, SceneSpec, make_world
     from unienv_sim.errors import UnsupportedError

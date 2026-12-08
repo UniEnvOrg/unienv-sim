@@ -8,7 +8,7 @@ install the MuJoCo 4.x anchor into either Isaac interpreter.
 
 Run from the checkout root. Set absolute interpreter paths (`KIT_PYTHON`,
 `NEWTON_PYTHON`, `CPU_ANCHOR_PYTHON`) and select appropriate physical devices
-as `KIT_GPU` and `NEWTON_GPU`. Run one Kit process at a time. Set the EULA
+as `KIT_GPU` and `NEWTON_GPU`. Run one Kit or Newton GPU process at a time. Set the EULA
 variable only if you accept the terms. Use the same checkout on `PYTHONPATH`
 for the tests and the separate CPU anchor.
 
@@ -53,6 +53,23 @@ publication; do not substitute a focused pytest report for a published suite.
 Tests use typed `SelectionError`
 for preflight refusals. Unsupported runtime edits raise `NotImplementedError`;
 malformed or out-of-range data raises `ValueError`.
+
+## Newton renderer environments
+
+Use an interpreter with the `[newton]` extra for the full suite. Shared rendering
+cases exercise the default OVRTX route and explicit Warp outputs, including
+both in the same Newton world. To keep an existing Warp-only interpreter for
+physically isolated investigations, add a separate interpreter to the local
+nightly configuration:
+
+```toml
+[alternate_python]
+isaaclab-newton-ovrtx = "/absolute/path/to/unienv-sim-newton-ovrtx/bin/python"
+```
+
+The runner still looks up `isaaclab-newton` under `[python]`, so copy the OVRTX
+interpreter path there for a regular full nightly. The alternate entry does
+not select a renderer or change how missing packages are handled.
 
 ## Drift reference
 

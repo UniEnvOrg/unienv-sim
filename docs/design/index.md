@@ -911,7 +911,7 @@ UniEnvPy provides adapters for whole environments (`FuncEnvBasedEnv`), policies 
 | MJX | `Contact`, `BodyProperties`; no render role (pair with MJWarp's or any renderer) | functional nodes for the pure-JAX path; the stateful path uses the generic nodes through the adapter |
 | MuJoCo Warp | renderer ray tracer (splats); `Contact`, `BodyProperties` | `LinkPose`, `JointState` from GPU arrays inside the CUDA graph |
 | Genesis | renderers Nyx, batch, rasterizer; `Contact`, `BodyProperties`, `Particles` (MPM / SPH / PBD), `Deformables` | `LinkPose` |
-| Isaac Lab PhysX / Newton | `Contact`, `BodyProperties` (Newton approximates restitution via `solref`); renderers RTX tiled / Warp | IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos |
+| Isaac Lab PhysX / Newton | `Contact`, `BodyProperties` (Newton approximates restitution via `solref`); renderers Kit RTX / OVRTX (default) or Warp | IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos |
 | Blender | renderers Cycles / EEVEE; render role only; `VisualMaterials` not yet shipped | n/a (no physics World) |
 
 <a id="process"></a>

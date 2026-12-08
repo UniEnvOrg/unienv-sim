@@ -67,13 +67,21 @@ def tune_products(sim, configs):
         raise unavailable(f"could not disable OVRTX's implicit ambient fill: {exc}") from exc
 
 
+def reset_history(sim, configs):
+    """Retire temporal RGB history at a discontinuous portable camera edit."""
+    try:
+        _renderer(sim, configs).reset()
+    except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
+        raise unavailable(f"could not reset OVRTX capture history: {exc}") from exc
+
+
 def _renderer(sim, configs):
     # Public Lab lookup; the renderer's detached stage and SDK owner are the
     # pinned Lab/OVRTX boundary audited in isaaclab-newton.yaml.
     return sim.get_or_create_backend(configs[0][1].renderer_cfg).backend.renderer
 
 
-def update_lights(sim, configs, rigs):
+def update_lights(sim, configs, rigs, *, reset):
     """Copy changed USD Lux opinions into the detached legacy OVRTX scene."""
     import numpy as np
     from pxr import UsdGeom, UsdLux
@@ -94,6 +102,7 @@ def update_lights(sim, configs, rigs):
         cache = UsdGeom.XformCache()
         matrices = np.asarray([cache.GetLocalToWorldTransform(light.GetPrim()) for light in lights], dtype=np.float64)
         renderer.write_attribute(paths, "omni:xform", matrices, semantic=Semantic.XFORM_MAT4x4)
-        renderer.reset()
+        if reset:
+            renderer.reset()
     except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
         raise unavailable(f"could not update detached light attributes: {exc}") from exc

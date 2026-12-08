@@ -48,7 +48,10 @@ OVRTX is synchronous by default. Set
 to pipeline capture. Once primed, frames lag by one capture (not one physics
 step); the first capture and the first after reset are fresh. The supported
 Lab configuration uses the legacy detached OVRTX scene, not the experimental
-OVStage override.
+OVStage override. In synchronous mode, an explicit camera pose or light edit
+invalidates native temporal history. Cameras requested in the same pass are
+prepared and captured together. A first capture after a rebuild starts with
+fresh history, including when a light snapshot is restored before any capture.
 
 
 ## Deformables
@@ -65,8 +68,8 @@ dynamics across solvers.
 | PhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Exact, RTX state mirror |
 | PhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Exact, RTX state mirror |
 | PhysX | Rod | Refused | Refused | Refused | Refused | Refused |
-| Newton | Volume | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
-| Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
+| Newton | Volume | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped OVRTX RGB/depth/IDs; depth-derived normals. Warp RGB/depth/normals, IDs refused |
+| Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped OVRTX RGB/depth/IDs; depth-derived normals. Warp RGB/depth/normals, IDs refused |
 | Newton | Rod | Approximated | Native position pins on fixed mounts | Native nonadjacent contact; disabling it alone is approximated | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |
 
 - **PhysX:** explicit vertex IDs bind to an exposed rigid/robot link at its authored offset.
@@ -160,20 +163,24 @@ dynamics across solvers.
   reached the translated target within 10 mm; this is not an exact moving weld.
   These targets do not replace a two-way attachment solver.
 - **Rendering:** RTX draws the portable boundary directly from state and supports
-  labels. Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
+  labels. Fused OVRTX draws live Newton USD geometry with RGB, metric depth and
+  labels for cloth, volume and rods; normals are approximated from depth.
+  The USD Preview Surface retains the authored cloth and volume colour.
+  Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
   Warp drops cloth and volume colour and all deformable opacity. Native rod
   capsules carry RGB colour and segmentation through their authored label prims.
   Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.
   Split Warp deformable rendering remains refused.
 
-  Kit RTX defaults to native smooth shading on cloth and volume. The render
+  Kit RTX and OVRTX default to native smooth shading on cloth and volume. The render
   mesh uses the USD Catmull–Clark scheme with an explicit refinement level of
   zero: RTX interpolates shading normals, but does not subdivide the triangles.
   No adapter-computed normals are uploaded. To see the individual facets, set
   `render_options={"isaaclab": {"deformable_shading": "flat"}}` in `make_world`.
-  Both modes preserve canonical depth and labels, and `"smooth"` requests the
-  default explicitly.
+  For OVRTX, pass `render_options={"isaaclab-newton": {"deformable_shading": "flat"}}`.
+  Both modes preserve the renderer's depth and labels, and `"smooth"` requests
+  the default explicitly.
   Newton Warp accepts `"flat"` and refuses `"smooth"`: its soft-triangle ray path
   has no live vertex-normal input. Rod capsules retain their analytic normals.
 

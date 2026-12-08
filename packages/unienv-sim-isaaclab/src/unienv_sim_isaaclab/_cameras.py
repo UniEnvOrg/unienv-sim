@@ -210,12 +210,15 @@ class CameraPass:
         self.configs = []
         self.poses = {}
         self._dirty_poses = set()
+        self._pose_changes = set()
+        self._has_capture = False
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
         self._kit_rigs = ()
         self._authored_dome = None
         self._authored_direct = {}
+        self._authored_ovrtx_rigs = ()
         self._set_rig(sample)
         routes = {name: {key for key, renderer in outputs if renderer == variant and key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
@@ -263,10 +266,12 @@ class CameraPass:
             if previous is None or (self._rig.lights, self._rig.exposure_ev100) != (previous.lights, previous.exposure_ev100):
                 author_direct_lights(stage, self._rig, 0, partitioned=False, ovrtx=True)
             self._authored_direct[0] = self._rig
-            if previous is not None:
+            if self._authored_ovrtx_rigs and self._authored_ovrtx_rigs != self._kit_rigs:
                 from ._ovrtx import update_lights
 
-                update_lights(self.world.native, self.configs, self._kit_rigs)
+                update_lights(self.world.native, self.configs, self._kit_rigs,
+                              reset=self._has_capture and not self.ovrtx_async)
+            self._authored_ovrtx_rigs = self._kit_rigs
             return
         direct = kit_direct_lights(self._kit_rigs)
         for row in self._authored_direct.keys() - direct.keys():
@@ -325,7 +330,10 @@ class CameraPass:
         self.invalidate()
         for name, pose in self.poses.items():
             if name in sample.values:
-                pose[rows] = self.world._array(sample.values[name]["pose"])
+                new = self.world._array(sample.values[name]["pose"])
+                if self.variant == "ovrtx" and not self.ovrtx_async and not torch.equal(pose[rows], new):
+                    self._pose_changes.add(name)
+                pose[rows] = new
                 self._dirty_poses.add(name)
 
     def _seg(self, name, level, image, info):
@@ -371,6 +379,14 @@ class CameraPass:
         select = slice(None) if rows is w._all_rows else rows
         subframes = w.uses_kit and any("rgb" in outputs for outputs in requests.values())
         rotations = self._draw(chosen, select, rows, denoise_rgb=subframes)
+        if self.variant == "ovrtx" and len(rows):
+            from isaaclab.sensors import Camera
+
+            # Prepare every requested product before Lab starts the shared
+            # render. Updating cameras one at a time also accumulates history
+            # on products whose poses have not been refreshed yet.
+            Camera.update_batch([self.cameras[name] for name in chosen], w._sim.get_physics_dt())
+            self._has_capture = True
         gaussian_shapes = None
         if self.splats and len(rows):
             from newton import GeoType
@@ -387,6 +403,12 @@ class CameraPass:
         w = self.world
         rotations = {}
         if len(rows):
+            if self._pose_changes.intersection(chosen):
+                from ._ovrtx import reset_history
+
+                if self._has_capture:
+                    reset_history(w.native, self.configs)
+                self._pose_changes.difference_update(chosen)
             for name, spec in chosen.items():
                 pose = self.poses[name][select]
                 if spec.mount:
@@ -424,7 +446,8 @@ class CameraPass:
                 dtype = torch.int32 if key.startswith("seg_") else torch.uint8 if key == "rgb" else torch.float32
                 cam[key] = torch.empty(shape, dtype=dtype, device=w.device)
             return cam
-        camera.update(w._sim.get_physics_dt(), force_recompute=True)
+        if self.variant != "ovrtx":
+            camera.update(w._sim.get_physics_dt(), force_recompute=True)
         data = camera.data
         gaussian_hit = None
         if self.splats and "rgb" in outputs:

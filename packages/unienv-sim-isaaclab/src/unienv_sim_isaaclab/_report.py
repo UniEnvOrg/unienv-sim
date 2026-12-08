@@ -215,9 +215,12 @@ def render_decisions(world, rows, variants, sample):
                 record(rule, soft_outputs)
                 if not rgb_outputs:
                     continue
-                if variant == "rtx" and world.render_options.get("deformable_shading", "smooth") == "smooth":
+                if (variant in {"rtx", "ovrtx"} and spec.representation in {"cloth", "volume"}
+                        and world.render_options.get("deformable_shading", "smooth") == "smooth"):
                     record("deformable_rtx_smooth", rgb_outputs,
                            "RTX Catmull–Clark shading at refinement zero preserves canonical geometry")
+                if variant == "ovrtx" and spec.representation in {"cloth", "volume"}:
+                    record("deformable_ovrtx_color", rgb_outputs)
                 if variant == "warp":
                     if spec.representation == "rod":
                         record("deformable_warp_cable_color", rgb_outputs)
