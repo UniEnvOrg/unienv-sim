@@ -412,8 +412,8 @@ home and 16 independent position drives with legacy controller gains 3/0.1.
 Set `UNIENV_SIM_E3_LEAP_V1_LIBRARY=/tmp/leap-v1-library` and run
 `test_leap_v1.py --collection-backend=<name>` for the B7 FK/home/pads/gains
 acceptance. The matrix reports standard G7 separately from supplementary
-contact-free measurements. Kit and OvPhysX also have the
-[tracked massless-link adapter gap](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
+contact-free measurements. The loaded Isaac palm is checked against the
+[shared massless-link floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 
 ## Grasp candidates and ranked reset rows
 

@@ -9,6 +9,7 @@ import pytest
 
 from unienv_sim import Pose, SceneSpec, make_world
 from unienv_sim.assets._kinematics import matrix
+from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields
@@ -87,15 +88,20 @@ def test_fr3_leap_v1(collection_backend, monkeypatch, record_property):
         np.testing.assert_allclose(host(world.state()[entity][fields.JOINT_POS])[0], home, atol=3e-5)
         selected = world.asset_ir(entity)
         if backend in _ISAAC:
-            # A loaded, collider-free palm is expected to remain massless.
+            # A collider-free palm must not exceed the shared Isaac floor.
             palm = next(i for i, link in enumerate(selected.links) if link.name == "g_palm")
             assert selected.links[palm].inertial is None
             native = world.native_assets[entity].data
             index = world.index[entity].native_body_ids[palm]
-            record_property("palm_body_mass_kg", float(host(native.body_mass.torch)[0, index]))
-            record_property("palm_body_inertia_diagonal_kg_m2",
-                            np.diag(host(native.body_inertia.torch)[0, index].reshape(3, 3)).tolist())
-        assert all(link.collisions for link in selected.links if link.name in hand.pads.values())
+            mass = float(host(native.body_mass.torch)[0, index])
+            tensor = host(native.body_inertia.torch)[0, index].reshape(3, 3)
+            record_property("palm_body_mass_kg", mass)
+            record_property("palm_body_inertia_diagonal_kg_m2", np.diag(tensor).tolist())
+            floor = MINIMAL_LINK_INERTIAL
+            assert 0 <= mass <= floor.mass + 1e-7
+            assert np.linalg.norm(tensor, ord=2) <= floor.inertia[0] + 1e-8
+        pads = {link.name for link in selected.links if link.collisions and link.name in hand.pads.values()}
+        assert pads == set(hand.pads.values())
         drives = {a.joint: (a.kp, a.kd) for a in selected.actuators}
         assert [drives[name] for name in arm.joints] == list(zip((4500, 4500, 3500, 3500, 2000, 2000, 2000),
                                                                 (450, 450, 350, 350, 200, 200, 200)))
