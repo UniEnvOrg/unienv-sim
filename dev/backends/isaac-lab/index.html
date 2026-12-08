@@ -1842,6 +1842,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#massless-fixed-links-in-physx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Massless fixed links in PhysX
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-a-newton-renderer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8918,6 +8929,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#massless-fixed-links-in-physx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Massless fixed links in PhysX
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#choose-a-newton-renderer" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9123,6 +9145,13 @@ verification status. Use <a href="../../guides/remote-hosting/">remote hosting</
 pairing RTX with a physics runtime that cannot share the Kit process.</p>
 <p>The package's <a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md">validation guide</a>
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.</p>
+<h2 id="massless-fixed-links-in-physx">Massless fixed links in PhysX<a class="headerlink" href="#massless-fixed-links-in-physx" title="Permanent link">&para;</a></h2>
+<p>Tracked adapter gap: Kit and OvPhysX can assign a collider-free fixed link with
+no authored mass the default 1 kg and diagonal inertia 0.004 kg·m². This has
+been observed on the Dex3 assembly's <code>g_palm</code> TCP and on massless hand wrapper
+links in the FR3 and floating-6DoF assemblies. The shared follow-up is to author
+explicit minimal mass properties and verify native mass for those links in
+loaded parity. Newton did not add mass or inertia to Dex3's <code>g_palm</code>.</p>
 <h2 id="choose-a-newton-renderer">Choose a Newton renderer<a class="headerlink" href="#choose-a-newton-renderer" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">)</span>  <span class="c1"># OVRTX</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"isaaclab-newton"</span><span class="p">,</span> <span class="n">renderer</span><span class="o">=</span><span class="s2">"warp"</span><span class="p">)</span>
