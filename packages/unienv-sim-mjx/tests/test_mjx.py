@@ -230,6 +230,28 @@ def test_functional_native_sensor_scan_matches_stateful(kind):
         env.close()
 
 
+def test_functional_position_speed_cap_is_jittable_and_reads_previous_command():
+    from unienv_sim.state import fields as f
+
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=2, device="cpu"))
+    try:
+        pure = world.func_world
+        node = FuncActuatorTargetNode(pure, "ctrl", "arm", max_joint_speed=.4)
+        start = pure.initial()
+        previous = jnp.array([[.5, -.5], [-.5, .5]])
+        start = pure.set_actuator_targets(start, "arm", "position", previous)
+        target = jnp.array([[-1., 1.], [1., -1.]])
+        end = jax.jit(node.apply)(start, target, jnp.array([True, False]))
+        actual = pure.state(end, fields=(("arm", f.ACTUATOR_TARGET_POS),))["arm"][f.ACTUATOR_TARGET_POS]
+        delta = host(actual).astype(np.float64) - host(previous)
+        step = .4 * pure.control_dt
+        assert np.all(np.abs(delta) <= step)
+        np.testing.assert_allclose(delta[0], [-step, step], atol=1e-7)
+        np.testing.assert_array_equal(delta[1], 0.)
+    finally:
+        world.close()
+
+
 def test_functional_staged_controller_state_is_static_in_scan():
     world = initialize(make_world(arm_scene(), physics="mjx", num_envs=3))
     try:

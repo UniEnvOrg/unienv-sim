@@ -45,6 +45,46 @@ def test_portable_bindings_are_read_only_snapshots():
         world.close()
 
 
+@pytest.mark.parametrize("mode", ["absolute", "delta"])
+def test_target_speed_caps_previous_l1_command_and_replays(mode):
+    from unienv_sim.conformance.scenes import initialize
+
+    world = make_world(arm_scene(), physics="reference", num_envs=2)
+    try:
+        initialize(world)
+        node = ActuatorTargetNode(world, "command", "arm", mode=mode, max_joint_speed={"elbow": .4})
+        node.after_reload()
+        assert dict(node.action_space.metadata["max_joint_speed"]) == {"elbow": .4}
+        state = world.state()["arm"]
+        previous = np.array([[.7, .2], [-.7, -.2]], dtype=np.float32)
+        world.write_state({"arm": {f.ACTUATOR_TARGET_POS: previous}})
+        action = np.array([[-1., -.1], [1., .1]], dtype=np.float32)
+
+        def command():
+            node.set_next_action(action)
+            node.pre_environment_step(world.scene.control_dt)
+            return world.state()["arm"][f.ACTUATOR_TARGET_POS].copy()
+
+        first = command()
+        cap = .4 * world.scene.control_dt
+        moved = np.abs(first[:, 0].astype(np.float64) - previous[:, 0])
+        assert np.all(moved <= cap) and np.all(moved > .99 * cap)
+        assert first[0, 0] < previous[0, 0] and first[1, 0] > previous[1, 0]
+        np.testing.assert_allclose(first[:, 1], action[:, 1] + (state[f.JOINT_POS][:, 0] if mode == "delta" else 0))
+        expected = command()
+        world.write_state({"arm": {f.ACTUATOR_TARGET_POS: first}})
+        np.testing.assert_array_equal(command(), expected)
+
+        unlimited = ActuatorTargetNode(world, "unlimited", "arm", max_joint_speed=None)
+        unlimited.after_reload()
+        assert "max_joint_speed" not in unlimited.action_space.metadata
+        unlimited.set_next_action(action)
+        unlimited.pre_environment_step(world.scene.control_dt)
+        np.testing.assert_array_equal(world.state()["arm"][f.ACTUATOR_TARGET_POS], action)
+    finally:
+        world.close()
+
+
 def test_action_binding_does_not_keep_a_live_node():
     world = make_world(arm_scene(), physics='reference')
     try:
