@@ -15,6 +15,7 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.assets.asset import Assets
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
@@ -29,7 +30,9 @@ from unienv_sim_mujoco.bindings import (
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
-from unienv_sim_mujoco.contacts import body_contact_geoms, direct_restitution_mask, validate_warp_solref, validate_warp_restitution
+from unienv_sim_mujoco.contacts import (
+    body_contact_geoms, direct_restitution_mask, validate_warp_solref,
+)
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -135,6 +138,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if self.impl == "warp":
             # naconmax is batch-global; any single row can use all slots.
             self._capacity = {"naconmax": 128 * self.batch_size, "njmax": 512, **self._capacity}
+        self._contact_requests = set()
         self._host = None
         self._cached = self._space = self._index = None
         self._contact_cache = None
@@ -195,13 +199,44 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._space = DictSpace(self.backend, spaces, device=self.device)
         return entities, aliases, choices
 
+    def declare_contact(self, entity, bodies=None):
+        """Request Warp net-force sensors before compiling a functional world.
+
+        The stateful Contact component declares its targets automatically.
+        A compiled MJX model cannot add sensors without a full reload.
+        """
+        if self.impl != "warp":
+            return
+        request = (entity, None if bodies is None else tuple(bodies))
+        if self.is_built and request not in self._contact_requests:
+            raise UnienvSimError("mjx-warp: declare Contact before compiling the world (or before a full reload)")
+        self._contact_requests.add(request)
+
+    def _contact_body_names(self):
+        names = set()
+        for entity, bodies in self._contact_requests:
+            if entity in self.split_slots:
+                raise ValueError("mjx: use a qualified slot choice for Contact on a split slot")
+            parts = [p for p in self._parts.values() if p.entity == entity]
+            if not parts:
+                raise ValueError(f"mjx: unknown Contact entity {entity!r}")
+            for part in parts:
+                if not part.present:
+                    continue
+                links = {link.name for link in part.ir.links}
+                if bodies is not None and not links.issuperset(bodies):
+                    raise ValueError(f"mjx: unknown Contact bodies for {entity!r}: {sorted(set(bodies) - links)}")
+                names.update(part.body_name(link) for link in (links if bodies is None else bodies))
+        return names
+
     def compile(self) -> None:
         prepare_native_drives(self)
-        net_force_names = (add_net_contact_sensors(self._spec, self._capacity["naconmax"],
-                                                   constraints=self._capacity["njmax"]) if self.impl == "warp" else ())
+        net_force_names = (add_net_contact_sensors(self._spec, self._contact_body_names(),
+                                                   self._capacity["naconmax"], constraints=self._capacity["njmax"])
+                           if self._contact_requests else ())
         host = self._spec.compile()
         if self.impl == "warp":
-            validate_warp_solref(host, host.geom_solref, host.geom_solimp, "mjx-warp")
+            validate_warp_solref(host, "mjx-warp")
         net_forces = tuple((int(host.sensor(name).refid[0]), int(host.sensor(name).adr[0]))
                            for name in net_force_names)
         for p in self._parts.values():
@@ -265,11 +300,11 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         else:
             rule = "physics.mjx.restitution.pyramidal"
             if self.impl == "jax":
-                detail = ("Pyramidal cone: JAX float32 missed 44/72 realistic-inertia reference impacts by more "
-                          "than 0.05 (worst 0.837); float64 matched the matrix. Use elliptic for the mapped route.")
+                detail = ("Pyramidal cone at sliding friction .05: JAX float32 missed 9/72 realistic-inertia impacts "
+                          "by more than 0.05 (worst 0.217); float64 matched within .05. Use elliptic for the mapped route.")
             else:
-                detail = ("Pyramidal cone: 3/64 admitted realistic-inertia impacts differed by more than 0.05 "
-                          "(worst 0.113); high restitution at short substeps is refused. Use elliptic for closer parity.")
+                detail = ("Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; lower friction "
+                          "can make float32 Newton ill-conditioned. Use elliptic for mapped restitution.")
         return (RESTITUTION_RULES.decide(rule, "physics/restitution", consumer="mjx:physics", role="physics",
                                         detail=detail),)
 
@@ -541,13 +576,12 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def _edit_parameters(self, writes, ids, mask):
         if not writes or not len(ids):
             return
-        for name, _, value in writes:
-            if name == "geom_solref" and self.impl == "warp" and self.world_subtimestep <= .001:
-                validate_warp_restitution(self._host, -np.asarray(value)[..., 1] * self.world_subtimestep - 1., "mjx-warp")
         # Parameter edits are lifecycle operations, not part of step's graph.
         packed = [(name, idx, self._packed(v, ids, np.shape(v)[1:], self._dtype)) for name, idx, v in writes]
         selected = self._mask(mask)
         result = put_properties(self._require_state(), packed, selected)
+        if any(name in ("geom_solref", "geom_friction") for name, _, _ in writes):
+            self.func_world.check_restitution(result.parameters, selected)
         if any(name in _CHANGED_INERTIA for name, _, _ in writes):
             params = self.func_world._update_constants(result.parameters, selected)
             result = result._replace(parameters=params)

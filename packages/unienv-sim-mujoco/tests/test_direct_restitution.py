@@ -13,9 +13,9 @@ from unienv_sim.plugins import resolve_component
 _COEFFICIENTS = np.array([.1, .2, .5, .8, .95, .99], dtype=np.float32)
 
 
-def _body(name, geometry, *, authored=None, fixed=False, quaternion=(1., 0., 0., 0.), inertia=.02):
+def _body(name, geometry, *, authored=None, fixed=False, quaternion=(1., 0., 0., 0.), inertia=.02, friction=.01):
     link = Link(name, None if fixed else Inertial(1., inertia=(inertia, inertia, inertia, 0., 0., 0.)),
-                collisions=(CollisionGeom(name, geometry, contact=ContactParams(friction=.01, restitution=authored)),))
+                collisions=(CollisionGeom(name, geometry, contact=ContactParams(friction=friction, restitution=authored)),))
     return ObjectSpec(name, Asset(AssetIR(name, name, (link,))), fixed=fixed, pose=Pose(quat=quaternion))
 
 
@@ -36,11 +36,11 @@ def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, 
     edge = .23 if geometry == 'edge' else 0.
     obj_q = (np.cos((tilt + edge)/2), 0., np.sin((tilt + edge)/2), 0.)
     extent = .1 * (np.cos(edge) + np.sin(edge))
+    friction = .05 if cone == 'pyramidal' else .01
     scene = SceneSpec(.008, physics=PhysicsSpec(gravity=(0., 0., 0.)), objects=[
-        _body('ground', Plane((2., 2.)), fixed=True, quaternion=q, authored=0.),
-        _body('impact', impact, inertia=.004 if geometry == 'sphere' else 1. / 150.)])
-    coefficients = (_COEFFICIENTS[_COEFFICIENTS < .9]
-                    if backend != 'mujoco' and cone == 'pyramidal' and dt <= .001 else _COEFFICIENTS)
+        _body('ground', Plane((2., 2.)), fixed=True, quaternion=q, authored=0., friction=friction),
+        _body('impact', impact, inertia=.004 if geometry == 'sphere' else 1. / 150., friction=friction)])
+    coefficients = _COEFFICIENTS
     options = {"timestep": dt, "cone": cone, "option": {"tolerance": 1e-6 if backend == "mjwarp" else 1e-10}}
     if backend.startswith('mjx.'):
         options['impl'] = backend.rsplit('.', 1)[1]
@@ -150,3 +150,55 @@ def test_mjcf_export_reports_replacement_of_authored_impedance(tmp_path):
                for e in exported.loss.entries)
     native = mujoco.MjModel.from_xml_path(str(exported.path))
     np.testing.assert_allclose(native.geom_solimp[0], [.995, .995, .001, .5, 2.])
+
+
+def check_pyramidal_restitution_conditioning(backend):
+    from unienv_sim.errors import SelectionError, UnienvSimError
+
+    scene = SceneSpec(.008, objects=[_body('impact', Box((.2, .2, .2)), inertia=1./150., friction=.01)])
+    make = lambda dt, **option: make_world(scene, physics=backend, num_envs=2, options={
+        'timestep': dt, 'option': option, **({'impl': 'warp'} if backend == 'mjx' else {})})
+    mask = np.array([False, True])
+    world = initialize(make(.004))
+    try:
+        props = resolve_component(backend, 'BodyProperties')(world, 'restitution')
+        # Moderate restitution and a long step still hit the conditioning guard.
+        with pytest.raises(SelectionError, match='float32 Newton.*pyramidal cone.*sliding friction.*elliptic.*CG.*impratio'):
+            props.set('impact', 'restitution', [[.5]], mask)
+        props.set('impact', 'friction', [[.1]], mask)
+        props.set('impact', 'restitution', [[.99]], mask)
+        with pytest.raises(SelectionError, match='sliding friction'):
+            props.set('impact', 'friction', [[.01]], mask)
+        np.testing.assert_allclose(host(props.get('impact', 'friction'))[:, 0], [.01, .1])
+        if backend == 'mjx':
+            from unienv_sim_mjx.components import FuncBodyProperties
+            pure = world.func_world
+            with pytest.raises(SelectionError, match='sliding friction'):
+                FuncBodyProperties(pure, 'impact', 'restitution').set(pure.initial(), [[.5], [.5]])
+        # Exercise the lazy typed failure independently of the heuristic. Step
+        # must remain asynchronous; the failure appears on observing state.
+        world.step()
+        if backend == 'mjx':
+            state = world.world_state
+            world.world_state = state._replace(data=state.data.replace(qvel=state.data.qvel.at[0, 0].set(np.nan)))
+        else:
+            world.tensor('qvel')[0, 0] = float('nan')
+        with pytest.raises(UnienvSimError, match='non-finite physics state'):
+            world.state()
+    finally:
+        world.close()
+    scene.objects[0].restitution = .5
+    world = make(.004)
+    try:
+        with pytest.raises(SelectionError, match='sliding friction'):
+            initialize(world)
+    finally:
+        world.close()
+    # CG avoids this particular Newton factorization failure; higher e and a
+    # shorter dt alone do not trigger the guard (also covered by the matrix).
+    world = initialize(make(.001, solver='CG'))
+    try:
+        world.step()
+        assert np.isfinite(host(world.state()['impact']['root_twist'])).all()
+    finally:
+        world.close()

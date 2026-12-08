@@ -468,22 +468,8 @@ def test_mjwarp_direct_restitution_impact_matrix(geometry, tilt, dt, cone):
 
 @needs_gpu
 def test_mjwarp_rejects_unstable_pyramidal_restitution():
-    from unienv_sim.errors import SelectionError
+    import runpy
+    from pathlib import Path
 
-    scene = contact_scene()
-    world = initialize(make_world(scene, physics='mjwarp', options={'timestep': .001}))
-    try:
-        from unienv_sim.plugins import resolve_component
-
-        props = resolve_component('mjwarp', 'BodyProperties')(world, 'restitution')
-        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
-            props.set('box', 'restitution', [[.95]])
-    finally:
-        world.close()
-    scene.objects[1].restitution = .95
-    world = make_world(scene, physics='mjwarp', options={'timestep': .001})
-    try:
-        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
-            initialize(world)
-    finally:
-        world.close()
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    runpy.run_path(str(suite))['check_pyramidal_restitution_conditioning']('mjwarp')

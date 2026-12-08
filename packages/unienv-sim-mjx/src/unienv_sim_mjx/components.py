@@ -1,18 +1,19 @@
 """Component implementations shared by the functional and stateful paths."""
 from ._jax import jax, jnp  # isort: skip
-import mujoco as mj
 import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
 )
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
+    body_contact_geoms,
     contact_geoms,
-    read_restitution, validate_warp_restitution,
+    read_restitution,
 )
 
 from .functional import put_properties
@@ -31,6 +32,15 @@ def _contact_space(world, names, dtype):
         metadata=metadata("contact_force", frame="world", units=["N"] * 3, body_names=list(names)))}, device=device)
 
 
+def declare_contact(world, entity, bodies=None):
+    """Reserve Warp contact sensors before a functional rollout is compiled."""
+    bodies = None if bodies is None else tuple(bodies)
+    if not getattr(world, "scene_frozen", True):
+        world.bind_on_freeze(lambda backend: backend.declare_contact(entity, bodies))
+    else:
+        world.declare_contact(entity, bodies)
+
+
 class FuncContact(FuncWorldNode):
     """Pure Contact node, exposing world-frame force on canonical bodies."""
 
@@ -40,6 +50,14 @@ class FuncContact(FuncWorldNode):
         names = p.index.body_names if bodies is None else tuple(bodies)
         self.ids = np.asarray([p.index.native_body_ids[p.index.body_names.index(b)] for b in names], dtype=int)
         self.observation_space = _contact_space(world, names, world.model.qpos0.dtype)
+        if world._warp:
+            missing = [bid for bid in self.ids if bid >= 0 and world._contact_sensor_addresses[bid] < 0
+                       and len(body_contact_geoms(world.host_template, bid))]
+            if missing:
+                raise UnienvSimError("mjx-warp: call declare_contact(world, entity, bodies) before compiling "
+                                     "to use FuncContact on these bodies")
+            self._read = world.contact_reader(self.ids)
+            self._rows = jax.device_put(np.arange(world.batch_size, dtype=np.int32), world.device)
 
     def initial(self, world_state, **kwargs):
         return world_state, None
@@ -48,13 +66,23 @@ class FuncContact(FuncWorldNode):
         return world_state, None
 
     def get_observation(self, world_state, node_state=None):
-        self.world.check_contacts(world_state.data, self.ids, world_state.contact_valid)
+        if self.world._warp:
+            return {"net_force": self.read_warp(world_state, self._rows)}
         force = self.world._contacts(world_state.data)[:, np.maximum(self.ids, 0)]
         valid = world_state.contact_valid[:, None, None] & (self.ids >= 0)[None, :, None]
         return {"net_force": jnp.where(valid, force, jnp.nan)}
 
 
+    def read_warp(self, state, rows):
+        force, flags = self._read(state.data, state.contact_valid, rows)
+        self.world.check_contact_flags(flags)
+        return force
+
+
 class Contact(FamilyContact):
+    def __init__(self, world, name, entity, bodies=None):
+        super().__init__(world, name, entity, bodies)
+        declare_contact(world, entity, self.bodies)
 
     def after_reload(self, *, priority=-50, mask=None):
         self.functional = FuncContact(self.world.func_world, self.name, self.entity, self.bodies)
@@ -62,7 +90,17 @@ class Contact(FamilyContact):
 
     def get_observation(self, mask=None):
         state = self.world._require_state()
-        self.world.func_world.check_contacts(state.data, self.functional.ids, state.contact_valid)
+        if self.world.func_world._warp:
+            if mask is not None:
+                rows = jax.device_put(np.asarray(self.world.env_ids(mask), dtype=np.int32), self.world.device)
+                return {"net_force": self.functional.read_warp(state, rows)}
+            if self.world._contact_cache is None or self.world._contact_cache[0] is not state:
+                self.world._contact_cache = state, {}
+            cache = self.world._contact_cache[1]
+            key = tuple(self.functional.ids)
+            if key not in cache:
+                cache[key] = self.functional.read_warp(state, self.functional._rows)
+            return {"net_force": cache[key]}
         if self.world._contact_cache is None or self.world._contact_cache[0] is not state:
             self.world._contact_cache = state, self.world.func_world._contacts(state.data)
         force = self.world._contact_cache[1][:, np.maximum(self.functional.ids, 0)]
@@ -170,17 +208,10 @@ class FuncBodyProperties(FuncWorldNode):
         if values.shape != expected:
             raise ValueError(f"mjx: expected body properties of shape {expected}, got {values.shape}")
         mask = self.world._mask(mask)
-        # Checked stateful BodyProperties and compiled functional writes must
-        # refuse the same unsafe combination. The callback is only present in
-        # the affected Warp configuration, never on the ordinary stepping path.
-        if (self.prop == "restitution" and self.world._warp and self.world.world_subtimestep <= .001
-                and self.world.host_template.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL):
-            checked = values if mask is None else jnp.where(mask[:, None], values, 0.)
-            if isinstance(checked, jax.core.Tracer):
-                jax.debug.callback(lambda x: validate_warp_restitution(self.world.host_template, x, "mjx-warp"), checked)
-            else:
-                validate_warp_restitution(self.world.host_template, checked, "mjx-warp")
-        return self._set(state, values, mask)
+        result = self._set(state, values, mask)
+        if self.prop in ("friction", "restitution"):
+            self.world.check_restitution(result.parameters, mask)
+        return result
 
 
 class BodyProperties(FamilyBodyProperties):

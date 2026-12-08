@@ -7,8 +7,10 @@ import pytest
 from unienv_interface.world import FuncWorldBasedWorld, FuncWorldNodeBasedNode
 from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
-from unienv_sim_mjx.components import FuncBodyProperties, FuncContact
+from unienv_sim.plugins import resolve_component
+from unienv_sim_mjx.components import FuncBodyProperties, FuncContact, declare_contact
 from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode, FuncRootPoseNode
 
 
@@ -357,9 +359,11 @@ def _require_mjx_warp():
 @pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
 def test_mjx_warp_batched_contact_and_masked_reset(cone):
     _require_mjx_warp()
-    world = initialize(make_world(contact_scene(), physics='mjx', num_envs=3,
-        options={'impl': 'warp', 'cone': cone, 'naconmax': 96, 'njmax': 256}))
+    world = make_world(contact_scene(), physics='mjx', num_envs=3,
+        options={'impl': 'warp', 'cone': cone, 'naconmax': 96, 'njmax': 256})
+    declare_contact(world, 'box')
     try:
+        initialize(world)
         pure = world.func_world
         start = pure.initial()
         contact = FuncContact(pure, 'contact', 'box')
@@ -383,9 +387,12 @@ def test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row():
     floor = contact_scene().objects[0]
     boxes = [ObjectSpec(f'box_{i}', asset('box.urdf'), pose=Pose((.18 * (i % 8), .19 * (i // 8), .091)))
              for i in range(40)]
-    world = initialize(make_world(SceneSpec(.004, objects=[floor, *boxes]), physics='mjx', num_envs=2,
-        options={'impl': 'warp', 'cone': 'elliptic', 'naconmax': 256, 'njmax': 1024}))
+    world = make_world(SceneSpec(.004, objects=[floor, *boxes]), physics='mjx', num_envs=2,
+        options={'impl': 'warp', 'cone': 'elliptic', 'naconmax': 256, 'njmax': 1024})
+    declare_contact(world, 'floor')
     try:
+        initialize(world)
+        assert world._host.nsensor == 1
         pure = world.func_world
         mask = jnp.array([False, True])
         # Keep all 160 contacts in one row: equal per-row slices of the global
@@ -396,8 +403,6 @@ def test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row():
         contact = FuncContact(pure, 'floor_force', 'floor')
         fz = np.asarray(contact.get_observation(stepped)['net_force'])[:, :, 2].sum(axis=1)
         np.testing.assert_allclose(fz, [-40 * 2 * 9.81, 0.], atol=16.)
-        from unienv_sim.errors import UnienvSimError
-
         # Exercise the overflow error without first exhausting the solver's
         # actual capacity (the native sensor reports the pre-truncation count).
         address = pure._contact_sensor_addresses[contact.ids[0]]
@@ -405,6 +410,36 @@ def test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row():
             sensordata=stepped.data.sensordata.at[0, address].set(pure.contact_match_limit + 1)))
         with pytest.raises(UnienvSimError, match='contact sensor match limit'):
             contact.get_observation(corrupt)
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize('capacity', ['naconmax', 'njmax'])
+def test_mjx_warp_contact_reports_real_solver_overflow(capacity):
+    _require_mjx_warp()
+    floor = contact_scene().objects[0]
+    boxes = [ObjectSpec(f'box_{i}', asset('box.urdf'), pose=Pose((.23 * i, 0., .081))) for i in range(12)]
+    options = {'impl': 'warp', 'cone': 'elliptic', 'naconmax': 256, 'njmax': 512, capacity: 32}
+    world = make_world(SceneSpec(.004, objects=[floor, *boxes]), physics='mjx', num_envs=2, options=options)
+    contact = resolve_component('mjx', 'Contact')(world, 'contact', 'floor')
+    try:
+        initialize(world)
+        contact.after_reload()
+        assert np.isnan(contact.get_observation()['net_force']).all()
+        world.step()
+        with pytest.raises(UnienvSimError, match=capacity):
+            contact.get_observation()
+    finally:
+        world.close()
+
+
+def test_mjx_warp_contact_sensors_are_opt_in():
+    _require_mjx_warp()
+    world = initialize(make_world(contact_scene(), physics='mjx', options={'impl': 'warp'}))
+    try:
+        assert world._host.nsensor == 0
+        with pytest.raises(UnienvSimError, match='declare_contact'):
+            FuncContact(world.func_world, 'contact', 'box')
     finally:
         world.close()
 
@@ -634,29 +669,12 @@ def test_mjx_real_inertia_box_restitution(impl, cone):
 
 
 def test_mjx_warp_rejects_unstable_pyramidal_restitution():
-    from unienv_sim.errors import SelectionError
-    from unienv_sim.plugins import resolve_component
+    import runpy
+    from pathlib import Path
 
     _require_mjx_warp()
-    options = {'impl': 'warp', 'timestep': .001}
-    scene = contact_scene()
-    world = initialize(make_world(scene, physics='mjx', options=options))
-    try:
-        props = resolve_component('mjx', 'BodyProperties')(world, 'restitution')
-        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
-            props.set('box', 'restitution', [[.99]])
-        pure = world.func_world
-        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
-            FuncBodyProperties(pure, 'box', 'restitution').set(pure.initial(), [[.99]])
-    finally:
-        world.close()
-    scene.objects[1].restitution = .99
-    world = make_world(scene, physics='mjx', options=options)
-    try:
-        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
-            initialize(world)
-    finally:
-        world.close()
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    runpy.run_path(str(suite))['check_pyramidal_restitution_conditioning']('mjx')
 
 
 def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):

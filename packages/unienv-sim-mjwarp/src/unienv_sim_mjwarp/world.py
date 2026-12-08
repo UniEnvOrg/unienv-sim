@@ -24,8 +24,10 @@ from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_ran
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim_mujoco.contacts import (PARKED_PAIR_MARGIN, direct_restitution_mask, parked_pair_groups,
-                                       validate_warp_solref)
+from unienv_sim_mujoco.contacts import (
+    PARKED_PAIR_MARGIN, check_warp_state, direct_restitution_mask, parked_pair_groups,
+    validate_warp_solref, warp_restitution_friction_floor,
+)
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
@@ -204,8 +206,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def compile(self) -> None:
         m, d, fields = self._compile_host()
         self._uses_direct_restitution = False
+        self._check_state_pending = False
         if not self._render_only:
-            validate_warp_solref(m, m.geom_solref, m.geom_solimp, "mjwarp")
+            validate_warp_solref(m, "mjwarp")
+            self._restitution_friction_floor = warp_restitution_friction_floor(m)
             self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp).any())
         with self._cuda():
             self._build_model_and_data(m, d, fields)
@@ -245,8 +249,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
         mode = "elliptic" if elliptic else "pyramidal"
         detail = ("Direct solref; realistic-inertia impact matrix matched MuJoCo within 0.05 under elliptic"
-                  if elliptic else "Pyramidal cone: 4/64 admitted realistic-inertia impacts differed by more than 0.05 "
-                                   "(worst 0.113); high restitution at short substeps is refused. Use elliptic for closer parity.")
+                  if elliptic else "Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; lower friction "
+                                   "can make float32 Newton ill-conditioned. Use elliptic for mapped restitution.")
         return (RESTITUTION_RULES.decide(f"physics.mjwarp.restitution.{mode}", "physics/restitution",
                                         consumer="mjwarp:physics", role="physics", detail=detail),)
 
@@ -381,6 +385,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._graphs["step"] = self._capture(self._step_graph)
             self.graph_capture_seconds += time.perf_counter() - start
         self._launch(self._graphs["step"])
+        self._check_state_pending = True
         self._invalidate_render_transforms()
         self._cached = None
         return self.world_timestep
@@ -448,7 +453,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             out = torch.where(flag, read(part, rows), out)
         return out
 
+    def _check_step_state(self):
+        if self._check_state_pending:
+            positions, velocities = self._data_view("qpos"), self._data_view("qvel")
+            check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp")
+            self._check_state_pending = False
+
     def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
+        self._check_step_state()
         if include_native:
             return {**self.state(mask), **self.native_state(mask)}
         if mask is None and self._cached is not None:

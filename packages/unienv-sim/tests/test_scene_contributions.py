@@ -65,6 +65,23 @@ def test_failed_freeze_is_repairable_and_first_reload_freezes():
     world.close()
 
 
+def test_bind_on_freeze_is_deferred_and_runs_once():
+    world = make_world(SceneSpec(.02), physics="reference")
+    seen = []
+    world.bind_on_freeze(seen.append)
+    try:
+        assert seen == []
+        assert not world.scene_frozen
+        world.freeze_scene()
+        assert len(seen) == 1 and seen[0].backend_name == "reference"
+        world.freeze_scene()
+        assert len(seen) == 1
+        world.bind_on_freeze(seen.append)
+        assert seen[0] is seen[1]
+    finally:
+        world.close()
+
+
 def test_native_escape_hatch_and_nonmatching_elements():
     world = make_world(SceneSpec(.02, native_elements=(NativeElement("other", "somewhere", "test"),)),
                        physics="reference")

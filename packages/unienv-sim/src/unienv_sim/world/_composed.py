@@ -21,6 +21,7 @@ class _ComposedWorld:
         self._composed_viz = Viz(num_envs)
         self._composed_sensor_choices = {}
         self._composed_scene_checks = []
+        self._composed_bindings = []
         self._composed_sensor_nodes = {}
         self._composed_report = BuildReport()
         self._composed_default_renderer = default_renderer
@@ -80,15 +81,27 @@ class _ComposedWorld:
                      if route and route != "overlay")
         return tuple(dict.fromkeys(name for name in names if name is not None))
 
+    def bind_on_freeze(self, callback):
+        """Give a declaration the concrete backend once the authored scene is frozen."""
+        if self._composed_world is None:
+            self._composed_bindings.append(callback)
+        else:
+            callback(self._composed_world)
+
     def freeze_scene(self):
         if self._composed_world is None:
             ledger = self._composed_report
             ledger.begin()
+            world = None
             try:
                 world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
                                              self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
                 world._adopt_ledger(ledger)
+                for bind in self._composed_bindings:
+                    bind(world)
             except Exception as exc:
+                if world is not None:
+                    world.close()
                 ledger.fail("freeze", exc)
                 exc.build_report = ledger.snapshot()
                 raise
@@ -98,6 +111,7 @@ class _ComposedWorld:
             self._composed_world = world
             self._composed_build = None
             self._composed_scene_checks.clear()
+            self._composed_bindings.clear()
 
     def build_report(self):
         if self._composed_world is None:

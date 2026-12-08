@@ -11,13 +11,14 @@ from unienv_sim.state.kinematics import cross, compose_pose
 from ._upstream import derived_data
 
 
-def add_net_contact_sensors(spec, capacity, *, constraints=512):
+def add_net_contact_sensors(spec, body_names, capacity, *, constraints=512):
     """Attach native world-frame contact force sensors to collision-bearing bodies."""
     paired = {name for pair in spec.pairs for name in (pair.geomname1, pair.geomname2)}
     names = {sensor.name for sensor in spec.sensors}
     sensors = []
-    for body in spec.bodies:
-        if not body.name or not any(g.contype or g.conaffinity or g.name in paired for g in body.geoms):
+    for body_name in sorted(body_names):
+        body = spec.body(body_name)
+        if body is None or not any(g.contype or g.conaffinity or g.name in paired for g in body.geoms):
             continue
         name = f"__unienv_net_contact_{len(sensors)}"
         while name in names:

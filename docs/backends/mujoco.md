@@ -101,10 +101,17 @@ mix. This is not a cross-backend material-combine policy.
 
 Rebound still depends on contact geometry, the cone and solve precision. MJWarp
 and MJX-Warp map restitution under elliptic and approximate it under pyramidal.
-On Warp 4.0.1, the pyramidal solver produced nonfinite box impacts with realistic
-inertia at 1 ms and high restitution. The adapters refuse portable `e >= .9`
-with pyramidal substeps of 1 ms or shorter; choose elliptic explicitly. The
-pyramidal default is unchanged. See [MJX](mjx.md) for the measured comparisons.
+With Warp 4.0.1's float32 **Newton** solver and the **pyramidal** cone, stiff
+restitution plus low sliding friction can make the contact Hessian too poorly
+conditioned for Cholesky factorization. The guard checks the smallest sliding
+friction on a restitution-bearing geom against `.025 × sqrt(impratio)`, not a
+cutoff on `e` or on timestep. It uses the geom's own friction as a conservative
+estimate; actual mixed contact friction, inertia and constraints affect the
+solve. Use the **elliptic** cone for parity, **CG** to avoid this factorization,
+or tune **`impratio`** (lowering it reduces these pyramidal row weights; recheck
+rebound). Neither cone nor solver defaults change. Non-finite native positions
+or velocities raise `UnienvSimError` when observed via canonical state, without
+a host sync in `step()`. See [MJX](mjx.md) for the measured comparisons.
 Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
 distinguish authored raw `solref` from the ordinary `ke`/`kd` mapping. In
