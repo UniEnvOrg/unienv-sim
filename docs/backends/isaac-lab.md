@@ -164,10 +164,12 @@ Ampere GPUs. Use a verified RTX host when RGB is required.
 
 Reproduce with `unienv_sim.conformance.scenes.grey_card(path)` at the origin,
 a camera at `(0, 0, 2)` with wxyz `(0, 1, 0, 0)`, and `Intrinsics(s, s, s/2, s/2)`
-for `s` in `(160, 320)`. Use a downward distant light at 1,800 lux and route
-`rgb`, `depth` and `seg_link` to `ovphysx.ovrtx`. On the RTX 3080 the uint8
-RGB maximum was `0` at both sizes; the masks contained 1,296 and 5,184 card
-pixels. On Blackwell the RGB maxima were 196 and 195.
+for `s` in `(160, 320)`. Use a downward distant light at 1,800 lux and a
+solid RGB background `(0.05, 0.1, 0.2)` at 614.4 nits. Route `rgb`, `depth`
+and `seg_link` to `ovphysx.ovrtx`. On the RTX 3080 the uint8 RGB maximum
+was `0` at both sizes; the masks contained 1,296 and 5,184 card pixels
+and center depth was 1.99 m. On Blackwell the RGB maxima were 196 and 195,
+with the same masks and depth.
 
 ## Deformables
 

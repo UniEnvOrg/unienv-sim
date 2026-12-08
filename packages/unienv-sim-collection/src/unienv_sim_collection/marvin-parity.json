@@ -1,0 +1,2918 @@
+{
+  "robots/parts/arms/marvin_left": {
+    "mujoco": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 21
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 7
+          },
+          "collision_geometry.volume": {
+            "passed": 7
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ],
+        "native_probe_options": {
+          "option": {
+            "noslip_iterations": 3
+          }
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 21
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 7
+          },
+          "collision_geometry.volume": {
+            "passed": 7
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ],
+        "native_probe_options": {
+          "option": {
+            "noslip_iterations": 3
+          }
+        }
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 21
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 7
+          },
+          "collision_geometry.volume": {
+            "passed": 7
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 21
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 7
+          },
+          "collision_geometry.volume": {
+            "passed": 7
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_left",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_left",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 21
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 7
+          },
+          "collision_geometry.volume": {
+            "passed": 7
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 7
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_left",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_left",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    }
+  },
+  "robots/parts/arms/marvin_right": {
+    "mujoco": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 28
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 8
+          },
+          "collision_geometry.volume": {
+            "passed": 8
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "native_probe_options": {
+          "option": {
+            "noslip_iterations": 3
+          }
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 28
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 8
+          },
+          "collision_geometry.volume": {
+            "passed": 8
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "native_probe_options": {
+          "option": {
+            "noslip_iterations": 3
+          }
+        }
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 28
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 8
+          },
+          "collision_geometry.volume": {
+            "passed": 8
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ]
+      }
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 28
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 8
+          },
+          "collision_geometry.volume": {
+            "passed": 8
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_right",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_right",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "passed": 28
+          },
+          "collision_geometry.count": {
+            "passed": 9
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 8
+          },
+          "collision_geometry.volume": {
+            "passed": 8
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 40
+          },
+          "kinematics.position": {
+            "passed": 40
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 6,
+            "passed": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 8
+          },
+          "inertia.mass": {
+            "passed": 9
+          },
+          "inertia.tensor": {
+            "passed": 9
+          },
+          "joint_limits.lower": {
+            "passed": 7
+          },
+          "joint_limits.upper": {
+            "passed": 7
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_right",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_right",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    }
+  },
+  "robots/parts/mounts/marvin_base": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 2
+          },
+          "collision_geometry.volume": {
+            "passed": 2
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": []
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 2
+          },
+          "collision_geometry.volume": {
+            "passed": 2
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": []
+      }
+    },
+    "mjx": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 2
+          },
+          "collision_geometry.volume": {
+            "passed": 2
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [],
+        "native_probe_options": {
+          "adapter": {
+            "impl": "warp"
+          }
+        }
+      }
+    },
+    "genesis": {
+      "status": "passed",
+      "variant": "genesis",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 2
+          },
+          "collision_geometry.volume": {
+            "passed": 2
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [],
+        "canonical_attempt": {
+          "raw_standard_status": "failed",
+          "seed": 0,
+          "samples": 4,
+          "checks": {
+            "actuator_response": {
+              "skipped": 1
+            },
+            "collision_geometry.count": {
+              "passed": 1,
+              "failed": 1
+            },
+            "collision_geometry.signed_distance": {
+              "failed": 2
+            },
+            "collision_geometry.volume": {
+              "failed": 2
+            },
+            "inertia.com": {
+              "passed": 1
+            },
+            "inertia.mass": {
+              "passed": 2
+            },
+            "inertia.tensor": {
+              "passed": 2
+            },
+            "kinematics.orientation": {
+              "passed": 8
+            },
+            "kinematics.position": {
+              "passed": 8
+            },
+            "native_build": {
+              "passed": 1
+            }
+          },
+          "gaps": [
+            {
+              "check": "collision_geometry.count",
+              "subject": "base",
+              "status": "failed",
+              "cause": "unexplained",
+              "expected": 2,
+              "actual": 40,
+              "tolerance": {
+                "absolute": 0.0,
+                "relative": 0.0
+              }
+            },
+            {
+              "check": "collision_geometry.volume",
+              "subject": "base/__mj_geom_0",
+              "status": "failed",
+              "cause": "unexplained",
+              "expected": 0.0035579918066313975,
+              "actual": 1.4266650213567923e-05,
+              "tolerance": {
+                "absolute": 1e-10,
+                "relative": 0.05
+              }
+            },
+            {
+              "check": "collision_geometry.signed_distance",
+              "subject": "base/__mj_geom_0",
+              "status": "failed",
+              "cause": "unexplained",
+              "detail": "48 uniform probes plus up to 48 vertices from each convex hull",
+              "expected": 0.0,
+              "actual": 0.12694456365733806,
+              "tolerance": {
+                "absolute": 0.001,
+                "relative": 0.0
+              }
+            },
+            {
+              "check": "collision_geometry.volume",
+              "subject": "base/__mj_geom_1",
+              "status": "failed",
+              "cause": "unexplained",
+              "expected": 0.0007065099072970896,
+              "actual": 0.00019621219150739528,
+              "tolerance": {
+                "absolute": 1e-10,
+                "relative": 0.05
+              }
+            },
+            {
+              "check": "collision_geometry.signed_distance",
+              "subject": "base/__mj_geom_1",
+              "status": "failed",
+              "cause": "unexplained",
+              "detail": "48 uniform probes plus up to 48 vertices from each convex hull",
+              "expected": 0.0,
+              "actual": 0.0491403830745163,
+              "tolerance": {
+                "absolute": 0.001,
+                "relative": 0.0
+              }
+            }
+          ]
+        },
+        "change": "Use the full, unsimplified convex hull of each original MJCF contact mesh as a massless collision-only proxy. Genesis had decomposed the two concave inputs into 40 native colliders. Canonical visual bytes and native inertia are unchanged."
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia": {
+            "unavailable": 1
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "inertia",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "fixed body is welded to scene; per-link inertia unavailable"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "failed": 1,
+            "passed": 1
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 2
+          },
+          "collision_geometry.volume": {
+            "passed": 2
+          },
+          "inertia": {
+            "unavailable": 1
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "inertia",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "fixed body is welded to scene; per-link inertia unavailable"
+          },
+          {
+            "check": "collision_geometry.count",
+            "subject": "world",
+            "status": "failed",
+            "cause": "unexplained",
+            "expected": 0,
+            "actual": 2,
+            "tolerance": {
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          }
+        ],
+        "coverage_note": "The static weld maps both canonical links to the same native body ID. The stand/base hulls pass on the physical link; a second copy of that native shape list is reported for the synthetic world alias. The audit cannot separate welded-link ownership."
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia": {
+            "unavailable": 1
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "inertia",
+            "subject": "marvin_base",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "fixed body is welded to scene; per-link inertia unavailable"
+          }
+        ]
+      }
+    }
+  },
+  "robots/parts/mounts/tianji_stand": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 18
+          },
+          "collision_geometry.volume": {
+            "passed": 18
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": []
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 18
+          },
+          "collision_geometry.volume": {
+            "passed": 18
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": []
+      }
+    },
+    "mjx": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 18
+          },
+          "collision_geometry.volume": {
+            "passed": 18
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [],
+        "native_probe_options": {
+          "adapter": {
+            "impl": "warp"
+          }
+        }
+      }
+    },
+    "genesis": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "passed": 2
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 18
+          },
+          "collision_geometry.volume": {
+            "passed": 18
+          },
+          "inertia.com": {
+            "passed": 1
+          },
+          "inertia.mass": {
+            "passed": 2
+          },
+          "inertia.tensor": {
+            "passed": 2
+          },
+          "kinematics.orientation": {
+            "passed": 8
+          },
+          "kinematics.position": {
+            "passed": 8
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": []
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia": {
+            "unavailable": 1
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "inertia",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "fixed body is welded to scene; per-link inertia unavailable"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_geometry.count": {
+            "failed": 1,
+            "passed": 1
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 18
+          },
+          "collision_geometry.volume": {
+            "passed": 18
+          },
+          "inertia": {
+            "unavailable": 1
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "inertia",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "fixed body is welded to scene; per-link inertia unavailable"
+          },
+          {
+            "check": "collision_geometry.count",
+            "subject": "world",
+            "status": "failed",
+            "cause": "unexplained",
+            "expected": 0,
+            "actual": 18,
+            "tolerance": {
+              "absolute": 0.0,
+              "relative": 0.0
+            }
+          }
+        ],
+        "coverage_note": "The static weld maps both canonical links to the same native body ID. The stand/base hulls pass on the physical link; a second copy of that native shape list is reported for the synthetic world alias. The audit cannot separate welded-link ownership."
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "skipped": 1
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia": {
+            "unavailable": 1
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "inertia",
+            "subject": "tianji_stand",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "fixed body is welded to scene; per-link inertia unavailable"
+          }
+        ]
+      }
+    }
+  },
+  "robots/assembled/marvin_dual": {
+    "mujoco": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 136
+          },
+          "collision_geometry.count": {
+            "passed": 22
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 35
+          },
+          "collision_geometry.volume": {
+            "passed": 35
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 132
+          },
+          "kinematics.position": {
+            "passed": 132
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "native_probe_options": {
+          "option": {
+            "noslip_iterations": 3
+          }
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 136
+          },
+          "collision_geometry.count": {
+            "passed": 22
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 35
+          },
+          "collision_geometry.volume": {
+            "passed": 35
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 132
+          },
+          "kinematics.position": {
+            "passed": 132
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "native_probe_options": {
+          "option": {
+            "noslip_iterations": 3
+          }
+        }
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 1
+          },
+          "collision_filter": {
+            "passed": 136
+          },
+          "collision_geometry.count": {
+            "passed": 22
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 35
+          },
+          "collision_geometry.volume": {
+            "passed": 35
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 132
+          },
+          "kinematics.position": {
+            "passed": 132
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ]
+      }
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 12,
+            "passed": 2
+          },
+          "collision_filter": {
+            "passed": 136
+          },
+          "collision_geometry.count": {
+            "passed": 22
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 35
+          },
+          "collision_geometry.volume": {
+            "passed": 35
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 132
+          },
+          "kinematics.position": {
+            "passed": 132
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 12,
+            "passed": 2
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 132
+          },
+          "kinematics.position": {
+            "passed": 132
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_dual",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_dual",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 12,
+            "passed": 2
+          },
+          "collision_filter": {
+            "passed": 136
+          },
+          "collision_geometry.count": {
+            "passed": 22
+          },
+          "collision_geometry.signed_distance": {
+            "passed": 35
+          },
+          "collision_geometry.volume": {
+            "passed": 35
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "joint_state": {
+            "passed": 4
+          },
+          "kinematics.orientation": {
+            "passed": 132
+          },
+          "kinematics.position": {
+            "passed": 132
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "seed": 0,
+        "samples": 4,
+        "checks": {
+          "actuator_response": {
+            "unavailable": 12,
+            "passed": 2
+          },
+          "collision_filter": {
+            "unavailable": 1
+          },
+          "collision_geometry": {
+            "unavailable": 1
+          },
+          "inertia.com": {
+            "passed": 17
+          },
+          "inertia.mass": {
+            "passed": 22
+          },
+          "inertia.tensor": {
+            "passed": 22
+          },
+          "joint_limits.lower": {
+            "passed": 14
+          },
+          "joint_limits.upper": {
+            "passed": 14
+          },
+          "kinematics": {
+            "unavailable": 1
+          },
+          "native_build": {
+            "passed": 1
+          }
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "marvin_dual",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "marvin_dual",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "left_left_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint1_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint2_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint3_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint4_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint5_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "right_right_arm_joint6_actuator",
+            "status": "unavailable",
+            "cause": "coverage",
+            "detail": "predicted response is below the probe resolution with dry friction"
+          }
+        ]
+      }
+    }
+  }
+}

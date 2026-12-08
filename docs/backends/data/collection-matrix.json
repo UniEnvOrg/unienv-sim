@@ -4340,5 +4340,610 @@
         "unselected_state_bitwise_retained": true
       }
     }
+  },
+  "E4": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "mujoco.filament",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 252,
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_home_max_matrix_error": 3.2657579146500026e-07,
+        "ik_position_m": [
+          2.190014498637538e-07,
+          1.341104507446289e-07
+        ],
+        "ik_rotation_rad": [
+          2.485148797859438e-07,
+          2.977029396333819e-07
+        ],
+        "native_tcp_max_matrix_error": 1.832508503829544e-07,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 1.0,
+        "foreground_rgb_max": 252,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "left_g_right_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9013,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "tianji_stand": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "mjwarp.raytrace",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 246,
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_home_max_matrix_error": 2.8476044450220783e-07,
+        "ik_position_m": [
+          2.250025943340006e-07,
+          1.0848209086589122e-07
+        ],
+        "ik_rotation_rad": [
+          2.7202275987292523e-07,
+          3.496666636237933e-07
+        ],
+        "native_tcp_max_matrix_error": 1.554975781470347e-07,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 1.0,
+        "foreground_rgb_max": 246,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "left_g_right_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9013,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "tianji_stand": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "mujoco.filament",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 252,
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_home_max_matrix_error": 3.7031306843182676e-07,
+        "ik_position_m": [
+          1.4901161193847656e-07,
+          2.4211519189520914e-07
+        ],
+        "ik_rotation_rad": [
+          9.094592456904138e-08,
+          3.732035622761032e-07
+        ],
+        "native_tcp_max_matrix_error": 3.174793949956012e-07,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 1.0,
+        "foreground_rgb_max": 252,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "left_g_right_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9013,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "tianji_stand": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "render_note": "MJX-JAX with existing MuJoCo Filament split renderer; the camera route transfers state to its renderer."
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "genesis.raster",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 239,
+        "realization": "generated",
+        "reason": "part 'base' has no role-selected native source",
+        "native_home_max_matrix_error": 2.1776393202554978e-07,
+        "ik_position_m": [
+          1.9314111909807252e-07,
+          1.6660004575896892e-07
+        ],
+        "ik_rotation_rad": [
+          3.83108726964565e-07,
+          3.3194820048265683e-07
+        ],
+        "native_tcp_max_matrix_error": 1.554975781470347e-07,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 0.990246065174019,
+        "foreground_rgb_max": 239,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9022,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "passed",
+            "variant": "genesis"
+          },
+          "tianji_stand": {
+            "status": "passed",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "base_variant": "The standalone base needs an exact convex-hull physics source rather than Genesis default decomposition. No render change."
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "isaaclab.rtx",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 254,
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_home_max_matrix_error": 8.683972346767987e-07,
+        "ik_position_m": [
+          1.115100829451876e-07,
+          6.143906006172983e-08
+        ],
+        "ik_rotation_rad": [
+          1.961379894055426e-07,
+          1.5124173557978793e-07
+        ],
+        "native_tcp_max_matrix_error": 1.1910546737770034e-06,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 1.0,
+        "foreground_rgb_max": 250,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "left_g_right_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9047,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "tianji_stand": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "isaaclab-newton.warp",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 246,
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_home_max_matrix_error": 4.2135036126822456e-07,
+        "ik_position_m": [
+          1.115100829451876e-07,
+          6.143906006172983e-08
+        ],
+        "ik_rotation_rad": [
+          1.961379894055426e-07,
+          1.5124173557978793e-07
+        ],
+        "native_tcp_max_matrix_error": 3.3051456743704577e-07,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 1.0,
+        "foreground_rgb_max": 246,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9022,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "tianji_stand": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "ovphysx.ovrtx",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_marvin.py::test_marvin_dual",
+        "scope": "Independently measured legacy bare flange FK; nested and flat canonical FK, drives and eligible collision pairs match; live nested left/right TCP and one bilateral solve; routed native render.",
+        "fixture": "NC Marvin stage; nested left and right ALOHA stations; also exercises a one-hand/bare mixed layout.",
+        "seed": 0,
+        "envs": 1,
+        "image_size": [
+          320,
+          256
+        ],
+        "home_rgb_max": 255,
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_home_max_matrix_error": 8.683972346767987e-07,
+        "ik_position_m": [
+          1.115100829451876e-07,
+          6.143906006172983e-08
+        ],
+        "ik_rotation_rad": [
+          1.961379894055426e-07,
+          1.5124173557978793e-07
+        ],
+        "native_tcp_max_matrix_error": 1.1910546737770034e-06,
+        "marvin_render_keys": [
+          "*:render",
+          "*:render",
+          "*:render",
+          "*:render"
+        ],
+        "segmented_depth_overlap": 1.0,
+        "foreground_rgb_max": 255,
+        "render_links": [
+          "left_Link1_L",
+          "left_Link2_L",
+          "left_Link3_L",
+          "left_Link4_L",
+          "left_Link5_L",
+          "left_Link6_L",
+          "left_Link7_L",
+          "left_g_gripper_base",
+          "left_g_left_finger",
+          "pedestal_base",
+          "right_Link1_R",
+          "right_Link2_R",
+          "right_Link3_R",
+          "right_Link4_R",
+          "right_Link5_R",
+          "right_Link6_R",
+          "right_Link7_R",
+          "right_g_gripper_base",
+          "right_g_left_finger",
+          "right_g_right_finger",
+          "right_right_arm_mount",
+          "stand"
+        ],
+        "render_foreground_pixels": 9022,
+        "g7_seed_0": {
+          "marvin_left": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_right": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_base": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "tianji_stand": {
+            "status": "incomplete",
+            "variant": "*"
+          },
+          "marvin_dual": {
+            "status": "incomplete",
+            "variant": "*"
+          }
+        },
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "gpu": "RTX PRO 6000 Blackwell Max-Q, driver 595.99.02",
+        "render_note": "RTX 3080 OVRTX RGB issue reproduced independently; see docs/backends/isaac-lab.md#ovrtx-rgb-on-rtx-3080."
+      }
+    }
   }
 }
