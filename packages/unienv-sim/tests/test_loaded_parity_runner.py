@@ -397,3 +397,40 @@ def test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction(dry_frict
         assert data.qvel[0] > 9e-5
     report = run_loaded(Asset(ir), 'mujoco', samples=1)
     assert report['evidence'].get('native_probe_options', {}) == options
+
+
+@pytest.mark.parametrize('bad', [None, 'translation', 'scalar', 'orientation', 'norm'])
+def test_sampled_fk_joint_readback_ignores_only_quaternion_signs(bad):
+    from unienv_sim.assets.ir import AssetIR, Joint, Link
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kinematics
+    from unienv_sim.state import fields as f
+    from unienv_sim.state.kinematics import body_poses_from_joints
+
+    ir = AssetIR('quats', 'base', tuple(Link(n) for n in ('base', 'floating', 'ball', 'hinge')),
+                 (Joint('free', 'floating', 'base', 'floating'), Joint('ball', 'spherical', 'floating', 'ball'),
+                  Joint('hinge', 'revolute', 'ball', 'hinge')))
+    root = np.array([[0., 0., 0., 1., 0., 0., 0.]])
+
+    class World:
+        def write_state(self, state):
+            self.expected = state['asset'][f.JOINT_POS].copy()
+            self.measured = self.expected.copy()
+            self.measured[:, 3:11] *= -1  # Two independent valid sign choices.
+            if bad == 'translation':
+                self.measured[0, 0] += .1
+            elif bad == 'scalar':
+                self.measured[0, -1] += .1
+            elif bad == 'orientation':
+                self.measured[0, 3:7] = np.roll(self.measured[0, 3:7], 1)
+            elif bad == 'norm':
+                self.measured[0, 3:7] *= 2.
+
+        def state(self):
+            return {'asset': {f.JOINT_POS: self.measured,
+                              f.BODY_POSE: body_poses_from_joints(ir, root, self.expected)}}
+
+    a = Audit('test', ir, ParityTolerances())
+    _kinematics(a, World(), 'asset', {f.ROOT_POSE: root}, 2, 0, lambda: None, {})
+    report = a.result()
+    assert report['checks']['joint_state'] == {('passed' if bad is None else 'failed'): 2}
+    assert report['checks']['kinematics.orientation'] == {'passed': 8}

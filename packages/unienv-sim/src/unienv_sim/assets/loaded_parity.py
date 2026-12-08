@@ -8,7 +8,7 @@ import numpy as np
 
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
-from ..state.layout import joint_reference_position, joint_slices
+from ..state.layout import joint_reference_position, joint_slices, quaternion_slices
 from ._loaded_model import (array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot,
                             stepped_contact_evidence)
 from .importers.primitives import rotation
@@ -117,9 +117,21 @@ def _angle(a, b):
     return 4 * np.arctan2(min(np.linalg.norm(a-b), np.linalg.norm(a+b)), max(np.linalg.norm(a-b), np.linalg.norm(a+b)))
 
 
+def _align_quaternion_signs(expected, observed, slices):
+    """Compare packed position coordinates in the closest quaternion hemisphere."""
+    if observed.shape != expected.shape:
+        return observed
+    aligned = observed.copy()
+    for part in slices:
+        if expected[part] @ aligned[part] < 0.:
+            aligned[part] *= -1
+    return aligned
+
+
 def _kinematics(a, world, entity, state, samples, seed, observe, model):
     sites = model.get('sites')
     ir = a.ir
+    orientations = tuple(quaternion_slices(ir))
     for n, config in enumerate(_configs(ir, samples, seed)):
         if config.size:
             world.write_state({entity: {f.JOINT_POS: config}})
@@ -138,7 +150,10 @@ def _kinematics(a, world, entity, state, samples, seed, observe, model):
         q = actual.get(f.JOINT_POS, config)
         expected = body_poses_from_joints(ir, state[f.ROOT_POSE], config)
         if config.size:
-            a.compare('joint_state', str(n), config[0].tolist(), q[0].tolist(), atol=a.tol.limits)
+            want, measured = config[0], q[0]
+            aligned = _align_quaternion_signs(want, measured, orientations) if orientations else measured
+            a.compare('joint_state', str(n), want.tolist(), aligned.tolist(), atol=a.tol.limits,
+                      detail='equivalent quaternion signs are aligned before comparison' if orientations else None)
         links = {link.name: i for i, link in enumerate(ir.links)}
         rows = [(name, expected[:, i], poses[:, i]) for name, i in links.items()]
         for fr in ir.frames:
