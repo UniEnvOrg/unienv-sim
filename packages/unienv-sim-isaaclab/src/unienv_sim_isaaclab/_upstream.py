@@ -84,11 +84,17 @@ def rtx_smooth_polygon_mesh(mesh):
     """Kit's per-prim subdivision refinement override (Isaac Sim 6.2)."""
     from pxr import Sdf, UsdGeom
 
+    from unienv_sim.errors import unsupported
+
+    from ._parity import RENDER_RULES
+
     prim = mesh.GetPrim()
     if not (mesh.CreateSubdivisionSchemeAttr().Set(UsdGeom.Tokens.catmullClark)
             and prim.CreateAttribute("refinementEnableOverride", Sdf.ValueTypeNames.Bool).Set(True)
             and prim.CreateAttribute("refinementLevel", Sdf.ValueTypeNames.Int).Set(0)):
-        raise RuntimeError(f"Could not set RTX zero refinement on {prim.GetPath()}")
+        raise unsupported(RENDER_RULES, "output.isaac.deformable_rtx_smooth_unavailable", str(prim.GetPath()),
+                          "Kit RTX could not set per-mesh zero refinement; select deformable_shading='flat'",
+                          consumer="isaaclab.rtx", role="render")
 
 
 def partition_light(prim, row):
