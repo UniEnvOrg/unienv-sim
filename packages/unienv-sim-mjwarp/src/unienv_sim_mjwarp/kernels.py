@@ -73,7 +73,7 @@ def _srgb(raw: wp.uint32):
 @wp.kernel
 def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.array2d[wp.vec2i],
                 rows: wp.array[wp.int32], labels: wp.array[wp.int32], ngeom: int, flex_type: int,
-                width: int, near: float, far: float,
+                width: int, far: float,
                 rgb_at: int, depth_at: int, seg_at: int,
                 out_rgb: wp.array3d[wp.vec3ub], out_depth: wp.array3d[float], out_seg: wp.array3d[int]):
     i, y, x = wp.tid()
@@ -82,25 +82,15 @@ def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.ar
         row = rows[i]
     pixel = y*width+x
     z = depth[row, depth_at+pixel]
-    hit = z > 0.0
-    z += near
-    clipped = hit and z > far
     if out_depth.shape[0] > 0:
-        out_depth[i, y, x] = far if clipped or not hit else z
+        out_depth[i, y, x] = z if z > 0.0 else far
     if out_rgb.shape[0] > 0:
-        rgba = wp.uint32(0) if clipped else rgb[row, rgb_at+pixel]
+        rgba = rgb[row, rgb_at+pixel]
         out_rgb[i, y, x] = wp.vec3ub(_srgb(rgba >> wp.uint32(16)), _srgb(rgba >> wp.uint32(8)), _srgb(rgba))
     if out_seg.shape[0] > 0:
         obj = seg[row, seg_at+pixel]
         label = int(0)
-        if not clipped and obj[0] >= 0:
+        if obj[0] >= 0:
             gid = obj[0] + ngeom if obj[1] == flex_type else obj[0]
             label = labels[gid]
         out_seg[i, y, x] = label
-
-
-@wp.kernel
-def offset_ray_origins(near: float, direction: wp.array[wp.vec3], offsets: wp.array[wp.vec3]):
-    i = wp.tid()
-    # Start each ray on the near plane, not at a constant Euclidean range.
-    offsets[i] = direction[i] * (near / -direction[i][2])

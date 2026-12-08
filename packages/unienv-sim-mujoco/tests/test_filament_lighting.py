@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 from unienv_sim import (Asset, Background, CameraSpec, ClothGrid, DeformableSpec, DistantLight, DomeLight, Intrinsics,
-                        Lighting, ObjectSpec, PhysicsSpec, Pose, SceneSpec, make_world)
+                        Lighting, ObjectSpec, PhysicsSpec, PointLight, Pose, SceneSpec, SpotLight, make_world)
 from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, Sphere, VisualGeom
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.world.graphics import GraphicsUnavailable
@@ -77,6 +77,23 @@ def test_filament_directional_bulb_softens_shadow_vulkan():
         return np.count_nonzero((value > 16) & (value < .85 * value.max()))
 
     assert midtones(soft) > midtones(hard) + 100
+
+
+@pytest.mark.parametrize("light_type", [PointLight, SpotLight])
+def test_filament_local_bulb_softens_shadow_vulkan(light_type):
+    caster = _object('block', Box((.45, .5, .12)), (0., 0., .85))
+
+    def scene(radius):
+        emitter = light_type('bulb', pose=Pose((-.65, .45, 1.9)), power=320., radius=radius)
+        return Lighting(dome=None, lights=(emitter,))
+
+    hard, _ = _draw(scene(.001), caster)
+    soft, report = _draw(scene(.30), caster)
+    assert not any(row['rule_id'] == 'lighting.radius' for row in report)
+    for key in ('seg_link', 'depth'):
+        np.testing.assert_array_equal(hard[key], soft[key])
+    delta = np.abs(hard['rgb'].astype(np.int16) - soft['rgb'].astype(np.int16)).max(axis=-1)
+    assert np.count_nonzero(delta[hard['seg_link'] == 1] > 3) > 100
 
 
 @pytest.mark.parametrize('variant', ['gl', 'filament'])

@@ -214,6 +214,8 @@ class Filament:
                 # PCSS accepts a bulb radius, not an angular diameter. Use
                 # the angular half-width projected onto a unit-distance plane.
                 native.set_bulb_radius(tan(radians(light.angle) / 2))
+            else:
+                native.set_bulb_radius(light.radius)
             if isinstance(light, SpotLight):
                 native.set_cutoff(light.cone_angle)
                 native.set_softness(light.cone_softness)

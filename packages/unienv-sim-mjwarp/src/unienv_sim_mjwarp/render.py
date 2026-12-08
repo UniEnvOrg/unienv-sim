@@ -34,7 +34,7 @@ from unienv_sim_mujoco.visual_materials import VisualMaterials as _VisualMateria
 from unienv_sim_mujoco.visual_materials import explicit_rgba
 
 from ._upstream import mjw
-from .kernels import offset_ray_origins, pack_camera
+from .kernels import pack_camera
 from .splats import splat_groups
 
 _RENDER_DATA = ("geom_xpos", "geom_xquat", "cam_xpos", "cam_xmat", "light_xpos", "light_xdir", "flexvert_xpos")
@@ -357,21 +357,25 @@ class RayRenderer:
         params = dict(self._splats)
         if params:
             params["splat_group_id"] = self._splat_ids
-        # BVH/texture creation requires a Warp-owned stream (not Torch stream 0).
-        with wp.ScopedStream(self._capture_stream, sync_enter=False):
-            rc = mjw.create_render_context(self._host, nworld=count,
-                cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
-                render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
-                render_seg=[bool(SEG_OUTPUTS.intersection(keys)) for _, keys in signature], render_skybox=self._has_skybox,
-                # In 4.0.1 this flag smooths the extrusion of the cloth shell,
-                # not the geometric normal returned at each ray/triangle hit.
-                flex_render_smooth=True, use_shadows=self._shadows, **params)
-            # MJWarp reads per-pixel origin offsets only when this static flag
-            # is enabled. Rays remain perspective; shift their origins onto the
-            # optical near plane so a clipped foreground cannot occlude the scene.
-            rc.has_orthographic_camera = True
-            rc.zfar = float(cameras[0].far - cameras[0].near)
-            wp.launch(offset_ray_origins, rc.total_rays, [cameras[0].near, rc.ray, rc.ray_offset])
+        # The public 4.1 context reads model-wide clipping at construction.
+        # Each existing clip group gets its own context; restore the host
+        # visual options before any other group or consumer uses the model.
+        host = self._host
+        clip = host.vis.map
+        saved = clip.znear, clip.zfar
+        extent = host.stat.extent
+        try:
+            clip.znear, clip.zfar = cameras[0].near / extent, cameras[0].far / extent
+            # BVH/texture creation requires a Warp-owned stream (not Torch stream 0).
+            with wp.ScopedStream(self._capture_stream, sync_enter=False):
+                rc = mjw.create_render_context(host, nworld=count,
+                    cam_active=[self._camera_ids[c.name] for c in cameras], enabled_geom_groups=[0],
+                    render_rgb=["rgb" in keys for _, keys in signature], render_depth=[True]*len(cameras),
+                    render_seg=[bool(SEG_OUTPUTS.intersection(keys)) for _, keys in signature], render_skybox=self._has_skybox,
+                    # Smooths shell extrusion, not the geometric normal returned at a ray hit.
+                    flex_render_smooth=True, use_shadows=self._shadows, **params)
+        finally:
+            clip.znear, clip.zfar = saved
         wp.synchronize_stream(self._capture_stream)
 
         def trace():
@@ -479,7 +483,7 @@ class RayRenderer:
                 outputs[native] = wp.from_torch(output, dtype=warp_type)
             wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
                 self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(mjw.ObjType.FLEX),
-                w, c.near, c.far, rr, dr, sr,
+                w, c.far, rr, dr, sr,
                 outputs["rgb"], outputs["depth"], outputs["seg"]])
             dr += w*h
             rr += w*h if "rgb" in keys else 0

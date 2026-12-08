@@ -15,7 +15,7 @@ from .family_spec import PER_ENV_OVERRIDES
 _GL_LIGHTING = LightingCapabilities(maps_exposure=True, max_lights=7, shadow_lights=frozenset({"distant", "spot"}), background=frozenset({"color", "texture"}),
                                    per_env=frozenset({"lights", "dome", "background"}))
 _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, soft_shadows=True,
-                             soft_shadow_lights=frozenset({"distant"}), texture_dome_shadows="toggle",
+                             soft_shadow_lights=None, texture_dome_shadows="toggle",
                              dome=frozenset({"uniform", "texture"}),
                              screen_space_dome_shadows=frozenset({"uniform", "texture"}))
 
