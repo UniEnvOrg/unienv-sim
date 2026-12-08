@@ -9075,12 +9075,12 @@
 </thead>
 <tbody>
 <tr>
-<td><code>RobotSpec(name, asset, base_pose, fixed_base, initial_joint_positions, overrides, resample_on)</code></td>
+<td><code>RobotSpec(name, asset, base_pose, fixed_base, initial_joint_positions, overrides, resample_on, …)</code></td>
 <td>An articulated robot</td>
 <td><code>base_pose</code>, <code>initial_joint_positions</code></td>
 </tr>
 <tr>
-<td><code>ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on)</code></td>
+<td><code>ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on, …)</code></td>
 <td>A rigid object (free, or <code>fixed=True</code>), or an articulated prop</td>
 <td><code>pose</code>, <code>mass</code>, <code>friction</code>, <code>restitution</code> (scale is typically structural)</td>
 </tr>
@@ -9112,6 +9112,14 @@
 </tbody>
 </table>
 <p><code>asset</code> is a file path, a mapping of per-backend files, or an already loaded <code>Asset</code>; see <a href="../assets/">Assets</a>.</p>
+<p>Set <code>RobotSpec(..., disable_gravity=True)</code> or <code>ObjectSpec(..., disable_gravity=True)</code> to cancel gravity on that
+entity without changing scene gravity. An <code>Embodiment</code> also accepts <code>disable_gravity=True</code> in <code>robot_spec()</code> or
+<code>attach()</code>. The setting is fixed at build time, not sampled per environment. The default <code>False</code> leaves asset-authored
+gravity settings alone. MJCF <code>gravcomp</code> is carried per link in asset IR and through USD export. PhysX supports full
+cancellation only, and Genesis supports a uniform coefficient across an entity. MuJoCo, MJWarp and MJX also preserve
+MJCF <code>actuatorgravcomp</code> and its joint force clamp. Genesis and the Isaac backends refuse that routing because their
+adapter paths cannot preserve the clamp. The explicit entity switch always requests full cancellation, bypassing any
+authored actuator routing.</p>
 <p>On MuJoCo, MuJoCo Warp and Genesis, use one positive uniform <code>ObjectSpec.scale</code> per object (or slot choice):
 <code>2.0</code> and <code>(2.0, 2.0, 2.0)</code> are equivalent. Anisotropic scale is not supported. The factor resizes both the visuals and
 colliders about the asset frame, without scaling the scene pose. Doubling size at the same density makes the object

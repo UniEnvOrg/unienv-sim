@@ -668,7 +668,10 @@
           "cupti_scoped_samples": 10,
           "host_waits": 0,
           "host_to_device_copies": 0,
-          "fixtures": ["arm", "single fixed box"]
+          "fixtures": [
+            "arm",
+            "single fixed box"
+          ]
         }
       }
     },
@@ -769,6 +772,197 @@
             true
           ]
         ]
+      }
+    }
+  },
+  "E5": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "native contacts; robots separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "body.gravcomp",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 100,
+        "tick_s": 0.002,
+        "uncompensated_max_arm_drift_rad": 0.005716667510569096,
+        "compensated_max_arm_drift_rad": 4.963535008353781e-13
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "native contacts; robots separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "body.gravcomp",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 100,
+        "tick_s": 0.002,
+        "uncompensated_max_arm_drift_rad": 0.005716663785278797,
+        "compensated_max_arm_drift_rad": 7.32608140818769e-10
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "MJX-JAX 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "contact disabled for MJX; robots are separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "body.gravcomp",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 100,
+        "tick_s": 0.002,
+        "uncompensated_max_arm_drift_rad": 0.005716670770198107,
+        "compensated_max_arm_drift_rad": 1.649469033582207e-10
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "native contacts; robots separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "Rigid.gravity_compensation",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 100,
+        "tick_s": 0.002,
+        "uncompensated_max_arm_drift_rad": 0.005716708954423666,
+        "compensated_max_arm_drift_rad": 0.0
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim 6.2.0.0 Kit PhysX (CUDA)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "native contacts; robots separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "physxRigidBody:disableGravity",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 40,
+        "tick_s": 0.005,
+        "uncompensated_max_arm_drift_rad": 0.007042581215500832,
+        "compensated_max_arm_drift_rad": 0.0
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 MJWarp (CUDA)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "native contacts; robots separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "mjc:gravcomp",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 40,
+        "tick_s": 0.005,
+        "uncompensated_max_arm_drift_rad": 0.005746574141085148,
+        "compensated_max_arm_drift_rad": 6.737553848168432e-10
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "native",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "gains": "authored; no gain tuning",
+        "contact": "native contacts; robots separated by 2 m",
+        "controller": "hold initial home joint targets with native position drives"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_embodiment.py::test_fr3_gravity_compensation",
+        "fixture": "legacy e8d0530 FR3 × Franka Hand MJCF parts (E1 Embodiment)",
+        "envs": 1,
+        "entities": 2,
+        "native_mechanism": "physxRigidBody:disableGravity",
+        "gravity_m_s2": [
+          0,
+          0,
+          -9.81
+        ],
+        "hold_seconds": 0.2,
+        "hold_ticks": 40,
+        "tick_s": 0.005,
+        "uncompensated_max_arm_drift_rad": 0.007042582146823406,
+        "compensated_max_arm_drift_rad": 0.0
       }
     }
   }
