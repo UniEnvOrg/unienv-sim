@@ -6,7 +6,7 @@ class PackageNotFound(UnienvSimError, FileNotFoundError):
     """No package matches the requested reference."""
 
 
-class GatedAccessRequired(UnienvSimError):
+class GatedAccessRequired(UnienvSimError, PermissionError):
     """The caller must accept the dataset terms before fetching packages."""
 
 

@@ -284,7 +284,7 @@ def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, stric
                     if fetch is None:
                         raise IntegrityError(f"Stored package changed and cannot be repaired offline: {path}")
                     warnings.warn(f"Stored package files changed; re-extracting {path}", RuntimeWarning, stacklevel=2)
-                    _install(path, digest, sidecar, inventory, fetch, validate, replacing=True)
+                    _install(path, digest, stored, inventory, fetch, validate, replacing=True)
             except (KeyError, TypeError, ValueError, OSError) as exc:
                 raise IntegrityError(f"Invalid cached package {path}: {exc}") from exc
         else:

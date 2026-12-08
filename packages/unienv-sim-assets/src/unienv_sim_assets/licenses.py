@@ -15,7 +15,7 @@ _TIERS = ("public", "nc", "local")
 _PUBLIC = frozenset({"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "CC-BY-4.0", "CC0-1.0"})
 
 
-class LicensePolicyError(UnienvSimError):
+class LicensePolicyError(UnienvSimError, PermissionError):
     """The package does not satisfy its licence or publication policy."""
 
 

@@ -221,6 +221,18 @@ class Asset:
         if (isinstance(source, str) and (match := _ASSET_SCHEME.match(source))
                 and not Path(source).drive and not Path(source).exists()):
             source = _resolve_ref(source, match[1].lower(), None)
+        if isinstance(source, ResolvedAssetSource) and source.retry is not None:
+            stamp = source.stamp()
+            options = dict(canonical=canonical, canonical_option=canonical_option, strict=strict,
+                           strict_sources=strict_sources, joint_map=joint_map, body_map=body_map,
+                           overrides=overrides, name=name, known_backends=known_backends, repair=repair, mesh=mesh)
+            if stamp is not None:
+                try:
+                    return cls.load(replace(source, retry=None), **options)
+                except (AssetError, OSError, ValueError):
+                    if source.stamp() == stamp:
+                        raise
+            return cls.load(replace(source.retry(), retry=None), **options)
         if isinstance(source, (str, Path, ResolvedAssetSource)):
             verified = source.package if isinstance(source, ResolvedAssetSource) else None
             candidate = source.manifest_path if isinstance(source, ResolvedAssetSource) else Path(source).expanduser()
@@ -498,7 +510,6 @@ class Asset:
     @classmethod
     def _replay_composition(cls, data, overrides, *, replaying):
         from .composition import _check_state_layout, _from_document
-        from .manifest import read_manifest
 
         recorded = data["composition"]
         recipe = _from_document(recorded, replaying=replaying)
@@ -523,11 +534,15 @@ class Asset:
             # the assembled package and loading its optional realizations can fail independently.
             try:
                 source = _resolve_ref(ref, match[1].lower(), package)
-                current_manifest = read_manifest(source.manifest_path)
-                resolved = cls.load(source).to_dict()
+                current = cls.load(source)
+                current_manifest = current.manifest
+                resolved = current.to_dict()
             except AssetIntegrityError as exc:
                 source = current_manifest = None  # do not use any supplied files from this package
                 differences.append(f"current package failed verification ({exc})")
+            except PermissionError as exc:
+                source = current_manifest = None  # no permission to use the optional package
+                differences.append(f"current package access denied ({exc})")
             except (AssetError, KeyError, OSError, TypeError, ValueError) as exc:
                 differences.append(f"current package could not be inspected ({exc})")
             else:
@@ -543,7 +558,7 @@ class Asset:
                 sources, discarded = asset._restore_composed_sources(recipe.sources, root)
                 differences.extend(discarded)
                 asset._composition = replace(recipe, sources=sources)
-                manifest = current_manifest or AssetManifest(source, "*", {}, {}, {}, {})
+                manifest = current_manifest or AssetManifest(source.manifest_path, "*", {}, {}, {}, {})
                 manifest = replace(manifest, package=MappingProxyType(dict(package)), sources=MappingProxyType(sources))
             else:
                 # Keep the recorded document even without a locally resolved manifest.

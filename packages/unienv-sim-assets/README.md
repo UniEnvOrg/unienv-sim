@@ -32,7 +32,8 @@ explicit `local://` refs still read configured roots
 in place. `UNIENV_SIM_ASSETS_LOCAL` takes a platform path-separated root list.
 `UNIENV_SIM_ASSETS_POLICY=public-only` rejects non-public packages, including
 parts of a composite; gated downloads require accepting the dataset's terms
-and setting `HF_TOKEN`.
+and setting `HF_TOKEN`. Concurrent reads of different index revisions can
+record yank observations out of order; the next online index read refreshes them.
 
 By default, the resolver reuses a complete version if file sizes and mtimes match its stamp, otherwise warning and re-extracting online or refusing it offline.
 Strict mode (`UNIENV_SIM_ASSETS_STRICT=1` or `resolve(ref, strict=True)`) SHA-256 hashes every extracted file on a hit and raises `IntegrityError` if any content fails verification.

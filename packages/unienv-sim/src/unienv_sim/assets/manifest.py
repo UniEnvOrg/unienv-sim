@@ -29,10 +29,18 @@ class ResolvedAssetSource:
     path: Path
     package: Mapping | None = None
     context: Callable[[], AbstractContextManager] = nullcontext
+    retry: Callable[[], ResolvedAssetSource] | None = None
 
     @property
     def manifest_path(self):
-        return self.path / "manifest.json" if self.path.is_dir() else self.path
+        return self.path if self.path.name == "manifest.json" else self.path / "manifest.json"
+
+    def stamp(self):
+        try:
+            info = self.manifest_path.stat()
+        except FileNotFoundError:
+            return None
+        return info.st_dev, info.st_ino
 
 
 @dataclass(frozen=True)

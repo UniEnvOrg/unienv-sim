@@ -60,7 +60,7 @@ def _gated(repo):
 def _download(repo, filename, revision, token, destination):
     # local_dir avoids adding a second copy in the Hub download cache.
     from huggingface_hub import hf_hub_download
-    from huggingface_hub.errors import (GatedRepoError, RemoteEntryNotFoundError, RepositoryNotFoundError,
+    from huggingface_hub.errors import (GatedRepoError, HfHubHTTPError, RemoteEntryNotFoundError, RepositoryNotFoundError,
                                         RevisionNotFoundError)
 
     try:
@@ -70,8 +70,12 @@ def _download(repo, filename, revision, token, destination):
         raise _gated(repo) from exc
     except RevisionNotFoundError as exc:
         raise IntegrityError(f"Missing revision {repo}@{revision} for {filename}") from exc
-    except (RemoteEntryNotFoundError, RepositoryNotFoundError, FileNotFoundError) as exc:
+    except (HfHubHTTPError, RemoteEntryNotFoundError, RepositoryNotFoundError, FileNotFoundError) as exc:
         raise PackageNotFound(f"{repo}@{revision}: {filename} not found") from exc
+    except HfHubHTTPError as exc:
+        if exc.response is not None and exc.response.status_code in (401, 403):
+            raise PermissionError(f"Access denied to {repo}@{revision}: {filename}") from exc
+        raise
 
 
 def _metadata(repo, filename, revision, token):
@@ -416,10 +420,14 @@ def _asset_source(resolver, package):
         finally:
             _CONTEXT.reset(state)
 
+    def retry():
+        fresh = _Resolver(resolver.policy, resolver.offline, resolver.token, resolver.strict)
+        return _asset_source(fresh, fresh.resolve(package.ref))
+
     return ResolvedAssetSource(package.path, {
         "ref": package.ref, "id": package.id, "version": str(package.version), "tier": package.tier,
         **({"digest": package.digest} if package.repo != "local" else {}),
-    }, context)
+    }, context, retry if package.repo != "local" else None)
 
 
 def resolve_source(uri: str, package: Mapping | None) -> ResolvedAssetSource:
