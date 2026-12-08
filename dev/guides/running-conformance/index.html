@@ -8823,7 +8823,7 @@ The remote Blender benchmark uses <code>[python].blender</code> or <code>--host-
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMNI_KIT_ACCEPT_EULA</span><span class="o">=</span>YES<span class="w">  </span><span class="c1"># only if you accept NVIDIA's Isaac Sim EULA</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
 </code></pre></div>
-<p>Run from any working directory with Python 3.11+ on Linux. Install each backend's
+<p>Run from any working directory with Python 3.11+ and PyYAML on Linux. Install each backend's
 documented simulator extra and <code>pytest</code> in the corresponding interpreter. The
 Isaac interpreters must retain their upstream MuJoCo/Warp versions: install
 <code>pytest</code>, not the <code>conformance</code> extra, there. The runner overlays this checkout's
@@ -8869,19 +8869,24 @@ snapshot. An isolated conformance invocation remains report-only.</p>
 stable upstream releases. New versions and unavailable lookups are advisory:
 they do not change the nightly result, the support tier, or installed packages.
 Only simulator and renderer releases, or dependencies named in a backend's
-limitation or sharp-bits evidence, prompt a parity rescan.</p>
+upstream limitation ledger, prompt a parity rescan. A sharp-bits ledger is
+also considered if one is present; missing ledgers are silently ignored.</p>
 <p>The default asset jobs run portable package parity and open the bundled
 corpus's generated MJCF and USD in their native readers. Each selected
 physics backend also runs loaded parity against the canonical IR for the
 bundled box, arm and free base, the hosted fixture, and any checked-in asset
-manifests. Loaded parity requires coverage: a mismatch, failed load, or
-unavailable requested observation fails that backend's check. Nightly runs each
+manifests. A mismatch, failed load, or undocumented missing observation fails
+that backend's check. If every unavailable observation in an incomplete result
+is a coverage gap explicitly keyed to that backend's upstream ledger, the
+nightly summary lists it as documented incomplete without failing the job.
+The raw parity report remains incomplete. Nightly runs each
 loaded-parity job in the configured backend interpreter. Use <code>--asset-package</code> and <code>--corpus-source</code>
 to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
 rendering is checked by conformance. Where both roles advertise cloth surfaces, the
-pairing also projects stepped and masked cloth vertices. Add an in-use pair
+pairing also projects stepped and masked cloth vertices. Unsupported cloth
+routes record a <code>not_applicable</code> reason. Add an in-use pair
 with <code>--pair PHYSICS=RENDERER.VARIANT</code>. Blender is always hosted in its own
 interpreter.</p>
 <p><strong>Tiers.</strong> Verified requires passing conformance, no unresolved skips,

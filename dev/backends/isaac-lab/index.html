@@ -9782,6 +9782,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_isaaclab.py::test_deformable_warp_rgb_depth</code></td>
 </tr>
 <tr>
+<td><code>render.warp.split_cloth_surface</code></td>
+<td><strong>refused</strong>: Use fused Newton Warp for cloth depth, or split Kit RTX for depth and IDs.</td>
+<td>Isaac Lab 3.0.0's NewtonWarpRenderer binds a render resource and SceneDataProvider (newton_warp_renderer.py:471–479, 627–642). The offsets are for the render model's deformable visual paths (newton_manager.py:171–198), not the physics model. Newton 1.6.1's Warp render context uses model.tri_indices for topology and state.particle_q for live vertices (render_context.py:133–173). UniEnv's split Warp mirror updates rigid poses only (_visual_mirror.py:71–111); it does not bind MuJoCo cloth topology or update the render model's cloth vertices. A depth-only split request with MuJoCo 4.1.0 is therefore refused even without the separate cloth ID limitation.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
+<td>The UniEnv split Warp mirror can bind cloth topology and update vertices from the external physics world.</td>
+<td><code>test_isaaclab.py::test_deformable_warp_segmentation_refused</code></td>
+</tr>
+<tr>
 <td><code>render.warp.deformable_segmentation</code></td>
 <td><strong>refused</strong>: Request a different renderer for cloth or volume IDs; Warp supports rod IDs.</td>
 <td>The 3.0.0 renderer concepts describe general segmentation, not soft-triangle identity. Newton 1.6.1 publishes one synthetic triangle ID and the installed Lab mapper cannot resolve it to an individual deformable.</td>
