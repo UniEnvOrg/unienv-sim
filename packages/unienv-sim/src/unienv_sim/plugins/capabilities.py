@@ -180,6 +180,8 @@ class RenderCapabilities:
     renderers: Tuple[str, ...] = ("default",)
     outputs: FrozenSet[str] = frozenset({"rgb", "depth"})
     batched: bool = True
+    #: Build this variant on a visual-only copy, even with same-backend physics.
+    render_only: bool = field(default=False, kw_only=True)
     lighting: LightingCapabilities = LightingCapabilities()
     #: The core produces the advertised normal output from this variant's metric optical depth.
     depth_normals: bool = False

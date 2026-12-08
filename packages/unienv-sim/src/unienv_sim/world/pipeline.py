@@ -82,6 +82,12 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                    if route is not None and route[0] == name and self.renderer_for_route(route) is instance)
                     for cam, outputs in self._routes.items()}
                 _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
+        routes = {route for outputs in self._routes.values() for route in outputs.values() if route is not None}
+        self._render_only = frozenset(self.renderer_for_route(route) for route in routes
+                                      if self.capabilities[route[0]].for_variant(route[1]).render_only)
+        # Ranked-source copies of a fused route keep its full-batch semantics.
+        self._masked_renderers = self._render_only | frozenset(self.renderer_for_route(route) for route in routes
+                                                               if self.renderers[route[0]] is not world)
         self._configure_runtime_control()
 
     def routed_variants(self, backend_name: str) -> frozenset[str]:
@@ -92,6 +98,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
     def renderer_for_route(self, route: tuple[str, str]) -> Renderer:
         """Return the renderer instance for a (backend name, variant) route."""
         return self._routed_renderers.get(route, self.renderers[route[0]])
+
+    def _uses_render_mask(self, route):
+        return self.renderer_for_route(route) in self._masked_renderers
 
     def _split_renderers(self):
         for name, renderer in self.renderers.items():
@@ -258,23 +267,36 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             table = self._seg_lookups[key] = xp.asarray(self._segmentation.lookups[levels], device=device)
         return gather_ids(table, image)
 
+    def _ordered_split_builds(self):
+        # Nyx teardown invalidates sibling Genesis EGL contexts in the same
+        # process. Rebuild the dedicated render copy before those siblings.
+        return sorted(self._split_renderers(), key=lambda item: item[0] not in self._render_only)
+
     def _build(self, sample):
         self._runtime_dirty.clear()
         self._images.clear()
         self._pending.clear()
-        for renderer, (physics, visual) in self._split_renderers():
+        for renderer, (physics, visual) in self._ordered_split_builds():
             renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
             self.world.native_inputs.report.update(_renderer_native_report(renderer))
 
     def _update_scene(self, sample, mask):
-        for renderer, (physics, visual) in self._split_renderers():
-            if "_lighting" in sample.values and any(p.resamples for p in _renderer_lighting(renderer).values()):
-                # Masked reload retains the other rows' draws. Rebuild this split
-                # renderer from the retained batch (new HDR textures and a changed
-                # set of lights can require new native resources), not the physics.
-                renderer.build(self.world.scene, self.world.sampled_scene(), physics, visual, frozenset({"render"}))
+        builds = self._ordered_split_builds()
+        rebuild = {renderer for renderer, _ in builds if "_lighting" in sample.values
+                   and any(p.resamples for p in _renderer_lighting(renderer).values())}
+        # Recreate split siblings even when their own lighting is static. The
+        # physics scene is not in this list and is never rebuilt here.
+        backends = {renderer.backend_name for renderer in rebuild & self._render_only}
+        if backends:
+            rebuild.update(renderer for renderer, _ in builds if renderer.backend_name in backends)
+        retained = self.world.sampled_scene() if rebuild else None
+        for renderer, (physics, visual) in builds:
+            if renderer in rebuild:
+                # Masked reload retains the other rows' draws. Rebuild from
+                # the full retained sample, not just the reloaded rows.
+                renderer.build(self.world.scene, retained, physics, visual, frozenset({"render"}))
                 self.world.native_inputs.report.update(_renderer_native_report(renderer))
-                self._runtime_dirty.pop(renderer, None)  # the retained batch already includes pending edits
+                self._runtime_dirty.pop(renderer, None)
             else:
                 renderer.update_scene(sample, mask=mask)
 
@@ -325,8 +347,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         groups, overlays = self._group_requests(outputs)
         snapshots = {}
         for (backend, renderer), requests in groups.items():
-            # Extra instances of the fused backend use the same rows as that backend.
-            split = self.renderers[backend] is not world
+            split = renderer in self._masked_renderers
             self._run_group(backend, renderer, requests, split, split_mask if split else mask,
                             split_ids if split else ids, snapshots, primitives, result, selected)
         if overlays:

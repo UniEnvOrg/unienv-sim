@@ -94,7 +94,7 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
                              authored_materials=caps.for_variant(v).resolve_authored_materials) for v in variants}
     groups = {}
     for variant, handles in by_variant.items():
-        signature = []
+        signature = [caps.for_variant(variant).render_only]
         for entity, handle in handles.items():
             if handle.needs_variant_resolution:
                 handle.prepare()
@@ -109,7 +109,8 @@ def _ranked_render_assets(assets, backend, caps, variants, default, backdrops):
                 signature.append(backdrop.handle.representation_key())
                 handles = by_variant[variant] = Assets({**handles, BACKDROP: backdrop.handle}, "render")
         groups.setdefault(tuple(signature), []).append(variant)
-    return tuple(tuple(group) for group in groups.values()), by_variant
+    # Regular variants keep the first (potentially fused) instance.
+    return tuple(tuple(group) for key, group in sorted(groups.items(), key=lambda item: item[0][0])), by_variant
 
 
 @dataclass(frozen=True)
@@ -226,7 +227,7 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
     backdrop_plans = _plan_backdrops(scene, render)
     render_asset_variants, render_groups = {}, {}
     if (backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values())
-            or any(c.resolve_authored_materials for caps in capabilities.values() for c in (caps, *caps.variants.values()))):
+            or any(c.resolve_authored_materials or c.render_only for caps in capabilities.values() for c in (caps, *caps.variants.values()))):
         for name, caps in capabilities.items():
             if name not in plans and not any(a.needs_variant_resolution for a in assets.values()):
                 continue
