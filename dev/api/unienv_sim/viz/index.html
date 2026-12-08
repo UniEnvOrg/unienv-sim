@@ -1070,6 +1070,8 @@
       
         
       
+        
+      
     
     
     
@@ -1361,6 +1363,34 @@
     
   
     Recording and Replay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/blender-recording-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit a Recording in Blender
   
 
     
@@ -6909,6 +6939,8 @@
       
         
       
+        
+      
     
     
     
@@ -6976,6 +7008,34 @@
     
   
     api
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    layout
   
 
     
@@ -9008,6 +9068,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#unienv_sim.viz.env_layout" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;env_layout
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9054,6 +9125,14 @@
             <td>
               <div class="doc-md-description">
                 <p>Opt-in, world-frame debug drawing shared by cameras, viewers and backend windows.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="unienv_sim.viz.layout" href="layout/#unienv_sim.viz.layout">layout</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Portable XY layouts for displaying a subset of a batched world.</p>
               </div>
             </td>
           </tr>
@@ -9131,6 +9210,27 @@
     </table>
 
 
+
+
+<p><span class="doc-section-title">Functions:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            env_layout (unienv_sim.viz.env_layout)" href="#unienv_sim.viz.env_layout">env_layout</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Map selected global environment IDs to XYZ offsets in selection order.</p>
+                </div>
+              </td>
+            </tr>
+      </tbody>
+    </table>
 
 
 
@@ -10612,6 +10712,30 @@ The environment loop retains ownership of simulation stepping.</p>
 
 </div>
 
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.viz.env_layout" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">env_layout</span>
+
+
+<a href="#unienv_sim.viz.env_layout" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">env_layout</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">layout</span><span class="o">=</span><span class="s1">'grid'</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">max_envs</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Map selected global environment IDs to XYZ offsets in selection order.</p>
+<p><code>mask</code> is a one-dimensional boolean mask. Grid and row layouts are
+compact (unselected IDs take no space). An explicit layout maps global
+IDs to finite XYZ offsets in metres. <code>max_envs</code> caps selected rows
+before laying them out; <code>None</code> leaves the selection uncapped.</p>
+
+
+    </div>
+
+</div>
 
 
 

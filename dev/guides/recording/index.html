@@ -16,7 +16,7 @@
         <link rel="prev" href="../eef-control/">
       
       
-        <link rel="next" href="../remote-hosting/">
+        <link rel="next" href="../blender-recording-export/">
       
       
         
@@ -1072,6 +1072,8 @@
       
         
       
+        
+      
     
     
     
@@ -1487,6 +1489,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../blender-recording-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit a Recording in Blender
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -7015,6 +7045,8 @@
       
         
       
+        
+      
     
     
     
@@ -7082,6 +7114,34 @@
     
   
     api
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/viz/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    layout
   
 
     
@@ -8806,6 +8866,7 @@ staging but does not touch other active recorders or completed episodes.</p>
 </code></pre></div>
 <p>State replay compares per-env spaces with <code>check_compatible()</code> before writes, including coordinates, units, masks and metadata for slot and deformable state. Canonical asset content hashes are also checked by default (<code>verify_assets=False</code> opts out), and optional derived fields are not written into another solver. Render snapshots are separately validated before applying state. Use <code>restore_render=False</code> if the target world intentionally has other or no cameras. A valid state replay is exact in canonical coordinates, not in pixels or native solver internals. Some valid state transitions still require a compatible slot/reload mode.</p>
 <p><code>EpisodeRenderer</code> composes only the selected renderer roles. It takes batched L0 poses, uses canonical FK when necessary, restores camera/light values and builds the same render pipeline as split rendering. The source physics simulator is never constructed or stepped; renderers may still use their own internal dependencies. <code>outputs={"front": {"rgb": None, "depth": None}}</code> requests passes beyond RGB. Capabilities and fallback policies still apply, and native physics or fused-only compositor contributions are not replayed. Use a <code>HostConfig</code> for Blender's Python environment as for any split renderer.</p>
+<p>To bake editable animation instead of rendering frames, see <a href="../blender-recording-export/">Edit a recording in Blender</a>.</p>
 <p><code>Viewer.from_episode(ep, port=8080)</code> opens a frame slider, with <code>-1</code> for the initial state. It can display saved RGB or accept <code>renderer=playback</code> for fresh camera images. The caller owns both the <code>Episode</code> and the optional <code>EpisodeRenderer</code>; keep them open until the viewer closes.</p>
 <h2 id="native-only-recording-and-two-pass-rendering">Native-only recording and two-pass rendering<a class="headerlink" href="#native-only-recording-and-two-pass-rendering" title="Permanent link">&para;</a></h2>
 <p>Use <code>RecordingNode(world, directory=..., level="L2", canonical=False)</code> to store native checkpoints
@@ -8981,13 +9042,13 @@ in both the frozen scene metadata and its separate build report.</p>
         
         
           
-          <a href="../remote-hosting/" class="md-footer__link md-footer__link--next" aria-label="Next: Remote Hosting">
+          <a href="../blender-recording-export/" class="md-footer__link md-footer__link--next" aria-label="Next: Edit a Recording in Blender">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Remote Hosting
+                Edit a Recording in Blender
               </div>
             </div>
             <div class="md-footer__button md-icon">

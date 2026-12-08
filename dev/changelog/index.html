@@ -1070,6 +1070,8 @@
       
         
       
+        
+      
     
     
     
@@ -1361,6 +1363,34 @@
     
   
     Recording and Replay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/blender-recording-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit a Recording in Blender
   
 
     
@@ -6955,6 +6985,8 @@
       
         
       
+        
+      
     
     
     
@@ -7022,6 +7054,34 @@
     
   
     api
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/viz/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    layout
   
 
     
@@ -8664,6 +8724,8 @@
 <ul>
 <li><strong>Warp contact conditioning and diagnostics:</strong> MJWarp and MJX-Warp warn at build about low mixed sliding friction with float32 pyramidal Newton. Neither backend changes the solver or refuses the scene. Opt in to <code>debug_checks</code> to diagnose non-finite canonical state without adding work to default steps or reads. MJX-Warp compiles net-contact sensors only for requested bodies; contact capacity remains the caller's responsibility. Drain earlier JAX work before Warp capture and recompute reference inertia constants only for edited rows.</li>
 <li><strong>Genesis 1.4.6 parity</strong>: point/weld loops and position/velocity/effort drives are now declared separately. Added a measured FEM beam approximation for rods, PBD/MPM particle attachments, native contact and lidar reads and opt-in native ContactForce and a raw shaft-effort native element (not an actuator-effort provider) (KinematicTaxel is not a pressure implementation). Whole-batch checkpoints and a separate raster debug pass are available; masked L2 and process-global SAP volume self-contact remain unclaimed. Entity-wide mesh cooking maps to Genesis hull/decomposition options without changing mixed-collider defaults. Uniform <code>convex_hull</code> now uses one hull where the former Genesis MJCF object-import threshold (0.15) could trigger decomposition. Genesis is pinned to <code>&gt;=1.4.6,&lt;1.4.7</code> pending upstream compatibility work.</li>
+<li><strong>Blender deformables</strong>: live and baked surfaces use native smooth shading by default, with a flat opt-out. Exports open as ordinary Blender projects with the recording scene active.</li>
+<li><strong>Blender recording export</strong>: bake L0 episodes into editable <code>.blend</code> files with verifiable <code>sim</code> animation, per-row Cycles and EEVEE light linking and native packed geometry bakes (optional relative cache bundles). Bake in-process or through a local Blender interpreter and render an optional live overview using the same batched layout as the Viewer. Identical suns are shared across large grids; verification now checks per-row light links and reports missing external bake directories.</li>
 <li><strong>Genesis GPU vendors</strong>: Genesis routes rigid ROCm PyTorch physics through upstream's experimental <code>gs.amdgpu</code> backend and records the unverified status. Nyx declares Vulkan interop on NVIDIA CUDA and upstream-documented AMD ROCm/HIP (AMD hardware unverified here), and accepts a scene-wide <code>gpu_vendor</code> option. Nyx reports <code>render_api="vulkan"</code> (<code>graphics="nyx"</code> remains accepted). Madrona stays NVIDIA CUDA-only; raster uses vendor-neutral OpenGL/EGL.</li>
 <li><strong>Isaac Lab deformables</strong>: canonical cloth and volume state on Kit/PhysX and Newton, plus approximate Newton cable state on canonical rod vertices. Isaac Lab's experimental proxy config keeps mixed-scene rigid bodies on MJWarp and deformables on VBD. Kit adds explicit link pins and RTX rendering; Newton adds fused Warp RGB and metric depth. Unsupported constraints and outputs are refused, and calibration reports measure solver differences.</li>
 <li><strong>Isaac Lab deformable parity</strong>: native PhysX cloth/volume self-contact, linear-in-batch clone collision grouping, Newton native cable pins and USD damping, Newton cloth/volume kinematic pins and self-contact, Warp normals and rod segmentation. Warp soft colours are reported as dropped. Batched Kit deformables size the PhysX pair buffer quadratically and raise the soft open-file limit automatically. Gap-limited PhysX volume self-contact is reported as approximated; loaded Newton nodal pins are not exact.</li>

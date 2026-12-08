@@ -1070,6 +1070,8 @@
       
         
       
+        
+      
     
     
     
@@ -1361,6 +1363,34 @@
     
   
     Recording and Replay
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/blender-recording-export/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Edit a Recording in Blender
   
 
     
@@ -6902,6 +6932,8 @@
       
         
       
+        
+      
     
     
     
@@ -6969,6 +7001,34 @@
     
   
     api
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/viz/layout/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    layout
   
 
     
@@ -11910,6 +11970,11 @@ can force a documented path for verification.</p>
 <td>Scene editing by nodes</td>
 <td>Frozen at <code>make_world</code>; editable at any time; contributions at construction only</td>
 <td>Decided: nodes add, remove or replace scene elements while they are constructed; the scene freezes at <code>make_env</code> / first build / <code>freeze_scene()</code>, then validation and spaces run on it; reading spaces before the freeze is an error; elements record their owner. Runtime value edits deferred.</td>
+</tr>
+<tr>
+<td>Blender recording export</td>
+<td>Add a shot IR; bake renderer placement; export only pixels</td>
+<td>Decided: consume canonical L0 packets through <code>EpisodeRenderer</code> and bake the Blender renderer's placement into editable transforms and native Geometry Nodes animation bakes. An explicit shared layout offsets each env; direct lights are linked per row, and <code>sim/</code> is verifiable while users edit surrounding Blender data directly. Pack bakes by default; very large bakes can use a native relative bundle. A local Blender interpreter can reopen disk-backed episodes from a different Python environment.</td>
 </tr>
 <tr>
 <td>Sensors</td>
