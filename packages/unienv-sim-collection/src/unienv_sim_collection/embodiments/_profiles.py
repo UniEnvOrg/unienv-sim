@@ -54,6 +54,12 @@ ARMS: Mapping[str, ArmControl] = {
     "fr3": ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4),
 }
 EEFS: Mapping[str, EefControl] = {
+    "robotiq_2f85": EefControl(gripper=GripperProfile(
+        # The single position command drives the equality coordinate. The
+        # right joint follows the closed mechanism, not a second servo.
+        joints=("left_driver_joint",), scale=(.45,), offset=(.45,),
+        width=.085, depth=.035, finger_width=.022, finger_thickness=.004,
+        approach_axis=(0., 0., 1.), open_axis=(1., 0., 0.), pads=("left_pad", "right_pad"))),
     "franka_hand": EefControl(gripper=GripperProfile(
         joints=("finger_joint1", "finger_joint2"), scale=(-.02, -.02), offset=(.02, .02),
         width=.08, depth=.02, finger_width=.022, finger_thickness=.01,

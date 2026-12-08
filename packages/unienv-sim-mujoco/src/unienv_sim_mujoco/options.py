@@ -2,6 +2,7 @@
 
 import math
 from collections.abc import Mapping
+from xml.etree import ElementTree as ET
 
 from unienv_sim.plugins import BackendSpec, get_backend
 from unienv_sim.scene.spec import SceneSpec
@@ -145,3 +146,23 @@ def apply_physics_options(opt: mj.MjOption, scene: SceneSpec, step: float, parse
     for key, value in parsed.items():
         setattr(opt, key, value)
     apply(mj, opt, values, backend, native=native, implied=implied)
+
+
+def scene_option_differences(path, source, scene, backend, subject):
+    """Report authored solver choices discarded by native attachment, not XML defaults."""
+    from unienv_sim.assets._resources import resource_files
+    from unienv_sim.assets.loss_policy import ASSET_RULES
+
+    authored = {field for dep in resource_files(path) if dep.suffix.lower() in {".xml", ".mjcf"} and dep.is_file()
+                for option in ET.parse(dep).getroot().findall("option") for field in option.attrib}
+    for field in ("integrator", "cone", "impratio"):
+        if field not in authored:
+            continue
+        before, after = getattr(source, field), getattr(scene, field)
+        if before != after:
+            if field in ENUMS:
+                names = {code: name for name, code in enum_values(mj, field).items()}
+                before, after = names[int(before)], names[int(after)]
+            yield ASSET_RULES.decide("asset.physics_option.scene_owned", f"{subject}/option/{field}",
+                                    detail=f"authored {before}; scene {after}",
+                                    consumer=f"{backend}:physics", role="physics")

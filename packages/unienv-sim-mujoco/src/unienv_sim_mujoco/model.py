@@ -307,7 +307,7 @@ def _declared_contact_pairs(composition, prefix="", *, scale=1.):
             yield from _native_contact_pairs(child, full_prefix, scale=scale)
 
 
-def _verbatim_composite(handle, backend):
+def _verbatim_composite(handle, backend, *, visit_source=lambda path, child, part: None, prefix=""):
     """Attach each selected native part once, keeping one collision namespace."""
     from unienv_sim.assets.composition import CompositionMismatch
     from .composition_overrides import apply_composition_overrides
@@ -322,7 +322,11 @@ def _verbatim_composite(handle, backend):
                    composition.names[j.parent][0] != composition.names[j.child][0]}
     for name, part in composition.parts.items():
         source = None if part.composition is not None and part.composition.realization == "verbatim" else part.file("mjcf")
-        child = _verbatim_composite(part, backend) if source is None else native_spec(source)
+        key = f"{prefix}{name}"
+        child = (_verbatim_composite(part, backend, visit_source=visit_source, prefix=f"{key}/")
+                 if source is None else native_spec(source))
+        if source is not None and part.native:
+            visit_source(source, child, key)
         if source is not None and part.overrides != type(part.overrides)():
             apply_composition_overrides(child, part.unpatched_part_ir(), part.selected_part_ir(), part.overrides)
         _materialize_parent_excludes(child)
@@ -388,16 +392,24 @@ def _check_composite(spec, handle, backend, *, path=None, transport_losses=()):
     handle.record_composition_check(certify_realization(composition, actual, backend, toolchain=(backend, mj.__version__),
                                                         inputs=inputs, native_differences=diffs, transport_losses=transport_losses))
 
-def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity=False):
+def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity=False, record_option=lambda item: None):
     from .scaling import scale_spec
+
+    from .options import scene_option_differences
+
+    def visit_source(path, source, subject):
+        for item in scene_option_differences(path, source.option, parent.option, backend, subject):
+            record_option(item)
 
     composition = handle.composition
     if composition is not None and composition.realization == "verbatim":
-        child = _verbatim_composite(handle, backend)
+        child = _verbatim_composite(handle, backend, visit_source=visit_source)
         _check_composite(child, handle, backend)
         handle.prepare()
     else:
         child = native_spec(path)
+        if handle.native:
+            visit_source(path, child, handle.ir.name)
         if composition is not None:
             if composition.realization == "supplied" and handle.native and handle.overrides != type(handle.overrides)():
                 from unienv_sim.assets.overrides import apply_overrides

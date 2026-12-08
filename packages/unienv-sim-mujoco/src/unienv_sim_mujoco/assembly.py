@@ -59,7 +59,7 @@ def attach_visual(parent, path, part, handle, *, pose=None):
 
 
 def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *,
-                    render_only, split_slots, slot_modes, backend, backdrop_geometry=None, part_factory=Part):
+                    render_only, split_slots, slot_modes, backend, backdrop_geometry=None, part_factory=Part, record_option=lambda entity, item: None):
     """Compose role-specific assets, leaving MjSpec editable through stage 2."""
     validate_scene_scales(scene, backend)
     parts, ordinary, slots, split_owner, visuals = {}, {}, {}, {}, []
@@ -81,7 +81,8 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         if not render_only:
             composition = handle.composition
             path = None if composition is not None and composition.realization == "verbatim" else handle.file("mjcf")
-            attach_physics(spec, path, part, pose, handle, backend=backend, disable_gravity=disable_gravity)
+            attach_physics(spec, path, part, pose, handle, backend=backend, disable_gravity=disable_gravity,
+                           record_option=lambda item: record_option(key, item))
         if "render" in roles:
             visual = visual_assets[key].file("mjcf")
             if render_only or visual != path:

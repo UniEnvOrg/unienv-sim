@@ -541,6 +541,17 @@ def _comparison_for_replay(expected, actual):
     return rename_ir(actual, aliases, {})
 
 
+def require_part_constraints(canonical, selected, consumer, name):
+    """A collision variant cannot redefine the closed chain used by the graft check."""
+    for field, label, key in (("loop_closures", "loop closure", lambda c: c.name),
+                              ("couplings", "joint coupling", lambda c: c.follower)):
+        expected = {key(c): c for c in getattr(canonical, field)}
+        actual = {key(c): c for c in getattr(selected, field)}
+        for item, constraint in expected.items():
+            if actual.get(item) != constraint:
+                raise CompositionMismatch(f"{consumer}: part {name!r} selected source must preserve {label} {item!r}")
+
+
 def _semantic_differences(expected, actual):
     def close(a, b):
         return isclose(a, b, rel_tol=1e-5, abs_tol=1e-7)
