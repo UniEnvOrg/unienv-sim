@@ -61,6 +61,29 @@ def test_mjcf_multiple_joints_actuators_masks_exclude_and_json():
     assert not validate_ir(ir)
 
 
+def test_mjcf_legacy_solmix_on_included_default_suggests_migration(tmp_path):
+    pytest.importorskip("mujoco")
+    model = tmp_path / "main.xml"
+    defaults = tmp_path / "defaults.xml"
+    model.write_text('<mujoco><include file="defaults.xml"/><worldbody><geom size=".1"/></worldbody></mujoco>')
+    defaults.write_text('<mujocoinclude>\n<default><geom solmix=".5"/></default>\n</mujocoinclude>')
+    with pytest.raises(AssetError) as exc:
+        get_importer("mjcf").load(model)
+    diag, = exc.value.diagnostics
+    assert diag.code == "MJCF_REMOVED_SOLMIX"
+    assert diag.file == str(defaults) and diag.line == 2 and "option.solmix" in diag.hint
+
+
+def test_mjcf_contact_mix_is_scene_option_not_asset_property(tmp_path):
+    pytest.importorskip("mujoco")
+    model = tmp_path / "model.xml"
+    model.write_text('<mujoco><option fricmix="min" solmix="series"/>'
+                     '<worldbody><geom size=".1"/></worldbody></mujoco>')
+    result = get_importer("mjcf").load(model)
+    diag = next(d for d in result.diagnostics if d.code == "MJCF_SCENE_CONTACT_MIX")
+    assert diag.severity == "warning" and "PhysicsSpec.backends" in diag.hint
+
+
 @pytest.mark.parametrize(("suffix", "body", "code", "line"), [
     ("urdf", '<robot>\n<link name="a">\n</robot>', "URDF_READ_ERROR", 3),
     ("urdf", '<robot>\n<link name="a"><visual><geometry><mesh filename="absent.obj"/></geometry></visual></link>\n</robot>',

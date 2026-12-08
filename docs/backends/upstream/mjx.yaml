@@ -20,18 +20,17 @@
   recheck_when: MJX changes the render context or its output contract.
   probe: test_mjx.py::test_mjx_warp_native_renderer_produces_rgb_and_metric_depth
 - feature: render.warp_camera_clipping
-  rung: refused
-  fallback: Use the standalone MJWarp renderer for canonical camera near/far clipping.
+  rung: mapped
+  fallback: Use native MJX-Warp near/far planes for a raw render context; keep canonical per-camera clipping on the split MJWarp route.
   reason: >-
-    The [4.0.1 batch rendering guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering) and
-    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) do not describe per-camera clipping.
-    In the installed MJX-Warp 4.0.1 `third_party/mujoco_warp/_src/render_util.py` and `render.py`, perspective rays
-    start at the camera, and `znear` does not reject a closer intersection. The GPU probe still sees foreground at
-    0.15 m with a 0.5 m near plane; discarding that pixel cannot expose the 1.75 m target behind it.
-    UniEnv therefore does not declare a native MJX-Warp camera role.
-  checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
-  recheck_when: A supported API can clip perspective rays while preserving the visible geometry and packed camera output.
-  probe: test_mjx.py::test_mjx_warp_public_render_context_does_not_clip_foreground
+    The [4.1 batch rendering guide](https://mujoco.readthedocs.io/en/4.1.0/mjx.html#batch-rendering) and Warp
+    [near-clipping change](https://github.com/google-deepmind/mujoco_warp/pull/1820) describe the native route.
+    Installed `mjx.create_render_context` uses the host model's global clip planes. The CUDA probe clips a foreground
+    surface at 0.15 m, exposes the target at 1.75 m in both rows, then clips that target with a 1 m far plane.
+    A raw context is model-wide, not a UniEnv camera role with independent clip settings.
+  checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
+  recheck_when: MJX exposes independent clip values for each camera within a context.
+  probe: test_mjx.py::test_mjx_warp_public_render_context_clips_model_wide
 - feature: deformable.flex
   rung: mapped
   fallback: Select `impl="warp"` for rods, cloth and volumes with canonical vertex state and link attachments.

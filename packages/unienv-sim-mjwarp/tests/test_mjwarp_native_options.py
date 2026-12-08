@@ -22,3 +22,18 @@ def test_mjoption_reaches_warp_translation():
         observe(evidence, mj, model.opt, 'mjwarp', translated.opt)
         assert evidence._native_effective['physics']['option']['noslip_iterations'] == 3
         assert evidence._native_effective['physics']['option']['gravity'] == pytest.approx([0, 0, -9.81])
+
+
+@pytest.mark.parametrize(('field', 'value'), [('fricmix', 'geometric'), ('solmix', 'series')])
+def test_standalone_warp_does_not_consume_contact_mix_options(field, value):
+    pytest.importorskip('mujoco_warp')
+    from unienv_sim import make_world
+    from unienv_sim.conformance.scenes import contact_scene
+
+    # MJX's vendored Warp has these options; the standalone 4.1.0 wheel does not.
+    world = make_world(contact_scene(), physics='mjwarp', options={'option': {field: value}})
+    try:
+        with pytest.raises(ValueError, match=rf'{field}.*does not consume'):
+            world.freeze_scene()
+    finally:
+        world.close()
