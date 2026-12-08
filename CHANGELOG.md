@@ -8,6 +8,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
 - **Runtime writes**: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or `runtime_body_properties=True`. Ad hoc writes to paid body-property fields require `runtime_body_properties=True`; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's `runtime_control=True`; native light edits stay available without opt-in.
 
+- **Collection grasp utilities**: deterministic host-side parallel-jaw candidates from canonical collisions and catalogue metadata, a bounded in-memory cache backed by disk, and XBArray grasp ranking with optional batched IK reach scoring.
 - **Runtime validation:** GPU state, actuator and property writes no longer synchronize to scan numeric inputs; callers must supply valid values and restore only trusted native packets. Genesis checks park safety at build, not every tick or frame. Host inputs retain numeric validation before upload. Newton restitution maps device coefficients to contact damping on the device, without validating their contents.
 
 - **Contact 1.1**: `partner=(entity, bodies)` measures per-body world force from only the selected counterpart. Supported on MuJoCo, MJWarp, both MJX implementations (including `FuncContact`), Genesis and Isaac Lab Kit/Newton rigid solvers. A solved non-touching pair reports zero.

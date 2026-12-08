@@ -5,13 +5,27 @@ import numpy as np
 import pytest
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_interface.space import BoxSpace, DictSpace
-
-from unienv_sim_collection import policies
-from unienv_sim_collection.policies import (FAILURE, ActionMap, Check, Combined, EntryTCP, Fn, Graph,
-                                           Hold, ObsMap, RefFuncPolicy, RefPolicy, Slot, compile_graph,
-                                           goto, move_object, repeat)
 from unienv_sim.scene.spec import Pose
 from unienv_sim.state.kinematics import compose_pose
+from unienv_sim_collection import policies
+from unienv_sim_collection.policies import (
+    FAILURE,
+    ActionMap,
+    Check,
+    Combined,
+    EntryTCP,
+    Fn,
+    Graph,
+    Hold,
+    ObsMap,
+    RefFuncPolicy,
+    RefPolicy,
+    Slot,
+    compile_graph,
+    goto,
+    move_object,
+    repeat,
+)
 
 
 @pytest.fixture(params=("numpy", "torch", "jax"))
@@ -185,8 +199,16 @@ def test_remote_policy_masked_reset():
 def test_no_policy_implementation_imports_simulator_or_backend_packages():
     # The policy layer may use portable pose/diagnostic helpers and UniEnv interfaces.
     permitted = {"unienv_interface.policy", "unienv_interface.space", "unienv_sim.scene.spec",
-                 "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay"}
-    stdlib = {"collections.abc", "dataclasses", "math", "types", "typing"}
+                 "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay",
+                 "unienv_sim.controllers.ik_model", "unienv_sim.assets.ir", "unienv_sim"}
+    stdlib = {"__future__", "collections", "collections.abc", "dataclasses", "hashlib", "json", "math", "types", "typing"}
+    host_only = {"geometry.py": {"numpy", "trimesh", "unienv_sim.assets._kinematics",
+                                 "unienv_sim.assets.exporters._mesh"},
+                 "_identity.py": {"os.path", "pathlib", "unienv_sim.assets._resources", "unienv_sim.assets._stat_cache",
+                                  "unienv_sim.assets.manifest", "unienv_sim.assets.asset"},
+                 "cache.py": {"numpy", "pathlib", "weakref", "unienv_sim.assets.cache_store",
+                              "unienv_sim.assets._resources", "unienv_sim.assets._stat_cache", "unienv_sim.assets.manifest",
+                              "xbarray.transformations.rotation_conversions.base"}}
     for path in Path(policies.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.Import):
@@ -202,4 +224,5 @@ def test_no_policy_implementation_imports_simulator_or_backend_packages():
             if isinstance(node, ast.ImportFrom) and node.module == "xbarray":
                 assert {alias.name for alias in node.names} <= {"ComputeBackend", "get_backend_from_tensor"}
                 continue
-            assert all(name in permitted | stdlib for name in names), (path, node.lineno, names)
+            allowed = host_only.get(path.name, set()) if path.parent.name == "grasp_providers" else set()
+            assert all(name in permitted | stdlib | allowed for name in names), (path, node.lineno, names)
