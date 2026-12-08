@@ -7,6 +7,7 @@ from dataclasses import dataclass
 import numpy as np
 from unienv_interface.space import DictSpace
 from unienv_sim.assets.asset import Assets
+from unienv_sim.errors import NativeStateMismatch
 from unienv_sim.scene.sample import SceneSample, mask_ids
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
@@ -430,6 +431,11 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._require_checkpoint()
         ids = self.env_ids(mask)
         payload = self._checkpoint.validate(fields, len(ids), self._checkpoint_layout(), lambda value, _: to_numpy(value))
+        for name, choice in payload["choices"].items():
+            slot = self.slot_specs[name]
+            if slot_choice_out_of_range(choice, len(slot.choices), allow_empty=slot.allow_empty).any():
+                path = f"_native.mujoco.choices.{name}"
+                raise NativeStateMismatch("index", f"{path}: checkpoint index out of range", path=path)
         commit = self.stage_native_controller_write(payload.pop("controllers"), mask)
         if not len(ids):
             return

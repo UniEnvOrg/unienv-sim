@@ -219,6 +219,9 @@ class StatePacking:
             fields = {key: value for key, value in fields.items() if key != f.NATIVE}
         fields, commit_controller = self.stage_controller_write(fields, mask)
         rows = self._rows(mask)
+        if self._soft_scene:
+            for name, data in fields.items():
+                self._soft_scene.validate_host_write(name, data, len(rows))
         updates = self._checked(fields, rows)
         if not len(rows) or not updates:
             if write_native:

@@ -414,7 +414,10 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._state_changed(rows)
 
     def _state_changed(self, rows, *, updates=None):
-        self._valid_contacts[rows] = False
+        if len(rows) == self.batch_size:
+            self._valid_contacts.zero_()
+        else:
+            self._valid_contacts[rows] = False
         for reading in self._checkpoint_readings.values():
             reading.valid = False
         self._cache = None
@@ -442,6 +445,10 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         for name, bind in self._soft.items():
             if bind.beam and len(rows):
                 bind.beam.place(rows, sample.values[name]["pose"])
+
+    def _validate_reset_sample(self, sample):
+        if self._soft_scene:
+            self._soft_scene.validate_reset_sample(sample)
 
     def apply_reset_sample(self, sample, mask=None):
         rows = self._rows(mask)

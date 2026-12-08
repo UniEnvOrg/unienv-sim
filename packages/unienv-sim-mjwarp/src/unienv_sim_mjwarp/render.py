@@ -439,7 +439,7 @@ class RayRenderer:
         if not n or not signature:
             return result
         full = n == self.batch_size or bool(self._splats)
-        rows = slice(None) if n == self.batch_size else self._tensor(ids, torch.long)
+        rows = slice(None) if n == self.batch_size else self._upload_rows(ids)
         with self._cuda():
             self._ensure_render_transforms(tuple(name for name, _ in signature), ids, rows)
             ranges = {}

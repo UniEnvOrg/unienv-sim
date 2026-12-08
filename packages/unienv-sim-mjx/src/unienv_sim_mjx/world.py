@@ -440,17 +440,15 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return indices[:int(count)]
 
     def state(self, mask: jax.Array | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
-        if include_native:
-            return {**self.state(mask), **self.native_state(mask)}
+        ids = self._row_ids(mask) if mask is not None else None
         state = self._require_state()
         if self._cached is None or self._cached[0] is not state:
             self._cached = state, self.func_world.state(state)
         result = self._cached[1]
-        if mask is not None:
-            ids = self._row_ids(mask)
-            if len(ids) != self.batch_size:
-                result = self._gather_packed(result, ids)
-        return self.overlay_controller_state(result, mask)
+        if ids is not None and len(ids) != self.batch_size:
+            result = self._gather_packed(result, ids)
+        result = self.overlay_controller_state(result, mask, rows=ids)
+        return {**result, **self._native_state_rows(ids)} if include_native else result
 
     def _gather_packed(self, tree, ids):
         if not len(ids):
@@ -481,13 +479,15 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return self._checkpoint.space({**self._checkpoint_payload(), "controllers": self.native_controller_arrays()})
 
     def native_state(self, mask=None):
+        return self._native_state_rows(self._row_ids(mask) if mask is not None else None)
+
+    def _native_state_rows(self, ids):
         self._require_checkpoint()
-        ids = self._row_ids(mask)
         payload = self._checkpoint_payload()
-        if len(ids) != self.batch_size:
+        if ids is not None and len(ids) != self.batch_size:
             payload = self._gather_packed(payload, ids)
         # Immutable JAX arrays are safe snapshots until a later state replaces them.
-        return self._checkpoint.pack({**payload, "controllers": self.native_controller_arrays(mask)})
+        return self._checkpoint.pack({**payload, "controllers": self.native_controller_arrays(rows=ids)})
 
     def _checkpoint_payload(self):
         state = self._require_state()
@@ -505,7 +505,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         state = self._require_state()
         layout = {**self._checkpoint_payload(), "controllers": self.native_controller_arrays()}
         native = self._checkpoint.validate(fields, len(ids), layout, lambda value, _: jax.device_put(value, self.device))
-        commit = self.stage_native_controller_write(native.pop("controllers"), mask)
+        commit = self.stage_native_controller_write(native.pop("controllers"), mask, rows=ids)
         if not len(ids):
             return
         if len(ids) == self.batch_size:
@@ -536,7 +536,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         ids = self._row_ids(mask)
         if not len(ids):
             return
-        fields, commit = self.stage_controller_write(fields, mask)
+        fields, commit = self.stage_controller_write(fields, mask, rows=ids)
         updates = {}
         for name, values in fields.items():
             patch = {}

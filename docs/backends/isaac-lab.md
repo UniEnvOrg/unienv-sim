@@ -497,9 +497,9 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   The ledger and `isaac_restitution_reference` in the BuildReport identify
   these as fixture measurements, not a runtime restitution predictor. The
   compiled binding verifies that every body has a shape for body-wide edits;
-  runtime-only edits also record the approximation. Use authored scene values
-  or host arrays in `[0, 1]` for restitution writes; device tensors are refused
-  rather than silently clamped or transferred.
+  runtime-only edits also record the approximation. Supply restitution in
+  `[0, 1]`. Host values are checked before upload; device values go straight
+  to the device damping conversion without a validation readback.
   Time-varying USD restitution is
   refused: the [3.0.0 Newton schema API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html)
   and installed `apply_mujoco_collision` write constant `mjc:solref` values;

@@ -147,7 +147,8 @@ def _assert_fixed_box_teleport_moves_collision(backend, isaac_world):
                        physics=backend, num_envs=2)
     initialize(world)
     world.write_state({"support": {"root_pose": [[1, 0, 0, 1, 0, 0, 0]]}}, mask=[False, True])
-    world.write_state({"support": {"root_twist": [[1, 0, 0, 0, 0, 0]]}}, mask=[False, True])
+    with pytest.raises(ValueError, match="fixed"):
+        world.write_state({"support": {"root_twist": [[1, 0, 0, 0, 0, 0]]}}, mask=[False, True])
     np.testing.assert_allclose(host(world.state()["support"]["root_pose"])[:, :3], [[0, 0, 0], [1, 0, 0]])
     for _ in range(100):
         world.step()
@@ -923,6 +924,8 @@ def test_host_state_validation_and_mutable_host_mask(isaac_backend, isaac_world)
     possible = {f.JOINT_POS: old[f.JOINT_POS][:1] + .08}
     for field, bad, message in (
         (f.JOINT_VEL, np.zeros((2, 2)), "shape"),
+        (f.JOINT_VEL, np.full_like(old[f.JOINT_VEL][:1], np.nan), "Nonfinite"),
+        (f.ROOT_POSE, np.zeros((1, 7)), "Zero quaternion"),
         (f.ROOT_POSE, np.zeros((1, 6)), "shape"),
         (f.ROOT_TWIST, np.ones((1, 5)), "shape"),
     ):
@@ -1813,7 +1816,6 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
 
     from unienv_sim import Asset, Choice, ObjectSpec, Pose, SceneSpec
     from unienv_sim.conformance.scenes import asset, contact_scene, host, initialize
-    from unienv_sim.errors import UnsupportedError
     from unienv_sim_isaaclab.components import BodyProperties
 
     scene = contact_scene()
@@ -1836,8 +1838,8 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
     if source != "geometry":
         if source == "runtime":
             device_input = world.backend.asarray([[.5], [.5]], device=world.device)
-            with pytest.raises(UnsupportedError, match="supplied on the CPU"):
-                props.set("box", "restitution", device_input)
+            props.set("box", "restitution", device_input)
+            np.testing.assert_allclose(host(props.get("box", "restitution")), [[.5], [.5]], atol=1e-6)
         props.set("box", "restitution", [[0.], [0.]])
         props.set("box", "restitution", [[.9]], mask=[False, True])
         np.testing.assert_allclose(host(props.get("box", "restitution")), [[0.], [.9]], atol=1e-6)

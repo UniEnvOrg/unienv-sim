@@ -45,11 +45,16 @@ class Cuda:
             return super()._row_ids(mask)
         return self._rows(mask)
 
+    def _upload_rows(self, ids):
+        # The row array is freshly allocated on CPU. Enqueue the transfer
+        # without a stream synchronization to wait for the indices.
+        return torch.from_numpy(ids).to(self.device, dtype=torch.long, non_blocking=True)
+
     def _rows(self, mask):
         if mask is None:
             return slice(None)
         if isinstance(mask, (np.ndarray, list, tuple)) or isinstance(mask, torch.Tensor) and mask.device.type == "cpu":
-            return self._tensor(mask_ids(mask, self.batch_size), torch.long)
+            return self._upload_rows(mask_ids(mask, self.batch_size))
         return self._mask(mask).nonzero(as_tuple=True)[0]
 
     def _capture(self, fn):

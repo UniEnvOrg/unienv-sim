@@ -2,9 +2,10 @@
 import torch
 
 from unienv_sim.state import fields as f
+from unienv_sim.state.arrays import host_array
 from unienv_sim.state.layout import quaternion_slices, slot_asset_key, slot_entity
 from unienv_sim.state.slots import (
-    assign_active_choices, empty_slot_alias, merge_slot_alias, validate_slot_rows,
+    assign_active_choices, empty_slot_alias, merge_slot_alias, slot_choice_out_of_range, validate_slot_rows,
 )
 
 
@@ -17,16 +18,34 @@ def checked_state(world, fields, rows):
             if key in f.OPTIONAL_FIELDS:
                 continue
             leaf = space[key]
-            array = world.backend.asarray(value, device=world.device)
+            # Keep CPU tensors in Torch (including dtypes NumPy cannot represent).
+            if isinstance(value, torch.Tensor):
+                host = value if value.device.type == "cpu" else None
+            else:
+                host = host_array(value)
+            array = torch.as_tensor(host) if host is not None else world.backend.asarray(value, device=world.device)
             shape = (len(rows), *leaf.shape[1:])
             if key in (f.SLOT_CHOICE, f.ACTIVE):
                 validate_slot_rows(array, shape, backend=world.backend, name=name, activity=key == f.ACTIVE)
             elif array.shape != shape:
                 raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(array.shape)}")
-            array = array.to(dtype=leaf.dtype, copy=True)
             norms = [slice(3, 7)] if key == f.ROOT_POSE else []
             if key == f.JOINT_POS:
                 norms.extend(quaternion_slices(world.asset_ir(name)))
+            if host is not None:
+                if key == f.SLOT_CHOICE:
+                    slot = world.slot_specs[name]
+                    if slot_choice_out_of_range(array, len(slot.choices), allow_empty=slot.allow_empty).any():
+                        raise ValueError(f"Invalid slot choice for {name!r}")
+                array = array.to(dtype=leaf.dtype)
+                if array.is_floating_point() and not array.isfinite().all():
+                    raise ValueError(f"Nonfinite state for {name}.{key}")
+                if (key == f.ROOT_TWIST and name not in world._choices and name not in world._variant_names
+                        and world._rigids[name].fixed and array.any()):
+                    raise ValueError(f"Cannot set nonzero twist on fixed entity {name!r}")
+                if any((array[:, coords].norm(dim=-1) == 0).any() for coords in norms):
+                    raise ValueError(f"Zero quaternion for {name}.{key}")
+            array = array.to(dtype=leaf.dtype, device=world.device, copy=True)
             for coords in norms:
                 array[:, coords] /= array[:, coords].norm(dim=-1, keepdim=True)
             patch[key] = array

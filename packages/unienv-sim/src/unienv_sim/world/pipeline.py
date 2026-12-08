@@ -9,6 +9,7 @@ import numpy as np
 from unienv_interface.backends import get_backend_from_tensor
 
 from ..scene.parity import FallbackItem
+from ..scene.sample import mask_ids
 from ..scene.spec import CameraSpec
 from ..state.arrays import to_numpy
 from ..state.fields import BODY_POSE, ROOT_POSE
@@ -39,7 +40,11 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         """Renderers keyed by backend. Fused physics uses the world itself, without a sync."""
         self.world = world
         self.renderers = dict(renderers)
-        self.render_mask = render_mask
+        # Route row selection lives on the host. Transfer a configured device
+        # mask once at build, not during every render.
+        self.render_mask = None if render_mask is None else to_numpy(render_mask).copy()
+        if self.render_mask is not None:
+            mask_ids(self.render_mask, world.batch_size)
         self.default = default if default is not None else next(iter(renderers), None)
         self.capabilities = (capabilities if capabilities is not None else
                              {name: getattr(r, "render_capabilities", r.capabilities) for name, r in renderers.items()})
@@ -324,7 +329,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             return pose
         mask = np.zeros(world.batch_size, dtype=bool)
         mask[ids] = True
-        state = world.state(mask=world.backend.asarray(mask, device=world.device))
+        state = world.state(mask=mask)
         packed = {camera.mount[0]: {k: to_numpy(v) for k, v in state[camera.mount[0]].items()}}
         bodies = to_numpy(world.body_poses(camera.mount[0], state))
         return mounted_camera_pose(camera.mount, pose, packed, asset_ir=world.asset_ir,
@@ -334,12 +339,20 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
     def _render(self, outputs, mask):
         world = self.world
         ids = world.env_ids(mask)
-        split_ids = np.intersect1d(ids, world.env_ids(self.render_mask), assume_unique=True)
-        split_mask = None
-        if len(split_ids) != world.batch_size:
-            split_np = np.zeros(world.batch_size, dtype=bool)
-            split_np[split_ids] = True
-            split_mask = split_np  # renderer may live on another device/backend
+
+        def host_mask(rows):
+            if len(rows) == world.batch_size:
+                return None
+            selected = np.zeros(world.batch_size, dtype=bool)
+            selected[rows] = True
+            return selected
+
+        fused_mask = mask if mask is None or isinstance(mask, np.ndarray) else host_mask(ids)
+        if self.render_mask is None:
+            split_ids, split_mask = ids, fused_mask
+        else:
+            split_ids = ids[self.render_mask[ids]]
+            split_mask = fused_mask if len(split_ids) == len(ids) else host_mask(split_ids)
         result = {camera: {} for camera in outputs}
         selected = {}
         debug = any("rgb_debug" in keys for keys in outputs.values())
@@ -348,7 +361,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         snapshots = {}
         for (backend, renderer), requests in groups.items():
             split = renderer in self._masked_renderers
-            self._run_group(backend, renderer, requests, split, split_mask if split else mask,
+            self._run_group(backend, renderer, requests, split, split_mask if split else fused_mask,
                             split_ids if split else ids, snapshots, primitives, result, selected)
         if overlays:
             self._composite_overlays(overlays, outputs, primitives, result, selected)

@@ -6,7 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
-- **Runtime validation:** GPU state, actuator and property writes no longer synchronize to scan numeric inputs; callers must supply valid values and restore only trusted native packets. Genesis checks park safety at build, not every tick or frame. Newton restitution accepts authored values or host arrays, and refuses device tensors instead of silently coercing them.
+- **Runtime validation:** GPU state, actuator and property writes no longer synchronize to scan numeric inputs; callers must supply valid values and restore only trusted native packets. Genesis checks park safety at build, not every tick or frame. Host inputs retain numeric validation before upload. Newton restitution maps device coefficients to contact damping on the device, without validating their contents.
 
 - **Contact 1.1**: `partner=(entity, bodies)` measures per-body world force from only the selected counterpart. Supported on MuJoCo, MJWarp, both MJX implementations (including `FuncContact`), Genesis and Isaac Lab Kit/Newton rigid solvers. A solved non-touching pair reports zero.
 

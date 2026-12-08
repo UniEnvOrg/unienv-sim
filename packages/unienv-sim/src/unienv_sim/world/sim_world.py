@@ -196,6 +196,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         mask = np.zeros(self.batch_size, dtype=bool)
         mask[ids] = True
         sample = self.sampler.sample(phase, mask)
+        if phase == "reset":
+            self._validate_reset_sample(sample)
         if self.render_pipeline is not None:
             self.render_pipeline._preserve_runtime(sample, self._scene_values if previous is None else previous)
             self.render_pipeline._resampled_lighting(sample)
@@ -516,6 +518,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def reset_envs(self, mask: Any = None) -> None:
         """Clear transient solver state (warm starts, contact caches) of the selected envs."""
 
+    def _validate_reset_sample(self, sample: SceneSample) -> None:
+        """Check already-host sampled data before merging it or mutating the engine."""
+
     def apply_reset_sample(self, sample: SceneSample, mask: Any = None) -> None:
         """Apply reset-time non-state overrides (mass, scale, actuator gains, deformable pose, etc.).
 
@@ -550,17 +555,17 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Backend helper: overlay registered controller L1 spaces on the native state space."""
         return self._controller_state.space(space)
 
-    def overlay_controller_state(self, state: StateDict, mask: Any = None) -> StateDict:
+    def overlay_controller_state(self, state: StateDict, mask: Any = None, *, rows=None) -> StateDict:
         """Backend helper: overlay controller L1 state (outside the backend's native state cache)."""
-        return self._controller_state.state(state, mask)
+        return self._controller_state.state(state, mask, rows=rows)
 
-    def stage_controller_write(self, fields: StateDict, mask: Any = None):
+    def stage_controller_write(self, fields: StateDict, mask: Any = None, *, rows=None):
         """Backend helper: split off validated controller writes, returning (native_fields, commit).
 
         Call ``commit()`` only after successfully writing the native fields. These three helpers
         let backends expose generic controller replay state without allocating controller buffers.
         """
-        native, updates = self._controller_state.stage(fields, mask)
+        native, updates = self._controller_state.stage(fields, mask, rows=rows)
         return native, lambda: self._controller_state.commit(updates)
 
     def _require_native_state(self, detail=None, *, implemented=True):
@@ -596,20 +601,22 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Restore native state without applying the portable setters."""
         self._require_native_state(implemented=False)
 
-    def native_controller_arrays(self, mask=None):
+    def native_controller_arrays(self, mask=None, *, rows=None):
         """Core-owned leaves for backends building a native checkpoint."""
         values = self._controller_state.values
-        if mask is None or not values:
+        if (mask is None and rows is None) or not values:
             return values
-        rows = self.backend.asarray(self._row_ids(mask), dtype=self.backend.default_index_dtype, device=self.device)
+        if rows is None:
+            rows = self._row_ids(mask)
+        rows = self.backend.asarray(rows, dtype=self.backend.default_index_dtype, device=self.device)
         return {entity: {key: value[rows] for key, value in leaves.items()} for entity, leaves in values.items()}
 
-    def stage_native_controller_write(self, values, mask=None):
+    def stage_native_controller_write(self, values, mask=None, *, rows=None):
         """Restore checked controller leaves after the native backend commits."""
         from ..state.fields import CONTROLLER
 
         _, updates = self._controller_state.stage({entity: {CONTROLLER: fields} for entity, fields in values.items()},
-                                                  mask)
+                                                  mask, rows=rows)
         return lambda: self._controller_state.commit(updates)
 
     @property

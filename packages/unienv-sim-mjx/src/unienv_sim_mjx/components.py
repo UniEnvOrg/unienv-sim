@@ -5,6 +5,7 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.errors import UnienvSimError
+from unienv_sim.state.arrays import host_array
 from unienv_sim.components.contracts import (
     contact_partner, refuse_contact_partner, select_contact_bodies, validate_contact_endpoints,
 )
@@ -165,22 +166,27 @@ def _coefficient_writes(name, index, value, timestep, xp):
     return [(name, index, solref), ("geom_solimp", index, solimp)]
 
 
-def property_columns(host, bids, prop, values):
-    """Validate host-side component/SceneSpec writes, then expand by native column."""
+def _validate_host_properties(host, bids, prop, values):
+    """Check host values without staging native writes."""
     if np.any(~np.isfinite(values) | (values < 0)):
         raise ValueError(f"mjx: invalid {prop}; expected finite nonnegative values")
     if prop == "restitution" and np.any(values >= 1):
         raise ValueError("mjx: restitution must be less than 1")
+    if prop == "mass":
+        inertial = [bid >= 0 and host.body_mass[bid] > 0 for bid in bids]
+        if np.any((values > 0) != inertial):
+            raise ValueError("mjx: cannot add or remove an inertial body")
+
+
+def property_columns(host, bids, prop, values):
+    """Validate SceneSpec writes, then expand by native column."""
+    _validate_host_properties(host, bids, prop, values)
     writes = []
     for i, (bid, (name, index)) in enumerate(zip(bids, _columns(host, bids, prop))):
         v = values[:, i]
         if prop == "mass":
-            inertial = bid >= 0 and host.body_mass[bid] > 0
-            if np.any((v > 0) != inertial):
-                raise ValueError("mjx: cannot add or remove an inertial body")
-            if not inertial:
-                continue
-            writes.append((name, index, v))
+            if bid >= 0 and host.body_mass[bid] > 0:
+                writes.append((name, index, v))
         else:
             writes.extend(_coefficient_writes(name, index, v, host.opt.timestep, np))
     return writes
@@ -238,8 +244,12 @@ class FuncBodyProperties(FuncWorldNode):
         return result
 
     def set(self, state, values, mask=None):
-        values = jnp.asarray(values, dtype=state.data.qpos.dtype)
         expected = (self.world.batch_size, len(self.bids))
+        # A JAX array passed here may be an abstract value during tracing.
+        if not isinstance(values, jax.core.Tracer):
+            if (host := host_array(values)) is not None and host.shape == expected:
+                _validate_host_properties(self.world.host_template, self.bids, self.prop, host)
+        values = jnp.asarray(values, dtype=state.data.qpos.dtype)
         if values.shape != expected:
             raise ValueError(f"mjx: expected body properties of shape {expected}, got {values.shape}")
         mask = self.world._mask(mask)
@@ -261,6 +271,8 @@ class BodyProperties(FamilyBodyProperties):
         w = self.world
         func = FuncBodyProperties(w.func_world, entity, prop)
         ids = w._row_ids(mask)
+        if (host := host_array(values)) is not None and host.shape == (len(ids), len(func.bids)):
+            _validate_host_properties(w._host, func.bids, prop, host)
         values = w._packed(values, ids, (len(func.bids),), w._dtype)
         if len(ids):
             w.world_state = func.set(w._require_state(), values, w._mask(mask))

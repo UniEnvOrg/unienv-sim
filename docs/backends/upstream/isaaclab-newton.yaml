@@ -1,6 +1,6 @@
 - feature: contact.rigid_restitution
   rung: approximated
-  fallback: Translate authored or host-array per-shape restitution to a 20 ms MuJoCo solref with the shared damping model. Runtime device-array coefficients are refused; use PhysX if the native coefficient is required.
+  fallback: Translate authored or live per-shape restitution to a 20 ms MuJoCo solref with the shared damping model. Device-array coefficients are converted on-device without validation readback. Use PhysX when native restitution is required.
   reason: The Newton 1.6.1 SolverMuJoCo reference lists shape_material_restitution as unsupported. The Isaac Lab 3.0.0 schema reference and installed MujocoCollisionCfg author mjc:solref. At 5 ms, a 0.6 m drop with request 0.9 measured effective e=0.170 (error 0.730), versus 0.134 at the old 10 ms constant and 0.268 on the reference MuJoCo path. Contact-pair mixing prevents an exact conversion; forcing solmix in the independent probe caused energy gain.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: The explicit-solref RAW mode or ModelFlags notification changes, or SolverMuJoCo consumes the native restitution scalar and passes a drop probe.

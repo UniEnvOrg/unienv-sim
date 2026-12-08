@@ -12,6 +12,7 @@ from unienv_interface.space import DictSpace
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.scene import RobotSpec
 from unienv_sim.state import fields as f
+from unienv_sim.state.arrays import host_array
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import compose_pose, link_pose_map
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space, slot_active_space, slot_choice_space
@@ -765,11 +766,16 @@ class IsaacWorld(SimWorld, Renderer):
             self._target_ids[key] = plan
         ids, cols, all_columns = plan
         rows = self._rows(mask)
-        host = not isinstance(values, torch.Tensor) or values.device.type == "cpu"
-        values = torch.as_tensor(values, dtype=torch.float32) if host else self._array(values)
+        if isinstance(values, torch.Tensor):
+            host = values if values.device.type == "cpu" else None
+        else:
+            host = host_array(values)
+        values = torch.as_tensor(host, dtype=torch.float32) if host is not None else self._array(values)
+        if host is not None and not values.isfinite().all():
+            raise ValueError("Expected finite actuator values")
         if values.shape != (len(rows), len(ids)):
             raise ValueError("Expected actuator values with shape (selected rows, selected actuators)")
-        values = values.to(self.device) if host else values
+        values = values.to(self.device) if host is not None else values
         if len(rows) and ids:
             self._cache = None
             for bind, selected in self._bindings(entity, rows):

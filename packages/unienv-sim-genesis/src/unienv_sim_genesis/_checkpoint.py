@@ -2,7 +2,6 @@
 from importlib.metadata import version
 
 import torch
-from unienv_sim.errors import NativeStateMismatch
 from unienv_sim.world.native_checkpoint import NativeCheckpoint
 
 from ._upstream import (
@@ -64,12 +63,9 @@ class GenesisCheckpoint(NativeCheckpoint):
 
     def restore(self, packet):
         w = self.world
-        def convert(value, leaf):
-            if leaf.device.type == "cpu" and isinstance(value, torch.Tensor) and value.device.type != "cpu":
-                raise NativeStateMismatch("schema", "Genesis checkpoint host metadata must be supplied on the CPU")
-            return torch.as_tensor(value, device=leaf.device)
-
-        payload = self.validate(packet, 1, self.layout(), convert)
+        # The 1.5 codec used a CUDA bool leaf for `modified`. Only those
+        # packets transfer to the CPU; freshly captured flags are already there.
+        payload = self.validate(packet, 1, self.layout(), lambda value, leaf: torch.as_tensor(value, device=leaf.device))
         payload = _map(payload["batch"], lambda a: a[0])
         commit = w.stage_native_controller_write(payload.pop("controllers"))
         restore_batch_checkpoint(self.scene, payload.pop("scene"), self.template)

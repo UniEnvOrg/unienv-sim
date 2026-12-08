@@ -147,8 +147,12 @@ def test_native_checkpoint_validates_schema(create_world, sim_backend, physics):
         group[path[-1]] = change(host(group[path[-1]]).copy())
 
     params = ("parameters", "body_mass")
-    for path, change, reason in ((params, lambda a: a[..., :-1], "schema"),
-                                 (params, lambda a: a.astype(np.int32), "schema")):
+    invalid = [(params, lambda a: a[..., :-1], "schema"),
+               (params, lambda a: a.astype(np.int32), "schema")]
+    if sim_backend in ("mujoco", "mjwarp"):
+        invalid.extend([(("choices", "options"), lambda a: np.full_like(a, 99), "index"),
+                        (("choices", "options"), lambda a: np.full_like(a, -3), "index")])
+    for path, change, reason in invalid:
         packet = world.native_state()
         replace_leaf(packet, path, change)
         with pytest.raises(NativeStateMismatch) as refused:
@@ -219,6 +223,11 @@ def test_native_batch_checkpoint(create_world, sim_backend, physics, record_prop
     expected = world.state()
     world.set_actuator_targets("arm", "position", [[-.4], [.4]], actuator_ids=[1])
     world.write_state({"arm": {f.CONTROLLER: {"fixture": controller + 1.}}})
+    if sim_backend == "genesis" and str(world.device).startswith("cuda"):
+        # The previous Genesis layout captured this upstream host flag on CUDA.
+        scene_state = saved[f.NATIVE]["genesis"]["batch"]["scene"]
+        assert scene_state["modified"].device.type == "cpu"
+        scene_state["modified"] = scene_state["modified"].to(world.device)
     world.write_state({f.NATIVE: saved[f.NATIVE]})
     _assert_tree(world.state(), {k: v for k, v in saved.items() if k != f.NATIVE})
     for _ in range(20):

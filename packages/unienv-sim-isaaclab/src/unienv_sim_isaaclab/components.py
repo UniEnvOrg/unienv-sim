@@ -4,7 +4,7 @@ import torch
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim import NativeElement
-from unienv_sim.errors import unsupported
+from unienv_sim.state.arrays import host_array
 from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
@@ -155,16 +155,18 @@ class BodyProperties(BodyPropertiesContract):
 
     def _set_sampled(self, entity, prop, values, mask=None):
         w = self.world
-        if prop == "restitution" and w.uses_newton:
-            if not (isinstance(values, (list, tuple, np.ndarray))
-                    or isinstance(values, torch.Tensor) and values.device.type == "cpu"):
-                raise unsupported(PHYSICS_RULES, "physics.isaac.restitution.unsupported", f"entity/{entity}",
-                                  "isaaclab-newton: restitution coefficients must be supplied on the CPU; "
-                                  "author restitution in the scene or pass a host array in [0, 1].",
-                                  consumer=f"{w.backend_name}:physics", role="physics")
-            host_values = np.asarray(values)
-            if not np.all(np.isfinite(host_values) & (host_values >= 0.) & (host_values <= 1.)):
-                raise ValueError("isaaclab-newton: restitution must lie in [0, 1]")
+        host = host_array(values)
+        if host is not None:
+            with np.errstate(over="ignore", invalid="ignore"):
+                host = host.astype(np.float32, copy=False)
+            valid = np.isfinite(host) & (host >= 0.)
+            if prop == "restitution":
+                valid &= host <= 1.
+            elif prop == "mass":
+                valid &= host > 0.
+            if not valid.all():
+                domain = {"restitution": "in [0, 1]", "mass": "positive"}.get(prop, "nonnegative")
+                raise ValueError(f"{w.backend_name}: {prop} must be finite and {domain}")
         rows = w._rows(mask)
         values = w._array(values).contiguous()
         if entity in w._choices:

@@ -85,6 +85,9 @@ def test_body_properties(create_world, sim_backend, physics):
         assert_equal(props.get("box", "mass", ~mask), before[~mask])
         with pytest.raises((ValueError, TypeError)):
             props.set("box", "mass", [[5.]], mask)
+        if sim_backend in {"mjx", "isaaclab", "isaaclab-newton", "ovphysx"}:
+            with pytest.raises(ValueError, match="mass"):
+                props.set("box", "mass", [[5.], [-1.]], mask)
         assert_close(props.get("box", "mass", mask), [[1.5], [4.]])
         props.set("box", "mass", np.full((3,1), 2.))
         assert_close(props.get("box", "mass"), [[2.], [2.], [2.]])

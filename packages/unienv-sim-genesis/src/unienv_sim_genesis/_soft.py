@@ -8,8 +8,10 @@ import torch
 
 from unienv_interface.backends import NumpyComputeBackend
 from unienv_sim.assets.deformables import RestGeometry, rest_geometry
+from unienv_sim.scene.dist import Dist
 from unienv_sim.scene.spec import DeformableSpec
 from unienv_sim.state import fields as f
+from unienv_sim.state.arrays import host_array
 from unienv_sim.state.kinematics import rotate
 
 from ._rod import Beam
@@ -162,6 +164,7 @@ class SoftScene:
         radii = {key: set() for key in configs}
         damping = {key: set() for key in configs}
         particle_bounds = {"mpm": [], "sph": []}
+        self._reset_mpm = {}
         hash_particles = {"pbd": 0, "sph": 0}
         for spec in world.scene.deformables:
             rest = (world.rest_geometry(spec.name) if physics else
@@ -194,7 +197,10 @@ class SoftScene:
             damping[model].add(spec.material.damping)
             if model in particle_bounds:
                 n = spec.initial_particles if spec.initial_particles is not None else len(rest.vertices)
-                particle_bounds[model].append(_particle_bounds(rest.vertices[:n], poses))
+                if n or model == "sph":
+                    particle_bounds[model].append(_particle_bounds(rest.vertices[:n], poses))
+                if n and physics and model == "mpm" and spec.resample_on == "reset" and isinstance(spec.pose, Dist):
+                    self._reset_mpm[spec.name] = rest.vertices[:n]
         for key in ("pbd", "sph", "mpm"):
             if len(radii[key]) > 1 and "particle_size" not in configs[key]:
                 raise ValueError(f"genesis: {key} needs one particle diameter per scene; set options['{key}']['particle_size']")
@@ -226,15 +232,6 @@ class SoftScene:
         for key, bounds in particle_bounds.items():
             if bounds:
                 _set_domain_bounds(key, bounds, configs[key])
-        if physics and particle_bounds["mpm"]:
-            mpm = configs["mpm"]
-            density = mpm["grid_density"]
-            lower, upper = np.rint(density * np.asarray((mpm["lower_bound"], mpm["upper_bound"])))
-            for lo, hi in particle_bounds["mpm"]:
-                # Genesis indexes the full 3x3x3 stencil before enforcing its boundary.
-                if np.any(np.floor(lo * density - .5) < lower) or np.any(np.floor(hi * density - .5) + 2 > upper):
-                    raise ValueError("genesis: initial active MPM position outside the grid stencil; "
-                                     "enlarge options['mpm']['lower_bound'] / ['upper_bound'] at build")
         if len(damping["fem"]) > 1 and "damping" not in configs["fem"]:
             raise ValueError("genesis: FEM damping is solver-wide; set options['fem']['damping']")
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
@@ -245,6 +242,35 @@ class SoftScene:
         configs["fem"]["max_vertex_constraints"] = max(constraints, configs["fem"].get("max_vertex_constraints", 64))
         self.options = {f"{model}_options": option(getattr(gs.options, SOFT_GROUPS[model]), configs[model], model)
                         for model in ("pbd", "sph", "mpm", "fem")}
+        mpm = self.options["mpm_options"]
+        self._grid_density = mpm.grid_density
+        self._grid_cells = np.rint(self._grid_density * np.asarray((mpm.lower_bound, mpm.upper_bound)))
+        if physics:
+            for lo, hi in particle_bounds["mpm"]:
+                self._check_mpm((lo, hi))
+
+    def _check_mpm(self, points):
+        # Upstream indexes the full 3x3x3 stencil before enforcing its boundary.
+        base = np.floor(np.asarray(points, dtype=np.float32) * self._grid_density - .5)
+        lower, upper = self._grid_cells
+        if not ((base >= lower) & (base + 2 <= upper)).all():
+            raise ValueError("genesis: active MPM position outside the grid stencil; "
+                             "enlarge options['mpm']['lower_bound'] / ['upper_bound'] at build")
+
+    def validate_reset_sample(self, sample):
+        for name, vertices in self._reset_mpm.items():
+            if name in sample.values:
+                self._check_mpm(_particle_bounds(vertices, sample.values[name]["pose"]))
+
+    def validate_host_write(self, name, fields, nrows):
+        binding = self.bindings.get(name)
+        if binding is None or binding.model != "mpm":
+            return
+        pos = host_array(fields.get(f.PARTICLE_POS))
+        active = host_array(fields.get(f.PARTICLE_ACTIVE))
+        shape = (nrows, binding.spec.max_particles)
+        if pos is not None and active is not None and pos.shape == (*shape, 3) and active.shape == shape:
+            self._check_mpm(pos[active.astype(bool, copy=False)])
 
     def add(self, scene, cameras, folder):
         for entry in self.entries:

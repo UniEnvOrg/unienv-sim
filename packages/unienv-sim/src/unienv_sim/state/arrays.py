@@ -14,3 +14,13 @@ def to_numpy(value, *, backend=None):
     if hasattr(value, "__dlpack__") and not isinstance(value, np.ndarray):
         return get_backend_from_tensor(value).to_numpy(value)
     return np.asarray(value)
+
+
+def host_array(value):
+    """View inputs already on the host, never download a device array."""
+    device = getattr(value, "__dlpack_device__", None)
+    if device is not None and device()[0] != 1:  # kDLCPU
+        return None
+    if device is not None or isinstance(value, (np.ndarray, np.generic, list, tuple, float, int, bool)):
+        return to_numpy(value)
+    return None

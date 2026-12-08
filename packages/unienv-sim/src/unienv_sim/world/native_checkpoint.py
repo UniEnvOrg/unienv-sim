@@ -57,8 +57,8 @@ class NativeCheckpoint:
     def pack(self, payload):
         return {NATIVE: {self.backend: _checkpoint_keys(payload)}}
 
-    def validate(self, fields, n, layout, convert):
-        """Check packet metadata; native arrays are trusted engine state."""
+    def validate(self, fields, n, layout, convert, *, check_host_leaf=None):
+        """Check packet metadata and optionally validate host leaves before conversion."""
 
         def fail(reason, detail, path):
             name = ".".join(path)
@@ -77,6 +77,8 @@ class NativeCheckpoint:
                 fail("schema", f"incompatible checkpoint shape; expected {shape}", path)
             if hasattr(value, "dtype") and _dtype_name(value.dtype) != _dtype_name(template.dtype):
                 fail("schema", f"incompatible checkpoint dtype; expected {template.dtype}", path)
+            if check_host_leaf is not None:
+                check_host_leaf(path, value)
             try:
                 arr = convert(value, template)
             except (TypeError, ValueError, RuntimeError, OverflowError) as exc:

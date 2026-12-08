@@ -44,13 +44,13 @@ class ControllerState:
                                        device=device, metadata=existing.metadata)
         return DictSpace(xp, spaces, device=device, metadata=native.metadata)
 
-    def state(self, native, mask):
+    def state(self, native, mask, *, rows=None):
         # Backends may cache this tree for the whole tick. Detach its mapping
         # shells, not the array leaves (which may be large or on a GPU).
         result = {entity: dict(fields) for entity, fields in native.items()}
         if not self.values:
             return result
-        ids = None if mask is None else self.world._row_ids(mask)
+        ids = rows if rows is not None else (None if mask is None else self.world._row_ids(mask))
         for entity, controllers in self.values.items():
             values = {name: arr[:] if ids is None else arr[ids] for name, arr in controllers.items()}
             for arr in values.values():
@@ -59,12 +59,12 @@ class ControllerState:
             result[entity][CONTROLLER] = values
         return result
 
-    def stage(self, fields, mask):
+    def stage(self, fields, mask, *, rows=None):
         """Validate and split a partial write; return native fields and a deferred L1 update."""
         updates = {}
         if not any(CONTROLLER in values for entity, values in fields.items() if entity != NATIVE):
             return fields, updates
-        ids = self.world._row_ids(mask)
+        ids = self.world._row_ids(mask) if rows is None else rows
         xp, device = self.world.backend, self.world.device
         remaining = {}
         for entity, values in fields.items():
@@ -87,8 +87,8 @@ class ControllerState:
                 elif len(ids):
                     # Stage an independent value; older state snapshots and failed
                     # native writes must not see this scatter.
-                    rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=device)
-                    updates[entity, name] = xp.at(old)[rows].set(arr, copy=True)
+                    indices = xp.asarray(ids, dtype=xp.default_index_dtype, device=device)
+                    updates[entity, name] = xp.at(old)[indices].set(arr, copy=True)
         return remaining, updates
 
     def commit(self, updates):
