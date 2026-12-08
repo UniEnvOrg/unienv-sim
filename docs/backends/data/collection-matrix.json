@@ -2388,7 +2388,6 @@
           0,
           0
         ],
-        "unmasked_rows_unchanged": true,
         "build_generation_unchanged": true,
         "probe_z_m": [
           0.7396330237388611,
@@ -2397,7 +2396,8 @@
           -0.07767698168754578,
           -0.07767698168754578,
           -0.07767698168754578
-        ]
+        ],
+        "unmasked_choices_unchanged": true
       }
     },
     "mjwarp": {
@@ -2440,7 +2440,6 @@
           0,
           0
         ],
-        "unmasked_rows_unchanged": true,
         "build_generation_unchanged": true,
         "probe_z_m": [
           0.7396329641342163,
@@ -2449,7 +2448,8 @@
           -0.07767713069915771,
           -0.07767713069915771,
           -0.07767713069915771
-        ]
+        ],
+        "unmasked_choices_unchanged": true
       }
     },
     "mjx": {
@@ -2471,7 +2471,8 @@
         "fallback": "fresh world with one fixed S1 table",
         "fallback_envs": 1,
         "fresh_world_probe_z_m": 0.7396332025527954
-      }
+      },
+      "code": "slot.unsupported"
     },
     "genesis": {
       "status": "pass",
@@ -2513,7 +2514,6 @@
           0,
           0
         ],
-        "unmasked_rows_unchanged": true,
         "build_generation_unchanged": true,
         "probe_z_m": [
           0.7398920655250549,
@@ -2522,7 +2522,8 @@
           -0.07767713069915771,
           -0.07767713069915771,
           -0.07767713069915771
-        ]
+        ],
+        "unmasked_choices_unchanged": true
       }
     },
     "isaaclab": {
@@ -2565,7 +2566,6 @@
           0,
           0
         ],
-        "unmasked_rows_unchanged": true,
         "build_generation_unchanged": true,
         "probe_z_m": [
           0.7400000691413879,
@@ -2574,7 +2574,8 @@
           -0.07394569367170334,
           -0.07394569367170334,
           -0.07394569367170334
-        ]
+        ],
+        "unmasked_choices_unchanged": true
       }
     },
     "isaaclab-newton": {
@@ -2617,7 +2618,6 @@
           0,
           0
         ],
-        "unmasked_rows_unchanged": true,
         "build_generation_unchanged": true,
         "probe_z_m": [
           0.739632785320282,
@@ -2626,7 +2626,8 @@
           -0.08429902791976929,
           -0.08429902791976929,
           -0.08429902791976929
-        ]
+        ],
+        "unmasked_choices_unchanged": true
       }
     },
     "ovphysx": {
@@ -2669,7 +2670,6 @@
           0,
           0
         ],
-        "unmasked_rows_unchanged": true,
         "build_generation_unchanged": true,
         "probe_z_m": [
           0.7400000691413879,
@@ -2678,7 +2678,8 @@
           -0.07394569367170334,
           -0.07394569367170334,
           -0.07394569367170334
-        ]
+        ],
+        "unmasked_choices_unchanged": true
       }
     }
   }
