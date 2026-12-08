@@ -111,8 +111,11 @@ def _with_sample(method, endpoint, sample, *args, **kw):
 
 
 def _with_retained_sample(method, endpoint, sample, retained, *args, **kw):
+    sample = open_sample(sample)
+    if method == "apply_reset_sample":
+        endpoint.obj._validate_reset_sample(sample)
     endpoint.obj.adopt_scene_sample(open_sample(retained))
-    return _with_sample(method, endpoint, sample, *args, **kw)
+    return _forward(method, endpoint, sample, *args, **kw)
 
 
 class _Op(NamedTuple):
