@@ -92,11 +92,6 @@ def test_camera_codec_defaults_select_only_the_requested_camera():
             "image": {"codec": "rgb-delta", "sources": ["wrist"], "key_interval": 12},
             "depth": {"codec": "depth-xor", "sources": ["wrist"], "key_interval": 12},
         }
-        # On kind-only nightlies the defaults can be constructed, but source
-        # negotiation is covered only when the extension is present.
-        from unienv_interface.remote import protocol
-        if not hasattr(protocol, "STREAM_SOURCE_VERSION"):
-            pytest.skip("UniEnv does not yet support source-scoped stream offers")
         with server.connect(stream_codecs=defaults) as client:
             assert client.negotiated_stream_codecs == defaults
             proxy = client.env("task")

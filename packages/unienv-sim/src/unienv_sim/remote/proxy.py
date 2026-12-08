@@ -110,7 +110,7 @@ class _Remote:
         return self._call("render", requests, mask=mask)
 
     def _render_chunks(self, requests, mask, draw):
-        ceiling = self._session.check().max_frame_size
+        ceiling = self._session.max_frame_size
         # Leave room for framing and metadata. Ordinary replies still use one
         # call and retain their direct wire buffers.
         limit = ceiling - ceiling // 16

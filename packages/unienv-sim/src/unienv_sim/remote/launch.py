@@ -102,6 +102,7 @@ class Session:
             except BaseException:
                 transport.close()
                 raise
+            self.max_frame_size = self.client.max_frame_size
             self.proxy = self.client.transformation(spec.name)
         except BaseException:
             self.close()
@@ -165,10 +166,8 @@ class Session:
     def check(self):
         if self.failure is not None:
             raise HostCallUncertain(self.failure)
-        client = self.client
-        if client is None:
+        if self.client is None:
             raise ConnectionError("This simulator host is closed")
-        return client
 
     def call(self, op, *args, **kwargs):
         self.check()

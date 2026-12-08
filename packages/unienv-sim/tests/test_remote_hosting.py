@@ -69,45 +69,56 @@ def test_render_chunks_use_negotiated_frame_limit():
     from types import SimpleNamespace
 
     from unienv_interface.remote import RemoteServer
+    from unienv_interface.transformations import IdentityTransformation
+    from unienv_sim.remote.launch import Session
     from unienv_sim.remote.proxy import _Remote
 
-    # Two rows fit under the server's advertised cap, not three. The client's
-    # own transport is configured at the usual much larger limit.
-    with RemoteServer(max_frame_size=4096) as server, server.connect() as client:
-        assert client.max_frame_size == 4096
-        renderer = _Remote()
-        renderer._session = SimpleNamespace(check=lambda: client)
-        renderer._cameras = {'camera': SimpleNamespace(resolution=(24, 24))}
-        renderer.batch_size = 5
-        request = {'camera': {'rgb': None}}
-        source = np.broadcast_to(np.arange(5, dtype=np.uint8)[:, None, None, None], (5, 24, 24, 3))
-        masks = []
+    # Two rows fit under the server's advertised cap, not three. Only the
+    # RPC needs a live client; chunk planning uses the limit saved at hello.
+    with RemoteServer(max_frame_size=4096) as server:
+        name = server.register("render", IdentityTransformation())
+        session = Session(SimpleNamespace(name=name), HostConfig(address=server.listen()))
+        session.close()
+    assert session.max_frame_size == 4096
+    renderer = _Remote()
+    renderer._session = session
+    renderer._cameras = {"camera": SimpleNamespace(resolution=(24, 24))}
+    renderer.batch_size = 5
+    request = {"camera": {"rgb": None}}
+    source = np.broadcast_to(np.arange(5, dtype=np.uint8)[:, None, None, None], (5, 24, 24, 3))
+    masks = []
 
-        def draw(requests, mask):
-            assert requests == request
-            masks.append(np.flatnonzero(mask).tolist())
-            return {'camera': {'rgb': source[mask]}}
+    def draw(requests, mask):
+        assert requests == request
+        masks.append(np.flatnonzero(mask).tolist())
+        return {"camera": {"rgb": source[mask]}}
 
-        mask = np.array([True, False, True, True, False])
-        result = renderer._render_chunks(request, mask, draw)
-        assert masks == [[0, 2], [3]]
-        np.testing.assert_array_equal(result['camera']['rgb'], source[mask])
+    mask = np.array([True, False, True, True, False])
+    result = renderer._render_chunks(request, mask, draw)
+    assert masks == [[0, 2], [3]]
+    np.testing.assert_array_equal(result["camera"]["rgb"], source[mask])
 
 
 @pytest.mark.parametrize("failed", [False, True])
 def test_render_preserves_session_error(failed):
+    from types import SimpleNamespace
+
     from unienv_sim.remote.launch import HostCallUncertain, Session
     from unienv_sim.remote.proxy import _Remote
 
     renderer = _Remote()
+    renderer._lease = "lease"
+    renderer.batch_size = 3
+    renderer._cameras = {"camera": SimpleNamespace(resolution=(24, 24))}
     session = renderer._session = Session.__new__(Session)
-    session.client = session.process = session.container = session.log = session.directory = None
+    session.client = None
+    session.max_frame_size = 4096
     session.failure = "host failed during a call" if failed else None
     error = HostCallUncertain if failed else ConnectionError
     message = session.failure or "This simulator host is closed"
-    # Fail with the normal session error before inspecting the camera request.
-    with pytest.raises(error, match=message):
-        renderer.render({"camera": {"rgb": None}})
+    for mask in (None, np.array([True, False, True])):
+        with pytest.raises(error, match=message):
+            renderer.render({"camera": {"rgb": None}}, mask=mask)
 
 
 @pytest.mark.parametrize("selected", [[2], [0, 2]])
@@ -118,7 +129,7 @@ def test_render_chunks_split_individually_fitting_cameras_and_sync_once(monkeypa
 
     renderer = RemoteRenderer.__new__(RemoteRenderer)
     renderer.batch_size = 3
-    renderer._session = SimpleNamespace(check=lambda: SimpleNamespace(max_frame_size=5000))
+    renderer._session = SimpleNamespace(max_frame_size=5000)
     renderer._cameras = {cam: SimpleNamespace(resolution=(24, 24)) for cam in ("left", "right")}
     renderer._sync_fields = None
     request = {cam: {"rgb": None, "depth": None} for cam in renderer._cameras}
@@ -170,7 +181,7 @@ def test_two_camera_chunks_reuse_split_renderer_snapshot(monkeypatch):
         renderer = world.render_pipeline.renderers["reference-camera"]
         client = renderer._session.client
         # A single row for either camera fits, but two rows do not.
-        monkeypatch.setattr(client, "_max_frame_size", 80 << 10)
+        monkeypatch.setattr(renderer._session, "max_frame_size", 80 << 10)
         monkeypatch.setattr(client.transport, "max_frame_size", 80 << 10)
         actual = world.render_pipeline.render(cameras, mask=mask)
         for camera in cameras:
