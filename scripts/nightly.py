@@ -348,7 +348,9 @@ def markdown(summary):
     lines.extend(("", "## Asset parity and pairings", ""))
     for job in (*summary["assets"], *summary["pairings"]):
         gpu = f", GPU {job['gpu']}" if "gpu" in job else ""
-        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s{gpu})")
+        documented = job.get("documented_incomplete", ())
+        coverage = f" — {len(documented)} documented incomplete" if documented else ""
+        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s{gpu}){coverage}")
     lines.extend(("", "## Drift regressions", ""))
     lines.extend(f"- `{r['metric']}`: {r['baseline']:.6g} → {r['current']:.6g} (gate {r['threshold']:.6g})"
                  for r in summary["regressions"])
@@ -503,13 +505,42 @@ def run_assets(directory, python, env, args, selected, specs):
     return jobs
 
 
+def documented_coverage(rows, backend):
+    incomplete = [row for row in rows if row["status"] == "incomplete"]
+    if not incomplete:
+        return []
+    ledger = ROOT / "docs/backends/upstream" / f"{backend}.yaml"
+    try:
+        text = ledger.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    import yaml
+
+    try:
+        records = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid upstream limitation ledger {ledger}: {exc}") from exc
+    fields = {"feature", "rung", "fallback", "reason", "recheck_when"}
+    keys = {record["feature"] for record in records if isinstance(record, dict)
+            and all(isinstance(record.get(field), str) and record[field].strip() for field in fields)
+            and isinstance(record.get("checked_with"), dict) and record["checked_with"]
+            and "probe" in record} if isinstance(records, list) else set()
+    documented = []
+    for row in incomplete:
+        items = [item for item in row.get("items", ()) if item["status"] != "skipped"]
+        if items and all(item["status"] == "unavailable" and item.get("cause") == "coverage"
+                         and item.get("ledger_key") in keys for item in items):
+            documented.append({"source": row["source"], "ledger_keys": sorted({item["ledger_key"] for item in items})})
+    return documented
+
+
 def loaded_asset_job(directory, env, args, backend, spec, packages):
     """Run one native audit per physics backend with its own admission and report."""
     label = f"asset-loaded-{backend}"
     path = directory / f"{label}.json"
     python = args.interpreters[backend]
     command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
-               "--backends", backend, "--out", path, "--require-coverage", "--timeout", "300"]
+               "--backends", backend, "--out", path, "--timeout", "300"]
     # Exact fixture inputs keep unrelated files (including geometry under a
     # corpus root) out of the default gate; explicit extra roots are opt-in.
     for source in (*(CORPUS_FIXTURE / filename for filename in CORPUS_SUBSET), *args.corpus_source):
@@ -536,9 +567,17 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
                 or counts["failed"] != data["failed"] or counts["incomplete"] != data["incomplete"]):
             raise ValueError("missing or inconsistent loaded asset parity evidence")
         job.update(assets=len(rows), counts=dict(counts), failure_causes=data.get("failure_causes", {}))
-        if counts["failed"] or counts["incomplete"]:
-            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete of {len(rows)} assets")
-    except (KeyError, OSError, TypeError, ValueError) as exc:
+        if job["status"] != "passed":
+            return job
+        if job.get("returncode") != 0:
+            raise ValueError("loaded parity did not exit normally")
+        documented = documented_coverage(rows, backend)
+        if documented:
+            job["documented_incomplete"] = documented
+        remaining = counts["incomplete"] - len(documented)
+        if counts["failed"] or remaining:
+            job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {remaining} incomplete of {len(rows)} assets")
+    except (ImportError, KeyError, OSError, TypeError, ValueError) as exc:
         job.update(status="failed", reason=str(exc))
     return job
 
@@ -610,7 +649,10 @@ def run_pairings(directory, args, env, selected, specs):
                 evidence = load_json(path)
                 if evidence["status"] != "passed" or evidence["physics"] != physics or evidence["renderer"] != renderer:
                     raise ValueError("missing passing evidence for this pairing")
-                job["deformable"] = evidence["deformable"]["status"]
+                deformable = evidence["deformable"]
+                job["deformable"] = deformable["status"]
+                if "reason" in deformable:
+                    job["deformable_reason"] = deformable["reason"]
             except (KeyError, OSError, TypeError, ValueError) as exc:
                 job.update(status="failed", reason=str(exc))
         pairings.append(job)
@@ -697,7 +739,7 @@ def publish(reports_dir, suites, raw, pairings, started):
             row.setdefault("timestamp", previous["timestamp"])
     for pair in pairings:
         rows[pair["physics"], pair["renderer"]] = {
-            k: pair[k] for k in ("physics", "renderer", "status", "deformable") if k in pair}
+            k: pair[k] for k in ("physics", "renderer", "status", "deformable", "deformable_reason") if k in pair}
     write_json(path, {**previous, "schema_version": 1, "kind": "nightly-pairings", "timestamp": started,
                       "pairs": list(rows.values())})
 

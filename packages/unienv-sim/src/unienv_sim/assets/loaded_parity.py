@@ -36,7 +36,8 @@ class Audit:
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
-    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None, cause=None):
+    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None,
+             category=None, cause=None, ledger_key=None):
         self.counts[check, status] += 1
         if status != 'passed':
             self.items.append(dict(check=check, subject=subject, status=status, cause=cause or
@@ -44,6 +45,8 @@ class Audit:
                                    category=category or ('approximated' if status == 'failed' and check != 'native_build' else 'refused'),
                                    detail=detail, expected=expected, actual=actual, tolerance=tolerance,
                                    source=self.source.get(subject)))
+            if ledger_key is not None:
+                self.items[-1]['ledger_key'] = ledger_key
 
     def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None, category=None, cause=None):
         if expected is None or actual is None or (isinstance(expected, str) or isinstance(actual, str)):
@@ -143,7 +146,7 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
 
 def _static(a, model):
     for feature, why in model.get('unavailable', {}).items():
-        a.item(feature, a.ir.name, 'unavailable', detail=why)
+        a.item(feature, a.ir.name, 'unavailable', detail=why, ledger_key=model.get('coverage_ledger', {}).get(feature))
     for link in a.ir.links:
         if link.inertial is None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue

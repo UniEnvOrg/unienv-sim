@@ -287,7 +287,7 @@ def test_loaded_parity_is_strict_and_uses_configured_python_and_gpu(tmp_path, mo
         assert package in command
         assert "--host-env" not in command
         assert command[command.index("--backends") + 1] == "mjx"
-        assert "--require-coverage" in command and command[command.index("--device") + 1] == "cuda:0"
+        assert "--require-coverage" not in command and command[command.index("--device") + 1] == "cuda:0"
         assert env["JAX_PLATFORMS"] == "cuda"
         sources = [command[i+1] for i, arg in enumerate(command) if arg == "--source"]
         assert sources == [*(nightly.CORPUS_FIXTURE / name for name in nightly.CORPUS_SUBSET), tmp_path / "corpus"]
@@ -296,7 +296,7 @@ def test_loaded_parity_is_strict_and_uses_configured_python_and_gpu(tmp_path, mo
         rows[0]["status"] = "incomplete"
         nightly.write_json(command[command.index("--out") + 1],
                            {"schema": 1, "reports": rows, "failed": 0, "incomplete": 1})
-        return {"status": "passed"}  # refuse incomplete evidence even on a zero exit
+        return {"status": "passed", "returncode": 0}  # refuse incomplete evidence even on a zero exit
 
     monkeypatch.setattr(nightly, "execute", execute)
     row = nightly.loaded_asset_job(tmp_path, {}, args, "mjx",

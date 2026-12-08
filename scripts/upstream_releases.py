@@ -38,9 +38,12 @@ def _evidence_packages(backend, docs):
     names = set()
     for section in ("upstream", "sharp-bits"):
         path = docs / section / f"{backend}.yaml"
-        if path.is_file():
-            for evidence in _EVIDENCE.findall(path.read_text(encoding="utf-8")):
-                names.update(map(canonicalize_name, _PACKAGE.findall(evidence)))
+        try:
+            text = path.read_text(encoding="utf-8")
+        except FileNotFoundError:
+            continue  # A backend need not have a ledger, including sharp-bits.
+        for evidence in _EVIDENCE.findall(text):
+            names.update(map(canonicalize_name, _PACKAGE.findall(evidence)))
     return names
 
 

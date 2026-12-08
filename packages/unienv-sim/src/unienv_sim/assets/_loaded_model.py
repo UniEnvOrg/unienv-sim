@@ -195,6 +195,7 @@ def _isaac(world, entity):
     if world.uses_kit:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
+        result['coverage_ledger'] = dict.fromkeys(unavailable, 'asset_parity.cooked_collision_readback')
     else:
         try:
             result.update(_newton_collisions(world, native, index))
