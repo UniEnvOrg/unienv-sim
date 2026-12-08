@@ -71,6 +71,14 @@ def test_graft_orders_links_matches_fk_and_merges_keys(tmp_path):
     actual = Asset.load(file).ir
     assert actual.keyframes == ir.keyframes
     assert check_realization(ir, actual, names).ok
+    # Neither the strict comparison nor a name-bound one may collapse extra
+    # native link/fixed-joint rows into a name-keyed dictionary.
+    for field, duplicate in (("links", actual.links[-1]),
+                             ("joints", next(j for j in actual.joints if j.type == "fixed"))):
+        corrupt = replace(actual, **{field: (*getattr(actual, field), duplicate)})
+        for state_by_name in (False, True):
+            report = check_realization(ir, corrupt, names, state_by_name=state_by_name)
+            assert not report.ok and any(duplicate.name in problem for problem in report.problems)
     # A different insertion order is the same IR and must assign the same key IDs.
     reversed_keys = replace(asset.ir, keyframes=dict(reversed(tuple(ir.keyframes.items()))))
     assert reversed_keys.content_hash() == asset.ir.content_hash()

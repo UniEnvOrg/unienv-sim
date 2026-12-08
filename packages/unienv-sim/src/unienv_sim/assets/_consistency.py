@@ -1,6 +1,7 @@
 """Cross-format structural, inertial and FK parity checks."""
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
@@ -63,7 +64,7 @@ def compare_cached(expected, actual, joint_map=None, body_map=None, *, physics=T
 
     try:
         # Bump the schema when comparison rules or FK semantics change.
-        key = json.dumps((2, expected.to_dict(), actual.to_dict(), joint_map, body_map, physics),
+        key = json.dumps((3, expected.to_dict(), actual.to_dict(), joint_map, body_map, physics),
                          sort_keys=True, separators=(",", ":"), allow_nan=False)
         file = cache.entry(cache.cache_dir("consistency"), key)
         data = cache.read(file)
@@ -86,6 +87,10 @@ def compare_structure(expected, actual, joint_map=None, body_map=None, *, physic
         problems.append(_diff(feature, item, field, before, after, **kwargs))
 
     def align(kind, original, supplied, mapping):
+        for origin, values in (("authored", original), ("supplied", supplied)):
+            for name, count in sorted(Counter(row.name for row in values).items()):
+                if count > 1:
+                    add(kind, name, f"{origin} name multiplicity", 1, count)
         src = {value.name: value for value in supplied}
         for name in sorted(mapping.keys() - src.keys()):
             add(kind, name, "name map source", "present", "absent")
@@ -264,6 +269,10 @@ def compare_feature_values(expected, actual, joint_map, body_map, *, physics, re
                 d[aliases.get(a.joint, a.joint)][a.name] = a
             return d
 
+        for origin, ir in (("authored", expected), ("supplied", actual)):
+            for name, count in sorted(Counter(a.name for a in ir.actuators).items()):
+                if count > 1:
+                    yield _diff("actuator", name, f"{origin} name multiplicity", 1, count)
         tolerance = "rtol=1e-5, atol=1e-7"
         drives_a, drives_b = drives(expected, {}), drives(actual, joint_map)
         for joint in sorted(drives_a.keys() | drives_b.keys()):

@@ -488,3 +488,43 @@ Fixed and link-mounted cameras are supported, including reset-sampled camera
 offsets. Do not write the tracked camera's offset during an episode; cameras
 marked `runtime_control=True` are refused at build. To change the reset pixel
 selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).
+
+## Tianji Marvin dual arm (NC)
+
+`marvin_dual` combines the illustrative Tianji stand, the Marvin base, and
+both arms. The stand remains in the robot's base coordinate system; the
+floor is at `z = -0.87 m` at identity base pose. The recipe exports
+`flange_left` and `flange_right`. It preserves the legacy calibrated wrist
+placements and the runtime controller's home angles and position gains.
+
+```python
+from unienv_sim_collection.embodiments import assemble, marvin
+
+bare = marvin(left=None, right=None)
+# The right flange remains independently controllable with no tool attached.
+with_gripper = marvin(left="aloha_gripper", right=None)
+# Expert placement: eef_poses are relative to the corresponding body flanges.
+custom = assemble(bare.asset, {"left": with_gripper.asset.composition.parts["eef_left"]})
+```
+
+To stage the NC assets locally, use the simulator's `mesh` extra and pass
+the audited legacy robot assets root:
+
+```sh
+python -m unienv_sim_collection.stage_marvin /tmp/marvin-library \
+  --legacy "$UNIENV_SIM_LEGACY_GENESIS_ROBOTS"
+```
+
+Set `UNIENV_SIM_ASSETS_LOCAL=/tmp/marvin-library` and `HF_HUB_OFFLINE=1` to
+resolve the staged packages through `marvin`. The stage checks each file in
+the enumerated source closure against SHA-256 before using it. It does not recurse through
+arbitrary vendor directories or upload anything. Marvin uses
+`LicenseRef-Tianji-Marvin` and is intended for the gated non-commercial
+collection; public-only resolution refuses it. The optional Sharpa recipe
+and render variant are not staged pending clearance. The Genesis-only base
+physics source uses the original two convex collision hulls rather than the
+static mesh cooker's decomposition; its render source stays unchanged.
+
+B7: set `UNIENV_SIM_MARVIN_LIBRARY` to the staged library, with the audited
+`robots/parts/eefs/aloha_gripper@1.0.0` available locally for the nested
+station fixture, and run `tests/test_marvin.py --collection-backend=<name>`.

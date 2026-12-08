@@ -22,7 +22,7 @@ from ._gripper import GripperActionNode
 from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile
 
 __all__ = ["ARMS", "EEFS", "ArmControl", "EefControl", "Embodiment", "EmbodimentHandle",
-           "GripperActionNode", "GripperProfile", "HandProfile", "assemble", "fr3"]
+           "GripperActionNode", "GripperProfile", "HandProfile", "assemble", "fr3", "marvin"]
 
 
 def _load(ref):
@@ -77,8 +77,12 @@ def _tcps(asset, path=(), prefix="", side=None):
     rows = []
     for part, child, local in _children(asset):
         child_side = side
-        if child.interface.role == "eef" and part in mounts:
-            child_side = _side(mounts[part].at)
+        if part in mounts:
+            # A sided attachment assigns its station even through non-EEF
+            # wrappers. A local, unsided flange/child does not erase it.
+            at_side = _side(mounts[part].at)
+            if at_side != "arm":
+                child_side = at_side
         rows.extend(_tcps(child, (*path, part), prefix + local, child_side))
 
     interface_exports = {} if interface is None else interface.frames
@@ -168,7 +172,16 @@ class Embodiment:
         parents = {j.child: j.parent for j in ir.joints}
         flanges = _flanges(asset)
         targets = [(tcp, eef_parts[owner], side) for owner, tcp, _, side in _tcps(asset)]
-        for tcp, eef, side in targets or [(f, None, None) for f in flanges]:
+        # Process actual EEFs first, then expose the remaining bare arms.
+        targets.extend((flange, None, _side(source)) for flange, source in flanges.items())
+        for tcp, eef, side in targets:
+            if eef is None:
+                if tcp in flange_frames.values():
+                    continue
+                alias = "tcp" if side == "arm" else f"{side}_tcp"
+                declared = canonical_frames.get(alias)
+                if declared is not None and declared.link == canonical_frames[tcp].link:
+                    tcp = alias
             target = canonical_frames[tcp]
             chain = [target.link]
             while chain[-1] in parents:
@@ -269,7 +282,8 @@ class EmbodimentHandle:
 
 
 def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, str | Path | Asset], *,
-             mount: str | Path | Asset | None = None, name="robot") -> Embodiment:
+             mount: str | Path | Asset | None = None, eef_poses: Mapping[str, Pose] | None = None,
+             name="robot") -> Embodiment:
     """Mount EEFs on a body's flange(s) or directly on a mount's child frame(s)."""
     body = _load(body)
     interface = body.interface
@@ -294,6 +308,9 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     selected = eefs if isinstance(eefs, Mapping) else {"arm": eefs}
     if not selected:
         raise ValueError("Assembly needs at least one EEF")
+    placements = {} if eef_poses is None else eef_poses
+    if placements.keys() - selected.keys():
+        raise ValueError("EEF poses must name selected sides")
     for side, ref in selected.items():
         at = stem if side == "arm" else f"{stem}_{side}"
         if at not in interface.frames:
@@ -304,7 +321,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         key = f"eef_{side}"
         prefix = "g_" if side == "arm" else f"{side}_g_"
         parts[key] = hand
-        mounts.append(Mount(key, "body", at, prefix=prefix))
+        mounts.append(Mount(key, "body", at, placements.get(side, Pose()), prefix))
         tcp = hand.interface.frames["tcp"]
         alias = "tcp" if side == "arm" else f"{side}_tcp"
         frames.append(Frame(alias, prefix + tcp.link, tcp.origin))
@@ -315,3 +332,65 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
 def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     """Resolve the packaged FR3 with its authored EEF, home and mounting frames."""
     return Embodiment.from_assembled(f"robots/assembled/fr3__{eef}@^1", name=name, render=render)
+
+
+def _marvin_eef_pose(side, family):
+    """Marvin wrist placements live in the recipe, not the hand part."""
+    from math import sqrt
+
+    if family == "wuji2":
+        # Legacy Tianji mounts are relative to Link7, not its diagnostic site.
+        q = ((.653281, -.653281, -.270598, -.270598) if side == "left" else
+             (.270598, -.270598, -.653281, -.653281))
+        norm = sqrt(sum(x*x for x in q))
+        return Pose((0., -.095, 0.), tuple(x/norm for x in q))
+    return Pose()
+
+
+def _load_marvin_package(package):
+    from unienv_sim_assets.errors import PackageNotFound
+
+    ref = f"{package}@^0.1"
+    try:
+        return _load(ref)
+    except PackageNotFound:
+        # Offline bare selectors search cached releases, not the local stage.
+        try:
+            return _load(f"local://{ref}")
+        except PackageNotFound:
+            # E3 hand staging predates the pre-validation release versions.
+            if package.startswith("robots/parts/eefs/"):
+                return _load(f"local://{package}@1.0.0")
+            raise
+
+
+def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:
+    """Resolve Marvin with a hand family or a bare flange on each side.
+
+    A side-specific part (e.g. ``wuji2_left``) wins over an unsided part
+    (e.g. ``franka_hand``). The equal-family recipe wins if available.
+    """
+    from unienv_sim_assets.errors import PackageNotFound
+
+    for family in (left, right):
+        if family is not None and (family == "wuji" or not family.replace("_", "").isalnum()):
+            raise ValueError("Marvin requires a supported hand family name")
+    if left is not None and left == right:
+        try:
+            packed = _load_marvin_package(f"robots/assembled/marvin_dual__{left}")
+        except PackageNotFound:
+            pass
+        else:
+            return Embodiment.from_assembled(packed, name=name)
+    body = _load_marvin_package("robots/assembled/marvin_dual")
+    selected, placements = {}, {}
+    for side, family in (("left", left), ("right", right)):
+        if family is None:
+            continue
+        stem = f"robots/parts/eefs/{family}"
+        try:
+            selected[side] = _load_marvin_package(f"{stem}_{side}")
+        except PackageNotFound:
+            selected[side] = _load_marvin_package(stem)
+        placements[side] = _marvin_eef_pose(side, family)
+    return assemble(body, selected, eef_poses=placements, name=name) if selected else Embodiment.from_assembled(body, name=name)

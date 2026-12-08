@@ -1,6 +1,7 @@
 """Build-time composition of part assets in one canonical IR namespace."""
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, field, fields, replace
 from itertools import combinations, combinations_with_replacement
@@ -467,15 +468,30 @@ class CompositionMismatch(AssetError):
 
 
 def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, toolchain=(), transport_losses=(),
-                      inputs=(), native_differences=()) -> ConsistencyReport:
-    """Compare native structure, collision eligibility and keys against the graft."""
+                      inputs=(), native_differences=(), state_by_name=False) -> ConsistencyReport:
+    """Compare native structure, collision eligibility and keys against the graft.
+
+    Only adapters that bind every portable state row by name may opt into
+    comparing the bound order instead of the raw native order.
+    """
     from . import _stat_cache as cache
     from ._consistency import compare_cached, compare_features
     from .asset import ConsistencyReport
     from ._rename import rename_ir
     from .source_selection import comparison_source
 
+    if state_by_name:
+        # A native alias or a discarded world wrapper must not hide a duplicate
+        # in the raw rows used by the adapter's binding.
+        duplicates = _state_name_duplicates(realized)
+        if duplicates:
+            return ConsistencyReport("composition", False, (*duplicates, *native_differences))
     realized, joint_aliases = comparison_source(graft, realized, {}, {})
+    if state_by_name:
+        realized, problems = _portable_state_order(graft, rename_ir(realized, joint_aliases, {}))
+        if problems:
+            return ConsistencyReport("composition", False, (*problems, *native_differences))
+        joint_aliases = {}
     skip_velocity = {loss.item for loss in transport_losses if loss.feature == "joint_velocity_limit"}
     if skip_velocity:
         # These are explicitly reported by the ordinary MJCF exporter;
@@ -485,7 +501,7 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
         graft = replace_ir(graft, joints=tuple(
             replace(j, limits=replace(j.limits, velocity=None)) if j.name in skip_velocity and j.limits else j
             for j in graft.joints))
-    identity = json.dumps((6, graft.to_dict(), realized.to_dict(), dict(names), toolchain, inputs, native_differences),
+    identity = json.dumps((7, graft.to_dict(), realized.to_dict(), dict(names), toolchain, inputs, native_differences, state_by_name),
                           sort_keys=True, separators=(",", ":"))
     file = cache.entry(cache.cache_dir("composition-consistency"), identity)
     cached = cache.read(file)
@@ -517,20 +533,51 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap, *, tool
     return ConsistencyReport("composition", not problems, tuple(problems))
 
 
-def certify_realization(composition, actual, label, **check_options):
+def certify_realization(composition, actual, label, *, state_by_name=False, **check_options):
     """Check a native readback and apply the composition's build/replay policy."""
     from warnings import warn
 
-    report = check_realization(composition.ir, actual, composition.names, **check_options)
+    report = check_realization(composition.ir, actual, composition.names, state_by_name=state_by_name, **check_options)
     if not report.ok:
         message = f"{label}: realization of {composition.ir.name!r} differs from its graft: {'; '.join(report.problems)}"
         if composition.replaying:
             normalized = _comparison_for_replay(composition.ir, actual)
+            if state_by_name:
+                normalized, _ = _portable_state_order(composition.ir, normalized)
             _check_state_layout(_state_layout(composition.ir), normalized, composition.ir.name)
         elif composition.strict:
             raise CompositionMismatch(message)
         warn(message, UserWarning, stacklevel=3)
     return report
+
+
+def _state_name_duplicates(ir):
+    return tuple(f"duplicate native {kind} name {name!r} ({count} rows)"
+                 for kind, rows in (("link", ir.links), ("joint", ir.joints))
+                 for name, count in sorted(Counter(row.name for row in rows).items()) if count > 1)
+
+
+def _portable_state_order(expected, actual):
+    """Return bound row order only for an exact, unique name bijection."""
+    from ._resources import replace_ir
+
+    problems = []
+    for kind, reference, values in (("link", expected.links, actual.links),
+                                    ("joint", expected.joints, actual.joints)):
+        before, after = (Counter(row.name for row in rows) for rows in (reference, values))
+        for name in sorted(before.keys() | after.keys()):
+            if before[name] != after[name] or before[name] != 1:
+                problems.append(f"{kind} {name!r}: name-bound rows require one on each side; "
+                                f"got {before[name]} graft, {after[name]} realized")
+    if problems:
+        return actual, problems  # Replay can still apply its ordinary layout policy.
+
+    def ordered(reference, values):
+        found = {value.name: value for value in values}
+        return tuple(found[row.name] for row in reference)
+
+    return replace_ir(actual, links=ordered(expected.links, actual.links),
+                      joints=ordered(expected.joints, actual.joints)), ()
 
 
 def _comparison_for_replay(expected, actual):
@@ -611,7 +658,12 @@ def _semantic_differences(expected, actual):
         ("loop_closures", "loop closure", lambda x: x.name, same_closure),
         ("tendons", "fixed tendon", lambda x: x.name, same_tendon),
     ):
-        before, after = ({key(x): x for x in getattr(ir, field)} for ir in (expected, actual))
+        groups = tuple(getattr(ir, field) for ir in (expected, actual))
+        for origin, group in zip(("graft", "realized"), groups):
+            for name, count in sorted(Counter(map(key, group)).items()):
+                if count > 1:
+                    yield f"duplicate {label} {name!r} in {origin} ({count} rows)"
+        before, after = ({key(x): x for x in group} for group in groups)
         # Realizations can have extra sites (e.g. generated closure anchors).
         keys = before.keys() if field == "frames" else before.keys() | after.keys()
         for name in sorted(keys):
