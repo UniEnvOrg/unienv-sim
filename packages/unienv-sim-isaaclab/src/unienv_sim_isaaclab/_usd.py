@@ -10,6 +10,7 @@ from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd_identifier
 from unienv_sim.assets.ir import Plane, SCALAR_JOINT_TYPES
+from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 
 from ._drives import bound, drive_plan, physical_speed_cap, physx_drive_damping
 from ._refusals import NEWTON_SPEED_CAP, refuse
@@ -387,7 +388,28 @@ def validate_newton_usd(source, asset):
                         refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
 
 
-def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None):
+def _disable_native_colliders(asset, root, handle, consumer):
+    # Use the selected USD's canonical geom names and exact authored paths,
+    # not display-name guesses (multiple shapes may share a display name).
+    from unienv_sim.assets.importers.usd import read_stage
+
+    source = asset.GetDefaultPrim().GetPath()
+    ir = read_stage(asset)
+    keys = {f"{handle.body_map.get(link.name, link.name)}/{g.name}": g.source.element_path
+            for link in ir.links for g in link.collisions}
+    for key in sorted(disabled_collision_keys(handle.overrides, keys)):
+        path = Sdf.Path(keys[key])
+        if path.HasPrefix(source):
+            path = path.ReplacePrefix(source, root.GetPath())
+            prim = root.GetStage().GetPrimAtPath(path)
+            if prim and prim.HasAPI(UsdPhysics.CollisionAPI) and not prim.IsInstanceProxy():
+                if UsdPhysics.CollisionAPI(prim).CreateCollisionEnabledAttr().Set(False):
+                    continue
+        refuse(consumer, "physics.isaac.override_target.unsupported", str(path),
+               f"{consumer}: cannot disable native USD collider {key!r} on the working stage")
+
+
+def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, consumer):
     # Core's USD exporter also reaches into compute backend initialization.
     # Keep that dependency off the stage-reader/preflight import path.
     from unienv_sim.assets.exporters.usd import transform
@@ -399,6 +421,8 @@ def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None):
     transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
     root = stage.DefinePrim(base + "/Asset", "Xform")
     root.GetReferences().AddReference(source)
+    if handle.native and disables_colliders(handle.overrides):
+        _disable_native_colliders(asset, root, handle, consumer)
     links = find_links(stage, root, handle)
     return source, root, links
 
@@ -567,7 +591,7 @@ def _author_gravity(consumer, ir, links, prims, disable_gravity, *, newton):
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
-    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved)
+    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))

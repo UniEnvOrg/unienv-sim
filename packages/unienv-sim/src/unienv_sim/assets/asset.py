@@ -1010,7 +1010,7 @@ class AssetHandle:
         def group_override(overrides):
             filt = overrides.collision_filter
             return ((filt is not None and (filt.groups or filt.group_exclusions)) or
-                    any(geom.groups is not None for geom in overrides.geoms.values()))
+                    any(geom.groups is not None for geom in (*overrides.geoms.values(), *overrides.collision_geoms.values())))
 
         def non_verbatim(name, part):
             if attaches_converted:
@@ -1121,9 +1121,10 @@ class AssetHandle:
         convert = self._material_forces_conversion or (
             self._resolve_authored_materials and target not in self._preserve_native_material_formats)
         if self.role == "physics" and disables_colliders(self.overrides):
-            # MJCF adapters can mask native colliders without replacing the
-            # source. Other transports must materialize the edited IR.
-            convert |= not (target == "mjcf" and self._verbatim(True, target))
+            # MJCF and Isaac USD can edit native masks on a working scene.
+            # Other transports must materialize the edited IR.
+            convert |= not ((target == "mjcf" and self._verbatim(True, target)) or
+                            (target == "usd" and self._transports_usd(path)))
         return bool(not convert and target and not proxy and target == _format(path)
                     and (not accepted or target in accepted))
 

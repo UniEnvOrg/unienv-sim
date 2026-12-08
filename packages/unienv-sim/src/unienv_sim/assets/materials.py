@@ -39,7 +39,7 @@ def replacements(overrides):
     """Yield selectors and authored replacement/alternative values (not partial patches)."""
     for section in ("links", "geoms"):
         for selector, patch in getattr(overrides, section).items():
-            if isinstance(patch.material, (Alternatives, PBRMaterial, Dist)):
+            if not getattr(patch, "collision_only", False) and isinstance(patch.material, (Alternatives, PBRMaterial, Dist)):
                 yield f"{section}/{selector}", patch.material
 
 

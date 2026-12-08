@@ -8,11 +8,17 @@ from unienv_interface.world import WorldNode
 
 from unienv_sim import Pose
 from unienv_sim.assets import AssetOverrides, GeomOverride
+from unienv_sim.errors import unsupported
 from unienv_sim.scene import Choice, Dist, Fixed
+from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import quaternion_product, rotate
 
 from .table import Footprint, Region, _heading
+
+_PROP_RULES = ParityRules("visual_props", (
+    ParityRule("visual_props.articulated", "visual_props.rigid", "refused", "require a rigid visual prop"),
+))
 
 _SIGNS = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)])
 
@@ -280,6 +286,14 @@ class VisualProps(Clutter):
             raise ValueError("Visual props are fixed prebuilt choices, each used at most once per row")
         super().__init__(world, name, objects, region, slots=slots, count=count, unique=True, avoid=avoid,
                          min_gap=min_gap, max_tries=max_tries)
+        world._scene_checks.append(self._check_rigid)
+
+    def _check_rigid(self, scene, assets):
+        for name in self._names:
+            if assets[name].ir.movable_joints:
+                raise unsupported(_PROP_RULES, "visual_props.articulated", f"entity/{name}",
+                                  f"VisualProps {name!r} needs a rigid asset, not movable joints",
+                                  consumer=f"{self.world.backend_name}:physics", role="physics")
 
     def _contribute(self, mode):
         overrides = AssetOverrides(geoms={"re:.*": GeomOverride(enabled=False, collision_only=True)})

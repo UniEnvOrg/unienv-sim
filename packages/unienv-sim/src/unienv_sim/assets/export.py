@@ -383,7 +383,7 @@ def _manifest(scene, out, entities, env_id, seed, sampler):
                 elif value is not None:
                     yield value
 
-            for link_patch in (*patch.links.values(), *patch.geoms.values()):
+            for link_patch in (*patch.links.values(), *patch.geoms.values(), *patch.collision_geoms.values()):
                 geom = getattr(link_patch, "geometry", None)
                 if isinstance(geom, Mesh):
                     yield geom.path

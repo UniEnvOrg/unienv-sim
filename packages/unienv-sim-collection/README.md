@@ -152,7 +152,8 @@ choices by default, puts each object's standing pose on the surface with a
 sampled yaw, and rejects placements that violate bounds, `min_gap`, or an
 `avoid` rectangle. If it cannot place an object within `max_tries`, the slot
 stays empty. `VisualProps` uses prebuilt fixed, collision-free objects and samples
-3-D rotations and heights; unused objects stay parked. Each node issues one
+3-D rotations and heights; unused objects stay parked. Props with movable
+joints are refused at build (`visual_props.articulated`). Each node issues one
 placement write per nonempty reset, affecting only the selected rows.
 `footprints(mask)` returns the last sampled `(x, y, half_x, half_y, yaw)`
 rectangles on-device; it retains the full batch shape and zeros inactive or
