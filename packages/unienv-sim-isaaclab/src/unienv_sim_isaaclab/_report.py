@@ -3,6 +3,7 @@ import math
 
 from unienv_sim.world.build_report import DEFORMABLE_RULES, output_id
 
+from ._contact import REBOUND_NOTE, REBOUND_PROBE
 from ._deformables import physx_contact_radius
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
@@ -10,8 +11,11 @@ from ._parity import PHYSICS_RULES, RENDER_RULES
 
 def report_sections(report):
     """Project Isaac decisions from the assembled ledger, including hosted routes."""
-    return {"isaac_parity": [item for item in report["decisions"]
-                             if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]}
+    decisions = [item for item in report["decisions"] if item["rule_id"].startswith(("physics.isaac.", "output.isaac."))]
+    data = {"isaac_parity": decisions}
+    if any(item["rule_id"] == "physics.isaac.restitution.solref" for item in decisions):
+        data["isaac_restitution_reference"] = dict(REBOUND_PROBE)
+    return data
 
 
 def physics_decisions(world):
@@ -103,35 +107,68 @@ def physics_decisions(world):
                     else:
                         yield item(field, subject)
             if not world.uses_kit and joint.type == "floating":
-                yield item("floating.d6", subject, "quaternion and child-frame angular velocity use a singular XYZ Euler chart")
+                yield item("floating.ball_chain", subject, "quaternion ball avoids the Euler singularity; three noncolliding 1e-6 kg translation links add inertia")
             speed = physical_speed_cap(joint)
             if world.uses_kit and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
         if not world.uses_kit:
             mapped, sampled = world._restitution.get(name, ((), False))
             if sampled:
-                yield item("restitution.solref", entity, "sampled restitution sets per-shape solref; contact mixing and timestep affect actual rebound")
+                yield item("restitution.solref", entity, f"sampled restitution sets per-shape solref; {REBOUND_NOTE}")
             elif mapped:
-                yield item("restitution.solref", entity, f"authored per-shape solref on {', '.join(mapped)}; actual rebound is solver-dependent")
+                yield item("restitution.solref", entity, f"authored per-shape solref on {', '.join(mapped)}; {REBOUND_NOTE}")
         if world.uses_kit:
-            from ._tendons import PHYSX_LIMIT_STIFFNESS
+            from ._tendons import physx_penalty
 
             for tendon in bind.ir.tendons:
-                if tendon.range is not None:
-                    yield item("tendon.soft_limit", f"{entity}/{tendon.name}",
-                               f"bounds={tendon.range}; limitStiffness={PHYSX_LIMIT_STIFFNESS:g}")
+                if penalty := physx_penalty(world, tendon):
+                    bounds, gain = penalty
+                    rule = "soft_limit" if tendon.range is not None else "rest_interval"
+                    yield item(f"tendon.{rule}", f"{entity}/{tendon.name}",
+                               f"bounds={bounds}; limitStiffness={gain:g}; static tendon extension = applied tendon force / stiffness")
         for draw in world.physics_plan.override_bindings.get(name, ()):
             if draw.scope == "actuator" and draw.field in {"kp", "kd"}:
                 yield item(draw.field, f"{entity}/actuator/{draw.target}",
                            "per-substep SI effort on the portable servo law, not an implicit OEM drive")
 
 
-def render_decisions(world, rows, variants):
+def _rtx_decisions(world, variant, sample):
+    outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
+               for output, renderer in routes if output == "rgb" and renderer == variant]
+    if not outputs:
+        return
+    consumer = f"{world.backend_name}.{variant}"
+
+    def item(rule, subject, detail=""):
+        decision = RENDER_RULES.decide(f"output.isaac.{rule}", subject, consumer=consumer, role="render", detail=detail)
+        return {**decision.to_metadata(), "outputs": outputs}
+
+    if world.batch_size > 1:
+        for light in world.lighting(variant).at(sample).lights:
+            yield item("rtx_light_partition", f"light/{light.name}", "omni:scenePartition=env_i per cloned USD light")
+    for entity, handle in world.visual_assets.items():
+        for link in handle.ir.links:
+            for visual in link.visuals:
+                material = visual.material
+                if material is None:
+                    continue
+                subject = f"entity/{entity}/{link.name}/{visual.name}"
+                if material.alpha_mode == "mask":
+                    yield item("rtx_opacity_mask", subject)
+                    if material.opacity_texture:
+                        yield item("rtx_opacity_texture", subject)
+                if material.normal_texture:
+                    yield item("rtx_normal_texture", subject, "contrast sign verified; tangent basis and angular strength are native")
+
+
+def render_decisions(world, rows, variants, sample):
     for handle in world._scaled_handles:
         if handle.role == "render":
             for _, items in handle.decisions.values():
                 rows.extend(item.to_metadata() for item in items)
     for variant in variants:
+        if variant == "rtx":
+            rows.extend(_rtx_decisions(world, variant, sample))
         soft_outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                         for output, renderer in routes if renderer == variant]
         if soft_outputs:

@@ -205,18 +205,55 @@ def _newton_d6(prim, joint):
     native = UsdPhysics.Joint(prim)
     native.CreateExcludeFromArticulationAttr(False)
     axes = ("transX", "transY", "transZ", "rotX", "rotY", "rotZ")
-    free_axes = axes
-    if joint.type == "planar":
-        basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
-        local = Pose(joint.pivot, basis)
-        set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
-                  compose_pose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
-        free_axes = ("transX", "transY", "rotZ")
+    basis = matrix_quaternion(np.column_stack(planar_axes(joint)))
+    local = Pose(joint.pivot, basis)
+    set_joint(native, *[rel.GetTargets()[0] for rel in (native.GetBody0Rel(), native.GetBody1Rel())],
+              compose_pose(joint.origin, local), local, collision=native.GetCollisionEnabledAttr().Get())
+    free_axes = ("transX", "transY", "rotZ")
     for axis in axes:
         limit = UsdPhysics.LimitAPI.Apply(prim, axis)
         free = axis in free_axes
         limit.CreateLowAttr(-float("inf") if free else 1.)
         limit.CreateHighAttr(float("inf") if free else -1.)
+
+
+def _newton_floating(stage, root, prim, joint):
+    """A parent-frame XYZ translation chain with a native unit-quaternion ball."""
+    from unienv_sim.assets.exporters.usd import set_joint
+
+    old = UsdPhysics.Joint(prim)
+    parent, child = (rel.GetTargets()[0] for rel in (old.GetBody0Rel(), old.GetBody1Rel()))
+    original_parent = parent
+    collide = old.GetCollisionEnabledAttr().Get()
+    old.GetPrim().SetActive(False)
+    scope = root.GetPath().AppendChild(f"UniEnvFloating_{prim.GetName()}")
+    UsdGeom.Scope.Define(stage, scope)
+    cache = UsdGeom.XformCache()
+    origin = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(child))
+    scope_to_world = cache.GetLocalToWorldTransform(root)
+    transform = origin * scope_to_world.GetInverse()
+    names = []
+    for i, axis in enumerate(("X", "Y", "Z")):
+        part = UsdGeom.Xform.Define(stage, scope.AppendChild(f"SlideBody{axis}"))
+        part.AddTransformOp().Set(transform)
+        UsdPhysics.RigidBodyAPI.Apply(part.GetPrim())
+        mass = UsdPhysics.MassAPI.Apply(part.GetPrim())
+        mass.CreateMassAttr(1.e-6)
+        mass.CreateDiagonalInertiaAttr(Gf.Vec3f(1.e-9))
+        mass.CreateCenterOfMassAttr(Gf.Vec3f(0.))
+        mass.CreatePrincipalAxesAttr(Gf.Quatf(1.))
+        name = f"{scope.name}_slide_{axis}"
+        native = UsdPhysics.PrismaticJoint.Define(stage, scope.AppendChild(name))
+        native.CreateAxisAttr(axis)
+        set_joint(native, parent, part.GetPath(), joint.origin if not i else Pose(), Pose(), collision=False)
+        names.append(name)
+        parent = part.GetPath()
+    ball_name = f"{scope.name}_ball"
+    ball = UsdPhysics.SphericalJoint.Define(stage, scope.AppendChild(ball_name))
+    set_joint(ball, parent, child, Pose(), Pose(), collision=False)
+    if not collide:
+        UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath(child)).CreateFilteredPairsRel().AddTarget(original_parent)
+    return (*names, ball_name)
 
 
 def _weld_colliders(stage, root, links, prims):
@@ -387,8 +424,10 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
                 joints[j.name] = p.GetName()
                 joint_prims[j.name] = p
                 _joint_dynamics(p, j, newton=newton)
-                if newton and j.type in {"planar", "floating"}:
+                if newton and j.type == "planar":
                     _newton_d6(p, j)
+                if newton and j.type == "floating":
+                    joints[j.name] = _newton_floating(stage, root, p, j)
         # The plugin owns drive dispatch, including multiple actuators per joint.
         # Remove authored drives so they cannot apply an extra/pseudo target.
         for axis in ("angular", "linear"):

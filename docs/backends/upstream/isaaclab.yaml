@@ -15,23 +15,30 @@
 - feature: lighting.rtx.per_clone
   rung: mapped
   fallback: Partition direct lights by clone using the plain RTX `omni:scenePartition` token. The dome and visible sky stay shared.
-  reason: The token used by tiled cameras also isolates distant and spherical lights. A masked edit gave 177.5 RGB counts (distant) and 19.2 (sphere) in the target clone; its neighbour stayed at 0, even with the sphere physically above it.
+  reason: The token used by tiled cameras also isolates distant, sphere, spot, rect and disk lights. The independent review measured 177.5, 19.2, 170.7, 26.8 and 26.7 counts, respectively, with no change in the other clone. At 256 envs, an all-row edit added about 104 ms on the first subsequent capture.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The Kit RTX camera partition token or USD light partition inheritance changes.
   probe: test_isaaclab.py::test_rtx_lights_isolate_clones
 - feature: joint.fixed_tendon.limits
   rung: approximated
-  fallback: Map the range to PhysX position limits with a limit stiffness of 500, not a hard projection.
-  reason: The Isaac Lab 3.0.0 PhysX Articulation API documents the position-limit and limit-stiffness setters. The installed articulation.py exposes a separate fixed-tendon property flush, and the probe measures a penalty force outside both bounds.
+  fallback: Map range to a PhysX penalty spring (500,000 by default; override fixed_tendon_limit_stiffness), not a hard projection.
+  reason: The Isaac Lab 3.0.0 Articulation reference and installed articulation.py expose position-limit and limit-stiffness setters plus a separate fixed-tendon flush, not a hard constraint. Static extension is approximately tendon force divided by gain; a unit-gearing 1 kg load gives about 20 micrometres at the default gain.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The native fixed-tendon tensor writers change or PhysX exposes hard length constraints.
-  probe: test_isaaclab.py::test_physx_fixed_tendon_soft_limit
+  probe: test_isaaclab.py::test_physx_fixed_tendon_loaded_limit
 - feature: joint.fixed_tendon.rest_interval
-  rung: refused
-  fallback: Use a scalar rest point in PhysX or use the Newton backend for a slack rest interval.
-  reason: The Isaac Lab v3.0.0 PhysX Articulation API reference, the v3.0.0 release notes and the installed `articulation.py` expose one scalar rest length. Native position bounds are separate and are not a spring dead zone.
+  rung: approximated
+  fallback: Use the one native penalty-limit pair as the dead-band spring and leave the scalar spring off.
+  reason: The Isaac Lab 3.0.0 PhysX Articulation reference and installed tensor writers expose separate rest, limit and limit-stiffness channels. Matching the penalty stiffness to the requested spring reproduces a dead-band force law, with solver-dependent transients.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: PhysX and Isaac Lab expose an independent spring interval or a two-sided slack law for fixed tendons.
+  recheck_when: PhysX implements a dedicated interval spring.
+  probe: test_isaaclab.py::test_passive_tendon_force_damping_and_limit
+- feature: joint.fixed_tendon.rest_interval_with_range
+  rung: refused
+  fallback: Use Newton if both a slack rest interval and independent length bounds are required.
+  reason: The Isaac Lab v3.0.0 PhysX Articulation API reference, v3.0.0 release notes and installed articulation.py expose a scalar spring rest length and just one position-limit pair. A single penalty pair cannot express both sets of bounds.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX and Isaac Lab expose an independent spring interval or two sets of bounds for fixed tendons.
   probe: test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze
 - feature: render.rtx.material.opacity_mask
   rung: mapped
@@ -41,9 +48,9 @@
   recheck_when: Preview Surface alpha-test behavior changes in the packaged delegate.
   probe: test_isaaclab.py::test_rtx_textured_card_channels
 - feature: render.rtx.material.normal_texture
-  rung: mapped
+  rung: approximated
   fallback: Use the authored tangent-space normal texture and face-corner UVs.
-  reason: Reversing the grazing light swapped the bright and dark cards, from approximately 107 vs 20 to 19 vs 107 RGB counts with simultaneous depth-derived normals.
+  reason: The Isaac Lab 3.0.0 renderer reference and installed Isaac Sim 6.2 UsdPreviewSurface delegate support normal mapping. The independent probe saw a 51-degree shading normal for a map encoding approximately 67 degrees; the opposed-light test verifies direction, not calibrated strength.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Preview Surface normal-map decoding or tangent-space construction changes.
   probe: test_isaaclab.py::test_rtx_textured_card_channels
@@ -64,7 +71,7 @@
 - feature: asset_parity.cooked_collision_readback
   rung: refused
   fallback: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.
-  reason: The PhysX tensor view exposes material properties and shape counts but no portable cooked hull vertices or eligible pair table.
+  reason: The documented and installed Isaac Sim 6.2 PhysX tensor view has no cooked hull or eligible-pair table. The independent review obtained cooked hulls and per-shape filter words through save_scene_to_repx, which invalidated live views. Disposable-stage RepX readback is deferred to the asset-import work; the eligible-pair table is still not exposed.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
   probe: null
@@ -120,7 +127,7 @@
   probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
 - feature: deformable.clone_isolation
   rung: mapped
-  fallback: Replicate USD, not PhysX, and use one inverted group per clone, as the authored PhysX Lift scenes do.
+  fallback: Use one inverted group per clone; leave Lab replication enabled for supported bodies.
   reason: The installed 3.0.0 InteractiveScene uses cloner.filter_collisions on its 2048-environment PhysX presets. Generated intra-asset exclusions are carried separately by FilteredPairsAPI, not a second group per shape.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports native replication of deformables or supports more than one group per collider.
@@ -141,11 +148,11 @@
   probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
 - feature: physics.clone_isolation
   rung: mapped
-  fallback: Use USD cloning with one inverted group per environment; lower portable intra-asset group exclusions to shape pairs.
-  reason: The Isaac Lab 3.0.0 InteractiveScene PhysX path documents scene-level filtering. The installed PhysX cloner skips PhysicsCollisionGroup objects during native replication. In Isaac Sim 6.2, after rendering a tiled RTX frame, the next replicated scene with duplicate groups lost within-clone contact. USD clones with a single group preserve contact and clone isolation.
+  fallback: Use one inverted group per environment and retain native replication. Lower portable intra-asset group exclusions to explicit shape pairs.
+  reason: The Isaac Lab 3.0.0 InteractiveScene documentation and installed filter_collisions use a scene-level env group. On Isaac Sim 6.2 a tiled RTX frame followed by close triggered contact loss in the next stage when colliders belonged to multiple groups. The independent elimination probe kept replication enabled and restored same-clone contact by lowering to one group per clone. The underlying lifecycle fault was not isolated.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: Native PhysX replication supports collision groups and preserves same-clone contact after reopening a rendered stage.
-  probe: test_isaaclab.py::test_normal_in_camera_frame
+  recheck_when: Isaac Sim preserves same-clone contacts with multiple authored groups after reopening a rendered stage.
+  probe: test_isaaclab.py::test_kit_same_clone_contacts_after_rtx_close
 - feature: physics.native_usd_clone_groups
   rung: refused
   fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.

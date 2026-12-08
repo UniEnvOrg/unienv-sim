@@ -5,9 +5,17 @@ from pxr import Gf, Sdf
 
 from ._usd_joints import joint_axis
 
-# Units are native force per unit tendon-length error; the solver may exceed
-# the bounds under load. A portable tendon does not specify this penalty gain.
-PHYSX_LIMIT_STIFFNESS = 500.
+def rest_interval(tendon):
+    rest = tendon.spring_length
+    return rest if tendon.stiffness and rest is not None and rest[0] != rest[1] else None
+
+
+def physx_penalty(world, tendon):
+    if tendon.range is not None:
+        return tendon.range, world._tendon_limit_stiffness
+    if interval := rest_interval(tendon):
+        return interval, tendon.stiffness
+    return None
 
 
 def _attribute(prim, name, typ, value):
@@ -50,7 +58,7 @@ def author_tendons(stage, root, ir, prims, *, newton):
                 _attribute(prim, ns + "jointAxis", types.TokenArray, [joint_axis(prim)])
                 if not is_root:
                     continue
-                for field, value in (("stiffness", tendon.stiffness), ("damping", tendon.damping),
+                for field, value in (("stiffness", 0. if rest_interval(tendon) else tendon.stiffness), ("damping", tendon.damping),
                                      ("restLength", rest[0])):
                     _attribute(prim, ns + field, types.Float, float(value))
 
@@ -60,18 +68,22 @@ def write_physx_limits(world, name, bind):
 
     native = bind.native
     names = list(native.fixed_tendon_names)
-    ids, limits = [], []
+    ids, limits, gains = [], [], []
     for i, tendon in enumerate(bind.ir.tendons):
-        if tendon.range is None:
+        if (penalty := physx_penalty(world, tendon)) is None:
             continue
         label = f"UniEnvFixedTendon_{i}"
         if names.count(label) != 1:
             refuse(world.backend_name, "physics.isaac.tendon.unsupported", f"entity/{name}/{tendon.name}",
                    f"{world.backend_name}: {name}/{tendon.name} has no unique native fixed tendon {label!r}")
         ids.append(names.index(label))
-        limits.append(tendon.range)
+        limits.append(penalty[0])
+        gains.append(penalty[1])
+    if not ids:
+        return
     indices = world._ids_tensor(tuple(ids))
     bounds = world._array(limits)[None].expand(world.batch_size, -1, -1).contiguous()
     native.set_fixed_tendon_position_limit_index(limit=bounds, fixed_tendon_ids=indices)
-    native.set_fixed_tendon_limit_stiffness_index(limit_stiffness=PHYSX_LIMIT_STIFFNESS, fixed_tendon_ids=indices)
+    stiffness = world._array(gains)[None].expand(world.batch_size, -1).contiguous()
+    native.set_fixed_tendon_limit_stiffness_index(limit_stiffness=stiffness, fixed_tendon_ids=indices)
     native.write_fixed_tendon_properties_to_sim_index(fixed_tendon_ids=indices)

@@ -6,7 +6,7 @@ from unienv_sim import NativeElement
 from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
-from ._contact import TIME_CONSTANT, damping_ratio, restitution
+from ._contact import TIME_CONSTANT, solref_ratio, solref_restitution
 from ._upstream import SOLREF_RAW, newton_solref, write_newton_solref
 
 
@@ -106,7 +106,7 @@ class BodyProperties(BodyPropertiesContract):
             view = native.root_view
             ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
             valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
-            data = torch.where(valid, restitution(ref[..., 1], torch), 0.)[..., None]
+            data = torch.where(valid, solref_restitution(ref[..., 1], torch), 0.)[..., None]
             groups, channels = [view.body_shapes[i] for i in cols], (0,)
         else:
             data, groups, channels = self._materials(native, cols, prop)
@@ -182,7 +182,7 @@ class BodyProperties(BodyPropertiesContract):
         # gathered ArticulationView scatters back into the live model.
         refs, modes = refs.clone(), modes.clone()
         indices = rows.to(refs.device)
-        ratios = damping_ratio(values.to(refs.device), torch)
+        ratios = solref_ratio(values.to(refs.device), torch)
         for column, body in enumerate(cols):
             group = view.body_shapes[body]
             if not len(group):

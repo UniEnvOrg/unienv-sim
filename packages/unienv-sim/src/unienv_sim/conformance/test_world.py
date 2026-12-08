@@ -298,12 +298,12 @@ def test_floating_internal_coordinates(create_world, physics):
         pytest.skip("backend does not implement internal floating joint coordinates")
     internal = asset("free_joint.xml")
     assert joint_slices(internal.ir) == {"free": (0, 7, 0, 6)}
-    angle = .71  # nonsingular in backends with a D6 rotation chart
+    q = np.sqrt(.5)
     scene = SceneSpec(.02, objects=[ObjectSpec("internal", internal, fixed=True, pose=Pose((2, 1, 3)))])
     w = initialize(create_world(scene, num_envs=2))
     mask = np.array([False, True])
     update = {"internal": {
-        f.JOINT_POS: [[.05, -.03, .11, np.cos(angle / 2), 0, np.sin(angle / 2), 0]], f.JOINT_VEL: [[.1, -.2, .3, .4, .5, -.6]]}}
+        f.JOINT_POS: [[.05, -.03, .11, q, 0, q, 0]], f.JOINT_VEL: [[.1, -.2, .3, .4, .5, -.6]]}}
     w.write_state(update, mask=mask)
     assert_state(w.state(mask=mask), update)
     snapshot = w.state()

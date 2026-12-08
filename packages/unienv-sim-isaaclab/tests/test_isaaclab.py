@@ -61,11 +61,20 @@ def test_normal_in_camera_frame(isaac_backend, isaac_world):
     np.testing.assert_allclose(normal[0, 32, 32], [0, 0, -1], atol=.015)
     assert np.isnan(normal[0, 0, 0]).all()
     np.testing.assert_allclose(host(images["depth"])[0, 32, 32], .91, atol=.001)
-    if backend == "isaaclab":
-        # A rendered Kit stage used to leave later replicated stages with
-        # disabled same-clone contacts. Exercise the sequence in one process.
-        world.close()
-        _assert_fixed_box_teleport_moves_collision(backend, isaac_world)
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_kit_same_clone_contacts_after_rtx_close(isaac_backend, isaac_world):
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, SceneSpec
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    camera = CameraSpec("camera", (32, 32), Intrinsics(32, 32, 16, 16), outputs={"depth": None})
+    scene = SceneSpec(.02, objects=[ObjectSpec("marker", asset("box.urdf"), fixed=True)], cameras=[camera])
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+    world.render_pipeline.render(["camera"])
+    world.close()
+    _assert_fixed_box_teleport_moves_collision(isaac_backend, isaac_world)
 
 
 @pytest.mark.parametrize("split", [False, True])
@@ -394,7 +403,7 @@ def test_scalar_joint_dynamics_in_si(joint_type, isaac_backend, isaac_world):
 
 
 @pytest.mark.parametrize(("config", "error"), [
-    ({"stiffness": 20., "spring_length": (0., .1)}, "interval of spring rest lengths"),
+    ({"stiffness": 20., "spring_length": (0., .1), "range": (-.2, .2)}, "interval of spring rest lengths"),
 ])
 def test_physx_refuses_unverified_tendon_forms_at_freeze(config, error):
     from unienv_sim import ObjectSpec, SceneSpec, make_world
@@ -422,15 +431,15 @@ def test_passive_tendon_force_damping_and_limit(joint_type, isaac_backend, isaac
     backend = isaac_backend
     variants = {"spring": {"stiffness": 20., "spring_length": (.1, .1)},
                 "damper": {"damping": 2.5}, "bare": {}}
+    variants["dead_zone"] = {"stiffness": 20., "spring_length": (-.1, .1)}
     if backend == "isaaclab-newton":
         variants["limit"] = {"range": (-.3, .3)}
-        variants["dead_zone"] = {"stiffness": 20., "spring_length": (-.1, .1)}
     objects = []
     for i, (name, cfg) in enumerate(variants.items()):
         tendons = (Tendon(name, (("joint", 2.),), **cfg),) if cfg else ()
         objects.append(ObjectSpec(name, _scalar_joint_asset(name, joint_type, tendons=tendons),
-                                  Pose((i, 0, .5)), fixed=True))
-    world = isaac_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2)
+                                  Pose((0., 2.*i, .5)), fixed=True))
+    world = isaac_world(SceneSpec(.02, objects=objects), physics=backend, num_envs=2, options={"env_spacing": 12.})
     initialize(world)
     state = {"spring": {"joint_pos": [[.2], [-.1]]}, "damper": {"joint_vel": [[1.], [-1.]]}}
     if "dead_zone" in variants:
@@ -444,11 +453,12 @@ def test_passive_tendon_force_damping_and_limit(joint_type, isaac_backend, isaac
     np.testing.assert_allclose(host(state["spring"]["joint_vel"])[:, 0], [-.47, .47], atol=.075)
     # Tendon damping transforms with gearing squared; both rows decay.
     np.testing.assert_allclose(host(state["damper"]["joint_vel"])[:, 0], [.67, -.67], atol=.09)
-    if "limit" in variants:
+    if "dead_zone" in variants:
         # One row is inside the length interval; the other sees the same
         # .3 length error as the point-rest spring, with opposite sign.
         np.testing.assert_allclose(host(state["dead_zone"]["joint_vel"])[:, 0], [0., .47], atol=.075)
         assert abs(float(host(state["dead_zone"]["joint_vel"])[0, 0])) < 1e-4
+    if "limit" in variants:
         for name in ("bare", "limit"):
             world.set_actuator_targets(name, "effort", [[3.], [-3.]])
         for _ in range(125):
@@ -1295,14 +1305,20 @@ def test_newton_multiple_nodal_deformables(isaac_backend, isaac_world):
 
 @pytest.mark.gpu
 @pytest.mark.kit
-@pytest.mark.parametrize("kind", ["distant", "sphere"])
+@pytest.mark.parametrize("kind", ["distant", "point", "spot", "rect", "disk"])
 def test_rtx_lights_isolate_clones(tmp_path, isaac_backend, isaac_world, kind):
-    from unienv_sim import Background, CameraSpec, DistantLight, Intrinsics, Lighting, PointLight, Pose, SceneSpec
+    from unienv_sim import Background, CameraSpec, DiskLight, DistantLight, Intrinsics, Lighting, PointLight, Pose, RectLight, SceneSpec, SpotLight
     from unienv_sim.conformance.scenes import grey_card, host, initialize
 
     fields = {"illuminance": 1800.} if kind == "distant" else {"power": 28000.}
-    light = (DistantLight("key", illuminance=0., angle=0., cast_shadows=False) if kind == "distant" else
-             PointLight("key", pose=Pose((4., 0., 2.)), radius=.09, power=0., cast_shadows=False))
+    props = {"pose": Pose((0., 0., 2.)), "power": 0., "cast_shadows": False}
+    light = {
+        "distant": lambda: DistantLight("key", illuminance=0., angle=0., cast_shadows=False),
+        "point": lambda: PointLight("key", **{**props, "pose": Pose((4., 0., 2.))}, radius=.09),
+        "spot": lambda: SpotLight("key", **props, cone_angle=35.),
+        "rect": lambda: RectLight("key", **props, size=(.22, .22)),
+        "disk": lambda: DiskLight("key", **props, radius=.12),
+    }[kind]()
     camera = CameraSpec("camera", (48, 48), Intrinsics(48, 48, 24, 24), pose=Pose((0, 0, 2.), (0, 1, 0, 0)),
                         outputs={"rgb": None})
     scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=[camera],
@@ -1319,6 +1335,11 @@ def test_rtx_lights_isolate_clones(tmp_path, isaac_backend, isaac_world, kind):
     print(f"{kind} dark={dark}, row 0 lit={first}")
     assert first[0] > dark[0] + 5
     assert abs(first[1] - dark[1]) < 2
+    pipe.set_light("key", mask=[False, True], **fields)
+    second = render()
+    assert abs(second[0] - first[0]) < 2
+    assert second[1] > dark[1] + 5
+    assert any(row["rule_id"] == "output.isaac.rtx_light_partition" for row in world.build_report()["isaac_parity"])
     assert world.native.stage.GetPrimAtPath("/World/envs/env_0/UniEnvLights/light_6b6579").GetAttribute(
         "omni:scenePartition").Get() == "env_0"
 
@@ -1453,6 +1474,29 @@ def test_physx_fixed_tendon_soft_limit(isaac_backend, isaac_world):
 
 @pytest.mark.gpu
 @pytest.mark.kit
+@pytest.mark.parametrize("stiffness", [None, 5e3], ids=["default", "override"])
+def test_physx_fixed_tendon_loaded_limit(isaac_backend, isaac_world, stiffness):
+    from unienv_sim import ObjectSpec, PhysicsSpec, SceneSpec
+    from unienv_sim.assets import Tendon
+    from unienv_sim.conformance.scenes import host, initialize
+
+    slider = _scalar_joint_asset("loaded", "prismatic", tendons=(Tendon(
+        "stop", (("joint", 1.),), damping=60., range=(-.02, .02)),))
+    world = initialize(isaac_world(SceneSpec(.005, objects=[ObjectSpec("loaded", slider, fixed=True)],
+                                            physics=PhysicsSpec(gravity=(-9.81, 0., 0.))),
+                                   physics=isaac_backend,
+                                   options={} if stiffness is None else {"fixed_tendon_limit_stiffness": stiffness}))
+    for _ in range(220):
+        world.step()
+    pos = float(host(world.state()["loaded"]["joint_pos"])[0, 0])
+    gain = 5e5 if stiffness is None else stiffness
+    print(f"1 kg tendon load: k={gain:g}, stop={pos:.8f} m, extension={-pos-.02:.8f} m")
+    assert pos == pytest.approx(-.02 - 9.81 / gain, abs=.00016)
+    assert world.build_report()["native_options"]["physics"]["effective"]["fixed_tendon_limit_stiffness"] == gain
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
 @pytest.mark.parametrize("channel", ["opacity_texture", "normal_texture"])
 def test_rtx_textured_card_channels(tmp_path, isaac_backend, isaac_world, channel):
     from PIL import Image
@@ -1501,9 +1545,13 @@ def test_rtx_textured_card_channels(tmp_path, isaac_backend, isaac_world, channe
         assert abs(first[0] - first[1]) > 35
         assert abs(second[0] - second[1]) > 35
         assert np.sign(first[0] - first[1]) == -np.sign(second[0] - second[1])
+        assert any(row["rule_id"] == "output.isaac.rtx_normal_texture" and row["category"] == "approximated"
+                   for row in world.build_report()["isaac_parity"])
     else:
         print(f"Opacity mask, opaque vs transparent: {first}")
         assert max(first) > 50 and min(first) < 2
+        rules = {row["rule_id"] for row in world.build_report()["isaac_parity"]}
+        assert {"output.isaac.rtx_opacity_mask", "output.isaac.rtx_opacity_texture"} <= rules
 
 
 @pytest.mark.gpu
@@ -1544,15 +1592,23 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
         s = world.state()
         vz.append([host(s["box"]["root_twist"])[1, 2],
                    host(s["box" if source == "per_env" else "control"]["root_twist"])[0, 2]])
-    lively, soft = np.max(np.asarray(vz), axis=0)
-    print(f"Newton {source} solref rebound lively={lively:.4f} m/s, control={soft:.4f} m/s")
-    assert lively > soft + .1
-    assert any(item["rule_id"] == "physics.isaac.restitution.solref" for item in world.build_report()["isaac_parity"])
+    # Measure the first impact, not the smallest speed in the settling tail.
+    velocities = np.asarray(vz)
+    impact = -velocities.min(axis=0)
+    lively, soft = velocities.max(axis=0)
+    coefficients = np.array([lively, soft]) / impact
+    print(f"Newton {source}: impact={impact} m/s, rebound={[lively, soft]} m/s, effective e={coefficients}")
+    assert lively > soft + .1 and .14 <= coefficients[0] <= .22
+    assert coefficients[1] < .10
+    report = world.build_report()
+    assert any(item["rule_id"] == "physics.isaac.restitution.solref" and "absolute error" in item["detail"]
+               for item in report["isaac_parity"])
+    assert report["isaac_restitution_reference"]["coefficient_requested"] == .9
 
 
 @pytest.mark.gpu
 @pytest.mark.newton
-def test_newton_internal_floating_d6(isaac_backend, isaac_world):
+def test_newton_internal_floating_ball_chain(isaac_backend, isaac_world):
     from unienv_sim import ObjectSpec, Pose, SceneSpec
     from unienv_sim.conformance.scenes import asset, host, initialize
     from unienv_sim.state.kinematics import body_poses_from_joints
@@ -1577,12 +1633,72 @@ def test_newton_internal_floating_d6(isaac_backend, isaac_world):
     expected = q[0] + .5 * world.world_timestep * np.concatenate((
         [-np.dot(q[0, 1:], v[0, 3:])], q[0, 0] * v[0, 3:] + np.cross(q[0, 1:], v[0, 3:])))
     np.testing.assert_allclose(after[3:], expected, atol=2e-4)
-    assert any(item["rule_id"] == "physics.isaac.floating.d6" for item in world.build_report()["isaac_parity"])
+    assert any(item["rule_id"] == "physics.isaac.floating.ball_chain" for item in world.build_report()["isaac_parity"])
     second = Rotation.from_euler("XYZ", [[-.25, .3, -.5]]).as_quat(scalar_first=True)
     state[:, 3:] = second
     current = host(world.state(mask=[False, True])["free"]["joint_vel"]).copy()
     world.write_state({"free": {"joint_pos": state}}, mask=[False, True])
     np.testing.assert_allclose(host(world.state(mask=[False, True])["free"]["joint_vel"]), current, atol=1e-6)
-    with pytest.raises(ValueError, match="gimbal lock"):
-        world.write_state({"free": {"joint_pos": [[0, 0, 0, .5**.5, 0, .5**.5, 0]], "joint_vel": v}}, mask=[False, True])
+    singular_pitch = np.array([[0, 0, 0, .5**.5, 0, .5**.5, 0]])
+    world.write_state({"free": {"joint_pos": singular_pitch, "joint_vel": v}}, mask=[False, True])
+    current = world.state(mask=[False, True])["free"]
+    np.testing.assert_allclose(host(current["joint_pos"]), singular_pitch, atol=1e-6)
+    np.testing.assert_allclose(host(current["joint_vel"]), v, atol=1e-6)
 
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_internal_floating_torque_free_energy(isaac_backend, isaac_world):
+    from unienv_sim import ObjectSpec, PhysicsSpec, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    obj = asset("free_joint.xml")
+    world = initialize(isaac_world(SceneSpec(.001, physics=PhysicsSpec(gravity=(0., 0., 0.)),
+                                              objects=[ObjectSpec("part", obj, fixed=True)]),
+                                   physics=isaac_backend, num_envs=2))
+    angles = np.array([1.5, np.pi / 2 - 1e-4])
+    q = np.zeros((2, 7))
+    q[:, 3], q[:, 5] = np.cos(angles / 2), np.sin(angles / 2)
+    q[1, 3:] *= -1  # canonical readback must have nonnegative w
+    v = np.tile([0., 0., 0., 2., 4., -3.], (2, 1))
+    world.write_state({"part": {"joint_pos": q, "joint_vel": v}})
+    assert (host(world.state()["part"]["joint_pos"])[:, 3] >= 0.).all()
+    np.testing.assert_allclose(host(world.state()["part"]["joint_vel"]), v, atol=1e-6)
+    i = next(link.inertial.inertia for link in obj.ir.links if link.name == "carriage")
+    tensor = np.array([[i[0], i[3], i[4]], [i[3], i[1], i[5]], [i[4], i[5], i[2]]])
+
+    def energy():
+        omega = host(world.state()["part"]["joint_vel"])[:, 3:]
+        return .5 * np.einsum("bi,ij,bj->b", omega, tensor, omega)
+
+    initial = energy()
+    for _ in range(2000):
+        world.step()
+    change = energy() / initial - 1.
+    print(f"2 s torque-free ball at pitch {angles}; energy drift={change}")
+    np.testing.assert_allclose(change, 0., atol=.08)
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_warp_reports_dropped_cast_shadow(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import DistantLight, Lighting, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.helpers import lighting_camera
+    from unienv_sim.conformance.scenes import asset, grey_card, host, initialize
+
+    card = grey_card(tmp_path / "shadow.urdf")
+    block = ObjectSpec("block", asset("box.urdf"), Pose((.20, 0., .21)), fixed=True)
+    camera = lighting_camera(f"{isaac_backend}.warp")
+    patches = []
+    for shadows in (False, True):
+        light = DistantLight("sun", pose=Pose(quat=(np.cos(np.pi/8), 0., np.sin(np.pi/8), 0.)),
+                             illuminance=1500., angle=0., cast_shadows=shadows)
+        scene = SceneSpec(.02, objects=[card, block], cameras=[camera], lighting=Lighting(dome=None, lights=[light]))
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+        pipe = world.render_pipeline
+        patches.append(host(pipe.render(["camera"])["camera"]["rgb"])[0, 30:35, 30:35].copy())
+        assert any(row["rule_id"] == "lighting.shadows" and row["category"] == "dropped"
+                   for row in pipe.output_metadata("camera", "rgb")["fallbacks"]) == shadows
+        world.close()
+    assert patches[0].mean() > 30.
+    np.testing.assert_array_equal(*patches)

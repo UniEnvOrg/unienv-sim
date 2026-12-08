@@ -6,10 +6,10 @@ import torch
 
 from unienv_sim.assets import AssetIR
 from unienv_sim.state import fields as f
+from unienv_sim.state.kinematics import rotate
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world.index import EntityIndex
 
-from . import _d6
 from ._drives import bound, drive_plan, physx_drive_damping
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
@@ -51,7 +51,7 @@ class NativeEntry(NamedTuple):
     ir: AssetIR
     fixed: bool
     poses: object
-    joints: dict[str, str]
+    joints: dict[str, str | tuple[str, ...]]
     bodies: dict[str, str]
 
 
@@ -67,7 +67,8 @@ class Binding:
         self.joints = {}
         for name, (_, _, _, width) in self.slices.items():
             label = joints[name]
-            ids = tuple(i for i, n in enumerate(native_names) if n == label or n.startswith(label + ":"))
+            labels = (label,) if isinstance(label, str) else label
+            ids = tuple(i for part in labels for i, n in enumerate(native_names) if n == part or n.startswith(part + ":"))
             if len(ids) != width:
                 raise NotImplementedError(f"Isaac Lab joint {name!r} needs {width} DOFs; {label!r} in {native_names!r}")
             self.joints[name] = ids
@@ -111,7 +112,7 @@ class Binding:
             if nq == 4:
                 native = quaternion(native)
             elif nq == 7:
-                native = torch.cat((native[:, :3], _d6.from_angles(native[:, 3:])), dim=1)
+                native = torch.cat((native[:, :3], quaternion(native[:, 3:])), dim=1)
             chunks.append(native)
         return torch.cat(chunks, dim=1)
 
@@ -124,8 +125,13 @@ class Binding:
         for _, nq, v, nv in self.slices.values():
             chunk = velocity[:, v:v+nv]
             if nq == 7:
-                convert = _d6.rates if writing else _d6.local_velocity
-                chunk = torch.cat((chunk[:, :3], convert(native_q[:, v+3:v+6], chunk[:, 3:])), dim=1)
+                # Lab's ball velocity is in the parent anchor frame; the
+                # portable floating-joint angular velocity is child-local.
+                orientation = quaternion(native_q[:, v+3:v+6])
+                if not writing:
+                    orientation[:, 1:] *= -1
+                omega = rotate(orientation, chunk[:, 3:], self.world.backend)
+                chunk = torch.cat((chunk[:, :3], omega), dim=1)
             chunks.append(chunk)
         return torch.cat(chunks, dim=1)
 
@@ -183,13 +189,13 @@ class Binding:
                 if nq == 4:
                     chunk = rotation_vector(chunk)
                 elif nq == 7:
-                    chunk = torch.cat((chunk[:, :3], _d6.to_angles(chunk[:, 3:])), dim=1)
+                    chunk = torch.cat((chunk[:, :3], rotation_vector(chunk[:, 3:])), dim=1)
                 chunks.append(chunk)
             q = torch.cat(chunks, dim=1)
         if self.has_floating and (q is not None or vel is not None):
             if vel is None:
                 # Position-only state writes keep canonical twist, not the
-                # old Euler rates, which describe a different local frame.
+                # old parent-frame ball velocity for the previous orientation.
                 vel = self._velocities(self._native_positions(rows), self._native_velocities(rows), writing=False)
             vel = self._velocities(q if q is not None else self._native_positions(rows), vel, writing=True)
         if f.ROOT_POSE in patch:

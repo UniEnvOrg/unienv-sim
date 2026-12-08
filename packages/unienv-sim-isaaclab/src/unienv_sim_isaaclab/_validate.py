@@ -51,9 +51,10 @@ def _validate_tendons(assets, backend):
                     raise ValueError(f"{backend}: {label} requires finite ordered tendon limits and rest lengths")
             if t.range is not None and "limits" not in caps.fixed_tendon_features:
                 refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}", f"{backend}: {label} fixed tendon limits are not supported")
-            if t.spring_length is not None and t.stiffness and t.spring_length[0] != t.spring_length[1]:
-                if "rest_interval" not in caps.fixed_tendon_features:
-                    refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}", f"{backend}: {label} cannot express an interval of spring rest lengths")
+            if (backend == "isaaclab" and t.range is not None and t.stiffness and t.spring_length is not None
+                    and t.spring_length[0] != t.spring_length[1]):
+                refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}",
+                       f"{backend}: {label} needs separate limit pairs for range and an interval of spring rest lengths")
             if backend == "isaaclab" and (t.stiffness or t.damping or t.range is not None):
                 selected = [joints[key] for key, _ in t.joints]
                 children = {j.child for j in selected}

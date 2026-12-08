@@ -238,50 +238,68 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 
 ## Kit / PhysX parity
 
-- **Clone collision isolation (mapped):** Kit parses the authored USD clones
-  and uses one inverted collision group per environment. This also avoids
-  a failure observed in Isaac Sim 6.2: after closing a tiled RTX stage,
-  opening a new stage with native PhysX replication and two groups on the
-  same collider could disable within-environment contact. Portable asset
-  exclusions use `PhysicsFilteredPairsAPI`. Verbatim USD with its own group
-  graph is refused when batched; use a single environment or express the
-  exclusions in portable IR. The [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering)
-  explains inversion, and the installed Isaac Lab 3.0.0 `filter_collisions`
-  sets it for the whole scene.
-
-- **Lighting (mapped):** the RTX camera partition token also isolates direct
-  lights. Distant and sphere lights were tested with a masked edit to one
-  clone. The dome and visible sky are shared.
-- **Materials (mapped):** `UsdPreviewSurface` opacity textures work with
-  `alpha_mode="mask"`. Authored tangent-space normal maps perturb shading
-  where the mesh has valid UVs. Geometric camera normals are independent of
-  the normal map: we derive them from depth and mark them **approximated**.
-- **Fixed tendons:** both length limits use the PhysX penalty spring (limit
-  stiffness 500), **approximated**, not a hard bound. A slack `rest_interval`
-  is refused: the [Isaac Lab 3.0.0 PhysX Articulation API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.assets.html#isaaclab_physx.assets.Articulation.set_fixed_tendon_rest_length_index)
-  and installed `articulation.py` expose one rest length, independently of
-  the position limits. The [3.0.0 release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
-  do not announce a spring interval. Use Newton for that feature.
+- **Clone collision isolation (mapped):** Kit uses one inverted collision
+  group per environment and leaves Lab's native replication enabled. After
+  rendering and closing a tiled RTX stage, opening a new stage with multiple
+  groups per collider could disable same-environment contacts. The independent
+  probe isolated the one-group policy, not a change to replication mode, as
+  the effective workaround. Portable exclusions use `PhysicsFilteredPairsAPI`.
+  Batched verbatim USD with its own group graph is refused; use one environment
+  or express the exclusions in portable IR. See the
+  [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering)
+  and Isaac Lab 3.0.0 `filter_collisions`.
+- **Lighting (mapped):** the RTX camera partition token also isolates distant,
+  sphere, spot, rectangle and disk lights. The dome and visible sky are shared.
+  An all-row light edit at 256 environments added about 104 ms to the next
+  capture in the independent probe; it does not affect steady-state capture.
+- **Materials:** `UsdPreviewSurface` opacity textures with `alpha_mode="mask"`
+  are **mapped**. Tangent-space normal maps are **approximated**: the visual
+  contrast has the expected sign, but the independent probe measured a
+  51-degree shading normal for a texture encoding approximately 67 degrees.
+  Geometric camera normals are independent and **approximated** from depth.
+- **Fixed tendons (approximated):** limits use a soft penalty with default
+  stiffness 500,000 in native force per unit of tendon length. Set
+  `options={"fixed_tendon_limit_stiffness": value}` to change it. Static
+  extension is approximately tendon load divided by stiffness, e.g. about
+  20 μm under a 1 kg load with unit gearing. The joint-space stiffness for a
+  single axis with coefficient `c` is `k*c²`. The effective gain is in the
+  BuildReport. A standalone slack `rest_interval` uses the same penalty pair
+  at the requested spring stiffness, with the scalar spring disabled. Kit
+  refuses a simultaneous independent `range`: the
+  [Isaac Lab 3.0.0 Articulation API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.assets.html)
+  and installed `articulation.py` expose only one limit pair and the 3.0.0
+  release notes do not add a second. Use Newton for the combined request.
+- **Cooked collision audit:** the review found that Isaac Sim 6.2 RepX exports
+  expose cooked hull points and per-shape filter words, but invalidate live
+  tensor views. Disposable-stage readback belongs to the asset-import work;
+  an eligible-pair table is not available through the audited API.
 
 ## Newton / Warp parity
 
 - **Rigid restitution (approximated):** per-collider and sampled or masked
   restitution are mapped to positive-format MuJoCo contact `solref` (time
-  constant 0.01 s, damping ratio from the requested coefficient). An explicit
+  constant 0.02 s, damping ratio from the requested coefficient). An explicit
   native `mjc:solref` takes precedence over the USD physics material's
   restitution; an explicit portable body override edits the live version.
   Reading back restitution decodes the positive-format parameter, not the
   ratio of impact and rebound velocities. Near 1, the damping ratio is
   floored at 0.01 (the encoded coefficient saturates at approximately 0.969). Actual rebound depends on the
-  contacting pair, impedance and timestep. Time-varying USD restitution is
+  contacting pair, impedance and timestep. At 5 ms, the 0.6 m drop measured
+  effective restitution **0.170 at a request of 0.9** (absolute error **0.730**).
+  The old 10 ms constant produced 0.134; the MuJoCo reference gave 0.268.
+  The ledger and `isaac_restitution_reference` in the BuildReport identify
+  these as fixture measurements, not a runtime restitution predictor.
+  Time-varying USD restitution is
   refused: the [3.0.0 Newton schema API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html)
   and installed `apply_mujoco_collision` write constant `mjc:solref` values;
   the v3.0.0 release notes do not expose a USD restitution animation path.
-- **Internal floating joints (approximated):** exposed as a translation,
-  quaternion and twist, backed by a six-axis D6. Newton's intrinsic XYZ
-  rotation has gimbal lock; writes of angular velocities outside its span
-  at the singular pose are rejected. A floating root still uses root state,
-  not these coordinates.
+- **Internal floating joints (approximated):** three noncolliding parent-frame
+  slides and a native quaternion ball implement portable translation, orientation
+  and child-local twist. Readback uses a nonnegative quaternion scalar. No Euler
+  gimbal singularity remains. The three 1 mg synthetic links add inertia, so this
+  is not listed as a native free joint. In the 2 s torque-free fixture, rotational
+  energy changed by about 0.34% at both 1.5 rad and π/2 − 0.0001 rad. A floating
+  root continues to use root state.
 - **Lighting:** upstream hard shadows for a single directional light are
   available in the [Isaac Lab 3.0.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.renderers.html)
   and installed `NewtonWarpRendererCfg`. The 3.0.0 release notes and the
@@ -289,3 +307,6 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   independent per-clone light rigs. The portable Warp compositor keeps
   sampled and masked per-clone lighting and drops cast shadows rather than
   drawing a shadow in the wrong direction. Choose RTX if you need occlusion.
+
+A uniform, single-directional-light shadow path remains a separate follow-up:
+its 30% native visibility floor has not been calibrated to the portable contract.

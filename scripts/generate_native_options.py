@@ -257,10 +257,10 @@ def main():
     name = args.backend
     adapter_keys = _ADAPTER_KEYS.get(name)
     if entries[name].partition(":")[0] == "unienv_sim_isaaclab.spec":
-        from unienv_sim_isaaclab._native_options import ADAPTER_KEYS, describe_native_options
+        from unienv_sim_isaaclab._native_options import adapter_keys as isaac_adapter_keys, describe_native_options
 
         versions, roles = describe_native_options(name, dataclass_fields)
-        adapter_keys = ADAPTER_KEYS
+        adapter_keys = isaac_adapter_keys(name)
     elif name == 'genesis':
         versions, roles = genesis_options()
     elif name == 'blender':

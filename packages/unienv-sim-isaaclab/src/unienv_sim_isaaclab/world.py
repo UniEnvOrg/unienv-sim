@@ -54,11 +54,17 @@ class IsaacWorld(SimWorld, Renderer):
         else:
             scene_scales(scene, backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options, backend_name=backend_name)
-        unknown = self.options.keys() - {*_native_options.ADAPTER_KEYS, "physx" if self.uses_kit else "solver"}
+        unknown = self.options.keys() - {*_native_options.adapter_keys(self.backend_name), "physx" if self.uses_kit else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = (float(self.options["timestep"]) if "timestep" in self.options else
                     physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005)
+        if self.uses_kit:
+            from ._native_options import PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS
+
+            self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
+            if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
+                raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
@@ -443,11 +449,9 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         from isaaclab.cloner import replicate
 
-        # Build-scoped native contributions have now registered their Newton sites.
-        # Kit already has USD clones. Parse them with a single inverted group per
-        # environment: native replication skips collision groups and has lost
-        # within-clone contacts after a preceding RTX stage in Isaac Sim 6.2.
-        replicate(self._clone_plan, replicate_physics=not self.uses_kit)
+        # Register native sites before replication. The per-clone groups
+        # below are independent of using Lab's PhysX replicator.
+        replicate(self._clone_plan)
         if self.uses_kit and self.batch_size > 1 and (self._entries or self._soft_cfgs):
             from isaaclab.cloner import filter_collisions
 
@@ -509,7 +513,7 @@ class IsaacWorld(SimWorld, Renderer):
                 bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                     joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
             if self.uses_kit:
-                if any(t.range is not None for t in ir.tendons):
+                if ir.tendons:
                     from ._tendons import write_physx_limits
 
                     write_physx_limits(self, name, bind)
@@ -809,7 +813,7 @@ class IsaacWorld(SimWorld, Renderer):
         return physics_decisions(self)
 
     def render_adapter_decisions(self, sample, variants):
-        return render_decisions(self, super().render_adapter_decisions(sample, variants), variants)
+        return render_decisions(self, super().render_adapter_decisions(sample, variants), variants, sample)
 
     def output_metadata(self, camera, output, renderer):
         if self.uses_kit:

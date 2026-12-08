@@ -58,8 +58,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
             seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, native_checkpoint=world == "NewtonWorld", tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"}),
-            fixed_tendon_features=frozenset({"spring", "damping", "rest_point", "limits"}
-                                           | ({"rest_interval"} if renderer == "warp" else set())),
+            fixed_tendon_features=frozenset({"spring", "damping", "rest_point", "limits", "rest_interval"}),
             mimic_forms=frozenset({"affine_scalar"}),
             derived_sensors=frozenset({"IMU", "Range"}),
             unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else ()),
