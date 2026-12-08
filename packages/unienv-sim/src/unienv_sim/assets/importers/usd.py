@@ -652,7 +652,7 @@ class _Reader:
                 # the current coordinates, not the constraint's zero pose.
                 from ...state.kinematics import joint_motion_pose
 
-                if kind == "fixed" or kind in {"prismatic", "revolute", "continuous", "spherical"}:
+                if kind in {"fixed", "prismatic", "revolute", "continuous", "spherical"}:
                     zero = compose_pose(pa, inverse(pb))
                     joint = Joint(name, kind, parent, child, zero, axis, pivot=pb.position)
                     origin = compose_pose(zero, joint_motion_pose(joint, ref)) if kind != "spherical" else zero

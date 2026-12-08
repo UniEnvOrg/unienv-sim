@@ -366,7 +366,7 @@ def _checked(handle, stage, links, source, consumer, newton):
     actual, differences = _readback(stage, root, composition.ir, newton=newton)
     if composition.ir.movable_joints:
         differences += tuple(f"{name!r}: expected an enabled, non-kinematic rigid body"
-                             for name, prim in links.items() if prim != root and (
+                             for name, prim in links.items() if (
                                  not prim.HasAPI(UsdPhysics.RigidBodyAPI) or
                                  not UsdPhysics.RigidBodyAPI(prim).GetRigidBodyEnabledAttr().Get() or
                                  UsdPhysics.RigidBodyAPI(prim).GetKinematicEnabledAttr().Get()))

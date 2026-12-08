@@ -2315,6 +2315,8 @@ def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied
     handle = world.physics_assets["arm_hand"]
     assert handle.composition.realization == ("supplied" if supplied else "verbatim")
     assert handle.consistency_passed
+    row = world.build_report()["assets"][f"{isaac_backend}:physics"]["arm_hand"]
+    assert any(item["rule_id"] == f"asset.composition.{handle.composition.realization}" for item in row["decisions"])
     stage = world.native.stage
     base = stage.GetPrimAtPath("/World/envs/env_0/Entity0")
     roots = [prim for prim in Usd.PrimRange(base) if prim.HasAPI(UsdPhysics.ArticulationRootAPI)]
@@ -2334,7 +2336,7 @@ def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied
         authoring = [spec.GetInfo("apiSchemas") for p in Usd.PrimRange(model) for spec in p.GetPrimStack()
                      if spec.HasInfo("apiSchemas")]
         assert any("PhysicsArticulationRootAPI" in op.deletedItems for op in authoring)
-    actual = read_stage(stage, root=links[handle.ir.root], subtree=model)
+    actual = read_stage(stage, root=links[handle.ir.root], subtree=model, articulation=True)
     assert eligible_pairs(actual) == eligible_pairs(handle.ir) and len(eligible_pairs(actual)) == 45
     world.step()
     assert np.isfinite(host(world.state()["arm_hand"]["joint_pos"])).all()
