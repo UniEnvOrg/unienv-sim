@@ -526,5 +526,7 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             assert mismatch.value.reason == "schema"
             initialize(target)
             replay.seek(0)  # full rebuild creates a valid schema again
+            episode.metadata.pop("native_state")
+            NativeReplay(target, episode, env_index=2, restore_render=False).seek(0)
     finally:
         target.close()

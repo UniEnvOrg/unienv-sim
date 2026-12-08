@@ -125,16 +125,16 @@ class NativeReplay(StateReplay):
             key = (None, None)  # native_state_space supplies the typed refusal
         if key[0] is not None and world.is_built and getattr(self, "_native_preflight", None) == key:
             return self._native_space
-        expected = self.episode.metadata.get("native_state")
-        if expected is None:
+        source = self.episode.buffer.single_space["state"]
+        if "native" not in source.keys() or f.NATIVE not in source["native"].keys():
             raise NativeStateMismatch("schema", "Episode has no native L2 recording")
         space = world.native_state_space
-        metadata = space.metadata.to_dict()
-        source_space = self.episode.buffer.single_space["state"]["native"]
-        _check_native_schema(source_space[f.NATIVE], singleton_space(space)[f.NATIVE])
-        if expected.get("engine_versions") != metadata.get("engine_versions"):
+        _check_native_schema(source["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
+        recorded = self.episode.metadata.get("native_state", {}).get("engine_versions")
+        destination = space.metadata.to_dict().get("engine_versions")
+        if recorded is not None and recorded != destination:
             logging.getLogger(__name__).warning("Native replay engine versions differ: recorded %s, destination %s",
-                                                expected.get("engine_versions"), metadata.get("engine_versions"))
+                                                recorded, destination)
         self._check_render()
         self._native_space, self._native_preflight = space, key
         return space
