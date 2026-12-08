@@ -29,7 +29,6 @@ def refuse_mutable_batch_with_egl():
                               "or put Madrona and raster in separate simulator host processes.")
 
 
-
 class Raster(Pinhole):
     name = "raster"
 

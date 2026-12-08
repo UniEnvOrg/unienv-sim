@@ -5,7 +5,7 @@
     mjwarp.mass: [reset_all, reset_masked, setter_all, setter_masked, step_ms]
     mjwarp.baseline: [mutable_model_bytes, reset_all, step_ms]
     mjwarp.enabled: [mutable_model_bytes, reset_all, step_ms]
-  guidance: Author a distribution to allocate just its field group. For direct BodyProperties use without an authored property, build with runtime_body_properties=True. Keep resample_on="reset" only when new draws are needed every episode.
+  guidance: Author a distribution to allocate just its field group. Build with runtime_body_properties=True for ad hoc BodyProperties writes, even if a distribution allocates the same field group. Keep resample_on="reset" only when new draws are needed every episode.
   status: opt-in
   evidence: test_checkpoint.py::test_native_checkpoint_branch
 - route: mjwarp

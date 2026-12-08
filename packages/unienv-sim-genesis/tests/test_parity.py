@@ -590,6 +590,7 @@ def test_fresh_raster_draws_after_successful_madrona_rebuild(genesis_device):
         baseline = rgb(batch)
         blocked = build('raster')
         try:
+            blocked.freeze_scene()
             if blocked.graphics_paths['raster'][0] == 'opengl-egl':
                 with pytest.raises(GraphicsUnavailable, match='EGL_BAD_CONTEXT'):
                     initialize(blocked)

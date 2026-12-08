@@ -4,7 +4,7 @@
   benchmarks:
     genesis.baseline: [reset_all, step_ms]
     genesis.enabled: [reset_all, step_ms]
-  guidance: Author the property or distribution to enable its layout automatically. For an ad hoc mass write use runtime_body_properties=True. Friction uses the native geometry-ratio setter and does not need the link layout.
+  guidance: Author a distribution to enable its layout automatically. Fixed masses use the shared solver table. For an ad hoc mass write use runtime_body_properties=True. Friction uses the native geometry-ratio setter and does not need the link layout.
   status: opt-in
   evidence: test_genesis.py::test_contact_world_frame_and_mass_scaling
 - route: genesis
