@@ -173,14 +173,15 @@
   probe: test_filament_lighting.py::test_deformable_shading_default_and_override_pixels
 - feature: render.camera_lens_model
   rung: refused
-  fallback: Use the native Filament API for a non-pinhole camera outside the portable CameraSpec path.
+  fallback: Use pinhole cameras for portable output; do not assume native distortion fields imply supported rendering.
   reason: >-
     The [MuJoCo 4.1 camera reference](https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#body-camera)
-    documents Kannala–Brandt fisheye and OpenCV-style distortion. Native camera fields reach `MjvGLCamera`;
-    classic GL ignores lens distortion, and Warp translation accepts only perspective and orthographic with
-    zero distortion. The portable camera contract, depth-to-normal reconstruction and overlays take pinhole
+    documents Kannala–Brandt fisheye and OpenCV-style distortion but lists renderer support as future work.
+    Native camera fields reach `MjvGLCamera`; native Filament draws of the same off-axis markers with
+    post-processing disabled were pixel-identical for all three lens models. Warp translation accepts only
+    perspective and orthographic with zero distortion. The portable camera contract, depth-to-normal reconstruction and overlays take pinhole
     intrinsics only. For native orthographic free/tracking views, `visual/global/fovy` is now an angle and
     zoom changes the view height; fixed orthographic cameras still specify height in length units.
   checked_with: {mujoco: '4.1.0'}
-  recheck_when: Portable camera declarations and depth unprojection carry non-pinhole intrinsics.
+  recheck_when: The native renderer verifies the projection model and portable cameras carry matching unprojection.
   probe: null
