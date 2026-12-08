@@ -533,6 +533,13 @@ def _hide_physics_visuals(prims):
 
 def _author_gravity(consumer, ir, links, prims, disable_gravity, *, newton):
     if disable_gravity:
+        if newton:
+            for prim in prims:
+                # Match the MuJoCo-family scene override: force limits on an
+                # authored actuator must not limit the requested cancellation.
+                attr = prim.GetAttribute("mjc:actuatorgravcomp")
+                if attr and attr.Get():
+                    attr.Set(False)
         settings = ((prim, 1.) for prim in prims if prim.HasAPI(UsdPhysics.RigidBodyAPI))
     else:
         settings = ((links[link.name], link.gravity_compensation) for link in ir.links if link.gravity_compensation)

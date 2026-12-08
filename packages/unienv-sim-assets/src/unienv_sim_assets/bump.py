@@ -124,6 +124,8 @@ def _dynamics_changes(a, b, tolerance):
     keys = ("damping", "friction", "armature", "default_position")
     for before, after in zip(a.links, b.links):
         yield from _scalar_changes(before.inertial, after.inertial, tolerance, f"{before.name}.inertial")
+        yield from _scalar_changes(before.gravity_compensation, after.gravity_compensation, tolerance,
+                                   f"{before.name}.gravity_compensation")
         geoms = {g.name: g for g in after.collisions}
         for g in before.collisions:
             if g.name in geoms:
