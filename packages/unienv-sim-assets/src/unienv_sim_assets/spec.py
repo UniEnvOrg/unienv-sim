@@ -4,7 +4,7 @@ from hashlib import sha256
 import json
 from pathlib import PurePosixPath, Path
 import re
-from typing import Mapping
+from typing import Iterable, Mapping
 
 try:
     import tomllib
@@ -104,6 +104,28 @@ class PackageLock:
     external: Mapping[str, ExternalLock]
     parts: Mapping[str, str]
     digest: str
+
+    def all_files(self, externals: Iterable[ExternalSpec]) -> dict[str, str]:
+        """Flatten the lock for hashing: external keys are relative to their source path.
+
+        ``files`` names our files in the package. Each external's ``mount``
+        turns its locked source-relative names into package-relative names.
+        """
+        specs = tuple(externals)
+        mounts = {spec.name: spec for spec in specs}
+        if len(mounts) != len(specs) or mounts.keys() != self.external.keys():
+            raise ValueError("External declarations and locks do not match")
+        result = dict(self.files)
+        for name, locked in self.external.items():
+            spec = mounts[name]
+            if locked.rev != spec.rev:
+                raise ValueError(f"External {name!r} changes its locked revision")
+            for relative, digest in locked.files.items():
+                path = (PurePosixPath(spec.mount) / relative).as_posix()
+                if path in result:
+                    raise ValueError(f"Duplicate package path {path!r}")
+                result[path] = digest
+        return result
 
 
 def _external(data):

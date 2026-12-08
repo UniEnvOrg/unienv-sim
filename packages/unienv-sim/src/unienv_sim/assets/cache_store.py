@@ -105,6 +105,11 @@ def _entries(root):
     yield from (root / "deformables").glob("*.npz")
     yield from (root / "calibration").glob("*.json")
     yield from (root / "exports/.resources").glob("*/*.json")
+    # Only published versions, never a staged extraction or a resolver lock.
+    packages = root / "packages"
+    for org in packages.iterdir() if packages.is_dir() else ():
+        if not org.name.startswith(".") and not org.is_symlink():
+            yield from (p.parent for p in org.rglob(".complete") if p.is_file() and not p.is_symlink())
 
 
 def _stamp(path):
