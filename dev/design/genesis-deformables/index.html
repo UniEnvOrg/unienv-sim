@@ -8908,6 +8908,13 @@ This fit and the static correction do not transfer across regimes; neither
 is applied automatically. A separate 0.20 s conformance check verifies visible
 bending and limited axial stretch. Raw reports: <a href="../../backends/data/genesis-rod-static.json">static</a>
 and <a href="../../backends/data/genesis-rod-dynamic.json">dynamic</a>.</p>
+<p><strong>Genesis 1.5.0 recheck, CPU.</strong> On the same static fixture the nominal 10 MPa
+run has <strong>92.37%</strong> relative RMSE (1.002 mm mean tip drop; MuJoCo: 13.140 mm).
+Using 763815 Pa, the static fit from 1.4.6 unchanged, gives <strong>0.43%</strong>
+(13.085 mm). On the separate dynamic fixture, the nominal 20000 Pa run gives
+<strong>69.99%</strong> relative RMSE; the unchanged 1.4.6 dynamic fit of 16831.19 Pa gives
+<strong>67.84%</strong>. These are fixture-specific comparisons, not new fits or defaults.
+The rod remains approximated.</p>
 <div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>python<span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>genesis<span class="w"> </span>rod_cantilever<span class="w"> </span>--reference<span class="w"> </span>mujoco<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span>--device<span class="w"> </span>cpu<span class="w"> </span>--reference-device<span class="w"> </span>cpu<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">E</span><span class="o">=</span><span class="m">20000</span>,1000,200000<span class="w"> </span><span class="se">\</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">  </span>--evaluations<span class="w"> </span><span class="m">16</span><span class="w"> </span>--report<span class="w"> </span>/tmp/genesis-rod-dynamic.json

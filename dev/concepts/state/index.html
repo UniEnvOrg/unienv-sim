@@ -9085,8 +9085,8 @@ array schema can succeed and gives undefined physics, not an error.</p>
 writing. These errors raise <code>NativeStateMismatch</code>, with a <code>reason</code> and <code>path</code> for diagnosis. For
 row-addressable backends the destination may have a different batch size if the mask selects the
 same number of rows. Genesis exposes a single indivisible record with <code>whole_batch: true</code> and
-<code>batch_size</code> metadata; its arrays must fit the destination batch. See the table for backend capability
-limits. Keys containing <code>/</code> or <code>%</code> are escaped as <code>%2F</code> and <code>%25</code> for HDF5 path components.</p>
+<code>batch_size</code> metadata; its arrays must fit the destination batch. Omit <code>mask</code> on native calls to Genesis.
+See the table for backend capability limits. Keys containing <code>/</code> or <code>%</code> are escaped as <code>%2F</code> and <code>%25</code> for HDF5 path components.</p>
 <table>
 <thead>
 <tr>
@@ -9104,8 +9104,8 @@ limits. Keys containing <code>/</code> or <code>%</code> are escaped as <code>%2
 <td>Bit-identical L0/L1 restore across processes. Tested sensors and continuation were bitwise at the same batch width. A changed width can change floating-point reductions (1.9×10⁻¹⁵ N immediate contact residual, up to 9.4×10⁻⁴ rad/s next-step joint-speed residual in the independent probe).</td>
 </tr>
 <tr>
-<td>Genesis 1.4.6</td>
-<td>Exact for the tested rigid, slot-free, same-device, same-width batch. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound.</td>
+<td>Genesis 1.5.0</td>
+<td>Exact for the tested rigid, slot-free, same-device, same-width batch. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. <code>Scene.reset(state, envs_idx)</code> can restore selected rigid integration state, but drops the last contact solve; masked L2 writes remain unavailable.</td>
 </tr>
 <tr>
 <td>Isaac Lab Newton</td>
@@ -9179,20 +9179,20 @@ See the <a href="../../backends/data/native-state.json">raw samples</a>.</p>
 <td style="text-align: right;">2,557 → 2,658</td>
 </tr>
 <tr>
-<td>genesis (CPU)</td>
-<td style="text-align: right;">6,381.54 → 3,215.32</td>
-<td style="text-align: right;">2,012.46</td>
-<td style="text-align: right;">12,012.18</td>
+<td>genesis (CPU, 1.4.6 → 1.5.0)</td>
+<td style="text-align: right;">3,215.32 → 6,885.33</td>
+<td style="text-align: right;">1,711.45</td>
+<td style="text-align: right;">9,399.68</td>
 <td style="text-align: right;">364</td>
-<td style="text-align: right;">13,496 → 13,496</td>
+<td style="text-align: right;">13,496.44 → 12,561.56</td>
 </tr>
 <tr>
-<td>genesis (CUDA)</td>
-<td style="text-align: right;">10,720.24 → 3,491.41</td>
-<td style="text-align: right;">1,854.07</td>
-<td style="text-align: right;">11,267.25</td>
+<td>genesis (CUDA, 1.4.6 → 1.5.0)</td>
+<td style="text-align: right;">3,491.41 → 8,444.53</td>
+<td style="text-align: right;">1,854.22</td>
+<td style="text-align: right;">11,864.52</td>
 <td style="text-align: right;">364</td>
-<td style="text-align: right;">13,496 → 13,496</td>
+<td style="text-align: right;">13,496.44 → 12,561.56</td>
 </tr>
 </tbody>
 </table>
@@ -9204,12 +9204,17 @@ MJWarp's benchmark already used integration state and a dense contact reduction;
 its byte count is unchanged in this fixture. The new codec avoids copying empty buffers and does not include
 derived motion/wrench inputs unless a declared sensor needs them. MJX now stores the integration fields
 and the last-solve inputs used by observations, not the full <code>Data</code> PyTree. Restore runs a device-side
-forward pass, then overlays the saved last solve without changing the integration history. Genesis 1.4.6
-uses the fused upstream boundary read for eligible rigid batches, but keeps the entire upstream layout,
-including solver workspace. Capture is about 2× faster on CPU and 3× on CUDA than the unfused path in
-this fixture, and still slower than portable state. Its 431,886-byte packet is indivisible: bytes per
-environment is an amortized value. Restore uses the scene-level API that restores solver flags and
-refreshes sensor/recorder lifecycle, not a bare boundary tensor load.</p>
+forward pass, then overlays the saved last solve without changing the integration history.</p>
+<p>Genesis's table entries above are historical measurements before the 1.5 fused adapter capture.
+On 1.5 the native boundary API saves only STATE (28 of the 153 rigid arrays in this fixture).
+The adapter now pairs it with batched copies of the live INFO and DERIVED arrays, so it retains
+runtime mass/inertia and the last solve without changing the full scene restore path. In a paired
+32-row microbenchmark with a live mass edit, scene capture fell from <strong>7.52 to 1.60 ms on CUDA</strong>
+and <strong>5.36 to 0.48 ms on CPU</strong>; every array was byte-identical. The new CUDA end-to-end medians
+were <strong>2.77 ms</strong> step + native capture, <strong>2.55 ms</strong> step + portable state, and <strong>13.47 ms</strong> restore +
+portable state. The earlier <strong>8.44 ms</strong> step + native capture was a separate run on the same fixture.
+No restore speedup is claimed. The full batch packet is about <strong>402 kB</strong> before compression;
+bytes per environment is an amortized value.</p>
 <p>On the current MuJoCo-family path, the same benchmark measured <code>write_native_state()</code> + <code>state()</code> at
 <strong>1.23 ms</strong> (MuJoCo CPU, default Contact), <strong>1.33 ms</strong> (dense Contact), <strong>1.24 ms</strong> (MJWarp CUDA) and
 <strong>6.17 ms</strong> (MJX CUDA). The latter GPU measurements were on a shared machine; MJWarp ran on an RTX 3080.

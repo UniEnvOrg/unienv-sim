@@ -8860,7 +8860,7 @@
 
 
 <h1 id="genesis-native-options">genesis native options<a class="headerlink" href="#genesis-native-options" title="Permanent link">&para;</a></h1>
-<p>Generated from <code>genesis-world 1.4.6</code>.</p>
+<p>Generated from <code>genesis-world 1.5.0</code>.</p>
 <p>See <a href="../../../guides/native-options/">Native Simulator Options</a> for precedence and recording. Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.</p>
 <h2 id="coupler"><code>coupler</code><a class="headerlink" href="#coupler" title="Permanent link">&para;</a></h2>
 <p>Set in <code>SceneSpec.physics.backends["genesis"]</code>.</p>
@@ -8989,14 +8989,6 @@
 <td><strong>Reserved.</strong> Derived from the scene control period and top-level timestep/substeps. Genesis FEMOptions.dt.</td>
 </tr>
 <tr>
-<td><code>enable_vertex_constraints</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td><strong>Reserved.</strong> Core derives this from batching, overrides or attachment requirements. Genesis FEMOptions.enable_vertex_constraints.</td>
-</tr>
-<tr>
 <td><code>gravity</code></td>
 <td>array[3] of number or <code>null</code></td>
 <td><code>null</code></td>
@@ -9019,6 +9011,14 @@
 <td>exclusiveMinimum <code>0</code></td>
 <td>yes</td>
 <td>Genesis FEMOptions.linesearch_tau.</td>
+</tr>
+<tr>
+<td><code>max_vertex_constraints</code></td>
+<td>integer</td>
+<td><code>64</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Genesis FEMOptions.max_vertex_constraints.</td>
 </tr>
 <tr>
 <td><code>n_linesearch_iterations</code></td>
@@ -9054,9 +9054,9 @@
 </tr>
 <tr>
 <td><code>pcg_threshold</code></td>
-<td>number</td>
-<td><code>1e-06</code></td>
-<td>exclusiveMinimum <code>0</code></td>
+<td>number or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
 <td>yes</td>
 <td>Genesis FEMOptions.pcg_threshold.</td>
 </tr>
@@ -9067,6 +9067,14 @@
 <td>—</td>
 <td>yes</td>
 <td>Genesis FEMOptions.use_implicit_solver.</td>
+</tr>
+<tr>
+<td><code>vis</code></td>
+<td>object</td>
+<td><code>{"constraints": false}</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Options configuring the markers of the FEM solver, which the interactive viewer and the debug cameras draw.  Parameters ---------- constraints : bool, optional     Whether to draw the vertex constraints, as a point at each constrained vertex and a line to its target. Their     state is read back at each frame drawn. Defaults to False.</td>
 </tr>
 </tbody>
 </table>
@@ -9139,6 +9147,14 @@
 <td>—</td>
 <td>yes</td>
 <td>Genesis MPMOptions.upper_bound.</td>
+</tr>
+<tr>
+<td><code>vis</code></td>
+<td>object</td>
+<td><code>{"boundary": false, "n_support_neighbors": 12, "recon_backend": "splashsurf"}</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.  Parameters ---------- boundary : bool, optional     Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the     debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one     renderer to the next. Defaults to False. recon_backend : str, optional     How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'     extracts a smooth surface from the density of the particles, but requires all of them to share the same radius.     'levelset' wraps the union of the spheres of the particles, which supports a radius per particle at the cost of     a bumpier surface. 'openvdb' is a deprecated alias of 'levelset'. Defaults to 'splashsurf'. n_support_neighbors : int, optional     The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM     or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of     skinning it at each frame drawn. Defaults to 12.</td>
 </tr>
 </tbody>
 </table>
@@ -9251,6 +9267,14 @@
 <td>—</td>
 <td>yes</td>
 <td>Genesis PBDOptions.upper_bound.</td>
+</tr>
+<tr>
+<td><code>vis</code></td>
+<td>object</td>
+<td><code>{"boundary": false, "constraints": false, "n_support_neighbors": 12, "recon_backend": "splashsurf"}</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Options configuring how the entities of the PBD solver are drawn.  Parameters ---------- boundary : bool, optional     See <code>ParticleVisOptions</code>. recon_backend : str, optional     See <code>ParticleVisOptions</code>. n_support_neighbors : int, optional     See <code>ParticleVisOptions</code>. constraints : bool, optional     Whether to draw the particles fixed in place or to a rigid link as markers, which the interactive viewer and     the debug cameras draw. Their state is read back at each frame drawn. Defaults to False.</td>
 </tr>
 </tbody>
 </table>
@@ -9588,6 +9612,14 @@
 <td>yes</td>
 <td>Genesis RigidOptions.use_hibernation.</td>
 </tr>
+<tr>
+<td><code>vis</code></td>
+<td>object</td>
+<td><code>{"constraints": false, "contact_force_scale": 0.01, "link_frame_size": 0.2, "link_frames": false}</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Options configuring the markers of the rigid solver, which the interactive viewer and the debug cameras draw.  Parameters ---------- link_frames : bool, optional     See <code>KinematicVisOptions</code>. link_frame_size : float, optional     See <code>KinematicVisOptions</code>. constraints : bool, optional     Whether to draw the equality constraints between links and joints, as a line joining the two points each one     binds (the anchors of a connect constraint, the origins of the links or of the joints otherwise). Their poses     are read back at each frame drawn. Defaults to False. contact_force_scale : float, optional     The length of the arrow of a contact force per newton, in meters, e.g. the arrow of a 10 N force is 0.1 m long     at 0.01 (see <code>gs.options.Geom.visualize_contact</code>). A larger scale shows small forces at the cost of long     arrows crossing the scene under heavy loads. Defaults to 0.01.</td>
+</tr>
 </tbody>
 </table>
 <h2 id="sim"><code>sim</code><a class="headerlink" href="#sim" title="Permanent link">&para;</a></h2>
@@ -9695,7 +9727,7 @@
 <tr>
 <td><code>max_density_error_percent</code></td>
 <td>number</td>
-<td><code>0.05</code></td>
+<td><code>0.01</code></td>
 <td>exclusiveMinimum <code>0</code></td>
 <td>yes</td>
 <td>Genesis SPHOptions.max_density_error_percent.</td>
@@ -9733,20 +9765,20 @@
 <td>Genesis SPHOptions.particle_size.</td>
 </tr>
 <tr>
-<td><code>pressure_solver</code></td>
-<td><code>"WCSPH"</code>, <code>"DFSPH"</code></td>
-<td><code>"WCSPH"</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Genesis SPHOptions.pressure_solver.</td>
-</tr>
-<tr>
 <td><code>upper_bound</code></td>
 <td>array[3] of number</td>
 <td><code>[100.0, 100.0, 100.0]</code></td>
 <td>—</td>
 <td>yes</td>
 <td>Genesis SPHOptions.upper_bound.</td>
+</tr>
+<tr>
+<td><code>vis</code></td>
+<td>object</td>
+<td><code>{"boundary": false, "n_support_neighbors": 12, "recon_backend": "splashsurf"}</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.  Parameters ---------- boundary : bool, optional     Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the     debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one     renderer to the next. Defaults to False. recon_backend : str, optional     How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'     extracts a smooth surface from the density of the particles, but requires all of them to share the same radius.     'levelset' wraps the union of the spheres of the particles, which supports a radius per particle at the cost of     a bumpier surface. 'openvdb' is a deprecated alias of 'levelset'. Defaults to 'splashsurf'. n_support_neighbors : int, optional     The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM     or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of     skinning it at each frame drawn. Defaults to 12.</td>
 </tr>
 </tbody>
 </table>
