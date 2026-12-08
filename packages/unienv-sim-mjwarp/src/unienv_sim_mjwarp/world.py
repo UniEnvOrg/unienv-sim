@@ -302,6 +302,12 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._data = mjw.put_data(m, d, nworld=self.batch_size,
                                       **{key: self.options[key] for key in _CAPACITY & self.options.keys()}
                                       if not self._render_only else {})
+        if any(role == "physics" and element.kind == "sensor" and element.data.get("type") == "partner_net_contact"
+               for element, _, role, _, _ in self.native_inputs.bindings):
+            # Size the match buffer from both solver allocations. This is
+            # not a bound on candidate matches under constraint overflow.
+            self._model.opt.contact_sensor_maxmatch = max(self._model.opt.contact_sensor_maxmatch,
+                                                           min(self._data.naconmax, self._data.njmax))
 
     def _capture_graphs(self):
         start = time.perf_counter()

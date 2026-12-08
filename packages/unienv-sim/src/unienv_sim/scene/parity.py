@@ -8,7 +8,7 @@ from typing import Iterable, Literal, Optional, get_args
 
 ParityCategory = Literal["native", "exact", "mapped", "baked", "approximated", "dropped", "refused"]
 ParityRole = Literal["physics", "render"]
-RefusalCode = Literal["no_rule", "unsupported", "opt_in_required", "strict", "inconsistent", "unavailable"]
+RefusalCode = Literal["no_rule", "unsupported", "opt_in_required", "strict", "inconsistent", "unavailable", "adapter_refusal"]
 
 
 @dataclass(frozen=True)

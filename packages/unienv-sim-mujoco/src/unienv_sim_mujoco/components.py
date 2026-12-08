@@ -13,6 +13,7 @@ from unienv_sim.scene import NativeElement
 from .contacts import (
     FamilyBodyProperties,
     FamilyContact,
+    declare_partner_sensor,
     body_contact_geoms,
     contact_geoms,
     read_restitution,
@@ -20,8 +21,11 @@ from .contacts import (
 
 
 class Contact(FamilyContact):
-    def __init__(self, world, name, entity, bodies=None, *, native_force=False):
-        super().__init__(world, name, entity, bodies)
+    def __init__(self, world, name, entity, bodies=None, *, native_force=False, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
+        if self.partner is not None:
+            self._channel = declare_partner_sensor(world, name, entity, self.bodies, self.partner)
+            return
         self._channel = f"_contact_{name.encode().hex()}"
         if not native_force or world.scene_frozen or world.scene.deformables:
             return
@@ -37,10 +41,13 @@ class Contact(FamilyContact):
     def after_reload(self, *, priority=-50, mask=None):
         if self.entity in self.world.split_slots:
             raise ValueError("mujoco: use an explicit slot choice for Contact on a split slot")
-        try:
+        if self.partner is not None:
             self._dense = self.world.native_element(self._channel)
-        except KeyError:
-            self._dense = None
+        else:
+            try:
+                self._dense = self.world.native_element(self._channel)
+            except KeyError:
+                self._dense = None
         # Last-solve snapshots are needed only by the ragged component path,
         # not by cameras, tactile, wrench, or a dense contact channel.
         self.world._enable_contacts()
@@ -60,11 +67,14 @@ class Contact(FamilyContact):
         rows = world.env_ids(mask)
         result = np.empty((len(rows), len(self._indices), 3), np.float32)
         if self._dense is not None:
-            data = world.sensor_field("sensordata")[rows]
-            result.fill(0)
-            for j, sl in enumerate(self._dense):
-                if sl is not None:
-                    result[:, j] = -data[:, sl]
+            if self.partner is not None:
+                result[:] = self._dense(lambda: world.sensor_field("sensordata"), rows)
+            else:
+                data = world.sensor_field("sensordata")[rows]
+                result.fill(0)
+                for j, sl in enumerate(self._dense):
+                    if sl is not None:
+                        result[:, j] = -data[:, sl]
             result[~world._contact_valid[rows]] = np.nan
             return {"net_force": result}
         for i, row in enumerate(rows):

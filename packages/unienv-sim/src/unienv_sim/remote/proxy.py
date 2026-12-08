@@ -339,8 +339,8 @@ class RemoteSimWorld(_Remote, SimWorld):
             self.build(self.scene, sample, self.physics_assets, self.visual_assets, self.roles)
             self.prepare()
             self.compile()
-            for name, args in self._bound_contacts.items():
-                self._call("contact_bind", name, *args, None)
+            for name, (args, kwargs) in self._bound_contacts.items():
+                self._call("contact_bind", name, *args, None, **kwargs)
             self.write_record_state(checkpoint)
             if self._has_host_sensors:
                 self._host_sensor_spaces = self._call("sensor_bind", None)

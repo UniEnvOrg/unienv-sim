@@ -15,6 +15,7 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.assets.asset import Assets
+from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, validate_contact_endpoints
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
@@ -33,6 +34,7 @@ from unienv_sim_mujoco.flex import attach_flexes, configure_flex
 from unienv_sim_mujoco.contacts import (
     body_contact_geoms, direct_restitution_mask, warn_warp_contact_conditioning,
 )
+from unienv_sim_mujoco.native_elements import add_partner_sensors, contact_body_names, partner_reader
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -50,7 +52,7 @@ from ._upstream import checkpoint_solver_fields, data_field, restore_checkpoint_
 from .cache import configure_compilation_cache
 from .components import property_columns
 from .functional import MjxFuncWorld, put_properties
-from .sensors import add_net_contact_sensors, motion, tactile, wrench
+from .sensors import add_net_contact_sensors, motion, size_contact_sensors, tactile, wrench
 from .spec import BACKEND, RESTITUTION_RULES
 
 _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
@@ -202,22 +204,27 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._space = DictSpace(self.backend, spaces, device=self.device)
         return entities, aliases, choices
 
-    def declare_contact(self, entity, bodies=None):
+    def declare_contact(self, entity, bodies=None, *, partner=None):
         """Request Warp net-force sensors before compiling a functional world.
 
         The stateful Contact component declares its targets automatically.
         A compiled MJX model cannot add sensors without a full reload.
         """
+        partner = contact_partner(entity, partner)
+        if partner is not None:
+            validate_contact_endpoints("mjx", entity, contact_entity_kinds(self.scene), entity, partner)
         if self.impl != "warp":
             return
-        request = (entity, None if bodies is None else tuple(bodies))
+        request = (entity, None if bodies is None else tuple(bodies), partner)
         if self.is_built and request not in self._contact_requests:
             raise UnienvSimError("mjx-warp: declare Contact before compiling the world (or before a full reload)")
         self._contact_requests.add(request)
 
     def _contact_body_names(self):
         names = set()
-        for entity, bodies in self._contact_requests:
+        for entity, bodies, partner in self._contact_requests:
+            if partner is not None:
+                continue
             if entity in self.split_slots:
                 raise ValueError("mjx: use a qualified slot choice for Contact on a split slot")
             parts = [p for p in self._parts.values() if p.entity == entity]
@@ -237,6 +244,16 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         net_force_names = (add_net_contact_sensors(self._spec, self._contact_body_names(),
                                                    self._capacity["naconmax"], constraints=self._capacity["njmax"])
                            if self._contact_requests else ())
+        partner_groups = {}
+        for request in sorted(self._contact_requests, key=repr):
+            entity, bodies, partner = request
+            if partner is None:
+                continue
+            sources = contact_body_names(self._ordinary[entity], bodies)
+            targets = contact_body_names(self._ordinary[partner[0]], partner[1])
+            partner_groups[request] = add_partner_sensors(self._spec, f"mjx_partner_{len(partner_groups)}", sources, targets)
+        if any(names for groups in partner_groups.values() for names in groups):
+            size_contact_sensors(self._spec, self._capacity["naconmax"], self._capacity["njmax"])
         host = self._spec.compile()
         if self.impl == "warp":
             warn_warp_contact_conditioning(host, "mjx-warp")
@@ -265,6 +282,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                            params, self.device, self._substeps, capacity=self._capacity,
                                            flexes=self._flexes, contact_sensors=net_forces,
                                            debug_checks=self._debug_checks)
+        self.func_world.contact_entity_kinds = contact_entity_kinds(self.scene)
+        self.func_world.contact_partners = {request: partner_reader(host, groups, self.backend, self.device, self.batch_size)
+                                           for request, groups in partner_groups.items()}
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
         self.world_state = self.func_world.initial()

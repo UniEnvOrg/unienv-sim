@@ -14,6 +14,7 @@ from unienv_sim_mujoco.assembly import iter_sampled_properties
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
+    declare_partner_sensor,
     body_contact_geoms,
     contact_geoms,
     read_restitution,
@@ -32,8 +33,14 @@ BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref
 class Contact(FamilyContact):
     accepts_body_string = True
 
+    def __init__(self, world, name, entity, bodies=None, *, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
+        self._channel = (None if self.partner is None else
+                         declare_partner_sensor(world, name, entity, self.bodies, self.partner))
+
     def after_reload(self, *, priority=-50, mask=None):
         w = self.world
+        self._read_partner = None if self._channel is None else w.native_element(self._channel)
         if self.entity in w.split_slots:
             raise ValueError("mjwarp: use a slot choice for Contact on a split slot")
         names = w.index[self.entity].body_names
@@ -52,6 +59,10 @@ class Contact(FamilyContact):
         rows = w._rows(mask)
         local = w._contact[rows]
         unknown = torch.isnan(local[:, :1, :1])
+        if self._read_partner is not None:
+            xp = w.backend
+            force = self._read_partner(lambda: w.sensor_field("sensordata"), rows)
+            return {"net_force": xp.where(unknown, float("nan"), force)}
         out = local.new_zeros((len(local), len(self._part_indices[0][1]), 3))
         for p, ids, real in self._part_indices:
             if p.present:
