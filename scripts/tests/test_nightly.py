@@ -287,7 +287,7 @@ def test_loaded_parity_is_strict_and_uses_configured_python_and_gpu(tmp_path, mo
         assert package in command
         assert "--host-env" not in command
         assert command[command.index("--backends") + 1] == "mjx"
-        assert "--require-coverage" in command and command[command.index("--device") + 1] == "cuda:0"
+        assert "--require-coverage" not in command and command[command.index("--device") + 1] == "cuda:0"
         assert env["JAX_PLATFORMS"] == "cuda"
         sources = [command[i+1] for i, arg in enumerate(command) if arg == "--source"]
         assert sources == [*(nightly.CORPUS_FIXTURE / name for name in nightly.CORPUS_SUBSET), tmp_path / "corpus"]
@@ -296,7 +296,7 @@ def test_loaded_parity_is_strict_and_uses_configured_python_and_gpu(tmp_path, mo
         rows[0]["status"] = "incomplete"
         nightly.write_json(command[command.index("--out") + 1],
                            {"schema": 1, "reports": rows, "failed": 0, "incomplete": 1})
-        return {"status": "passed"}  # refuse incomplete evidence even on a zero exit
+        return {"status": "passed", "returncode": 0}  # refuse incomplete evidence even on a zero exit
 
     monkeypatch.setattr(nightly, "execute", execute)
     row = nightly.loaded_asset_job(tmp_path, {}, args, "mjx",
@@ -351,3 +351,30 @@ def test_loaded_parity_classifies_exclusion_separately(tmp_path, monkeypatch):
     row = nightly.loaded_asset_job(tmp_path, {}, args, 'mujoco', {'physics_devices': ['cpu']}, [package])
     assert row['status'] == 'failed' and '1 excluded' in row['reason']
     assert row['counts']['passed_with_documented_gaps'] and 'passed' not in row['counts']
+
+
+@pytest.mark.parametrize('mode, expected', [('documented', 'passed'), ('missing_id', 'failed'),
+                                           ('unknown', 'failed'), ('crash', 'failed')])
+def test_loaded_parity_accepts_only_valid_observation_gaps_after_normal_exit(tmp_path, monkeypatch, mode, expected):
+    args = nightly.parse_args(['--python', f'isaaclab={sys.executable}'])
+    package = nightly.make_hosted_fixture(tmp_path)
+    key = 'asset_parity.cooked_collision_pair_table' if mode != 'missing_id' else 'asset_parity.missing_id'
+
+    def execute(label, command, cwd, env, args, *, gpu):
+        sources = [*(nightly.CORPUS_FIXTURE / name for name in nightly.CORPUS_SUBSET), package / 'manifest.json']
+        gaps = [dict(status='unavailable', coverage='documented_limitation',
+                     limitation=f'docs/backends/upstream/isaaclab.yaml:{key}')]
+        if mode == 'unknown':
+            gaps.append(dict(status='unavailable', cause='unexplained'))
+        rows = [dict(source=str(path), backend='isaaclab', status='passed_with_documented_gaps', items=gaps)
+                for path in sources]
+        nightly.write_json(command[command.index('--out') + 1],
+                           dict(schema=1, reports=rows, failed=0, incomplete=0, excluded=0))
+        return dict(status='passed', returncode=9 if mode == 'crash' else 0)
+
+    monkeypatch.setattr(nightly, 'execute', execute)
+    job = nightly.loaded_asset_job(tmp_path, {}, args, 'isaaclab', {'physics_devices': ['cuda']}, [package])
+    assert job['status'] == expected
+    if mode == 'documented':
+        assert len(job['documented_coverage']) == job['assets']
+        assert job['counts'] == {'passed_with_documented_gaps': job['assets']}

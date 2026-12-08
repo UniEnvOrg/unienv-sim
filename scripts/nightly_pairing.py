@@ -102,10 +102,17 @@ def main():
         assert before["pixel"] != after["pixel"], "projection did not move"
         world.close()
         world = None
-        cloth = {"status": "not_applicable"}
-        if ("cloth" in get_backend(args.physics).physics.capabilities.deformables
-                and all(caps.draws_deformable("cloth", output, split=True) for output in ("depth", "seg_visual"))):
-            cloth = check_cloth(make, args.renderer, rows)
+        if "cloth" not in get_backend(args.physics).physics.capabilities.deformables:
+            cloth = {"status": "not_applicable", "reason": f"{args.physics} does not simulate cloth"}
+        else:
+            missing = [key for key in ("depth", "seg_visual") if not caps.draws_deformable("cloth", key, split=True)]
+            if missing:
+                reason = (f"{args.renderer} does not support cloth surfaces on split routes"
+                          if caps.deformable_surfaces and not caps.split_deformable_surfaces else
+                          f"{args.renderer} does not support split cloth {', '.join(missing)}")
+                cloth = {"status": "not_applicable", "reason": reason}
+            else:
+                cloth = check_cloth(make, args.renderer, rows)
         output.update(status="passed", before=before, after=after, masked=rows == 2, deformable=cloth)
     except Exception as exc:
         output["reason"] = f"{type(exc).__name__}: {exc}"

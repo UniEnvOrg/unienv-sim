@@ -348,7 +348,9 @@ def markdown(summary):
     lines.extend(("", "## Asset parity and pairings", ""))
     for job in (*summary["assets"], *summary["pairings"]):
         gpu = f", GPU {job['gpu']}" if "gpu" in job else ""
-        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s{gpu})")
+        documented = job.get("documented_coverage", ())
+        coverage = f" — {len(documented)} with documented coverage gaps" if documented else ""
+        lines.append(f"- [{job['name']}]({job['log']}): **{job['status']}** ({job['seconds']:.1f} s{gpu}){coverage}")
     lines.extend(("", "## Drift regressions", ""))
     lines.extend(f"- `{r['metric']}`: {r['baseline']:.6g} → {r['current']:.6g} (gate {r['threshold']:.6g})"
                  for r in summary["regressions"])
@@ -503,13 +505,55 @@ def run_assets(directory, python, env, args, selected, specs):
     return jobs
 
 
+def documented_coverage(rows, backend):
+    candidates = [row for row in rows if row["status"] in {"incomplete", "passed_with_documented_gaps"}]
+    if not candidates:
+        return []
+    ledger = ROOT / "docs/backends/upstream" / f"{backend}.yaml"
+    try:
+        text = ledger.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    import yaml
+
+    try:
+        records = yaml.safe_load(text)
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid upstream limitation ledger {ledger}: {exc}") from exc
+    fields = {"feature", "rung", "fallback", "reason", "recheck_when"}
+    keys = {record["feature"] for record in records if isinstance(record, dict)
+            and all(isinstance(record.get(field), str) and record[field].strip() for field in fields)
+            and isinstance(record.get("checked_with"), dict) and record["checked_with"]
+            and "probe" in record} if isinstance(records, list) else set()
+    def verified_key(item):
+        if item["status"] != "unavailable":
+            return None
+        if item.get("coverage") == "documented_limitation" and isinstance(item.get("limitation"), str):
+            prefix = f"docs/backends/upstream/{backend}.yaml:"
+            reference = item["limitation"]
+            key = reference[len(prefix):] if reference.startswith(prefix) else None
+        elif item.get("cause") == "coverage":  # Reports from the previous nightly runner.
+            key = item.get("ledger_key")
+        else:
+            return None
+        return key if key in keys else None
+
+    documented = []
+    for row in candidates:
+        gaps = [item for item in row.get("items", ()) if item["status"] not in {"skipped", "approximated"}]
+        matched = {verified_key(item) for item in gaps}
+        if matched and None not in matched:
+            documented.append({"source": row["source"], "ledger_keys": sorted(matched)})
+    return documented
+
+
 def loaded_asset_job(directory, env, args, backend, spec, packages):
     """Run one native audit per physics backend with its own admission and report."""
     label = f"asset-loaded-{backend}"
     path = directory / f"{label}.json"
     python = args.interpreters[backend]
     command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
-               "--backends", backend, "--out", path, "--require-coverage", "--timeout", "300"]
+               "--backends", backend, "--out", path, "--timeout", "300"]
     # Exact fixture inputs keep unrelated files (including geometry under a
     # corpus root) out of the default gate; explicit extra roots are opt-in.
     for source in (*(CORPUS_FIXTURE / filename for filename in CORPUS_SUBSET), *args.corpus_source):
@@ -540,10 +584,21 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
                    exclusion_causes=data.get("exclusion_causes", {}), approximation_causes=data.get("approximation_causes", {}),
                    incomplete_causes=data.get("incomplete_causes", {}),
                    documented_unavailable=data.get("documented_unavailable", {}))
-        if counts["failed"] or counts["incomplete"] or counts["excluded"]:
+        if counts["failed"] or counts["excluded"]:
             job.update(status="failed", reason=f"loaded parity: {counts['failed']} failed, {counts['incomplete']} incomplete, "
                        f"{counts['excluded']} excluded of {len(rows)} assets")
-    except (KeyError, OSError, TypeError, ValueError) as exc:
+            return job
+        if job["status"] != "passed" or job.get("returncode") != 0:
+            raise ValueError(job.get("reason") or "loaded parity did not exit normally")
+        documented = documented_coverage(rows, backend)
+        if documented:
+            job["documented_coverage"] = documented
+        covered_sources = {record["source"] for record in documented}
+        missing = sum(row["status"] in {"incomplete", "passed_with_documented_gaps"}
+                      and row["source"] not in covered_sources for row in rows)
+        if missing:
+            job.update(status="failed", reason=f"loaded parity: {missing} incomplete or unverified coverage of {len(rows)} assets")
+    except (ImportError, KeyError, OSError, TypeError, ValueError) as exc:
         job.update(status="failed", reason=str(exc))
     return job
 
@@ -615,7 +670,10 @@ def run_pairings(directory, args, env, selected, specs):
                 evidence = load_json(path)
                 if evidence["status"] != "passed" or evidence["physics"] != physics or evidence["renderer"] != renderer:
                     raise ValueError("missing passing evidence for this pairing")
-                job["deformable"] = evidence["deformable"]["status"]
+                deformable = evidence["deformable"]
+                job["deformable"] = deformable["status"]
+                if "reason" in deformable:
+                    job["deformable_reason"] = deformable["reason"]
             except (KeyError, OSError, TypeError, ValueError) as exc:
                 job.update(status="failed", reason=str(exc))
         pairings.append(job)
@@ -702,7 +760,7 @@ def publish(reports_dir, suites, raw, pairings, started):
             row.setdefault("timestamp", previous["timestamp"])
     for pair in pairings:
         rows[pair["physics"], pair["renderer"]] = {
-            k: pair[k] for k in ("physics", "renderer", "status", "deformable") if k in pair}
+            k: pair[k] for k in ("physics", "renderer", "status", "deformable", "deformable_reason") if k in pair}
     write_json(path, {**previous, "schema_version": 1, "kind": "nightly-pairings", "timestamp": started,
                       "pairs": list(rows.values())})
 

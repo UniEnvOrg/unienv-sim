@@ -1448,6 +1448,14 @@ def test_deformable_warp_segmentation_refused():
     with pytest.raises(UnsupportedError, match="cloth surface 'seg_visual'"):
         make_world(SceneSpec(.01, deformables=[soft], cameras=[camera]), physics="isaaclab-newton").freeze_scene()
 
+    # Depth works fused; request depth alone to isolate the split surface refusal
+    # from the separate lack of cloth segmentation IDs.
+    camera.outputs = {"depth": "isaaclab-newton.warp"}
+    with pytest.raises(UnsupportedError, match="cloth surface 'depth'.*unsupported on this route") as exc:
+        make_world(SceneSpec(.01, deformables=[soft], cameras=[camera]),
+                   physics="mujoco", render="isaaclab-newton").freeze_scene()
+    assert exc.value.items[0].rule_id == "output.deformables.unsupported"
+
 
 @pytest.mark.gpu
 @pytest.mark.newton

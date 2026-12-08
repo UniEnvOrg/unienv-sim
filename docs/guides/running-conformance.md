@@ -54,7 +54,7 @@ export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
 python3 scripts/nightly.py --output-dir build/nightly
 ```
 
-Run from any working directory with Python 3.11+ on Linux. Install each backend's
+Run from any working directory with Python 3.11+ and PyYAML on Linux. Install each backend's
 documented simulator extra and `pytest` in the corresponding interpreter. The
 Isaac interpreters must retain their upstream MuJoCo/Warp versions: install
 `pytest`, not the `conformance` extra, there. The runner overlays this checkout's
@@ -104,20 +104,25 @@ The summaries also compare each backend's `verified_with` versions against
 stable upstream releases. New versions and unavailable lookups are advisory:
 they do not change the nightly result, the support tier, or installed packages.
 Only simulator and renderer releases, or dependencies named in a backend's
-limitation or sharp-bits evidence, prompt a parity rescan.
+upstream limitation ledger, prompt a parity rescan. A sharp-bits ledger is
+also considered if one is present; missing ledgers are silently ignored.
 
 The default asset jobs run portable package parity and open the bundled
 corpus's generated MJCF and USD in their native readers. Each selected
 physics backend also runs loaded parity against the canonical IR for the
 bundled box, arm and free base, the hosted fixture, and any checked-in asset
-manifests. Loaded parity requires coverage: a mismatch, failed load, or
-unavailable requested observation fails that backend's check. Nightly runs each
+manifests. A mismatch, failed load, or undocumented missing observation fails
+that backend's check. A report can mark an observation unavailable with a
+reference to that backend's upstream ledger. Nightly verifies all of those
+references before accepting `passed_with_documented_gaps`, and does not count it
+as a measured pass. Nightly runs each
 loaded-parity job in the configured backend interpreter. Use `--asset-package` and `--corpus-source`
 to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
 moving rigid link into the renderer after physics steps. Same-backend fused
 rendering is checked by conformance. Where both roles advertise cloth surfaces, the
-pairing also projects stepped and masked cloth vertices. Add an in-use pair
+pairing also projects stepped and masked cloth vertices. Unsupported cloth
+routes record a `not_applicable` reason. Add an in-use pair
 with `--pair PHYSICS=RENDERER.VARIANT`. Blender is always hosted in its own
 interpreter.
 
