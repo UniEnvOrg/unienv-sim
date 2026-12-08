@@ -51,8 +51,7 @@ SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions
             ("object", "Objects", "Rigid objects from the object catalogue."))
 REPOS = {"public": "UniEnvOrg/unienv-sim-assets", "nc": "UniEnvOrg/unienv-sim-assets-nc"}
 TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
-             "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only"),
-             "local": ("Local only", "Licence does not allow publication; never published")}
+             "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
 INTRO = ("Every asset package with its appearance under each renderer, its licences and its per-backend "
          "loaded parity. Pick a renderer tab to compare; robots play a short kinematic showcase when in view.")
 EMPTY = ("No asset package is published or staged in this build. Set `UNIENV_SIM_ASSETS_LOCAL` to "
@@ -122,12 +121,8 @@ def _snippet(package, tier, published):
     pid, version = package.metadata["id"], package.metadata["version"]
     major, minor, _ = version.split(".", 2)
     assembled = package.metadata.get("kind") == "assembled"
-    if tier == "local":
-        head, tail = "local://", f"{pid}@{version}"
-        note = "Local-only licence: never published. Stage it under <code>UNIENV_SIM_ASSETS_LOCAL</code>."
-    else:
-        head, tail = f"hf://{REPOS[tier]}/", f"{pid}@^{major}.{minor}"
-        note = "" if published else f"Not published yet; until then load <code>local://{escape(pid)}@{escape(version)}</code>."
+    head, tail = f"hf://{REPOS[tier]}/", f"{pid}@^{major}.{minor}"
+    note = "" if published else f"Not published yet; until then load <code>local://{escape(pid)}@{escape(version)}</code>."
     # Split the ref over two string literals so it fits a card; Python joins them.
     call, name = ("Embodiment.from_assembled", "robot") if assembled else ("Asset.load", "asset")
     lines = ["from unienv_sim_collection.embodiments import Embodiment" if assembled else "from unienv_sim import Asset",

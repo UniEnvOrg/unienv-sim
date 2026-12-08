@@ -42,6 +42,8 @@ from hashlib import sha256
 from itertools import pairwise
 from pathlib import Path
 
+from unienv_sim.assets.manifest import license_labels, package_tier
+
 
 @dataclass(frozen=True)
 class Renderer:
@@ -55,7 +57,8 @@ RENDERERS = {
     "mujoco.filament": Renderer("MuJoCo Filament", "MuJoCo", "mujoco", 1),
     "mjwarp.raytrace": Renderer("MJWarp ray tracer", "MJWarp", "mjwarp", 1),
     "genesis.raster": Renderer("Genesis rasterizer", "Genesis", "genesis", 1),
-    "isaaclab.rtx": Renderer("Isaac Lab RTX", "Isaac", "isaaclab", 1),
+    "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", "Isaac RTX", "isaaclab", 1),
+    "isaaclab-newton.ovrtx": Renderer("OVRTX (Isaac Newton, Kit-less)", "OVRTX", "isaaclab-newton", 1),
     "blender.cycles": Renderer("Blender Cycles", "Blender", "mujoco", 1),
 }
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
@@ -74,7 +77,11 @@ class Package:
 
 
 def discover(roots=None) -> list[Package]:
-    """Staged packages under local roots (``UNIENV_SIM_ASSETS_LOCAL``), deduplicated by exact version."""
+    """Listable packages under local roots (``UNIENV_SIM_ASSETS_LOCAL``), deduplicated by exact version.
+
+    A package is never listed or rendered if it, or any part it composes, is
+    local-only by licence tier or has a file on the publication denylist.
+    """
     roots = os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep) if roots is None else roots
     found = {}
     for root in filter(None, roots):
@@ -85,7 +92,24 @@ def discover(roots=None) -> list[Package]:
             metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
             ref = f"local://{metadata['id']}@{metadata['version']}"
             found.setdefault(ref, Package(ref, folder, metadata))
-    return sorted(found.values(), key=lambda p: p.ref)
+    return sorted((p for p in found.values() if _listable(p, found)), key=lambda p: p.ref)
+
+
+def _listable(package, found, seen=()):
+    from unienv_sim_assets.licenses import LicensePolicyError, read_denylist
+
+    if package.ref in seen:
+        return False
+    if package_tier(license_labels(package.metadata.get("licenses"))) == "local":
+        return False
+    denylist = read_denylist()
+    try:
+        for file in sorted(package.path.rglob("*")):
+            if file.is_file():
+                denylist.check(file.relative_to(package.path).as_posix(), sha256(file.read_bytes()).hexdigest())
+    except LicensePolicyError:
+        return False
+    return all(ref in found and _listable(found[ref], found, (*seen, package.ref)) for ref in part_refs(package))
 
 
 def part_refs(package: Package) -> list[str]:
@@ -421,7 +445,8 @@ def _versions(renderer):
     from importlib.metadata import PackageNotFoundError, version
 
     names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
-             "isaaclab": ("isaaclab", "isaacsim"), "blender": ("bpy",)}[renderer.split(".")[0]]
+             "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
+             "blender": ("bpy",)}[renderer.split(".")[0]]
     found = {}
     for name in names:
         try:
