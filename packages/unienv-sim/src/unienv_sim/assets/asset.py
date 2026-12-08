@@ -720,6 +720,7 @@ class AssetHandle:
         self._keys = keys
         self._variant = variant
         self._composition_part = False
+        self._part_source_pinned = False
         self._results = {}
         self._reports = {}
         if asset.composition is not None:
@@ -948,7 +949,10 @@ class AssetHandle:
         parts = {name: asset.handle(self._backend, self.role, variant=self._variant) for name, asset in recipe.parts.items()}
         for part in parts.values():
             part._composition_part = self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf")
-            part.prepare()
+            if not attaches_converted:
+                part.prepare()
+            elif part.ranked:
+                part._prepare_composition_source()
         ir, names = graft(recipe, {name: part.selected_part_ir() for name, part in parts.items()})
         def group_override(overrides):
             filt = overrides.collision_filter
@@ -1001,7 +1005,12 @@ class AssetHandle:
             return self.ir
         path = self.source_path
         source = self._asset._alternative_imports.get(path)
-        return self._converted_ir(source, path)[0] if source is not None else self.ir
+        if source is None:
+            return self.ir
+        variant = self._asset._permits_collision_variant(self._key, self.role)
+        if self._transports_usd(path) and self._is_native(path, "usd", False) and self._asset._repair is None:
+            return self._converted_ir(source, path, native=True)[0] if variant else self._native_usd_ir(source)
+        return self._converted_ir(source, path, collision_variant=variant)[0]
 
     @property
     def ir(self) -> AssetIR:
@@ -1030,6 +1039,8 @@ class AssetHandle:
         """Selected supplied file, if any; ``file(target)`` may instead return a conversion."""
         source = self._asset.sources.get(self._key)
         if isinstance(source, Alternatives):
+            if self._choice and self._part_source_pinned:
+                return self._choice.selection.value.resolve()
             return self._choice.resolved_path if self._choice else None
         if self._choice and self._choice.native:
             return self._choice.resolved_path
@@ -1093,7 +1104,13 @@ class AssetHandle:
         ir, diagnostics = apply_overrides(ir, self.overrides, material_resolver=resolver)
         return ir, (*repairs, *diagnostics)
 
-    def _select(self, target, proxy):
+    def _prepare_composition_source(self):
+        # Rank the imported inputs without requiring an intermediate artifact.
+        # The chosen part is materialized only if the adapter needs it.
+        _, _, _, self._selected_ir, _ = self._select(self._targets()[0], False, source_only=True)
+        self._part_source_pinned = True
+
+    def _select(self, target, proxy, *, source_only=False):
         values = self._asset._sources[self._key]
         evaluated = {}
         consumer = self._keys[0] if self._keys else self._backend
@@ -1117,6 +1134,9 @@ class AssetHandle:
                 # Native consumers may consume features the portable reader
                 # cannot decode. Without a declared native capability this is
                 # still a real fallback; MDL is not inferred from a USD suffix.
+                if source_only:
+                    evaluated[value] = ExportResult(path, (path,)), source, path, native, report.collision_variant if report else None
+                    return self._variant_decisions(report)
                 if native or target is None:
                     result = ExportResult(path, (path,))
                     if not native and resolver is not None:
@@ -1148,7 +1168,14 @@ class AssetHandle:
                     resolver.selections.clear()
                     resolver.selections.update(previous)
 
-        selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
+        selection = self._choice.selection if self._part_source_pinned and not source_only and not proxy else None
+        if selection is None:
+            selection = choose(values, evaluate, consumer=consumer, override_keys=self._keys)
+        else:
+            items = tuple(evaluate(selection.value))
+            if refused := tuple(item for item in items if item.category == "refused"):
+                raise SelectionError(f"{consumer}: {selection.value}: " + "; ".join(map(str, refused)), items=refused)
+            selection = replace(selection, fallbacks=items, considered=((selection.index, items),))
         result, source, path, native, collision_evidence = evaluated[selection.value]
         reviewed = tuple({"option": values.options[i].name if values.options[i].name is not None else values.options[i].priority,
                           "path": str(values.options[i].value),

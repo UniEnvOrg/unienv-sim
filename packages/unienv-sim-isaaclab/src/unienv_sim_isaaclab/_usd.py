@@ -158,6 +158,21 @@ class VisualPoseWriter:
         )
 
 
+def declared_joint_differences(prim, joint, *, newton):
+    """Compare authored, effective native dynamics before filling missing USD values."""
+    armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
+    fields = (("newton:armature", armature), ("newton:friction", friction),
+              ("newton:velocityLimit", speed)) if newton else (
+                  ("physxJoint:armature", armature), ("physxJoint:viscousFrictionCoefficient", joint.damping),
+                  ("physxJoint:maxJointVelocity", math.degrees(speed) if speed is not None and joint.type != "prismatic" else speed))
+    for name, expected in fields:
+        attr = prim.GetAttribute(name)
+        if attr and attr.HasAuthoredValueOpinion() and (value := attr.Get()) is not None:
+            expected = math.inf if expected is None else expected
+            if not math.isclose(float(value), expected, rel_tol=1e-5, abs_tol=1e-7):
+                yield f"{joint.name!r} {name}: expected {expected}, authored {value}"
+
+
 def _joint_dynamics(prim, joint, *, newton):
     """Author physical DOF parameters, not drive-command limits."""
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
@@ -534,6 +549,16 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
+        if handle.native and handle.composition is None:
+            by_name = {_source: joint for joint in handle.ir.movable_joints
+                       for _source in _source_names(handle.joint_map, joint.name)}
+            differences = [detail for p in prims if p.IsA(UsdPhysics.Joint)
+                           and (joint := by_name.get(p.GetDisplayName() or p.GetName())) is not None
+                           for detail in declared_joint_differences(p, joint, newton=newton)]
+            if differences:
+                from unienv_sim.assets.composition import CompositionMismatch
+
+                raise CompositionMismatch(f"{consumer}: {handle.ir.name!r}: {'; '.join(differences)}")
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, ovphysx=consumer == "ovphysx")
         joints = _author_drives(stage, root, prims, handle, newton, overrides)
     else:

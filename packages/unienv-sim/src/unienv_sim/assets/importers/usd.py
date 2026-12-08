@@ -27,13 +27,13 @@ class USDImporter:
         return _read_stage(Findings(path))
 
 
-def read_stage(stage, *, root=None, subtree=None) -> AssetIR:
-    """Read an assembled stage directly, including its referenced prims and authored filters."""
+def read_stage(stage, *, root=None, subtree=None, articulation=False) -> AssetIR:
+    """Read an effective USD stage; articulation uses joint anchors, not per-joint filtering."""
     path = stage.GetRootLayer().realPath or "<in-memory-usd>"
-    return _read_stage(Findings(path), stage, root=root, subtree=subtree).ir
+    return _read_stage(Findings(path), stage, root=root, subtree=subtree, articulation=articulation).ir
 
 
-def _read_stage(f, stage=None, *, root=None, subtree=None):
+def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False):
     try:
         from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
     except ImportError as exc:
@@ -52,7 +52,8 @@ def _read_stage(f, stage=None, *, root=None, subtree=None):
                       "Resolve the referenced layers and prim paths before importing this USD stage.",
                       native=(NativeDiagnostic("OpenUSD Pcp", text),))
             f.check()
-            result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree).load(USDImporter.version, file_backed, root)
+            result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation).load(
+                USDImporter.version, file_backed, root)
         f.check()
         return replace(result, diagnostics=tuple(f.diagnostics))
     except AssetError as exc:
@@ -129,8 +130,9 @@ def _orthogonal(m):
 
 
 class _Reader:
-    def __init__(self, f, stage, Gf, Usd, g, p, s, subtree=None):
+    def __init__(self, f, stage, Gf, Usd, g, p, s, subtree=None, articulation=False):
         self.f, self.stage, self.Gf, self.g, self.p, self.s = f, stage, Gf, g, p, s
+        self.articulation = articulation
         traverse = Usd.TraverseInstanceProxies()
         self.prims = list(stage.Traverse(traverse) if subtree is None else Usd.PrimRange(subtree, traverse))
         self.m = float(g.GetStageMetersPerUnit(stage))
@@ -595,7 +597,7 @@ class _Reader:
                 a, b, pa, pb = b, a, pb, pa
             parent, child = self.link_names[a], self.link_names[b]
             name = name_for(_name(prim), names)
-            if not api.GetCollisionEnabledAttr().Get():
+            if not self.articulation and not api.GetCollisionEnabledAttr().Get():
                 excludes.add(tuple(sorted((parent, child))))
             cls, kind = next(((cls, kind) for cls, kind in ((p.FixedJoint, "fixed"), (p.RevoluteJoint, "revolute"),
                               (p.PrismaticJoint, "prismatic"), (p.SphericalJoint, "spherical"))
@@ -645,6 +647,15 @@ class _Reader:
                 elif any(attr.HasAuthoredValueOpinion() and attr.Get() >= 0 for attr in
                          (typed.GetConeAngle0LimitAttr(), typed.GetConeAngle1LimitAttr())):
                     self.loss(prim, "usd_spherical_limits", "spherical cone angles are not representable as a scalar joint range")
+            if self.articulation and parent != self.link_names[self.world]:
+                # The solver uses the two anchors. Link Xforms describe only
+                # the current coordinates, not the constraint's zero pose.
+                from ...state.kinematics import joint_motion_pose
+
+                if kind == "fixed" or kind in {"prismatic", "revolute", "continuous", "spherical"}:
+                    zero = compose_pose(pa, inverse(pb))
+                    joint = Joint(name, kind, parent, child, zero, axis, pivot=pb.position)
+                    origin = compose_pose(zero, joint_motion_pose(joint, ref)) if kind != "spherical" else zero
             joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, default_position=ref, pivot=pb.position,
                                 source=self.f.source(_loc(prim))))
             incoming.add(child)

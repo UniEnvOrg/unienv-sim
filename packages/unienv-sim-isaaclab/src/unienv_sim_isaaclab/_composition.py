@@ -3,16 +3,18 @@ from dataclasses import replace
 from itertools import combinations
 import math
 
-from pxr import Tf, Usd, UsdGeom, UsdPhysics
+from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics
 
 from unienv_sim import Pose
 from unienv_sim.assets.composition import CompositionMismatch, certify_realization
+from unienv_sim.assets.convert import AssetError
+from unienv_sim.errors import SelectionError
 from unienv_sim.assets.exporters.primitives import collision_groups_exclude, groups_for, usd_identifier
 from unienv_sim.assets.exporters.usd import set_joint, transform
 from unienv_sim.assets.importers.primitives import compose_pose, inverse
 from unienv_sim.assets.importers.usd import read_stage
 from unienv_sim.assets.ir import JointCoupling, JointLimits, SCALAR_JOINT_TYPES, Tendon
-from unienv_sim.state.kinematics import joint_motion_pose, link_pose_map
+from unienv_sim.state.kinematics import joint_motion_pose
 
 
 class _CannotReference(ValueError):
@@ -72,12 +74,19 @@ def _qualify(stage, reference, local_links, part_ir, prefix, part_index):
     return {prefix + n: stage.GetPrimAtPath(p) for p, n in final.items()}
 
 
-def _reference_part(stage, path, part, part_ir, local_name, prefix, index, pose, *, newton):
+def _reference_part(stage, path, part, part_ir, local_name, prefix, index, placement, *, newton):
     from ._usd import find_links, open_asset, validate_newton_usd
 
-    source, native = open_asset(part)
-    if newton and part.native:
-        validate_newton_usd(source, native)
+    try:
+        source, native = open_asset(part)
+    except (SelectionError, AssetError, OSError) as exc:
+        raise _CannotReference(f"cannot materialize part {part_ir.name!r}: {exc}") from exc
+    if part.native:
+        overrides = part.overrides
+        if overrides.links or overrides.joints or overrides.actuators or overrides.geoms or overrides.scale or part.body_map or part.joint_map:
+            raise _CannotReference(f"part {part_ir.name!r} needs portable overrides or aliases on its native USD")
+        if newton:
+            validate_newton_usd(source, native)
     mount = UsdGeom.Xform.Define(stage, path)
     source_prim = native.GetDefaultPrim()
     reference = stage.DefinePrim(path + f"/Source{index}")
@@ -86,9 +95,6 @@ def _reference_part(stage, path, part, part_ir, local_name, prefix, index, pose,
     root = local_links[local_name]
     cache = UsdGeom.XformCache()
     root_matrix = cache.GetLocalToWorldTransform(root)
-    transform(mount, pose)
-    placement = UsdGeom.Xformable(mount).GetLocalTransformation()
-    mount.ClearXformOpOrder()
     mount.AddTransformOp().Set(root_matrix.GetInverse() * placement)  # USD uses row vectors.
     # Foreign fixed-base anchors lock the mounted part to the outside world.
     # Remove only those anchors, retaining all internal fixed joints.
@@ -125,6 +131,7 @@ def _filters(stage, root, ir, links, geom_names):
         key = link, name
         if key not in geometry or key in records:
             raise _CannotReference(f"unmapped or duplicate collider {prim.GetPath()}")
+        prim.SetDisplayName(name)
         records[key] = prim
     if records.keys() != geometry.keys():
         raise _CannotReference(f"part USD does not expose graft colliders {sorted(geometry.keys() - records.keys())}")
@@ -161,7 +168,6 @@ def reference_stage(composition, *, newton):
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.)
     ir = composition.ir
-    poses = {}
     mounts = {j.child: j for j in ir.joints if j.type == "fixed" and
               composition.names[j.parent][0] != composition.names[j.child][0]}
     roots, links, prefixes = {}, {}, {}
@@ -174,16 +180,18 @@ def reference_stage(composition, *, newton):
         body = next(link.name for link in ir.links if composition.names[link.name] == (name, local))
         prefix = body.removesuffix(local)
         roots[name] = body
-        overrides = part.overrides
-        if (part.native and (overrides.links or overrides.joints or overrides.actuators or overrides.geoms or overrides.scale)
-                or part.body_map or part.joint_map):
-            raise _CannotReference(f"part {name!r} needs portable overrides or aliases on its native USD")
         mount = mounts.get(body)
-        pose = Pose() if mount is None else compose_pose(poses[mount.parent], mount.origin)
-        mapped = _reference_part(stage, f"/Asset/Mount{index}", part, part_ir, local, prefix, index, pose, newton=newton)
+        placement = Gf.Matrix4d(1)
+        if mount is not None:
+            # Use the actual referenced parent's authored configuration. A
+            # native file can start at a different coordinate from the merged key.
+            p = mount.origin
+            placement.SetRotate(Gf.Quatd(p.quat[0], Gf.Vec3d(*p.quat[1:])))
+            placement.SetTranslateOnly(Gf.Vec3d(*p.position))
+            placement *= UsdGeom.XformCache().GetLocalToWorldTransform(links[mount.parent])
+        mapped = _reference_part(stage, f"/Asset/Mount{index}", part, part_ir, local, prefix, index, placement, newton=newton)
         links.update(mapped)
         prefixes.update(dict.fromkeys(mapped, prefix))
-        poses.update((prefix + n, p) for n, p in link_pose_map(part_ir, root=pose).items())
     part_roots = set(roots.values())
     for i, joint in enumerate(ir.joints):
         if joint.child not in part_roots:
@@ -208,9 +216,12 @@ def _readback(stage, root, graft, *, newton):
     from ._parity import physics_transport
     from unienv_sim.assets.convert import LossEntry
 
-    actual = read_stage(stage, root=root)
+    actual = read_stage(stage, root=root, articulation=bool(graft.movable_joints))
     restored = physics_transport(graft, newton=newton)
+    from ._usd import declared_joint_differences
+
     canonical = {j.name: j for j in graft.joints}
+    declared = []
     authored = {_name(p): p for p in stage.Traverse() if p.IsA(UsdPhysics.Joint)}
     joints = []
     for j in actual.joints:
@@ -222,30 +233,15 @@ def _readback(stage, root, graft, *, newton):
         if prim is None:
             joints.append(j)
             continue
+        declared.extend(declared_joint_differences(prim, expected, newton=newton))
         changes, limits = {}, {}
-        for field, feature, names, angular in (
-            ("armature", "joint_armature", ("newton:armature", "physxJoint:armature"), False),
-            ("friction", "joint_friction", ("newton:friction",), False),
-            ("velocity", "joint_velocity_limit", ("newton:velocityLimit", "physxJoint:maxJointVelocity"), True),
-        ):
-            values = [(attr.Get(), name) for name in names if (attr := prim.GetAttribute(name)) and attr.HasAuthoredValue()]
-            if values:
-                value, name = values[0]
-                if angular and name.startswith("physxJoint:") and j.type != "prismatic":
-                    value = math.radians(value)
-            elif restored(LossEntry(feature, j.name, "dropped")):
-                value = getattr(expected.limits, field, None) if field == "velocity" else getattr(expected, field)
-            else:
-                continue
-            if field == "velocity":
-                limits[field] = value
-            else:
-                changes[field] = value
-        damping = prim.GetAttribute("physxJoint:viscousFrictionCoefficient")
-        if damping and damping.HasAuthoredValue():
-            changes["damping"] = damping.Get()
-        elif not prim.GetCustomDataByKey("unienvSimPassiveDamping") and restored(LossEntry("joint_damping", j.name, "dropped")):
-            changes["damping"] = expected.damping
+        for field, feature in (("armature", "joint_armature"), ("friction", "joint_friction"),
+                               ("velocity", "joint_velocity_limit"), ("damping", "joint_damping")):
+            if restored(LossEntry(feature, j.name, "dropped")):
+                if field == "velocity":
+                    limits[field] = getattr(expected.limits, field, None)
+                else:
+                    changes[field] = getattr(expected, field)
         if restored(LossEntry("joint_effort_limit", j.name, "dropped")):
             limits["effort"] = getattr(expected.limits, "effort", None)
         if limits:
@@ -289,8 +285,12 @@ def _readback(stage, root, graft, *, newton):
             else:
                 couplings[name] = JointCoupling(name, _name(leader), multiplier, offset)
     tendons, native_differences = _read_tendons(stage, graft, authored, newton=newton)
+    colliders = {link.name: {g.name for g in link.collisions} for link in actual.links}
+    presence = tuple(f"{link.name!r}: expected enabled colliders {sorted(names)}, got {sorted(found)}"
+                     for link in graft.links if (names := {g.name for g in link.collisions}) != (found := colliders.get(link.name, set())))
     return (replace(actual, joints=tuple(joints), actuators=tuple(drives.values()), couplings=tuple(couplings.values()),
-                    tendons=tendons, keyframes=graft.keyframes, default_keyframe=graft.default_keyframe), native_differences)
+                    tendons=tendons, keyframes=graft.keyframes, default_keyframe=graft.default_keyframe),
+            (*native_differences, *presence, *declared))
 
 
 def _read_tendons(stage, graft, joints, *, newton):
@@ -346,13 +346,29 @@ def composed_stage(handle, *, consumer, newton):
     source, stage = open_asset(handle)
     if newton and handle.supplied:
         validate_newton_usd(source, stage)
-    links = find_links(stage, stage.GetDefaultPrim(), handle)
-    return _checked(handle, stage, links, source, consumer, newton)
+    # Spawn references just the default prim: inspect the same composition
+    # boundary, not other opinions in the source file's scene.
+    effective = Usd.Stage.CreateInMemory("UniEnvCompositionCheck.usda")
+    root = effective.DefinePrim("/Asset")
+    effective.SetDefaultPrim(root)
+    UsdGeom.SetStageUpAxis(effective, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(effective, 1.)
+    root.GetReferences().AddReference(source)
+    links = find_links(effective, root, handle)
+    _checked(handle, effective, links, source, consumer, newton)
+    return source, stage
 
 
 def _checked(handle, stage, links, source, consumer, newton):
     composition = handle.composition
-    actual, differences = _readback(stage, links[composition.ir.root], composition.ir, newton=newton)
+    root = links[composition.ir.root]
+    actual, differences = _readback(stage, root, composition.ir, newton=newton)
+    if composition.ir.movable_joints:
+        differences += tuple(f"{name!r}: expected an enabled, non-kinematic rigid body"
+                             for name, prim in links.items() if prim != root and (
+                                 not prim.HasAPI(UsdPhysics.RigidBodyAPI) or
+                                 not UsdPhysics.RigidBodyAPI(prim).GetRigidBodyEnabledAttr().Get() or
+                                 UsdPhysics.RigidBodyAPI(prim).GetKinematicEnabledAttr().Get()))
     handle.record_composition_check(certify_realization(composition, actual, consumer, toolchain=(consumer, Usd.GetVersion()),
         inputs=composition.input_fingerprints(), native_differences=differences))
     return source, stage
