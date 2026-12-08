@@ -2140,6 +2140,7 @@ def test_rtx_dlaa_target_is_tiled_atlas(isaac_backend, isaac_world, num_envs, ca
 
 @pytest.mark.gpu
 @pytest.mark.newton
+@pytest.mark.usefixtures("isaac_backend")
 def test_ovrtx_async_latency(isaac_world):
     from dataclasses import replace
 
