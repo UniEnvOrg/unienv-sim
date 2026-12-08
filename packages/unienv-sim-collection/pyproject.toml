@@ -14,6 +14,7 @@ dependencies = ["unienv-sim==0.0.1", "unienv>=1.1.0", "xbarray>=1.2.0"]
 [project.optional-dependencies]
 assets = ["unienv-sim-assets==0.0.1"]
 grasps = ["unienv-sim[mesh]==0.0.1", "rtree"]
+keypoints = ["unienv-sim[sensors]"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
