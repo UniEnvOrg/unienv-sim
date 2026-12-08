@@ -57,7 +57,8 @@ spawn = handles.table.top.inset(0.1).pose_dist(z=0.04)
 # handles.table.edge_pose("south", 0.1) for a robot base facing inwards.
 ```
 
-The table is a fixed compound of five boxes. Its pose is at the centre of its base;
+The table is a fixed compound of five boxes, with each leg on its own named
+welded link so Nyx can address it. Its pose is at the centre of its base;
 `TableHandle.top` is the tabletop surface. Region extents and insets are local to the
 upright rectangle; position and relative yaw are continuous, independent samples.
 The plane is flat at z=0 with a 12 m × 12 m authored extent. Backends choose

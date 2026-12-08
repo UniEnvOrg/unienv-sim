@@ -125,6 +125,14 @@ def test_table_builds_and_renders(collection_backend, pytestconfig, tmp_path, re
         assert np.median(depth[table_pixels]) < np.median(depth[floor_pixels])
         assert rgb[table_pixels].max() > 0
         assert (ids == labels["block"]).sum() > 20
+        # Both front legs must be visible in RGB, not just in the auxiliary
+        # depth/label pass. Compare the fixture's projected leg bands to the
+        # adjoining floor at the same image heights.
+        luma = rgb.mean(axis=-1)
+        for leg, floor in ((slice(244, 267), slice(268, 278)), (slice(405, 428), slice(394, 404))):
+            visible = table_pixels[245:280, leg]
+            assert visible.sum() > 100
+            assert luma[245:280, floor].mean() - luma[245:280, leg][visible].mean() > 8
         record_property("table_pixels", int(table_pixels.sum()))
         record_property("floor_pixels", int(floor_pixels.sum()))
         path = pytestconfig.getoption("--scene-frames")
