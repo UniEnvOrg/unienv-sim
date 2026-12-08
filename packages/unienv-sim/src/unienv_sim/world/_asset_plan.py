@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from ..assets.loss_policy import ASSET_RULES
+from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
 from ..assets.asset import Asset, Assets
 from ..assets.convert import AssetError
@@ -129,17 +129,21 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     render_specs, override_keys = render.specs, render.override_keys
     p_host, r_hosts = hosts.physics, hosts.render
     assets = _sources(scene, physics=physics)
+    ranked = any(asset.needs_variant_resolution for asset in assets.values())
+    composed = any(asset.composition is not None for asset in assets.values())
+    for name, selection in {**render_specs, physics: spec}.items():
+        host = p_host if name == physics else r_hosts[name]
+        if host is not None or selection.prepare_assets is None:
+            continue
+        attachment = (composed and name == physics and any(attaches_converted_parts(name, "physics", target)
+                                                            for target in selection.physics.asset_targets))
+        if ranked or attachment:
+            # Composite validation can resolve per-part target files before the
+            # world builds, even when no source selection is ranked.
+            load_symbol(selection.prepare_assets)(device=device)
     if spec.physics.validate_scene is not None:
         load_symbol(spec.physics.validate_scene)(scene, _assets(assets, physics, "physics"))
     from ..assets.materials import replacements, validate_replacement
-
-    if any(asset.needs_variant_resolution for asset in assets.values()):
-        # A native USD runtime may need to initialize before an eager asset
-        # conversion loads an incompatible USD library in the same process.
-        for name, selection in {**render_specs, physics: spec}.items():
-            host = p_host if name == physics else r_hosts[name]
-            if host is None and selection.prepare_assets is not None:
-                load_symbol(selection.prepare_assets)(device=device)
     for entity, asset in assets.items():
         for selector, material in replacements(asset.overrides):
             what = f"{entity}: material override {selector}"
