@@ -310,3 +310,14 @@ def test_resume_keeps_completed_rows_and_runs_only_remaining_pairs(tmp_path, mon
     args.completed = [first, first]
     with pytest.raises(ValueError, match='duplicate or unplanned'):
         runner.run(args)
+
+
+@pytest.mark.parametrize(('ideal', 'measured', 'prediction', 'atol', 'rtol'), [
+    (0., .002, .001, .005, 0.),  # Tight tolerance passes, but only a 2× improvement.
+    (0., .020, .018, .004, 0.),  # Improvement passes, but fails atol/4.
+    (0., .100, .090, 0., .20),  # Improvement passes, but fails rtol/4.
+])
+def test_native_response_needs_both_strict_tolerances_and_fourfold_improvement(ideal, measured, prediction, atol, rtol):
+    from unienv_sim.assets.loaded_parity import _explained_response
+
+    assert not _explained_response(ideal, measured, prediction, atol, rtol)

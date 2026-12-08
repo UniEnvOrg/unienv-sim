@@ -362,3 +362,23 @@ def test_embedded_mocap_refuses_with_typed_decision(tmp_path):
         assert item.rule_id == 'asset.mocap.unsupported' and item.category == 'refused'
     finally:
         world.close()
+
+
+def test_attach_physics_rejects_mocap_without_plan(tmp_path):
+    from types import SimpleNamespace
+
+    import mujoco as mj
+    from unienv_sim.scene.alternatives import SelectionError
+    from unienv_sim_mujoco.model import attach_physics
+
+    path = tmp_path / "mocap.xml"
+    path.write_text('<mujoco><worldbody><body name="target" mocap="true">'
+                    '<geom type="sphere" size=".1"/></body></worldbody></mujoco>')
+    parent = mj.MjSpec()
+    part = SimpleNamespace(key="asset")
+    with pytest.raises(SelectionError) as caught:
+        attach_physics(parent, path, part, (0., 0., 0., 1., 0., 0., 0.),
+                       SimpleNamespace(source_path=path), backend="mujoco")
+    item, = caught.value.items
+    assert (item.rule_id, item.category, item.subject) == ("asset.mocap.unsupported", "refused", "target")
+    assert len(parent.bodies) == 1  # Never mutate the destination spec.

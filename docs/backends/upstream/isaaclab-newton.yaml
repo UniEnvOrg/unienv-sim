@@ -145,28 +145,16 @@
   checked_with: {newton: '1.6.1'}
   recheck_when: Static imports retain link ownership or expose original link identities in the native view.
   probe: null
-- feature: physics.actuator_response.constraint_impedance
-  rung: approximated
-  fallback: Check the equality manifold against canonical kinematics and measure the live MJWarp constraint impedance separately.
-  reason: >-
-    Newton's MJWarp bridge regularizes equality rows. At 5 ms, the RBY1 finger response is about 0.01228 m/s instead of
-    the canonical hard-constraint 0.02037 m/s. With the measured device constraint rows and unchanged canonical
-    inertia and gains, the maximum prediction residual for the RBY1a 1.2 and RBY1m 1.2/1.3 probes is under 1.1e-5 m/s.
-    The same active-row audit explains Yam's linear gripper within 1.7e-6 m/s and Talos's torque and position probes
-    within 3.4e-5 and 1.5e-4 rad/s, respectively. Inactive broadphase candidates are not solver rows.
-  checked_with: {newton: '1.6.1'}
-  recheck_when: The bridge changes its equality solver or exposes an exact affine constraint mode.
-  probe: null
 - feature: asset_parity.live_constraint_rows
   rung: refused
-  fallback: If the audited Newton solver or row schema is unavailable, withhold the transient explanation, not the mismatch.
+  fallback: Report the canonical drive comparison and an observation gap; do not infer that a response mismatch is due to solver regularization.
   reason: >-
-    Isaac Lab's NewtonManager has no public live solver getter. The adapter compatibility boundary reads
-    the live SolverMuJoCo model/data and scopes the bridge's MuJoCo Warp scratch forward-position query.
-    Missing fields, inactive MuJoCo contacts, and truncated scratch buffers do not certify a result.
-  checked_with: {newton: '1.6.1'}
-  recheck_when: NewtonManager exposes the active solver and a public constraint readback.
-  probe: test_isaaclab.py::test_newton_missing_solver_schema_cannot_certify
+    Isaac Lab's public NewtonManager state and contact getters do not expose a synchronized, same-pose
+    native constraint system. The old private bridge resolved several mismatches, including RBY1a's
+    0.01228 m/s measured response versus the ideal 0.02037 m/s, but cannot be used as stable evidence.
+  checked_with: {newton: '1.6.1', isaaclab: '3.0.0'}
+  recheck_when: Newton exposes a public same-pose constraint readback and certified stepped contacts.
+  probe: test_isaaclab.py::test_newton_public_audit_does_not_certify_unobserved_constraints
 
 
 - feature: physics.native_state

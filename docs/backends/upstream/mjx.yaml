@@ -33,6 +33,24 @@
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX JAX implements cylinder-box narrowphase contact.
   probe: null
+- feature: physics.collision.cylinder_mesh
+  rung: refused
+  fallback: Use native MuJoCo or opt in to a different collider.
+  reason: >-
+    MJX's JAX implementation refuses cylinder–mesh pairs at model upload; 42 Menagerie inputs hit this in the reviewed sweep.
+    See the feature-parity table at https://mujoco.readthedocs.io/en/stable/mjx.html.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: MJX JAX implements cylinder–mesh narrowphase.
+  probe: test_mjx.py::test_jax_refuses_unsupported_narrowphase_pairs
+- feature: physics.collision.ellipsoid_box
+  rung: refused
+  fallback: Use native MuJoCo or opt in to a different collider.
+  reason: >-
+    MJX's JAX implementation refuses ellipsoid–box pairs at model upload; two Menagerie inputs hit this in the reviewed sweep.
+    See the feature-parity table at https://mujoco.readthedocs.io/en/stable/mjx.html.
+  checked_with: {mujoco-mjx: '4.0.1'}
+  recheck_when: MJX JAX implements ellipsoid–box narrowphase.
+  probe: test_mjx.py::test_jax_refuses_unsupported_narrowphase_pairs
 - feature: physics.static_only_model
   rung: refused
   fallback: Use MuJoCo for a static-only physics world or load the object into an articulated scene.

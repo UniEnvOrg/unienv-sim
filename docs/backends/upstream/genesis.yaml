@@ -74,17 +74,27 @@
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
   probe: test_render.py::test_projection_metric_depth_and_labels
-- feature: physics.actuator_response.constraint_impedance
-  rung: approximated
-  fallback: Audit the drive against both the ideal hard-constraint oracle and Genesis's diagonal constraint impedance before accepting a difference.
-  reason: >-
-    Genesis regularizes dry-friction and affine joint equality constraints. At 2 ms, Menagerie Robot Soccer Kit's wheel
-    response is 0.03200 rad/s versus 0.01992 rad/s in the ideal oracle; the impedance prediction differs from all three
-    measured wheel responses by at most 1.2e-6 rad/s. Talos's four mismatches across motor and position models are
-    explained by the same law with measured equality rows; the largest prediction residual is 6.5e-5 rad/s.
-  checked_with: {genesis-world: '1.4.6'}
-  recheck_when: The engine changes its constraint law or the portable contract can author its impedance.
-  probe: test_parity.py::test_genesis_unknown_constraint_schema_cannot_certify
+- feature: asset_parity.live_constraint_rows
+  rung: refused
+  fallback: Use measured drive response against the canonical hard-constraint oracle without certifying a resistance-based explanation.
+  reason: Public Genesis 1.5 getters expose contact samples and some inputs to the solver, but not the constraint resistance actually assembled at the audit pose.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis exposes the live constraint Jacobian and diagonal resistance.
+  probe: null
+- feature: asset_parity.collision_pair_readback
+  rung: refused
+  fallback: Compare loaded geometry and test contact behavior separately; report eligible collision pairs as unavailable.
+  reason: Public collision queries return contacts at the probed configuration, not the set of eligible pairs. Absence of contact at one pose does not establish a filter decision.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Genesis exposes the eligible collision-pair table.
+  probe: test_parity.py::test_mjcf_world_plane_supports_a_floating_child
+- feature: asset_parity.plane_on_moving_link
+  rung: refused
+  fallback: Use an immovable owner for an analytic plane. A world-link floor with a floating descendant is supported.
+  reason: The adapter restores an infinite plane only on an immovable link; it does not substitute a finite collider for an authored moving infinite surface.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: Moving analytic planes have a verified Genesis contract.
+  probe: test_parity.py::test_mjcf_world_plane_supports_a_floating_child
 - feature: render.raster.segmentation_decode
   rung: mapped
   fallback: Use Genesis's decoded IDs and map them into the canonical label table on the output device.

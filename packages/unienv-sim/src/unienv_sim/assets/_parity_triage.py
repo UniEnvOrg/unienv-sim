@@ -140,10 +140,10 @@ def classify_build(backend, detail, *, imported=True):
                                  or '<spatial> is not represented in the rigid asset ir' in text
                                  or ('does not reduce to one scalar coordinate' in text and 'tendon' in text)):
         return 'adapter_refusal'
-    if (backend == 'genesis' and 'an analytic plane requires a standalone fixed link' in text
+    if (backend == 'genesis' and 'an analytic plane requires an immovable link' in text
             or backend in ('isaaclab', 'isaaclab-newton') and 'isaac lab: fixed tendon dynamics are not supported' in text):
         # The adapter refuses explicitly. That alone does not establish an
-        # upstream engine limitation (e.g. the standalone-plane restriction).
+        # upstream engine limitation.
         return 'adapter_refusal'
     if backend == 'isaaclab-newton':
         if any(token in text for token in ('planes can only be attached to static bodies',

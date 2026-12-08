@@ -361,3 +361,21 @@ def test_native_checkpoint_rejects_float64_leaf_before_jax_narrows_it():
             np.testing.assert_array_equal(world.native_state()["_native"]["mjx"]["parameters"]["body_mass"], saved)
         finally:
             world.close()
+
+
+@pytest.mark.parametrize(('kind', 'other', 'size'), [
+    ('cylinder', 'mesh', '.1 .2'), ('ellipsoid', 'box', '.1 .15 .2'),
+])
+def test_jax_refuses_unsupported_narrowphase_pairs(kind, other, size):
+    import mujoco
+    from mujoco import mjx
+
+    mesh = ('<asset><mesh name="tet" vertex="0 0 0  .2 0 0  0 .2 0  0 0 .2" '
+            'face="0 2 1  0 1 3  1 2 3  2 0 3"/></asset>' if other == 'mesh' else '')
+    body_geom = '<geom type="mesh" mesh="tet"/>' if other == 'mesh' else '<geom type="box" size=".1 .1 .1"/>'
+    host = mujoco.MjModel.from_xml_string(f'''<mujoco>{mesh}<worldbody>
+        <geom type="{kind}" size="{size}"/>
+        <body pos="0 0 .12"><freejoint/>{body_geom}</body>
+        </worldbody></mujoco>''')
+    with pytest.raises(NotImplementedError, match=rf'(?i){kind}.*{other}.*collisions not implemented'):
+        mjx.put_model(host, impl='jax')

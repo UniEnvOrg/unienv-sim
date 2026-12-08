@@ -71,19 +71,10 @@ def contact_evidence(world, entity):
         geoms = {int(g.idx): g for link in world._rigids[entity].links for g in link.geoms}
         pairs = sorted({tuple(sorted((int(i), int(j)))) for i, j in native.detect_collision()
                         if i in geoms and j in geoms})
-        result = {'engine': 'genesis', 'penetrating_pairs': len(pairs),
-                  'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
-        if not pairs:
-            from unienv_sim_genesis._upstream import audit_constraint_rows
-
-            result['regularization'] = audit_constraint_rows(world, world._rigids[entity])
-            if result['regularization'] is None:
-                result['impedance_unavailable'] = 'no supported Genesis scalar constraint-row readback'
-        return result
+        return {'engine': 'genesis', 'penetrating_pairs': len(pairs),
+                'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
     if world.backend_name == 'isaaclab-newton':
-        from unienv_sim_isaaclab._upstream import audit_newton_contacts
-
-        return audit_newton_contacts(world, entity)
+        return None  # Public contact buffers are not a same-q solver query.
     if world.backend_name == 'isaaclab':
         return _physx_drive_inputs(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
@@ -283,10 +274,6 @@ def stepped_contact_evidence(world, entity):
         if backend == 'genesis':
             contacts = world._rigids[entity].native.get_contacts(is_padded=True, exclude_self_contact=False)
             return {'engine': backend, 'active_contacts': int(np.count_nonzero(array(contacts['valid_mask'])))}
-        if backend == 'isaaclab-newton':
-            from unienv_sim_isaaclab._upstream import stepped_newton_contacts
-
-            return stepped_newton_contacts()
     except (ImportError, AttributeError, IndexError, KeyError, TypeError, ValueError):
         return None  # If the API cannot prove absence, don't certify the mismatch.
     if backend != 'isaaclab':
@@ -417,14 +404,11 @@ def _genesis(world, entity):
     for name, l in zip(bind.index.body_names, bind.links):
         geoms[name] = [geometry(str(g.type.name), g.init_pos, g.init_quat, vertices=g.init_verts) for g in l.geoms]
     result = dict(bodies=bodies, joints=joints, geoms=geoms, float32_inertia=inertia.dtype == np.float32)
-    pairs = getattr(world.native.rigid_solver.collider, '_valid_collision_pairs', None)
-    if pairs is None:
-        result['unavailable'] = {'collision_filter': 'Genesis solver does not expose its cooked pair table'}
-    else:
-        valid = {tuple(sorted((int(i), int(j)))) for i,j in pairs}
-        sites = [(n, [g.idx for g in l.geoms]) for n,l in zip(bind.index.body_names, bind.links)]
-        result['filters'] = [[a,b,any(tuple(sorted((i,j))) in valid for i in x for j in y)]
-                             for (a,x),(b,y) in combinations(sites,2) if x and y]
+    if sum(bool(shapes) for shapes in geoms.values()) > 1:
+        result['unavailable'] = {'collision_filter': 'Genesis exposes observed contacts, not the eligible pair table'}
+        result['documented_unavailable'] = {
+            'collision_filter': 'docs/backends/upstream/genesis.yaml:asset_parity.collision_pair_readback'
+        }
     return result
 
 

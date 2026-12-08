@@ -649,11 +649,33 @@ def test_mjcf_concave_collision_is_one_native_hull(tmp_path, genesis_device):
         world.close()
 
 
-def test_genesis_unknown_constraint_schema_cannot_certify():
-    from types import SimpleNamespace
-    from unienv_sim_genesis._upstream import audit_constraint_rows
+def test_mjcf_world_plane_supports_a_floating_child(genesis_device, tmp_path):
+    from unienv_sim import RobotSpec
+    from unienv_sim.assets._loaded_model import snapshot
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions
+    from unienv_sim.state import fields as f
 
-    assert audit_constraint_rows(None, SimpleNamespace()) is None
+    mjcf = tmp_path / "scene.xml"
+    mjcf.write_text('''<mujoco><worldbody><geom name="floor" type="plane" size="1 1 .1"/>
+      <body name="drop" pos="0 0 .3"><freejoint name="free"/><geom type="box" size=".05 .05 .05"/>
+      </body></worldbody></mujoco>''')
+    asset = Asset.load(mjcf)
+    assert asset.ir.root == "world" and asset.ir.movable_joints[0].type == "floating"
+    w = initialize(make_world(SceneSpec(.01, robots=[RobotSpec("asset", asset)]), physics="genesis",
+                              render=False, device=genesis_device))
+    try:
+        for _ in range(450):
+            w.step()
+        assert host(w.state()["asset"][f.BODY_POSE])[0, 1, 2] == pytest.approx(.05, abs=.005)
+        model = snapshot(w, "asset")
+        assert model['geoms']['world'][0]['type'] == 'plane'
+        assert model['documented_unavailable']['collision_filter'].endswith(':asset_parity.collision_pair_readback')
+        assert 'filters' not in model
+        audit = Audit('genesis', asset.ir, ParityTolerances())
+        _collisions(audit, model, 0)
+        assert audit.result()['status'] == 'passed'
+    finally:
+        w.close()
 
 
 def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, monkeypatch):

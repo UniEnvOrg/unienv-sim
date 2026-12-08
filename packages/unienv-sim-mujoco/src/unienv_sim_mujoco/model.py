@@ -277,7 +277,7 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
         # Native MJCF requires mocap bodies immediately below the world.
         # Composition would reparent them under the movable entity wrapper.
         # Refuse rather than baking a potentially driven body as a fixed link.
-        from unienv_sim.assets._loss_policy import ASSET_RULES
+        from unienv_sim.assets.loss_policy import ASSET_RULES
 
         consumer = f"{backend}:physics"
         detail = f"{consumer}: embedded mocap bodies must remain direct children of the native world: {mocaps}"

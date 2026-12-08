@@ -127,8 +127,16 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
         geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends.get("genesis")
         or isinstance(geom.geometry, Plane) or (link, geom.name) in hulls for geom in geoms)}
     planes = [(link, geom) for link, geoms in settings.items() for geom in geoms if isinstance(geom.geometry, Plane)]
-    if planes and (not morph.fixed or len(ir.links) != 1 or ir.joints):
-        raise ValueError(f"Genesis {name}: an analytic plane requires a standalone fixed link")
+    # An infinite plane is valid on the anchored root or a welded descendant,
+    # even when another branch of the same scene wrapper has a free joint.
+    anchored = {ir.root} if morph.fixed else set()
+    for _ in ir.links:
+        added = {j.child for j in ir.joints if j.type == "fixed" and j.parent in anchored} - anchored
+        if not added:
+            break
+        anchored.update(added)
+    if any(link not in anchored for link, _ in planes):
+        raise ValueError(f"Genesis {name}: an analytic plane requires an immovable link")
 
     patch = DescriptionPatch(ir.root, name, alias, joints, special, replacements, settings,
                              sampled_friction, hulls, scene.options.sim.dt / scene.options.sim.substeps)

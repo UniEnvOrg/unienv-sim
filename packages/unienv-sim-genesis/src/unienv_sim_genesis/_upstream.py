@@ -719,74 +719,19 @@ def import_madrona_adapter():
     from gs_madrona import renderer_gs  # noqa: F401
 
 
-# UPSTREAM(physics.actuator_response.constraint_impedance)
-def audit_constraint_rows(world, bind):
-    try:
-        return _constraint_rows(world, bind)
-    except (AttributeError, ImportError, KeyError, IndexError, TypeError, ValueError):
-        return None  # Unknown native schema cannot certify the approximation.
-
-
-def _constraint_rows(world, bind):
-    """Genesis 1.4.6 at a contact-free, zero-velocity scalar configuration."""
-    import genesis as gs
-    import numpy as np
-    from unienv_sim.assets._loaded_model import array
-
-    native = bind.native
-    names = bind.index.joint_names
-    if (gs.__version__ != '1.4.6' or not 0 < len(names) <= 256 or len(names) != native.n_dofs
-            or any(len(bind.joint_dofs[name]) != 1 for name in names)):
-        return None  # No oracle for floating or non-scalar native coordinates.
-    dofs = [bind.joint_dofs[name][0] for name in names]
-    bound = array(native.get_dofs_frictionloss(dofs)).reshape(-1)
-    rows = np.flatnonzero(bound > gs.EPS)
-    if not len(rows) and not native.n_equalities:
-        return None
-    invweight = array(native.get_dofs_invweight(dofs)).reshape(-1)
-    # Upstream add_frictionloss_constraints uses imp_aref at displacement
-    # zero, so imp = dmin. The resistance is derived from native input
-    # parameters, not fitted to a measured velocity or constraint force.
-    impedance = np.asarray([array(native.get_joint(names[i]).get_sol_params()).reshape(-1, 7)[0, 2]
-                            for i in rows])
-    if not np.isfinite(impedance).all() or np.any((impedance <= 0.) | (impedance >= 1.)):
-        return None
-    jac = list(np.eye(len(names))[rows])
-    resistance = list(np.maximum(invweight[rows] * (1. - impedance) / impedance, gs.EPS))
-    bounds = bound[rows].tolist()
-    if native.n_equalities:
-        index = {jid: i for i, jid in enumerate(bind.index.native_joint_ids)}
-        q = (array(native.get_qpos()).reshape(-1) - array(native.init_qpos).reshape(-1))[array(bind.qs)]
-        for eq in native.equalities:
-            if (eq.type != gs.EQUALITY_TYPE.JOINT or eq.eq_obj1id not in index
-                    or (eq.eq_obj2id >= 0 and eq.eq_obj2id not in index)):
-                return None
-            offset, scale, *higher = eq.eq_data[:5]
-            if any(higher):
-                return None
-            follower, leader = index[eq.eq_obj1id], index.get(eq.eq_obj2id)
-            if abs(q[follower] - offset - (scale * q[leader] if leader is not None else 0.)) > 1e-6:
-                return None  # Nonzero equality preload is not in the oracle.
-            row = np.eye(len(names))[follower]
-            weight = invweight[follower]
-            if leader is not None:
-                row[leader] -= scale
-                weight += invweight[leader]
-            dmin = float(array(eq.get_sol_params()).reshape(-1, 7)[0, 2])
-            if not 0. < dmin < 1.:
-                return None
-            jac.append(row)
-            resistance.append(max(weight * (1. - dmin) / dmin, gs.EPS))
-            bounds.append(None)
-    return {'jacobian': np.asarray(jac).tolist(), 'resistance': [float(v) for v in resistance],
-            'friction_bounds': bounds,
-            'implicit_constraint_mass': world.native.rigid_solver.rigid_config.integrator == gs.integrator.approximate_implicitfast}
-
-
 # UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
 # a user-supplied Python object. Only solver arrays travel in the portable tree.
-def batch_checkpoint(scene):
-    return scene.__getstate__()
+def batch_checkpoint(scene, *, quiet):
+    import genesis as gs
+
+    only_this_export = _CheckpointLogFilter()
+    if quiet:
+        gs.logger.addFilter(only_this_export)
+    try:
+        return scene.__getstate__()
+    finally:
+        if quiet:
+            gs.logger.removeFilter(only_this_export)
 
 
 def checkpoint_arrays(saved):

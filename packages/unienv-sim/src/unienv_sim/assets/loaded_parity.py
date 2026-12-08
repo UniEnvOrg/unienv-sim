@@ -587,6 +587,13 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
         a.item('actuator_response', entity, 'unavailable', cause='oracle_joint_topology',
                detail='small-signal oracle requires a scalar tree without loop closures')
         return
+    # The public native observations do not expose the live resistance
+    # at this pose for these adapters. Keep the measured hard-oracle result.
+    if a.backend in ('genesis', 'isaaclab-newton') and (ir.couplings or any(j.friction for j in joints)):
+        feature = 'asset_parity.live_constraint_rows'
+        a.item('actuator_response.impedance', entity, 'unavailable', cause='upstream_observation_unavailable',
+               detail='No public readback of same-pose live constraint impedance',
+               limitation=f'docs/backends/upstream/{a.backend}.yaml:{feature}')
     col = {j.name: k for k, j in enumerate(joints)}
     affine = {c.follower: c for c in ir.couplings}
     independent = {j: i for i, j in enumerate(name for name in col if name not in affine)}

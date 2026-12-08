@@ -873,20 +873,15 @@ def test_host_state_validation_and_mutable_host_mask(isaac_backend, isaac_world)
     np.testing.assert_allclose(held, expected[:1], atol=1e-6)
 
 
-def test_newton_missing_solver_schema_cannot_certify(monkeypatch):
-    from types import ModuleType, SimpleNamespace
-    pytest.importorskip("mujoco")
-    from unienv_sim_isaaclab._upstream import audit_newton_contacts, stepped_newton_contacts
+def test_newton_public_audit_does_not_certify_unobserved_constraints():
+    from types import SimpleNamespace
+    from unienv_sim.assets._loaded_model import contact_evidence, stepped_contact_evidence
 
-    physics = ModuleType('isaaclab_newton.physics')
-    physics.NewtonManager = SimpleNamespace()
-    solvers = ModuleType('newton.solvers')
-    solvers.SolverMuJoCo = object
-    monkeypatch.setitem(sys.modules, 'isaaclab_newton.physics', physics)
-    monkeypatch.setitem(sys.modules, 'newton.solvers', solvers)
-    result = audit_newton_contacts(None, 'asset')
-    assert result['penetrating_pairs'] is None and result['impedance_unavailable']
-    assert stepped_newton_contacts() is None
+    # Deliberately provide no live solver or native fields. Public Newton
+    # state does not expose same-pose MuJoCo rows or a certified step trace.
+    world = SimpleNamespace(backend_name='isaaclab-newton', batch_size=1, index={'asset': object()})
+    assert contact_evidence(world, 'asset') is None
+    assert stepped_contact_evidence(world, 'asset') is None
 
 
 @pytest.mark.gpu
@@ -1524,3 +1519,48 @@ def test_newton_native_masked_clone_translation(isaac_backend):
         assert world.native_state_space.metadata['rung'] == 'approximated'
     finally:
         env.close()
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_physx_gpu_convex_hull_caps_vertices_and_polygons(tmp_path, isaac_backend, isaac_world):
+    from scipy.spatial import ConvexHull
+    from unienv_sim import Asset, ObjectSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, CollisionGeom, Inertial, Link, Mesh
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+    n = 132
+    ids = np.arange(n)
+    z = 1. - 2. * (ids + .5) / n
+    phi = (np.pi * (3 - np.sqrt(5.))) * ids
+    xy = np.sqrt(1 - z*z)
+    points = .3 * np.column_stack((xy*np.cos(phi), xy*np.sin(phi), z))
+    hull = ConvexHull(points)
+    assert len(hull.vertices) == 132 and len(hull.simplices) == 260
+    p = tmp_path / 'many_faces.obj'
+    with p.open('w') as out:
+        for point in points:
+            out.write('v %.10g %.10g %.10g\n' % tuple(point))
+        for face, plane in zip(hull.simplices, hull.equations, strict=True):
+            if np.dot(np.cross(points[face[1]] - points[face[0]], points[face[2]] - points[face[0]]), plane[:3]) < 0:
+                face = face[[0, 2, 1]]
+            out.write('f %d %d %d\n' % tuple(face + 1))
+    ir = AssetIR('cap_probe', 'base', (Link('base', Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)),
+                       collisions=(CollisionGeom('hull', Mesh(str(p)), mesh_approximation='convex_hull'),)),))
+    obj = ObjectSpec('asset', Asset(ir), fixed=False)
+    world = initialize(isaac_world(SceneSpec(.01, objects=[obj]), physics=isaac_backend, render=False, device='cuda:0'))
+    from omni.physx import get_physx_cooking_interface
+    from pxr import PhysicsSchemaTools, UsdPhysics, UsdUtils
+
+    stage = world.native.stage
+    prim, = (p for p in stage.Traverse() if p.HasAPI(UsdPhysics.MeshCollisionAPI))
+    stage_id = UsdUtils.StageCache.Get().GetId(stage).ToLongInt()
+    samples = []
+    get_physx_cooking_interface().request_convex_collision_representation(
+        stage_id, PhysicsSchemaTools.sdfPathToInt(str(prim.GetPath())), False,
+        lambda result, shapes: samples.append((str(result), [(len(s.vertices), len(s.polygons)) for s in shapes])))
+    (result, ((vertices, polygons),)), = samples
+    assert result.endswith('RESULT_VALID') and 4 <= vertices <= 64 and 4 <= polygons <= 64
+    cooked, = snapshot_disposable_kit_world(world._composed_world, 'asset')['geoms']['base']
+    assert len(cooked['hull']) == vertices < len(hull.vertices)

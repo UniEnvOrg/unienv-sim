@@ -170,6 +170,16 @@ Expect the cooked geometry check to run and only the eligible collision-pair
 table to be `unavailable`. A measured shape/filter-membership mismatch is still
 a failure. A separate missing observation still fails strict coverage.
 
+To compare Kit's single-hull and native decomposition modes, export the asset
+as an `ir-json` bundle with the standard MuJoCo 4 importer, then use the Kit
+interpreter to run `scripts/measure_physx_hulls.py <bundle> --mode hull|default|tight
+--out <json>`. Run each mode in a fresh budgeted process. The script measures
+initial build/reset time and median synchronized step time and compares solver
+pieces from terminal RepX. Its full-vertex coverage and excess distances are
+necessary conditions, not proof of equivalence for a union of hulls. The Spot,
+Panda hand, and Flexiv examples remained above 1 mm with decomposition, so it
+is not the automatic replacement for an over-budget hull.
+
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;
 these counts overlap if an asset has multiple missing observations. The
@@ -217,8 +227,7 @@ coverage causes are:
   the missing canonical drive separately instead of treating a biased
   friction baseline as a mismatch of the portable drives. A native plugin
   with no verifiable neutral command refuses the transient probe.
-  On MuJoCo, MJWarp, MJX JAX, Genesis 1.4.6, and the Newton MJWarp
-  bridge, the audit can also test whether native equality or friction
+  On MuJoCo, MJWarp and MJX JAX, the audit can also test whether native equality or friction
   impedance explains a contact-free discrepancy. It first verifies
   the constraint manifold and friction bounds against the IR and matches
   native resistance rows against an independent forward-position compile of
@@ -228,7 +237,9 @@ coverage causes are:
   impedance with the same canonical inertia, damping, and commanded force. Only a substantially
   better match at a tighter tolerance earns an `approximated` item rather than
   a failure. The report preserves authored and native rows, their residuals, and the measured response;
-  no native parameters are modified.
+  no native parameters are modified. Genesis and Isaac Newton retain the measured
+  hard-oracle comparison and report that the live same-pose impedance cannot
+  be inspected through the public API.
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two
