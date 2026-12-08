@@ -3633,7 +3633,8 @@
           "cuda_wait_calls": 0,
           "host_device_transfers": 0
         },
-        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.29999983310699463
       }
     },
     "mjx": {
@@ -3655,7 +3656,8 @@
         "slot_mask": "not applicable: slot.unsupported (C4 park)",
         "depth_tolerance_m": 0.02,
         "camera_transport": "The split camera already synchronizes GPU poses to host; see docs/backends/mjx.md#rendering-and-performance. The tracker adds no readback.",
-        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.2999997138977051
       }
     },
     "genesis": {
@@ -3684,7 +3686,8 @@
           "cuda_wait_calls": 0,
           "host_device_transfers": 0
         },
-        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.30001401901245117
       }
     },
     "isaaclab": {
@@ -3705,8 +3708,9 @@
         "rows_reseeded_by_masked_reset": 1,
         "slot_mask": "parked only in selected row",
         "depth_tolerance_m": 0.08,
-        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target.",
-        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
+        "depth_note": "Low-resolution RTX temporal depth; self-occlusion depth gap remained at least .29 m with .08 m tolerance.",
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.290000319480896
       }
     },
     "isaaclab-newton": {
@@ -3734,7 +3738,8 @@
           "cuda_wait_calls": 0,
           "host_device_transfers": 0
         },
-        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.2999997138977051
       }
     },
     "ovphysx": {
@@ -3755,8 +3760,9 @@
         "rows_reseeded_by_masked_reset": 1,
         "slot_mask": "parked only in selected row",
         "depth_tolerance_m": 0.08,
-        "depth_note": "Low-resolution RTX temporal depth; the occluder is over 1 m nearer than the target.",
-        "occlusion_fixture": "Original B7 run: different-link blocker; same-link depth regression rerun on MuJoCo."
+        "depth_note": "Low-resolution RTX temporal depth; self-occlusion depth gap remained at least .29 m with .08 m tolerance.",
+        "occlusion_fixture": "Same-link self-occlusion",
+        "min_same_link_depth_gap_m": 0.290000319480896
       }
     }
   }
