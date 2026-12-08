@@ -47,7 +47,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 row-local model parameters. It restores into the same live compilation and
 supports packed masks. Contact solves have no cross-run bitwise guarantee.
 
-Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
+Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Plain base-color materials use the same mapping with portable defaults (metallic 0, roughness 1), so they do not inherit MJCF's glossy defaults. Native MJCF materials keep their authored settings. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
 
 ## Rendering
 

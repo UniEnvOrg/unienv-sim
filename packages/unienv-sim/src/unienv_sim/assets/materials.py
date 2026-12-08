@@ -195,7 +195,11 @@ class MaterialResolver:
             changes['metallic_roughness_texture'] = bake.repack(material, caps, path)
         factors = {key: getattr(material, key) * bake.scalar_average(ref, path, channel)
                    for key, (ref, channel) in reduce.items()}
-        if self.classic and (factors or material.metallic != _DEFAULT.metallic or material.roughness != _DEFAULT.roughness):
+        # Phong-only consumers also need explicit portable defaults: otherwise
+        # MJCF supplies specular=.5 and shininess=.5 for a plain base color.
+        default_phong = not self.classic_reflectance and material.classic is None
+        if self.classic and (default_phong or factors or material.metallic != _DEFAULT.metallic
+                             or material.roughness != _DEFAULT.roughness):
             metal = factors.get('metallic', material.metallic)
             rough = factors.get('roughness', material.roughness)
             changes['classic'] = (float(np.clip(.04 * (1 - metal) + metal, 0, 1)),
