@@ -52,6 +52,9 @@ def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
     first = plain.candidates(box, entry=record)
     down = first.approach[:, 2] < -.5
     assert down.any() and len(first.width) == 16
+    capped = GraspCache(provider, GRIPPER, max_candidates=4).candidates(box, entry=record)
+    assert len(capped.width) == 4
+    np.testing.assert_array_equal(capped.position, first.position[:4])
     np.testing.assert_allclose(first.position[down, 2], .1 - GRIPPER.depth)
     assert not len(plain.candidates(replace(record, graspable=False)).width)
     assert not len(plain.candidates(box, 2., entry=record).width)  # requires the legacy jaw slack
