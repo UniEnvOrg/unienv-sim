@@ -667,7 +667,8 @@
           "torch_sync_debug_iterations": 20,
           "cupti_scoped_samples": 10,
           "host_waits": 0,
-          "host_to_device_copies": 0
+          "host_to_device_copies": 0,
+          "fixtures": ["arm", "single fixed box"]
         }
       }
     },

@@ -12,15 +12,29 @@ from .sim_world import SimWorld
 
 
 class _ControlBoundaryNode(CombinedWorldNode):
-    """Finish an opted-in task at WorldEnv's final result read, not a sub-update."""
+    """Finish an opted-in task after the final sub-update, before reading results."""
 
-    _finish_task = None
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        post = super().get_priority_order("post_step")
+        # Append a separate marker without changing child priorities or their
+        # update-frequency counters. WorldEnv dispatches it after every update.
+        self._boundary_priority = post[-1] - 1 if post else 0
+        self._post_order = [*post, self._boundary_priority]
+        self._finish_task = None
+        self._updates_left = 0
 
-    def get_reward(self):
-        if (finish := self._finish_task) is not None:
-            self._finish_task = None
-            finish()
-        return super().get_reward()
+    def get_priority_order(self, phase):
+        return self._post_order if phase == "post_step" else super().get_priority_order(phase)
+
+    def post_environment_step(self, dt, *, priority=0):
+        if priority != self._boundary_priority:
+            return super().post_environment_step(dt, priority=priority)
+        if self._finish_task is not None:
+            self._updates_left -= 1
+            if self._updates_left == 0:
+                finish, self._finish_task = self._finish_task, None
+                finish()
 
 
 class _SimWorldEnv(WorldEnv):
@@ -98,6 +112,7 @@ class _SimWorldEnv(WorldEnv):
             if self._finish_task is None:
                 result = super().step(action)
             else:
+                self.node._updates_left = self._n_update_substeps
                 self.node._finish_task = self._finish_task
                 try:
                     result = super().step(action)
