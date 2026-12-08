@@ -19,7 +19,7 @@ from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim_assets import resolve
-from unienv_sim_collection.embodiments import Embodiment, assemble
+from unienv_sim_collection.embodiments import Embodiment, assemble, marvin
 from unienv_sim_collection.stage_marvin import DUAL, VERSION
 
 _ROUTES = {"mujoco": "mujoco.filament", "mjwarp": "mjwarp.raytrace", "mjx": "mujoco.filament",
@@ -91,7 +91,9 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
     assert resolve(ref).tier == "nc"
     body = Asset.load(ref)
     hand = Asset.load("local://robots/parts/eefs/aloha_gripper@1.0.0")
-    mixed = assemble(body, {"left": hand})
+    bare = marvin(left=None, right=None)
+    assert bare.frames == {"left": "flange_left", "right": "flange_right"}
+    mixed = marvin(left="aloha_gripper", right=None)
     assert mixed.frames == {"left": "left_tcp", "right": "flange_right"} and set(mixed.arms) == set(_SIDES)
     nested, flat = _nested_and_flat(body, hand)
     nested_emb = Embodiment.from_assembled(nested)

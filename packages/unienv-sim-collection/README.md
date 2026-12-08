@@ -504,7 +504,7 @@ bare = marvin(left=None, right=None)
 # The right flange remains independently controllable with no tool attached.
 with_gripper = marvin(left="aloha_gripper", right=None)
 # Expert placement: eef_poses are relative to the corresponding body flanges.
-custom = assemble(bare.asset, {"left": "robots/parts/eefs/aloha_gripper@^1"})
+custom = assemble(bare.asset, {"left": with_gripper.asset.composition.parts["eef_left"]})
 ```
 
 To stage the NC assets locally, pass the audited legacy robot assets root:
@@ -514,8 +514,9 @@ python -m unienv_sim_collection.stage_marvin /tmp/marvin-library \
   --legacy "$UNIENV_SIM_LEGACY_GENESIS_ROBOTS"
 ```
 
-The stage checks the full, enumerated source closure against SHA-256 before
-copying model geometry and referenced textures. It does not recurse through
+Set `UNIENV_SIM_ASSETS_LOCAL=/tmp/marvin-library` and `HF_HUB_OFFLINE=1` to
+resolve the staged packages through `marvin`. The stage checks each file in
+the enumerated source closure against SHA-256 before using it. It does not recurse through
 arbitrary vendor directories or upload anything. Marvin uses
 `LicenseRef-Tianji-Marvin` and is intended for the gated non-commercial
 collection; public-only resolution refuses it. The optional Sharpa recipe

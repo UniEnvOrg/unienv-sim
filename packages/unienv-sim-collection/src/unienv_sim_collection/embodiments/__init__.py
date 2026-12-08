@@ -347,6 +347,17 @@ def _marvin_eef_pose(side, family):
     return Pose()
 
 
+def _load_marvin_package(package):
+    from unienv_sim_assets.errors import PackageNotFound
+
+    ref = f"{package}@^1"
+    try:
+        return _load(ref)
+    except PackageNotFound:
+        # Offline bare selectors search cached releases, not the local stage.
+        return _load(f"local://{ref}")
+
+
 def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:
     """Resolve Marvin with a hand family or a bare flange on each side.
 
@@ -360,20 +371,20 @@ def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="rob
             raise ValueError("Marvin requires a supported hand family name")
     if left is not None and left == right:
         try:
-            packed = _load(f"robots/assembled/marvin_dual__{left}@^1")
+            packed = _load_marvin_package(f"robots/assembled/marvin_dual__{left}")
         except PackageNotFound:
             pass
         else:
             return Embodiment.from_assembled(packed, name=name)
-    body = _load("robots/assembled/marvin_dual@^1")
+    body = _load_marvin_package("robots/assembled/marvin_dual")
     selected, placements = {}, {}
     for side, family in (("left", left), ("right", right)):
         if family is None:
             continue
         stem = f"robots/parts/eefs/{family}"
         try:
-            selected[side] = _load(f"{stem}_{side}@^1")
+            selected[side] = _load_marvin_package(f"{stem}_{side}")
         except PackageNotFound:
-            selected[side] = _load(f"{stem}@^1")
+            selected[side] = _load_marvin_package(stem)
         placements[side] = _marvin_eef_pose(side, family)
     return assemble(body, selected, eef_poses=placements, name=name) if selected else Embodiment.from_assembled(body, name=name)
