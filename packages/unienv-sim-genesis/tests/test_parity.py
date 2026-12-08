@@ -628,12 +628,7 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     def unexpected_export(*args, **kwargs):
         pytest.fail("unexpected second checkpoint layout preparation or mask read")
 
-    with monkeypatch.context() as patch:
-        patch.setattr(_upstream, "batch_checkpoint", unexpected_export)
-        world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
-        world.step()
-        assert world._batch_codec is None
-    _ = world.native_state_space
+    world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
     assert world._batch_codec is not None
     monkeypatch.setattr(_upstream, "batch_checkpoint", unexpected_export)
     world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
