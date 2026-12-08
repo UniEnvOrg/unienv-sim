@@ -96,3 +96,10 @@
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723', ovrtx: '0.5.1.385782'}
   recheck_when: Lab switches OVRTX geometry publication or changes mesh refinement semantics.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
+- feature: deformable.volume.self_collision
+  rung: approximated
+  fallback: Enable the native volume self-contact filter and start potential collision partners clear of their rest exclusion distance.
+  reason: The Lab 3.0.0 OvPhysX concept, release notes, and installed PhysxDeformableBodyCfg expose native volume self-contact, not a guarantee of contact between close rest surfaces. In the 2 mm radius probe, enabled contact made no difference at 4 or 8 mm initial separation; at 10 mm there was still 18.87 mm of overlap. At 12 and 16 mm the minimum surface gap stayed +2.44 mm.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: A public rest-exclusion setting prevents overlap at a 2–5 radius start gap without changing contact thickness.
+  probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers

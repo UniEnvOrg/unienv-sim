@@ -106,6 +106,12 @@ of 19.62 N per row. In a 200-step articulated-arm probe with opposing, varying
 position commands, maximum joint differences were 2.98e-8 rad and 1.43e-6 rad/s.
 This tests those scenes and settings; it does not establish solver equivalence.
 
+In the matching volume self-contact probe (2 mm radius, 0.25 m/s approach),
+4 and 8 mm start gaps produced the same interpenetration with contact on
+and off. At 10 mm contact reduced but did not prevent penetration; at 12
+and 16 mm the minimum face-to-face gap was +2.44 mm. Six radii was the
+smallest tested start gap that stayed clear, not a universal threshold.
+
 
 ## Deformables
 
