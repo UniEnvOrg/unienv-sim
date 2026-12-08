@@ -298,7 +298,8 @@ def _asset_provenance(asset, handle=None, *, selected_part=False):
         selected = _selected_parts(handle)
         row["parts"] = {name: _asset_provenance(part, selected.get(name), selected_part=True)
                         for name, part in asset.composition.parts.items()}
-    if selected_part and (report := getattr(handle, "provenance", None)) is not None:
+    # Keep the original package-only row for canonical sources.
+    if selected_part and (report := getattr(handle, "provenance", None)) is not None and report.source_key != "*":
         row["source_key"] = report.source_key
     return row
 
