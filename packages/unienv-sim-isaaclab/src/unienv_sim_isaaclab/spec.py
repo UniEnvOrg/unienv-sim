@@ -62,6 +62,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                                            | ({"limits", "rest_interval"} if renderer == "warp" else set())),
             mimic_forms=frozenset({"affine_scalar"}),
             derived_sensors=frozenset({"IMU", "Range"}),
+            scene_base_lowering=True,
             unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else {"floating"}),
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.LINK_COM, OverridePath.LINK_INERTIA,
                                          OverridePath.JOINT_DEFAULT_POSITION, OverridePath.JOINT_ARMATURE,

@@ -203,6 +203,9 @@ def _static(a, model):
     for link in a.ir.links:
         if link.inertial is None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
             continue
+        if link.name in model.get('static_links', ()):
+            a.item('inertia', link.name, 'skipped', cause='not_applicable', detail='static scenery has no dynamic mass tensor')
+            continue
         observed = model.get('bodies', {}).get(link.name)
         if observed is None:
             a.item('inertia', link.name, 'failed', detail='link missing from native mass mapping')
@@ -1029,10 +1032,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         from ._parity_triage import classify_build
 
         detail = f'{type(exc).__name__}: {exc}'
-        from .importers.mjcf import floating_scene_root
-
-        scene_wrapper = floating_scene_root(asset.ir) is not None
-        cause = classify_build(backend, detail, scene_wrapper=scene_wrapper)
+        cause = classify_build(backend, detail)
         refusals = (tuple(item for item in exc.items if item.category == 'refused')
                     if isinstance(exc, SelectionError) else ())
         if refusals:
@@ -1041,7 +1041,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 # A SelectionError can hold several unrelated refusals.
                 # Do not attribute a sensor refusal to a tendon limitation
                 # merely because both appear in the aggregate error text.
-                finding = classify_build(backend, reason, scene_wrapper=scene_wrapper)
+                finding = classify_build(backend, reason)
                 a.item('native_build', decision.subject, 'failed', detail=reason, category=decision.category,
                        cause='adapter_refusal' if finding == 'unexplained' else finding, decision=decision)
         else:

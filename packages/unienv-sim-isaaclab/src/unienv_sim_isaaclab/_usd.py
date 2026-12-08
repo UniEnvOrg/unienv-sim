@@ -344,7 +344,7 @@ def _tune_newton_colliders(stage, links, prims, ir):
             p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
 
 
-def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed):
+def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, scene_base=False):
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
     for p in roots:
@@ -359,7 +359,7 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
         set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(anchor.GetPrim())
     else:
-        UsdPhysics.ArticulationRootAPI.Apply(root)
+        UsdPhysics.ArticulationRootAPI.Apply(canonical_root if scene_base else root)
 
 
 def _author_drives(stage, root, prims, handle, newton, overrides):
@@ -395,7 +395,7 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
             drive.CreateTargetPositionAttr(0.)
             drive.CreateTargetVelocityAttr(0.)
             drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
-    if set(joints) != {j.name for j in handle.ir.movable_joints}:
+    if set(joints) != {j.name for j in handle.ir.movable_joints if j.name != handle.ir.scene_base}:
         raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
     _couplings(handle.ir, joint_prims)
     if handle.ir.tendons:
@@ -440,8 +440,10 @@ def _hide_physics_visuals(prims):
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, overrides=()):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
-    canonical_root = links[handle.ir.root]
-    articulated = bool(handle.ir.movable_joints)
+    ir = handle.ir
+    scene_base = ir.scene_base_joint
+    canonical_root = links[scene_base.child if scene_base else ir.root]
+    articulated = any(j is not scene_base for j in ir.movable_joints)
     prims = list(Usd.PrimRange(root))
     if newton and not handle.native:
         _tune_newton_colliders(stage, links, prims, handle.ir)
@@ -458,13 +460,15 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
             raise UnsupportedError(message, items=(item,))
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
-        _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed)
+        _author_articulation(stage, base, root, canonical_root, roots, prims, pose,
+                             fixed and scene_base is None, scene_base=scene_base is not None)
         joints = _author_drives(stage, root, prims, handle, newton, overrides)
     else:
-        _finalize_rigid(canonical_root, links, roots, fixed)
+        mobile_links = {name: links[name] for name in ir.mobile_links} if scene_base else links
+        _finalize_rigid(canonical_root, mobile_links, roots, fixed and scene_base is None)
         joints = {}
     _restore_plane_geometry(stage, links, handle)
-    if fixed and not articulated:
+    if fixed and not articulated and scene_base is None:
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)

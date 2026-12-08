@@ -36,6 +36,7 @@ from ..ir import (
     Sphere,
     Tendon,
     VisualGeom,
+    find_scene_base,
 )
 from .primitives import (
     Findings,
@@ -57,39 +58,9 @@ def is_virtual_link(name: str) -> bool:
     return name.startswith(_VIRTUAL_LINK_PREFIX)
 
 
-def floating_scene_root(ir):
-    """Find an imported scene placement joint and its moving subtree."""
-    provenance = ir.provenance
-    if provenance is None or provenance.mjcf_scene_base is None:
-        return None
-    wrapper = _scene_root(ir.root, ir.links, ir.joints)
-    return wrapper if wrapper is not None and wrapper[0].name == provenance.mjcf_scene_base else None
-
-
-def _scene_root(root, links, joints):
-    # A flattened semantic robot root is not an MJCF world wrapper, even
-    # when a different free joint survives elsewhere in its assembly.
-    if root != 'world':
-        return None
-    # Import generates joints in parent-before-child order.
-    floating = [j for j in joints if j.parent == root and j.type == "floating"]
-    if len(floating) != 1:
-        return None
-    base = floating[0]
-    mobile = {base.child}
-    for joint in joints:
-        if joint.parent in mobile:
-            mobile.add(joint.child)
-        elif joint is not base and joint.type != "fixed":
-            return None
-    if not any(link.visuals or link.collisions for link in links if link.name not in mobile):
-        return None
-    return base, frozenset(mobile)
-
-
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "6"
+    version = "7"
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -249,13 +220,13 @@ class _Reader:
             self.f.add("info", "MJCF_FREE_BASE", "isolated free base is represented by the scene root pose and twist",
                        Location("mujoco/worldbody"), "Set initial placement with SceneSpec.")
         provenance = self.f.provenance("mjcf", f"mjcf+mujoco-{self.mj.__version__}", MJCFImporter.version)
-        if not explicit_tree and links[0] is world and (wrapper := _scene_root(world.name, links, joints)) is not None:
-            base, _ = wrapper
-            provenance = replace(provenance, mjcf_scene_base=base.name)
+        scene_base = None
+        if not explicit_tree and links[0] is world and (wrapper := find_scene_base(world.name, links, joints)) is not None:
+            scene_base = wrapper[0].name
             self.f.add("info", "MJCF_SCENE_FREE_BASE", "a free root separates the moving asset from anchored scenery",
                        self.loc("body", 0), "Preserve the scenery's contact graph when composing these as separate entities.")
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
-                     tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance)
+                     tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance, scene_base=scene_base)
         return self.f.result(ir)
 
     def index_xml(self):

@@ -117,7 +117,7 @@ def import_exclusion(path, error, include_sites):
     return None, None
 
 
-def classify_build(backend, detail, *, imported=True, scene_wrapper=False):
+def classify_build(backend, detail, *, imported=True):
     text = detail.lower()
     if not imported:
         return 'unexplained'  # Import exclusions require source evidence, not exception text.
@@ -132,11 +132,6 @@ def classify_build(backend, detail, *, imported=True, scene_wrapper=False):
             return 'upstream'
     if backend == 'mjwarp' and 'notimplementederror: actuator plugins not supported.' in text:
         return 'upstream'
-    if (scene_wrapper and backend in ('isaaclab', 'isaaclab-newton')
-            and "unsupported internal joint coordinates ['floating']" in text):
-        # There is no free joint between two moving links here. The adapter
-        # is refusing the importer’s representation of a scene placement.
-        return 'scene_wrapper_lowering'
     if backend == 'isaaclab' and (
         ('get_joint_acc_from_joint_vel' in text and 'proxyarray' in text)
         or ("backend 'isaaclab': unsupported internal joint coordinates" in text

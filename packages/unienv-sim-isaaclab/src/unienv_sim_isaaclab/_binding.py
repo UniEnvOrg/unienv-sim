@@ -7,6 +7,7 @@ import torch
 from unienv_sim.assets import AssetIR
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import joint_slices
+from unienv_sim.state.kinematics import compose_pose, link_pose_map, relative_pose, rotate
 from unienv_sim.world.index import EntityIndex
 
 from ._drives import bound, drive_plan, physx_drive_damping
@@ -60,11 +61,17 @@ class Binding:
         self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
+        self.scene_base = base = ir.scene_base_joint
+        self.root = base.child if base else ir.root
+        self.anchored = ir.anchored_links if base else frozenset()
+        self.scene_origin = world._array((*base.origin.position, *base.origin.quat)) if base else None
+        self.scene_poses = link_pose_map(ir) if base else None
         names = tuple(j.name for j in ir.movable_joints)
         self.slices = joint_slices(ir)
-        native_names = tuple(native.joint_names) if names else ()
+        self.body_to_joint = {name: coords for name, coords in self.slices.items() if name != ir.scene_base}
+        native_names = tuple(native.joint_names) if self.body_to_joint else ()
         self.joints = {}
-        for name, (_, _, _, width) in self.slices.items():
+        for name, (_, _, _, width) in self.body_to_joint.items():
             label = joints[name]
             ids = tuple(i for i, n in enumerate(native_names) if n == label or n.startswith(label + ":"))
             if len(ids) != width:
@@ -75,9 +82,9 @@ class Binding:
         self.dof_read = slice(0, len(dofs)) if dofs == tuple(range(len(dofs))) else self.dofs
         body_names = tuple(b.name for b in ir.links)
         self.welded_static = not names and fixed and len(bodies) > 1
-        order = tuple(native.body_names) if names else (bodies[ir.root],)
-        ids = tuple(order.index(bodies[name]) for name in body_names)
-        self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] for n in names), ids)
+        order = tuple(native.body_names) if self.joints else (bodies[self.root],)
+        ids = tuple(-1 if name in self.anchored else order.index(bodies[name]) for name in body_names)
+        self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] if n in self.joints else -1 for n in names), ids)
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         self.servo = drive_plan(ir, overrides)
         self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if world.uses_kit else set()
@@ -93,7 +100,7 @@ class Binding:
         self._actuator_draws = {}
         self.saved = None
         self.parked = None
-        self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.slices.values())
+        self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.body_to_joint.values())
 
     def positions(self, rows):
         full = rows is self.world._all_rows
@@ -101,8 +108,43 @@ class Binding:
         q = q[:, self.dof_read]
         if self.scalar:
             return q.clone() if full and isinstance(self.dof_read, slice) else q
-        return torch.cat([quaternion(q[:, v:v+nv]) if nq == 4 else q[:, v:v+nv]
-                          for _, nq, v, nv in self.slices.values()], dim=1)
+        offset, fields = 0, []
+        for _, nq, _, nv in self.body_to_joint.values():
+            values = q[:, offset:offset+nv]
+            fields.append(quaternion(values) if nq == 4 else values)
+            offset += nv
+        return torch.cat(fields, dim=1)
+
+    def _root_pose(self, selected):
+        physical = self.native.data.root_link_pose_w.torch[selected]
+        return torch.cat((physical[:, :3] - self.world._origins[selected], wxyz(physical[:, 3:])), dim=-1)
+
+    def _base_reference(self, selected):
+        return compose_pose(self.pose[selected], self.scene_origin, self.world.backend)
+
+    def _base_position(self, selected):
+        return relative_pose(self._base_reference(selected), self._root_pose(selected), self.world.backend)
+
+    def _base_velocity(self, selected):
+        twist = self.native.data.root_link_vel_w.torch[selected]
+        ref = self._base_reference(selected)[:, 3:]
+        body = self._root_pose(selected)[:, 3:]
+        inverse = lambda q: torch.cat((q[:, :1], -q[:, 1:]), dim=-1)
+        return torch.cat((rotate(inverse(ref), twist[:, :3], self.world.backend),
+                          rotate(inverse(body), twist[:, 3:], self.world.backend)), dim=-1)
+
+    def link_poses(self):
+        raw = self.native.data.body_link_pose_w.torch
+        poses = []
+        for name, index in zip(self.index.body_names, self.index.native_body_ids, strict=True):
+            if index < 0:
+                pose = self.scene_poses[name]
+                local = self.world._array((*pose.position, *pose.quat))
+                poses.append(compose_pose(self.pose, local, self.world.backend))
+            else:
+                p = raw[:, index]
+                poses.append(torch.cat((p[:, :3] - self.world._origins, wxyz(p[:, 3:])), dim=-1))
+        return torch.stack(poses, dim=1)
 
     def freeze(self, rows, pose):
         if not len(rows):
@@ -127,8 +169,7 @@ class Binding:
     def read(self, rows):
         full = rows is self.world._all_rows
         selected = slice(None) if full else rows
-        physical = self.native.data.root_link_pose_w.torch[selected]
-        pose = torch.cat((physical[:, :3] - self.world._origins[selected], wxyz(physical[:, 3:])), dim=1)
+        pose = self.pose[selected].clone() if self.scene_base else self._root_pose(selected)
         velocity = self.world._zeros(len(rows), 6) if self.fixed else (
             self.native.data.root_link_vel_w.torch.clone() if full else self.native.data.root_link_vel_w.torch[rows])
         out = {f.ROOT_POSE: pose, f.ROOT_TWIST: velocity,
@@ -140,6 +181,12 @@ class Binding:
                 vel = vel.clone()
             # Joint frames authored by the USD exporter align X to the IR axis. See _usd.py.
             out[f.JOINT_POS], out[f.JOINT_VEL] = q, vel
+        if self.scene_base:
+            qi, _, vi, _ = self.slices[self.ir.scene_base]
+            q = out.get(f.JOINT_POS, self.world._zeros(len(rows), 0))
+            v = out.get(f.JOINT_VEL, self.world._zeros(len(rows), 0))
+            out[f.JOINT_POS] = torch.cat((q[:, :qi], self._base_position(selected), q[:, qi:]), dim=1)
+            out[f.JOINT_VEL] = torch.cat((v[:, :vi], self._base_velocity(selected), v[:, vi:]), dim=1)
         if self.parked is not None:
             parked = self.parked[rows]
             for field, value in out.items():
@@ -147,6 +194,8 @@ class Binding:
         return out
 
     def write(self, rows, patch):
+        if self.scene_base:
+            patch = self._write_scene_base(rows, patch)
         if f.ROOT_POSE in patch:
             pose = patch[f.ROOT_POSE]
             self.pose[rows] = pose
@@ -157,8 +206,11 @@ class Binding:
         if f.JOINT_POS in patch:
             q = patch[f.JOINT_POS]
             if not self.scalar:
-                q = torch.cat([rotation_vector(q[:, start:start+nq]) if nq == 4 else q[:, start:start+nq]
-                               for start, nq, _, _ in self.slices.values()], dim=1)
+                coords = self.body_to_joint.values()
+                qi, _, _, _ = self.slices[self.ir.scene_base] if self.scene_base else (q.shape[1], 0, 0, 0)
+                blocks = [q[:, start - (7 if start > qi else 0):start - (7 if start > qi else 0) + nq]
+                          for start, nq, _, _ in coords]
+                q = torch.cat([rotation_vector(block) if block.shape[1] == 4 else block for block in blocks], dim=1)
             self.native.write_joint_position_to_sim_index(position=q.contiguous(), joint_ids=self.dofs, env_ids=rows)
         if f.JOINT_VEL in patch:
             self.native.write_joint_velocity_to_sim_index(velocity=patch[f.JOINT_VEL].contiguous(), joint_ids=self.dofs, env_ids=rows)
@@ -166,6 +218,29 @@ class Binding:
             self.targets[key][rows] = patch[key]
         if self.targets.keys() & patch.keys():
             self.update_targets(rows)
+
+    def _write_scene_base(self, rows, patch):
+        patch = dict(patch)
+        entity = patch.pop(f.ROOT_POSE, None)
+        if entity is not None and not torch.allclose(entity, self.pose[rows], atol=1e-7, rtol=0.):
+            raise ValueError("Cannot teleport the anchored scenery of a loaded Isaac scene wrapper")
+        qi, nq, vi, nv = self.slices[self.ir.scene_base]
+        if f.JOINT_POS in patch:
+            q = patch.pop(f.JOINT_POS)
+            pose = compose_pose(self._base_reference(rows), q[:, qi:qi+nq], self.world.backend)
+            native = torch.cat((pose[:, :3] + self.world._origins[rows], xyzw(pose[:, 3:])), dim=1)
+            self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
+            if self.joints:
+                patch[f.JOINT_POS] = torch.cat((q[:, :qi], q[:, qi+nq:]), dim=1)
+        if f.JOINT_VEL in patch:
+            v = patch.pop(f.JOINT_VEL)
+            root, body = self._base_reference(rows)[:, 3:], self._root_pose(rows)[:, 3:]
+            twist = torch.cat((rotate(root, v[:, vi:vi+3], self.world.backend),
+                               rotate(body, v[:, vi+3:vi+nv], self.world.backend)), dim=-1)
+            self.native.write_root_link_velocity_to_sim_index(root_velocity=twist.contiguous(), env_ids=rows)
+            if self.joints:
+                patch[f.JOINT_VEL] = torch.cat((v[:, :vi], v[:, vi+nv:]), dim=1)
+        return patch
 
     def set_actuator_draw(self, name, field, rows, values):
         entries = [(i, a, dof, j) for i, a, dof, j in (*self.servos, *self.explicit) if a.joint == name]

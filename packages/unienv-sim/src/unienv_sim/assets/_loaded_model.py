@@ -3,6 +3,7 @@ from itertools import combinations
 
 import numpy as np
 
+from ..state.kinematics import relative_pose
 from .importers.primitives import rotation
 
 
@@ -323,6 +324,8 @@ def link_poses(world, entity):
     # Explicitly flush joint writes before reading link transforms, without
     # advancing dynamics or using the canonical FK fallback.
     world.native.forward()
+    if bind.scene_base:
+        return array(bind.link_poses()).tolist()
     raw = array(bind.native.data.body_link_pose_w)[:, bind.index.native_body_ids].copy()
     raw[:, :, :3] -= array(world._origins)[:, None]
     return raw[:, :, [0, 1, 2, 6, 3, 4, 5]].tolist()
@@ -340,7 +343,7 @@ def _mujoco(world, entity):
     bodies = {n: body(m.body_mass[i], m.body_ipos[i], m.body_inertia[i], m.body_iquat[i])
               for n, i in zip(index.body_names, index.native_body_ids) if i >= 0}
     joints = {n: bounds(m.jnt_range[i]) if m.jnt_limited[i] else [None, None]
-              for n, i in zip(index.joint_names, index.native_joint_ids)}
+              for n, i in zip(index.joint_names, index.native_joint_ids) if i >= 0}
     geoms, names, cids, geom_owner = {}, {}, {}, {}
     for n, bid in zip(index.body_names, index.native_body_ids):
         if bid < 0:
@@ -430,6 +433,8 @@ def _isaac(world, entity):
                 break
             fixed_links.update(added)
         result['fixed_links'] = sorted(fixed_links)
+    if binding.scene_base:
+        result['static_links'] = sorted(binding.anchored)
     if world.uses_kit:
         unavailable['collision_filter'] = 'RepX contains per-shape filter data, not the eligible pair table'
         result['documented_unavailable'] = {
@@ -440,7 +445,7 @@ def _isaac(world, entity):
 
         result['newton_version'] = __version__
         try:
-            result.update(_newton_collisions(world, native, index, welded=world._rigids[entity].welded_static))
+            result.update(_newton_collisions(world, entity, binding))
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
             why = f'Newton contact model inspection unavailable: {type(exc).__name__}: {exc}'
             unavailable.update(collision_geometry=why, collision_filter=why)
@@ -455,7 +460,7 @@ def _isaac(world, entity):
         # The PhysX tensor API already reconstructs inertia in the body frame
         # (a non-axis-aligned COM orientation is separate). Do not rotate twice.
         bodies = {n: body(masses[i], com[i, :3], inertia[i])
-                  for n, i in zip(index.body_names, index.native_body_ids)}
+                  for n, i in zip(index.body_names, index.native_body_ids) if i >= 0}
     else:
         unavailable['inertia'] = 'fixed body is welded to scene; per-link inertia unavailable'
         result.setdefault('unavailable_cause', {})['inertia'] = 'native_welded_ownership'
@@ -472,24 +477,38 @@ def _isaac(world, entity):
             sentinel = MAXVAL
         unbounded = limits == np.asarray([-sentinel, sentinel], dtype=limits.dtype)
         limits = np.where(unbounded, np.copysign(np.inf, limits), limits)
-        joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids)}
-    elif index.joint_names:
+        joints = {n: bounds(limits[i]) for n, i in zip(index.joint_names, index.native_joint_ids) if i >= 0}
+    elif any(i >= 0 for i in index.native_joint_ids):
         unavailable['joint_limits'] = 'loaded asset has no position-limit readback'
     return dict(result, bodies=bodies, joints=joints, float32_inertia=True)
 
 
-def _newton_collisions(world, native, index, *, welded):
+def _newton_collisions(world, entity, binding):
     from newton import GeoType, ShapeFlags
 
     model = world.native.physics_manager.get_model()
-    layouts = native.root_view.frequency_layouts
+    index = binding.index
+    layouts = binding.native.root_view.frequency_layouts
     layout = next(v for k, v in layouts.items() if k.name == 'BODY')
     selection = np.arange(layout.slice.start, layout.slice.stop) if layout.slice is not None else array(layout.indices)
     body_ids = selection + layout.offset  # first batch row
     flags, kind, size, tf = [array(getattr(model, x)) for x in ('shape_flags', 'shape_type', 'shape_scale', 'shape_transform')]
     ids = {n: [i for i in model.body_shapes.get(int(body_ids[j]), ()) if flags[i] & ShapeFlags.COLLIDE_SHAPES]
-           for n, j in zip(index.body_names, index.native_body_ids)}
-    if welded:
+           for n, j in zip(index.body_names, index.native_body_ids) if j >= 0}
+    static_poses = {}
+    if binding.scene_base:
+        mounts = world.sensor_paths(entity)
+        poses = array(binding.link_poses())[0]
+        static = array(model.shape_body) < 0
+        for n, pose in zip(index.body_names, poses, strict=True):
+            if n not in binding.anchored:
+                continue
+            prefix = world.numbered_path(mounts[n], 0) + '/'
+            ids[n] = [i for i, label in enumerate(model.shape_label)
+                      if static[i] and flags[i] & ShapeFlags.COLLIDE_SHAPES and label.startswith(prefix)]
+            static_poses[n] = pose.copy()
+            static_poses[n][:3] += array(world._origins)[0]
+    if binding.welded_static:
         # The native view gives one body for the whole welded assembly. Do
         # not attribute its complete collider list to each canonical link.
         unique = set().union(*map(set, ids.values()))
@@ -504,7 +523,10 @@ def _newton_collisions(world, native, index, *, welded):
             t = GeoType(kind[i]).name.lower()
             source = model.shape_source[i]
             v = array(source.vertices) * size[i] if t in ('mesh', 'convex_mesh') and source is not None else None
-            geoms[name].append(geometry(t, tf[i, :3], tf[i, [6, 3, 4, 5]], size=size[i], vertices=v))
+            pose = tf[i, [0, 1, 2, 6, 3, 4, 5]]
+            if name in static_poses:
+                pose = relative_pose(static_poses[name], pose)
+            geoms[name].append(geometry(t, pose[:3], pose[3:], size=size[i], vertices=v))
     if model.shape_contact_pairs is None and model.shape_contact_pair_count:
         return {'geoms': geoms, 'unavailable': {'collision_filter': 'Newton has no readable native pair table'}}
     native_pairs = array(model.shape_contact_pairs) if model.shape_contact_pairs is not None else []

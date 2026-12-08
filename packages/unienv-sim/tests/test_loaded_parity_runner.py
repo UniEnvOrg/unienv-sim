@@ -40,8 +40,6 @@ def test_asset_interruption_does_not_leak_previous_result_or_stop_sweep(tmp_path
 def test_mjcf_scene_placement_is_distinguished_from_a_free_joint(tmp_path, extra_joint):
     pytest.importorskip('mujoco')
     from unienv_sim import Asset
-    from unienv_sim.assets._parity_triage import classify_build
-    from unienv_sim.assets.importers.mjcf import floating_scene_root
     from unienv_sim.assets.ir import AssetIR
 
     path = tmp_path / 'scene.xml'
@@ -57,7 +55,6 @@ def test_mjcf_scene_placement_is_distinguished_from_a_free_joint(tmp_path, extra
     </worldbody></mujoco>''')
     asset = Asset.load(path)
     ir = AssetIR.from_dict(asset.ir.to_dict())
-    root = floating_scene_root(ir)
     floor = ir.links[0].collisions[0]
     assert floor.groups == ('mjcf:0/2',)
     assert floor.contact.backends['mujoco']['friction'] == (.42, .015, .003)
@@ -65,15 +62,12 @@ def test_mjcf_scene_placement_is_distinguished_from_a_free_joint(tmp_path, extra
     assert ('mjcf:0/2', 'mjcf:4/0') in ir.collision_filter.group_exclusions
     assert all(set(pair) != {'mjcf:0/2', 'mjcf:2/0'} for pair in ir.collision_filter.group_exclusions)
     if extra_joint:
-        assert root is None
+        assert ir.scene_base is None
         return
-    base, moving = root
-    assert base.name == 'base_position' and base.origin.position == (.3, .2, .1)
-    assert moving == {'robot', 'wrist'}
-    for backend, internal in [('isaaclab', 'upstream'), ('isaaclab-newton', 'adapter_refusal')]:
-        error = f"Backend {backend!r}: unsupported internal joint coordinates ['floating'] in 'asset'"
-        assert classify_build(backend, error, scene_wrapper=True) == 'scene_wrapper_lowering'
-        assert classify_build(backend, error) == internal
+    assert ir.scene_base == 'base_position'
+    assert ir.scene_base_joint.origin.position == (.3, .2, .1)
+    assert ir.mobile_links == {'robot', 'wrist'}
+    assert ir.anchored_links == {'world', 'mount'}
 
 
 def test_hull_distance_has_same_interior_and_exterior_semantics():
