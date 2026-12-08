@@ -7157,6 +7157,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.spec.ObjectSlot.allow_empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;allow_empty
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11837,6 +11848,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.spec.ObjectSlot.allow_empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;allow_empty
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -16384,7 +16406,8 @@ plain data: it serializes to and from JSON / YAML.</p>
   
       module-attribute
    (unienv_sim.scene.dist.ResampleOn)" href="../dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s2">"reset"</span><span class="p">,</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">allow_empty</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16400,7 +16423,10 @@ plain data: it serializes to and from JSON / YAML.</p>
 - <code>"reload"</code>: one choice for all environments per reload (no variety within a batch).
 - <code>None</code>: the first declared mode in <code>("native", "park", "reload")</code>.</p>
 <p>In the state, the slot is one entity (the active object's fields) plus <code>"choice"</code>,
-the index of the active choice per environment.</p>
+the index of the active choice per environment. With <code>allow_empty=True</code>,
+writing <code>choice=-1</code> parks all choices in the selected rows. This is
+supported in park and native modes, not reload mode. Ordinary scene
+sampling still selects one of the authored choices.</p>
 
 
 
@@ -16543,6 +16569,23 @@ the index of the active choice per environment.</p>
   
       module-attribute
    (unienv_sim.scene.dist.ResampleOn)" href="../dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            allow_empty
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.spec.ObjectSlot.allow_empty)" href="#unienv_sim.scene.spec.ObjectSlot.allow_empty">allow_empty</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -16722,6 +16765,29 @@ the index of the active choice per environment.</p>
   
       module-attribute
    (unienv_sim.scene.dist.ResampleOn)" href="../dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s1">'reset'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.spec.ObjectSlot.allow_empty" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">allow_empty</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.spec.ObjectSlot.allow_empty" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">allow_empty</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

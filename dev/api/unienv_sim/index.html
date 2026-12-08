@@ -10313,6 +10313,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.SceneSampler.draw" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;draw
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.SceneSampler.uniform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;uniform
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.SceneSampler.sample" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11722,6 +11744,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;resample_on
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.ObjectSlot.allow_empty" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;allow_empty
       
     </span>
   </a>
@@ -19650,6 +19683,22 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            draw (unienv_sim.SceneSampler.draw)" href="#unienv_sim.SceneSampler.draw">draw</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Draw packed distribution values for the selected environments.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            uniform (unienv_sim.SceneSampler.uniform)" href="#unienv_sim.SceneSampler.uniform">uniform</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Draw a packed <code>(n, *shape)</code> array of uniforms on <code>[0, 1)</code> in the phase episode.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            sample (unienv_sim.SceneSampler.sample)" href="#unienv_sim.SceneSampler.sample">sample</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -19989,6 +20038,63 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
     <div class="doc doc-contents ">
 
         <p>Draw independent per-field runtime streams, committing counters after validation.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.SceneSampler.draw" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">draw</span>
+
+
+<a href="#unienv_sim.SceneSampler.draw" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">draw</span><span class="p">(</span><span class="n">dist</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Dist (unienv_sim.scene.dist.Dist)" href="scene/dist/#unienv_sim.scene.dist.Dist">Dist</a></span><span class="p">,</span> <span class="n">scope</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            ResampleOn
+
+
+  
+      module-attribute
+   (unienv_sim.scene.dist.ResampleOn)" href="scene/dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s1">'reset'</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw packed distribution values for the selected environments.</p>
+<p>The scope identifies the stream within a phase episode. Repeating a
+call in that episode returns the same values, independent of other
+streams or of the mask, and does not advance any counters. Before the
+first sample of a phase, draws preview that phase's first episode.
+<code>Choice</code> returns the selected values, as in scene fields.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.SceneSampler.uniform" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">uniform</span>
+
+
+<a href="#unienv_sim.SceneSampler.uniform" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">uniform</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">scope</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n">shape</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="int">int</span></span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">phase</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            ResampleOn
+
+
+  
+      module-attribute
+   (unienv_sim.scene.dist.ResampleOn)" href="scene/dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s2">"reset"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Draw a packed <code>(n, *shape)</code> array of uniforms on <code>[0, 1)</code> in the phase episode.</p>
 
 
     </div>
@@ -25830,7 +25936,8 @@ each camera output's metadata (<code>"lighting"</code>).</p>
   
       module-attribute
    (unienv_sim.scene.dist.ResampleOn)" href="scene/dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s2">"reset"</span><span class="p">,</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">allow_empty</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -25846,7 +25953,10 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 - <code>"reload"</code>: one choice for all environments per reload (no variety within a batch).
 - <code>None</code>: the first declared mode in <code>("native", "park", "reload")</code>.</p>
 <p>In the state, the slot is one entity (the active object's fields) plus <code>"choice"</code>,
-the index of the active choice per environment.</p>
+the index of the active choice per environment. With <code>allow_empty=True</code>,
+writing <code>choice=-1</code> parks all choices in the selected rows. This is
+supported in park and native modes, not reload mode. Ordinary scene
+sampling still selects one of the authored choices.</p>
 
 
 
@@ -25989,6 +26099,23 @@ the index of the active choice per environment.</p>
   
       module-attribute
    (unienv_sim.scene.dist.ResampleOn)" href="scene/dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            allow_empty
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.ObjectSlot.allow_empty)" href="#unienv_sim.ObjectSlot.allow_empty">allow_empty</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -26168,6 +26295,29 @@ the index of the active choice per environment.</p>
   
       module-attribute
    (unienv_sim.scene.dist.ResampleOn)" href="scene/dist/#unienv_sim.scene.dist.ResampleOn">ResampleOn</a></span> <span class="o">=</span> <span class="s1">'reset'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.ObjectSlot.allow_empty" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">allow_empty</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.ObjectSlot.allow_empty" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">allow_empty</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

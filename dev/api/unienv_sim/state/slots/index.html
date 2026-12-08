@@ -6980,6 +6980,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.state.slots.set_empty_slot_pose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;set_empty_slot_pose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.state.slots.empty_slot_alias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8823,6 +8834,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.state.slots.set_empty_slot_pose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;set_empty_slot_pose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.state.slots.empty_slot_alias" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8926,10 +8948,18 @@
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            set_empty_slot_pose (unienv_sim.state.slots.set_empty_slot_pose)" href="#unienv_sim.state.slots.set_empty_slot_pose">set_empty_slot_pose</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Set quaternion scalar components to one in zero-initialized empty slot fields.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            empty_slot_alias (unienv_sim.state.slots.empty_slot_alias)" href="#unienv_sim.state.slots.empty_slot_alias">empty_slot_alias</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Allocate the ordinary alias fields, excluding the selected choice ID.</p>
+                  <p>Allocate alias fields with valid identity quaternions for empty rows when enabled.</p>
                 </div>
               </td>
             </tr>
@@ -8987,7 +9017,7 @@
 
 
 <a href="#unienv_sim.state.slots.slot_choice_out_of_range" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">slot_choice_out_of_range</span><span class="p">(</span><span class="n">choice</span><span class="p">,</span> <span class="n">num_choices</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">slot_choice_out_of_range</span><span class="p">(</span><span class="n">choice</span><span class="p">,</span> <span class="n">num_choices</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">allow_empty</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9049,17 +9079,37 @@ remain separate so an adapter can batch its device checks.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="unienv_sim.state.slots.set_empty_slot_pose" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">set_empty_slot_pose</span>
+
+
+<a href="#unienv_sim.state.slots.set_empty_slot_pose" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_empty_slot_pose</span><span class="p">(</span><span class="n">alias</span><span class="p">,</span> <span class="n">ir</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Set quaternion scalar components to one in zero-initialized empty slot fields.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="unienv_sim.state.slots.empty_slot_alias" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">empty_slot_alias</span>
 
 
 <a href="#unienv_sim.state.slots.empty_slot_alias" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">empty_slot_alias</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="n">zeros</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">empty_slot_alias</span><span class="p">(</span><span class="n">space</span><span class="p">,</span> <span class="n">zeros</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">ir</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">allow_empty</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Allocate the ordinary alias fields, excluding the selected choice ID.</p>
+        <p>Allocate alias fields with valid identity quaternions for empty rows when enabled.</p>
 
 
     </div>

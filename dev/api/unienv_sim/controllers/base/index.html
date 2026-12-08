@@ -5270,6 +5270,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.controllers.base.EEFPoseController.max_joint_speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;max_joint_speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.controllers.base.EEFPoseController.after_reload_priorities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9084,6 +9095,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.controllers.base.EEFPoseController.max_joint_speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;max_joint_speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.controllers.base.EEFPoseController.after_reload_priorities" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9398,7 +9420,8 @@ Solvers that consume the wider joint vector and warm start opt in with <code>use
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n">rotation</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"quat_wxyz"</span><span class="p">,</span> <span class="s2">"axis_angle"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"axis_angle"</span><span class="p">,</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">solver</span><span class="p">:</span> <span class="n"><span title="typing.Union">Union</span></span><span class="p">[</span><span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"native"</span><span class="p">,</span> <span class="s2">"portable"</span><span class="p">],</span> <span class="n"><a class="autorefs autorefs-internal" title="            Solver (unienv_sim.controllers.base.Solver)" href="#unienv_sim.controllers.base.Solver">Solver</a></span><span class="p">,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">gripper_joints</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="p">)</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">max_joint_speed</span><span class="p">:</span> <span class="n"><span title="float">float</span></span> <span class="o">|</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="float">float</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9411,6 +9434,8 @@ Solvers that consume the wider joint vector and warm start opt in with <code>use
 <p>Axis-angle is a rotation vector in radians; quaternions need not be unit but must be nonzero.
 <code>info["unreachable"]</code> means the returned joint targets miss the pose tolerance, not proof that
 no other IK branch could reach it. Reported errors are per link and evaluated at commanded q.</p>
+<p><code>max_joint_speed</code> optionally caps the change from the last commanded joint target per
+control step, in rad/s or m/s. A map caps only the named arm or gripper joints.</p>
 
         <p><code>solver=None</code>: native where the backend has a built-in controller, otherwise portable.</p>
 
@@ -9620,6 +9645,21 @@ no other IK branch could reach it. Reported errors are per link and evaluated at
   
       instance-attribute
    (unienv_sim.controllers.base.EEFPoseController.control_timestep)" href="#unienv_sim.controllers.base.EEFPoseController.control_timestep">control_timestep</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            max_joint_speed
+
+
+  
+      instance-attribute
+   (unienv_sim.controllers.base.EEFPoseController.max_joint_speed)" href="#unienv_sim.controllers.base.EEFPoseController.max_joint_speed">max_joint_speed</a></code></td>
             <td>
             </td>
             <td>
@@ -9857,6 +9897,28 @@ no other IK branch could reach it. Reported errors are per link and evaluated at
 
 <a href="#unienv_sim.controllers.base.EEFPoseController.control_timestep" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">control_timestep</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(world)">world</span></span><span class="o">.</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(world).scene">scene</span></span><span class="o">.</span><span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(world).scene.control_dt">control_dt</span></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.controllers.base.EEFPoseController.max_joint_speed" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">max_joint_speed</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.controllers.base.EEFPoseController.max_joint_speed" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">max_joint_speed</span> <span class="o">=</span> <span class="n"><span title="unienv_sim.controllers.base.EEFPoseController(max_joint_speed)">max_joint_speed</span></span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
