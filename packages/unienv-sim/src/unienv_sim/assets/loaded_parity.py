@@ -228,6 +228,46 @@ def _pose_cloud(vertices, p, q):
     return np.asarray(vertices) @ rotation(q).T + p
 
 
+class _CollisionEvidence(Audit):
+    """Retain the numerical comparison even for colliders within tolerance."""
+
+    def compare(self, check, subject, expected, actual, **kwargs):
+        if check in {'collision_geometry.volume', 'collision_geometry.signed_distance', 'collision_geometry.count',
+                     'collision_geometry.plane_origin', 'collision_geometry.plane_normal'}:
+            def plain(value):
+                return np.asarray(value).tolist()
+
+            self.evidence.setdefault('measurements', []).append(dict(
+                check=check, subject=subject, expected=plain(expected), actual=plain(actual),
+                atol=kwargs.get('atol', 0.), rtol=kwargs.get('rtol', 0.)))
+        super().compare(check, subject, expected, actual, **kwargs)
+
+
+def _publication_evidence(a, handle, model, seed, *, assembled):
+    if assembled:
+        check = handle.consistency
+        a.evidence['realization'] = ({'status': 'passed' if check.ok else 'failed',
+                                      'differences': list(check.problems),
+                                      'native_differences': list(check.native_differences)} if check is not None else
+                                     {'status': 'not_run', 'reason': 'adapter did not report check_realization'})
+
+    selected = handle.selected_part_ir()
+    if a.ir.content_hash() == selected.content_hash():
+        return
+    row = a.evidence['selected_representation'] = {'source_key': handle.source_key, 'different': True}
+    for label, ir in (('canonical', a.ir), ('selected', selected)):
+        probe = _CollisionEvidence(a.backend, ir, a.tol)
+        try:
+            _collisions(probe, model, seed)
+        except Exception as exc:
+            row[label] = {'status': 'incomplete', 'reason': f'{type(exc).__name__}: {exc}'}
+        else:
+            report = probe.result()
+            measurements = probe.evidence.get('measurements', [])
+            row[label] = {'status': report['status'] if measurements else 'incomplete',
+                          'measurements': measurements, 'items': report['items']}
+
+
 def _native_cloud(r):
     from .ir import Box, Capsule, Cylinder, Ellipsoid, Sphere
     v = r.get('hull')
@@ -621,7 +661,15 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                          if key != 'materials' and 'asset' in values}
         adapter = world._composed_world
         def read_model():
-            return adapter._loaded_parity('asset', 'model') if host is not None else snapshot(adapter, 'asset')
+            model = {}
+            try:
+                model = adapter._loaded_parity('asset', 'model') if host is not None else snapshot(adapter, 'asset')
+                return model
+            finally:
+                try:
+                    _publication_evidence(a, world.physics_assets['asset'], model, seed, assembled=asset.composition is not None)
+                except Exception as exc:
+                    a.evidence['publication_evidence_error'] = f'{type(exc).__name__}: {exc}'
 
         def observe():
             return adapter._loaded_parity('asset', 'poses') if host is not None else link_poses(adapter, 'asset')
