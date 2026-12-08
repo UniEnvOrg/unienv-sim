@@ -115,6 +115,10 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
             np.testing.assert_allclose(matrix(n[key]), matrix(m[key]), atol=1e-9)
     assert nested.ir.keyframes == flat.ir.keyframes
     assert {a.name: a for a in nested.ir.actuators} == {a.name: a for a in flat.ir.actuators}
+    per_arm = [(2000., 200.)] * 2 + [(1600., 160.)] * 2 + [(800., 80.)] * 3
+    expected_gains = dict(zip(joint_names, per_arm * 2, strict=True))
+    for ir in (body.ir, nested.ir):
+        assert {a.joint: (a.kp, a.kd) for a in ir.actuators if a.joint in expected_gains} == expected_gains
 
     xyz = np.array([1.4, .85, .68])
     z = np.array([0., 0., -.25]) - xyz
@@ -134,6 +138,17 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         entity = nested_emb.attach(world).entity
         initialize(world, seed=0)
         handle = world.physics_assets[entity]
+        if backend == "mujoco":
+            model = world.native_model(0)
+            part = world._part_at(entity, 0)
+            gains = {}
+            for drive in nested.ir.actuators:
+                if drive.joint not in expected_gains:
+                    continue
+                aid = model.actuator(part.prefix + drive.name).id
+                gains[drive.joint] = (model.actuator_gainprm[aid, 0], -model.actuator_biasprm[aid, 2])
+            assert gains == expected_gains
+            record_property("native_arm_gains", {joint: list(map(float, pair)) for joint, pair in gains.items()})
         pipeline = world.render_pipeline
         home_image = pipeline.render([camera.name])[camera.name]
         home_rgb_max = int(host(home_image["rgb"]).max())

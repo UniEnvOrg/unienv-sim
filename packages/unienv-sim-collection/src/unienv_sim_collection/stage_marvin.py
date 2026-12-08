@@ -17,7 +17,7 @@ STAND = "robots/parts/mounts/tianji_stand"
 BASE = "robots/parts/mounts/marvin_base"
 ARM = {side: f"robots/parts/arms/marvin_{side}" for side in ("left", "right")}
 DUAL = "robots/assembled/marvin_dual"
-VERSION = "1.0.0"
+VERSION = "0.1.0"
 LICENSE = "LicenseRef-Tianji-Marvin"
 _SOURCES = Path(__file__).with_name("marvin-sources.json")
 _PARITY = Path(__file__).with_name("marvin-parity.json")
@@ -183,8 +183,9 @@ def stage(legacy: Path, library: Path) -> Path:
         excludes = (("pedestal_base", "left_Link1_L"),) if side == "left" else ()
         mounts.append(Mount(side, "base", f"child_{side}", poses[side], prefix, excludes))
         for i, (q, kp, kd) in enumerate(zip(_HOME[side], _KP, _KD), 1):
-            home[f"{prefix}Joint{i}_{label}"] = q
-            drives[f"{prefix}{side}_arm_joint{i}_actuator"] = {"kind": "position", "kp": kp, "kd": kd}
+            joint = f"{prefix}Joint{i}_{label}"
+            home[joint] = q
+            drives[joint] = {"kind": "position", "kp": kp, "kd": kd}
     _write(folder / "composition.json", {
         "composition": {"root": "stand", "parts": {k: f"local://{value}@{VERSION}" for k, value in parts.items()},
                         "mounts": [asdict(m) for m in mounts], "frames": [asdict(f) for f in frames],

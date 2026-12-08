@@ -350,12 +350,18 @@ def _marvin_eef_pose(side, family):
 def _load_marvin_package(package):
     from unienv_sim_assets.errors import PackageNotFound
 
-    ref = f"{package}@^1"
+    ref = f"{package}@^0.1"
     try:
         return _load(ref)
     except PackageNotFound:
         # Offline bare selectors search cached releases, not the local stage.
-        return _load(f"local://{ref}")
+        try:
+            return _load(f"local://{ref}")
+        except PackageNotFound:
+            # E3 hand staging predates the pre-validation release versions.
+            if package.startswith("robots/parts/eefs/"):
+                return _load(f"local://{package}@1.0.0")
+            raise
 
 
 def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:

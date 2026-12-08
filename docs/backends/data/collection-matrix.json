@@ -4361,12 +4361,12 @@
         "reason": "all parts can be attached from their selected native sources",
         "native_home_max_matrix_error": 3.2657579146500026e-07,
         "ik_position_m": [
-          2.190014498637538e-07,
-          1.341104507446289e-07
+          2.920019426255749e-07,
+          1.365714012990793e-07
         ],
         "ik_rotation_rad": [
-          2.485148797859438e-07,
-          2.977029396333819e-07
+          2.404201779881987e-07,
+          9.843864035019578e-08
         ],
         "native_tcp_max_matrix_error": 1.832508503829544e-07,
         "marvin_render_keys": [
@@ -4425,7 +4425,70 @@
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "native_arm_gains": {
+          "left": [
+            [
+              2000.0,
+              200.0
+            ],
+            [
+              2000.0,
+              200.0
+            ],
+            [
+              1600.0,
+              160.0
+            ],
+            [
+              1600.0,
+              160.0
+            ],
+            [
+              800.0,
+              80.0
+            ],
+            [
+              800.0,
+              80.0
+            ],
+            [
+              800.0,
+              80.0
+            ]
+          ],
+          "right": [
+            [
+              2000.0,
+              200.0
+            ],
+            [
+              2000.0,
+              200.0
+            ],
+            [
+              1600.0,
+              160.0
+            ],
+            [
+              1600.0,
+              160.0
+            ],
+            [
+              800.0,
+              80.0
+            ],
+            [
+              800.0,
+              80.0
+            ],
+            [
+              800.0,
+              80.0
+            ]
+          ]
+        },
+        "render_note": "Rechecked with the corrected drive gains under CPU lavapipe Vulkan."
       }
     },
     "mjwarp": {
@@ -4507,11 +4570,11 @@
             "variant": "*"
           },
           "marvin_dual": {
-            "status": "incomplete",
+            "status": "pending",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+        "g7_detail": "Assembly G7 awaits rerun with corrected arm gains; earlier assembled response evidence does not apply. B7 geometry/IK/render evidence shown is from before the gain fix."
       }
     },
     "mjx": {
@@ -4593,11 +4656,11 @@
             "variant": "*"
           },
           "marvin_dual": {
-            "status": "incomplete",
+            "status": "pending",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "g7_detail": "Assembly G7 awaits rerun with corrected arm gains; earlier assembled response evidence does not apply. B7 geometry/IK/render evidence shown is from before the gain fix.",
         "render_note": "MJX-JAX with existing MuJoCo Filament split renderer; the camera route transfers state to its renderer."
       }
     },
@@ -4679,11 +4742,11 @@
             "variant": "*"
           },
           "marvin_dual": {
-            "status": "incomplete",
+            "status": "pending",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "g7_detail": "Assembly G7 awaits rerun with corrected arm gains; earlier assembled response evidence does not apply. B7 geometry/IK/render evidence shown is from before the gain fix.",
         "base_variant": "The standalone base needs an exact convex-hull physics source rather than Genesis default decomposition. No render change."
       }
     },
@@ -4766,11 +4829,11 @@
             "variant": "*"
           },
           "marvin_dual": {
-            "status": "incomplete",
+            "status": "pending",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+        "g7_detail": "Assembly G7 awaits rerun with corrected arm gains; earlier assembled response evidence does not apply. B7 geometry/IK/render evidence shown is from before the gain fix."
       }
     },
     "isaaclab-newton": {
@@ -4851,11 +4914,11 @@
             "variant": "*"
           },
           "marvin_dual": {
-            "status": "incomplete",
+            "status": "pending",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence."
+        "g7_detail": "Assembly G7 awaits rerun with corrected arm gains; earlier assembled response evidence does not apply. B7 geometry/IK/render evidence shown is from before the gain fix."
       }
     },
     "ovphysx": {
@@ -4936,11 +4999,11 @@
             "variant": "*"
           },
           "marvin_dual": {
-            "status": "incomplete",
+            "status": "pending",
             "variant": "*"
           }
         },
-        "g7_detail": "See marvin-parity.json for standard loaded checks and separate diagnostics. B7 uses stated poses and does not claim contact/dynamics trajectory equivalence.",
+        "g7_detail": "Assembly G7 awaits rerun with corrected arm gains; earlier assembled response evidence does not apply. B7 geometry/IK/render evidence shown is from before the gain fix.",
         "gpu": "RTX PRO 6000 Blackwell Max-Q, driver 595.99.02",
         "render_note": "RTX 3080 OVRTX RGB issue reproduced independently; see docs/backends/isaac-lab.md#ovrtx-rgb-on-rtx-3080."
       }
