@@ -38,6 +38,32 @@ GAINS = dict(zip(JOINTS, zip((2., 1.25, 1.2, 1.) + (3.5, .8, .9, .8) * 4,
                              (.05, .04, .03, .025) + (.06, .025, .025, .02) * 4)))
 SIDES = {"right": "robots/parts/eefs/wuji2_right", "left": "robots/parts/eefs/wuji2_left"}
 _PARITY = Path(__file__).with_name("wuji2-parity.json")
+_FINISHES = {
+    "matte_black": (0., .72, "Matte black plastic housing."),
+    "metal_silver": (.92, .42, "Satin aluminium finger links."),
+    "sensor_pad": (0., .92, "Matte sensor pad elastomer."),
+    "mount_white": (0., .72, "Matte white plastic wrist mount."),
+}
+
+
+def _materials(doc, mount, vendor_xml):
+    asset = doc.find("asset")
+    authored = {}
+    for name, (metallic, roughness, finish) in _FINISHES.items():
+        if name == "mount_white":
+            material = ET.SubElement(asset, "material", name=name, rgba=".9 .9 .88 1")
+            geom = next(g for g in mount.findall("geom") if g.get("mesh") == "mount" and g.get("contype") == "0")
+            geom.set("material", name)
+            del geom.attrib["rgba"]
+            source = "UniEnv scalar authoring for the white physical mount; no texture."
+        else:
+            material = asset.find(f"material[@name='{name}']")
+            source = f"Base colour from {vendor_xml}@{VENDOR_REV}; UniEnv scalar finish estimate; no upstream texture."
+        for key, value in (("metallic", metallic), ("roughness", roughness)):
+            material.attrib.setdefault(key, str(value))
+        authored[name] = {"source": source, "finish": finish, "base_color": list(map(float, material.get("rgba").split())),
+                          "metallic": float(material.get("metallic")), "roughness": float(material.get("roughness"))}
+    return authored
 
 
 def _write(path, data):
@@ -108,8 +134,9 @@ def _stage_hand(root, upstream, legacy, side, parity):
         kp, kd = GAINS[actuator.get("joint")]
         actuator.set("kp", str(kp))
         actuator.set("kv", str(kd))
+    materials = _materials(doc, mount, vendor_xml)
     doc.getroot().insert(0, ET.Comment(f" UniEnv: mount/TCP and symmetric side naming from {vendor_xml}@{VENDOR_REV}. "))
-    doc.getroot().insert(1, ET.Comment(f" UniEnv: normalize mesh paths and author legacy controller gains; modified from {legacy_path}@{UNIENV_REV}. "))
+    doc.getroot().insert(1, ET.Comment(f" UniEnv: normalize mesh paths, author legacy gains and PBR finishes; modified from {legacy_path}@{UNIENV_REV}. "))
     name = package_id.rsplit("/", 1)[1]
     model = folder / f"{name}.xml"
     model.write_bytes(ET.tostring(doc.getroot(), encoding="utf-8") + b"\n")
@@ -125,6 +152,7 @@ def _stage_hand(root, upstream, legacy, side, parity):
                             "The right wrist-relative TCP basis is the left rotated 180° about z.",
              "mount_inertial": {"source": f"{vendor_xml}@{VENDOR_REV}#body={vendor_mount_name}/inertial",
                                "mass_kg": float(original_mount.get("mass")), "collision_mesh": mount_mesh},
+             "visual_materials": materials,
              "modifications": {"license": "Apache-2.0", "source": legacy_path, "rev": UNIENV_REV,
                                "sha256": _LEGACY_SHA[side], "builders": ["scripts/build_fr3_wuji2_mjcf.py", "scripts/build_eef_mjcf.py"],
                                "changes": "Named wrist mount and palm TCP; legacy position gains and root-relative mesh paths."}}

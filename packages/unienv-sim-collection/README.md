@@ -465,7 +465,10 @@ matching `inertial` element in the pinned vendor MJCF, not a mesh density fit.
 The legacy TCP bases are mirrored: relative to the wrist mount, the right TCP
 is rotated 180° about z from the left. The joint and pad names agree. The home,
 20 legacy controller gains and the vendor position/effort limits are authored
-in the staged MJCFs.
+in the staged MJCFs. Visuals use metallic–roughness PBR for satin aluminium,
+matte black and white plastics, and elastomer sensor pads. Scalar finishes
+and their provenance are recorded in the part metadata; there are no textures
+or collision changes in this material pass.
 
 The 54 mesh paths point to verbatim MIT-licensed 2.2 STL bytes (`LICENSE-Wuji`),
 with pinned external references and per-file hashes. UniEnv's adaptations
