@@ -1944,5 +1944,407 @@
       "cause": "adapter_refusal",
       "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
     }
+  },
+  "T2": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -8.837682175646546e-08,
+            -0.5000000225998532
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            -1.8083636677918834e-08,
+            -0.008000000000004018
+          ],
+          "released_vs_held_reward": [
+            -1.8083636677918834e-08,
+            0.04999995587452322
+          ]
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets",
+        "njmax": 256
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -2.739849662702909e-07,
+            -0.5
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            0.0,
+            -0.00800013542175293
+          ],
+          "released_vs_held_reward": [
+            0.0,
+            0.05000000074505806
+          ]
+        },
+        "cuda_sync": {
+          "scope": "end-of-control-step evaluation and result reads, including cold state; excludes physics step",
+          "torch_sync_debug_iterations_per_task": 20,
+          "cupti_scoped_samples_per_task": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0
+        }
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -3.998401041371835e-07,
+            -0.5000000596046448
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            0.0,
+            -0.00800013542175293
+          ],
+          "released_vs_held_reward": [
+            0.0,
+            0.04999968409538269
+          ]
+        }
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -1.849876554160801e-07,
+            -0.5000000596046448
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            0.0,
+            -0.00800013542175293
+          ],
+          "released_vs_held_reward": [
+            0.0,
+            0.04999970272183418
+          ]
+        },
+        "cuda_sync": {
+          "scope": "end-of-control-step evaluation and result reads, including cold state; excludes physics step",
+          "torch_sync_debug_iterations_per_task": 20,
+          "cupti_scoped_samples_per_task": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Isaac Sim PhysX 6.2.0.0 (CUDA)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -2.913072307819675e-07,
+            -0.5000001192092896
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            0.0,
+            -0.007999539375305176
+          ],
+          "released_vs_held_reward": [
+            0.0,
+            0.049998462200164795
+          ]
+        }
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -2.913072307819675e-07,
+            -0.5000001192092896
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            0.0,
+            -0.007999539375305176
+          ],
+          "released_vs_held_reward": [
+            0.0,
+            0.04999988153576851
+          ]
+        },
+        "cuda_sync": {
+          "scope": "end-of-control-step evaluation and result reads, including cold state; excludes physics step",
+          "torch_sync_debug_iterations_per_task": 20,
+          "cupti_scoped_samples_per_task": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "gains": "authored FR3 and Franka Hand",
+        "contact": "zero gravity; force above 0.1 N on a target-paired pad counts as a grasp",
+        "controller": "none; scripted state and actuator targets"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_tabletop_tasks.py",
+        "fixture": "legacy e8d0530 FR3 and Franka Hand; S1 table and public local S2 block",
+        "envs": 2,
+        "seed": 3705,
+        "control_dt_s": 0.02,
+        "success_hold_steps": 2,
+        "no_op_success": false,
+        "reach": {
+          "position_tolerance_m": 0.02,
+          "rotation_tolerance_rad": 0.1,
+          "success": [
+            true,
+            false
+          ],
+          "reward": [
+            -2.913072307819675e-07,
+            -0.5000001192092896
+          ]
+        },
+        "relocate": {
+          "placement_tolerance_m": 0.03,
+          "linear_rest_tolerance_m_s": 0.02,
+          "angular_rest_tolerance_rad_s": 0.1,
+          "require_release": true,
+          "grasp_bonus": 0.05,
+          "settled_vs_moving_success": [
+            true,
+            false
+          ],
+          "released_vs_held_success": [
+            true,
+            false
+          ],
+          "settled_vs_moving_reward": [
+            0.0,
+            -0.007999539375305176
+          ],
+          "released_vs_held_reward": [
+            0.0,
+            0.04999857395887375
+          ]
+        }
+      }
+    }
   }
 }
