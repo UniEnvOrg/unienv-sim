@@ -51,3 +51,16 @@ content digest; `lock()` produces digest-pinned Hub refs, and the sidecar may
 include that digest in its manifest metadata. Resolved Hub assets and their
 parts serialize the verified digest pins without modifying the original manifest.
 Published compositions require exact `hf://` part refs, not short selectors.
+
+## Version bumps
+
+`unienv_sim_assets.bump.required_bump(old, new)` takes two materialized
+`Asset`s and reports the minimum `revision`, `minor`, or `major` bump, or
+`none`. It checks canonical IR and the effective physics source for each
+B7 backend, including ranked options and fallback keys. Install the `publish`
+extra for solid unions and surface-distance checks. A collider split or other
+change outside the per-element tolerance gets `minor` only if the link's
+solid union remains within tolerance; an unverified union requires `major`.
+`BumpTolerances` can tighten, but not loosen, the default version bounds.
+The comparison covers portable IR, not compiled simulator parameters: native
+bytes that change without an IR difference are reported as a `revision`.

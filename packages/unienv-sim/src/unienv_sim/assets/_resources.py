@@ -51,7 +51,7 @@ def references(ir):
 
 
 def dependencies(path):
-    """Local side files, including the composed document closure for MJCF."""
+    """Local side files, including composition dependencies for MJCF and USD."""
     suffix = path.suffix.lower()
     if suffix in (".gltf", ".glb"):
         if suffix == ".gltf":
@@ -91,6 +91,20 @@ def dependencies(path):
                         yield args[-1]
     elif suffix in {".mjcf", ".xml"}:
         yield from _mjcf_files(path)
+    elif suffix in {".usd", ".usda", ".usdc"}:
+        from pxr import Ar, Tf, UsdUtils
+
+        # Read this layer only, without composing or resolving remote arcs.
+        try:
+            sublayers, references, payloads = UsdUtils.ExtractExternalReferences(str(path))
+            for ref in sorted(set(sublayers) | set(references) | set(payloads)):
+                if Ar.IsPackageRelativePath(ref):
+                    ref, _ = Ar.SplitPackageRelativePathOuter(ref)
+                uri = urlsplit(ref)
+                if not uri.scheme and not uri.netloc:
+                    yield ref
+        except Tf.ErrorException as exc:
+            raise ValueError(f"could not inspect USD layer {path}: {exc}") from exc
     elif suffix == ".dae":
         from xml.etree import ElementTree as ET
 
@@ -202,7 +216,8 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import file_hash
 
-    manifest = cache.entry(root, f"4:{path}") if root is not None else None
+    version = 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
+    manifest = cache.entry(root, f"{version}:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
         try:
