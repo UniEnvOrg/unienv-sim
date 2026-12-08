@@ -82,10 +82,12 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                    if route is not None and route[0] == name and self.renderer_for_route(route) is instance)
                     for cam, outputs in self._routes.items()}
                 _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
+        routes = {route for outputs in self._routes.values() for route in outputs.values() if route is not None}
+        self._render_only = frozenset(self.renderer_for_route(route) for route in routes
+                                      if self.capabilities[route[0]].for_variant(route[1]).render_only)
         # Ranked-source copies of a fused route keep its full-batch semantics.
-        self._masked_renderers = frozenset(self.renderer_for_route(route) for outputs in self._routes.values()
-            for route in outputs.values() if route is not None and
-            (self.renderers[route[0]] is not world or self.capabilities[route[0]].for_variant(route[1]).render_only))
+        self._masked_renderers = self._render_only | frozenset(self.renderer_for_route(route) for route in routes
+                                                               if self.renderers[route[0]] is not world)
         self._configure_runtime_control()
 
     def routed_variants(self, backend_name: str) -> frozenset[str]:
@@ -269,7 +271,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._runtime_dirty.clear()
         self._images.clear()
         self._pending.clear()
-        for renderer, (physics, visual) in self._split_renderers():
+        # Nyx teardown during reload can invalidate an EGL context built by
+        # another Genesis instance. Rebuild dedicated render copies first.
+        for renderer, (physics, visual) in sorted(self._split_renderers(), key=lambda item: item[0] not in self._render_only):
             renderer.build(self.world.scene, sample, physics, visual, frozenset({"render"}))
             self.world.native_inputs.report.update(_renderer_native_report(renderer))
 
