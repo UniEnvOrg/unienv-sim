@@ -45,6 +45,17 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX exposes a non-destructive cooked scene and collision-pair query.
   probe: test_isaaclab.py::test_physx_disposable_repx_reads_geometry_and_filter_membership
+- feature: asset_parity.physx_convex_cooking
+  rung: approximated
+  fallback: Compare the loaded hull; fail parity if its measured residual exceeds the unchanged geometry tolerance.
+  reason: >-
+    For Menagerie's Spot body, all 132 canonical hull vertices survive the USD export (nearest-vertex
+    residual below 2e-8 m), but Kit 6.2 loads a 34-vertex hull. The loaded audit measured 0.0306894 m³
+    instead of 0.0337233 m³, and 14.6 mm maximum sampled signed-distance error against a 1 mm tolerance.
+    This is a measured physics difference, not an unavailable observation or a blanket waiver for mesh imports.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Kit changes its default convex-cooking policy or an opt-in higher-fidelity cooking path is introduced.
+  probe: test_isaaclab.py::test_physx_disposable_repx_reads_geometry_and_filter_membership
 - feature: asset_parity.repx_extension_geometry
   rung: refused
   fallback: Compare the shape count and filter words, and leave geometry unavailable only for the affected records.
