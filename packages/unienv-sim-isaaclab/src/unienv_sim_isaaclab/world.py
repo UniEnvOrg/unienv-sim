@@ -531,7 +531,8 @@ class IsaacWorld(SimWorld, Renderer):
 
             from ._ovrtx import tune_products
 
-            tune_products(self._sim, self._cameras.passes["ovrtx"].configs)
+            capture = self._cameras.passes["ovrtx"]
+            capture.ovrtx_renderer = tune_products(self._sim, capture.configs)
             publish(self, "render", {"ovrtx": {"async_rendering": self._cameras.ovrtx_async}})
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:

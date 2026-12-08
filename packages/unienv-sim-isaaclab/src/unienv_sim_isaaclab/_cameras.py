@@ -212,6 +212,7 @@ class CameraPass:
         self._dirty_poses = set()
         self._pose_changes = set()
         self._has_capture = False
+        self.ovrtx_renderer = None
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
@@ -269,7 +270,7 @@ class CameraPass:
             if self._authored_ovrtx_rigs and self._authored_ovrtx_rigs != self._kit_rigs:
                 from ._ovrtx import update_lights
 
-                update_lights(self.world.native, self.configs, self._kit_rigs,
+                update_lights(self.world.native, self.ovrtx_renderer, self._kit_rigs,
                               reset=self._has_capture and not self.ovrtx_async)
             self._authored_ovrtx_rigs = self._kit_rigs
             return
@@ -330,10 +331,11 @@ class CameraPass:
         self.invalidate()
         for name, pose in self.poses.items():
             if name in sample.values:
-                new = self.world._array(sample.values[name]["pose"])
-                if self.variant == "ovrtx" and not self.ovrtx_async and not torch.equal(pose[rows], new):
+                # Treat a supplied pose as an edit. Do not read the old CUDA
+                # pose back (or synchronize a tensor comparison) to deduplicate it.
+                if self.variant == "ovrtx" and not self.ovrtx_async:
                     self._pose_changes.add(name)
-                pose[rows] = new
+                pose[rows] = self.world._array(sample.values[name]["pose"])
                 self._dirty_poses.add(name)
 
     def _seg(self, name, level, image, info):
@@ -370,7 +372,10 @@ class CameraPass:
         # frame at the same state.
         if self._frame_cache is not None:
             old_requests, old_rows, frames = self._frame_cache
-            if (rows is old_rows or torch.equal(rows, old_rows)) and all(
+            # Reuse the packed selection itself for OVRTX; do not compare
+            # different CUDA masks on the device to test for a cache hit.
+            same_rows = rows is old_rows or (self.variant != "ovrtx" and torch.equal(rows, old_rows))
+            if same_rows and all(
                 name in old_requests and all(old_requests[name].get(key) == variant for key, variant in outputs.items())
                 for name, outputs in requests.items()
             ):
@@ -404,10 +409,8 @@ class CameraPass:
         rotations = {}
         if len(rows):
             if self._pose_changes.intersection(chosen):
-                from ._ovrtx import reset_history
-
                 if self._has_capture:
-                    reset_history(w.native, self.configs)
+                    self.ovrtx_renderer.reset()
                 self._pose_changes.difference_update(chosen)
             for name, spec in chosen.items():
                 pose = self.poses[name][select]

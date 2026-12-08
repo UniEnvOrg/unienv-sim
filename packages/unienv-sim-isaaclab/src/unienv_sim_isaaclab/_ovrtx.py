@@ -63,16 +63,11 @@ def tune_products(sim, configs):
         if not paths:
             raise RuntimeError("no camera render products registered")
         renderer.write_attribute(paths, "omni:rtx:rt:ambientLight:intensity", np.zeros(len(paths), dtype=np.float32))
+        if not callable(renderer.reset):
+            raise TypeError("OVRTX history reset is unavailable")
     except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
-        raise unavailable(f"could not disable OVRTX's implicit ambient fill: {exc}") from exc
-
-
-def reset_history(sim, configs):
-    """Retire temporal RGB history at a discontinuous portable camera edit."""
-    try:
-        _renderer(sim, configs).reset()
-    except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
-        raise unavailable(f"could not reset OVRTX capture history: {exc}") from exc
+        raise unavailable(f"could not configure OVRTX camera products: {exc}") from exc
+    return renderer
 
 
 def _renderer(sim, configs):
@@ -81,7 +76,7 @@ def _renderer(sim, configs):
     return sim.get_or_create_backend(configs[0][1].renderer_cfg).backend.renderer
 
 
-def update_lights(sim, configs, rigs, *, reset):
+def update_lights(sim, renderer, rigs, *, reset):
     """Copy changed USD Lux opinions into the detached legacy OVRTX scene."""
     import numpy as np
     from pxr import UsdGeom, UsdLux
@@ -95,14 +90,10 @@ def update_lights(sim, configs, rigs, *, reset):
         return
     from ovrtx import Semantic
 
-    try:
-        renderer = _renderer(sim, configs)
-        renderer.write_attribute(paths, "inputs:intensity", np.asarray([light.GetIntensityAttr().Get() for light in lights], np.float32))
-        renderer.write_attribute(paths, "inputs:color", np.asarray([light.GetColorAttr().Get() for light in lights], np.float32))
-        cache = UsdGeom.XformCache()
-        matrices = np.asarray([cache.GetLocalToWorldTransform(light.GetPrim()) for light in lights], dtype=np.float64)
-        renderer.write_attribute(paths, "omni:xform", matrices, semantic=Semantic.XFORM_MAT4x4)
-        if reset:
-            renderer.reset()
-    except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
-        raise unavailable(f"could not update detached light attributes: {exc}") from exc
+    renderer.write_attribute(paths, "inputs:intensity", np.asarray([light.GetIntensityAttr().Get() for light in lights], np.float32))
+    renderer.write_attribute(paths, "inputs:color", np.asarray([light.GetColorAttr().Get() for light in lights], np.float32))
+    cache = UsdGeom.XformCache()
+    matrices = np.asarray([cache.GetLocalToWorldTransform(light.GetPrim()) for light in lights], dtype=np.float64)
+    renderer.write_attribute(paths, "omni:xform", matrices, semantic=Semantic.XFORM_MAT4x4)
+    if reset:
+        renderer.reset()
