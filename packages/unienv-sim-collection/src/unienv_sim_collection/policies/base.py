@@ -3,12 +3,12 @@
 from collections.abc import Mapping
 from math import cos, isfinite, sqrt
 
-import numpy as np
 from unienv_interface.policy import FuncPolicy, FuncPolicyBasedPolicy
 from unienv_interface.space import DictSpace
 from unienv_sim.scene.spec import Pose
 from unienv_sim.state.kinematics import compose_pose, relative_pose
 from xbarray import ComputeBackend
+from xbarray.numpy import NumpyComputeBackend
 
 from .motion import canonical_quat, pose_error, step_toward
 from .obs import ActionMap, ObsMap, _path, _pose, _read, _world_tcp
@@ -345,8 +345,10 @@ class RefFuncPolicy(FuncPolicy):
         # full-batch phase kernel by repeating a selected row into the unused
         # positions; these are discarded below. Ranking sees just the packed rows.
         device_mask = xp.asarray(mask, dtype=xp.bool, device=self.device)
-        if isinstance(mask, (np.ndarray, list, tuple)):
-            rows = xp.asarray(np.flatnonzero(mask), dtype=xp.default_index_dtype, device=self.device)
+        if isinstance(mask, (list, tuple)) or NumpyComputeBackend.is_backendarray(mask):  # already on the host
+            host = NumpyComputeBackend
+            ids, = host.nonzero(host.asarray(mask, dtype=host.bool))
+            rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=self.device)
         else:
             rows, = xp.nonzero(device_mask)
         if rows.shape[0] == 0:

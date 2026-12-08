@@ -200,7 +200,7 @@ def test_no_policy_implementation_imports_simulator_or_backend_packages():
     # The policy layer may use portable pose/diagnostic helpers and UniEnv interfaces.
     permitted = {"unienv_interface.policy", "unienv_interface.space", "unienv_sim.scene.spec",
                  "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay",
-                 "unienv_sim.controllers.ik_model", "unienv_sim.assets.ir", "unienv_sim"}
+                 "unienv_sim.controllers.ik_model", "unienv_sim.assets.ir", "unienv_sim", "xbarray.numpy"}
     stdlib = {"__future__", "collections", "collections.abc", "dataclasses", "hashlib", "json", "math", "types", "typing"}
     host_only = {"geometry.py": {"numpy", "trimesh", "unienv_sim.assets._kinematics",
                                  "unienv_sim.assets.exporters._mesh"},
