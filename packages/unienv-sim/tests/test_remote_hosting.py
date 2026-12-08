@@ -149,6 +149,36 @@ def test_render_chunks_split_individually_fitting_cameras_and_sync_once(monkeypa
 
 
 @pytest.mark.hosting
+def test_two_camera_chunks_reuse_split_renderer_snapshot(monkeypatch):
+    from dataclasses import replace
+
+    scene = projection_scene("reference-camera", ("depth", "seg_link"))
+    scene = replace(scene, cameras=[scene.cameras[0], replace(scene.cameras[0], name="second")])
+    world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
+                       render_host=HostConfig(),
+                       render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
+    try:
+        world.freeze_scene()
+        initialize(world)
+        cameras = ["camera", "second"]
+        mask = np.array([True, False, True])
+        expected = world.render_pipeline.render(cameras, mask=mask)
+        renderer = world.render_pipeline.renderers["reference-camera"]
+        client = renderer._session.client
+        # A single row for either camera fits, but two rows do not.
+        monkeypatch.setattr(client, "_max_frame_size", 80 << 10)
+        monkeypatch.setattr(client.transport, "max_frame_size", 80 << 10)
+        actual = world.render_pipeline.render(cameras, mask=mask)
+        for camera in cameras:
+            for key, array in expected[camera].items():
+                np.testing.assert_array_equal(actual[camera][key], array)
+        with pytest.raises(RemoteError, match="needs a synced snapshot"):
+            renderer.render({"camera": {"depth": "reference-camera"}}, mask=~mask)
+    finally:
+        world.close()
+
+
+@pytest.mark.hosting
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
         make_world(SceneSpec(.02), physics="reference", options={"unexpected_option": True}, physics_host=HostConfig()).freeze_scene()

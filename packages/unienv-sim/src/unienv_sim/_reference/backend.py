@@ -195,9 +195,15 @@ class ReferenceRenderer(_Points, Renderer):
 
     def render(self, requests, mask=None):
         ids = mask_ids(_host(mask), self.batch_size)
+        state = self.snapshot
         if not np.array_equal(ids, self._synced_ids):
-            raise ValueError("Reference renderer needs a synced snapshot for the requested envs")
-        return self._render_points(self.snapshot, requests, ids)
+            # A synced snapshot is packed in mask order. Smaller render
+            # requests (e.g. hosted frame chunks) can reuse its selected rows.
+            rows = np.searchsorted(self._synced_ids, ids)
+            if np.any(rows >= len(self._synced_ids)) or not np.array_equal(self._synced_ids[rows], ids):
+                raise ValueError("Reference renderer needs a synced snapshot for the requested envs")
+            state = {name: {key: value[rows] for key, value in fields.items()} for name, fields in state.items()}
+        return self._render_points(state, requests, ids)
 
 
 class ReferenceWorld(SimWorld, _Points, Renderer):
