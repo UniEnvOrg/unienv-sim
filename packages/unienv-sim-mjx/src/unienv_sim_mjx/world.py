@@ -429,13 +429,17 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         fw = self.func_world
         return fw.entities[fw.aliases.get(name, name)]
 
+    def _require_checkpoint(self):
+        detail = "impl='warp' exposes canonical state only; its contact solver buffers are batch-global"
+        self._require_native_state(detail if self.impl == "warp" else None)
+
     @property
     def native_state_space(self):
-        self._require_native_state()
+        self._require_checkpoint()
         return self._checkpoint.space({**self._checkpoint_payload(), "controllers": self.native_controller_arrays()})
 
     def native_state(self, mask=None):
-        self._require_native_state()
+        self._require_checkpoint()
         ids = self.env_ids(mask)
         payload = self._checkpoint_payload()
         if len(ids) != self.batch_size:
@@ -454,7 +458,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                                        friction=self.func_world.model.opt.cone == mjx.ConeType.PYRAMIDAL)}
 
     def write_native_state(self, fields, mask=None):
-        self._require_native_state()
+        self._require_checkpoint()
         ids = self.env_ids(mask)
         state = self._require_state()
         layout = {**self._checkpoint_payload(), "controllers": self.native_controller_arrays()}

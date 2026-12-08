@@ -496,9 +496,9 @@ def test_mjx_warp_flex_lifecycle_and_attachment(kind):
         initial = world.state()['soft']
         assert kind in world.capabilities.deformables
         assert not world.capabilities.native_checkpoint
-        with pytest.raises(ValueError, match='batch-global'):
+        with pytest.raises(UnsupportedError, match='batch-global'):
             world.state(mask=[False, True], include_native=True)
-        with pytest.raises(ValueError, match='batch-global'):
+        with pytest.raises(UnsupportedError, match='batch-global'):
             world.write_state({'_native': {'mjx': {}}}, mask=[False, True])
         mask = np.array([False, True])
         moved = initial['vertex_pos'][1:] + jnp.array([.0, .03, .0])
