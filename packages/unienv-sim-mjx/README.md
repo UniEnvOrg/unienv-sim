@@ -31,9 +31,9 @@ For native CUDA Warp physics, install the upstream `mujoco-mjx[warp]==4.1.0`
 runtime and pass `options={"adapter": {"impl": "warp"}}`. The Warp path supports
 zero-DOF worlds, additional collision pairs and rods/cloth/volumes with canonical
 vertex state. It has canonical snapshots but no packed native L2 checkpoint or
-JAX differentiation. Keep a separate renderer for cameras: MJX-Warp's public
-renderer does not honor the portable perspective near-plane clipping contract
-in 4.1.0.
+JAX differentiation. Use a separate renderer for portable cameras: native
+MJX-Warp render contexts honor model-wide near and far planes, not per-camera
+planes.
 
 ## APIs
 

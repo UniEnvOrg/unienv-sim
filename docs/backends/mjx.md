@@ -147,9 +147,8 @@ Only due cameras sync, honoring `render_mask`; the physics loop need not render.
 
 Upstream [MJX-Warp 4.1.0 batch rendering](https://mujoco.readthedocs.io/en/4.1.0/mjx.html#batch-rendering)
 produces native RGB and metric optical depth on CUDA. It is not a UniEnv camera
-route: the public perspective renderer in 4.1.0 still hits foreground geometry
-before the declared near plane, which can hide the intended target. The split
-MJWarp renderer implements the UniEnv clipping contract. See the [upstream
+route: 4.1.0 clips foreground and background geometry using the model-wide near
+and far planes. Use the split MJWarp renderer for independent per-camera planes. See the [upstream
 registry](#upstream-limitations) for the versioned evidence.
 
 Call `configure_compilation_cache()` from `unienv_sim_mjx.cache`, or set
