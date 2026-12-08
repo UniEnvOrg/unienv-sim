@@ -8,7 +8,7 @@ import time
 
 import pytest
 
-from unienv_sim import Asset
+from unienv_sim import Asset, ObjectSpec, SceneSpec
 from unienv_sim.assets import AssetError, read_manifest
 from unienv_sim.assets import export_cache, cache_store as store
 from unienv_sim.assets.convert import ExportResult
@@ -31,6 +31,10 @@ def test_manifest_check_and_persist(tmp_path):
     with pytest.warns(UserWarning, match="ASSET_INCONSISTENT"):
         asset = Asset.load(tmp_path)
     assert asset.manifest.licenses == {"*": "CC0-1.0"}
+    assert asset.manifest.package is None
+    form = asset.to_dict()
+    assert form["manifest"] == str(path) and "sources" in form
+    assert {"package", "ref"}.isdisjoint(form)
     assert asset.ir.root == "base" and not asset.consistency["mujoco"].ok
     with pytest.warns(UserWarning, match="ASSET_INCONSISTENT"):
         assert Asset.from_dict(asset.to_dict()).manifest.path == path
@@ -44,6 +48,62 @@ def test_manifest_check_and_persist(tmp_path):
     (tmp_path / "canonical.urdf").write_text("modified")
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         Asset.load(path)
+
+
+@pytest.fixture
+def resolver(tmp_path, monkeypatch):
+    installed = tmp_path / "unienv_test_asset_resolver-1.0.dist-info"
+    installed.mkdir()
+    (installed / "METADATA").write_text("Name: unienv-test-asset-resolver\nVersion: 1.0\n")
+    (installed / "entry_points.txt").write_text("[unienv_sim.asset_resolvers]\ntest = unienv_test_asset_resolver:resolve\n")
+    (tmp_path / "unienv_test_asset_resolver.py").write_text(
+        'from pathlib import Path\n'
+        'calls = []\n'
+        'def resolve(uri, package):\n'
+        '    calls.append((uri, package))\n'
+        '    return Path(__file__).parent\n')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    yield
+    sys.modules.pop("unienv_test_asset_resolver", None)
+
+
+def test_asset_package_ref_scene_round_trip(tmp_path, resolver):
+    path, data = package(tmp_path)
+    del data["sources"]["mujoco"]
+    ref = "test:part@1.0.0"
+    data["package"] = {"ref": ref, "recipe": {"nested": [1, False, None]}, "library-specific": True}
+    path.write_text(json.dumps(data))
+    asset = Asset.load("test:part", name="authored-name")
+    scene = SceneSpec(.02, objects=[ObjectSpec("part", asset)])
+    document = json.dumps(scene.to_dict())
+    assert str(tmp_path) not in document
+    restored = SceneSpec.from_dict(json.loads(document)).objects[0].asset
+    assert restored.name == asset.name == "authored-name"
+    assert restored.ir.content_hash() == asset.ir.content_hash()
+    assert restored.manifest.package == data["package"]
+    assert restored.to_dict()["ref"] == ref
+    assert restored.to_dict()["package"] == data["package"]
+    from unienv_test_asset_resolver import calls
+
+    assert calls == [("test:part", None), (ref, data["package"])]
+
+
+def test_unknown_asset_scheme_lists_installed_resolvers(resolver):
+    for load in (lambda: Asset.load("not-installed:part"),
+                 lambda: Asset.from_dict({"ref": "not-installed:part", "package": {}})):
+        with pytest.raises(AssetError, match=r"Unknown asset scheme 'not-installed'.*Installed schemes: .*\btest\b"):
+            load()
+    assert "unienv_test_asset_resolver" not in sys.modules
+
+
+@pytest.mark.parametrize("metadata, error", [(None, "package must be an object"),
+                                             ({"ref": 7}, "package.ref must be a nonempty reference string")])
+def test_manifest_validates_package_envelope(tmp_path, metadata, error):
+    path, data = package(tmp_path)
+    data["package"] = metadata
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match=error):
+        read_manifest(path)
 
 
 def test_manifest_cannot_reference_outside_package(tmp_path):

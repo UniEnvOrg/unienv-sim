@@ -14,6 +14,7 @@ from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
 from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
+import re
 import warnings
 
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
@@ -48,6 +49,22 @@ def _discover():
             families.setdefault(family, []).append(name)
     families = {name: tuple(dict.fromkeys(members)) for name, members in families.items()}
     return tuple(dict.fromkeys((*_BUILTIN_BACKENDS, *installed))), families, {name: value.spec for name, value in installed.items()}
+
+
+_ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
+
+
+def _resolve_ref(uri, scheme, package):
+    from ..plugins._metadata import installed_entries
+
+    entries = installed_entries("unienv_sim.asset_resolvers")
+    matches = [entry for entry in entries if entry.name == scheme]
+    if not matches:
+        installed = ", ".join(sorted({entry.name for entry in entries})) or "(none)"
+        raise AssetError(f"Unknown asset scheme {scheme!r}. Installed schemes: {installed}")
+    if len(matches) > 1:
+        raise AssetError(f"Multiple asset resolvers installed for scheme {scheme!r}")
+    return Path(matches[0].load()(uri, package)) / "manifest.json"
 
 
 def _format(path):
@@ -161,7 +178,9 @@ class Asset:
         Hand-tuned supplied files are compared as authored and not rewritten.
         Eligible MJCF files reuse a disposable on-disk import cache validated
         against their local dependencies. Set ``UNIENV_SIM_DISABLE_IMPORT_CACHE=1``
-        to force a native read.
+        to force a native read. A top-level URI delegates to the installed
+        ``unienv_sim.asset_resolvers`` entry point named by its scheme. The
+        resolver returns a local directory containing ``manifest.json``.
         """
         if mesh is not None and not isinstance(mesh, MeshImport):
             raise TypeError("mesh must be a MeshImport")
@@ -170,6 +189,9 @@ class Asset:
         manifest = None
         if isinstance(source, (str, Path)):
             candidate = Path(source).expanduser()
+            if (isinstance(source, str) and (match := _ASSET_SCHEME.match(source))
+                    and not candidate.drive and not candidate.exists()):
+                candidate = _resolve_ref(source, match[1].lower(), None)
             if candidate.name == "manifest.json" or candidate.is_dir():
                 from .manifest import read_manifest
 
@@ -345,12 +367,19 @@ class Asset:
 
         form = {"name": self.name, "overrides": self.overrides.to_dict()}
         if self._sources:
-            if self._manifest is not None:
+            package = self._manifest.package if self._manifest is not None else None
+            ref = package.get("ref") if package is not None else None
+            if ref is not None:
+                form.update(ref=ref, package=dict(package))
+            elif self._manifest is not None:
                 form["manifest"] = str(self._manifest.path)
             if self._strict_sources:
                 form["strict_sources"] = dict(self._strict_sources)
-            form.update(sources=encode(self._sources, Mapping[str, AssetSourceValue]), canonical=self._canonical,
-                        strict=self._strict, joint_map=self._joint_map, body_map=self._body_map, supplied=self._supplied)
+            if ref is None:
+                form["sources"] = encode(self._sources, Mapping[str, AssetSourceValue])
+            form.update(canonical=self._canonical, strict=self._strict, joint_map=self._joint_map, body_map=self._body_map)
+            if ref is None:
+                form["supplied"] = self._supplied
             if self._canonical_option is not None:
                 form["canonical_option"] = self._canonical_option
             if self._mesh is not None:
@@ -368,11 +397,19 @@ class Asset:
         overrides = AssetOverrides.from_dict(data["overrides"]) if "overrides" in data else None
         if "ir" in data:
             return cls(AssetIR.from_dict(data["ir"]), overrides=overrides)
-        from ..scene._codec import decode
-
-        sources = decode(data["sources"], Mapping[str, AssetSourceValue])
         canonical = data.get("canonical", "*")
-        source = data.get("manifest") or (sources if data.get("supplied", True) else sources[canonical])
+        if "ref" in data:
+            ref, package = data["ref"], data.get("package")
+            if not isinstance(ref, str) or not (match := _ASSET_SCHEME.match(ref)):
+                raise AssetError("Expected an asset ref with a URI scheme")
+            if package is not None and not isinstance(package, Mapping):
+                raise AssetError("Asset package must be an object")
+            source = _resolve_ref(ref, match[1].lower(), package)
+        else:
+            from ..scene._codec import decode
+
+            sources = decode(data["sources"], Mapping[str, AssetSourceValue])
+            source = data.get("manifest") or (sources if data.get("supplied", True) else sources[canonical])
         return cls.load(source, canonical=canonical, canonical_option=data.get("canonical_option"),
                         strict=data.get("strict", True), strict_sources=data.get("strict_sources"), overrides=overrides,
                         body_map=data.get("body_map"), joint_map=data.get("joint_map"), name=data.get("name"),

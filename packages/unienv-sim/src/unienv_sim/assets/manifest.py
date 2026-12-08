@@ -20,6 +20,7 @@ class AssetManifest:
     hashes: Mapping[str, str]
     canonical_option: str | int | None = None
     name: str | None = None
+    package: Mapping | None = None
 
     def files(self):
         return tuple(dict.fromkeys(path for src in self.sources.values() for path in (
@@ -40,9 +41,14 @@ def read_manifest(path):
         data = json.loads(path.read_text(encoding="utf-8"))
         if not isinstance(data, dict) or data.get("version", 1) != 1:
             raise ValueError("expected a version 1 asset manifest")
-        invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes"}
+        invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes", "package"}
         if invalid:
             raise ValueError(f"unknown manifest fields: {sorted(invalid)}")
+        package = data.get("package")
+        if "package" in data and not isinstance(package, dict):
+            raise ValueError("package must be an object")
+        if package is not None and "ref" in package and (not isinstance(package["ref"], str) or not package["ref"]):
+            raise ValueError("package.ref must be a nonempty reference string")
 
         def resolve(name):
             if not isinstance(name, str) or not name or "\\" in name or ":" in name:
@@ -99,7 +105,8 @@ def read_manifest(path):
         if canonical not in sources:
             raise ValueError(f"canonical source {canonical!r} is not in sources")
         return AssetManifest(path, canonical, MappingProxyType(sources), MappingProxyType(strict),
-                             MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"))
+                             MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"),
+                             MappingProxyType(package) if package is not None else None)
     except (OSError, ValueError, TypeError) as exc:
         raise ValueError(f"{path}: {exc}") from exc
 
