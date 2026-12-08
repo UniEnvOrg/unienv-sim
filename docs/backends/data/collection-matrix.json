@@ -3,7 +3,7 @@
     "mujoco": {
       "status": "pass",
       "rung": "direct",
-      "variant": "MuJoCo 4.0.1 (CPU)",
+      "variant": "MuJoCo 4.1.0 (CPU)",
       "tuning": {
         "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
         "contact": "zero gravity, no contacts in synthetic fixture",
@@ -29,7 +29,7 @@
     "mjwarp": {
       "status": "pass",
       "rung": "direct",
-      "variant": "MuJoCo Warp 4.0.1 (CUDA)",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
       "tuning": {
         "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
         "contact": "zero gravity, no contacts in synthetic fixture",
@@ -42,14 +42,14 @@
         "control_dt_s": 0.02,
         "all_rows_success": true,
         "fixture": "synthetic contract arm",
-        "max_position_m": 0.0002039000391960144,
+        "max_position_m": 0.00020389631390571594,
         "max_rotation_rad": 0.0
       }
     },
     "mjx": {
       "status": "pass",
       "rung": "direct",
-      "variant": "MJX-JAX 4.0.1 (CUDA)",
+      "variant": "MJX-JAX 4.1.0 (CUDA)",
       "tuning": {
         "gains": "synthetic fixture kp=1000, kd=30 (no backend-specific changes)",
         "contact": "zero gravity, no contacts in synthetic fixture",

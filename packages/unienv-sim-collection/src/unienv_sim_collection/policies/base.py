@@ -1,7 +1,7 @@
 """Reference policy lifecycle: arrays in, arrays out, no simulator calls."""
 
 from collections.abc import Mapping
-from math import isfinite, sqrt
+from math import cos, isfinite, sqrt
 
 from xbarray import ComputeBackend
 
@@ -10,13 +10,14 @@ from unienv_interface.space import DictSpace
 from unienv_sim.scene.spec import Pose
 from unienv_sim.state.kinematics import compose_pose, relative_pose
 
-from .motion import pose_error, step_toward
+from .motion import canonical_quat, pose_error, step_toward
 from .obs import ActionMap, ObsMap, _path, _pose, _read, _world_tcp
-from .program import (CHECK, HOLD, MOVE, REPEAT, Carry, Check, EntryTCP, Fn, Graph, Hold, MoveTo,
-                      Obs, Repeat, Slot, World, compile_graph)
+from .program import (MOVE, REPEAT, Carry, Check, EntryTCP, Fn, Graph, Hold, MoveTo,
+                      Obs, Repeat, Slot, World, _NO_DEADLINE, _TICKS_PER_SECOND, compile_graph)
 
 _IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
-_TIME_EPS = 1e-7  # f32 accumulation at usual control intervals
+_HANDOFF_DISTANCE = .05  # m
+_HANDOFF_MIN_DOT = cos(.5 / 2)  # 0.5 rad between unit quaternions
 
 
 def _constant_pose(xp, value, dtype, device):
@@ -66,6 +67,7 @@ class RefFuncPolicy(FuncPolicy):
     Check callbacks are pure batched functions and must be defined for all rows, even when their
     phase is inactive. Poses, offsets and motion limits use metres, radians and seconds. Reset
     accepts a full observation batch, with a mask if only some rows start a new episode.
+    ``dt`` is in seconds; the per-row ``t`` and ``settled`` timers count int32 microseconds.
     """
 
     def __init__(self, program, obs: ObsMap, action: ActionMap | None = None, *, observation_space,
@@ -108,7 +110,11 @@ class RefFuncPolicy(FuncPolicy):
         self._targets, self._carries, self._checks = [], [], []
         arm_ids, offsets = [], []
         for i, phase in enumerate(phases):
-            arm = arms[phase.arm] if isinstance(phase, (MoveTo, Hold)) else 0
+            arm = 0
+            if isinstance(phase, (MoveTo, Hold)):
+                if phase.arm not in arms:
+                    raise ValueError(f"Unknown arm {phase.arm!r} in phase {phase.name!r}; declared arms: {names!r}")
+                arm = arms[phase.arm]
             target = phase.target if isinstance(phase, MoveTo) else None
             if isinstance(target, Carry):
                 src = Obs(target.obj) if isinstance(target.obj, (str, tuple)) else target.obj
@@ -232,7 +238,9 @@ class RefFuncPolicy(FuncPolicy):
         bases = [self._identity if read is None else read(xp, observation) for read in self._base]
         tcp = [_world_tcp(xp, read, observation, base) for read, base in zip(self._tcp, bases)]
         # A single identity column keeps the pure timer/check path independent of any TCP input.
-        return xp.stack(tcp or [self._identity], axis=1), xp.stack(bases or [self._identity], axis=1)
+        measured = xp.stack(tcp or [self._identity], axis=1)
+        measured = xp.concat((measured[..., :3], canonical_quat(xp, measured[..., 3:])), axis=-1)
+        return measured, xp.stack(bases or [self._identity], axis=1)
 
     def _measure_grip(self, observation):
         xp = self.backend
@@ -243,20 +251,30 @@ class RefFuncPolicy(FuncPolicy):
     def _enter(self, observation, state, entering):
         xp = self.backend
         carry = state["carry"]
-        p = state["phase"]
+        p, cmd = state["phase"], state["cmd"]
+        if self._motion:
+            # Keep a nearby command for a smooth handoff, but do not resume stale lead.
+            arm = self._arm_table[p]
+            tcp = state["tcp"]
+            measured, stored = tcp[self._rows, arm], cmd[self._rows, arm]
+            d = measured[..., :3] - stored[..., :3]
+            dot = xp.sum(measured[..., 3:] * stored[..., 3:], axis=-1)
+            nearby = (xp.sum(d * d, axis=-1) < _HANDOFF_DISTANCE ** 2) & (xp.abs(dot) > _HANDOFF_MIN_DOT)
+            rebase = entering & (self.program.tables["kind"][p] == MOVE) & ~nearby
+            cmd = xp.where((rebase[:, None] & (arm[:, None] == self._arm_columns))[..., None], tcp, cmd)
         for i, arm, read in self._carries:
             q = relative_pose(read(observation, state), state["entry"][:, arm], xp)
             carry = _select(xp, entering & (p == i), q, carry)
         grip = [_select(xp, entering & active[p], table[p], state["grip"][:, part])
                 for _, part, table, active in self._grip]
-        return {**state, "carry": carry, "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
+        return {**state, "cmd": cmd, "carry": carry, "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
 
     def initial(self, context, observation, *, seed=None):
         xp, n = self.backend, self.batch_size
         tcp, base = self._measure(observation)
         grip = self._measure_grip(observation)
         phase = xp.full((n,), self.program.initial, dtype=xp.default_index_dtype, device=self.device)
-        zero = xp.zeros((n,), dtype=self._dtype, device=self.device)
+        zero = xp.zeros((n,), dtype=xp.int32, device=self.device)
         slots = [read(xp, observation) for read in self._slot_readers]
         slots = xp.stack(slots, axis=1) if slots else self._identity[:, None, :][:, :0]
         return self._enter(observation, dict(phase=phase, t=zero, settled=zero, tcp=tcp, base=base,
@@ -278,7 +296,11 @@ class RefFuncPolicy(FuncPolicy):
 
     def observe_transition(self, state, action_taken, new_observation, dt):
         xp, program = self.backend, self.program
-        p, t = state["phase"], state["t"] + dt
+        p, t = state["phase"], state["t"]
+        dt = xp.full_like(t, dt, dtype=self._dtype)
+        ticks = xp.astype(xp.round(dt * _TICKS_PER_SECOND), xp.int32, copy=False)
+        # Saturation keeps long-running phases from overflowing; the maximum is reserved.
+        t = t + xp.minimum(ticks, _NO_DEADLINE - t)
         table = program.tables
         kind = table["kind"][p]
         tcp, base = self._measure(new_observation)
@@ -292,31 +314,34 @@ class RefFuncPolicy(FuncPolicy):
             measured = tcp[row, arm]
             linear, angular = table["max_lin"][p], table["max_ang"][p]
             ramp = table["ramp"][p]
-            fraction = xp.minimum(t / xp.where(ramp > 0, ramp, 1.), 1.)
-            fraction = xp.where(ramp > 0, fraction, 1.)
+            elapsed = xp.astype(t, self._dtype, copy=False) / _TICKS_PER_SECOND
+            fraction = xp.where((ramp > 0) & (elapsed < ramp), elapsed / xp.where(ramp > 0, ramp, 1.), 1.)
             scale = dt * fraction
             lead = step_toward(xp, cmd[row, arm], target, _scaled_limit(xp, linear, scale),
                                _scaled_limit(xp, angular, scale))
             lead = step_toward(xp, measured, lead, table["leash_lin"][p], table["leash_ang"][p])
             pe, re = pose_error(xp, measured, target)
             within = (pe <= table["pos_tol"][p]) & (re <= table["rot_tol"][p])
-            settled = xp.where(kind == MOVE, xp.where(within, settled + dt, 0.), settled)
-            move_ok = (kind == MOVE) & within & (settled >= table["settle"][p] - _TIME_EPS)
+            dwell = settled + xp.minimum(ticks, _NO_DEADLINE - settled)
+            settled = xp.where(kind == MOVE, xp.where(within, dwell, 0), settled)
+            move_ok = (kind == MOVE) & within & (settled >= table["settle"][p])
             active = (kind == MOVE)[:, None] & (arm[:, None] == self._arm_columns)
             cmd = xp.where(active[..., None], lead[:, None], cmd)
             if self._repeat:
                 cmd = _select(xp, kind == REPEAT, tcp, cmd)
                 grip = _select(xp, kind == REPEAT, self._measure_grip(obs), grip)
         current = {**state, "tcp": tcp, "base": base, "cmd": cmd, "t": t, "settled": settled, "grip": grip}
-        ok = move_ok | (((kind == HOLD) | (kind == REPEAT)) & (t >= table["duration"][p] - _TIME_EPS))
+        duration = table["duration"][p]
+        ok = move_ok | ((duration != _NO_DEADLINE) & (t >= duration))
         for i, check in self._checks:
             ok = ok | ((p == i) & check(xp, obs, current))
-        expired = ((kind == MOVE) | (kind == CHECK)) & (t >= table["timeout"][p] - _TIME_EPS) & ~ok
+        timeout = table["timeout"][p]
+        expired = (timeout != _NO_DEADLINE) & (t >= timeout) & ~ok
         next_p = xp.where(ok, table["ok"][p], xp.where(expired, table["fail"][p], p))
         entering = ok | expired  # explicit self-edges restart dwell, timer and entry capture
         return self._enter(obs, {**current, "phase": next_p, "entry": _select(xp, entering, tcp, state["entry"]),
-                                 "t": xp.where(entering, 0., xp.where(p < program.success, t, state["t"])),
-                                 "settled": xp.where(entering, 0., settled),
+                                 "t": xp.where(entering, 0, xp.where(p < program.success, t, state["t"])),
+                                 "settled": xp.where(entering, 0, settled),
                                  "timeout": state["timeout"] | (expired & (next_p == program.failure)),
                                  "repeat_id": xp.where(kind == REPEAT, p, state["repeat_id"])}, entering)
 

@@ -63,7 +63,8 @@ def test_row_divergence_recovery_settle_and_mask(engine):
     np.testing.assert_array_equal(xp.to_numpy(result["failure"]), [False, True, False])
     np.testing.assert_array_equal(xp.to_numpy(result["timeout"]), [False, True, False])
     _, action = jit(ref.get_action)(s)
-    np.testing.assert_allclose(xp.to_numpy(action)[:, 0], [1, -1, 7])
+    # Recovery starts at the measured TCP instead of holding the failed phase's stale lead.
+    np.testing.assert_allclose(xp.to_numpy(action)[:, 0], [1, -1, 0])
     changed = dict(tcp=pose(xp, (9., 8., 6.)), goal=pose(xp, (6., 5., 4.)))
     r = reset(s, None, changed, mask=xp.asarray([False, True, False]))
     fresh = initial(None, changed)
@@ -193,8 +194,10 @@ def test_no_policy_implementation_imports_simulator_or_backend_packages():
             elif isinstance(node, ast.ImportFrom) and not node.level:
                 names = [node.module]
             else:
-                if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "world":
-                    assert not node.attr.startswith("backend"), (path, node.lineno)
+                if isinstance(node, ast.Attribute) and node.attr.startswith("backend"):
+                    receiver = node.value
+                    assert not ((isinstance(receiver, ast.Name) and receiver.id == "world") or
+                                (isinstance(receiver, ast.Attribute) and receiver.attr == "world")), (path, node.lineno)
                 continue
             if isinstance(node, ast.ImportFrom) and node.module == "xbarray":
                 assert {alias.name for alias in node.names} <= {"ComputeBackend", "get_backend_from_tensor"}

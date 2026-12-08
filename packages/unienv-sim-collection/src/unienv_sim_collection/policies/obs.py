@@ -6,7 +6,7 @@ from dataclasses import dataclass, field
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_sim.state.kinematics import compose_pose, relative_pose
 
-from .motion import rotation_delta, rotation_vector
+from .motion import canonical_quat, rotation_delta, rotation_vector
 
 Path = str | tuple[str, ...]
 
@@ -141,8 +141,9 @@ class _Codec:
         if self.mode == "delta":
             pos = pos - tcp[..., :3]
             quat = rotation_delta(xp, tcp[..., 3:], quat)
+        else:
+            quat = canonical_quat(xp, quat)
         if self.rotation == "axis_angle":
-            quat = xp.where(quat[..., :1] < 0, -quat, quat)
             quat = rotation_vector(xp, quat)
         pose = xp.concat((pos, quat), axis=-1).reshape(cmd.shape[0], -1)
         return xp.astype(xp.concat((pose, grip), axis=-1) if self.grip else pose, self.dtype, copy=False)

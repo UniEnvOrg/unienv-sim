@@ -9,10 +9,14 @@ def norm(xp: ComputeBackend, x):
     return xp.sqrt(xp.sum(x * x, axis=-1))
 
 
+def canonical_quat(xp: ComputeBackend, q):
+    return xp.where(q[..., :1] < 0, -q, q)
+
+
 def rotation_delta(xp: ComputeBackend, start, end):
     """Shortest-arc orientation increment, composed on the left."""
     q = quaternion_product(end, xp.concat((start[..., :1], -start[..., 1:]), axis=-1), xp)
-    return xp.where(q[..., :1] < 0, -q, q)
+    return canonical_quat(xp, q)
 
 
 def _angle(xp, q):
@@ -43,4 +47,4 @@ def step_toward(xp: ComputeBackend, start, target, linear, angular):
                     q[..., 1:] * (xp.sin(half) / xp.where(s > 0, s, 1))[..., None]), axis=-1)
     rot = xp.where((angle <= angular)[..., None], target[..., 3:],
                    quaternion_product(dq, start[..., 3:], xp))
-    return xp.concat((pos, rot), axis=-1)
+    return xp.concat((pos, canonical_quat(xp, rot)), axis=-1)

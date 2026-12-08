@@ -60,6 +60,15 @@ Grip: TypeAlias = float | Sequence[float] | None
 
 @dataclass(frozen=True)
 class MoveTo:
+    """Move a TCP to ``target``. ``offset`` is right-composed in the target's local frame.
+
+    ``max_lin`` (m/s) and ``max_ang`` (rad/s) cap the command's velocity. ``ramp``
+    (seconds) ramps those limits up linearly from phase entry, without deceleration.
+    ``leash_lin`` (m) and ``leash_ang`` (rad) optionally bound lead over the measured
+    TCP on each step. At phase entry a command at least 5 cm or 0.5 rad from the
+    measured TCP is discarded regardless of the leash settings.
+    """
+
     name: str
     target: Target
     offset: Pose = Pose()
@@ -152,6 +161,8 @@ class Graph:
 
 
 MOVE, HOLD, CHECK, REPEAT, TERMINAL = range(5)
+_TICKS_PER_SECOND = 1_000_000
+_NO_DEADLINE = (1 << 31) - 1  # reserved int32 sentinel
 
 
 @dataclass(frozen=True)
@@ -177,6 +188,7 @@ def compile_graph(graph: Graph, *, xp: ComputeBackend, device=None, dtype=None) 
     """Validate the graph and put scalar parameters and edges on the policy device.
 
     Pose sources and action constants are bound to the spaces by RefFuncPolicy.
+    Finite phase timers are rounded to microseconds and must fit below INT32_MAX ticks.
     """
     phases = graph.phases
     types = {MoveTo: MOVE, Hold: HOLD, Check: CHECK, Repeat: REPEAT}
@@ -190,14 +202,27 @@ def compile_graph(graph: Graph, *, xp: ComputeBackend, device=None, dtype=None) 
         return [_number(getattr(p, name), f"{p.name}.{name}", default=default)
                 if isinstance(p, phases_of_type) else default for p in phases] + [default, default]
 
+    def ticks(name, phases_of_type, default):
+        def value(p):
+            seconds = getattr(p, name) if isinstance(p, phases_of_type) else None
+            if seconds is None:
+                return default
+            label = f"{p.name}.{name}"
+            seconds = float(_number(seconds, label))
+            if seconds >= (_NO_DEADLINE - .5) / _TICKS_PER_SECOND:
+                raise ValueError(f"{label} exceeds the int32 microsecond timer range")
+            return round(seconds * _TICKS_PER_SECOND)
+
+        return xp.asarray([value(p) for p in phases] + [default, default], dtype=xp.int32, device=device)
+
     ints = {"kind": [types[type(p)] for p in phases] + [TERMINAL, TERMINAL],
             "ok": edge(graph.on_success, SUCCESS), "fail": edge(graph.on_failure, FAILURE)}
     scalars = {name: floats(name, MoveTo, default) for name, default in (
-        ("pos_tol", 0.), ("rot_tol", 0.), ("settle", 0.), ("ramp", 0.),
+        ("pos_tol", 0.), ("rot_tol", 0.), ("ramp", 0.),
         ("max_lin", inf), ("max_ang", inf), ("leash_lin", inf), ("leash_ang", inf))}
-    scalars["timeout"] = floats("timeout", (MoveTo, Check), inf)
-    scalars["duration"] = floats("duration", (Hold, Repeat), inf)
     tables = {k: xp.asarray(v, dtype=xp.default_index_dtype, device=device) for k, v in ints.items()}
+    tables.update(settle=ticks("settle", MoveTo, 0), timeout=ticks("timeout", (MoveTo, Check), _NO_DEADLINE),
+                  duration=ticks("duration", (Hold, Repeat), _NO_DEADLINE))
     tables.update({k: xp.asarray(v, dtype=xp.float32 if dtype is None else dtype, device=device)
                    for k, v in scalars.items()})
     return Program(graph, MappingProxyType(tables), succ, fail, ids[graph.initial], xp, device)
