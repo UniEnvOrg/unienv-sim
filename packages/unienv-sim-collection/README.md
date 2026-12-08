@@ -442,24 +442,6 @@ contact-free measurements. Seed-0 rows affected by
 are incomplete, not passes. The loaded Isaac palm is checked against the
 [shared massless-link floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 
-## Grasp candidates and ranked reset rows
-
-Install the `grasps` extra for the host geometry provider. `GeometryGraspProvider` generates
-object-local antipodal grasps from the canonical collision geometry, using the catalogue's
-`graspable` flag, authored box, and standing orientation when supplied. `GraspCache` keys
-immutable candidates by asset content, scale, gripper profile and provider configuration.
-It bounds the host LRU and keeps a separate content-addressed disk tier. Warm hits skip
-asset loading and hashing while the identity is resident; the build's catalogue-selector
-memo holds up to 256 entries. Re-resolve an edited local package: a preloaded package
-`Asset` retains the digest it was loaded with.
-
-Prepare a `GraspTable` once at build time with `cache.table(assets, xp=xp, device=device)`.
-At reset, call `rank_grasps(xp, table, asset_idx, object_pose, tcp_pose, k=...)` on the packed
-rows. It returns ordered object-local candidate indices (`-1` for empty or unavailable ranks).
-`world_grasps` projects candidates at the object's current pose; `ReachScorer` adds bounded
-batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
-regenerate candidates, or transfer values to the host.
-
 ### FR3 × Wuji Hand 2.2
 
 Stage both bare 2.2 hands and the right-hand FR3 assembly into a new local
@@ -489,6 +471,24 @@ Set `UNIENV_SIM_E3_WUJI2_LIBRARY=/tmp/wuji2-library` and run
 `test_wuji2.py --collection-backend=<name>` for B7 legacy FK, home, pad,
 mount, gains and limit acceptance. The collection matrix records the right
 FR3 assembly and the bare left hand; loaded parity covers all three packages.
+
+## Grasp candidates and ranked reset rows
+
+Install the `grasps` extra for the host geometry provider. `GeometryGraspProvider` generates
+object-local antipodal grasps from the canonical collision geometry, using the catalogue's
+`graspable` flag, authored box, and standing orientation when supplied. `GraspCache` keys
+immutable candidates by asset content, scale, gripper profile and provider configuration.
+It bounds the host LRU and keeps a separate content-addressed disk tier. Warm hits skip
+asset loading and hashing while the identity is resident; the build's catalogue-selector
+memo holds up to 256 entries. Re-resolve an edited local package: a preloaded package
+`Asset` retains the digest it was loaded with.
+
+Prepare a `GraspTable` once at build time with `cache.table(assets, xp=xp, device=device)`.
+At reset, call `rank_grasps(xp, table, asset_idx, object_pose, tcp_pose, k=...)` on the packed
+rows. It returns ordered object-local candidate indices (`-1` for empty or unavailable ranks).
+`world_grasps` projects candidates at the object's current pose; `ReachScorer` adds bounded
+batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
+regenerate candidates, or transfer values to the host.
 
 ## Rigid keypoint tracking
 

@@ -125,11 +125,11 @@ def stage(arm_library: Path, upstream: Path, legacy: Path, root: Path) -> Path:
     arm_library, upstream, legacy, root = [p.resolve() for p in (arm_library, upstream, legacy, root)]
     arm = arm_library / ARM
     _check_arm(arm)
-    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if _PARITY.is_file() else {}
+    parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     root.mkdir(parents=True)
     copytree(arm, root / ARM)
     for side, key in SIDES.items():
-        _stage_hand(root, upstream, legacy, side, parity.get(key, {}))
+        _stage_hand(root, upstream, legacy, side, parity[key])
     folder = root / ASSEMBLY
     folder.mkdir(parents=True)
     pose = Pose((-.0499999, 0., .023), (.5, .5, -.5, -.5))
@@ -147,7 +147,7 @@ def stage(arm_library: Path, upstream: Path, legacy: Path, root: Path) -> Path:
                                      "hashes": {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}})
     _write(folder / "package.json", {"id": ASSEMBLY, "kind": "assembled", "version": VERSION, "licenses": {"**": "Apache-2.0"},
                                      "attribution": {"parts": [ARM, SIDES["right"]], "changes": "Legacy right-side wrist pose on the audited FR3 flange."},
-                                     "parity": parity.get(ASSEMBLY, {})})
+                                     "parity": parity[ASSEMBLY]})
     return folder
 
 
