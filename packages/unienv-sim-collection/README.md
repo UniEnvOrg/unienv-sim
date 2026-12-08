@@ -130,6 +130,39 @@ third-party asset payload is included here.
 Run `test_objects.py --collection-backend=<name>` with `UNIENV_SIM_LEGACY_GENESIS`
 pointing to that checkout for the acceptance; it stages into its own scratch root.
 
+### Reset-time clutter and visual props
+
+Add the nodes before `make_env` freezes the scene. Both take an `ObjectSet` with
+placement bounds and one or more upright `Region`s. The catalogue remains local
+and its licence policy is enforced when the scene builds.
+
+```python
+from unienv_sim import make_env
+from unienv_sim.scene import Choice, Fixed
+from unienv_sim_collection.scenes import Clutter, VisualProps
+
+clutter = Clutter(world, "clutter", objects, handles.table.top,
+                  slots=3, count=Choice((0, 1, 2, 3)))
+props = VisualProps(world, "prop", objects, handles.table.top, slots=2, count=Fixed(2))
+env = make_env(world, [clutter, props])
+```
+
+Counts are sampled independently per environment. `Clutter` uses unique object
+choices by default, puts each object's standing pose on the surface with a
+sampled yaw, and rejects placements that violate bounds, `min_gap`, or an
+`avoid` rectangle. If it cannot place an object within `max_tries`, the slot
+stays empty. `VisualProps` uses prebuilt fixed, collision-free objects and samples
+3-D rotations and heights; unused objects stay parked. Props with movable
+joints are refused at build (`visual_props.articulated`). Each node issues one
+placement write per nonempty reset, affecting only the selected rows.
+`footprints(mask)` returns the last sampled `(x, y, half_x, half_y, yaw)`
+rectangles on-device; it retains the full batch shape and zeros inactive or
+unselected rows. It does not track object motion after placement.
+
+`Clutter` requires heterogeneous slots with an empty choice, so MJX refuses it
+with `slot.unsupported`; fixed `VisualProps` works on MJX without slots. Run
+`test_clutter.py --collection-backend=<name>` for the B7 checks.
+
 ## Robot embodiments
 
 ```python

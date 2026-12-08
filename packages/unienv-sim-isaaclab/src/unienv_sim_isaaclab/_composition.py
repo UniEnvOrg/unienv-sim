@@ -83,7 +83,8 @@ def _reference_part(stage, path, part, part_ir, local_name, prefix, index, place
         raise _CannotReference(f"cannot materialize part {part_ir.name!r}: {exc}") from exc
     if part.native:
         overrides = part.overrides
-        if overrides.links or overrides.joints or overrides.actuators or overrides.geoms or overrides.scale or part.body_map or part.joint_map:
+        if (overrides.links or overrides.joints or overrides.actuators or overrides.geoms or overrides.collision_geoms
+                or overrides.scale or part.body_map or part.joint_map):
             raise _CannotReference(f"part {part_ir.name!r} needs portable overrides or aliases on its native USD")
         if newton:
             validate_newton_usd(source, native)
@@ -331,12 +332,16 @@ def _read_tendons(stage, graft, joints, *, newton):
 
 
 def composed_stage(handle, *, consumer, newton):
-    from ._usd import find_links, open_asset, validate_newton_usd
+    from unienv_sim.assets.overrides import disables_colliders
+
+    from ._usd import _disable_native_colliders, find_links, open_asset, validate_newton_usd
 
     composition = handle.composition
     if composition.realization == "verbatim":
         try:
-            if handle.overrides.links or handle.overrides.geoms or handle.overrides.joints or handle.overrides.actuators or handle.overrides.scale:
+            overrides = handle.overrides
+            if (overrides.links or overrides.geoms or overrides.collision_geoms or overrides.joints
+                    or overrides.actuators or overrides.scale):
                 raise _CannotReference("composition overrides need a single portable USD export")
             stage, links = reference_stage(composition, newton=newton)
         except (_CannotReference, Tf.ErrorException, ValueError) as exc:
@@ -357,6 +362,8 @@ def composed_stage(handle, *, consumer, newton):
     UsdGeom.SetStageUpAxis(effective, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(effective, 1.)
     root.GetReferences().AddReference(source)
+    if handle.native and disables_colliders(handle.overrides):
+        _disable_native_colliders(stage, root, handle, consumer)
     links = find_links(effective, root, handle)
     _checked(handle, effective, links, source, consumer, newton)
     return source, stage

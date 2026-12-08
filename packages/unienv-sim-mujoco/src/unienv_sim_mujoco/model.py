@@ -292,12 +292,18 @@ def _native_contact_pairs(spec, prefix="", *, scale=1.):
     return tuple(sorted(records))
 
 
-def _declared_contact_pairs(composition, prefix="", *, scale=1.):
+def _declared_contact_pairs(composition, backend, prefix="", *, scale=1.):
     for name, part in composition.parts.items():
         _, local_prefix = _prefix(composition, name, part)
         full_prefix = prefix + local_prefix
         if part.composition is not None:
-            yield from _declared_contact_pairs(part.composition, full_prefix, scale=scale * (part.overrides.scale or 1.))
+            from unienv_sim.assets.overrides import disables_colliders
+
+            if disables_colliders(part.overrides):
+                yield from _native_contact_pairs(_verbatim_composite(part, backend), full_prefix, scale=scale)
+            else:
+                yield from _declared_contact_pairs(part.composition, backend, full_prefix,
+                                                   scale=scale * (part.overrides.scale or 1.))
         elif part.native and any(loss.feature == "explicit_contact_pair" for loss in part.input_loss.entries):
             child = native_spec(part.file("mjcf"))
             if part.overrides != type(part.overrides)():
@@ -380,9 +386,13 @@ def _check_composite(spec, handle, backend, *, path=None, transport_losses=()):
     from unienv_sim.assets.composition import at_default_keyframe, certify_realization
     from unienv_sim.assets._resources import source_fingerprint
 
+    from .composition_overrides import masked_geom_names
+
     composition = handle.composition
     actual = at_default_keyframe(read_spec(spec))
-    declared = tuple(sorted(_declared_contact_pairs(composition, scale=handle.overrides.scale or 1.)))
+    masked = masked_geom_names(spec, handle.overrides)
+    declared = tuple(sorted(row for row in _declared_contact_pairs(composition, backend, scale=handle.overrides.scale or 1.)
+                            if masked.isdisjoint(row[0])))
     realized = _native_contact_pairs(spec)
     matching = (len(declared) == len(realized) and all(a == b and np.allclose(x, y, rtol=1e-8, atol=1e-10)
                                                       for (a, x), (b, y) in zip(declared, realized)))
@@ -419,6 +429,10 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
                 after = apply_overrides(before, handle.overrides)[0]
                 apply_composition_overrides(child, before, after, handle.overrides)
             _check_composite(child, handle, backend, path=path, transport_losses=handle.loss("mjcf").entries)
+        elif handle.native:
+            from .composition_overrides import mask_colliders
+
+            mask_colliders(child, handle.overrides, handle.body_map)
     part.generated_geom_names = path is not None and path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")

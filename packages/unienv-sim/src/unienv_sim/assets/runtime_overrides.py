@@ -7,7 +7,7 @@ from typing import Mapping
 from ..scene.dist import Dist
 from .ir import JointLimits
 from .overrides import (ActuatorOverride, AssetOverrides, GeomOverride, JointOverride, LinkOverride,
-                        MaterialOverride, _patterns)
+                        MaterialOverride, _geom_patterns, _patterns)
 
 _SECTIONS = {"links": ("link", LinkOverride), "geoms": ("geom", GeomOverride),
              "joints": ("joint", JointOverride), "actuators": ("actuator", ActuatorOverride)}
@@ -50,8 +50,8 @@ def validate_distributions(overrides, entity, backend, supported):
     paths = set()
     for field in fields(overrides):
         value = getattr(overrides, field.name)
-        if field.name in _SECTIONS:
-            scope, _ = _SECTIONS[field.name]
+        if field.name in (*_SECTIONS, "collision_geoms"):
+            scope, _ = _SECTIONS["geoms" if field.name == "collision_geoms" else field.name]
             for rule in value.values():
                 paths.update(_draws(rule, scope))
         else:
@@ -87,19 +87,25 @@ def bind_overrides(ir, overrides, entity):
             continue
         # Static geom rules can still shadow sampled link contact fields.
         # Match using the same fullmatch and priority rules as static asset processing.
-        matches = _patterns({selector: (selector, rule) for selector, rule in rules.items()}, targets[section],
-                            section, lambda *args: None)
-        hits = {selector for items in matches.values() for selector, _ in items}
-        for selector, rule in rules.items():
-            if selector not in hits and any(isinstance(getattr(rule, f.name), Dist) for f in fields(rule)):
-                raise ValueError(f"Sampled override {section}[{selector!r}] on {entity!r} has no applicable target")
+        if section == "geoms":
+            _, matches = _geom_patterns(overrides, targets[section], targets[section], lambda *_: None)
+            entries = [(section, key, rule) for key, rule in rules.items()]
+            entries += [("collision_geoms", key, rule) for key, rule in overrides.collision_geoms.items()]
+        else:
+            entries = [(section, key, rule) for key, rule in rules.items()]
+            matches = _patterns({key: (key, section, rule) for key, rule in rules.items()}, targets[section],
+                                section, lambda *args: None)
+        hits = {(kind, selector) for items in matches.values() for selector, kind, _ in items}
+        for kind, selector, rule in entries:
+            if (kind, selector) not in hits and any(isinstance(getattr(rule, f.name), Dist) for f in fields(rule)):
+                raise ValueError(f"Sampled override {kind}[{selector!r}] on {entity!r} has no applicable target")
         by_target = sources[section] = {}
         for target, items in matches.items():
             winner = by_target[target] = {}
-            for selector, rule in items:
+            for selector, kind, rule in items:
                 for field in fields(rule):
                     if (value := getattr(rule, field.name)) is not None:
-                        winner[field.name] = (value, (section, selector, field.name))
+                        winner[field.name] = (value, (kind, selector, field.name))
     bindings = []
     for section, (scope, _) in _SECTIONS.items():
         for target in targets[section]:

@@ -68,6 +68,8 @@ class GeomOverride:
     restitution: Optional[Value[float]] = None
     groups: Optional[Tuple[str, ...]] = None
     enabled: Optional[bool] = None
+    #: Restrict this rule to collision geoms, even if a visual shares its name.
+    collision_only: Optional[bool] = None
 
 
 @dataclass
@@ -103,6 +105,8 @@ class AssetOverrides:
     collision_filter: Optional[CollisionFilter] = None
     #: Uniform scale of the whole asset.
     scale: Optional[float] = None
+    #: Collision-only overlays, kept separate from shared visual/collision rules.
+    collision_geoms: Mapping[str, GeomOverride] = field(default_factory=dict)
 
     def to_dict(self) -> Dict[str, Any]:
         """JSON-safe patch, using the same distribution and geometry tags as SceneSpec."""
@@ -115,6 +119,12 @@ class AssetOverrides:
         from ..scene._codec import decode
 
         return decode(data, cls)
+
+
+def disables_colliders(overrides: AssetOverrides) -> bool:
+    """Whether an authored collision-only rule can remove native contact shapes."""
+    return (any(rule.collision_only and rule.enabled is False for rule in overrides.geoms.values()) or
+            any(rule.enabled is False for rule in overrides.collision_geoms.values()))
 
 
 def _static(patch, *exclude):
@@ -146,10 +156,14 @@ def _overlay_material(current, patch):
     return replace(current, **changes)
 
 
+def _pattern_order(key):
+    return not key.startswith("re:"), key
+
+
 def _patterns(mapping, targets, namespace, warn):
     by_name = {name: [] for name in targets}
     # Broader rules run first; exact names win, independent of JSON key order.
-    for key in sorted(mapping, key=lambda key: (not key.startswith("re:"), key)):
+    for key in sorted(mapping, key=_pattern_order):
         if key.startswith("re:"):
             try:
                 pattern = re.compile(key[3:])
@@ -166,6 +180,36 @@ def _patterns(mapping, targets, namespace, warn):
         for name in matched:
             by_name[name].append(mapping[key])
     return by_name
+
+
+def _geom_patterns(overrides, shared_targets, collision_targets, warn):
+    """Match shared and scoped rules independently, interleaved by selector precedence."""
+    shared = {key: (key, "geoms", rule) for key, rule in overrides.geoms.items() if not rule.collision_only}
+    scoped = {key: (key, "geoms", rule) for key, rule in overrides.geoms.items() if rule.collision_only}
+    overlays = {key: (key, "collision_geoms", rule) for key, rule in overrides.collision_geoms.items()}
+    visual = _patterns(shared, shared_targets, "geoms", warn)
+    collision = _patterns(scoped, collision_targets, "geoms", warn)
+    overlay = _patterns(overlays, collision_targets, "collision_geoms", warn)
+    return visual, {name: sorted((*visual[name], *rules, *overlay[name]), key=lambda entry: _pattern_order(entry[0]))
+                    for name, rules in collision.items()}
+
+
+def disabled_collision_keys(overrides, targets):
+    """Return native collision keys whose effective enabled override is false.
+
+    Shared rules can win over collision-only rules. Resolve both against the
+    native targets, including explicit MJCF pair endpoints with zero masks.
+    """
+    targets = tuple(targets)
+    _, rules = _geom_patterns(overrides, targets, targets, lambda *_: None)
+    disabled = set()
+    for key, patches in rules.items():
+        for _, _, patch in reversed(patches):
+            if patch.enabled is not None:
+                if patch.enabled is False:
+                    disabled.add(key)
+                break
+    return disabled
 
 
 def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver=None) -> Tuple[AssetIR, Tuple[Diagnostic, ...]]:
@@ -200,8 +244,9 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
     link_rules = _patterns(overrides.links, (l.name for l in ir.links), "links", warn)
     joint_rules = _patterns(overrides.joints, (j.name for j in ir.joints), "joints", warn)
     drive_rules = _patterns(overrides.actuators, (j.name for j in ir.joints), "actuators", warn)
-    geom_rules = _patterns(overrides.geoms, (f"{l.name}/{g.name}" for l in ir.links
-                                            for g in (*l.visuals, *l.collisions)), "geoms", warn)
+    collisions = tuple(f"{link.name}/{geom.name}" for link in ir.links for geom in link.collisions)
+    targets = (*collisions, *(f"{link.name}/{geom.name}" for link in ir.links for geom in link.visuals))
+    visual_rules, collision_rules = _geom_patterns(overrides, targets, collisions, warn)
     links = []
     for link in ir.links:
         old = link.inertial
@@ -232,8 +277,9 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                 material_patches = list(material) if kind == "visual" else []
                 local_contact = dict(contact)
                 enabled = True
-                for patch in geom_rules[key]:
-                    values = _static(patch, "material", "enabled", "friction", "restitution", "groups")
+                rules = visual_rules if kind == "visual" else collision_rules
+                for _, _, patch in rules[key]:
+                    values = _static(patch, "material", "enabled", "friction", "restitution", "groups", "collision_only")
                     props.update(values)
                     if patch.enabled is not None:
                         enabled = patch.enabled
@@ -366,10 +412,18 @@ def merge_overrides(base: AssetOverrides, patch: AssetOverrides) -> AssetOverrid
             result[key] = value
         return result
 
+    def geom_split(value):
+        shared = {key: rule for key, rule in value.geoms.items() if not rule.collision_only}
+        scoped = {key: rule for key, rule in value.geoms.items() if rule.collision_only}
+        return shared, mapped(scoped, value.collision_geoms)
+
     cf = (_merge_filter(base.collision_filter, patch.collision_filter) if base.collision_filter is not None
           else patch.collision_filter)
     frames = {f.name: f for f in (*base.add_frames, *patch.add_frames)}
-    return AssetOverrides(*(mapped(getattr(base, name), getattr(patch, name))
-                            for name in ("links", "geoms", "joints", "actuators")),
+    shared, scoped = geom_split(base)
+    shared_patch, scoped_patch = geom_split(patch)
+    return AssetOverrides(links=mapped(base.links, patch.links), geoms=mapped(shared, shared_patch),
+                          joints=mapped(base.joints, patch.joints), actuators=mapped(base.actuators, patch.actuators),
                           add_frames=tuple(frames.values()), collision_filter=cf,
-                          scale=patch.scale if patch.scale is not None else base.scale)
+                          scale=patch.scale if patch.scale is not None else base.scale,
+                          collision_geoms=mapped(scoped, scoped_patch))

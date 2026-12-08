@@ -7,9 +7,32 @@ import numpy as np
 from unienv_sim.assets.composition import CompositionMismatch
 from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping
 from unienv_sim.assets.ir import Box, Capsule, Cylinder, Ellipsoid, Sphere
+from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 from unienv_sim.assets.scaling import scale_ir
 
 from .scaling import scale_spec
+
+
+def masked_geom_names(spec, overrides, body_map=None):
+    """Resolve against native names; explicit pairs can use maskless geoms."""
+    if not disables_colliders(overrides):
+        return set()
+    body_map = body_map or {}
+    keys = {f"{body_map.get(g.parent.name, g.parent.name)}/{g.name}": g.name for g in spec.geoms}
+    return {keys[key] for key in disabled_collision_keys(overrides, keys)}
+
+
+def mask_colliders(spec, overrides, body_map=None):
+    disabled = masked_geom_names(spec, overrides, body_map)
+    if disabled:
+        for geom in spec.geoms:
+            if geom.name in disabled:
+                geom.contype = geom.conaffinity = 0
+        # Explicit native pairs bypass contype/conaffinity.
+        for pair in tuple(spec.pairs):
+            if pair.geomname1 in disabled or pair.geomname2 in disabled:
+                spec.delete(pair)
+    return disabled
 
 
 def apply_composition_overrides(spec, before, after, overrides):
@@ -24,10 +47,13 @@ def apply_composition_overrides(spec, before, after, overrides):
         except ValueError as exc:
             raise CompositionMismatch(str(exc)) from exc
         before = scale_ir(before, scale)
+    masked = mask_colliders(spec, overrides)
     for first, link in zip(before.links, after.links):
         body = spec.body(link.name)
+        patches = {g.name: g for g in link.collisions}
         changed_shapes = first.collisions != link.collisions and any(
-            x.geometry != y.geometry or x.origin != y.origin for x, y in zip(first.collisions, link.collisions))
+            g.name in patches and (g.geometry != patches[g.name].geometry or g.origin != patches[g.name].origin)
+            for g in first.collisions)
         if first.inertial != link.inertial or (changed_shapes and link.inertial is not None):
             if body is None or body == spec.worldbody or link.inertial is None:
                 unsupported(f"inertia on {link.name!r}")
@@ -41,7 +67,6 @@ def apply_composition_overrides(spec, before, after, overrides):
         if body is None:
             unsupported(f"colliders on {link.name!r}")
         visuals = {g.name for g in link.visuals}
-        patches = {g.name: g for g in link.collisions}
         for original in first.collisions:
             geom = spec.geom(original.name)
             if geom is None:
@@ -52,7 +77,7 @@ def apply_composition_overrides(spec, before, after, overrides):
                 if len(matches) == 1:
                     geom = matches[0]
             patch = patches.get(original.name)
-            if original == patch:
+            if original == patch or (patch is None and original.name in masked):
                 continue
             if geom is None:
                 unsupported(f"collider {link.name}/{original.name}")
