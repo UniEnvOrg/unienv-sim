@@ -513,11 +513,17 @@
   rung: refused
   fallback: Use portable masked state or the existing masked MPM stress packet; do not apply a whole-batch checkpoint to a mask.
   reason: >-
-    Installed 1.5.0 Scene.__setstate__ takes a whole checkpoint and has no environment selector. The Checkpoints guide
-    documents whole-scene restore; the 1.4.6–1.5.0 GitHub release notes / changelog do not supply a row selector.
+    Installed 1.5.0 Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row.
+    Reset omits INFO, restarts the global step cursor, and zeros the selected simulation clocks. In the
+    four-row contact/arm probe, restoring mass, inertia and selected simulation clocks separately matched
+    portable state and 20 subsequent steps bitwise on CPU and CUDA. At restore, even with the saved IMU
+    sample, selected contact force differed by up to 23.88 N and point positions by 23.53 micrometres;
+    unselected force differed by up to 68.60 N. Scene.__setstate__ retains the solved data for the whole batch.
+    See the [checkpoint guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
+    and [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0).
   checked_with: {genesis-world: '1.5.0'}
-  recheck_when: A release accepts a row selector on the native solver-memory checkpoint, not merely on reset or SimState.
-  probe: test_parity.py::test_batch_checkpoint_is_bit_exact_but_not_masked
+  recheck_when: A public masked restore preserves the last solve and unaffected observations without restarting the batch cursor.
+  probe: test_parity.py::test_masked_scene_reset_drops_last_contact_solve
 - feature: render.raster.debug_pass
   rung: native
   fallback: Use a separate Scene.add_camera(debug=True) output, with public per-row marker transforms, rendered once for the batch.
