@@ -92,7 +92,8 @@
 - feature: collision.clone_native_nested_groups
   rung: refused
   fallback: Use one environment, or convert supplied collision groups to portable asset-local exclusion pairs.
-  reason: Lab 3.0.0 release notes and the OvPhysX concept describe native clone IDs but not nested CollisionGroups. The installed public PhysX.clone(..., env_ids=[1]) on OvPhysX 0.6.4 emits "Replication of this type is not supported: 589824" for each nested USD CollisionGroup in a rigid recipe. The deformable route loads the full USD stage instead and uses an inverted environment filter; arbitrary verbatim groups are also not combined with that filter.
+  reason: >-
+    Lab 3.0.0 release notes and the OvPhysX concept describe native clone IDs but not nested CollisionGroups. The installed public PhysX.clone(..., env_ids=[1]) on OvPhysX 0.6.4 emits "Replication of this type is not supported: 589824" for each nested USD CollisionGroup in a rigid recipe. The deformable route loads the full USD stage instead and uses an inverted environment filter; arbitrary verbatim groups are also not combined with that filter.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: Native rigid cloning replicates nested CollisionGroups and an overlapping clone probe preserves both the native exclusions and environment isolation.
   probe: test_isaaclab.py::test_kit_verbatim_collision_groups
