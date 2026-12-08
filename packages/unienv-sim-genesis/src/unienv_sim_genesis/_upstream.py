@@ -374,13 +374,12 @@ def update_nyx_recon(renderer, slot, env_index):
     import numpy as np
     import torch
     from genesis.utils.particle import particles_to_mesh
-    from gs_nyx_plugin.nyx_recon_utils import particle_radius
 
     entity = slot.entity
     active = entity.get_particles_active(env_index).bool().reshape(-1)
     points = entity.get_particles_pos(env_index).reshape(-1, 3)[active].cpu().numpy()
     mesh = particles_to_mesh(np.ascontiguousarray(points, dtype=np.float32),
-                             particle_radius(slot.solver), slot.solver.options.vis.recon_backend)
+                             slot.solver.particle_radius, slot.solver.options.vis.recon_backend)
     count = min(len(mesh.vertices), slot.max_vertices)
     faces = np.asarray(mesh.faces)
     if (len(mesh.vertices) > count or len(faces) > slot.max_triangles) and slot.entity.uid not in renderer._unienv_recon_warned:
@@ -408,25 +407,6 @@ def raster_metadata(scene, api):
         raster.make_uncurrent()
         if restore is not None:
             restore()
-
-
-# UPSTREAM(render.raster.jit_env_active)
-def patch_raster_env_active(scene):
-    import numpy as np
-
-    # The raster JIT sizes env_active by the largest instanced primitive.
-    # An all-soft scene has one uninstanced primitive per env and
-    # would index a one-column array at env 1. Repair per scene.
-    jit = scene.visualizer.context.jit
-    original = jit.set_primitive
-
-    def set_primitive(jit, *args):
-        original(*args)
-        width = len(jit.envs_offset) - jit.env_active.shape[1]
-        if width > 0:
-            jit.env_active = np.pad(jit.env_active, ((0, 0), (0, width)), constant_values=True)
-
-    jit.set_primitive = MethodType(set_primitive, jit)
 
 
 # UPSTREAM(render.raster.material_fixups)

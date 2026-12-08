@@ -13,7 +13,7 @@ from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, radiance_gain
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
-from .._upstream import (fix_raster_materials, patch_raster_env_active, raster_metadata,
+from .._upstream import (fix_raster_materials, raster_metadata,
                          set_raster_intrinsics, set_raster_lights)
 from ._pinhole import Pinhole, _light_dict
 
@@ -71,9 +71,6 @@ class Raster(Pinhole):
                 "deformable_shading": self.cameras.deformable_shading}
 
     def finalize(self, scene):
-        world = self.cameras.world
-        if world._soft and world.batch_size > 1:
-            patch_raster_env_active(scene)
         fix_raster_materials(scene)
         for group in (self.native, self.debug_cameras):
             for name, camera in group.items():
