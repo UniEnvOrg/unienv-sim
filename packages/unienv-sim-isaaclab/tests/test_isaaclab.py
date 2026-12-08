@@ -354,18 +354,19 @@ def test_recordable_native_wrench_and_ray_caster(isaac_backend, isaac_world):
     force = host(wrench.data.force.torch)
     assert force.shape[0] == 2 and np.max(np.linalg.norm(force, axis=-1)) > 1.
     ray = world.native_element("rays")
-    if backend != "isaaclab-newton":
-        # Upstream Lab's static-mesh raycaster returns world hit points.
-        depth = np.linalg.norm(host(ray.data.ray_hits_w.torch) - host(ray.data.pos_w.torch)[:, None], axis=-1)
-    else:
-        depth = host(ray.data.ray_distances.torch)
+    def ray_depth():
+        if backend == "isaaclab-newton":
+            return host(ray.data.ray_distances.torch)
+        return np.linalg.norm(host(ray.data.ray_hits_w.torch) - host(ray.data.pos_w.torch)[:, None], axis=-1)
+
+    depth = ray_depth()
     np.testing.assert_allclose(depth[:, 0], 2., atol=.01)
     assert np.isposinf(depth[:, 1]).all()
     assert all(row["status"] == "built" for row in world.build_report()["native_elements"].values())
-    if backend == "isaaclab-newton":
+    if backend != "isaaclab":
         world.write_state({"wall": {"root_pose": [[0., 3.05, .5, 1., 0., 0., 0.]]}}, mask=[False, True])
         ray.update(0., force_recompute=True)
-        np.testing.assert_allclose(host(ray.data.ray_distances.torch)[:, 0], [2., 3.], atol=.01)
+        np.testing.assert_allclose(ray_depth()[:, 0], [2., 3.], atol=.01)
 
 
 def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=None, tendons=()):
@@ -1825,7 +1826,8 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
     else:
         scene = SceneSpec(.005, objects=[scene.objects[0], ObjectSpec("box", box, Pose((0, 0, .6)),
                                                                       restitution=Choice((.0, .8)) if source == "per_env" else None)])
-    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, seed=17))
+    options = {"runtime_materials_on_cpu": True} if isaac_backend == "ovphysx" else {}
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2, seed=17, options=options))
     props = BodyProperties(world)
     if source == "per_env":
         np.testing.assert_allclose(host(props.get("box", "restitution"))[:, 0],

@@ -28,7 +28,7 @@ def apply_sampled_overrides(world, sample, mask=None):
                 value = value * current / current.sum(1, keepdim=True)
             else:
                 value = value.expand(-1, len(bind.ir.links))
-            body_properties.set(name, prop, value, mask)
+            body_properties._set_sampled(name, prop, value, mask)
         for override, values in world.sampled_overrides(sample, asset_key):
             if override.field == "default_position":
                 continue  # SimWorld writes sampled generalized coordinates.

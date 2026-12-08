@@ -94,7 +94,15 @@ class BodyProperties(BodyPropertiesContract):
             channels = (0,)
         return data, groups, channels
 
+    def _require_runtime_materials(self, prop):
+        world = self.world
+        if world.uses_ovphysx and prop in {"friction", "restitution"} and not world._runtime_materials_on_cpu:
+            refuse(world.backend_name, "physics.isaac.ovphysx_material_host.refused", prop,
+                   f"ovphysx: runtime {prop} access uses CPU-only shape buffers. Author it in the scene or "
+                   "enable options={'runtime_materials_on_cpu': True} to allow synchronous transfers.")
+
     def get(self, entity, prop, mask=None):
+        self._require_runtime_materials(prop)
         world = self.world
         rows = world._rows(mask)
         if entity in world._choices:
@@ -145,6 +153,10 @@ class BodyProperties(BodyPropertiesContract):
         return values.to(self.world.device)
 
     def set(self, entity, prop, values, mask=None):
+        self._require_runtime_materials(prop)
+        self._set_sampled(entity, prop, values, mask)
+
+    def _set_sampled(self, entity, prop, values, mask=None):
         w = self.world
         rows = w._rows(mask)
         newton_restitution = prop == "restitution" and w.uses_newton

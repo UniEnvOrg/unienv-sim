@@ -9,10 +9,14 @@ from unienv_sim.world.native_options import check_versions, publish, schema_fiel
 # the bounds under load. A portable tendon does not specify this penalty gain.
 PHYSX_LIMIT_STIFFNESS = 5e5
 PHYSX_LIMIT_OPTION = "fixed_tendon_limit_stiffness"
+OVPHYSX_HOST_MATERIALS = "runtime_materials_on_cpu"
 
 
 def adapter_keys(name):
-    return ("timestep", "env_spacing", "fixed_tendon_limit_stiffness") if name in {"isaaclab", "ovphysx"} else ("timestep", "env_spacing")
+    keys = ("timestep", "env_spacing")
+    if name in {"isaaclab", "ovphysx"}:
+        keys += (PHYSX_LIMIT_OPTION,)
+    return (*keys, OVPHYSX_HOST_MATERIALS) if name == "ovphysx" else keys
 
 
 def _configure(cls, values, name, group):
@@ -93,6 +97,8 @@ def observe(world, cfg, *, kit_clone_resources=None):
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
     if not world.uses_newton:
         effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
+    if world.uses_ovphysx:
+        effective[OVPHYSX_HOST_MATERIALS] = world._runtime_materials_on_cpu
     if kit_clone_resources is not None:
         effective["deformable_clone_resources"] = kit_clone_resources
     publish(world, "physics", effective)

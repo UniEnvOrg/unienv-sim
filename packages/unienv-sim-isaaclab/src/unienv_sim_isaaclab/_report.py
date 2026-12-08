@@ -27,6 +27,13 @@ def physics_decisions(world):
         return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
                                       consumer=consumer, role="physics", detail=detail)
 
+    if world.uses_ovphysx:
+        enabled = world._runtime_materials_on_cpu
+        rule = "physics.isaac.ovphysx_material_host"
+        yield PHYSICS_RULES.decide(rule if enabled else rule + ".refused", "runtime_materials", role="physics",
+                                  consumer=consumer, accepted=(rule,) if enabled else (),
+                                  detail="Friction/restitution: CPU-only Lab shape view. Reads and writes can synchronize and transfer buffers; authored materials are unaffected.")
+
     for spec in world.scene.deformables:
         radius = None
         if not world.uses_newton:
@@ -38,9 +45,14 @@ def physics_decisions(world):
         if spec.self_collision:
             detail = "non-adjacent capsule contact" if spec.representation == "rod" else "VBD scene-wide particle contact"
             if not world.uses_newton and spec.representation == "volume":
-                yield soft(spec, "deformable.self_collision.physx_volume",
-                           "PhysX volume self-contact can miss close rest surfaces; onset measured at about 5 radii "
-                           f"({5 * radius:g} m here), with reliable separation at 8 radii in the probe")
+                if world.uses_ovphysx:
+                    yield soft(spec, "deformable.self_collision.physx_volume",
+                               "OvPhysX volume self-contact: at radius 2 mm the first tested positive minimum gap was "
+                               "2.44 mm at 12 mm (six radii); 10 mm still overlapped by 18.87 mm")
+                else:
+                    yield soft(spec, "deformable.self_collision.physx_volume",
+                               "PhysX volume self-contact can miss close rest surfaces; onset measured at about 5 radii "
+                               f"({5 * radius:g} m here), with reliable separation at 8 radii in the probe")
             else:
                 if radius is not None:
                     detail = f"PhysX filters rest-neighbour pairs within {2 * radius:g} m"

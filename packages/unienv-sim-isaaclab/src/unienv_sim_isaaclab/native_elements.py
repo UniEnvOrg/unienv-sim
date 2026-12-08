@@ -91,7 +91,7 @@ def _joint_wrench(world, data, entity, link, path, pose):
 def _range(world, data, entity, link, path, pose):
     from isaaclab.sensors import RayCasterCfg
     from isaaclab.sensors.ray_caster.patterns.patterns_cfg import PatternBaseCfg
-    from pxr import UsdGeom
+    from pxr import UsdGeom, UsdPhysics
     from ._usd import set_pose
 
     directions = np.asarray(data["directions"], dtype=float)
@@ -111,8 +111,22 @@ def _range(world, data, entity, link, path, pose):
     if not world.uses_newton:
         target = data["mesh_prim_path"]
         if not isinstance(target, str) or not UsdGeom.Mesh.Get(world.native.stage, target):
-            raise ValueError(f"{world.backend_name} RayCaster needs an explicit static USD Mesh path")
-        cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
+            raise ValueError(f"{world.backend_name} RayCaster needs an explicit USD Mesh path")
+        if world.uses_ovphysx:
+            from isaaclab.sensors import MultiMeshRayCasterCfg
+            from ._visual_mirror import ENV, REGEX
+
+            prim = world.native.stage.GetPrimAtPath(target)
+            parent = prim
+            while parent and not parent.IsPseudoRoot() and not parent.HasAPI(UsdPhysics.RigidBodyAPI):
+                parent = parent.GetParent()
+            tracked = bool(parent and parent.HasAPI(UsdPhysics.RigidBodyAPI))
+            if tracked and target.startswith(ENV.format(0) + "/"):
+                target = target.replace(ENV.format(0), REGEX, 1)
+            cfg = MultiMeshRayCasterCfg(mesh_prim_paths=[MultiMeshRayCasterCfg.RaycastTargetCfg(
+                prim_expr=target, track_mesh_transforms=tracked)], **args)
+        else:
+            cfg = RayCasterCfg(mesh_prim_paths=[target], **args)
     else:
         from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor_cfg import NewtonRaycastSensorCfg
 
@@ -184,7 +198,7 @@ def _contact_group(context, element_name, data):
         # tables; PhysX resolves the prim filters in its PhysX tensor view.
         cfg = ContactSensorCfg(prim_path=path, filter_prim_paths_expr=filters)
         result[name] = world.track_native_sensor(instantiate(cfg))
-    if not world.uses_kit:
+    if world.uses_newton:
         world._checkpoint_contacts[element_name] = (tuple(result.values()), filtered,
             world._zeros(world.batch_size, len(result), 3))
     return result

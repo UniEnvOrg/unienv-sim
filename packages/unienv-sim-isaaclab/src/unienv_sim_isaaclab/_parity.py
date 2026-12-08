@@ -25,6 +25,10 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.restitution.solref", "geom.restitution", "approximated", "map restitution to elastic contact damping"),
     ParityRule("physics.isaac.restitution.unsupported", "geom.restitution", "refused", "reject unsupported restitution"),
     ParityRule("physics.isaac.floating.ball_chain", "joint.internal_floating", "approximated", "use three parent-frame slides plus a quaternion ball joint"),
+    ParityRule("physics.isaac.ovphysx_material_host", "geom.runtime_material", "approximated",
+               "allow explicit synchronous CPU material reads and writes", requires_opt_in=True),
+    ParityRule("physics.isaac.ovphysx_material_host.refused", "geom.runtime_material", "refused",
+               "require explicit CPU material access opt-in"),
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (

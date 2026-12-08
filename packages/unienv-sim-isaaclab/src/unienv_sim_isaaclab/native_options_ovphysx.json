@@ -89,6 +89,7 @@
   "physics_adapter_keys": [
     "env_spacing",
     "fixed_tendon_limit_stiffness",
+    "runtime_materials_on_cpu",
     "timestep"
   ],
   "render": {

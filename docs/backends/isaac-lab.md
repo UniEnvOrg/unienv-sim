@@ -113,6 +113,18 @@ and 16 mm the minimum face-to-face gap was +2.44 mm. Six radii was the
 smallest tested start gap that stayed clear, not a universal threshold.
 
 
+**OvPhysX sharp bits.** The portable `BodyProperties` mass path remains available.
+Friction and restitution can be authored in USD or sampled during scene setup and
+reset. Explicit per-row runtime material reads/writes are disabled by default.
+`options={"runtime_materials_on_cpu": True}` opts into synchronous transfers of
+shape buffers, indices, values, and results; do not use it in a control loop.
+The build report records the opt-in. For recordable native range sensors, an
+explicit rigid USD mesh target follows its body's transforms, including indexed
+moves; world-static meshes are cached. This does not claim the portable Range
+contract for arbitrary live collision geometry. Fixed deformable attachment
+mounts on OvPhysX keep their authored bind pose, including across reset.
+
+
 ## Deformables
 
 All three backends import the cached canonical cloth triangles and volume tetrahedra, and

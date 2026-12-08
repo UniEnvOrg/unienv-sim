@@ -66,6 +66,10 @@ class IsaacWorld(SimWorld, Renderer):
             self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
             if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
                 raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
+        self._runtime_materials_on_cpu = self.options.get(_native_options.OVPHYSX_HOST_MATERIALS, False)
+        if type(self._runtime_materials_on_cpu) is not bool:
+            raise ValueError("ovphysx: runtime_materials_on_cpu must be a bool")
+        self._initializing_state = False
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
@@ -552,7 +556,9 @@ class IsaacWorld(SimWorld, Renderer):
 
                 refuse(self.backend_name, "physics.isaac.restitution.unsupported", f"entity/{name}",
                        f"{self.backend_name}: sampled restitution needs colliders on every selected body")
-            if self.uses_ovphysx and not bind.welded_static:
+            values = self._build_sample.values[self._slot_sources[name][0]]["choices"][name.split("/", 1)[1]] if name in self._slot_sources else self._build_sample.values.get(name, {})
+            if (self.uses_ovphysx and not bind.welded_static and
+                    (self._runtime_materials_on_cpu or {"restitution", "friction"} & values.keys())):
                 from ._ovphysx import material_views
 
                 bind.material_views = material_views(self, name, bind, self._sensor_paths[name])
@@ -664,6 +670,15 @@ class IsaacWorld(SimWorld, Renderer):
         updates = checked_state(self, fields, rows, checks)
         validate_device_checks(checks)
         for name, spec in self._attachment_mounts.items():
+            if self.uses_ovphysx:
+                if f.ROOT_POSE in updates.get(name, {}):
+                    if not self._initializing_state:
+                        from ._deformables import refuse as refuse_deformable
+
+                        refuse_deformable(self.backend_name, spec, "attachment",
+                                          f"cannot move fixed attachment mount {name!r}; its authored bind pose is immutable")
+                    updates[name].pop(f.ROOT_POSE)
+                continue
             pose = updates.get(name, {}).get(f.ROOT_POSE)
             if pose is not None:
                 old = self._rigids[name].pose[rows]
@@ -690,17 +705,20 @@ class IsaacWorld(SimWorld, Renderer):
                 self._valid_contacts.index_fill_(0, rows, False)
             for name, choice in changes.items():
                 self._choices[name][rows] = choice
+            poses_changed = False
             for name, selected, patch, active in actions:
                 bind = self._rigids.get(name)
                 if not len(selected):
                     continue
                 if name in self._deformables:
+                    poses_changed |= f.VERTEX_POS in patch
                     self._deformables[name].write(selected, patch)
                     continue
                 if bind is None:
                     for field, values in patch.items():
                         self._unloaded[name][field][selected] = values
                     continue
+                poses_changed |= active is not None or bool(patch.keys() & {f.ROOT_POSE, f.JOINT_POS})
                 if active is not None:
                     previous = bind.parked[selected].clone() if bind.parked is not None else None
                     bind.thaw(selected if patch else selected[active])
@@ -711,8 +729,8 @@ class IsaacWorld(SimWorld, Renderer):
                         self._write_binding(name, vis, {f.ROOT_POSE: bind.pose[vis]})
                 else:
                     self._write_binding(name, selected, patch)
-            if self.uses_ovphysx and self._cameras:
-                # Publish indexed state writes to Lab's scene data provider.
+            if self.uses_ovphysx and poses_changed and self._cameras and self._cameras.passes:
+                # Publish geometric edits required by an active camera pass only.
                 self._sim.forward()
         commit()
 
@@ -931,6 +949,13 @@ class NewtonWorld(IsaacWorld):
 
 
 class OvPhysxWorld(IsaacWorld):
+    def write_initial_state(self, ids, mask):
+        self._initializing_state = True
+        try:
+            super().write_initial_state(ids, mask)
+        finally:
+            self._initializing_state = False
+
     uses_ovphysx = True
     physics_options_group = "ovphysx"
     spec = OVPHYSX
