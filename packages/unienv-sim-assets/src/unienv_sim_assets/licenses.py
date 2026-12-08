@@ -3,15 +3,14 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from importlib.resources import files
 from pathlib import Path, PurePosixPath
-from typing import Iterable, Mapping
+from typing import Mapping
 
-from unienv_sim.assets.manifest import Tier, license_tier
+from unienv_sim.assets.manifest import license_tier as license_tier, package_tier as package_tier
 from unienv_sim.errors import UnienvSimError
 
 from .spec import _mapping, _sha, _string, tomllib
 
 
-_TIERS = ("public", "nc", "local")
 
 
 class LicensePolicyError(UnienvSimError, PermissionError):
@@ -21,11 +20,6 @@ class LicensePolicyError(UnienvSimError, PermissionError):
 @dataclass(frozen=True)
 class LicensePolicy:
     public_only: bool = False
-
-
-def package_tier(labels: Iterable[str]) -> Tier:
-    """Use the most restrictive file's tier; no licence evidence is local-only."""
-    return max(map(license_tier, labels), key=_TIERS.index, default="local")
 
 
 def _glob(parts, pattern):

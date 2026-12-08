@@ -142,15 +142,43 @@ class Episode:
         self.close()
 
 
+def _recorded_packages(scene):
+    """Read legacy licence evidence from JSON only, without resolving asset refs."""
+    def group(record, key):
+        values = record.get(key, ())
+        return values.get("_tuple", ()) if isinstance(values, Mapping) else values
+
+    def packages(asset):
+        if not isinstance(asset, Mapping):
+            return
+        if isinstance(package := asset.get("package"), Mapping):
+            yield package
+        if isinstance(recipe := asset.get("composition"), Mapping):
+            parts = recipe.get("parts", {})
+            for part in parts.get("_mapping", parts).values():
+                yield from packages(part)
+
+    for key in ("robots", "objects", "deformables"):
+        for entity in group(scene, key):
+            yield from packages(entity.get("asset"))
+    for slot in group(scene, "slots"):
+        for choice in group(slot, "choices"):
+            yield from packages(choice.get("asset"))
+    if isinstance(backdrop := scene.get("backdrop"), Mapping):
+        for option in group(backdrop, "options"):
+            if isinstance(value := option.get("value"), Mapping):
+                yield from packages(value.get("asset"))
+
+
 def _licence_metadata(episodes):
-    from ..assets.manifest import license_tier
+    from ..assets.manifest import license_labels, license_tier
 
     licenses, attribution = set(), {}
     non_commercial = False
 
     def collect(row):
         nonlocal non_commercial
-        labels = row.get("licenses", ())
+        labels = license_labels(row.get("licenses"))
         licenses.update(labels)
         non_commercial |= row.get("tier") == "nc" or any(license_tier(label) == "nc" for label in labels)
         if credit := row.get("attribution"):
@@ -159,10 +187,14 @@ def _licence_metadata(episodes):
             collect(part)
 
     for episode in episodes:
-        rows = episode.metadata.get("build_report", {}).get("assets_provenance", {})
-        for consumer in rows.values():
-            for row in consumer.values():
-                collect(row)
+        rows = episode.metadata.get("build_report", {}).get("assets_provenance")
+        if rows is None:
+            for package in _recorded_packages(episode.metadata.get("scene", {})):
+                collect(package)
+        else:
+            for consumer in rows.values():
+                for row in consumer.values():
+                    collect(row)
     return {"licenses": sorted(licenses), "attribution": list(attribution.values()), "non_commercial": non_commercial}
 
 

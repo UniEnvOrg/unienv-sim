@@ -138,6 +138,7 @@ def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
     part_id = "robots/parts/arms/test_arm"
     assembled_id = "robots/assembled/test_assembly"
     prop_id = "objects/fixtures/test_prop"
+    path_id = "objects/fixtures/path_only"
 
     def package(id_, manifest, licenses, attribution=None):
         path = tmp_path / "library" / id_
@@ -158,11 +159,14 @@ def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
     assembled = package(assembled_id, {"composition": "recipe.json"}, {"recipe.json": "Apache-2.0"}, credits)
     (assembled / "recipe.json").write_text(json.dumps({"root": "arm", "parts": {"arm": refs[part_id]}, "mounts": []}),
                                          encoding="utf-8")
-    package(prop_id, {"sources": {"*": "model.json"}}, {"model.json": "MIT"})
+    package(prop_id, {"sources": {"*": "model.json"}, "package": {
+        "licenses": {"model.json": "MIT"}}}, {"model.json": "MIT"})
+    path = package(path_id, {"sources": {"*": "model.json"}}, {"model.json": "CC-BY-NC-4.0"}, credits)
     robot = Asset.load(refs[assembled_id])
     prop = Asset.load(refs[prop_id])
     assert "digest" not in robot.to_dict()["package"]
-    spec = replace(spec, robots=[replace(spec.robots[0], asset=robot)], objects=[ObjectSpec("prop", prop, fixed=True)])
+    spec = replace(spec, robots=[replace(spec.robots[0], asset=robot)], objects=[
+        ObjectSpec("prop", prop, fixed=True), ObjectSpec("path", path, fixed=True)])
     env, recorder = task_env(spec, record=tmp_path / "recording")
     try:
         env.reset()
@@ -174,6 +178,9 @@ def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
         rows = episode.metadata["build_report"]["assets_provenance"]
         row = rows["reference:physics"]["arm"]
         assert rows["reference:physics"]["prop"]["licenses"] == ["MIT"]
+        path_row = rows["reference:physics"]["path"]
+        assert path_row == {"ref": None, "id": None, "version": None, "digest": None,
+                            "tier": "nc", "licenses": ["CC-BY-NC-4.0"], "attribution": credits}
         assert row["licenses"] == ["Apache-2.0"] and row["ref"] == refs[assembled_id]
         part_row = row["parts"]["arm"]
         assert part_row == {"ref": refs[part_id], "id": part_id, "version": "1.2.3", "tier": "local",
@@ -186,9 +193,29 @@ def test_recorded_asset_licences_and_lerobot_card(tmp_path, monkeypatch):
         assert episode.scene().robots[0].asset.ir.content_hash() == robot.ir.content_hash()
         output = tmp_path / "lerobot"
         export_lerobot([episode], output, videos=False)
+
+        # The pre-v5 episode has only the saved scene declarations. Exercise
+        # traversal of a slot choice and a composition part without live I/O.
+        report = episode.metadata["build_report"]
+        report.pop("assets_provenance")
+        document = episode.metadata["scene"]
+        arm_doc = document["robots"]["_tuple"].pop()
+        arm_doc["asset"]["composition"]["parts"]["arm"]["package"]["licenses"] = ["LicenseRef-Tianji-Marvin"]
+        document["slots"] = [{"name": "legacy", "choices": {"_tuple": [arm_doc]}}]
+
+        def no_resolve(*args, **kwargs):
+            pytest.fail("LeRobot export must not reload recorded assets")
+
+        monkeypatch.setattr(Asset, "load", no_resolve)
+        legacy = tmp_path / "legacy-lerobot"
+        export_lerobot([episode], legacy, videos=False)
+    legacy_info = json.loads((legacy / "meta" / "info.json").read_text())
+    assert legacy_info["non_commercial"] is True
+    assert legacy_info["licenses"] == ["LicenseRef-Tianji-Marvin", "MIT"] and legacy_info["attribution"] == [credits]
+    assert "non_commercial: true" in (legacy / "README.md").read_text()
     info = json.loads((output / "meta" / "info.json").read_text())
     assert info["non_commercial"] is True  # The NC part was classified local-only overall.
-    assert info["licenses"] == ["Apache-2.0", "LicenseRef-Tianji-Marvin", "MIT", "Unspecified"]
+    assert info["licenses"] == ["Apache-2.0", "CC-BY-NC-4.0", "LicenseRef-Tianji-Marvin", "MIT", "Unspecified"]
     assert info["attribution"] == [credits]
     card = (output / "README.md").read_text()
     assert all(f"{key}: {json.dumps(info[key])}" in card for key in ("licenses", "attribution", "non_commercial"))

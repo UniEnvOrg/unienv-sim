@@ -259,13 +259,22 @@ def asset_report(self):
 
 
 def _asset_provenance(asset):
+    from ..assets.manifest import license_labels
+
     manifest = asset.manifest if asset is not None else None
     package = (manifest.package or {}) if manifest is not None else getattr(asset, "_recorded_package", None) or {}
+    local = (manifest.local_provenance or {}) if manifest is not None else {}
     row = {key: package.get(key) for key in ("ref", "id", "version", "digest", "tier")}
-    row["licenses"] = sorted(set(manifest.resolved_licenses) | set(manifest.licenses.values())) if manifest else []
-    row["attribution"] = package.get("attribution", {})
-    if manifest is not None and manifest.resolved_digest is not None:
-        row["digest"] = manifest.resolved_digest
+    labels = set(license_labels(package.get("licenses"))) | set(local.get("licenses", ()))
+    if manifest is not None:
+        labels.update(manifest.resolved_licenses)
+        labels.update(manifest.licenses.values())
+        if manifest.resolved_digest is not None:
+            row["digest"] = manifest.resolved_digest
+    row["licenses"] = sorted(labels)
+    row["attribution"] = local.get("attribution") or package.get("attribution", {})
+    if local.get("tier") == "nc" or row["tier"] is None:
+        row["tier"] = local.get("tier")
     if asset is not None and asset.composition is not None:
         row["parts"] = {name: _asset_provenance(part) for name, part in asset.composition.parts.items()}
     return row
