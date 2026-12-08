@@ -174,7 +174,7 @@ class StatePacking:
         if "physics" not in self.roles or self.hosted_physics or not self._compiled:
             self._require_native_state(implemented=False)
         if mask is not None and len(self._rows(mask)) != self.batch_size:
-            detail = "requires all rows: Genesis 1.5 Scene.__setstate__ has no environment selector"
+            detail = "requires all rows: Genesis 1.5 masked reset does not retain last-solve observations"
         elif self.scene.slots or self._soft:
             detail = "requires a rigid scene without slots: Genesis 1.5 cannot export soft entities or restore adapter slot metadata"
         elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):

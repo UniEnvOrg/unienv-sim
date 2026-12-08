@@ -670,6 +670,43 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path):
     _assert_tree(world.state(), expected)
 
 
+def test_masked_scene_reset_drops_last_contact_solve(world_factory):
+    """Rigid STATE and mass are not the last solved observation record."""
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim_genesis.components import BodyProperties, Contact
+
+    world = world_factory(contact_scene(), num_envs=2)
+    contact = Contact(world, "touch", "box", points=4)
+    env = make_env(world, [contact])
+    try:
+        env.reset()
+        props = BodyProperties(world)
+        props.set("box", "mass", [[1.75], [2.5]])
+        for _ in range(80):
+            world.step()
+        scene = world.native
+        state = scene.get_state()
+        bind = world._rigids["box"]
+        mask = [True, False]
+        rows = world._rows(mask)
+        position = host(bind.native.get_qpos(envs_idx=rows)).copy()
+        last_force = host(contact.get_observation(mask)["net_force"]).copy()
+        assert last_force[0, 0, 2] > 5.
+        props.set("box", "mass", [[4.]], mask)
+        world.step()
+        props.set("box", "mass", [[1.75]], mask)
+        scene.reset(state, envs_idx=rows)
+        np.testing.assert_array_equal(host(bind.native.get_qpos(envs_idx=rows)), position)
+        np.testing.assert_array_equal(host(props.get("box", "mass", mask)), [[1.75]])
+        world._state_changed(rows)
+        world._valid_contacts[rows] = True
+        assert not np.array_equal(host(contact.get_observation(mask)["net_force"]), last_force)
+        assert host(scene.sim.steps).tolist() == [0, 81]
+    finally:
+        env.close()
+
+
 @pytest.mark.parametrize("mode,convex", [("mesh", False), ("convex_hull", True), ("convex_decomposition", True)])
 def test_entity_wide_mesh_collision_mode(world_factory, mode, convex):
     import trimesh
