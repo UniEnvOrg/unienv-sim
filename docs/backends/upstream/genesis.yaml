@@ -123,8 +123,10 @@
   fallback: Keep batch lighting static or use a separate simulator host process for each renderer. Raster-only frames remain available after a refused rebuild.
   reason: >-
     On Genesis 1.4.6 / gs-madrona 0.0.10, Madrona destroy/rebuild invalidated an existing EGL raster context (EGL_BAD_CONTEXT).
-    An independent Genesis 1.5.0 / Madrona 0.0.11 scout probe reproduced the class of failure (EGL_NOT_INITIALIZED),
-    but that wheel pair is not a supported install. Retain the fail-fast guard on the supported 0.0.10 path. The BatchRenderer guide and Genesis release changelog through 1.5.0 do not document an isolated live light update.
+    The supported Genesis 1.5.0 / Madrona 0.0.10 review probe reproduced EGL_NOT_INITIALIZED after
+    BatchRenderer.destroy() and EGL_BAD_CONTEXT after rebuilding. Retain the guard. The
+    [BatchRenderer guide](https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html)
+    and [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0) do not document an isolated live update.
   checked_with: {genesis-world: '1.5.0', gs-madrona: '0.0.10'}
   recheck_when: Genesis exposes a public in-place update or adapter handle, or rebuilding Madrona leaves existing EGL contexts usable.
   probe: test_parity.py::test_raster_survives_refused_madrona_rebuild
@@ -537,7 +539,9 @@
     FEM without gradients. The installed FEMEntity.sample splits surface-only tetrahedra for this pressure field. A canonical
     mesh with any such tetrahedra can permit substantial penetration (53 mm in a two-cube 3×3×3 grid probe); reject it
     instead of changing canonical topology. Genesis 1.4.7 #3762 removed the fp64 requirement. A 1.5.0 fp32 probe of two disconnected
-    tetrahedral cubes found minimum gap −54.00 mm without and −3.72 mm with the flag, with the untouched row fixed at 6 mm.
+    2×2×2-grid cubes with a centre vertex (test fixture, 0.12 m side, 2 ms control interval, driven at ±1 m/s)
+    found minimum gap −54.00 mm without the option and −8.03 mm CUDA / −8.83 mm CPU with it. The untouched row
+    remained at 6 mm. Installed SAPCoupler.build requires no terrain and at most one fixed upward plane.
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: SAP permits mixed solvers, per-entity self-contact switches or interior-free hydroelastic meshes.
   probe: test_deformables.py::test_volume_self_contact_is_opt_in_at_default_precision
@@ -557,9 +561,12 @@
     [1.5.0 changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0) (#3828) and installed
     options/textures.py and engine/render_context.py expose masked writes/resets for UV-mapped diffuse or emissive textures.
     The native CUDA/EGL scout changed row 0 centre RGB from [166, 1, 1] to [1, 1, 166]; row 1 remained byte-identical
-    and masked reset restored both images. Runtime values and variant picks do not travel in SceneCheckpoint. The optional image storage scales with environments,
-    affected visual geoms and resolution. Do not add a backend-only world appearance lifecycle or change checkpoint scope in this port.
-  checked_with: {genesis-world: '1.5.0'}
+    and masked reset restored both images. Installed gs-nyx-plugin 0.1.12 also binds per-environment layers via
+    export_dynamic_texture and set_dynamic_texture_layers. Runtime values and variant picks do not travel in SceneCheckpoint.
+    The optional image storage scales with environments, affected visual geoms and resolution. Defer a portable lifecycle
+    for both renderers. The SDK [Nyx changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html)
+    does not yet list this version; see installed nyx_renderer.py and nyx_py_renderer.pyi.
+  checked_with: {genesis-world: '1.5.0', gs-nyx: '0.1.12', gs-nyx-plugin: '0.1.12'}
   recheck_when: A separate appearance-edit API defines storage, renderer routing, reset and recording; measure at realistic batch sizes.
   probe: null
 

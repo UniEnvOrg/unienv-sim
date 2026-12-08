@@ -858,10 +858,10 @@
           "role": "physics",
           "source_key": "*",
           "target": "urdf+glb",
-          "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+          "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
           "native": false,
           "canonical": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -869,7 +869,7 @@
             "mesh": null
           },
           "source": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -881,7 +881,7 @@
           "considered": [
             {
               "option": "authored",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+              "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
               "fallback_items": []
             }
           ]
@@ -895,10 +895,10 @@
           "role": "render",
           "source_key": "*",
           "target": null,
-          "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/portable.urdf",
+          "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/portable.urdf",
           "native": false,
           "canonical": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -906,7 +906,7 @@
             "mesh": null
           },
           "source": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/portable.urdf",
+            "source_path": "~/.cache/pytest/test_ranked_sources_reach_phys0/portable.urdf",
             "source_format": "urdf",
             "source_hash": "741bcb7b542b04701aa1e07b217d91c0c0bd9e135ceab099fdfb2d39085b2a80",
             "importer": "urdf",
@@ -918,7 +918,7 @@
           "considered": [
             {
               "option": "authored",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+              "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
               "fallback_items": [
                 {
                   "feature": "asset.texture",
@@ -938,7 +938,7 @@
             },
             {
               "option": "portable",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/portable.urdf",
+              "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/portable.urdf",
               "fallback_items": []
             }
           ]
@@ -959,10 +959,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+            "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -970,7 +970,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -982,7 +982,7 @@
             "considered": [
               {
                 "option": "authored",
-                "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
+                "path": "~/.cache/pytest/test_ranked_sources_reach_phys0/authored.urdf",
                 "fallback_items": []
               }
             ]
@@ -1078,7 +1078,7 @@
             "path": "~/.cache/unienv_sim/exports/53f27eeef399a76c433655ec83041f6f9fbc1f97e133e995d5806a7d5f2cbdcc/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1086,7 +1086,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1145,7 +1145,7 @@
             "path": "~/.cache/unienv_sim/exports/53f27eeef399a76c433655ec83041f6f9fbc1f97e133e995d5806a7d5f2cbdcc/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1153,7 +1153,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1182,7 +1182,7 @@
             "path": "~/.cache/unienv_sim/exports/48917381913c1ae4db18ed5aa7a2110b70cebf76e0acb51d9c7d19cc177201ae/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1190,7 +1190,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -6851,7 +6851,7 @@
             "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6859,7 +6859,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6918,7 +6918,7 @@
             "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6926,7 +6926,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6955,7 +6955,7 @@
             "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6963,7 +6963,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6992,7 +6992,7 @@
             "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7000,7 +7000,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7039,7 +7039,7 @@
             "path": "~/.cache/unienv_sim/exports/3d0ce653b9476d0d3defe98ebe4f215f9b13653d7959f229e8dfd226a3f41bce/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "~/.cache/pytest/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7047,7 +7047,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "~/.cache/pytest/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7106,7 +7106,7 @@
             "path": "~/.cache/unienv_sim/exports/3d0ce653b9476d0d3defe98ebe4f215f9b13653d7959f229e8dfd226a3f41bce/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "~/.cache/pytest/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7114,7 +7114,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "~/.cache/pytest/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7143,7 +7143,7 @@
             "path": "~/.cache/unienv_sim/exports/3d0ce653b9476d0d3defe98ebe4f215f9b13653d7959f229e8dfd226a3f41bce/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "~/.cache/pytest/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7151,7 +7151,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "~/.cache/pytest/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7244,7 +7244,7 @@
             "path": "~/.cache/unienv_sim/exports/322f6761c2e8e9de0d539eb808c080a40fd9c4ff381f21bb57504486330636cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7252,7 +7252,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7311,7 +7311,7 @@
             "path": "~/.cache/unienv_sim/exports/322f6761c2e8e9de0d539eb808c080a40fd9c4ff381f21bb57504486330636cb/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7319,7 +7319,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "~/.cache/pytest/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9812,7 +9812,7 @@
             "path": "~/.cache/unienv_sim/exports/f3f23e621635f1e0199fb09cc5b6e442c88613714b5f9c1d4077764d0bb9d97e/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "~/.cache/pytest/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9820,7 +9820,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "~/.cache/pytest/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9879,7 +9879,7 @@
             "path": "~/.cache/unienv_sim/exports/f3f23e621635f1e0199fb09cc5b6e442c88613714b5f9c1d4077764d0bb9d97e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "~/.cache/pytest/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9887,7 +9887,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "~/.cache/pytest/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11020,7 +11020,7 @@
             "path": "~/.cache/unienv_sim/exports/87533c2428d36d6d75cd07a58f76e96aa060697bf573834a3ad8aa66d8833846/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11028,7 +11028,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11087,7 +11087,7 @@
             "path": "~/.cache/unienv_sim/exports/87533c2428d36d6d75cd07a58f76e96aa060697bf573834a3ad8aa66d8833846/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11095,7 +11095,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11124,7 +11124,7 @@
             "path": "~/.cache/unienv_sim/exports/87533c2428d36d6d75cd07a58f76e96aa060697bf573834a3ad8aa66d8833846/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11132,7 +11132,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11216,7 +11216,7 @@
             "path": "~/.cache/unienv_sim/exports/8aa0d100f786fb5fc171a15cd3ff023192ce806ec93815ef2838b245b63e8953/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11224,7 +11224,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11253,7 +11253,7 @@
             "path": "~/.cache/unienv_sim/exports/8aa0d100f786fb5fc171a15cd3ff023192ce806ec93815ef2838b245b63e8953/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11261,7 +11261,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11300,7 +11300,7 @@
             "path": "~/.cache/unienv_sim/exports/c12fa26b2e159f0330e9fe3a9b7888301915315262f5349cc4f1a140f86267f9/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11308,7 +11308,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11367,7 +11367,7 @@
             "path": "~/.cache/unienv_sim/exports/c12fa26b2e159f0330e9fe3a9b7888301915315262f5349cc4f1a140f86267f9/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11375,7 +11375,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "~/.cache/pytest/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",

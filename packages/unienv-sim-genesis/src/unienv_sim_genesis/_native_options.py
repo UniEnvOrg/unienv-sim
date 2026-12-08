@@ -2,8 +2,12 @@
 from collections.abc import Mapping
 from enum import Enum
 
+import numpy as np
+
+from unienv_sim.assets.ir import Plane
 from unienv_sim.errors import unsupported
 from unienv_sim.plugins import get_backend
+from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.world.build_report import DEFORMABLE_RULES
 from unienv_sim.world.native_options import check_versions, publish, read_schema
 
@@ -97,6 +101,49 @@ def _volume_self_contact(scene, source, gs, opts):
         refuse("the SAP coupler requires implicit FEM")
     opts["fem_options"] = opts["fem_options"].model_copy(update={"use_implicit_solver": True})
     opts["coupler_options"] = gs.options.SAPCouplerOptions(enable_fem_self_collision=True)
+
+
+def refuse_sap_ground(subject, detail):
+    raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{subject}",
+                      f"Genesis sap_self_contact: {detail}", subject=subject, consumer="genesis:physics", role="physics")
+
+
+def validate_sap_ground(entities, assets, *, eps):
+    """Refuse invalid authored plane layouts before the standalone plane builder."""
+    planes = []
+    for key, spec, values, _ in entities:
+        ir = assets[key].ir
+        for link in ir.links:
+            for geom in link.collisions:
+                if isinstance(geom.geometry, Plane):
+                    planes.append((key, spec, values, geom, link.name == ir.root))
+    if len(planes) > 1:
+        refuse_sap_ground(planes[1][0], "only one fixed upward ground plane is supported")
+    if not planes:
+        return
+    key, spec, values, geom, root = planes[0]
+    if not root or not getattr(spec, "fixed", getattr(spec, "fixed_base", False)):
+        refuse_sap_ground(key, "the ground plane must be fixed")
+    poses = values.get("base_pose", values.get("pose"))
+    quat = compose_pose(np.asarray(poses), np.array((*geom.origin.position, *geom.origin.quat)))[..., 3:]
+    # A unit wxyz quaternion rotates local +Z to world z = 1-2(x²+y²).
+    # Check all sampled rows, not just the one used to build the native entity.
+    if not (2 * np.square(quat[..., 1:3]).sum(-1) < eps).all():
+        refuse_sap_ground(key, "the ground plane must face up in every environment")
+
+
+def validate_native_sap_ground(scene, gs):
+    """Cover native entries (including terrain) not describable as a portable Plane."""
+    solver = scene.rigid_solver
+    if not isinstance(scene.options.coupler, gs.options.SAPCouplerOptions):
+        return
+    ground = [g for ent in solver.entities for g in ent.geoms if g.type in (gs.GEOM_TYPE.PLANE, gs.GEOM_TYPE.TERRAIN)]
+    if terrain := next((g for g in ground if g.type == gs.GEOM_TYPE.TERRAIN), None):
+        refuse_sap_ground(terrain.entity.name, "terrain is not supported")
+    if len(ground) > 1:
+        refuse_sap_ground(ground[1].entity.name, "only one fixed upward ground plane is supported")
+    if ground and not ground[0].is_fixed:
+        refuse_sap_ground(ground[0].entity.name, "the ground plane must be fixed")
 
 
 def observe(world):

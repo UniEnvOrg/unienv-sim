@@ -40,7 +40,10 @@ native frame buffers for masked reset does not change unselected rows.
   requires only rigid bodies and volumes with at least one interior vertex in every tetrahedron; no
   gradients, cloth or particles. The legacy coupler remains the default. A native
   two-row fp32 probe reduced the minimum gap of opposing mesh islands from −54.00
-  to −3.72 mm without changing the untouched row; contact is compliant.
+  to −8.03 mm on CUDA and −8.83 mm on CPU (Genesis 1.5.0, fp32, the two cubes
+  with interior vertices from `test_volume_self_contact_is_opt_in_at_default_precision`).
+  The untouched row stays at a 6 mm gap. SAP allows no terrain and at most one
+  fixed, upward-facing plane; contact is compliant.
 - Native `Scene.reset(envs_idx=...)` resets selected non-rigid rows; the adapter
   reapplies those rows' sampled state and link attachments. This is not masked L2.
 - Rod transfer writes interpolate canonical centreline displacements while

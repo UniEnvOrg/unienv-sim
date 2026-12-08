@@ -102,6 +102,11 @@ class RigidBinding:
         self.native_drives = {kind: [] for kind in f.ACTUATOR_TARGET_FIELDS}
         self.force_drives = {}
         counts = Counter(a.joint for a in ir.actuators)
+        # Genesis 1.5 interprets URDF effort=0 as unbounded; retain the
+        # authored physical limit even on a joint without a portable drive.
+        for name, (joint, dofs) in starts.items():
+            if name not in counts and dofs and getattr(joint.limits, "effort", None) == 0.:
+                native.set_dofs_force_range([0.] * len(dofs), [0.] * len(dofs), dofs)
         for i, a in enumerate(ir.actuators):
             joint, dofs = starts[a.joint]
             if len(dofs) != 1:
