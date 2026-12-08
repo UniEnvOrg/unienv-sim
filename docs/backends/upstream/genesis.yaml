@@ -47,7 +47,7 @@
     state, native-packet, raster-depth and raster-ID arrays matched with and without Nyx.
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
   recheck_when: Nyx fixes #23 and renders all URDF visuals per link; remove the visual proxy shim where no longer needed.
-  probe: test_parity.py::test_render_same_tick_object_write_and_masked_reset
+  probe: null
 - feature: render.nyx.unnamed_mjcf_bodies
   rung: exact
   fallback: Keep canonical path-derived body names when lowering MJCF visuals to independent URDF link proxies.

@@ -19,8 +19,8 @@ _FACTORS = ("metallicFactor", "roughnessFactor", "emissiveFactor", "alphaMode", 
 
 def _texture_key(image):
     if image is not None:
-        # A palette is part of the texture, not just its pixel indices.
-        if image.mode == "P":
+        # Include palette colors and PNG tRNS, including tRNS on RGB/L images.
+        if image.mode == "P" or "transparency" in image.info:
             image = image.convert("RGBA")
         return image.mode, image.size, sha256(image.tobytes()).digest()
 

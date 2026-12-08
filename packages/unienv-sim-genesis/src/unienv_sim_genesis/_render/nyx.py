@@ -3,6 +3,7 @@
 from functools import lru_cache
 import math
 from pathlib import Path
+from shutil import copyfile
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -10,7 +11,7 @@ import torch
 
 from unienv_sim.scene.spec import DistantLight, SpotLight
 from unienv_sim.world.light_texture import (
-    _artifact, _exr_module, _file_key, _source_digest, linear_texture, linear_to_srgb, sample_texture,
+    _exr_module, linear_to_srgb, sample_texture, texture_artifact,
 )
 from unienv_sim.world.lighting import candela
 
@@ -70,12 +71,10 @@ def _latlong_from_cross(image):
 
 
 def _nyx_dome_texture(texture, layout):
-    key = _file_key(texture)
-    suffix = Path(key[0]).suffix.lower()
-    hdr = suffix in {".exr", ".hdr", ".npy"}
+    texture = Path(texture).expanduser().resolve(strict=True)
+    hdr = texture.suffix.lower() in {".exr", ".hdr", ".npy"}
 
-    def write(path):
-        rgb = linear_texture(key[0], layout)
+    def write(path, rgb):
         rgb = rgb[:, ::-1] if layout == "latlong" else _latlong_from_cross(rgb)
         if hdr:
             _exr_module().File({}, {"RGB": np.ascontiguousarray(rgb)}).write(str(path))
@@ -84,14 +83,15 @@ def _nyx_dome_texture(texture, layout):
 
             Image.fromarray(np.rint(linear_to_srgb(rgb) * 255).astype(np.uint8)).save(path)
 
-    return str(_artifact(("genesis-nyx-dome-v1", _source_digest(key), suffix, layout), ".exr" if hdr else ".png", write))
+    return str(texture_artifact(texture, layout, recipe="genesis-nyx-dome-v2",
+                                suffix=".exr" if hdr else ".png", write=write))
 
 
-def _nyx_environment(dome):
+def _nyx_environment(dome, texture):
     from gs_nyx import nyx_py_sdk as nps
 
     env = nps.EnvironmentMapAsset()
-    env.texture = _nyx_white_texture() if dome.texture is None else _nyx_dome_texture(dome.texture, dome.layout)
+    env.texture = texture
     env.layout = nps.EEnvMapLayout.LongLat
     env.multiplier = dome.intensity
     env.tint = nps.float3(*dome.color)
@@ -158,6 +158,7 @@ class Nyx(CameraAdapter):
         self._set_pose = {}
         self._replace_dome = None
         self._lighting = None
+        self._dome_texture = None
         self._splat_placements = _splat_placements(scene, sample, cameras.world.render_plan.backdrop_geometry.get("splat"))
 
     @staticmethod
@@ -185,7 +186,16 @@ class Nyx(CameraAdapter):
             opts["lights"] = self._nyx_lights(rig)
             self._lighting = rig
             if rig.dome is not None:
-                opts["env_maps"] = (_nyx_environment(rig.dome),)
+                dome = rig.dome
+                if dome.texture is None:
+                    self._dome_texture = _nyx_white_texture()
+                else:
+                    baked = Path(_nyx_dome_texture(dome.texture, dome.layout))
+                    # Keep the URI available until this scene is destroyed,
+                    # even if the shared derived cache evicts its copy.
+                    path = Path(self.cameras.world._files.name) / f"dome{baked.suffix}"
+                    self._dome_texture = str(copyfile(baked, path))
+                opts["env_maps"] = (_nyx_environment(dome, self._dome_texture),)
             if self._splat_placements:
                 # Importing NyxCameraOptions registers SDK startup with Genesis;
                 # assigning a URI before that startup is unsafe before the SDK starts.
@@ -222,7 +232,7 @@ class Nyx(CameraAdapter):
             for i, settings in enumerate(self._nyx_lights(rig)):
                 camera.set_light(i, settings)
         if replace_dome:
-            self._replace_dome([_nyx_environment(rig.dome)] if rig.dome is not None else [])
+            self._replace_dome([_nyx_environment(rig.dome, self._dome_texture)] if rig.dome is not None else [])
         self._lighting = rig
 
     def render(self, group, rows, data):
