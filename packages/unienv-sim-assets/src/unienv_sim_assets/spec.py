@@ -1,0 +1,225 @@
+"""Load authored package TOML and staged JSON locks without accessing asset bytes."""
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from pathlib import PurePosixPath, Path
+import re
+from typing import Mapping
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
+
+from .ref import Version, _package_id, _SHA256, _version_spec, parse_ref
+
+
+_ROBOT_PARTS = {"arms": "arm", "eefs": "eef", "mounts": "mount", "bases": "base"}
+_KINDS = frozenset({*_ROBOT_PARTS.values(), "assembled", "object", "fixture", "scene", "layout", "hdri", "texture"})
+_GIT_REV = re.compile(r"[0-9a-f]{40}")
+
+
+def _mapping(value, field):
+    if not isinstance(value, dict):
+        raise ValueError(f"{field} must be a table/object")
+    return value
+
+
+def _string(value, field):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{field} must be a nonempty string")
+    return value
+
+
+def _path(value, field, *, root=False):
+    _string(value, field)
+    path = PurePosixPath(value)
+    if root and value == ".":
+        return value
+    if path.is_absolute() or path.as_posix() != value or ".." in path.parts or value == "." or "\\" in value or ":" in value:
+        raise ValueError(f"{field} must be a relative POSIX path inside the package: {value!r}")
+    return value
+
+
+def _sha(value, field):
+    if not isinstance(value, str) or not _SHA256.fullmatch(value):
+        raise ValueError(f"{field} must be a lowercase SHA-256 hex digest")
+    return value
+
+
+def _hashes(value, field):
+    return {_path(path, field): _sha(digest, f"{field}.{path}")
+            for path, digest in _mapping(value, field).items()}
+
+
+def _rev(value, field):
+    if not isinstance(value, str) or not _GIT_REV.fullmatch(value):
+        raise ValueError(f"{field} must be a full Git commit hash")
+    return value
+
+
+def _exact_ref(value, field):
+    ref = parse_ref(_string(value, field))
+    if ref.spec is None or _version_spec(ref.spec)[0] != "exact":
+        raise ValueError(f"{field} must be an exact part reference")
+    return value
+
+
+@dataclass(frozen=True)
+class ExternalSpec:
+    name: str
+    url: str
+    rev: str
+    path: str
+    mount: str
+    include: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PackageSpec:
+    id: str
+    version: Version
+    kind: str
+    sources: Mapping
+    variants: Mapping
+    external: tuple[ExternalSpec, ...]
+    files: Mapping[str, str]
+    licenses: Mapping[str, str]
+    attribution: Mapping
+    parity: Mapping
+    metadata: Mapping
+    interface: Mapping | None
+    composition: Mapping | None
+
+
+@dataclass(frozen=True)
+class ExternalLock:
+    rev: str
+    files: Mapping[str, str]
+
+
+@dataclass(frozen=True)
+class PackageLock:
+    files: Mapping[str, str]
+    external: Mapping[str, ExternalLock]
+    parts: Mapping[str, str]
+    digest: str
+
+
+def _external(data):
+    data = _mapping(data, "external entry")
+    include = data.get("include")
+    if not isinstance(include, list) or not include:
+        raise ValueError("external.include must be a nonempty array of glob patterns")
+    return ExternalSpec(_string(data.get("name"), "external.name"), _string(data.get("url"), "external.url"),
+                        _rev(data.get("rev"), "external.rev"), _path(data.get("path"), "external.path", root=True),
+                        _path(data.get("mount"), "external.mount", root=True),
+                        tuple(_path(glob, "external.include") for glob in include))
+
+
+def _check_id_kind(id, kind):
+    if kind not in _KINDS:
+        raise ValueError(f"Unknown package kind {kind!r}")
+    segments = id.split("/")
+    if kind in _ROBOT_PARTS.values():
+        if len(segments) == 4 and segments[:2] == ["robots", "parts"] and _ROBOT_PARTS.get(segments[2]) == kind:
+            return
+    elif kind == "assembled":
+        if len(segments) == 3 and segments[:2] == ["robots", "assembled"]:
+            return
+    elif segments[0] != "robots":
+        return
+    raise ValueError(f"Package id {id!r} does not match kind {kind!r}")
+
+
+def _variants(value, sources):
+    variants = _mapping(value, "variants")
+    for key, value in variants.items():
+        field = f"variants.{key}"
+        name, sep, role = key.partition(":")
+        if not re.fullmatch(r"[a-z][a-z0-9_-]*", name) or (sep and role != "physics"):
+            raise ValueError(f"{field} must use a backend physics source key")
+        source = sources.get(key)
+        if not isinstance(source, dict) or source.get("strict") is not False:
+            raise ValueError(f"{field} must refer to a source with strict = false")
+        row = _mapping(value, field)
+        _string(row.get("limit"), field + ".limit")
+        if ("found" in row) == ("generated" in row):
+            raise ValueError(f"{field} requires exactly one of found or generated")
+        if "found" in row:
+            found = _mapping(row["found"], field + ".found")
+            _string(found.get("url"), field + ".found.url")
+            _rev(found.get("rev"), field + ".found.rev")
+            _path(found.get("path"), field + ".found.path")
+        else:
+            generated = _mapping(row["generated"], field + ".generated")
+            _string(generated.get("tool"), field + ".generated.tool")
+            _string(generated.get("version"), field + ".generated.version")
+            _mapping(generated.get("params"), field + ".generated.params")
+    return variants
+
+
+def read_spec(path: Path) -> PackageSpec:
+    """Read ``package.toml``. Core validates its source and interface payloads when staged."""
+    with Path(path).open("rb") as stream:
+        data = tomllib.load(stream)
+    id = _package_id(data.get("id"))
+    version = Version.parse(_string(data.get("version"), "version"))
+    kind = _string(data.get("kind"), "kind")
+    _check_id_kind(id, kind)
+    external = data.get("external", [])
+    if not isinstance(external, list):
+        raise ValueError("external must be an array of tables")
+    external = tuple(map(_external, external))
+    if len({item.name for item in external}) != len(external):
+        raise ValueError("external names must be unique")
+    files = _mapping(data.get("files", {}), "files")
+    for path, source in files.items():
+        _path(path, "files destination")
+        scheme, sep, relative = _string(source, "files source").partition(":")
+        if not sep or scheme not in {"repo", "intake"}:
+            raise ValueError(f"Expected repo: or intake: file source, got {source!r}")
+        _path(relative, "files source")
+    licenses = _mapping(data.get("licenses", {}), "licenses")
+    for glob, label in licenses.items():
+        _path(glob, "licenses glob")
+        _string(label, "licenses label")
+    tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
+    optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
+    variants = _variants(data.get("variants", {}), tables["sources"])
+    return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
+                       **tables, **optional)
+
+
+def _json_bytes(data) -> bytes:
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def package_json(spec: PackageSpec) -> bytes:
+    """Canonical metadata bytes written by stage before hashing the package."""
+    return _json_bytes({"id": spec.id, "version": str(spec.version), "kind": spec.kind, "variants": spec.variants,
+                        "licenses": spec.licenses, "attribution": spec.attribution, "parity": spec.parity,
+                        "metadata": spec.metadata})
+
+
+def package_digest(files: Mapping[str, str]) -> str:
+    """Hash the sorted staged file map, including ``package.json`` with variant provenance."""
+    return "sha256:" + sha256(_json_bytes(files)).hexdigest()
+
+
+def read_lock(path: Path) -> PackageLock:
+    """Read ``package.lock.json``. Content verification is separate from parsing."""
+    with Path(path).open(encoding="utf-8") as stream:
+        data = _mapping(json.load(stream), "lock")
+    external = {}
+    for name, entry in _mapping(data.get("external", {}), "external").items():
+        _string(name, "external name")
+        item = _mapping(entry, f"external.{name}")
+        external[name] = ExternalLock(_rev(item.get("rev"), f"external.{name}.rev"),
+                                      _hashes(item.get("files"), f"external.{name}.files"))
+    parts = {name: _exact_ref(value, f"parts.{name}") for name, value in _mapping(data.get("parts", {}), "parts").items()}
+    digest = _string(data.get("digest"), "digest")
+    if not digest.startswith("sha256:"):
+        raise ValueError("digest must start with 'sha256:'")
+    _sha(digest[7:], "digest")
+    return PackageLock(_hashes(data.get("files"), "files"), external, parts, digest)
