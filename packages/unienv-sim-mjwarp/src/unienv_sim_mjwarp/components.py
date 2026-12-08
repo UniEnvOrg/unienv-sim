@@ -3,6 +3,11 @@
 import numpy as np
 import torch
 import warp as wp
+from unienv_sim.assets.exporters.mjcf import (
+    DIRECT_RESTITUTION_IMPEDANCE,
+    DIRECT_RESTITUTION_STIFFNESS,
+    direct_restitution_damping,
+)
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim_mujoco.assembly import iter_sampled_properties
@@ -11,8 +16,7 @@ from unienv_sim_mujoco.contacts import (
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    ratio_to_restitution,
-    restitution_to_ratio,
+    read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
 
@@ -20,7 +24,7 @@ from ._upstream import mjw
 
 # Batched inputs and the dependent constants written by set_const(). Do not
 # recompute one shared inverse weight for a batch with different inertias.
-BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref",
+BATCHED_PROPERTIES = ("body_mass", "body_inertia", "geom_friction", "geom_solref", "geom_solimp",
     "body_subtreemass", "body_invweight0", "dof_invweight0", "tendon_invweight0", "actuator_acc0",
     "cam_pos0", "cam_poscom0", "cam_mat0", "light_pos0", "light_poscom0", "light_dir0")
 
@@ -92,10 +96,11 @@ class BodyProperties(FamilyBodyProperties):
                     result[match, i] = wp.to_torch(w._model.body_mass)[ids, bid] if bid >= 0 else 0.
                 else:
                     gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
-                    data, channel = (w._model.geom_friction, 0) if prop == "friction" else (w._model.geom_solref, 1)
-                    value = wp.to_torch(data)[ids][:, gids, channel]
-                    if prop == "restitution":
-                        value = ratio_to_restitution(value, torch)
+                    if prop == "friction":
+                        value = wp.to_torch(w._model.geom_friction)[ids][:, gids, 0]
+                    else:
+                        value = read_restitution(wp.to_torch(w._model.geom_solref)[ids][:, gids],
+                                                w.world_subtimestep, torch)
                     if not bool((value == value[:, :1]).all()):
                         raise ValueError(f"mjwarp: body {bid} has heterogeneous geom {prop}; no scalar body value")
                     result[match, i] = value[:, 0]
@@ -116,9 +121,9 @@ class BodyProperties(FamilyBodyProperties):
 
 def _set(w, writes):
     m = w._model
-    updates, checks = [], []
+    updates, condition_updates, checks = [], [], []
     mass, inertia = wp.to_torch(m.body_mass), wp.to_torch(m.body_inertia)
-    changed_mass = False
+    changed_mass = changed_restitution = False
     for rows, bid, prop, value in writes:
         if not len(value):
             continue
@@ -135,16 +140,23 @@ def _set(w, writes):
         else:
             gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
             if prop == "friction":
-                target = wp.to_torch(m.geom_friction)[..., 0]
+                condition_updates.append(("geom_friction", rows, gids, value[:, None]))
             else:
                 checks.append((value < 1).all())
-                target = wp.to_torch(m.geom_solref)[..., 1]
-                value = restitution_to_ratio(value, torch, tiny=torch.finfo(value.dtype).tiny, tensor_pi=True)
-            updates.append((target, rows, gids, value[:, None]))
+                changed_restitution = True
+                damping = direct_restitution_damping(value, w.world_subtimestep)
+                solref = torch.stack((torch.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), dim=-1)
+                condition_updates.append(("geom_solref", rows, gids, solref[:, None, :]))
+                condition_updates.append(("geom_solimp", rows, gids, w._tensor(DIRECT_RESTITUTION_IMPEDANCE)))
     if checks and not bool(torch.stack(checks).all()):
         raise ValueError("mjwarp: properties require finite nonnegative values, positive inertial masses, and restitution < 1")
     for array, rows, col, value in updates:
         w._put(array, rows, col, value)
+    for name, rows, gids, value in condition_updates:
+        target = wp.to_torch(getattr(m, name))
+        w._put(target[..., 0] if name == "geom_friction" else target, rows, gids, value)
+    if changed_restitution:
+        w._uses_direct_restitution = True
     if changed_mass:
         with w._cuda():
             # Use the documented full constant update; the current qpos and mocap
@@ -175,6 +187,8 @@ def apply_native_overrides(w, sample, mask):
     writes = native_writes(w, w._host, sample)
     rows = w._rows(mask)
     m = w._model
+    uses_direct = any(name == "geom_solref" for name, _, _ in writes)
+    w._uses_direct_restitution |= uses_direct
     for name, index, values in writes:
         buffer = wp.to_torch(getattr(m, "body_mass" if name == "mass_only" else name))
         value = w._tensor(values, buffer.dtype)

@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import replace
 import os
 from collections import defaultdict
+from collections.abc import Mapping
 from contextlib import contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -12,6 +13,7 @@ from typing import NamedTuple
 
 import numpy as np
 from unienv_sim import Intrinsics, rest_geometry
+from unienv_sim.viz.layout import env_layout
 from unienv_sim.assets.asset import Assets
 from unienv_sim.assets.deformables import surface_mesh
 from unienv_sim.scene.sample import SceneSample, mask_ids
@@ -34,16 +36,18 @@ from unienv_sim.world import Role
 
 from . import _native_options
 from ._color import _display_rgb, _rgb
-from ._import import import_splat, mesh_parts
+from ._bake import OverviewSink, PlacedRow
+from ._frame_sink import LIVE
+from ._import import apply_gltf_occlusion, import_splat, mesh_parts
 from ._mesh_cache import CACHE as _MESH_CACHE
 from ._passes import _ENGINE, _passes, add_rgb_compositor, decode_frame
-from .lighting import load_environment, make_world_nodes, set_light, set_rna
+from .lighting import environment_sun_threshold, load_environment, make_world_nodes, set_environment_shadows, set_light, set_rna
 from .particles import make_particle_surface
 from .spec import BACKEND, LIGHTING_RULES, MATERIAL_RULES, SURFACE_RULES
 
 _LIGHT_KIND = {'distant': 'SUN', 'point': 'POINT', 'spot': 'SPOT', 'rect': 'AREA', 'disk': 'AREA'}
 _DATA = ('objects', 'collections', 'meshes', 'materials', 'textures', 'images', 'lights', 'cameras',
-         'worlds', 'node_groups', 'scenes', 'armatures', 'curves', 'actions', 'pointclouds', 'libraries')
+         'worlds', 'node_groups', 'scenes', 'texts', 'armatures', 'curves', 'actions', 'pointclouds', 'libraries')
 
 
 def _positive_int(name, default):
@@ -61,7 +65,7 @@ class _Asset(NamedTuple):
 
 
 class _Deformable(NamedTuple):
-    mesh: object
+    object: object
     rest: object
     radius: float
 
@@ -79,6 +83,7 @@ class BlenderRenderer(Renderer):
     add_rgb_compositor = add_rgb_compositor
     capabilities = BACKEND.render.capabilities
     independent_render_outputs = True
+    data_collections = _DATA
     render_sync_fields = (f.BODY_POSE, f.ROOT_POSE, f.JOINT_POS, f.SLOT_CHOICE, f.VERTEX_POS,
                            f.PARTICLE_POS, f.PARTICLE_ACTIVE)
 
@@ -107,6 +112,7 @@ class BlenderRenderer(Renderer):
         self._splats = {}
         self._scratch = self._tree = self._sample = self._splat_backdrop = self._previous_rig = self._pass_key = None
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
+        self._sun_peaks = {}
         self._ir, self._cameras, self._slots = {}, {}, {}
         self._poses, self._sync_rows, self._fk = {}, {}, {}
         self._assets, self._deformables, self._particles = {}, {}, {}
@@ -130,8 +136,9 @@ class BlenderRenderer(Renderer):
         try:
             yield
         finally:
+            owned = {block.as_pointer() for block in self._owned}
             self._owned.extend(block for name, ids in before.items() for block in getattr(self._bpy.data, name)
-                               if block.as_pointer() not in ids)
+                               if block.as_pointer() not in ids and block.as_pointer() not in owned)
 
     def close(self) -> None:
         self._view_image = self._view_rgba = None
@@ -221,6 +228,7 @@ class BlenderRenderer(Renderer):
 
     def _init_scene_state(self, scene, sample, physics_assets):
         self._rig_cache, self._images, self._light_objects = {}, {}, {}
+        self._sun_peaks = {}
         self._previous_rig = None
         self._ir = {key: h.ir for key, h in physics_assets.items()}
         self._cameras = {c.name: c for c in scene.cameras}
@@ -239,13 +247,29 @@ class BlenderRenderer(Renderer):
             if self.render_plan.routes is None or camera.name in self.render_plan.routes:
                 self._set_camera(camera, sample.values[camera.name]['pose'][0])
         self._validate_lights(sample)
+        self._overview = self.render_plan.options.get('overview')
+        if self._overview is not None:
+            if (not isinstance(self._overview, Mapping) or self._overview.keys() - {'camera', 'layout', 'spacing', 'max_envs'}
+                    or self._overview.get('camera') not in self._cameras):
+                raise ValueError('blender overview needs a named camera and optional layout, spacing, max_envs')
+            designated = self._cameras[self._overview['camera']]
+            if designated.mount is not None:
+                raise ValueError('blender overview camera cannot have a link mount')
+            if designated.outputs.keys() - {'rgb', 'depth'}:
+                raise ValueError('blender overview camera supports rgb and depth only')
         self._pass_key = None
         self._rgb_compositors = defaultdict(list)
         self._tree = self._bpy.data.node_groups.new('UniEnv Passes', 'CompositorNodeTree')
-        self._scene.compositing_node_group = self._tree
+        effect = self._scene.compositor_effects.new('UniEnv Passes')
+        effect.node_group = self._tree
+        effect.enable_for_render = True
 
     def _build_deformables(self, scene, visual_assets):
         bpy = self._bpy
+        shading = self.render_options.get('deformable_shading', 'smooth')
+        if shading not in ('smooth', 'flat'):
+            raise ValueError('blender: deformable_shading must be smooth or flat')
+        smooth = shading == 'smooth'
         for spec in scene.deformables:
             rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
             radius = spec.material.radius or .005
@@ -253,7 +277,9 @@ class BlenderRenderer(Renderer):
             particle = spec.representation == 'particles'
             if not particle:
                 vertices, faces = surface_mesh(rest, rest.vertices, radius)
-                mesh.from_pydata(vertices.tolist(), [], faces.tolist())
+                # The mesh retains its indexed topology. Blender recomputes
+                # normals after deformation; UV/texture seams don't mark sharp edges.
+                mesh.from_pydata(vertices.tolist(), [], faces.tolist(), shade_flat=not smooth)
                 mesh.update()
             obj = bpy.data.objects.new(f'UniEnvVisual{len(self._ids_by_object):08d}', mesh)
             self._scene.collection.objects.link(obj)
@@ -266,10 +292,11 @@ class BlenderRenderer(Renderer):
                                             if self.segmentation is not None else 0 for level in ('entity', 'link', 'visual')}
             if particle:
                 liquid = spec.particle_kind == 'liquid'
-                self._particles[spec.name] = make_particle_surface(bpy, obj, material, spec.max_particles, radius, liquid)
+                self._particles[spec.name] = make_particle_surface(bpy, obj, material, spec.max_particles, radius, liquid,
+                                                                   smooth=smooth)
                 self._particle_fallbacks.append(_ParticleFallback(spec.name, liquid, radius))
             else:
-                self._deformables[spec.name] = _Deformable(mesh, rest, radius)
+                self._deformables[spec.name] = _Deformable(obj, rest, radius)
 
     def _build_assets(self, visual_assets):
         fingerprints = {}
@@ -284,10 +311,6 @@ class BlenderRenderer(Renderer):
             ir = h.ir if selected else self._ir[key]
             if not any(link.visuals for link in ir.links):
                 continue
-            for link in ir.links:
-                for geom in link.visuals:
-                    if geom.material is not None and geom.material.occlusion_texture is not None:
-                        self._material_fallbacks.append(f'entity/{key}/{link.name}/{geom.name}')
             poses = link_pose_map(ir)
             nodes = {link.name: [] for link in ir.links}
             visual_names = {link.name: {geom.name for geom in link.visuals} for link in ir.links}
@@ -302,12 +325,21 @@ class BlenderRenderer(Renderer):
                     fingerprints[path] = _MESH_CACHE.key(path)
                 fingerprint = fingerprints[path]
             parts = mesh_parts(self, key, ir, path, target, h, authored, visual_names, fingerprint, _MESH_CACHE)
+            has_ao = {(link.name, geom.name) for link in ir.links for geom in link.visuals
+                      if geom.material is not None and geom.material.occlusion_texture is not None}
             asset_nodes = []
             for obj, original, link, visual in parts:
                 if link not in nodes or visual not in visual_names[link]:
                     raise ValueError(f'{key}: visual {obj.name!r} has no canonical Blender mapping. '
                                      'Name its link ancestor and visual node after the canonical asset (or supply body_map), '
                                      'or use the UniEnv Sim exporter.')
+                ao = ([apply_gltf_occlusion(slot.material) for slot in obj.material_slots if slot.material is not None]
+                      if authored and target == 'gltf' else [])
+                subject = f'entity/{key}/{link}/{visual}'
+                if any(ao):
+                    self._material_fallbacks.append(('material.blender.gltf_ao', subject))
+                elif (link, visual) in has_ao:
+                    self._material_fallbacks.append(('material.blender.ao', subject))
                 obj.parent = None
                 obj.name = f'UniEnvVisual{len(self._ids_by_object):08d}'
                 self._ids_by_object[obj.name] = {level: self.segmentation.geom_id(level, key, link, visual)
@@ -338,15 +370,15 @@ class BlenderRenderer(Renderer):
         if self._splat_backdrop is not None:
             self._splats[BACKDROP] = import_splat(self, self._splat_backdrop)
 
-    def _place_splats(self, env, visible):
+    def _place_splats(self, env, visible, sink=LIVE):
         for name, objects in self._splats.items():
             if visible:
                 pose = self._splat_backdrop.pose if name == BACKDROP else self._sample.values[name]['pose'][env]
                 transform = self._matrix(to_numpy(pose) if name == BACKDROP else pose)
             for obj, rest in objects:
-                obj.hide_render = not visible
+                sink.visibility(obj, visible)
                 if visible:
-                    obj.matrix_world = transform @ rest
+                    sink.transform(obj, transform @ rest)
 
     def update_scene(self, sample: SceneSample, mask: np.ndarray | None = None) -> None:
         # Mostly camera poses; lighting changing topology goes through build.
@@ -401,19 +433,17 @@ class BlenderRenderer(Renderer):
             self._fk[key] = body
         return self._fk[key][row]
 
-    def _place(self, env, row):
+    def _place(self, env, row, sink=LIVE):
         for name, surface in self._particles.items():
             values = self._poses[name]
-            surface.place(values[f.PARTICLE_POS][row], values[f.PARTICLE_ACTIVE][row])
-        for name, (mesh, rest, radius) in self._deformables.items():
+            sink.particles(surface, values[f.PARTICLE_POS][row], values[f.PARTICLE_ACTIVE][row])
+        for name, (obj, rest, radius) in self._deformables.items():
             vertices, _ = surface_mesh(rest, self._poses[name][f.VERTEX_POS][row], radius)
-            mesh.vertices.foreach_set('co', np.ascontiguousarray(vertices, dtype=np.float32).ravel())
-            mesh.update()
+            sink.surface(obj, vertices)
         for key, (entity, choice, links, meshes) in self._assets.items():
             active = choice is None or int(self._poses[entity][f.SLOT_CHOICE][row]) == choice
             for obj, _ in meshes:
-                if obj.hide_render == active:
-                    obj.hide_render = not active
+                sink.visibility(obj, active)
             if not active:
                 continue
             member = slot_entity(entity, key.split('/')[1]) if choice is not None else entity
@@ -433,7 +463,7 @@ class BlenderRenderer(Renderer):
                     if xform is not None:
                         m @= xform
                     for obj, local in objects:
-                        obj.matrix_world = m @ local
+                        sink.transform(obj, m @ local)
 
     def _camera_pose(self, camera, env, row):
         pose = self._sample.values[camera.name]['pose'][env]
@@ -454,7 +484,7 @@ class BlenderRenderer(Renderer):
         parent = self._body(key, entity, row)[idx]
         return compose_pose(compose_pose(parent, to_numpy(frame.origin)) if frame else parent, pose)
 
-    def _set_camera(self, camera, pose):
+    def _set_camera(self, camera, pose, *, obj=None, sink=LIVE):
         s = self._scene
         w, h = camera.resolution
         k = camera.intrinsics
@@ -466,13 +496,18 @@ class BlenderRenderer(Renderer):
         label = f'Camera {camera.name!r}'
         set_rna(s.render, label, resolution_x=w, resolution_y=h,
                 pixel_aspect_x=max(1., 1./pixel), pixel_aspect_y=max(1., pixel))
-        native = s.camera.data
-        set_rna(native, label, sensor_fit='HORIZONTAL', lens=k.fx * native.sensor_width / w,
+        obj = s.camera if obj is None else obj
+        native = obj.data
+        # Blender enforces a 1 mm lens minimum; only the lens/sensor ratio
+        # affects projection. Keep the original sensor for ordinary cameras.
+        sensor_width = max(36., w / k.fx)
+        set_rna(native, label, sensor_fit='HORIZONTAL', sensor_width=sensor_width,
+                lens=max(1., k.fx * sensor_width / w),
                 shift_x=(w*.5 - k.cx - .5) / w, shift_y=(k.cy + .5 - h*.5) * pixel / w,
                 clip_start=camera.near, clip_end=camera.far)
         # Blender looks down -Z with Y up; OpenCV looks down +Z with Y down.
         cv = self._matrix(pose)
-        s.camera.matrix_world = cv @ self._Matrix.Diagonal((1., -1., -1., 1.))
+        sink.transform(obj, cv @ self._Matrix.Diagonal((1., -1., -1., 1.)))
         return np.asarray(cv.to_3x3(), dtype=np.float32)
 
     def _environment(self, file, layout):
@@ -483,37 +518,54 @@ class BlenderRenderer(Renderer):
             self._owned.append(image)
         return self._images[key]
 
-    def _apply_rig(self, variant, row):
+    def _apply_rig(self, variant, row, *, sink=LIVE, world=True, light_objects=None):
         plan = self.lighting(variant)
         key = variant, row
         if key not in self._rig_cache:
             self._rig_cache[key] = plan.at(self._sample, row)
         rig = self._rig_cache[key]
-        signature = repr(rig)
-        if self._previous_rig != signature:
-            bpy, s = self._bpy, self._scene
+        signature = variant, repr(rig)
+        if world and self._previous_rig != signature:
+            s = self._scene
             make_world_nodes(s.world, rig, self._environment)
+            authored = plan.selection.value.dome
+            threshold = None
+            if (variant == 'eevee' and rig.dome is not None and rig.dome.texture is not None
+                    and authored is not None and authored.cast_shadows is True):
+                texture_key = rig.dome.texture, rig.dome.layout
+                if texture_key not in self._sun_peaks:
+                    self._sun_peaks[texture_key] = environment_sun_threshold(*texture_key)
+                threshold = self._sun_peaks[texture_key]
+            set_environment_shadows(s, variant, rig.dome, authored,
+                                    self.render_plan.requested_options.get(variant, {}).get('eevee', {}),
+                                    threshold=threshold, exposure=rig.exposure_ev100)
+        if sink is not LIVE or self._previous_rig != signature:
+            bank = self._light_objects if light_objects is None else light_objects
             active = set()
             for light in rig.lights:
                 kind = _LIGHT_KIND[light_kind(light)]
                 name = light.name, kind
-                obj = self._light_objects.get(name)
+                obj = bank.get(name)
                 if obj is None:
-                    native = bpy.data.lights.new(light.name, kind)
-                    obj = self._light_objects[name] = bpy.data.objects.new(light.name, native)
+                    native = self._bpy.data.lights.new(light.name, kind)
+                    obj = bank[name] = self._bpy.data.objects.new(light.name, native)
                     self._scene.collection.objects.link(obj)
                     self._owned.extend((obj, native))
-                obj.hide_render = False
-                set_light(obj.data, light, rig.exposure_ev100)
-                obj.matrix_world = self._matrix(to_numpy(light.pose))
+                    if sink is not LIVE:
+                        sink.bind_light(obj, light.name)
+                sink.visibility(obj, True)
+                sink.light(obj, light, rig.exposure_ev100)
+                sink.transform(obj, self._matrix(to_numpy(light.pose)))
                 active.add(name)
-            for name in self._light_objects.keys() - active:
-                self._light_objects[name].hide_render = True
-            self._previous_rig = signature
+            for name in bank.keys() - active:
+                sink.visibility(bank[name], False)
+            if sink is LIVE:
+                self._previous_rig = signature
         return rig
 
-    def _frame(self, camera, variant, outputs, env, row, buffers, i):
-        pose = self._camera_pose(camera, env, row)
+    def _frame(self, camera, variant, outputs, env, row, buffers, i, *, pose=None):
+        if pose is None:
+            pose = self._camera_pose(camera, env, row)
         rotation = self._set_camera(camera, pose)
         self._passes(variant, outputs)
         rig = self._apply_rig(variant, env)
@@ -534,6 +586,52 @@ class BlenderRenderer(Renderer):
         decode_frame(self, file, camera, variant, outputs, buffers, i, rotation, rig)
         file.unlink()
 
+    def _overview_frame(self, camera, variant, keys, ids, images, splats):
+        # Only this route duplicates objects; ordinary frame placement and masks
+        # retain the existing one-row-at-a-time behavior.
+        selected = np.isin(np.arange(self.batch_size), ids)
+        options = {k: v for k, v in self._overview.items() if k != 'camera'}
+        if isinstance(options.get('layout'), Mapping):
+            options['layout'] = {int(k): v for k, v in options['layout'].items()}
+        offsets = env_layout(selected, **options)
+        first = next(iter(offsets))
+        bpy, scene = self._bpy, self._scene
+        before = self._snapshot()
+        visibility = {}
+        try:
+            group = bpy.data.collections.new('UniEnv Overview')
+            scene.collection.children.link(group)
+            for env, offset in offsets.items():
+                row = PlacedRow(self, env, offset, group)
+                row.bindings()
+                for obj in row.objects:
+                    if obj not in visibility:
+                        visibility[obj] = obj.hide_render
+                        obj.hide_render = True
+                sink = OverviewSink(row)
+                self._place(env, self._sync_rows[env], sink)
+                self._place_splats(env, splats, sink)
+            samples = np.asarray(list(offsets.values()))
+            low, high = samples.min(axis=0), samples.max(axis=0)
+            pose = self._camera_pose(camera, first, self._sync_rows[first]).copy()
+            pose[:3] += (low + high) / 2
+            # Keep the authored rotation and back up on its optical axis by
+            # enough to fit the offset bounding sphere at the tighter FOV.
+            k = camera.intrinsics
+            w, h = camera.resolution
+            radius = float(np.linalg.norm(high - low) / 2.)
+            tangent = min(w / (2 * k.fx), h / (2 * k.fy))
+            back = self._matrix(pose).to_3x3().col[2]
+            pose[:3] -= np.asarray(back) * radius * np.hypot(1., 1. / tangent)
+            self._frame(camera, variant, keys, first, self._sync_rows[first], images, 0, pose=pose)
+            for key in keys:
+                images[key][1:] = images[key][0]
+        finally:
+            for obj, hidden in visibility.items():
+                obj.hide_render = hidden
+            bpy.data.batch_remove(ids=[block for name, existing in before.items() for block in getattr(bpy.data, name)
+                                       if block.as_pointer() not in existing and block not in self._owned])
+
     def render(self, requests: RenderRequests, mask: np.ndarray | None = None) -> RenderOutputs:
         ids = mask_ids(mask, self.batch_size)
         result = {}
@@ -548,12 +646,17 @@ class BlenderRenderer(Renderer):
                                    'depth': ((), np.float32)}.get(output, ((), np.int32))
                 images[output] = np.empty((len(ids), h, w, *channels), dtype=dtype)
             for variant, keys in variants.items():
-                if self._splats and 'rgb' in keys and len(keys) != 1:
-                    raise ValueError(f'Blender {variant}: splat RGB and rigid-only geometry require separate routes')
+                caps = self.capabilities.for_variant(variant)
+                splats = bool(self._splats and any(caps.draws_splats(key) for key in keys))
+                if splats and not all(caps.draws_splats(key) for key in keys):
+                    raise ValueError(f'Blender {variant}: splat outputs and rigid-only geometry require separate routes')
+                if len(ids) and self._overview is not None and name == self._overview['camera']:
+                    self._overview_frame(camera, variant, keys, ids, images, splats)
+                    continue
                 for i, env in enumerate(ids):
                     row = self._sync_rows[env]
                     self._place(env, row)
-                    self._place_splats(env, 'rgb' in keys)
+                    self._place_splats(env, splats)
                     self._frame(camera, variant, keys, env, row, images, i)
         return result
 
@@ -565,8 +668,8 @@ class BlenderRenderer(Renderer):
                 rule = "output.blender.particles.liquid" if liquid else "output.blender.particles.discrete"
                 rows.append(SURFACE_RULES.decide(rule, f"deformable/{name}", subject=name,
                     detail=f"Geometry Nodes; particle radius {radius:g} m; not a solver surface", **args).to_metadata())
-            for subject in self._material_fallbacks:
-                rows.append(MATERIAL_RULES.decide("material.blender.ao", subject, **args).to_metadata())
+            for rule, subject in dict.fromkeys(self._material_fallbacks):
+                rows.append(MATERIAL_RULES.decide(rule, subject, **args).to_metadata())
             plan = self.lighting(variant)
             for rig in plan.batch(sample):
                 for light in rig.lights:

@@ -18,6 +18,8 @@ _TRANSFORMS = {
     'repack': ('exact', 'pack G/B channels'),
     'resample': ('approximated', 'resample packed G/B channels'),
     'classic': ('mapped', 'map to classic specular, shininess and reflectance'),
+    'phong': ('mapped', 'map metallic and roughness to specular and shininess'),
+    'scalar_emission': ('approximated', 'scale base color by peak emission'),
     'texture_mean': ('approximated', 'average channel texture'),
     'occlusion': ('baked', 'multiply linear base color by occlusion'),
     'emission': ('baked', 'add emission to albedo'),
@@ -66,9 +68,12 @@ def needs_resolution(material):
 
 
 class MaterialResolver:
-    def __init__(self, consumer, keys, channels, *, classic=False, alpha_test=False, texture_path=None, authored=False):
+    def __init__(self, consumer, keys, channels, *, classic=False, classic_reflectance=True,
+                 base_color_emission=False, linear_baked_base_color=False, alpha_test=False, texture_path=None, authored=False):
         self.consumer, self.keys, self.channels = consumer, keys, frozenset(channels)
         self.classic, self.alpha_test, self.authored = classic, alpha_test, authored
+        self.classic_reflectance, self.base_color_emission = classic_reflectance, base_color_emission
+        self.linear_baked_base_color = linear_baked_base_color
         self.texture_path = texture_path or (lambda ref: Path(ref).resolve())
         self.selections = {}
 
@@ -125,7 +130,10 @@ class MaterialResolver:
                                     else (getattr(material, packed), component))
                     reduce_scalar[key] = (ref, channel)
                 if self.classic and (key in absent or refs):
-                    report(key, 'classic', 'roughness → shininess; metallic → specular and reflectance')
+                    if self.classic_reflectance:
+                        report(key, 'classic', 'roughness → shininess; metallic → specular and reflectance')
+                    else:
+                        report(key, 'phong', 'roughness → shininess; metallic → specular, not reflectance')
         for key in (*separate, packed):
             if key in absent and (self.classic or set(scalar) & caps):
                 report(key, 'texture_mean', 'replaced spatial variation with a channel average')
@@ -140,6 +148,8 @@ class MaterialResolver:
         for key in emissive:
             report(key, 'emission')
             clear(key)
+        if self.base_color_emission and 'emissive' in absent:
+            report('emissive', 'scalar_emission', 'multiply the native base color by the largest authored RGB component')
         cutoff = bool(material.alpha_mode == 'mask' and self.alpha_test and can_store and 'alpha_mode' in caps
                       and ('opacity_texture' in absent or material.base_color_texture is not None))
         opacity = bool(material.opacity_texture and ('opacity_texture' in absent or cutoff) and
@@ -189,14 +199,15 @@ class MaterialResolver:
             metal = factors.get('metallic', material.metallic)
             rough = factors.get('roughness', material.roughness)
             changes['classic'] = (float(np.clip(.04 * (1 - metal) + metal, 0, 1)),
-                                  float(np.clip(1 - rough, 0, 1)), float(np.clip(metal, 0, 1)))
+                                  float(np.clip(1 - rough, 0, 1)),
+                                  float(np.clip(metal, 0, 1)) if self.classic_reflectance else 0.)
             changes['metallic'], changes['roughness'] = _DEFAULT.metallic, _DEFAULT.roughness
         else:
             changes.update(factors)
         if ao or emit or opacity or cutoff or average:
             rule = dict(ao=ao, emissive=emit, opacity=opacity, cutoff=cutoff)
             if can_store:
-                changes['base_color_texture'] = bake.base_image(material, caps, path, **rule)
+                changes['base_color_texture'] = bake.base_image(material, caps, path, linear=self.linear_baked_base_color, **rule)
                 changes['base_color'] = _DEFAULT.base_color
             else:
                 rgb, alpha = bake.compose_base(material, path, **rule)

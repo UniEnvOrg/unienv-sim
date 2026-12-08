@@ -24,6 +24,10 @@ from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_ran
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
+from unienv_sim_mujoco.contacts import (
+    PARKED_PAIR_MARGIN, check_warp_state, direct_restitution_mask, parked_pair_groups,
+    uses_pyramidal_newton, warn_warp_contact_conditioning,
+)
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
@@ -51,7 +55,7 @@ from .components import (
 )
 from .device import Cuda
 from .render import _BATCH_LIGHTS, RayRenderer
-from .spec import BACKEND
+from .spec import BACKEND, RESTITUTION_RULES
 from .tactile import tactile
 
 # Data fields that feed the next solve, not its recomputable work buffers.
@@ -73,10 +77,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._spec = self._model = self._data = None
         self._graphs = {}
         self._contexts = {}
+        self._debug_checks = False
         if self._render_only:
             Renderer.__init__(self, num_envs=num_envs, device=device)
         else:
             SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
+            self._debug_checks = self.options.get("debug_checks", False)
+            if type(self._debug_checks) is not bool:
+                raise ValueError("mjwarp: debug_checks must be a boolean")
             self._defer_step_graph = self.options.get("defer_step_graph", False)
             if type(self._defer_step_graph) is not bool:
                 raise ValueError("mjwarp: defer_step_graph must be a boolean")
@@ -188,11 +196,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     part.values[f.JOINT_POS][:, coords.start] = 1
         if part.slot and part.present and self.slot_modes[part.slot] == "park":
             m = self._host
-            if np.isin(m.pair_geom1, part.gids).any() or np.isin(m.pair_geom2, part.gids).any():
-                raise ValueError(f"mjwarp: explicit contact pairs are unsupported for park-mode slot {part.slot!r}")
             if np.any(m.geom_type[part.gids] == mj.mjtGeom.mjGEOM_PLANE):
                 raise ValueError(f"mjwarp: infinite planes cannot be parked ({part.key!r})")
             part.parking = self.slot_parking_pose(part.slot, part.choice, 1)
+            part.margin_ids = self._indexer(part.gids)
+            part.active_margin = self._tensor(m.geom_margin[part.gids], torch.float32)
             q = np.r_[np.arange(part.qroot, part.qroot+7) if not part.fixed else np.empty(0, np.intp), part.q]
             v = np.r_[np.arange(part.vroot, part.vroot+6) if not part.fixed else np.empty(0, np.intp), part.v]
             part.park_q = wp.zeros((self.batch_size, len(q)), dtype=float)
@@ -201,6 +209,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def compile(self) -> None:
         m, d, fields = self._compile_host()
+        self._uses_direct_restitution = False
+        if not self._render_only:
+            warn_warp_contact_conditioning(m, "mjwarp")
+            self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp).any())
         with self._cuda():
             self._build_model_and_data(m, d, fields)
             if "render" in self.roles:
@@ -211,6 +223,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                              for name, v in self.sampled_scene().values.items() if name in self._slots}
             for part in self._parts.values():
                 self._bind_part(part)
+            self._park_pairs = tuple((tuple(self._parts[key] for key in keys), self._indexer(ids),
+                                      self._tensor(m.pair_margin[ids], torch.float32))
+                                     for keys, ids in parked_pair_groups(m, (p for p in self._parts.values()
+                                                                            if p.parking is not None)))
+            self._update_park_pairs(slice(None))
             self._build_spaces()
             self._wp_poses = wp.empty((self.batch_size, m.nbody, 7), dtype=float)
             self._poses = wp.to_torch(self._wp_poses)
@@ -228,6 +245,17 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._capture_graphs()
             self._launch(self._graphs["pose"])
 
+    def physics_adapter_decisions(self):
+        if not self._uses_direct_restitution:
+            return ()
+        elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
+        mode = "elliptic" if elliptic else "pyramidal"
+        detail = ("Direct solref; realistic-inertia impact matrix matched MuJoCo within 0.05 under elliptic"
+                  if elliptic else "Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; the build-time friction heuristic "
+                                   "warns about possible float32 Newton conditioning problems. Use elliptic for mapped restitution.")
+        return (RESTITUTION_RULES.decide(f"physics.mjwarp.restitution.{mode}", "physics/restitution",
+                                        consumer="mjwarp:physics", role="physics", detail=detail),)
+
     def _compile_host(self):
         if not self._render_only:
             prepare_native_drives(self)
@@ -242,9 +270,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._host = self._spec.compile()
                 self._prepare_render_model()
         m = self._host
-        # Reject topologies for which not even spatial parking can isolate inactive objects.
-        if not self._render_only and "park" in self.slot_modes.values():
-            self._validate_parking_planes()
         d = mj.MjData(m)
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
@@ -253,6 +278,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             flex.v_flat = self._indexer(flex.v.ravel())
             flex.origin_gpu = self._tensor(flex.origin, torch.float32)
         fields = set() if self._render_only else set(BATCHED_PROPERTIES) | bind_native_overrides(self, m)
+        if not self._render_only and "park" in self.slot_modes.values():
+            fields.add("geom_margin")
+            if m.npair:
+                fields.add("pair_margin")
         if any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         self._checkpoint_fields = sorted(fields)
@@ -277,18 +306,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._graphs["pose"] = self._capture(self._refresh_poses)
         self._graphs["reset"] = self._capture(lambda: mjw.reset_data(self._model, self._data, self._wp_reset))
         self.graph_capture_seconds = time.perf_counter() - start
-
-    def _validate_parking_planes(self):
-        # Collision masks are unbatched upstream. Ensure world planes face the parking region.
-        d = mj.MjData(self._host)
-        mj.mj_kinematics(self._host, d)
-        for gid in np.flatnonzero(self._host.geom_type == mj.mjtGeom.mjGEOM_PLANE):
-            bid = self._host.geom_bodyid[gid]
-            if (self._host.geom_contype[gid] or self._host.geom_conaffinity[gid]) and (
-                self._host.body_rootid[bid] and self._host.body_dofnum[self._host.body_rootid[bid]]
-                or not np.allclose(d.geom_xmat[gid].reshape(3, 3)[:, 2], [0, 0, 1], atol=1e-6)
-            ):
-                raise ValueError("mjwarp: park-mode slots require contact planes with fixed +Z normals")
 
     def tensor(self, name):
         """Zero-copy Torch view of a native Data array, for native extensions."""
@@ -437,7 +454,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             out = torch.where(flag, read(part, rows), out)
         return out
 
+    def _check_step_state(self):
+        positions, velocities = self._data_view("qpos"), self._data_view("qvel")
+        check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
+                         pyramidal_newton=uses_pyramidal_newton(self._host))
+
     def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
+        if self._debug_checks:
+            self._check_step_state()
         if include_native:
             return {**self.state(mask), **self.native_state(mask)}
         if mask is None and self._cached is not None:
@@ -500,6 +524,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         # A fixed mocap part still needs parking even without solver DOFs.
         if p.parking is not None:
             active = p.active[rows, None]
+            # Non-explicit rigid and rigid/flex contacts use the sum of the two
+            # margins. Keep the parked pose as well, to avoid broad-phase work.
+            self._put(wp.to_torch(self._model.geom_margin), rows, p.margin_ids,
+                      torch.where(active, p.active_margin, -1e8))
             values[f.ROOT_POSE] = torch.where(active, values[f.ROOT_POSE],
                                              p.parking if parking_pose is None else parking_pose)
             for k in (f.ROOT_TWIST, f.JOINT_VEL, *f.ACTUATOR_TARGET_FIELDS.values()):
@@ -510,6 +538,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 wp.to_torch(p.park_q)[rows] = torch.cat(q, dim=1)
         self._write_native(p, rows, values)
         self._set_visibility(p, rows)
+
+    def _update_park_pairs(self, rows):
+        for parts, columns, base_margin in self._park_pairs:
+            active = parts[0].active[rows]
+            for p in parts[1:]:
+                active = active & p.active[rows]
+            self._put(wp.to_torch(self._model.pair_margin), rows, columns,
+                      torch.where(active[:, None], base_margin, PARKED_PAIR_MARGIN))
 
     def _validate_write(self, fields, n):
         patches = {}
@@ -692,6 +728,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 for k, value in merged.items():
                     p.values[k][rows] = value
                 self._pack_slot(p, rows)
+        if updates:
+            self._update_park_pairs(rows)
         for name, flex in self._flexes.items():
             patch = patches.get(name, {})
             if f.VERTEX_POS in patch:
@@ -722,7 +760,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     eq_data[rows, eq, 3:6] = rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
     def slot_parking_pose(self, slot, choice, nrows):
-        # The conventional ground plane faces +Z; park above it.
+        # Keep inactive geoms out of the ordinary working volume.
         i = tuple(self.slot_modes).index(slot)
         return self._tensor([1e6*(choice+1), 1e6*(i+1), 1e6, 1, 0, 0, 0], torch.float32).expand(nrows, 7)
 

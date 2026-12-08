@@ -20,14 +20,33 @@ def cpu_world(scene, **kwargs):
                       render_options={'blender': {'device': {'cycles': 'cpu'}}}, **kwargs)
 
 
-@pytest.mark.parametrize('bad, field', [('camera', 'lens'), ('spot', 'spot_size')])
+@pytest.mark.parametrize('bad, field', [('camera', 'pixel_aspect_x'), ('spot', 'spot_size')])
 def test_blender_rejects_clamps_before_render(bpy, bad, field):
-    cam = camera(fx=.5 if bad == 'camera' else 50.)
+    cam = camera(fx=.2 if bad == 'camera' else 50.)
     lights = [SpotLight('narrow', cone_angle=.1)] if bad == 'spot' else []
     world = cpu_world(SceneSpec(.02, cameras=[cam], lighting=Lighting(lights=lights)))
     try:
         with pytest.raises(ValueError, match=rf'Blender cannot represent {field}='):
             initialize(world)
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize('fx', [.5, 1., 2., 50.])
+def test_camera_rescales_lens_without_changing_intrinsics(bpy, fx):
+    spec = camera(fx=fx)
+    world = cpu_world(SceneSpec(.02, cameras=[spec]))
+    try:
+        initialize(world)
+        scene = world.render_pipeline.renderers['blender'].native
+        cam = scene.camera.data
+        w, h = spec.resolution
+        pixel = scene.render.pixel_aspect_y / scene.render.pixel_aspect_x
+        focal_x = w * cam.lens / cam.sensor_width
+        assert cam.lens >= 1.
+        np.testing.assert_allclose((focal_x, focal_x / pixel, w * (.5 - cam.shift_x) - .5,
+                                    h * .5 + w * cam.shift_y / pixel - .5),
+                                   (fx, spec.intrinsics.fy, spec.intrinsics.cx, spec.intrinsics.cy), rtol=2e-6)
     finally:
         world.close()
 
@@ -85,6 +104,8 @@ def test_compositor_group_survives_pass_reconfiguration(bpy):
         initialize(world)
         renderer = world.render_pipeline.renderers['blender']
         group = world.native_element('grade')
+        effect, = renderer.native.compositor_effects
+        assert effect.enable_for_render and effect.node_group == renderer._tree
         assert world.build_report()['native_elements']['grade']['status'] == 'built'
         for passes in [('rgb',), ('depth',), ('rgb', 'depth')]:
             renderer._passes('cycles', passes)

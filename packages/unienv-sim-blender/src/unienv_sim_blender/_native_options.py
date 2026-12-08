@@ -13,7 +13,10 @@ def apply(renderer, scene):
         # Blender shares scene.view_settings across engines on this instance.
         # The adapter sets it when switching variants (see bind_view).
         if values := supplied.get(variant):
-            set_native(targets[variant], values, f'blender: {variant}')
+            nested = values.get('ray_tracing_options') if variant == 'eevee' else None
+            set_native(targets[variant], {k: v for k, v in values.items() if k != 'ray_tracing_options'}, f'blender: {variant}')
+            if nested:
+                set_native(targets[variant].ray_tracing_options, nested, 'blender: eevee.ray_tracing_options')
         effective[variant] = {variant: _observe(targets[variant], groups[variant])}
     renderer._native_view_defaults = _observe(scene.view_settings, groups['view'])
     renderer._native_view_variant = None
@@ -29,7 +32,8 @@ def _observe(target, fields):
         if rule.get('unsupported') or not hasattr(target, k):
             continue
         value = getattr(target, k)
-        values[k] = json_value(list(value) if rule.get('type') == 'array' else value)
+        values[k] = (_observe(value, rule['properties']) if 'properties' in rule
+                     else json_value(list(value) if rule.get('type') == 'array' else value))
     return values
 
 

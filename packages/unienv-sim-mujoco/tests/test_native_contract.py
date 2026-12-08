@@ -199,8 +199,9 @@ def test_single_row_park_properties_survive_reset_and_masked_reload():
                 gids = part.gids[world._base_collision["geom_contype"][part.gids] != 0]
                 assert len(gids)
                 np.testing.assert_allclose(effective.geom_friction[gids, 0], values["friction"][0])
-                ratio = effective.geom_solref[gids, 1]
-                np.testing.assert_allclose(np.exp(-np.pi * ratio / np.sqrt(1 - ratio**2)), values["restitution"][0])
+                mapped = effective.geom_solref[gids, 1]
+                np.testing.assert_allclose(-mapped * effective.opt.timestep - 1., values["restitution"][0])
+                np.testing.assert_allclose(effective.geom_solimp[gids, 0], .995)
             assert not effective.geom_contype[world._slots["s"][1].gids].any()
     finally:
         world.close()
@@ -342,6 +343,35 @@ def test_attached_mesh_fit_preserves_child_compiler_and_frame(tmp_path):
         np.testing.assert_allclose(got.size, expected.size, atol=1e-12)
         np.testing.assert_allclose(got.pos, expected.pos, atol=1e-12)
         assert abs(got.quat @ expected.quat) == pytest.approx(1.)
+
+
+@pytest.mark.parametrize('vertices', [6, 11])
+@pytest.mark.parametrize('axial', [10., 40.])
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp'])
+def test_rod_axial_stiffness_under_distributed_load(vertices, axial, backend):
+    from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, Rod
+    from unienv_sim.assets import Asset, AssetIR, Link
+
+    length, radius, density = .50, .008, 1000.
+    mount = ObjectSpec('mount', Asset(AssetIR('mount', 'base', (Link('base'),))), fixed=True)
+    rod = DeformableSpec('rod', 'rod', Rod(length, vertices),
+        DeformableMaterial(radius=radius, density=density, stretch_stiffness=axial),
+        Pose(quat=(2**-.5, 0, 2**-.5, 0)), attachments=[Attachment([0], 'mount', 'base')])
+    if backend == 'mjwarp' and not __import__('os').environ.get('UNIENV_TEST_MJWARP_GPU'):
+        pytest.skip('set UNIENV_TEST_MJWARP_GPU to run the CUDA calibration')
+    world = initialize(make_world(SceneSpec(.001, objects=[mount], deformables=[rod]), physics=backend))
+    try:
+        for _ in range(6500):
+            world.step()
+        from unienv_sim.conformance.scenes import host
+
+        points = host(world.state()['rod'][f.VERTEX_POS][0])
+        lengths = np.linalg.norm(np.diff(points, axis=0), axis=1)
+        delta = sum(lengths) - length
+        # A vertical uniform rod fixed at one end has force decreasing linearly
+        # to zero at its free end: integral (rho*A*g*(L-x)/EA) dx.
+        reference = density * np.pi * radius**2 * 9.81 * length**2 / (2 * axial)
+        assert delta == pytest.approx(reference, rel=.26, abs=.0005), (vertices, axial, delta, reference)
     finally:
         world.close()
 
@@ -382,3 +412,40 @@ def test_attach_physics_rejects_mocap_without_plan(tmp_path):
     item, = caught.value.items
     assert (item.rule_id, item.category, item.subject) == ("asset.mocap.unsupported", "refused", "target")
     assert len(parent.bodies) == 1  # Never mutate the destination spec.
+
+
+def test_explicit_pair_with_two_parked_endpoints_is_masked_per_world(tmp_path):
+    from unienv_sim import NativeElement
+
+    ball = tmp_path / 'ball.xml'
+    ball.write_text('<mujoco><worldbody><geom name="collider" size=".1" '
+                    'contype="0" conaffinity="0" mass="1"/></worldbody></mujoco>')
+
+    def pair(ctx, _):
+        return ctx.builder.add_pair(name='authored', geomname1='__entity0:collider',
+                                   geomname2='__entity2:collider', margin=.01)
+
+    slots = [ObjectSlot(name, [ObjectSpec(c, str(ball)) for c in ('hit', 'other')],
+                        mode='park', p=[1, 0], pose=Pose((0, 0, z)))
+             for name, z in [('low', 0.), ('high', .18)]]
+    scene = SceneSpec(.002, slots=slots, native_elements=[NativeElement('pair', 'mujoco', 'pair', callback=pair)])
+    world = initialize(make_world(scene, physics='mujoco', num_envs=3))
+    try:
+        world.write_state({'low': {f.SLOT_CHOICE: [1]}}, [False, True, False])
+        world.write_state({'high': {f.SLOT_CHOICE: [1]}}, [False, False, True])
+        active = [True, False, False]
+        for row, on in enumerate(active):
+            model, data = world.native_snapshot(row)
+            assert (model.pair_margin[0] > 0.) == on
+            for name, pos in [('low', (0., 0., 0.)), ('high', (0., 0., .18))]:
+                # Co-locate even the parked choice to test the filter, not the distance.
+                a = world._slots[name][0].qroot
+                data.qpos[a:a+7] = (*pos, 1., 0., 0., 0.)
+            mj.mj_forward(model, data)
+            assert bool(data.nefc) == on
+        world.write_state({'low': {f.SLOT_CHOICE: [0]}, 'high': {f.SLOT_CHOICE: [1]}}, [False, True, False])
+        assert world.native_snapshot(1)[0].pair_margin[0] < 0.
+        world.write_state({'high': {f.SLOT_CHOICE: [0]}}, [False, True, False])
+        assert world.native_snapshot(1)[0].pair_margin[0] == pytest.approx(.01)
+    finally:
+        world.close()

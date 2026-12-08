@@ -914,6 +914,16 @@ def _audit_kit_repx(a, adapter, host, seed):
         a.item('collision_geometry', a.ir.name, 'unavailable', detail=f'RepX: {type(exc).__name__}: {exc}')
 
 
+def _rigid_probe_options(backend, ir):
+    # The actuator transient oracle uses ideal bounded dry friction. Use the
+    # native unregularized friction pass where the MuJoCo rigid solver offers
+    # it; this is a harness-only option, not a world default.
+    has_dry_friction = any(joint.friction > 0 for joint in ir.movable_joints)
+    if backend not in {'mujoco', 'mjwarp'} or not has_dry_friction:
+        return {}
+    return {'option': {'noslip_iterations': 3}}
+
+
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None, disposable=False):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import NativeElement, ObjectSpec, PhysicsSpec, RobotSpec, SceneSpec, make_world
@@ -941,11 +951,13 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), native_elements=elements, **kwargs)
     world = None
     try:
-        # A default renderer implicitly fuses a render role even with no
-        # cameras. Do not require a render asset in a physics-only audit.
-        # A visual audit still routes to the actual backend.
+        probe_options = _rigid_probe_options(backend, asset.ir)
+        # Disable rendering explicitly for a physics-only audit.
         world = make_world(scene, physics=backend, render=None if cams else False,
-                           device=device, physics_host=host, render_host=host if cams else None)
+                           device=device, physics_host=host,
+                           render_host=host if cams else None, options=probe_options)
+        if probe_options:
+            a.evidence['native_probe_options'] = probe_options
         initialize(world,seed=seed)
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')

@@ -1,6 +1,7 @@
 """MuJoCo's Filament renderer using headless Vulkan (lazy, optional GPU context)."""
 
 import struct
+from math import radians, tan
 from collections import OrderedDict
 
 import numpy as np
@@ -14,15 +15,13 @@ from .gpu import filament_context
 from .lighting import skybox_radiance
 from .model import mj
 
-# With post-processing disabled, the wheel uses a fixed camera exposure
-# and returns linear RGB8. Undo that fixed gain, then present sRGB like the
-# other variants. The native light setter takes lux for distant lights and
-# on-axis candela for local lights (confirmed with an inverse-square probe).
-_FIXED_CAMERA_GAIN = 8.
-_FILAMENT_DIRECT = 10625.
-_FILAMENT_IBL = 10625.
-_DEFAULT_SKY_INTENSITY = 5000.
-_SRGB8 = np.rint(linear_to_srgb(np.minimum(1., np.arange(256)*_FIXED_CAMERA_GAIN/255.))*255.).astype(np.uint8)
+# Calibrate direct/IBL intensities to the native camera and linear albedo at
+# full RGB8 range. The sky has its own calibration. The old 8x gain *after*
+# readback amplified linear quantization to ~32 levels between black and white.
+_FILAMENT_DIRECT = 40000.
+_FILAMENT_IBL = 40000.
+_DEFAULT_SKY_INTENSITY = 40000.
+_SRGB8 = np.rint(linear_to_srgb(np.arange(256) / 255.) * 255.).astype(np.uint8)
 
 
 def _sky_ktx(rgb, gain):
@@ -36,14 +35,36 @@ def _sky_ktx(rgb, gain):
     return header + struct.pack("<I", rgba[0].nbytes) + rgba.tobytes()
 
 
+def _flex_attributes(vertices, faces, two_sided, smooth):
+    tri = vertices[faces].astype(np.float32)
+    normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+    if smooth:
+        # One area-weighted normal per simulation vertex; UV seams never
+        # enter the topology. Rebuild from current positions, not rest pose.
+        vn = np.column_stack([np.bincount(faces.ravel(), np.repeat(value, 3), minlength=len(vertices))
+                              for value in normal.T]).astype(np.float32)
+        vn /= np.maximum(np.linalg.norm(vn, axis=1, keepdims=True), 1e-20)
+        normals = vn[faces]
+    else:
+        normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-20)
+        normals = np.broadcast_to(normal[:, None], tri.shape)
+    if two_sided:
+        tri = np.concatenate((tri, tri[:, ::-1]))
+        normals = np.concatenate((normals, -normals[:, ::-1]))
+    count = 3 * len(tri)
+    return tri.tobytes() + normals.tobytes() + np.zeros((count, 2), np.float32).tobytes(), count
+
+
 class Filament:
-    def __init__(self, model, option, gpu, device, flexes=()):
+    def __init__(self, model, option, gpu, device, flexes=(), *, smooth=False):
         from mujoco import mjrf
 
         self.api = mjrf
         self.context, self.metadata = filament_context(self, gpu, device)
         self.resources = mjrf.ModelResources(self.context, model)
         self.scene = self.context.create_scene(mjrf.SceneParams())
+        self._ao_option = model.numeric("filament.ao.enabled").data
+        self._ao = bool(self._ao_option[0])
         self.scene.configure_from_model(model)
         self.lights = mjrf.ModelLights(self.scene, self.resources)
         self.renderables = mjrf.ModelRenderables(self.scene, self.resources)
@@ -68,10 +89,10 @@ class Filament:
                 continue
             radius = model.flex_radius[flex.id]
             _, f = surface_mesh(flex.rest, flex.origin, radius)
-            # Flat face normals, with explicit backfaces for thin cloth.
-            if flex.spec.representation == "cloth":
-                f = np.concatenate((f, f[:, ::-1]))
-            n = f.size
+            # Separate fronts and backs so opposite normals on thin cloth
+            # never cancel. Smooth mode still needs adapter-generated normals.
+            two_sided = flex.spec.representation == "cloth"
+            n = f.size * (2 if two_sided else 1)
             api = self.api
             attrs = [api.VertexAttribute(usage=getattr(api.VertexAttributeUsage, "VERTEX_ATTRIBUTE_USAGE_"+usage),
                                          type=api.VertexAttributeType.VERTEX_ATTRIBUTE_TYPE_FLOAT3)
@@ -84,22 +105,18 @@ class Filament:
             mesh = self.context.create_mesh(config)
             drawable = self.context.create_renderable(api.RenderableParams(cast_shadow=True, receive_shadow=True))
             drawable.set_material(api.Material(color=np.asarray(flex.spec.color, np.float32),
-                                    roughness=.8, segmentation_id=model.ngeom + flex.id + 1))
-            self._flex.append((flex, radius, f, config, mesh, drawable))
+                                    metallic=0., roughness=.8, segmentation_id=model.ngeom + flex.id + 1))
+            self._flex.append((flex, radius, f, two_sided, smooth, config, mesh, drawable))
 
     def _update_flex(self, data):
-        for flex, radius, faces, config, mesh, drawable in self._flex:
+        for flex, radius, faces, two_sided, smooth, config, mesh, drawable in self._flex:
             vertices, _ = surface_mesh(flex.rest, data.flexvert_xpos[flex.vertices], radius)
-            tri = vertices[faces].astype(np.float32)
-            normal = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
-            normal /= np.maximum(np.linalg.norm(normal, axis=1, keepdims=True), 1e-20)
-            packed = (tri.tobytes() + np.broadcast_to(normal[:, None], tri.shape).tobytes()
-                      + np.zeros((faces.size, 2), np.float32).tobytes())
+            packed, count = _flex_attributes(vertices, faces, two_sided, smooth)
             upload = self.api.MeshData(compute_bounds=True)
             upload.set_vertices(config, packed)
-            upload.set_indices(config, np.arange(faces.size, dtype=np.uint32).tobytes())
+            upload.set_indices(config, np.arange(count, dtype=np.uint32).tobytes())
             mesh.upload(upload)
-            drawable.set_mesh(mesh, 0, faces.size)
+            drawable.set_mesh(mesh, 0, count)
             if flex.id not in self._flex_added:
                 self.scene.add_renderable(drawable)
                 self._flex_added.add(flex.id)
@@ -150,6 +167,11 @@ class Filament:
             if native is not None:
                 native.set_active(False)
         dome = rig.dome if rig.dome is not None and rig.dome.intensity else None
+        occlusion = bool(dome is not None and dome.cast_shadows)
+        if occlusion != self._ao:
+            self._ao_option[0] = occlusion
+            self.scene.configure_from_model(model)
+            self._ao = occlusion
         ibl = self._image_light(dome, rig.exposure_ev100)
         self.has_background = rig.background is not None
         if self.has_background:
@@ -187,6 +209,11 @@ class Filament:
             native.set_color(light.color)
             strength = light.illuminance if isinstance(light, DistantLight) else candela(light)
             native.set_intensity(radiance_gain(strength, rig.exposure_ev100) * _FILAMENT_DIRECT)
+            native.set_cast_shadow(light.cast_shadows)
+            if isinstance(light, DistantLight):
+                # PCSS accepts a bulb radius, not an angular diameter. Use
+                # the angular half-width projected onto a unit-distance plane.
+                native.set_bulb_radius(tan(radians(light.angle) / 2))
             if isinstance(light, SpotLight):
                 native.set_cutoff(light.cone_angle)
                 native.set_softness(light.cone_softness)

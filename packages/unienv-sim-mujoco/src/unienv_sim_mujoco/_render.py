@@ -50,7 +50,13 @@ class ClassicGL:
         self._filament = None
         self._vis_option = mj.MjvOption()
         self._vis_option.sitegroup[:] = 0
-        self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXFACE] = True
+        shading = self.render_options.get("deformable_shading")
+        if shading not in (None, "flat", "smooth"):
+            raise ValueError("mujoco: deformable_shading must be smooth or flat")
+        self._filament_smooth = shading == "smooth"
+        classic_smooth = shading != "flat" and "gl" in self.graphics_paths
+        self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXSKIN] = classic_smooth
+        self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXFACE] = not classic_smooth
         self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXEDGE] = True
         self._debug = {}
         self._cameras = {c.name: c for c in scene.cameras}
@@ -69,6 +75,21 @@ class ClassicGL:
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
             light.active = False
+        if "filament" in self.render_plan.lighting:
+            # Public Filament model flags; the AO value can change per draw.
+            ao = self._spec.numeric("filament.ao.enabled")
+            if ao is None:
+                self._spec.add_numeric(name="filament.ao.enabled", data=[0.])
+            else:
+                ao.data = [0.]
+            # Portable base-color factors are linear; texture decoding is independent.
+            for name, data in (("shadows.type", "pcss"), ("material.base_color_type", "linear")):
+                name = f"filament.{name}"
+                text = self._spec.text(name)
+                if text is None:
+                    self._spec.add_text(name=name, data=data)
+                else:
+                    text.data = data
         for variant, plan in self.render_plan.lighting.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}
@@ -187,7 +208,8 @@ class ClassicGL:
         if variant == "filament":
             if self._filament is None:
                 from ._filament import Filament
-                self._filament = Filament(self._host, self._vis_option, self._gpu, self.graphics_paths[variant][1], self._flexes.values())
+                self._filament = Filament(self._host, self._vis_option, self._gpu, self.graphics_paths[variant][1],
+                                          self._flexes.values(), smooth=self._filament_smooth)
                 self._render_metadata[variant] = self._filament.metadata
             return self._filament
         w, h = camera.resolution

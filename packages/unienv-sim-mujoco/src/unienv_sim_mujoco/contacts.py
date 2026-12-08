@@ -5,7 +5,8 @@ from collections.abc import Sequence
 import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
-from unienv_sim.state.restitution import damping_ratio, restitution_coefficient
+from unienv_sim.state.restitution import restitution_coefficient
+from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_STIFFNESS
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
@@ -16,7 +17,7 @@ def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
     return np.flatnonzero((model.geom_bodyid == bid) & ((contype != 0) | (affinity != 0) | paired))
 
 
-def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, solref=None) -> np.ndarray:
+def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, solref=None, solimp=None) -> np.ndarray:
     gids = body_contact_geoms(model, bid, collision)
     if not len(gids):
         raise ValueError(f"{backend}: {prop} requires contact geoms on body {bid}")
@@ -24,24 +25,12 @@ def contact_geoms(model, bid: int, prop: str, backend: str, *, collision=None, s
         raise ValueError(f"{backend}: {prop} on explicitly paired contact geoms is unsupported")
     if prop == "restitution":
         values = model.geom_solref[gids] if solref is None else solref(gids)
-        if np.any(values <= 0):
-            raise ValueError(f"{backend}: restitution requires positive (time constant, damping ratio) solref")
+        positive = (values[..., 0] > 0) & (values[..., 1] > 0)
+        imp = model.geom_solimp[gids] if solimp is None else solimp(gids)
+        mapped = direct_restitution_mask(values, imp)
+        if np.any(~(positive | mapped)):
+            raise ValueError(f"{backend}: restitution cannot overwrite an authored direct-format solref")
     return gids
-
-
-def restitution_to_ratio(value, xp, *, tiny=None, tensor_pi=False):
-    """Map restitution to a positive-format solref damping ratio.
-
-    Only the device adapters floor small values. Warp's Torch path also
-    needs a same-device tensor for the other operand to hypot.
-    """
-    if tiny is None:
-        safe = xp.where(value == 0, 1., value)
-    else:
-        safe = value.clamp(min=tiny) if tensor_pi else xp.maximum(value, tiny)
-    log = -xp.log(safe)
-    pi = xp.full_like(log, xp.pi) if tensor_pi else xp.pi
-    return xp.where(value == 0, 1., damping_ratio(log, hypot=xp.hypot, half_period_angle=pi))
 
 
 def ratio_to_restitution(ratio, xp, *, tiny=None):
@@ -60,6 +49,117 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
         return restitution_coefficient(ratio, (1 - ratio.square()).sqrt(), exp=xp.exp)
     denom = xp.sqrt(xp.maximum(1 - ratio * ratio, tiny))
     return xp.where(ratio < 1, restitution_coefficient(ratio, denom, exp=xp.exp), 0.)
+
+
+def direct_restitution_mask(solref, solimp, xp=np):
+    """Identify our direct format without treating arbitrary native damping as restitution."""
+    # Equivalent to default isclose tolerances, including Torch, whose
+    # isclose does not accept Python scalars as its reference argument.
+    imp = ((xp.abs(solimp[..., 0] - .995) <= 9.96e-6) & (xp.abs(solimp[..., 1] - .995) <= 9.96e-6)
+           & (xp.abs(solimp[..., 2] - .001) <= 2e-8))
+    return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
+
+
+WARP_CONDITIONING_REMEDIES = "select cone='elliptic', use solver='CG', or tune impratio (lowering it reduces these row weights)"
+
+
+def uses_pyramidal_newton(model):
+    from .model import mj
+
+    return model.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL and model.opt.solver == mj.mjtSolver.mjSOL_NEWTON
+
+
+def low_friction_pairs(model, floor):
+    """Screen potential rigid contacts using the compiled model's public fields.
+
+    Only pairs that could mix below the floor are enumerated: a low-friction
+    geom can win by priority, or both geoms must be low at equal priority.
+    Broad phase, parked rows and subsequently edited friction are not modeled.
+    """
+    from .model import mj
+
+    if model.opt.disableflags & (mj.mjtDisableBit.mjDSBL_CONTACT | mj.mjtDisableBit.mjDSBL_CONSTRAINT):
+        return
+    sliding = model.geom_friction[:, 0]
+    priority = model.geom_priority
+    excluded = set(model.exclude_signature)
+    explicit = {tuple(sorted((int(a), int(b)))) for a, b in zip(model.pair_geom1, model.pair_geom2)}
+    for i, (a, b) in enumerate(zip(model.pair_geom1, model.pair_geom2)):
+        if model.pair_dim[i] > 1 and model.pair_friction[i, 0] < floor:
+            yield int(a), int(b), float(model.pair_friction[i, 0])
+    body = model.geom_bodyid
+    weld = model.body_weldid[body]
+    parent = model.body_weldid[model.body_parentid[weld]]
+    dofs = model.body_dofnum[weld]
+    group, accepts = model.geom_contype, model.geom_conaffinity
+    dim = model.geom_condim
+    filter_parent = not model.opt.disableflags & mj.mjtDisableBit.mjDSBL_FILTERPARENT
+    low = (sliding < floor) & ((group != 0) | (accepts != 0))
+    indices = np.arange(model.ngeom) if low.any() else None
+    for a in np.flatnonzero(low):
+        lower = (priority < priority[a]) & (dim[a] > 1)
+        equal = (priority == priority[a]) & (sliding < floor) & (indices > a)
+        equal &= (dim > 1) | (dim[a] > 1)
+        eligible = (lower | equal) & (((group[a] & accepts) | (accepts[a] & group)) != 0)
+        eligible &= (weld[a] != weld) & ((dofs[a] != 0) | (dofs != 0))
+        if filter_parent and weld[a] != 0:
+            eligible &= (weld == 0) | ((parent != weld[a]) & (parent[a] != weld))
+        if model.geom_type[a] == mj.mjtGeom.mjGEOM_PLANE:
+            eligible &= model.geom_type != mj.mjtGeom.mjGEOM_PLANE
+        for b in np.flatnonzero(eligible):
+            if tuple(sorted((a, b))) in explicit or (min(body[a], body[b]) << 16) + max(body[a], body[b]) in excluded:
+                continue
+            yield int(a), int(b), float(sliding[a] if priority[a] > priority[b] else max(sliding[a], sliding[b]))
+
+
+def warn_warp_contact_conditioning(model, backend):
+    """Warn once per build; the single-box calibration is a heuristic, not a stability bound."""
+    if not uses_pyramidal_newton(model):
+        return
+    from warnings import warn
+
+    floor = .025 * np.sqrt(float(model.opt.impratio))
+    pair = next(low_friction_pairs(model, floor), None)
+    if pair is not None:
+        a, b, mu = pair
+        warn(f"{backend}: float32 Newton conditioning with the pyramidal cone: geoms "
+             f"{model.geom(a).name or a!r} and {model.geom(b).name or b!r} mix to sliding friction {mu:g}, "
+             f"below the heuristic {floor:.4g}. The solve may become non-finite; {WARP_CONDITIONING_REMEDIES}. "
+             "Enable adapter debug_checks to diagnose non-finite state at observation.", RuntimeWarning, stacklevel=3)
+
+
+def check_warp_state(finite, backend, *, pyramidal_newton):
+    if not finite:
+        from unienv_sim.errors import UnienvSimError
+
+        message = f"{backend}: observed non-finite physics state; reset or reload the world."
+        if pyramidal_newton:
+            message += f" For poorly conditioned pyramidal Newton contacts, {WARP_CONDITIONING_REMEDIES}."
+        raise UnienvSimError(message)
+
+
+def read_restitution(solref, timestep, xp, *, tiny=None):
+    """Read canonical writes and retain legacy positive-format native reads."""
+    direct = solref[..., 0] <= 0
+    damping = solref[..., 1]
+    old = ratio_to_restitution(xp.where(direct, 1., damping), xp, tiny=tiny)
+    return xp.where(direct, xp.maximum(-damping * timestep - 1., xp.zeros_like(damping)), old)
+
+
+PARKED_PAIR_MARGIN = -1e8
+
+
+def parked_pair_groups(model, parts):
+    """Group explicit pairs by their parkable endpoint(s), after native binding."""
+    if not model.npair:
+        return ()
+    owner = {int(geom): part.key for part in parts for geom in part.gids}
+    groups = {}
+    for i, (g1, g2) in enumerate(zip(model.pair_geom1, model.pair_geom2)):
+        owners = tuple(sorted({owner[g] for g in (g1, g2) if g in owner}))
+        if owners:
+            groups.setdefault(owners, []).append(i)
+    return tuple((keys, np.asarray(ids, dtype=np.intp)) for keys, ids in groups.items())
 
 
 class FamilyContact(ContactContract):

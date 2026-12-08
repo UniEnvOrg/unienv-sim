@@ -300,6 +300,46 @@ def test_parked_choices_are_frozen_across_substeps():
         w.close()
 
 
+@needs_gpu
+def test_parked_choices_filter_contacts_per_row(tmp_path):
+    from unienv_sim import ObjectSlot
+    import warp as wp
+
+    # A downward-facing native plane penetrates the old parking positions.
+    # Also deliberately park a choice on top of the *active* choice.
+    ceiling = tmp_path / 'ceiling.xml'
+    ceiling.write_text('<mujoco><worldbody><geom name="ceiling" type="plane" '
+                       'pos="0 0 1" quat="0 1 0 0" size="0 0 .1"/></worldbody></mujoco>')
+    box = asset('box.urdf')
+    w = initialize(make_world(SceneSpec(.002, objects=[ObjectSpec('ceiling', str(ceiling), fixed=True)],
+        slots=[ObjectSlot('slot', [ObjectSpec(name, box, Pose((0, 0, .95))) for name in ('a', 'b')],
+                          mode='park', p=[1, 0])]), physics='mjwarp', num_envs=3))
+    try:
+        m, d = w.native
+        wp.synchronize()
+        original = w.state(include_native=True)
+        both = torch.tensor([[0, 0, .95, 1, 0, 0, 0]] * 2, device=w.device)
+        w.park_slot_choice('slot', 1, both, [True, False, True])
+        w.write_state({'slot': {'choice': [1]}}, mask=[False, True, False])
+        w.step()
+        wp.synchronize()
+        n = int(wp.to_torch(d.nacon)[0])
+        geoms = wp.to_torch(d.contact.geom)[:n].cpu().numpy()
+        worlds = wp.to_torch(d.contact.worldid)[:n].cpu().numpy()
+        for row, active in enumerate((0, 1, 0)):
+            mine = geoms[worlds == row]
+            assert len(mine) > 0, (row, geoms, worlds)
+            assert np.isin(mine, w._slots['slot'][active].gids).any()
+            assert not np.isin(mine, w._slots['slot'][1-active].gids).any()
+        after = wp.to_torch(m.geom_margin).clone()
+        w.write_state({'slot': {'choice': [0]}}, mask=[False, True, False])
+        w.write_state(original)
+        torch.testing.assert_close(wp.to_torch(m.geom_margin)[0], after[0], rtol=0, atol=0)
+        torch.testing.assert_close(wp.to_torch(m.geom_margin)[1], after[0], rtol=0, atol=0)
+    finally:
+        w.close()
+
+
 @pytest.mark.parametrize("physics", ["mjwarp", "reference"])
 @pytest.mark.parametrize("output", sorted(SEG_OUTPUTS))
 def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, output):
@@ -340,3 +380,97 @@ def test_static_render_reuses_transforms_and_power_of_two_mask_contexts(monkeypa
         assert len(calls) == 1
     finally:
         world.close()
+
+
+@needs_gpu
+def test_phong_material_factors_change_pixels_and_report_mapping():
+    from unienv_sim import Asset, DistantLight
+    from unienv_sim.assets import AssetIR, Box, Link, PBRMaterial, VisualGeom
+    from unienv_sim.conformance.helpers import lighting_camera
+
+    baseline = PBRMaterial(base_color=(.25,.22,.2,1.), metallic=.2, roughness=.8)
+    specs = {'base': baseline, 'metal': replace(baseline, metallic=1.),
+             'rough': replace(baseline, roughness=.1), 'emit': replace(baseline, emissive=(.0, .0, .8))}
+    assets = [ObjectSpec(name, Asset(AssetIR(name, 'box', (Link('box', visuals=(VisualGeom('panel',
+                 Box((.15,.15,.02)), material=mat),)),))), fixed=True, pose=Pose(((i-1.5)*.22, 0., 0.)))
+              for i, (name, mat) in enumerate(specs.items())]
+    cam = replace(lighting_camera('mjwarp.raytrace'), resolution=(96, 48), intrinsics=Intrinsics(170, 170, 48, 24))
+    light = Lighting(lights=[DistantLight('key', pose=Pose(quat=(.9962, 0, .0872, 0)), illuminance=1200.,
+                                          cast_shadows=False)], dome=None)
+    w = initialize(make_world(SceneSpec(.02, objects=assets, lighting=light, cameras=[cam]),
+                              physics='mjwarp', render='mjwarp'))
+    try:
+        pipe = w.render_pipeline
+        image = pipe.render(['camera'])['camera']['rgb'][0].cpu().numpy()
+        samples = [image[22:26, x-2:x+3].mean(axis=(0, 1)) for x in (20, 39, 57, 76)]
+        rows = pipe.output_metadata('camera', 'rgb')['materials']
+        for i, (name, channel, expected) in enumerate((('metal', 'metallic', 'mapped'),
+                ('rough', 'roughness', 'mapped'), ('emit', 'emissive', 'approximated')), 1):
+            assert np.linalg.norm(samples[i] - samples[0]) > 3, (name, samples)
+            decisions = {entry['feature']: entry['category'] for entry in rows[name]['box/panel']['fallback_items']}
+            assert decisions['material.' + channel] == expected, decisions
+    finally:
+        w.close()
+
+
+@needs_gpu
+def test_explicit_pair_with_parked_endpoints_filters_solver_per_world(tmp_path):
+    from unienv_sim import NativeElement, ObjectSlot, PhysicsSpec
+    import warp as wp
+
+    ball = tmp_path / 'ball.xml'
+    ball.write_text('<mujoco><worldbody><geom name="collider" size=".1" '
+                    'contype="0" conaffinity="0" mass="1"/></worldbody></mujoco>')
+
+    def pair(ctx, _):
+        return ctx.builder.add_pair(name='authored', geomname1='__entity0:collider',
+                                    geomname2='__entity2:collider', margin=.01)
+
+    # Fixed choices can be physically co-located with their active twin even
+    # during substeps. The only contact in the scene is the explicit pair.
+    slots = [ObjectSlot('surface', [ObjectSpec(c, str(ball), fixed=True) for c in ('hit', 'other')],
+                        mode='park', p=[1, 0]),
+             ObjectSlot('probe', [ObjectSpec(c, str(ball)) for c in ('hit', 'other')],
+                        mode='park', p=[1, 0], pose=Pose((0, 0, .18)))]
+    scene = SceneSpec(.002, physics=PhysicsSpec(gravity=(0., 0., 0.)), slots=slots,
+                      native_elements=[NativeElement('pair', 'mjwarp', 'pair', callback=pair)])
+    world = initialize(make_world(scene, physics='mjwarp', num_envs=3))
+    try:
+        world.write_state({'surface': {'choice': [1]}}, [False, True, False])
+        world.park_slot_choice('surface', 0, [[0., 0., 0., 1., 0., 0., 0.]], [False, True, False])
+        world.write_state({'probe': {'choice': [1]}}, [False, False, True])
+        model, _ = world.native
+        torch.testing.assert_close(wp.to_torch(model.pair_margin)[:, 0].cpu(), torch.tensor([.01, -1e8, -1e8]))
+        world.step()
+        speed = world.state()['probe']['root_twist'][:, 2].cpu()
+        assert float(speed[0]) > .01
+        torch.testing.assert_close(speed[1:], torch.zeros(2))
+        world.write_state({'surface': {'choice': [0]}, 'probe': {'choice': [1]}}, [False, True, False])
+        assert float(wp.to_torch(model.pair_margin)[1, 0]) < 0.
+        world.write_state({'probe': {'choice': [0]}}, [False, True, False])
+        assert float(wp.to_torch(model.pair_margin)[1, 0]) == pytest.approx(.01)
+    finally:
+        world.close()
+
+
+@needs_gpu
+@pytest.mark.parametrize('geometry,tilt', [('sphere', 0.), ('box', 0.), ('box', .4), ('edge', .4)])
+@pytest.mark.parametrize('dt', [.001, .002, .004])
+@pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
+def test_mjwarp_direct_restitution_impact_matrix(geometry, tilt, dt, cone):
+    import runpy
+    from pathlib import Path
+
+    # Exercise exactly the same portable fixtures and assertions as CPU MuJoCo.
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    runpy.run_path(str(suite))['test_direct_restitution_batched_impact']('mjwarp', geometry, tilt, dt, cone)
+
+
+@needs_gpu
+@pytest.mark.parametrize('debug', [False, True])
+def test_mjwarp_debug_state_checks_are_opt_in(debug):
+    import runpy
+    from pathlib import Path
+
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    runpy.run_path(str(suite))['check_debug_state']('mjwarp', debug)

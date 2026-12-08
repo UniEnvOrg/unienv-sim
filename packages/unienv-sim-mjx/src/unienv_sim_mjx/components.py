@@ -4,15 +4,19 @@ import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
+from unienv_sim.errors import UnienvSimError
+from unienv_sim.assets.exporters.mjcf import (
+    DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
+)
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
+    body_contact_geoms,
     contact_geoms,
-    ratio_to_restitution,
-    restitution_to_ratio,
+    read_restitution,
 )
 
-from .functional import put_properties, select_rows
+from .functional import put_properties
 
 
 def _part(world, entity):
@@ -28,6 +32,15 @@ def _contact_space(world, names, dtype):
         metadata=metadata("contact_force", frame="world", units=["N"] * 3, body_names=list(names)))}, device=device)
 
 
+def declare_contact(world, entity, bodies=None):
+    """Reserve Warp contact sensors before a functional rollout is compiled."""
+    bodies = None if bodies is None else tuple(bodies)
+    if not getattr(world, "scene_frozen", True):
+        world.bind_on_freeze(lambda backend: backend.declare_contact(entity, bodies))
+    else:
+        world.declare_contact(entity, bodies)
+
+
 class FuncContact(FuncWorldNode):
     """Pure Contact node, exposing world-frame force on canonical bodies."""
 
@@ -37,6 +50,14 @@ class FuncContact(FuncWorldNode):
         names = p.index.body_names if bodies is None else tuple(bodies)
         self.ids = np.asarray([p.index.native_body_ids[p.index.body_names.index(b)] for b in names], dtype=int)
         self.observation_space = _contact_space(world, names, world.model.qpos0.dtype)
+        if world._warp:
+            missing = [bid for bid in self.ids if bid >= 0 and world._contact_sensor_addresses[bid] < 0
+                       and len(body_contact_geoms(world.host_template, bid))]
+            if missing:
+                raise UnienvSimError("mjx-warp: call declare_contact(world, entity, bodies) before compiling "
+                                     "to use FuncContact on these bodies")
+            self._read = world.contact_reader(self.ids)
+            self._rows = jax.device_put(np.arange(world.batch_size, dtype=np.int32), world.device)
 
     def initial(self, world_state, **kwargs):
         return world_state, None
@@ -45,12 +66,21 @@ class FuncContact(FuncWorldNode):
         return world_state, None
 
     def get_observation(self, world_state, node_state=None):
+        if self.world._warp:
+            return {"net_force": self.read_warp(world_state, self._rows)}
         force = self.world._contacts(world_state.data)[:, np.maximum(self.ids, 0)]
         valid = world_state.contact_valid[:, None, None] & (self.ids >= 0)[None, :, None]
         return {"net_force": jnp.where(valid, force, jnp.nan)}
 
 
+    def read_warp(self, state, rows):
+        return self._read(state.data, state.contact_valid, rows)
+
+
 class Contact(FamilyContact):
+    def __init__(self, world, name, entity, bodies=None):
+        super().__init__(world, name, entity, bodies)
+        declare_contact(world, entity, self.bodies)
 
     def after_reload(self, *, priority=-50, mask=None):
         self.functional = FuncContact(self.world.func_world, self.name, self.entity, self.bodies)
@@ -58,6 +88,17 @@ class Contact(FamilyContact):
 
     def get_observation(self, mask=None):
         state = self.world._require_state()
+        if self.world.func_world._warp:
+            if mask is not None:
+                rows = jax.device_put(np.asarray(self.world.env_ids(mask), dtype=np.int32), self.world.device)
+                return {"net_force": self.functional.read_warp(state, rows)}
+            if self.world._contact_cache is None or self.world._contact_cache[0] is not state:
+                self.world._contact_cache = state, {}
+            cache = self.world._contact_cache[1]
+            key = tuple(self.functional.ids)
+            if key not in cache:
+                cache[key] = self.functional.read_warp(state, self.functional._rows)
+            return {"net_force": cache[key]}
         if self.world._contact_cache is None or self.world._contact_cache[0] is not state:
             self.world._contact_cache = state, self.world.func_world._contacts(state.data)
         force = self.world._contact_cache[1][:, np.maximum(self.functional.ids, 0)]
@@ -71,8 +112,20 @@ def _columns(host, bids, prop):
         return [("body_mass", (int(bid),)) for bid in bids]
     if prop not in {"friction", "restitution"}:
         raise ValueError(f"mjx: unknown BodyProperties property {prop!r}")
-    name, comp = ("geom_friction", 0) if prop == "friction" else ("geom_solref", 1)
-    return [(name, (contact_geoms(host, bid, prop, "mjx"), comp)) for bid in bids]
+    geoms = [contact_geoms(host, bid, prop, "mjx") for bid in bids]
+    if prop == "friction":
+        return [("geom_friction", (gids, 0)) for gids in geoms]
+    return [("geom_solref", (gids,)) for gids in geoms]
+
+
+def _coefficient_writes(name, index, value, timestep, xp):
+    value = xp.broadcast_to(value[:, None], (len(value), len(index[0])))
+    if name == "geom_friction":
+        return [(name, index, value)]
+    solref = xp.stack((xp.full_like(value, -DIRECT_RESTITUTION_STIFFNESS),
+                       direct_restitution_damping(value, timestep)), axis=-1)
+    solimp = xp.broadcast_to(xp.asarray(DIRECT_RESTITUTION_IMPEDANCE, dtype=value.dtype), (*value.shape, 5))
+    return [(name, index, solref), ("geom_solimp", index, solimp)]
 
 
 def property_columns(host, bids, prop, values):
@@ -90,11 +143,9 @@ def property_columns(host, bids, prop, values):
                 raise ValueError("mjx: cannot add or remove an inertial body")
             if not inertial:
                 continue
+            writes.append((name, index, v))
         else:
-            if prop == "restitution":
-                v = restitution_to_ratio(v, np, tiny=np.finfo(float).tiny)
-            v = np.broadcast_to(v[:, None], (len(v), len(index[0])))
-        writes.append((name, index, v))
+            writes.extend(_coefficient_writes(name, index, v, host.opt.timestep, np))
     return writes
 
 
@@ -129,7 +180,7 @@ class FuncBodyProperties(FuncWorldNode):
                 values.append(x if bid >= 0 else jnp.zeros_like(x))
             else:
                 if self.prop == "restitution":
-                    x = ratio_to_restitution(x, jnp, tiny=jnp.finfo(x.dtype).tiny)
+                    x = read_restitution(x, self.world.world_subtimestep, jnp, tiny=jnp.finfo(x.dtype).tiny)
                 values.append(jnp.where(jnp.all(x == x[:, :1], axis=-1), x[:, 0], jnp.nan))
         return jnp.stack(values, axis=1)
 
@@ -139,16 +190,13 @@ class FuncBodyProperties(FuncWorldNode):
             if self.prop == "mass" and (bid < 0 or self.world.host_template.body_mass[bid] <= 0):
                 continue
             value = values[:, i]
-            if self.prop != "mass":
-                if self.prop == "restitution":
-                    value = restitution_to_ratio(value, jnp, tiny=jnp.finfo(value.dtype).tiny)
-                value = jnp.broadcast_to(value[:, None], (len(value), len(idx[0])))
-            writes.append((name, idx, value))
+            if self.prop == "mass":
+                writes.append((name, idx, value))
+            else:
+                writes.extend(_coefficient_writes(name, idx, value, self.world.world_subtimestep, jnp))
         result = put_properties(state, writes, mask)
         if self.prop == "mass" and writes:
-            params = self.world._update_constants(result.parameters)
-            if mask is not None:
-                params = jax.tree.map(lambda a, b: select_rows(a, b, mask), result.parameters, params)
+            params = self.world._update_constants(result.parameters, mask)
             result = result._replace(parameters=params)
         return result
 
@@ -157,7 +205,8 @@ class FuncBodyProperties(FuncWorldNode):
         expected = (self.world.batch_size, len(self.bids))
         if values.shape != expected:
             raise ValueError(f"mjx: expected body properties of shape {expected}, got {values.shape}")
-        return self._set(state, values, self.world._mask(mask))
+        mask = self.world._mask(mask)
+        return self._set(state, values, mask)
 
 
 class BodyProperties(FamilyBodyProperties):

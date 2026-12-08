@@ -52,6 +52,39 @@ def mesh_parts(self, key, ir, path, target, handle, authored, visual_names, fing
     return result
 
 
+def apply_gltf_occlusion(material):
+    """Wire the Blender glTF importer's export-only AO input into the diffuse color."""
+    tree = material.node_tree
+    if tree is None:
+        return False
+    ao = next((node.inputs.get('Occlusion') for node in tree.nodes
+               if node.type == 'GROUP' and node.node_tree is not None
+               and node.node_tree.name == 'glTF Material Output'), None)
+    if ao is None or not ao.is_linked:
+        return False
+    output = next((node for node in tree.nodes if node.type == 'OUTPUT_MATERIAL' and node.is_active_output), None)
+    if output is None or not output.inputs['Surface'].is_linked:
+        return False
+    shader = output.inputs['Surface'].links[0].from_node
+    # The native glTF unlit / legacy specular-glossiness extensions can use
+    # different shader roots. Do not change their shader graph.
+    if shader.type != 'BSDF_PRINCIPLED':
+        return False
+    base = shader.inputs['Base Color']
+    if not any(node.label == 'UniEnv glTF occlusion' for node in tree.nodes):
+        multiply = tree.nodes.new('ShaderNodeMixRGB')
+        multiply.label = 'UniEnv glTF occlusion'
+        multiply.blend_type = 'MULTIPLY'
+        multiply.inputs[0].default_value = 1.
+        if base.is_linked:
+            tree.links.new(base.links[0].from_socket, multiply.inputs[1])
+        else:
+            multiply.inputs[1].default_value = base.default_value
+        tree.links.new(ao.links[0].from_socket, multiply.inputs[2])
+        tree.links.new(multiply.outputs[0], base)
+    return True
+
+
 def import_splat(self, spec):
     bpy, scene = self._bpy, self._scene
     path = Path(spec.file).expanduser()

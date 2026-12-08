@@ -43,6 +43,32 @@ def _restore_values(template, stored):
     return np.asarray([stored], dtype=template.dtype)
 
 
+def _packet_space(tree):
+    from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
+
+    if isinstance(tree, Mapping):
+        return DictSpace(NP, {k: _packet_space(v) for k, v in tree.items()})
+    if tree.dtype.kind == "b":
+        return BinarySpace(NP, shape=tree.shape)
+    low, high = ((np.iinfo(tree.dtype).min, np.iinfo(tree.dtype).max) if tree.dtype.kind in "iu" else (-np.inf, np.inf))
+    return BoxSpace(NP, shape=tree.shape, dtype=tree.dtype, low=low, high=high)
+
+
+def _sample_row(tree, i):
+    if isinstance(tree, Mapping):
+        return {k: _sample_row(value, i) for k, value in tree.items()}
+    return tree[i:i+1]
+
+
+def _stack_rows(rows):
+    first = rows[0]
+    if isinstance(first, Mapping):
+        if any(row.keys() != first.keys() for row in rows):
+            raise ValueError("Playback rows have different state keys")
+        return {key: _stack_rows([row[key] for row in rows]) for key in first}
+    return np.concatenate(rows, axis=0)
+
+
 def restore_effective_asset_irs(world):
     """Reproduce uniform recorded instance scale for the playback renderer or viewer."""
     from ..assets.scaling import scale_ir
@@ -66,22 +92,38 @@ class EpisodeRenderer:
     on the original RGB cameras; ``outputs`` can explicitly route other passes
     as ``camera -> {output: renderer or None}``. The original scene's native
     elements are not re-instantiated in the render-only role.
+
+    ``batch`` optionally supplies aligned episode rows from the same scene.
+    ``frame_packet(source, index)`` may provide canonical L0 packets from a
+    different replay source; the initial packet has ``index=None``. ``local``
+    bypasses configured remote hosts for tools that need renderer-native data.
     """
 
-    def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None, native_replay=None):
+    def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None,
+                 native_replay=None, batch=None, frame_packet=None, fallback_camera=None, local=False):
         from unienv_interface.space.space_utils.batch_utils import batch_space
 
         from ..assets._resources import fingerprint
         from ..plugins import BackendSpec, PhysicsRole, backends
         from ..world._compose import _compose_playback
-        from ..world.make import _resolve_host_placement
+        from ..world.make import _HostPlacement, _resolve_host_placement
 
-        self.episode, self.native_replay = episode, native_replay
-        if native_replay is not None and native_replay.episode is not episode:
-            raise ValueError("native_replay must be bound to the supplied episode")
-        if episode.metadata.get("canonical") is False and native_replay is None:
+        self.episode = episode
+        self.episodes = tuple(batch) if batch is not None else (episode,)
+        self._frame_packet = frame_packet or (lambda source, index: source.initial if index is None else source.frame(index)["state"])
+        if not self.episodes:
+            raise ValueError("Episode renderer needs at least one source row")
+        if native_replay is not None:
+            if native_replay.episode is not episode:
+                raise ValueError("native_replay must be bound to the supplied episode")
+            if batch is not None or frame_packet is not None:
+                raise ValueError("Supply either NativeReplay or custom frame packets, not both")
+            self._frame_packet = lambda source, index: self._native_frame_packet(native_replay, index)
+        if frame_packet is None and native_replay is None and episode.metadata.get("canonical") is False:
             raise ValueError("Native-only playback requires a compiled NativeReplay")
         scene = episode.scene()
+        if not scene.cameras and fallback_camera is not None:
+            scene = replace(scene, cameras=(fallback_camera,))
         if outputs is None:
             outputs = {camera.name: {"rgb": renderer} for camera in scene.cameras if "rgb" in camera.outputs}
         current = {cam.name: cam for cam in scene.cameras}
@@ -96,41 +138,64 @@ class EpisodeRenderer:
             "unienv_sim.recording.render:_PlaybackWorld", _PlaybackWorld.capabilities, ()))
         world = _compose_playback(scene, spec=spec, discovered=backends(), device=device,
                                   seed=episode.metadata["seed"]["world"], render_options=render_options,
-                                  placement=_resolve_host_placement(spec, backend, None, render_host),
-                                  slot_modes=episode.metadata["slot_modes"])
+                                  placement=(_HostPlacement(None, None, backend, None, {}) if local else
+                                             _resolve_host_placement(spec, backend, None, render_host)),
+                                  slot_modes=episode.metadata["slot_modes"], num_envs=len(self.episodes))
         self.world, self.cameras = world, tuple(outputs)
         try:
             if native_replay is None:
-                for name, data in episode.metadata["assets"]["physics"].items():
-                    if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
-                        raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
-            world._playback_space = batch_space(episode.state_space, 1) if native_replay is None else batch_space(
-                singleton_space(native_replay.world.state_space), 1)
-            world._packet = self._physics_packet(episode.initial)
+                for source in self.episodes:
+                    for name, data in source.metadata["assets"]["physics"].items():
+                        if fingerprint(world.physics_assets[name].ir) != data["content_hash"]:
+                            raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash")
+            world._packet = self._frame_rows(None, "physics")
+            space = (getattr(episode, "state_space", None) if native_replay is None else
+                     singleton_space(native_replay.world.state_space))
+            world._playback_space = (batch_space(space, len(self.episodes)) if space is not None else
+                                     _packet_space(world._packet))
             sampled = world.sampler.sample("build").values
-            world._scene_values = _restore_values(sampled, episode.metadata["sampled_scene"])
-            restore_effective_asset_irs(world)
+            rows = [_restore_values({key: _sample_row(value, i) for key, value in sampled.items()},
+                                   source.metadata["sampled_scene"]) for i, source in enumerate(self.episodes)]
+            world._scene_values = _stack_rows(rows)
+            if len(self.episodes) == 1:
+                restore_effective_asset_irs(world)
             world.render_pipeline._build(world.sampled_scene())
             world._compiled = True  # render resources only
         except BaseException:
             world.close()
             raise
 
-    def _physics_packet(self, packet):
-        if self.native_replay is None:
-            return _array_tree(packet["physics"], NP, None, batch=True)
-        self.native_replay._restore_packet(packet)
-        return {entity: {key: to_numpy(v) for key, v in fields.items() if not isinstance(v, Mapping)}
-                for entity, fields in self.native_replay.state().items()}
+    def _native_frame_packet(self, replay, index):
+        packet = self.episode.initial if index is None else self.episode.frame(index)["state"]
+        replay._restore_packet(packet)
+        physics = {entity: {key: to_numpy(v)[0] for key, v in fields.items() if not isinstance(v, Mapping)}
+                   for entity, fields in replay.state().items()}
+        return {**packet, "physics": physics}
+
+    def _frame_rows(self, index, key, packets=None):
+        if packets is None:
+            packets = [self._frame_packet(source, index) for source in self.episodes]
+        return _stack_rows([_array_tree(packet[key], NP, None, batch=True) for packet in packets])
+
+    def prepare(self, index):
+        """Install one frame's L0 and runtime render values without drawing."""
+        packets = [self._frame_packet(source, index) for source in self.episodes]
+        for i, packet in enumerate(packets):
+            if "render" in packet:
+                self.world.render_pipeline.write_render_state(
+                    _array_tree(packet["render"], NP, None, batch=True),
+                    mask=None if len(packets) == 1 else np.arange(len(packets)) == i)
+        self.world._packet = self._frame_rows(index, "physics", packets)
+
+    def sync(self, renderer):
+        """Sync a local playback renderer with the prepared L0 frame, without drawing."""
+        self.world.render_pipeline._flush_runtime(renderer)
+        renderer.sync(self.world.state())
 
     def seek(self, index):
         """Render frame ``index`` (``None``: the pre-action state)."""
-        packet = self.episode.initial if index is None else self.episode.frame(index)["state"]
-        pipe = self.world.render_pipeline
-        if "render" in packet:
-            pipe.write_render_state(_array_tree(packet["render"], NP, None, batch=True))
-        self.world._packet = self._physics_packet(packet)
-        return pipe.render(self.cameras)
+        self.prepare(index)
+        return self.world.render_pipeline.render(self.cameras)
 
     def close(self):
         self.world.close()

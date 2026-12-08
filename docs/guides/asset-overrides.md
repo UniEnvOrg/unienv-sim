@@ -73,8 +73,10 @@ are also visible in `world.sampled_scene().values[entity]["overrides"]`.
 | `actuator.velocity_limit` (velocity command clamp) | — | Yes | — |
 
 Inertial edits require a native link with inertia. The MuJoCo-family adapters cannot edit contact
-coefficients overridden by explicit native contact pairs; restitution uses the solver's positive
-`solref` approximation and must be below one. Genesis supports static restitution as an approximation through native contact damping,
+coefficients overridden by explicit native contact pairs. MuJoCo, MJWarp and
+MJX use direct `solref` at the physics substep with stiff `solimp`; restitution
+must be below one. MJX-JAX float32 is sensitive to stiff contact solves (see
+[precision notes](../backends/mjx.md)). Genesis supports static restitution as an approximation through native contact damping,
 but cannot sample it per environment. Genesis keeps independently sampled collision sources separated
 through convex cooking. A per-geom override takes precedence over a link-wide draw for that
 collision source. `joint.default_position`

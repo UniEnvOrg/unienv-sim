@@ -54,6 +54,7 @@ DOC_ORDER = {
     "guides/debug-drawing-and-viewer.md": "Debug Drawing and the Viewer",
     "guides/eef-control.md": "End-Effector Control",
     "guides/recording.md": "Recording and Replay",
+    "guides/blender-recording-export.md": "Edit a Recording in Blender",
     "guides/remote-hosting.md": "Remote Hosting",
     "guides/native-options.md": "Native Simulator Options",
     "backends/index.md": "Backends",

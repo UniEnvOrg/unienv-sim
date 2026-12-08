@@ -311,6 +311,7 @@
   },
   "physics_adapter_keys": [
     "cone",
+    "debug_checks",
     "defer_step_graph",
     "impratio",
     "integrator",

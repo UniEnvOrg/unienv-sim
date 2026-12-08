@@ -9,7 +9,7 @@ from .sim_world import SimWorld
 class _ComposedWorld:
     """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
 
-    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None):
+    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None, *, options=None):
         # Names private to the proxy must not shadow plugin fields (e.g. Genesis
         # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
         # write and read the same backend fields whether using the proxy or the
@@ -21,9 +21,11 @@ class _ComposedWorld:
         self._composed_viz = Viz(num_envs)
         self._composed_sensor_choices = {}
         self._composed_scene_checks = []
+        self._composed_bindings = []
         self._composed_sensor_nodes = {}
         self._composed_report = BuildReport()
         self._composed_default_renderer = default_renderer
+        self._composed_options = options
 
     @property
     def hosted_physics(self):
@@ -46,7 +48,15 @@ class _ComposedWorld:
 
     @property
     def capabilities(self):
-        return self._composed_spec.physics.capabilities
+        world = self._composed_world
+        if world is not None:
+            return world.capabilities
+        spec = self._composed_spec
+        if spec.physics.select_capabilities is not None:
+            from ._compose import _select_scene_physics_spec
+
+            spec = _select_scene_physics_spec(spec, self.scene.physics, self._composed_options or {})
+        return spec.physics.capabilities
 
     @property
     def batch_size(self):
@@ -71,15 +81,27 @@ class _ComposedWorld:
                      if route and route != "overlay")
         return tuple(dict.fromkeys(name for name in names if name is not None))
 
+    def bind_on_freeze(self, callback):
+        """Give a declaration the concrete backend once the authored scene is frozen."""
+        if self._composed_world is None:
+            self._composed_bindings.append(callback)
+        else:
+            callback(self._composed_world)
+
     def freeze_scene(self):
         if self._composed_world is None:
             ledger = self._composed_report
             ledger.begin()
+            world = None
             try:
                 world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
                                              self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
                 world._adopt_ledger(ledger)
+                for bind in self._composed_bindings:
+                    bind(world)
             except Exception as exc:
+                if world is not None:
+                    world.close()
                 ledger.fail("freeze", exc)
                 exc.build_report = ledger.snapshot()
                 raise
@@ -89,6 +111,7 @@ class _ComposedWorld:
             self._composed_world = world
             self._composed_build = None
             self._composed_scene_checks.clear()
+            self._composed_bindings.clear()
 
     def build_report(self):
         if self._composed_world is None:

@@ -234,3 +234,22 @@ def test_tiled_cpu_overlay_matches_numpy_for_large_draws(monkeypatch):
     monkeypatch.setenv("UNIENV_SIM_DISABLE_CPU_WARP_OVERLAY", "1")
     np.testing.assert_array_equal(tiled, _composite(viz, camera, depth))
     assert calls == ["cpu"]
+
+
+def test_env_layout_selects_global_ids_and_compacts_grid_or_row():
+    from unienv_sim.viz import env_layout
+
+    mask = np.array([False, True, False, True, True, True])
+    assert env_layout(mask, spacing=3., max_envs=3) == {
+        1: (0., 0., 0.), 3: (3., 0., 0.), 4: (0., 3., 0.),
+    }
+    assert env_layout(mask, layout='row', spacing=.5)[5] == (1.5, 0., 0.)
+    assert env_layout(mask, layout={1: (5, 6, 7)}, max_envs=1) == {1: (5., 6., 7.)}
+    assert env_layout([False]) == {}
+    assert env_layout(np.ones(16, dtype=bool))[15] == (6., 6., 0.)
+    with pytest.raises(ValueError, match='boolean'):
+        env_layout([1, 0])
+    with pytest.raises(ValueError, match='no offset for env 3'):
+        env_layout(mask, {1: (0, 0, 0)})
+    with pytest.raises(ValueError, match='finite XYZ'):
+        env_layout([True], {0: (0, 0, np.inf)})

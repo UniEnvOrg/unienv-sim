@@ -7,6 +7,8 @@ from .family_spec import default_gl
 default_gl()
 import mujoco as mj
 from unienv_sim.assets.importers.mjcf import is_virtual_link
+from unienv_sim.assets.exporters.mjcf import direct_restitution_damping
+from .segmentation import canonical_geom_name
 import numpy as np
 
 from unienv_sim.scene.alternatives import SelectionError
@@ -292,6 +294,21 @@ def attach_physics(parent, path, part, pose, handle, *, backend):
                      if child.body(source) is not None and child.body(canonical) is None}
     part.joint_map = {canonical: source for source, canonical in handle.joint_map.items()
                       if child.joint(source) is not None and child.joint(canonical) is None}
+    if part.generated_geom_names:
+        # An asset derivative is cached independently of the enclosing world.
+        # Retime only exported portable values, never native authored solref.
+        for link in part.ir.links:
+            coefficients = {geom.name: geom.contact for geom in link.collisions if geom.contact.restitution is not None
+                            and "solref" not in geom.contact.backends.get("mujoco", {})}
+            if not coefficients:
+                continue
+            body = child.body(part.body_map.get(link.name, link.name))
+            if body is not None:
+                for geom in body.geoms:
+                    name = canonical_geom_name(geom.name, generated=True, collision=True)
+                    if name in coefficients:
+                        geom.solref[1] = direct_restitution_damping(
+                            coefficients[name].restitution, parent.option.timestep)
     native_root = part.body_map.get(part.ir.root, part.ir.root)
     root = child.body(native_root)
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""

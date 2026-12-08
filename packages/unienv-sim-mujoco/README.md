@@ -27,15 +27,15 @@ divide the control period. Put these settings under `adapter`, for example
 `PhysicsSpec(backends={"mujoco": {"adapter": {"timestep": 0.002}}})`.
 
 - The native Batch shares one model, expanding only fields that need per-row
-  values. Mass edits scale inertia and recompute the selected rows' constants. Restitution is
-  an approximation using positive damping-ratio `solref`; restitution ≥1,
-  direct-format `solref`, and friction/restitution on explicit contact pairs
-  are not supported. Reads and writes use packed masked rows in env order.
+  values. Mass edits scale inertia and recompute the selected rows' constants.
+  Portable restitution in `[0, 1)` maps to direct `solref` at the physics substep
+  with stiff `solimp`. The component does not override authored direct solref
+  or friction/restitution on explicit pairs. Reads and writes use packed masked rows.
 - Park slots use row-local collision-mask fields. Parked geoms
   have **both** `contype` and `conaffinity` zero, even if manually moved into
   overlap; they are also frozen, spaced apart and hidden. Explicit MJCF
-  `<pair>` elements bypass those masks: the backend rejects such pairs on
-  park variants. Reload slots compile only the selected variant. Masked reloads
+  `<pair>` elements bypass those masks, so a negative per-row `pair_margin`
+  disables their constraints if either endpoint is parked. Reload slots compile only the selected variant. Masked reloads
   retain the selected compiled variant and redraw only selected rows. Native
   heterogeneous slots require a full rebuild.
 - `world.native_batch` is the live batch handle (when batched).

@@ -92,6 +92,8 @@ LIGHTING_ROWS = {
     "shadows": "Direct-light shadows",
     "shadow_lights": "Direct light types with shadows",
     "soft_shadows": "Light size for soft shadows",
+    "soft_shadow_lights": "Emitter types with soft shadows",
+    "screen_space_dome_shadows": "Screen-space dome occlusion",
     "dome": "Dome lighting",
     "texture_dome_shadows": "Textured-dome occlusion",
     "dome_background_coupled": "Dome coupled to visible sky",
@@ -402,7 +404,8 @@ def section_render_parity(w, columns, header, evidence):
         for backend, variant, caps in columns:
             consumer = f"{backend}.{variant}"
             resolver = MaterialResolver(consumer, (consumer,), caps.material_channels,
-                                        classic=caps.classic_material, alpha_test=caps.material_alpha_test)
+                                        classic=caps.classic_material, classic_reflectance=caps.classic_reflectance,
+                                        base_color_emission=caps.base_color_emission, alpha_test=caps.material_alpha_test)
             items = resolver.evaluate(fixture, "sample", equal_texture_dimensions=True)
             category = max((item.category for item in items), key=PARITY_ORDER.index, default="native")
             cells.append(rung(consumer, f"material.{label}", category))
@@ -455,6 +458,8 @@ def section_physics_parity(w, specs, present, link, evidence):
             cells.append(rung(f"{name}:physics", f"slot.{mode}", category))
         rows.append([f"Slot: {mode}", *cells])
     w("\n### Deformable and slot policies\n\n")
+    if "mjx" in present:
+        w("MJX cells describe its default JAX implementation; see [MJX](mjx.md) for the separate CUDA Warp option and its flex probes.\n\n")
     w(table(["Capability", *(link[n] for n in present)], rows))
 
     rows = []

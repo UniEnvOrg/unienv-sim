@@ -17,7 +17,6 @@ from typing import Iterator, Literal, Mapping, Optional, Sequence, Tuple, Union
 import warnings
 
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
-from ..scene.parity import FallbackItem
 from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features
@@ -441,6 +440,8 @@ class AssetHandle:
         self._target_versions = None
         self._material_resolver = None
         self._material_forces_conversion = False
+        self._resolve_authored_materials = False
+        self._preserve_native_material_formats = frozenset()
         self._consumer = keys[0] if keys else backend
         if role == "render" and variant is not None:
             from .materials import MaterialResolver, replacements
@@ -452,9 +453,12 @@ class AssetHandle:
                 caps = caps.for_variant(variant)
                 if caps.material_channels or self._material_forces_conversion:
                     self._material_resolver = MaterialResolver(keys[0], keys, caps.material_channels,
-                        classic=caps.classic_material, alpha_test=caps.material_alpha_test,
+                        classic=caps.classic_material, classic_reflectance=caps.classic_reflectance,
+                        base_color_emission=caps.base_color_emission, linear_baked_base_color=caps.linear_baked_base_color,
+                        alpha_test=caps.material_alpha_test,
                         authored=True)
-                    self._material_forces_conversion |= caps.resolve_authored_materials
+                    self._resolve_authored_materials = caps.resolve_authored_materials
+                    self._preserve_native_material_formats = caps.preserve_native_material_formats
 
     @property
     def needs_variant_resolution(self):
@@ -604,7 +608,10 @@ class AssetHandle:
 
     def _is_native(self, path, target, proxy):
         accepted = self._targets()
-        return bool(not self._material_forces_conversion and target and not proxy and target == _format(path) and (not accepted or target in accepted))
+        convert = self._material_forces_conversion or (
+            self._resolve_authored_materials and target not in self._preserve_native_material_formats)
+        return bool(not convert and target and not proxy and target == _format(path)
+                    and (not accepted or target in accepted))
 
     def _converted_ir(self, source, path, *, native=False):
         resolver = None if native else self._material_resolver

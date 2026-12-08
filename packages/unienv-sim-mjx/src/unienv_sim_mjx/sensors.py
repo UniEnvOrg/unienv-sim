@@ -2,12 +2,43 @@
 
 from ._jax import jax, jnp  # isort: skip
 # isort: split
+import mujoco as mj
 import numpy as np
 from mujoco import mjx
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import cross, compose_pose
 
-from ._upstream import contact_force_dim, data_field
+from ._upstream import derived_data
+
+
+def add_net_contact_sensors(spec, body_names, capacity, *, constraints=512):
+    """Attach native world-frame contact force sensors to collision-bearing bodies."""
+    paired = {name for pair in spec.pairs for name in (pair.geomname1, pair.geomname2)}
+    names = {sensor.name for sensor in spec.sensors}
+    sensors = []
+    for body_name in sorted(body_names):
+        body = spec.body(body_name)
+        if body is None or not any(g.contype or g.conaffinity or g.name in paired for g in body.geoms):
+            continue
+        name = f"__unienv_net_contact_{len(sensors)}"
+        while name in names:
+            name += '_'
+        # <contact body2="..." data="force" reduce="netforce" num="1"/>.
+        # body2 gives the force ON the selected body; body1 gives its reaction.
+        spec.add_sensor(name=name, type=mj.mjtSensor.mjSENS_CONTACT,
+                        reftype=mj.mjtObj.mjOBJ_BODY, refname=body.name, intprm=[1 << int(mj.mjtConDataField.mjCONDATA_FORCE), 3, 1])
+        names.add(name)
+        sensors.append(name)
+    if sensors:
+        # Any row may use the entire global buffer. A contact needs at least
+        # one solver constraint to exert force; njmax bounds useful matches.
+        matches = min(capacity, constraints)
+        limit = spec.numeric("contact_sensor_maxmatch")
+        if limit is None:
+            spec.add_numeric(name="contact_sensor_maxmatch", data=[matches])
+        elif len(limit.data) != 1 or limit.data[0] < matches:
+            limit.data = [matches]
+    return tuple(sensors)
 
 
 def motion(world, entity, link):
@@ -34,15 +65,35 @@ def wrench(world, entity, link):
     @jax.jit
     @jax.vmap
     def read(data, params, valid):
-        data = mjx.rne_postconstraint(func._row_model(data, params), data)
+        if not func._warp:
+            data = mjx.rne_postconstraint(func._row_model(data, params), data)
         pose = jnp.concatenate((data.xpos[bid], data.xquat[bid]))
-        spatial = jnp.where(valid, data_field(data, "cfrc_int")[bid], jnp.nan)
+        spatial = jnp.where(valid, derived_data(data, "cfrc_int")[bid], jnp.nan)
         return pose, data.subtree_com[root], spatial[3:], spatial[:3]
 
     return lambda: read(world.world_state.data, world.world_state.parameters, world.world_state.contact_valid)
 
 
+def jax_contact_forces(model, data, contacts):
+    """Yield contact ids and world-frame forces grouped by static contact dimension."""
+    for dim in np.unique(contacts.dim):
+        ids = np.flatnonzero((contacts.dim == dim) & (contacts.efc_address >= 0))
+        if not ids.size:
+            continue
+        pyramidal = model.opt.cone == mjx.ConeType.PYRAMIDAL
+        width = max(1, 2 * (dim - 1)) if pyramidal else dim
+        force = derived_data(data, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
+        if width == 1:
+            force = jnp.pad(force, ((0, 0), (0, 2)))
+        elif pyramidal:
+            tangents = (force[:, :4:2] - force[:, 1:4:2]) * contacts.friction[ids, :2]
+            force = jnp.concatenate((force.sum(-1, keepdims=True), tangents), -1)
+        yield ids, jnp.einsum("ni,nij->nj", force[:, :3], contacts.frame[ids])
+
+
 def tactile(world, entity, link, pose, size, shape, depth):
+    if world.impl == "warp":
+        raise ValueError("mjx: the tactile reducer requires the JAX per-world contact layout")
     part = world._ordinary[entity]
     bid = part.body_id(world._host, link)
     local = world.backend.asarray((*pose.position, *pose.quat), dtype=world._dtype, device=world.device)
@@ -53,17 +104,13 @@ def tactile(world, entity, link, pose, size, shape, depth):
     @jax.jit
     @jax.vmap
     def read(data, valid):
-        contact = data_field(data, "contact")
+        contact = derived_data(data, "contact")
         frame = compose_pose(jnp.concatenate((data.xpos[bid], data.xquat[bid])), local, world.backend)
         out = jnp.zeros((ny * nx,), dtype=data.qpos.dtype)
-        for dim in np.unique(contact.dim):
-            force, ids = contact_force_dim(model, data, dim)
-            if not ids.size:
-                continue
+        for ids, force_world in jax_contact_forces(model, data, contact):
             geoms = contact.geom[ids]
             a, b = (jnp.asarray(model.geom_bodyid)[geoms] == bid).T
             point = inverse_rotate(frame[3:], contact.pos[ids] - frame[:3], world.backend)
-            force_world = jnp.einsum("ni,nij->nj", force[:, :3], contact.frame[ids])
             force_pad = inverse_rotate(frame[3:], jnp.where(a[:, None], -force_world, force_world), world.backend)
             x = jnp.floor((point[:, 0] + size[0] / 2) / dx).astype(jnp.int32)
             y = jnp.floor((point[:, 1] + size[1] / 2) / dy).astype(jnp.int32)

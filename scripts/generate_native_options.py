@@ -22,10 +22,10 @@ from unienv_sim.world.native_options import json_value
 # names so misspelled flat keys also fail before importing a backend.
 _ADAPTER_KEYS = {
     'mujoco': ('timestep', 'substeps', 'iterations', 'integrator', 'threads', 'cone', 'impratio', 'render_gpu'),
-    'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph',
+    'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph', 'debug_checks',
                'nconmax', 'nccdmax', 'njmax', 'njmax_nnz'),
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
-            'compilation_cache_dir'),
+            'compilation_cache_dir', 'debug_checks', 'impl', 'naconmax', 'njmax'),
     'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision', 'sap_self_contact'),
 }
 GENESIS_GROUPS = {'sim': 'SimOptions', 'rigid': 'RigidOptions', 'mpm': 'MPMOptions', 'sph': 'SPHOptions',
@@ -228,6 +228,22 @@ def blender_options():
                 row['reserved'] = 'Select the rendering hardware with make_world(render_options=...).'
             fields[k] = row
         groups[group] = fields
+    # Expose only writable leaves of Blender 5.3's RaytraceEEVEE pointer.
+    obj = scene.eevee.ray_tracing_options
+    fields = {}
+    for prop in obj.bl_rna.properties:
+        key = prop.identifier
+        kind = {'ENUM': 'string', 'BOOLEAN': 'boolean', 'FLOAT': 'number'}.get(prop.type)
+        if prop.is_readonly or kind is None:
+            continue
+        rule = dict(type=kind, description=prop.description, default=getattr(obj, key))
+        if kind == 'number':
+            rule.update(minimum=prop.hard_min, maximum=prop.hard_max)
+        if prop.type == 'ENUM':
+            rule['enum'] = [item.identifier for item in prop.enum_items]
+        fields[key] = rule
+    groups['eevee']['ray_tracing_options'] = dict(type='object', properties=fields,
+                                                   description='Writable RaytraceEEVEE settings')
     return ['bpy'], {'render': groups}
 
 

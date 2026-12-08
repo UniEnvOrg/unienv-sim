@@ -95,17 +95,17 @@ def _store_image(image, material, channels, rule, resolve, refs):
     return str(derived_file('materials', digest, '.png', write))
 
 
-def base_image(material, channels, resolve, *, ao=False, emissive=(), opacity=False, cutoff=False):
+def base_image(material, channels, resolve, *, linear=False, ao=False, emissive=(), opacity=False, cutoff=False):
     from PIL import Image
 
     def image():
         rgb, alpha = compose_base(material, resolve, ao=ao, emissive=emissive, opacity=opacity, cutoff=cutoff)
-        data = np.concatenate((_srgb(rgb), alpha[..., None]), axis=-1)
+        data = np.concatenate((rgb if linear else _srgb(rgb), alpha[..., None]), axis=-1)
         return Image.fromarray(np.uint8(np.clip(data, 0, 1) * 255 + .5))
 
     refs = ('base_color_texture', *(('occlusion_texture',) if ao else ()),
             *(('emissive_texture',) if 'emissive_texture' in emissive else ()), *(('opacity_texture',) if opacity else ()))
-    return _store_image(image, material, channels, ('base', ao, emissive, opacity, cutoff), resolve, refs)
+    return _store_image(image, material, channels, ('linear_base' if linear else 'base', ao, emissive, opacity, cutoff), resolve, refs)
 
 
 def repack(material, channels, resolve):

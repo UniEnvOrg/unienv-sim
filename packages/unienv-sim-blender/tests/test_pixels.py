@@ -150,8 +150,36 @@ def test_blender_pbr_channels_change_pixels(target, tmp_path, record_property):
     record_property('backend.blender.pbr_pixel_deltas', differences)
 
 
+def test_native_gltf_occlusion_darkens_diffuse_color(tmp_path):
+    import trimesh
+    from PIL import Image
+
+    # A supplied glTF containing a real glTF occlusionTexture, not the UniEnv
+    # exporter’s separate pre-baked representation.
+    objects = []
+    for name, value, x in (('bright', 255, -.36), ('occluded', 40, .36)):
+        mesh = trimesh.creation.box(extents=(.30, .30, .02))
+        mesh.visual = trimesh.visual.texture.TextureVisuals(uv=np.zeros((len(mesh.vertices), 2)), material=
+            trimesh.visual.material.PBRMaterial(baseColorFactor=(165, 165, 165, 255), metallicFactor=0.,
+                roughnessFactor=1., occlusionTexture=Image.new('RGB', (2, 2), (value,) * 3)))
+        path = tmp_path / f'{name}.glb'
+        native = trimesh.Scene()
+        native.add_geometry(mesh, node_name='asset', transform=np.array(((1, 0, 0, 0), (0, 0, 1, 0),
+                                                                         (0, -1, 0, 0), (0, 0, 0, 1))))
+        native.export(path)
+        objects.append(ObjectSpec(name, Asset.load({'*': path, 'blender:render': path}), fixed=True, pose=Pose((x, 0, 0))))
+    cams = [replace(c, resolution=(84, 42), intrinsics=Intrinsics(130., 130., 42., 21.)) for c in cameras()]
+    rigs = Lighting(lights=[DistantLight('key', illuminance=1300., cast_shadows=False)], dome=None)
+    frames, _ = run(SceneSpec(.02, objects=objects, cameras=cams, lighting=rigs))
+    for variant, data in frames.items():
+        strip = data['rgb'][0, 18:24, :, :]
+        means = sorted(float(cols.mean()) for cols in (strip[:, 14:20], strip[:, 64:70]))
+        assert means[0] > 5 and means[1] - means[0] > 25, (variant, means)
+
+
 @pytest.mark.parametrize("as_backdrop", [False, True])
-def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop):
+@pytest.mark.parametrize("variant, rigid", [('cycles', 'eevee'), ('eevee', 'cycles')])
+def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop, variant, rigid):
     from unienv_sim import Alternative, Alternatives, SplatBackdrop, SplatSpec
 
     path = tmp_path / 'cloud.ply'
@@ -159,28 +187,30 @@ def test_splat_routing_explicit_geometry_exclusion(tmp_path, as_backdrop):
     path.write_text(gaussian_ply_header(fields.split(), 1)
                     + '0 0 0 0 0 0 1.77 -1.77 -1.77 8 -2 -2 -3 1 0 0 0\n')
     cam = CameraSpec('c', (40, 40), Intrinsics(40., 40., 20., 20.),
-                     outputs={'rgb': 'blender.cycles', 'depth': 'blender.eevee'})
+                     outputs={'rgb': f'blender.{variant}', 'depth': f'blender.{variant}', 'normals': f'blender.{rigid}'})
     splat = SplatSpec('gs', str(path), Pose((0, 0, 1.)))
     scene = SceneSpec(.02, cameras=[cam], lighting=Lighting(lights=[], dome=None))
     if as_backdrop:
         scene.backdrop = Alternatives(Alternative(10, SplatBackdrop(splat), 'cloud'),
                                       Alternative(0, None, 'rigid-only'),
-                                      overrides={'blender.cycles': 'cloud'})
+                                      overrides={f'blender.{variant}': 'cloud'})
     else:
         scene.splats = [splat]
-    for bad in [replace(cam, outputs={'rgb': 'blender.cycles', 'depth': 'blender.cycles'}),
-                replace(cam, outputs={**cam.outputs, 'rgb_debug': 'overlay'})]:
-        with pytest.raises(ValueError, match='splat'):
-            make_world(replace(scene, cameras=[bad]), physics='reference', render='blender').freeze_scene()
+    bad = replace(cam, outputs={'rgb': f'blender.{variant}', 'normals': f'blender.{variant}'})
+    with pytest.raises(ValueError, match='splat'):
+        make_world(replace(scene, cameras=[bad]), physics='reference', render='blender').freeze_scene()
     world = make_world(scene, physics='reference', render='blender')
     try:
         initialize(world)
         pipe = world.render_pipeline
         pixels = pipe.render(['c'])['c']
         assert pixels['rgb'][0, 20, 20, 0] > 100
-        assert np.isposinf(pixels['depth'][0, 20, 20])
+        assert pixels['depth'][0, 20, 20] == pytest.approx(1., abs=.10)
+        assert np.isposinf(pixels['depth'][0, 0, 0])
+        assert np.isnan(pixels['normals'][0, 20, 20]).all()
         assert pipe.output_metadata('c', 'rgb')['includes_splats']
-        assert not pipe.output_metadata('c', 'depth').get('includes_splats', False)
+        assert pipe.output_metadata('c', 'depth')['includes_splats']
+        assert not pipe.output_metadata('c', 'normals').get('includes_splats', False)
     finally:
         world.close()
 
@@ -213,3 +243,36 @@ def test_native_spz_splats_rgb(tmp_path):
         green = rgb[18:23, 28:34].mean(axis=(0, 1))
         assert red[0] > red[1] + 75 and green[1] > green[0] + 75, (variant, red, green)
         assert metadata[variant]['includes_splats']
+
+
+def test_eevee_textured_dome_occlusion_pixels(record_property):
+    from unienv_sim import DomeLight
+    from unienv_sim.world.light_texture import generated_texture
+
+    def box(name, size, xyz):
+        ir = AssetIR(name, name, (Link(name, visuals=(VisualGeom(name, Box(size),
+             material=PBRMaterial(base_color=(.7, .7, .7, 1.), roughness=.85)),)),))
+        return ObjectSpec(name, Asset(ir), fixed=True, pose=Pose(xyz))
+
+    # A shelf floats over a Lambertian floor; the visible floor immediately
+    # next to it sees the shelf edge in the screen-space depth buffer.
+    floor = box('floor', (2.8, 2.8, .1), (0, 0, -.05))
+    shelf = box('shelf', (.9, 1.1, .1), (0, 0, .21))
+    wall = box('wall', (.1, 1.1, .35), (-.4, 0, .08))
+    cam = CameraSpec('eevee', (96, 96), Intrinsics(100, 100, 48, 48), pose=Pose((0, 0, 2.4), (0, 1, 0, 0)),
+                     outputs=dict.fromkeys(('rgb', 'seg_link'), 'blender.eevee'))
+    tex = generated_texture(np.ones((24, 48, 3), np.float32), exr=False)
+    data = []
+    for enabled in (False, True):
+        dome = DomeLight(texture=tex, intensity=330., cast_shadows=enabled)
+        scene = SceneSpec(.02, objects=[floor, shelf, wall], cameras=[cam], lighting=Lighting(dome=dome, lights=[]))
+        frames, metadata = run(scene)
+        data.append((frames['eevee'], metadata['eevee']))
+    (clear, _), (occluded, metadata) = data
+    np.testing.assert_array_equal(clear['seg_link'], occluded['seg_link'])
+    delta = clear['rgb'].astype(int) - occluded['rgb']
+    changed = int(np.count_nonzero(delta[..., 0] > 4))
+    record_property('eevee_dome_darkened_pixels', changed)
+    assert changed > 15
+    assert any(item['category'] == 'approximated' and item['rule_id'] == 'lighting.dome.shadows.screen_space'
+               for item in metadata['lighting_dispositions'][0]['fallbacks'])

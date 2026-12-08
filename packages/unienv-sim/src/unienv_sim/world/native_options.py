@@ -74,7 +74,11 @@ def validate(value, rule, path):
         if rule.get("uniqueItems") and len({json.dumps(v, sort_keys=True) for v in value}) != len(value):
             raise ValueError(f"{path}: repeated items are not allowed")
     elif kind == "object":
-        value = {k: validate(v, rule.get("additionalProperties", {}), f"{path}.{k}") for k, v in value.items()}
+        properties = rule.get("properties")
+        if properties is not None and (unknown := value.keys() - properties.keys()):
+            raise ValueError(f"{path}: unknown or unsupported fields {sorted(unknown)}")
+        value = {k: validate(v, properties[k] if properties is not None else rule.get("additionalProperties", {}),
+                             f"{path}.{k}") for k, v in value.items()}
     return value
 
 

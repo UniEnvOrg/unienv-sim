@@ -67,6 +67,7 @@ LIGHTING_RULES = ParityRules("lighting", (
     ParityRule("lighting.dome.visibility", "dome.visibility", "approximated", "visible"),
     ParityRule("lighting.dome.shadows.on", "dome.shadows", "approximated", "on"),
     ParityRule("lighting.dome.shadows.off", "dome.shadows", "dropped", "off"),
+    ParityRule("lighting.dome.shadows.screen_space", "dome.shadows", "approximated", "screen-space occlusion"),
     ParityRule("lighting.background.gradient", "background.gradient", "exact", "canonical lat-long texels"),
     ParityRule("lighting.background.tint", "background.tint", "exact", "multiply linear texels"),
     ParityRule("lighting.background.average", "background.texture", "baked", "average color"),
@@ -159,10 +160,11 @@ def adapt_light(light, caps, report):
     if isinstance(light, SpotLight) and light.cone_softness and caps.spot_profile != "cosine_power":
         action = "hard cutoff preserving axial candela" if caps.spot_profile == "cutoff" else "inner/outer angles"
         report(_item("cone_softness", f"light/{light.name}", subject, action))
-    if isinstance(light, PointLight) and light.radius and not caps.soft_shadows:
+    soft = caps.soft_shadows and (caps.soft_shadow_lights is None or light_kind(light) in caps.soft_shadow_lights)
+    if isinstance(light, PointLight) and light.radius and not soft:
         fallback("radius")
         light = replace(light, radius=0.)
-    if isinstance(light, DistantLight) and light.angle and not caps.soft_shadows:
+    if isinstance(light, DistantLight) and light.angle and not soft:
         fallback("angle")
         light = replace(light, angle=0.)
     if light.cast_shadows and not _shadows(caps, light_kind(light)):
@@ -273,6 +275,8 @@ def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
             if (mode != "toggle" and dome.cast_shadows is not None
                     and dome.cast_shadows != (mode == "always")):
                 items.append(_item("dome.shadows.on" if mode == "always" else "dome.shadows.off", "dome"))
+            if kind in caps.screen_space_dome_shadows and mode != "never" and dome.cast_shadows is True:
+                items.append(_item("dome.shadows.screen_space", "dome"))
     maximum = caps.max_lights
     if converted_row is None and maximum is not None and len(lights) + int(key) > maximum:
         concrete = sampled_lighting(lighting, {})

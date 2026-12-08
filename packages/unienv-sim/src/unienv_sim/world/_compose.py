@@ -49,6 +49,21 @@ def _refuse(rules, rule, subject, message, *, consumer, role):
     raise unsupported(rules, rule, subject, message, consumer=consumer, role=role)
 
 
+def _select_physics_spec(spec, options):
+    selector = spec.physics.select_capabilities
+    if selector is None:
+        return spec
+    caps = load_symbol(selector)(spec.physics.capabilities, options)
+    return spec if caps is spec.physics.capabilities else replace(spec, physics=replace(spec.physics, capabilities=caps))
+
+
+def _select_scene_physics_spec(spec, physics, options):
+    if spec.physics.select_capabilities is None:
+        return spec
+    resolved, _, _ = physics_options(spec, _group_physics_options(physics.backends), options)
+    return _select_physics_spec(spec, resolved)
+
+
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
     if num_envs > 1 and caps.parallel_envs == "single":
@@ -443,6 +458,7 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
 def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, render_mask, options,
              render_options, checks, sensor_choices, sensor_nodes, ledger):
     _validate_scene(scene)
+    spec = _select_scene_physics_spec(spec, scene.physics, options)
     _physics_checks(scene, spec, num_envs, device)
     modes = resolve_slot_modes(scene, spec.physics.capabilities, spec.name)
     return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=num_envs,
@@ -451,10 +467,10 @@ def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, rend
                               sensor_nodes=sensor_nodes, ledger=ledger, modes=modes, simulate=True)
 
 
-def _compose_playback(scene, *, spec, discovered, placement, slot_modes, device, seed, render_options):
+def _compose_playback(scene, *, spec, discovered, placement, slot_modes, device, seed, render_options, num_envs=1):
     """Reuse renderer planning, but keep the recording's slot modes and no physics role."""
     _validate_scene(scene)
-    return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=1,
+    return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=num_envs,
                               device=device, seed=seed, render_mask=None, options={}, render_options=render_options,
                               checks=(), sensor_choices={}, sensor_nodes={}, ledger=BuildReport(),
                               modes=slot_modes, simulate=False)

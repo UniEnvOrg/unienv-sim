@@ -173,9 +173,14 @@ def open_sample(doc):
 
 
 def _lighting_caps(capabilities):
-    # Exposure mappings are verified via the decisions below; keep the v18 wire shape.
-    return {key: sorted(value) if isinstance(value, (set, frozenset)) else value
-            for key, value in asdict(capabilities).items() if key != "maps_exposure"}
+    caps = asdict(capabilities)
+    caps.pop("maps_exposure", None)
+    # Leave the existing wire representation unchanged for other renderers.
+    if caps.get("soft_shadow_lights") is None:
+        caps.pop("soft_shadow_lights", None)
+    if not caps.get("screen_space_dome_shadows"):
+        caps.pop("screen_space_dome_shadows", None)
+    return {key: sorted(value) if isinstance(value, (set, frozenset)) else value for key, value in caps.items()}
 
 
 def pack_lighting(plans):

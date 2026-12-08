@@ -15,19 +15,24 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.assets.asset import Assets
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
 from unienv_sim.state import fields as f
 from unienv_sim.state.fields import StateDict
 from unienv_sim.state.layout import quaternion_slices
+from unienv_sim.state.spaces import deformable_state_space
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role, SimWorld
 from unienv_sim_mujoco.assembly import attach_entities, iter_sampled_properties
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
-from unienv_sim_mujoco.contacts import body_contact_geoms
+from unienv_sim_mujoco.flex import attach_flexes, configure_flex
+from unienv_sim_mujoco.contacts import (
+    body_contact_geoms, direct_restitution_mask, warn_warp_contact_conditioning,
+)
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -44,9 +49,9 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 from ._upstream import checkpoint_solver_fields, data_field, put_checked_model, restore_checkpoint_solver_fields
 from .cache import configure_compilation_cache
 from .components import property_columns
-from .functional import MjxFuncWorld, put_properties, select_rows
-from .sensors import motion, tactile, wrench
-from .spec import BACKEND
+from .functional import MjxFuncWorld, put_properties
+from .sensors import add_net_contact_sensors, motion, tactile, wrench
+from .spec import BACKEND, RESTITUTION_RULES
 
 _MASS_FIELDS = {"body_mass", "body_inertia", "body_invweight0", "body_subtreemass", "dof_invweight0",
                 "tendon_invweight0"}
@@ -115,11 +120,28 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def __init__(self, scene, *, num_envs, device=None, seed=None, options=None):
         SimWorld.__init__(self, scene, num_envs=num_envs, device=device, seed=seed, options=options)
         FuncWorldBasedWorld.__init__(self, None)
+        self.impl = self.options.get("impl", "jax")
+        if self.impl not in ("jax", "warp"):
+            raise ValueError("mjx: impl must be 'jax' or 'warp'")
+        self._debug_checks = self.options.get("debug_checks", False)
+        if type(self._debug_checks) is not bool or (self._debug_checks and self.impl != "warp"):
+            raise ValueError("mjx: debug_checks must be a boolean and is only for impl='warp'")
+        self._capacity = {k: self.options[k] for k in ("naconmax", "njmax") if k in self.options}
+        if self.impl == "jax" and self._capacity:
+            raise ValueError("mjx: naconmax and njmax are only for impl='warp'")
+        if self.impl == "warp" and device is None:
+            device = 'cuda'
         self.device = _device(device)
+        if self.impl == "warp" and self.device.platform not in {"gpu", "cuda"}:
+            raise ValueError("mjx: impl='warp' requires a CUDA JAX device")
         dt, self._substeps, self._physics_options = physics_options(scene, self.options, BACKEND)
         self.world_subtimestep, self.world_timestep = dt, dt * self._substeps
         if "compilation_cache_dir" in self.options:
             configure_compilation_cache(self.options["compilation_cache_dir"])
+        if self.impl == "warp":
+            # naconmax is batch-global; any single row can use all slots.
+            self._capacity = {"naconmax": 128 * self.batch_size, "njmax": 512, **self._capacity}
+        self._contact_requests = set()
         self._host = None
         self._cached = self._space = self._index = None
         self._contact_cache = None
@@ -153,6 +175,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._parts, self._ordinary, self._slots, _, _, _ = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles,
             render_only=False, split_slots=self.split_slots, slot_modes=self.slot_modes, backend="mjx")
+        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, 'mjx', False)
+        configure_flex(self._spec, self._flexes, self.options)
         self._record_built_assets()
 
     def _build_spaces(self):
@@ -171,29 +195,77 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 entities.update((p.entity, p) for p in self._slots[name])
             else:
                 entities[name] = part
+        for name, flex in self._flexes.items():
+            spaces[name] = deformable_state_space(flex.spec, flex.rest, self.batch_size, backend=self.backend,
+                                                 device=self.device, dtype=self._dtype)
         self._index = MappingProxyType(index)
         self._space = DictSpace(self.backend, spaces, device=self.device)
         return entities, aliases, choices
 
+    def declare_contact(self, entity, bodies=None):
+        """Request Warp net-force sensors before compiling a functional world.
+
+        The stateful Contact component declares its targets automatically.
+        A compiled MJX model cannot add sensors without a full reload.
+        """
+        if self.impl != "warp":
+            return
+        request = (entity, None if bodies is None else tuple(bodies))
+        if self.is_built and request not in self._contact_requests:
+            raise UnienvSimError("mjx-warp: declare Contact before compiling the world (or before a full reload)")
+        self._contact_requests.add(request)
+
+    def _contact_body_names(self):
+        names = set()
+        for entity, bodies in self._contact_requests:
+            if entity in self.split_slots:
+                raise ValueError("mjx: use a qualified slot choice for Contact on a split slot")
+            parts = [p for p in self._parts.values() if p.entity == entity]
+            if not parts:
+                raise ValueError(f"mjx: unknown Contact entity {entity!r}")
+            for part in parts:
+                if not part.present:
+                    continue
+                links = {link.name for link in part.ir.links}
+                if bodies is not None and not links.issuperset(bodies):
+                    raise ValueError(f"mjx: unknown Contact bodies for {entity!r}: {sorted(set(bodies) - links)}")
+                names.update(part.body_name(link) for link in (links if bodies is None else bodies))
+        return names
+
     def compile(self) -> None:
         prepare_native_drives(self)
+        net_force_names = (add_net_contact_sensors(self._spec, self._contact_body_names(),
+                                                   self._capacity["naconmax"], constraints=self._capacity["njmax"])
+                           if self._contact_requests else ())
         host = self._spec.compile()
+        if self.impl == "warp":
+            warn_warp_contact_conditioning(host, "mjx-warp")
+        net_forces = tuple((int(host.sensor(name).refid[0]), int(host.sensor(name).adr[0]))
+                           for name in net_force_names)
         for p in self._parts.values():
             p.bind(host)
-        fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref"}
+        fields = bind_native_overrides(self, host) | _MASS_FIELDS | {"geom_friction", "geom_solref", "geom_solimp"}
+        for flex in self._flexes.values():
+            flex.bind(host)
+            if flex.equalities:
+                fields.add('eq_data')
         try:
-            model = put_checked_model(host, self.device)
+            model = (put_checked_model(host, self.device) if self.impl == "jax" else
+                     mjx.put_model(host, device=self.device, impl=self.impl))
         except (NotImplementedError, ValueError) as exc:
-            raise ValueError(f"mjx: cannot lower composed scene to the JAX implementation: {exc}") from exc
+            raise ValueError(f"mjx: cannot lower composed scene to impl={self.impl!r}: {exc}") from exc
         self._dtype = model.qpos0.dtype
         params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
                   for k in sorted(fields)}
         self._host = host
+        self._uses_direct_restitution = bool(direct_restitution_mask(host.geom_solref, host.geom_solimp).any())
         observe(self, mj, host.opt, "mjx", model.opt)
         entities, aliases, choices = self._build_spaces()
         with jax.default_device(self.device):
             self.func_world = MjxFuncWorld(host, model, self._space, entities, aliases, choices,
-                                           params, self.device, self._substeps)
+                                           params, self.device, self._substeps, capacity=self._capacity,
+                                           flexes=self._flexes, contact_sensors=net_forces,
+                                           debug_checks=self._debug_checks)
         self.func_world.index = self.index
         self.func_world.control_dt = self.scene.control_dt
         self.world_state = self.func_world.initial()
@@ -222,6 +294,24 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._restore_data = jax.jit(jax.vmap(rebuild))
         self._checkpoint = Checkpoint(self)
         self._apply_sample(self.sampled_scene(), None)
+
+    def physics_adapter_decisions(self):
+        if not self._uses_direct_restitution:
+            return ()
+        elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
+        if elliptic:
+            rule = "physics.mjx.restitution.mapped"
+            detail = f"Direct solref at the {self.world_subtimestep:g} s substep ({self.impl}, {self._dtype})"
+        else:
+            rule = "physics.mjx.restitution.pyramidal"
+            if self.impl == "jax":
+                detail = ("Pyramidal cone at sliding friction .05: JAX float32 missed 9/72 realistic-inertia impacts "
+                          "by more than 0.05 (worst 0.217); float64 matched within .05. Use elliptic for the mapped route.")
+            else:
+                detail = ("Pyramidal cone matched 72/72 impacts within 0.003 at sliding friction .05; the build-time friction heuristic "
+                          "warns about possible float32 Newton conditioning problems. Use elliptic for mapped restitution.")
+        return (RESTITUTION_RULES.decide(rule, "physics/restitution", consumer="mjx:physics", role="physics",
+                                        detail=detail),)
 
     def reload(self, *, seed=None, mask=None, **kwargs):
         full = mask is None or not self.is_built
@@ -262,7 +352,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def sensor_field(self, key: str) -> jax.Array:
         data = self.world_state.data
-        return data_field(data, key)
+        return getattr(data, key)
 
     def read_mount_motion(self, entity, link):
         key = entity, link
@@ -340,13 +430,17 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         fw = self.func_world
         return fw.entities[fw.aliases.get(name, name)]
 
+    def _require_checkpoint(self):
+        detail = "impl='warp' exposes canonical state only; its contact solver buffers are batch-global"
+        self._require_native_state(detail if self.impl == "warp" else None)
+
     @property
     def native_state_space(self):
-        self._require_native_state()
+        self._require_checkpoint()
         return self._checkpoint.space({**self._checkpoint_payload(), "controllers": self.native_controller_arrays()})
 
     def native_state(self, mask=None):
-        self._require_native_state()
+        self._require_checkpoint()
         ids = self.env_ids(mask)
         payload = self._checkpoint_payload()
         if len(ids) != self.batch_size:
@@ -365,7 +459,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                                        friction=self.func_world.model.opt.cone == mjx.ConeType.PYRAMIDAL)}
 
     def write_native_state(self, fields, mask=None):
-        self._require_native_state()
+        self._require_checkpoint()
         ids = self.env_ids(mask)
         state = self._require_state()
         layout = {**self._checkpoint_payload(), "controllers": self.native_controller_arrays()}
@@ -404,7 +498,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         fields, commit = self.stage_controller_write(fields, mask)
         updates = {}
         for name, values in fields.items():
-            part = self._part(name)
+            part = None if name in self._flexes else self._part(name)
             patch = {}
             for k, v in values.items():
                 leaf = self._space[name][k]
@@ -420,7 +514,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                 value = self._packed(v, ids, leaf.shape[1:], leaf.dtype)
                 if not bool(jnp.isfinite(value).all()):
                     raise ValueError(f"mjx: nonfinite state {name}.{k}")
-                if k == f.ROOT_TWIST and part.fixed and bool(jnp.any(value != 0)):
+                if k == f.ROOT_TWIST and part is not None and part.fixed and bool(jnp.any(value != 0)):
                     raise ValueError(f"mjx: {name!r} is fixed; its root twist must be zero")
                 ranges = [slice(3, 7)] if k == f.ROOT_POSE else []
                 if k == f.JOINT_POS:
@@ -448,6 +542,23 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             self.world_state = self.func_world.set_actuator_targets(self._require_state(), entity, kind, value,
                                                                   tuple(ids), self._mask(mask))
             self._cached = None
+
+    def bind_deformable_attachments(self, mask=None):
+        ids = self.env_ids(mask)
+        if not len(ids):
+            return
+        from unienv_sim.state.kinematics import rotate
+
+        state = self.state(mask)
+        writes = []
+        for name, flex in self._flexes.items():
+            for vertex, entity, link, eq in flex.equalities:
+                part = self._ordinary[entity]
+                pose = state[entity][f.BODY_POSE][:, part.index.body_names.index(link)]
+                inverse = pose[:, 3:] * jnp.array([1., -1., -1., -1.])
+                offset = rotate(inverse, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
+                writes.append(('eq_data', (eq, slice(3, 6)), offset))
+        self._edit_parameters(writes, ids, mask)
 
     def _apply_sample(self, sample, mask):
         ids = sample.env_ids
@@ -479,11 +590,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         selected = self._mask(mask)
         result = put_properties(self._require_state(), packed, selected)
         if any(name in _CHANGED_INERTIA for name, _, _ in writes):
-            params = self.func_world._update_constants(result.parameters)
-            if selected is not None:
-                params = jax.tree.map(lambda a, b: select_rows(a, b, selected), result.parameters, params)
+            params = self.func_world._update_constants(result.parameters, selected)
             result = result._replace(parameters=params)
         self.world_state = result
+        self._uses_direct_restitution |= any(name == "geom_solref" for name, _, _ in writes)
         self._cached = None
 
     def close(self) -> None:

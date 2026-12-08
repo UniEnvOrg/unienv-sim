@@ -1,17 +1,33 @@
 - feature: collision.per_world_masks
-  rung: approximated
-  fallback: Freeze and spatially separate parked choices; refuse native masked topology changes.
-  reason: MuJoCo Warp batches state and selected model values, but shares geom_contype, geom_conaffinity and body topology across worlds.
+  rung: mapped
+  fallback: Gate parked geoms and explicit pairs with row-local negative margins; keep spatial parking too.
+  reason: >-
+    The [4.0.1 MJWarp docs](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [MuJoCo changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) document batched model fields.
+    Installed 4.0.1 `collision_core.contact_margin_gap` sums per-world geom margins for dynamic pairs,
+    but reads batched `pair_margin` for explicit pairs. UniEnv restores its authored value only when both endpoints are active. Bitmasks and topology remain shared.
   checked_with: {mujoco-warp: '4.0.1'}
-  recheck_when: Collision filtering and topology can be selected in individual worlds without rebuilding the shared model.
-  probe: null
+  recheck_when: Geom and explicit-pair collision masks can be selected per world directly.
+  probe: test_mjwarp.py::test_explicit_pair_with_parked_endpoints_filters_solver_per_world
 - feature: contact.rigid_restitution
-  rung: approximated
-  fallback: Map to solref damping ratio; do not promise the commanded rebound ratio.
-  reason: The solver uses compliant contact parameters, with no separate restitution coefficient.
-  checked_with: {mujoco-warp: '4.0.1'}
-  recheck_when: The Warp contact solver enforces independently authored restitution (not merely retaining it in a model array).
-  probe: null
+  rung: mapped
+  fallback: Use the elliptic cone for mapped direct solref; the default pyramidal cone is approximated.
+  reason: >-
+    MuJoCo 4.0.1 [direct solref](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#restitution),
+    [one-step damping](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) and the
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe the underlying constraint model.
+    Installed `mujoco_warp._src.collision_core.contact_material_params` mixes equal-priority direct refs as max(e).
+    All 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05, all 72
+    pyramidal impacts were finite and matched within .003. In the 4.0.1 Warp pyramidal solver,
+    contact weights grow with `impratio / mu²`; contact can cause float32 Newton Cholesky failure
+    even without restitution. The adapter warns at build when compiled rigid pairs mix below the
+    `.025 * sqrt(impratio)` heuristic. This is not a stability bound; dense contact can fail above it.
+    Use elliptic, CG, or tune `impratio` (lowering it reduces these row weights). The default
+    pyramidal result is reported as approximated. Optional `debug_checks` uses only public `qpos`
+    and `qvel` at canonical state observation, with no default runtime checks.
+  checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
+  recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
+  probe: test_mjwarp.py::test_mjwarp_direct_restitution_impact_matrix
 - feature: lighting.area
   rung: approximated
   fallback: Use a spot proxy for rectangle and disk emitters.
@@ -26,13 +42,17 @@
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: Warp implements textured environment lighting at surface hits.
   probe: test_render.py::test_env_map_illuminates_geometry
-- feature: render.material.pbr
-  rung: dropped
-  fallback: Use base colour and albedo; choose a PBR renderer for the other material channels.
-  reason: Warp's ray tracer uses Phong shading with one colour texture, not PBR/normal/ORM texture evaluation.
+- feature: render.material.phong
+  rung: mapped
+  fallback: Map metallic to specular and roughness to shininess; use peak scalar emission multiplied by base color.
+  reason: >-
+    See the [MJWarp 4.0.1 docs](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [MuJoCo 4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
+    Installed `render.py` uses `mat_specular` and `mat_shininess`, plus `base_color * mat_emission`.
+    It does not use `reflectance` or evaluate emissive, normal or ORM maps as PBR shader inputs.
   checked_with: {mujoco-warp: '4.0.1'}
-  recheck_when: The ray tracer starts sampling the relevant material channels, not just storing them in MjModel.
-  probe: null
+  recheck_when: The ray tracer evaluates separate emissive colors or the full native PBR texture roles.
+  probe: test_mjwarp.py::test_phong_material_factors_change_pixels_and_report_mapping
 - feature: render.splats.higher_order_sh
   rung: dropped
   fallback: Render PLY splats with constant DC colour only.
@@ -43,14 +63,20 @@
 - feature: render.splats.segmentation
   rung: refused
   fallback: Route IDs through a separate rigid-only renderer; the splats will not appear in those IDs.
-  reason: Warp does not produce per-splat segmentation in the native splat pass.
+  reason: >-
+    The [4.0.1 MJWarp Gaussian splat guide](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html#d-gaussian-splatting-3dgs)
+    and [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe alpha-composited splats, not per-splat IDs.
+    Installed `mujoco_warp/_src/render.py` writes segmentation only for native geom and flex hits, not splat hits.
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: A composited splat hit can carry an ID label along with depth and opacity.
-  probe: null
+  probe: test_mjwarp.py::test_splats_with_segmentation_fail_instead_of_returning_rigid_ids
 - feature: physics.particles
   rung: refused
   fallback: Use a separate backend with a particle solver.
-  reason: The Warp port implements MuJoCo rigid and flex physics, not the SPH, MPM or PBD particle materials.
+  reason: >-
+    The [4.0.1 MJWarp feature table](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [release history](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) cover rigid and flex physics.
+    Installed `mujoco_warp/_src/types.py` provides flex solver arrays, not an SPH, MPM or PBD material solver.
   checked_with: {mujoco-warp: '4.0.1'}
   recheck_when: A native particle material advertises fixed-capacity particle state and interaction.
   probe: null
@@ -87,3 +113,15 @@
   checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
   recheck_when: A portable sleeping checkpoint layout is verified.
   probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping
+- feature: deformable.smooth_display_normals
+  rung: refused
+  fallback: Route smooth cloth and volume RGB to a split GL or Blender renderer; retain MJWarp physics.
+  reason: >-
+    The [MJWarp 4.0.1 guide](https://mujoco.readthedocs.io/en/4.0.1/mjwarp/index.html) and
+    [MuJoCo 4.0.1 release notes](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe ray rendering and flex support.
+    In installed 4.0.1 `create_render_context`, `flex_render_smooth` controls vertex offsets in
+    `_update_flex_2d_face_points`, not lighting. `ray_flex_with_bvh` returns the triangle normal from
+    `wp.mesh_query_ray`; the public renderer offers no interpolated flex normal stream or RGB shader override.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: Native flex ray hits can interpolate vertex normals for shading.
+  probe: null

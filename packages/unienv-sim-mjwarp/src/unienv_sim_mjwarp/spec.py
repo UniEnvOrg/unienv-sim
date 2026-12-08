@@ -24,6 +24,13 @@ SPLAT_RULES = ParityRules("output", (
 
 
 
+RESTITUTION_RULES = ParityRules("physics.mjwarp", (
+    ParityRule("physics.mjwarp.restitution.elliptic", "physics.restitution", "mapped", "solve direct solref"),
+    ParityRule("physics.mjwarp.restitution.pyramidal", "physics.restitution", "approximated",
+               "solve direct solref with the pyramidal cone"),
+))
+
+
 register_verbatim_asset("mjwarp", "physics", "mjcf")
 
 BACKEND = BackendSpec(
@@ -34,16 +41,15 @@ BACKEND = BackendSpec(
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             adapter_rules=(
                                 ("deformable", "rod", "deformable.rod.axial",
-                                            "native point flex bending with near-inextensible axial constraints"),
-                                ("slot", "park", "slot.park",
-                                            "Shared colliders leave residual collision risk despite spatial separation."),
+                                            "native flex bending; near-inextensible by default, or calibrated edge equality for explicit EA"),
+                                ("slot", "park", "slot.park.filtered", "per-row geom margin plus spatial separation"),
                             ),
                             native_checkpoint=True, masked_reload=True, derived_sensors=frozenset((*_SENSORS, "Tactile")),
                             deformables=frozenset({"rod", "cloth", "volume"}),
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),
                             deformable_self_collision=frozenset({"cloth"}), slot_modes=frozenset({"park", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
                             body_pose_in_state=True,
-                            body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES),
+                            body_properties_per_env=True, per_env_collision_toggle=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
         components={"Contact": "unienv_sim_mjwarp.components:Contact",
                     "BodyProperties": "unienv_sim_mjwarp.components:BodyProperties",
@@ -55,7 +61,9 @@ BACKEND = BackendSpec(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
                            graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
-                           material_channels=BASE_COLOR_CHANNELS, outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
+                           material_channels=BASE_COLOR_CHANNELS, classic_material=True, classic_reflectance=False,
+                           base_color_emission=True, linear_baked_base_color=True, resolve_authored_materials=True,
+                           preserve_native_material_formats=frozenset({"mjcf"}), outputs=frozenset({"rgb", "depth", "normals"}) | SEG_OUTPUTS,
                            seg_levels=frozenset({"entity", "link", "visual"}),
                            lighting=LightingCapabilities(maps_exposure=True, background=frozenset({"color", "texture"}),
                                per_env=frozenset({"lights", "dome"})), splat_outputs=frozenset({"rgb", "depth", "normals"}),
@@ -64,7 +72,7 @@ BACKEND = BackendSpec(
         graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
     ),
     families=("mujoco",),
-    parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES',),
+    parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES', 'unienv_sim_mjwarp.spec:RESTITUTION_RULES'),
     native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
     verified_with={"mujoco": "4.0.1", "mujoco-warp": "4.0.1", "warp-lang": "1.19.0"},

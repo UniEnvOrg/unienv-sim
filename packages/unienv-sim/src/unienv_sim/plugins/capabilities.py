@@ -145,6 +145,10 @@ class LightingCapabilities:
     spot_profile: Literal["cosine_power", "cutoff", "inner_outer"] = "cosine_power"
     #: A single shared shadow switch for all lights of the supported types.
     shared_shadow_switch: bool = False
+    #: Optional restriction on which native light types honor emitter size.
+    soft_shadow_lights: Optional[FrozenSet[LightKind]] = None
+    #: Environment occlusion uses screen-space geometry, not traced visibility.
+    screen_space_dome_shadows: FrozenSet[Literal["uniform", "texture"]] = frozenset()
 
 
 @dataclass(frozen=True)
@@ -195,8 +199,16 @@ class RenderCapabilities:
     splat_outputs: Optional[FrozenSet[str]] = frozenset()
     #: Legacy specular/shininess/reflectance shading instead of PBR factors.
     classic_material: bool = False
+    #: Legacy reflectance and base-color-scaled scalar emission are distinct.
+    classic_reflectance: bool = True
+    base_color_emission: bool = False
+    #: Native texture samples are already treated as linear (no sRGB decode).
+    linear_baked_base_color: bool = False
     #: Apply channel fallbacks to imported and partially patched materials too.
     resolve_authored_materials: bool = False
+    #: Formats whose native shader graph is consumed intact even when resolving
+    #: portable authored materials. Explicit material replacements still convert.
+    preserve_native_material_formats: FrozenSet[str] = frozenset()
     #: Renderer preserves a binary texture mask (not merely alpha blending).
     material_alpha_test: bool = False
     #: Segmentation levels the renderer can supply, natively or from finer native IDs.

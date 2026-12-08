@@ -36,16 +36,18 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - `world.tensor(name)` gives zero-copy, **live** PyTorch views of native buffers for extensions; they are not snapshots. Use `write_state` to set canonical state and refresh derived poses. Use a world on one ordered CUDA stream at a time.
 - Options: `timestep`, `substeps`, `iterations`, `integrator`, `cone`, `impratio`, and the MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`, `njmax_nnz`. A capacity warning from MJWarp means the model needs larger buffers to simulate without dropping contacts or constraints.
 - **Randomization and determinism.** Scene draws are the core's, per environment. MJWarp exposes no seeded RNG (`seeding="none"`) and offers no determinism guarantee (`deterministic="none"`).
-- **Components.** `Contact`, and `BodyProperties` with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (a `solref` damping-ratio parameterization, not an exact bounce ratio). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.
+- **Components.** `Contact`, and `BodyProperties` with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (direct `solref` at the physics substep; rebound still depends on solver and contact geometry). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.
 - **Object scale.** The shared MuJoCo build path supports one positive uniform `ObjectSpec.scale` per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.
 - **Overrides.** Native `LinkPose` and `JointState` nodes read straight from the GPU arrays; constructing the generic nodes returns them automatically (`impl="generic"` forces the generic ones).
-- **Slots.** `park` and batch-wide `reload`. Native collision masks, geometry types and body topology are shared by the whole native batch, so native heterogeneous slots are not supported. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen, hidden from rays and spatially separated: reserve the parking region, keep contact planes on fixed +Z normals, and avoid explicit contact pairs or infinite planes in parked variants.
+- **Slots.** `park` and batch-wide `reload`. Native collision masks, geometry types and body topology are shared by the whole native batch, so native heterogeneous slots are not supported. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen and hidden from rays. A per-world negative geom margin excludes ordinary contacts in addition to spatial separation; contact planes in the scene no longer need fixed +Z normals. Keep parked poses within the margin’s effective range (ordinary metre-scale scenes), and avoid infinite planes in a parked variant. Explicit pairs get a per-world negative `pair_margin` if either endpoint is parked. The authored margin returns when both are active.
 - **Deformables.** Native CUDA flex rods, cloth and volumes share the [MuJoCo topology and material rules](mujoco.md#physics). Link attachments, cloth self-collision, masked reset and batched `vertex_pos` / `vertex_vel` are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.
 - Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
 
 `state(include_native=True)` captures `_native.mjwarp` integration state and
 row-local model parameters. It restores into the same live compilation and
 supports packed masks. Contact solves have no cross-run bitwise guarantee.
+
+Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
 
 ## Rendering
 
@@ -149,3 +151,12 @@ python scripts/calibrate_deformables.py mjwarp cloth_sag cloth_drape \
 Use `CalibrationResult.apply(material)` to install a fit explicitly. The report stores the
 reference and residual and does not change authored SI values. Volume and particle fixtures do
 not yet have a cross-backend fit against their designated Genesis reference.
+
+### Deformable display normals
+
+MJWarp 4.0.1 ray hits shade cloth and volume triangles with geometric face
+normals. `create_render_context(flex_render_smooth=True)` rounds the *shape*
+of the extruded cloth rim; it does not interpolate the normals used for
+lighting. Rods use native analytic capsules. For smooth cloth or volume RGB,
+use a split render route such as `mujoco.gl` or Blender; the Warp physics can
+stay unchanged.

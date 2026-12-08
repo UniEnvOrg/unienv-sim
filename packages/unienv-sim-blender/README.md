@@ -1,6 +1,6 @@
 # Blender renderer for UniEnv Sim
 
-Cycles and EEVEE, hosted through UniEnv RPC. The plugin spec imports on Python 3.10+; only the Blender host needs Python 3.13 and the `bpy` wheel.
+Cycles and EEVEE, local or hosted through UniEnv RPC. The `bpy` 5.3 pip module is Python 3.13 only. MuJoCo, MJWarp and MJX also support Python 3.13, so you can record, open the HDF5 episode and export with Blender in one environment and process. Use a separate host for a backend that pins a different Python version (such as Isaac Sim). A client that does not import `bpy` only needs Python 3.10+.
 
 From the repository checkout, install the host dependencies with a Python 3.13
 interpreter and the client dependencies with the Python interpreter that will
@@ -20,6 +20,18 @@ package tests, pass the same absolute path as `UNIENV_BLENDER_TEST_PYTHON`
 and run `python -m pytest -m hosting packages/unienv-sim-blender/tests`.
 
 The `sim` extra installs the pinned `bpy` wheel and OpenEXR. The renderer needs Blender's native runtime libraries and, for EEVEE, functioning headless graphics (EGL on Linux); CUDA Cycles needs a compatible NVIDIA driver. Use `render_options={"blender": {"device": {"cycles": "nvidia:optix"}}}` to select a path in the host. Cycles supports CPU, CUDA, OptiX, HIP, oneAPI and Metal; CPU, CUDA and OptiX are verified. The legacy `UNIENV_BLENDER_CYCLES_DEVICE` selects a Cycles path when no option is passed. EEVEE uses the GPU backend selected by `bpy` at process startup (Vulkan verified); an incompatible request errors. Both engines return NumPy arrays, and frame metadata identifies the drawing hardware. `UNIENV_BLENDER_CYCLES_SAMPLES` (default 8), `UNIENV_BLENDER_EEVEE_SAMPLES` (default 16) and `UNIENV_BLENDER_THREADS` tune the host. Cycles uses OpenImageDenoise. Large outputs are written as uncompressed compositor passes to private temporary storage (`/dev/shm` if available) because `bpy` does not expose these passes as in-memory arrays in a headless job.
+
+### Recording export in the standalone Blender app
+
+The Blender plugin includes HDF5 episode support by default. For Blender 5.3's
+standalone app, use its bundled Python to install the plugin and OpenEXR:
+
+```sh
+"<blender>/<ver>/python/bin/python3.x" -m pip install unienv-sim-blender 'OpenEXR>=3.3,<4'
+```
+
+The app supplies `bpy`, so omit the `sim` extra in this case. Run the export
+script inside Blender, for example with `blender --background --python export_recording.py`.
 
 ### Warm scene editing
 

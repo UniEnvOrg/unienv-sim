@@ -3,8 +3,9 @@
 For native settings, see the generated [MJX](native-options/mjx.md) option reference.
 
 `unienv-sim-mjx` runs [MuJoCo MJX](https://mujoco.readthedocs.io/en/stable/mjx.html)
-with the **JAX implementation**, not MJX-Warp. It is a physics-only backend:
-pair it with a renderer when you need cameras. It shares the MuJoCo family's
+with **JAX by default**, or **MJX-Warp** by explicit opt-in
+(`options={"adapter": {"impl": "warp"}}`). It is a physics-only adapter: pair
+it with a renderer when you need cameras. It shares the MuJoCo family's
 MjSpec scene composition and MJCF asset inputs.
 
 ```bash
@@ -16,7 +17,14 @@ stack is MuJoCo and MJX 4.0.1, Python 3.12 and JAX 0.12.0.1 with CUDA 13. On
 machines with different GPU architectures, expose only the GPU being used:
 `CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false`. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
-without importing the simulator or JAX.
+without importing the simulator or JAX. The Warp option additionally needs the
+MJX Warp runtime and CUDA. The [upstream install guide](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#installation)
+provides the `mujoco-mjx[warp]==4.0.1` extra; verification used an existing
+Warp 1.19.0 environment. This option executes
+`mjx.step` on Warp-backed JAX arrays, not the standalone MJWarp adapter, and
+cannot be differentiated. Set `naconmax` (whole batch) and `njmax` (per row)
+when the default capacities (128 × batch size and 512 respectively) are not
+appropriate. A build cannot fall back silently from Warp to JAX.
 
 **GPU memory default.** When the MJX runtime loads, it sets
 `XLA_PYTHON_CLIENT_PREALLOCATE=false` unless an `XLA_PYTHON_CLIENT_*` setting or
@@ -59,7 +67,8 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   per-actuator position, velocity and effort targets use the canonical schema.
   Fixed roots can be moved independently of other envs without giving them
   a dynamic root joint. `state(mask=..., include_native=True)` adds `_native.mjx`
-  for same-live-build restore, including full and one-row branching.
+  for same-live-build restore, including full and one-row branching, on JAX.
+  Warp exposes portable snapshots: its batch-global buffers are not part of the packed L2 checkpoint API.
 - **Masks:** stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model
@@ -69,12 +78,42 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   reproducibility is per-process, not bitwise across devices.
 - **Slots:** `reload` only. A full reload can switch the single choice used by
   the batch. Masked reload resamples within the existing topology; it never
-  changes the choice. Geometry sizes and types cannot differ by row. Positive,
+  changes the choice. This is an adapter limitation: installed MJX 4.0.1
+  can filter dynamic contacts using a vmapped `geom_margin` in both implementations.
+  Geometry sizes and types cannot differ by row. Positive,
   uniform object scale is supported at build, preserving density.
 - **Per-env properties:** `Contact` provides per-body net force (NaN until after
   a physics step); `BodyProperties` supports mass with inertia scaling, sliding
-  friction and restitution via the MuJoCo damping ratio. Friction/restitution
-  on explicit contact pairs cannot be overridden through these body operations.
+  friction, and the MuJoCo-family [direct restitution mapping](mujoco.md#restitution-across-mujoco-family-solvers).
+  Friction and restitution on explicit contact pairs cannot be overridden
+  through these body operations. Warp `Contact` reads native world-frame
+  `<contact reduce="netforce">` sensors. Create the `Contact` component before
+  the first build; for `FuncContact`, call `declare_contact(world, entity, bodies=None)`
+  from `unienv_sim_mjx.components` before compilation. Only requested bodies
+  get sensors. `contact_sensor_maxmatch` is sized from the solver capacities.
+  As in stock MJX, size the global `naconmax` and per-world `njmax` adapter
+  options for your workload. Forces are returned as reported by upstream,
+  including partial force if capacity is exhausted. In MJX 4.0.1, the
+  [public `Data` API](https://mujoco.readthedocs.io/en/4.0.1/mjx.html) does not
+  expose the Warp contact or constraint occupancy; even debug mode does not
+  check capacity. Warp refreshes the inverse weights via
+  MuJoCo's public `mj_setConst` on the host only for edited rows, using one model
+  and scratch data per update. Full-batch edits still scale with the number of
+  selected rows; these edits are not differentiable and are not part of a tick.
+- **Restitution by cone (MJX 4.0.1):** the realistic-inertia matrix comprises 72
+  impacts per cone (sphere, box, tilted box and edge; 1, 2 and 4 ms; six values
+  of `e` between .1 and .99). With the elliptic cone, Warp and both JAX
+  precisions matched CPU MuJoCo within .05 in all 72. With the default
+  pyramidal cone at sliding friction .05, both Warp routes stayed within .003;
+  JAX float32 missed .05 in 9 of 72 (worst .217), and JAX float64 matched within
+  .05 throughout. Set `JAX_ENABLE_X64=true` before startup for double precision.
+  Warp emits a build-time warning for the [low mixed-friction heuristic](mujoco.md#restitution-across-mujoco-family-solvers)
+  on the pyramidal Newton solver, with or without restitution. Remedies are
+  elliptic, CG, or tuning `impratio` (lowering it reduces pyramidal row weights).
+  `options={"adapter": {"impl": "warp", "debug_checks": True}}` opts in to
+  checking public `qpos` and `qvel` on canonical state observation. An eager
+  read raises `UnienvSimError`; a failed jitted read surfaces the same message
+  in JAX's callback error. By default those reads and syncs are not added.
   Supported [per-environment asset override paths](../guides/asset-overrides.md#distributions-in-overrides)
   match the shared MuJoCo declarations. The controller's authored velocity
   bounds are distinct from a runtime per-environment velocity-limit override,
@@ -83,9 +122,14 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   `ls_iterations`, `cone`, `impratio`, `compilation_cache_dir`, under
   `PhysicsSpec.backends["mjx"]["adapter"]`. The control
   period must be a multiple of the physics step times substeps. Native feature
-  support (including supported collision pairs) is limited to MJX JAX;
-  unsupported native features are rejected during model lowering. Flex,
-  particles and park/native slot modes are not provided.
+  support depends on implementation. Warp supports zero-DoF worlds and
+  cylinder/ellipsoid against box, mesh and hfield; JAX rejects those pairs in
+  4.0.1. Hfield is not a portable IR collider.
+- **Deformables:** rods, cloth and volumes use the native Warp flex solver, with
+  separate canonical vertex position and velocity arrays. Masked reset retains
+  the other rows, and rigid-body equality attachments follow sampled link poses.
+- **Tactile:** the derived taxel grid is available on JAX, not on this adapter's
+  Warp path. The reducer would need the separate batch-global contact layout.
 
 Pure MJX exposes `FuncSensorNode` for precompiled native IMU, force/torque,
 joint-effort and range channels, and `FuncActuatorTargetNode` with fixed-shape
@@ -100,6 +144,13 @@ ray-traced cameras or `render="mujoco"` for MuJoCo's renderer. On the same CUDA
 device the MJWarp adapter imports the JAX pose buffer using DLPack, then copies
 into its renderer-owned buffers on device. MuJoCo needs pose data on the host.
 Only due cameras sync, honoring `render_mask`; the physics loop need not render.
+
+Upstream [MJX-Warp 4.0.1 batch rendering](https://mujoco.readthedocs.io/en/4.0.1/mjx.html#batch-rendering)
+produces native RGB and metric optical depth on CUDA. It is not a UniEnv camera
+route: the public perspective renderer in 4.0.1 still hits foreground geometry
+before the declared near plane, which can hide the intended target. The split
+MJWarp renderer implements the UniEnv clipping contract. See the [upstream
+registry](#upstream-limitations) for the versioned evidence.
 
 Call `configure_compilation_cache()` from `unienv_sim_mjx.cache`, or set
 `JAX_COMPILATION_CACHE_DIR` before any JAX compilation. The helper defaults to

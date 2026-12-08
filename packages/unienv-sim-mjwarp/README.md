@@ -29,14 +29,14 @@ world.close()
   Sim; the MJWarp simulator has no seeded RNG exposed here and no determinism
   guarantee. The `BodyProperties` component changes mass (with scaled inertia
   and recomputed derived constants), sliding friction and restitution per env.
-  Restitution is a solref damping-ratio parameterization, not a guarantee of an
-  exact bounce ratio. Per-body friction/restitution requires contact geoms with
+  Portable restitution maps to direct `solref` at the physics substep with
+  stiff `solimp`; the actual bounce also depends on the contact and solve. Per-body friction/restitution requires contact geoms with
   a uniform scalar value and no overriding explicit contact pairs.
 - **Slots:** `park` and batch-wide choice replacement on full reload. Masked
-  reload redraws selected rows within the compiled topology. Parked variants are frozen and hidden from rays. They are spatially
-  separated because native geom collision masks are shared: reserve the
-  parking region, do not move contact planes away from fixed +Z normals, and
-  do not use explicit contact pairs or infinite planes inside parked variants.
+  reload redraws selected rows within the compiled topology. Parked variants
+  are frozen, hidden from rays, and spaced apart. Row-local `geom_margin` and
+  `pair_margin` suppress ordinary and explicit-pair constraints respectively;
+  infinite planes cannot themselves be parked.
 - **Rendering:** fused by default, also usable as a split renderer. `mjwarp.raytrace`
   returns HWC `uint8` RGB, optical-axis `float32` depth in metres (camera `far`
   on a miss), camera-facing depth-derived normals, and `int32` entity/link/visual

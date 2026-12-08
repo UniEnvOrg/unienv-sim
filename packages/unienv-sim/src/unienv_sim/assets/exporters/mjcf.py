@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "13"
+    version = "15"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -240,7 +240,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
         if out.physics:
             for index, geom in enumerate(link.collisions):
                 contype, conaffinity = masks[link.name, index]
-                params = contact_params(out, geom)
+                params = contact_params(out, geom, spec.option.timestep)
                 source = geom.source or link.source
                 out.memo.setdefault("mj_collision_sources", {})[geom.name] = source
                 shape = geom_fields(spec, out, geom.geometry, collision=True, item=geom.name, mesh_approximation=geom.mesh_approximation)
@@ -410,7 +410,16 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
             tendon.wrap_joint(prefix+j, coefficient)
 
 
-def contact_params(out, geom):
+DIRECT_RESTITUTION_STIFFNESS = 100.
+DIRECT_RESTITUTION_IMPEDANCE = (.995, .995, .001, .5, 2.)
+
+
+def direct_restitution_damping(coefficient, timestep):
+    """MuJoCo direct solref damping for one-step normal velocity reversal."""
+    return -(1. + coefficient) / timestep
+
+
+def contact_params(out, geom, timestep):
     native = geom.contact.backends.get("mujoco", {})
     supported = ("friction", "solref", "solimp", "condim", "margin", "gap", "priority", "solmix", "solreffriction")
     params = {k: v for k, v in native.items() if k in supported and k != "solreffriction"}
@@ -423,11 +432,11 @@ def contact_params(out, geom):
         params["friction"] = (geom.contact.friction, *base[1:])
     r = geom.contact.restitution
     if r is not None and "solref" not in params:
-        # Equivalent damping ratio for a spring/damper. MuJoCo contact blending
-        # and impedance mean the observed restitution is not exactly this value.
-        lr = math.log(max(1e-6, min(1., r)))
-        params["solref"] = (.02, max(.001, -lr / math.hypot(math.pi, lr))) if r > 0 else (.02, 1.)
-        out.loss("restitution", geom.name, "mapped to MuJoCo damping ratio", "approximated")
+        params["solref"] = (-DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping(r, timestep))
+        if "solimp" in params and tuple(params["solimp"]) != DIRECT_RESTITUTION_IMPEDANCE:
+            out.loss("contact_parameter", geom.name, "mujoco.solimp replaced by portable restitution impedance")
+        params["solimp"] = DIRECT_RESTITUTION_IMPEDANCE
+        out.loss("restitution", geom.name, f"direct MuJoCo solref at timestep {timestep:g} s", "mapped")
     elif r is not None:
         out.loss("restitution", geom.name, "authored solref takes precedence")
     return params

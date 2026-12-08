@@ -7,8 +7,10 @@ import pytest
 from unienv_interface.world import FuncWorldBasedWorld, FuncWorldNodeBasedNode
 from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode
-from unienv_sim_mjx.components import FuncBodyProperties, FuncContact
+from unienv_sim.plugins import resolve_component
+from unienv_sim_mjx.components import FuncBodyProperties, FuncContact, declare_contact
 from unienv_sim_mjx.nodes import FuncActuatorTargetNode, FuncJointStateNode, FuncLinkPoseNode, FuncRootPoseNode
 
 
@@ -379,3 +381,379 @@ def test_jax_refuses_unsupported_narrowphase_pairs(kind, other, size):
         </worldbody></mujoco>''')
     with pytest.raises(NotImplementedError, match=rf'(?i){kind}.*{other}.*collisions not implemented'):
         mjx.put_model(host, impl='jax')
+
+
+def test_mjx_warp_refuses_tactile_before_scene_freezes():
+    from unienv_sim import PhysicsSpec
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.nodes import TactileNode
+
+    scene = contact_scene()
+    params = dict(mount=('box', 'box'), size=(.1, .1), shape=(2, 2))
+    default = make_world(scene, physics='mjx')
+    assert 'Tactile' in default.capabilities.derived_sensors
+    TactileNode(default, 'touch', **params)
+    scene.physics = PhysicsSpec(backends={'mjx': {'adapter': {'impl': 'warp'}}})
+    warp = make_world(scene, physics='mjx')
+    assert not warp.scene_frozen
+    with pytest.raises(UnsupportedError, match='does not provide derived Tactile') as exc:
+        TactileNode(warp, 'touch', **params)
+    assert exc.value.items[0].rule_id == 'sensor.unsupported'
+    override = make_world(scene, physics='mjx', options={'adapter': {'impl': 'jax'}})
+    assert 'Tactile' in override.capabilities.derived_sensors
+
+
+def _require_mjx_warp():
+    from mujoco import mjx
+
+    try:
+        has_cuda = bool(jax.devices('gpu'))
+    except RuntimeError:
+        has_cuda = False
+    if not has_cuda or not mjx.warp.WARP_INSTALLED:
+        pytest.skip('MJX-Warp requires its optional CUDA runtime')
+
+
+@pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
+def test_mjx_warp_batched_contact_and_masked_reset(cone):
+    _require_mjx_warp()
+    world = make_world(contact_scene(), physics='mjx', num_envs=3,
+        options={'impl': 'warp', 'cone': cone, 'naconmax': 96, 'njmax': 256})
+    declare_contact(world, 'box')
+    try:
+        initialize(world)
+        pure = world.func_world
+        start = pure.initial()
+        contact = FuncContact(pure, 'contact', 'box')
+        props = FuncBodyProperties(pure, 'box', 'mass')
+        initial = props.set(start, jnp.full((3, 1), 3.), jnp.array([False, True, False]))
+        moved = jax.jit(lambda st: jax.lax.fori_loop(0, 165, lambda _, s: pure.step(s)[0], st))(initial)
+        force = contact.get_observation(moved)['net_force']
+        np.testing.assert_allclose(force[:, 0, 2], [19.62, 29.43, 19.62], atol=.4)
+        reset = pure.reset(moved, mask=jnp.array([True, False, False]))
+        np.testing.assert_array_equal(reset.data.qpos[0], start.data.qpos[0])
+        np.testing.assert_array_equal(reset.data.qpos[1:], moved.data.qpos[1:])
+        assert np.isnan(contact.get_observation(reset)['net_force'][0]).all()
+        # Warp sums matching contacts in nondeterministic float32 order.
+        np.testing.assert_allclose(contact.get_observation(reset)['net_force'][1:], force[1:], rtol=1e-5, atol=1e-6)
+    finally:
+        world.close()
+
+
+def test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row():
+    _require_mjx_warp()
+    floor = contact_scene().objects[0]
+    boxes = [ObjectSpec(f'box_{i}', asset('box.urdf'), pose=Pose((.18 * (i % 8), .19 * (i // 8), .091)))
+             for i in range(40)]
+    world = make_world(SceneSpec(.004, objects=[floor, *boxes]), physics='mjx', num_envs=2,
+        options={'impl': 'warp', 'cone': 'elliptic', 'naconmax': 256, 'njmax': 1024})
+    declare_contact(world, 'floor')
+    try:
+        initialize(world)
+        assert world._host.nsensor == 1
+        pure = world.func_world
+        mask = jnp.array([False, True])
+        # Keep all 160 contacts in one row: equal per-row slices of the global
+        # allocation would still truncate the floor sensor in this case.
+        for obj in boxes:
+            world.write_state({obj.name: {'root_pose': [[*obj.pose.position[:2], .4, 1., 0., 0., 0.]]}}, mask=mask)
+        stepped = jax.jit(lambda st: jax.lax.fori_loop(0, 25, lambda _, current: pure.step(current)[0], st))(world.world_state)
+        contact = FuncContact(pure, 'floor_force', 'floor')
+        fz = np.asarray(contact.get_observation(stepped)['net_force'])[:, :, 2].sum(axis=1)
+        np.testing.assert_allclose(fz, [-40 * 2 * 9.81, 0.], atol=16.)
+    finally:
+        world.close()
+
+
+def test_mjx_warp_contact_sensors_are_opt_in():
+    _require_mjx_warp()
+    world = initialize(make_world(contact_scene(), physics='mjx', options={'impl': 'warp'}))
+    try:
+        assert world._host.nsensor == 0
+        with pytest.raises(UnienvSimError, match='declare_contact'):
+            FuncContact(world.func_world, 'contact', 'box')
+    finally:
+        world.close()
+
+
+def test_mjx_warp_steps_static_only_world():
+    _require_mjx_warp()
+    world = initialize(make_world(SceneSpec(.02, objects=[ObjectSpec('box', asset('box.urdf'), fixed=True)]),
+                                  physics='mjx', options={'impl': 'warp'}, num_envs=2))
+    try:
+        before = world.state()['box']['body_pose']
+        assert world.step() > 0
+        np.testing.assert_array_equal(world.state()['box']['body_pose'], before)
+    finally:
+        world.close()
+
+
+@pytest.mark.parametrize('base', ['box', 'mesh', 'hfield'])
+@pytest.mark.parametrize('moving', ['cylinder', 'ellipsoid'])
+def test_mjx_warp_collision_pairs_denied_by_jax(base, moving):
+    _require_mjx_warp()
+    # Insert the native collision shapes in stage 1, including a heightfield
+    # for which the portable asset IR has no representation.
+    import mujoco
+    from mujoco import mjx
+
+    assets = ('<mesh name="tet" vertex="-.3 -.3 0 .3 -.3 0 0 .3 0 0 0 .3"/>'
+              '<hfield name="hill" nrow="2" ncol="2" size=".4 .4 .3 .1" elevation="0 0 0 0"/>')
+    shape = {'box': 'size=".3 .3 .3" pos="0 0 -.3"', 'mesh': 'mesh="tet"', 'hfield': 'hfield="hill"'}[base]
+    spec = mujoco.MjSpec.from_string(f'<mujoco><asset>{assets}</asset><worldbody>'
+        f'<geom type="{base}" {shape}/><body name="hit" pos="0 0 .04"><freejoint/>'
+        f'<geom type="{moving}" size=".08 .10 .08" mass="1"/></body></worldbody></mujoco>')
+    with pytest.raises(NotImplementedError, match='collision'):
+        mjx.put_model(spec.compile(), impl='jax')
+    from unienv_sim_mjx.sensors import add_net_contact_sensors
+
+    name, = add_net_contact_sensors(spec, ('hit',), 32, constraints=64)
+    model = spec.compile()
+    adr = int(model.sensor(name).adr[0])
+    warp = mjx.put_model(model, impl='warp')
+    initial = jax.vmap(lambda _: mjx.make_data(model, impl='warp', naconmax=32, njmax=64))(jnp.arange(2))
+    solved = jax.jit(jax.vmap(lambda d: mjx.step(warp, d)))(initial)
+    assert np.isfinite(solved.qvel).all()
+    assert (np.linalg.norm(np.asarray(solved.sensordata)[:, adr:adr+3], axis=-1) > 1.).all()
+
+
+@pytest.mark.parametrize('impl', ['jax', 'warp'])
+def test_mjx_per_world_geom_margin_masks_dynamic_pair(impl):
+    import mujoco
+    from mujoco import mjx
+
+    if impl == 'warp':
+        _require_mjx_warp()
+    native = mujoco.MjModel.from_xml_string('<mujoco><worldbody><geom type="plane" size="0 0 .1"/>'
+        '<body pos="0 0 .08"><freejoint/><geom size=".1" mass="1"/></body></worldbody></mujoco>')
+    model = mjx.put_model(native, impl=impl)
+    kwargs = {'naconmax': 8, 'njmax': 16} if impl == 'warp' else {}
+    data = jax.vmap(lambda _: mjx.make_data(native, impl=impl, **kwargs))(jnp.arange(2))
+    margins = jnp.stack((model.geom_margin, model.geom_margin.at[1].set(-5.)))
+    stepped = jax.jit(jax.vmap(lambda row, margin: mjx.step(model.replace(geom_margin=margin), row)))(data, margins)
+    assert float(stepped.qvel[0, 2]) > 0
+    assert float(stepped.qvel[1, 2]) == pytest.approx(-9.81 * native.opt.timestep, abs=1e-6)
+
+
+@pytest.mark.parametrize('kind', ['rod', 'cloth', 'volume'])
+def test_mjx_warp_flex_lifecycle_and_attachment(kind):
+    from unienv_sim import Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Rod, VolumeGrid
+    from unienv_sim.errors import UnsupportedError
+
+    _require_mjx_warp()
+    geometry = {'rod': Rod(.2, 5), 'cloth': ClothGrid((.2, .2), (3, 3)), 'volume': VolumeGrid((.2, .2, .2), (2, 2, 2))}
+    mount = ObjectSpec('mount', asset('box.urdf'), fixed=True, pose=Pose((-.3, 0, .8)))
+    soft = DeformableSpec('soft', kind, geometry[kind], pose=Pose((0, 0, .8)),
+                          attachments=[Attachment([0], 'mount', 'box')])
+    scene = SceneSpec(.002, objects=[mount], deformables=[soft], physics=PhysicsSpec(gravity=(0, 0, 0)))
+    default = make_world(scene, physics='mjx')
+    with pytest.raises(UnsupportedError, match='deformables'):
+        default.freeze_scene()
+    world = initialize(make_world(scene, physics='mjx', options={'adapter': {'impl': 'warp'}}, num_envs=2))
+    try:
+        initial = world.state()['soft']
+        assert kind in world.capabilities.deformables
+        assert not world.capabilities.native_checkpoint
+        with pytest.raises(UnsupportedError, match='batch-global'):
+            world.state(mask=[False, True], include_native=True)
+        with pytest.raises(UnsupportedError, match='batch-global'):
+            world.write_state({'_native': {'mjx': {}}}, mask=[False, True])
+        mask = np.array([False, True])
+        moved = initial['vertex_pos'][1:] + jnp.array([.0, .03, .0])
+        world.write_state({'soft': {'vertex_pos': moved}}, mask=mask)
+        np.testing.assert_allclose(world.state(mask)['soft']['vertex_pos'], moved, atol=1e-7)
+        np.testing.assert_array_equal(world.state()['soft']['vertex_pos'][0], initial['vertex_pos'][0])
+        world.reset(mask=mask)
+        np.testing.assert_allclose(world.state()['soft']['vertex_pos'], initial['vertex_pos'], atol=1e-7)
+        world.write_state({'mount': {'root_pose': [[-.3, .03, .8, 1, 0, 0, 0]]}}, mask=mask)
+        pure = world.func_world
+        final = jax.jit(lambda st: jax.lax.fori_loop(0, 70, lambda _, s: pure.step(s)[0], st))(world.native[1])
+        positions = pure.state(final)['soft']['vertex_pos']
+        np.testing.assert_allclose(positions[:, 0] - initial['vertex_pos'][:, 0], [[0, 0, 0], [0, .03, 0]], atol=.008)
+    finally:
+        world.close()
+
+
+def test_mjx_warp_native_renderer_produces_rgb_and_metric_depth():
+    _require_mjx_warp()
+    import mujoco
+    from mujoco import mjx
+
+    model = mujoco.MjModel.from_xml_string('''<mujoco><worldbody>
+      <camera name="camera" pos="0 0 2" resolution="24 16"/>
+      <light pos="0 0 2" diffuse="1 1 1"/>
+      <geom type="box" size=".25 .25 .25" rgba="1 .3 .1 1"/>
+    </worldbody></mujoco>''')
+    warp = mjx.put_model(model, impl='warp')
+    initial = jax.vmap(lambda _: mjx.make_data(model, impl='warp'))(jnp.arange(2))
+    ctx = mjx.create_render_context(model, nworld=2, devices=['cuda:0'], cam_res=(24, 16),
+                                    render_rgb=[True], render_depth=[True])
+
+    @jax.jit
+    def draw(data, context):
+        data = jax.vmap(lambda d: mjx.forward(warp, d))(data)
+        data = mjx.refit_bvh(warp, data, context)
+        rgb, depth, _ = mjx.render(warp, data, context)
+        return mjx.get_rgb(context, 0, rgb), depth.reshape(2, 16, 24)
+
+    rgb, depth = (np.asarray(x) for x in draw(initial, ctx.pytree()))
+    assert (rgb[:, 8, 12, 0] > rgb[:, 8, 12, 2] + .1).all()
+    np.testing.assert_allclose(depth[:, 8, 12], 1.75, atol=.01)
+
+
+def test_mjx_warp_public_render_context_does_not_clip_foreground():
+    """4.0.1 upstream gap: discarding this hit cannot expose the target behind it."""
+    _require_mjx_warp()
+    import mujoco
+    from mujoco import mjx
+
+    host = mujoco.MjModel.from_xml_string('''<mujoco>
+      <statistic extent="1"/><visual><map znear=".5" zfar="3"/></visual>
+      <worldbody>
+        <camera name="camera" pos="0 0 2" resolution="24 16"/>
+        <geom name="foreground" type="box" size=".1 .1 .05" pos="0 0 1.8"/>
+        <geom name="target" type="box" size=".25 .25 .25"/>
+      </worldbody>
+    </mujoco>''')
+    model = mjx.put_model(host, impl='warp')
+    rows = jax.vmap(lambda _: mjx.make_data(host, impl='warp'))(jnp.arange(2))
+    ctx = mjx.create_render_context(host, nworld=2, devices=['cuda:0'],
+                                    render_rgb=False, render_depth=True)
+
+    @jax.jit
+    def draw(data, context):
+        data = jax.vmap(lambda d: mjx.forward(model, d))(data)
+        data = mjx.refit_bvh(model, data, context)
+        _, depth, _ = mjx.render(model, data, context)
+        return depth.reshape(2, 16, 24)
+
+    assert host.vis.map.znear * host.stat.extent == pytest.approx(.5)
+    # Both center rays hit the foreground at .15 m rather than the target at 1.75 m.
+    np.testing.assert_allclose(draw(rows, ctx.pytree())[:, 8, 12], .15, atol=.01)
+
+
+@pytest.mark.parametrize('impl,x64', [('jax', True), ('jax', False), ('warp', False)])
+@pytest.mark.parametrize('source', ['authored', 'sampled', 'component'])
+def test_mjx_portable_direct_restitution(impl, x64, source):
+    """Exercise the compiled asset and both parameter-edit paths, not raw MJX."""
+    from unienv_sim import Asset, Choice, PhysicsSpec
+    from unienv_sim.assets.ir import AssetIR, CollisionGeom, ContactParams, Inertial, Link, Plane, Sphere
+
+    if impl == 'warp':
+        _require_mjx_warp()
+    coefficients = np.array([.1, .2, .5, .8, .9, .95, .99])
+    dt = .002
+
+    def obj(name, shape, coefficient=None, sampled=None, fixed=False):
+        link = Link(name, None if fixed else Inertial(1., inertia=(.02, .02, .02, 0., 0., 0.)),
+                    collisions=(CollisionGeom(name, shape, contact=ContactParams(friction=.01,
+                                                                                 restitution=coefficient)),))
+        return ObjectSpec(name, Asset(AssetIR(name, name, (link,))), fixed=fixed, restitution=sampled)
+
+    # The ground's canonical zero restitution mixes with the sphere via max(e).
+    # Test authored retiming once; the functional batch spans the full range.
+    groups = [[.95]] if source == 'authored' else [coefficients]
+    with jax.enable_x64(x64):
+        for batch in groups:
+            scene = SceneSpec(.008, physics=PhysicsSpec(gravity=(0., 0., 0.)), objects=[
+                obj('ground', Plane((2., 2.)), coefficient=0., fixed=True),
+                obj('impact', Sphere(.1), coefficient=batch[0] if source == 'authored' else None,
+                    sampled=Choice(coefficients) if source == 'sampled' else None)])
+            world = initialize(make_world(scene, physics='mjx', num_envs=len(batch),
+                                          options={'impl': impl, 'timestep': dt, 'cone': 'elliptic', 'option': {'tolerance': 1e-10}}))
+            try:
+                if source == 'component':
+                    pure = world.func_world
+                    props = FuncBodyProperties(pure, 'impact', 'restitution')
+                    world.world_state = props.set(world.world_state, jnp.asarray(batch)[:, None])
+                expected = world.sampled_scene().values['impact']['restitution'] if source == 'sampled' else batch
+                if source != 'component':
+                    decision, = [d for d in world.build_report()['decisions'] if d['feature'] == 'physics.restitution']
+                    assert decision['category'] == 'mapped'
+                params = world.world_state.parameters
+                collider = np.flatnonzero(world.host_model.geom_bodyid == world.index['impact'].native_body_ids[0])
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -100.)
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider[0], 1], -(1 + np.asarray(expected)) / dt)
+                np.testing.assert_allclose(np.asarray(params['geom_solimp'])[:, collider[0], :3],
+                                           np.tile([.995, .995, .001], (len(batch), 1)))
+                world.write_state({'impact': {'root_pose': np.tile([0., 0., .101, 1., 0., 0., 0.], (len(batch), 1)),
+                                              'root_twist': np.tile([0., 0., -1., 0., 0., 0.], (len(batch), 1))}})
+                world.step()
+                world.step()
+                ratios = host(world.state()['impact']['root_twist'])[:, 2]
+                assert np.isfinite(ratios).all()
+                np.testing.assert_allclose(ratios, expected, atol=.025, rtol=0.)
+            finally:
+                world.close()
+
+
+@pytest.mark.parametrize('impl', ['jax', 'warp'])
+@pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
+def test_mjx_real_inertia_box_restitution(impl, cone):
+    from pathlib import Path
+    import runpy
+
+    if impl == 'warp':
+        _require_mjx_warp()
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    # Newton's pyramidal float32 solve on JAX/CPU is already an approximation
+    # (this box can return 1.09 at e=.99). Test the realistic-inertia impact
+    # across the full e range on the documented double-precision JAX route;
+    # the existing portable mapping test covers float32 and its report.
+    with jax.enable_x64(impl == 'jax' and cone == 'pyramidal'):
+        runpy.run_path(str(suite))['test_direct_restitution_batched_impact'](f'mjx.{impl}', 'box', 0., .001, cone)
+
+
+@pytest.mark.parametrize('debug', [False, True])
+def test_mjx_warp_debug_state_checks_are_opt_in(debug):
+    import runpy
+    from pathlib import Path
+
+    _require_mjx_warp()
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    runpy.run_path(str(suite))['check_debug_state']('mjx', debug)
+
+
+def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):
+    import mujoco
+    from copy import copy
+
+    _require_mjx_warp()
+    world = initialize(make_world(arm_scene(), physics='mjx', num_envs=32, options={'impl': 'warp'}))
+    try:
+        pure = world.func_world
+        state = pure.initial()
+        props = FuncBodyProperties(pure, 'arm', 'mass')
+        calls = []
+        set_const = mujoco.mj_setConst
+
+        def observe(model, data):
+            calls.append(1)
+            set_const(model, data)
+
+        monkeypatch.setattr(mujoco, 'mj_setConst', observe)
+        mask = np.arange(32) == 10
+        edited = props.set(state, props.get(state) * 1.5, mask)
+        output = np.asarray(edited.parameters['dof_invweight0'])
+        assert len(calls) == 1
+        np.testing.assert_array_equal(output[~mask], np.asarray(state.parameters['dof_invweight0'])[~mask])
+        native = copy(pure.host_template)
+        for name in ('body_mass', 'body_inertia'):
+            getattr(native, name)[:] = np.asarray(edited.parameters[name])[10]
+        set_const(native, mujoco.MjData(native))
+        np.testing.assert_allclose(output[10], native.dof_invweight0, rtol=1e-6)
+    finally:
+        world.close()
+
+
+def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
+    from unienv_sim.errors import UnienvSimError
+    from unienv_sim_mjx import _upstream
+
+    monkeypatch.setattr(_upstream, 'version', lambda _: '4.1.0')
+    _upstream._supported_data_layout.cache_clear()
+    try:
+        with pytest.raises(UnienvSimError, match='only for mujoco-mjx 4.0.1'):
+            _upstream.derived_data(object(), 'contact')
+    finally:
+        _upstream._supported_data_layout.cache_clear()

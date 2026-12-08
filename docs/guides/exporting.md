@@ -8,7 +8,7 @@ Exporting is first-class: you can write any asset, or a whole sampled scene, as 
 
 | Target | Writes | Content and key limits |
 | --- | --- | --- |
-| `mjcf` | `asset.xml` | A native MuJoCo 4 spec, compiled before writing: fixed tendons, sites, linear equalities, PBR texture layers. Mesh collision uses convex hulls; restitution is an approximation. Render-only MJCF stores the link hierarchy at its default pose without dynamic joints. |
+| `mjcf` | `asset.xml` | A native MuJoCo 4 spec, compiled before writing: fixed tendons, sites, linear equalities, PBR texture layers. Mesh collision uses convex hulls; portable restitution maps to direct `solref` plus stiff `solimp` at the exported physics substep. Render-only MJCF stores the link hierarchy at its default pose without dynamic joints. |
 | `urdf+glb` | `asset.urdf` + GLB meshes | A URDF tree with mimic joints, portable GLB visuals and collision geometry. URDF cannot encode loop closures, tendons, actuators or contact filtering. |
 | `usd` | `asset.usda` | Z-up UsdPhysics and UsdPreviewSurface; cached simulator artifacts use binary `asset.usdc`. Both are reopened and validated. Tendons, couplings and backend-specific contact parameters are not authored. |
 | `gltf` | `asset.glb` | Visuals only, at the default configuration. No articulation or physics. |

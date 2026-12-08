@@ -13,40 +13,92 @@
   recheck_when: Classic GL supports environment-map illumination on geometry.
   probe: test_render.py::test_env_map_illuminates_geometry
 - feature: lighting.filament.environment_occlusion
-  rung: dropped
-  fallback: Filament gives unoccluded IBL; it cannot satisfy a demand for textured-dome shadows.
-  reason: The upstream Filament integration uses an indirect environment light without environment-ray visibility.
-  checked_with: {mujoco: '4.0.1'}
-  recheck_when: Filament lights geometry with HDRI while accounting for scene occluders.
-  probe: null
-- feature: contact.rigid_restitution
   rung: approximated
-  fallback: Parameterize positive-format solref via damping ratio; do not promise the requested rebound ratio.
-  reason: MuJoCo exposes compliant contact parameters, not an independent coefficient of restitution.
+  fallback: Toggle screen-space ambient occlusion for the image light; unseen geometry does not occlude it.
+  reason: >-
+    MuJoCo 4.0.1 documents [Filament AO flags](https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags)
+    and lists their naming in the [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
+    Installed `mjrf.Scene.configure_from_model` consumes `filament.ao.enabled`; pixels verified on NVIDIA Vulkan.
   checked_with: {mujoco: '4.0.1'}
-  recheck_when: The contact model supports a separately authored and enforced coefficient of restitution.
-  probe: null
+  recheck_when: Filament accounts for environment occluders outside the current screen.
+  probe: test_filament_lighting.py::test_filament_screen_space_dome_occlusion_vulkan
+- feature: lighting.filament.soft_shadows
+  rung: approximated
+  fallback: Map the distant light angle to a Filament PCSS bulb radius; local light radii remain unsupported.
+  reason: >-
+    [MJCF light bulbradius](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#body-light-bulbradius)
+    and the [4.0.1 changelog's PCSS migration](https://mujoco.readthedocs.io/en/4.0.1/changelog.html)
+    describe the control. Installed `mjrf.Light.set_bulb_radius` softens directional shadows; the audit found no
+    local-light penumbra. The directional conversion preserves control of softness, not a calibrated penumbra width.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Filament's MuJoCo integration verifies emitter radius for point and spot shadow maps.
+  probe: test_filament_lighting.py::test_filament_directional_bulb_softens_shadow_vulkan
+- feature: render.filament.color_precision
+  rung: mapped
+  fallback: Calibrate direct lights, image lights and sky before linear RGB8 readback, then encode sRGB once.
+  reason: >-
+    The [MuJoCo 4.0.1 renderer](https://github.com/google-deepmind/mujoco/blob/4.0.1/src/render/filament/core/render_target.cc)
+    reads RGB8/RGBA8 for color and single-channel R32F for depth. The installed `mjrf` exposes these formats but no
+    floating-point RGB target. The 4.0.1 [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) and
+    [rendering flags](https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags) describe color grading;
+    enabling it on the installed renderer also enabled temporal dithering. Calibration before readback avoids bands
+    without that noise or another pass.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The MuJoCo Filament API exposes deterministic output grading or floating-point RGB readback.
+  probe: test_filament_lighting.py::test_filament_smooth_cloth_gradients_use_full_rgb8
+- feature: render.filament.linear_base_color
+  rung: mapped
+  fallback: Set `filament.material.base_color_type=linear` and make portable deformables dielectric.
+  reason: >-
+    The MuJoCo 4.0.1 [rendering flags](https://mujoco.readthedocs.io/en/4.0.1/programming/rendering.html#custom-flags)
+    document the sRGB default. The installed `mjrf.Scene.configure_from_model` applies the linear override to
+    both rigid and custom mesh color factors; the same linear albedo yields comparable channel ratios with classic GL.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The Filament integration changes default material color decoding.
+  probe: test_filament_lighting.py::test_linear_base_color_on_rigid_card_and_cloth
+- feature: contact.rigid_restitution
+  rung: mapped
+  fallback: Set direct solref `(-100, -(1+e)/physics_dt)` with stiff impedance on portable geoms.
+  reason: >-
+    MuJoCo 4.0.1 [direct solref](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#restitution),
+    [one-step damping](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) and the
+    [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe the underlying constraint model.
+    Verified against compiled `MjModel.geom_solref` and `geom_solimp`. Two portable direct refs at equal priority mix as max(e). Contact geometry, solver tolerance and mixing with native materials still affect rebound.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
+  probe: test_direct_restitution.py::test_direct_restitution_batched_impact
 - feature: physics.particles
   rung: refused
   fallback: Choose a particle solver; native flex meshes are not a liquid or granular particle solver.
-  reason: The CPU solver has flexes but no SPH, MPM or PBD particle material model for these scenes.
+  reason: >-
+    The [MuJoCo 4.0.1 flex model](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#deformable-objects)
+    and [release history](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe deformable meshes, not SPH,
+    MPM or PBD materials. Installed `mjmodel.h` and `mjdata.h` expose flex connectivity and vertices, not a particle solver.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: MuJoCo adds a particle solver with stable independently addressable particle state.
   probe: null
 - feature: deformable.rod.axial_elasticity
   rung: approximated
-  fallback: Flex segments bend but are constrained to nearly preserve length.
-  reason: The flex rod uses the edge constraints for axial resistance; it does not expose the independent axial and bending laws of the portable rod model.
+  fallback: Fit the shared rod edge equality's direct solref to the authored axial rigidity EA; omitted EA keeps the old near-inextensible default.
+  reason: >-
+    The [4.0.1 rod and solver docs](https://mujoco.readthedocs.io/en/4.0.1/modeling.html) and
+    [4.0 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) separate bending from axial response.
+    The installed `MjSpec.add_equality` with `mjEQ_FLEX` controls all rod edges. It cannot assign a distinct
+    solref per edge. Explicit edge stiffness is rejected by the discrete integrator, which the current flex path requires.
   checked_with: {mujoco: '4.0.1'}
-  recheck_when: A native rod law exposes independent axial and bending elasticity (rather than prescribing segment lengths).
-  probe: null
+  recheck_when: A discrete native rod law supports independent per-edge axial stiffness.
+  probe: test_native_contract.py::test_rod_axial_stiffness_under_distributed_load
 - feature: asset_parity.dry_friction_transient
   rung: approximated
-  fallback: Compare the native friction effort bound separately from an ideal stick–slip transient.
-  reason: MuJoCo solves dry friction as a regularized constraint. On Menagerie Talos, changing only friction impedance in an isolated diagnostic moved the native one-step delta from 0.00837 to 0.00330 rad/s (ideal IR oracle 0.00335 rad/s), without changing the authored friction bound.
+  fallback: Use three NoSlip iterations in the rigid loaded-asset audit when a joint has dry friction; compare the friction effort bound independently.
+  reason: >-
+    The [MuJoCo 4.0.1 modeling guide](https://mujoco.readthedocs.io/en/4.0.1/modeling.html) documents NoSlip as a
+    friction-only correction (not an exact general multi-contact guarantee); see the [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html).
+    `mjOption.noslip_iterations` suppresses creep in the isolated sticking joint probe. Installed MJWarp 4.0.1
+    `io.py` rejects this option under discrete integration; the rigid audit uses implicit-fast. No simulator default is changed.
   checked_with: {mujoco: '4.0.1'}
-  recheck_when: An exact unsmoothed stick–slip solve is available, or the portable contract describes native solver regularization.
-  probe: null
+  recheck_when: The solver guarantees unsmoothed multi-contact stick–slip, or the portable oracle describes solver regularization.
+  probe: test_loaded_parity_runner.py::test_rigid_parity_probe_uses_noslip_only_for_authored_dry_friction
 - feature: physics.actuator_response.constraint_impedance
   rung: approximated
   fallback: Compare the native equality manifold exactly and report a separately corroborated impedance-dependent transient.
@@ -126,3 +178,15 @@
   checked_with: {mujoco: '4.0.1'}
   recheck_when: MuJoCo documents a transferable fixed-size checkpoint for plugins and sleeping trees.
   probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping
+- feature: deformable.display_normals
+  rung: mapped
+  fallback: Use the native smooth GL flex skin, or opt in to adapter-computed smooth normals in Filament.
+  reason: >-
+    The [MuJoCo 4.0.1 flex reference](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#deformable-flex-flatskin)
+    and [4.0.1 changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) distinguish flex skins and rendering paths.
+    Installed `mjvisualize.h` exposes `mjVIS_FLEXSKIN`; 4.0.1 `mjv_updateActiveFlex` computes live normals for the
+    2D and 3D GL skin. The installed `mjrf.MeshData` API on the Filament path accepts explicit vertex normals;
+    it does not generate those normals for the adapter's flex mesh. Flat remains the Filament default.
+  checked_with: {mujoco: '4.0.1'}
+  recheck_when: Filament renders native smooth MuJoCo flexes directly.
+  probe: test_filament_lighting.py::test_deformable_shading_default_and_override_pixels

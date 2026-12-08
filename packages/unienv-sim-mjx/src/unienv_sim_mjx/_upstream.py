@@ -1,18 +1,42 @@
-"""Compatibility boundary for MJX 4.0.1 and the optional JAX diagnostic."""
+"""Versioned MJX derived-data boundary and optional JAX diagnostic."""
 
 
-def contact_force_dim(model, data, dim):
-    # Unlike public contact_force, this enumerates a static contact dimension
-    # in one call (with the native contact IDs for the tactile reducer).
-    from mujoco.mjx._src.support import contact_force_dim as native
+from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
 
-    return native(model, data, dim)
+from unienv_sim.errors import UnienvSimError
+
+
+@lru_cache(maxsize=1)
+def _supported_data_layout():
+    try:
+        return version("mujoco-mjx") == "4.0.1"
+    except PackageNotFoundError:
+        return False
+
+
+def derived_data(data, key):
+    """Read the 4.0.1 migration path named by MJX's own deprecation warning.
+
+    No Warp contact layout is used here. MJX does not publish replacements
+    for the JAX contact enumeration and tendon Jacobian, or postconstraint
+    reaction wrenches. Fail closed on any other wheel or layout.
+    """
+    if not _supported_data_layout():
+        raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.0.1")
+    if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "ten_J"}:
+        raise UnienvSimError(f"mjx: no verified accessor for derived field {key!r}")
+    if key != "cfrc_int" and data.impl.value != "jax":
+        raise UnienvSimError(f"mjx: {key!r} is only verified for JAX derived data")
+    try:
+        return getattr(data._impl, key)
+    except AttributeError as exc:
+        raise UnienvSimError(f"mjx: 4.0.1 no longer exposes the verified derived field {key!r}") from exc
 
 
 def data_field(data, key):
-    # 4.0.1 moves several derived fields to the implementation-specific data.
-    # Keep this bridge in one place; the old public forwarding is deprecated.
-    return getattr(data, key) if key in type(data).__annotations__ else getattr(data._impl, key)
+    """Read a public field or a pinned derived value used by JAX checkpoints."""
+    return getattr(data, key) if key in type(data).__annotations__ else derived_data(data, key)
 
 
 # UPSTREAM(asset_parity.convex_cooker_nonfinite_normals)
@@ -93,12 +117,12 @@ def audit_active_contacts(data):
 
 def checkpoint_solver_fields(data, *, position=False, wrench=False, friction=True):
     """Last-solve arrays with stable semantics in the pinned MJX JAX Data."""
-    contact = data_field(data, "contact")
+    contact = derived_data(data, "contact")
     names = ("geom", "frame") + (("pos",) if position else ()) + (("friction",) if friction else ())
-    result = {"efc_force": data_field(data, "efc_force"),
+    result = {"efc_force": derived_data(data, "efc_force"),
               "contact": {name: getattr(contact, name) for name in names}}
     if wrench:
-        result["cinert"] = data_field(data, "cinert")
+        result["cinert"] = derived_data(data, "cinert")
     return result
 
 
