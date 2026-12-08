@@ -161,6 +161,10 @@ needs provenance even if strict source checks are enabled. The sidecar shows
 native collision measurements against both canonical and selected IR, even
 within tolerance. A beyond-tolerance geometry-only variant is an approximation
 only when the native comparison agrees with it and no unrelated check fails.
+For assembled recipes, `evidence.part_variants` lists the actual part paths,
+exact refs, selected variant keys, provenance, and affected graft links. An
+assembly can report a geometry-only approximation without a top-level variant
+if every deviation is explained by those measured part variants.
 Composition rows show the adapter's native realization check and differences,
 or explicitly say why none was reported. Published evidence is privacy-checked;
 raw verification reports are local, not additional files in the version.

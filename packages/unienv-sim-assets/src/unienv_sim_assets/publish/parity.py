@@ -5,7 +5,7 @@ import sys
 from dataclasses import fields, replace
 from pathlib import PurePosixPath
 
-from ..bump import _B7, _content, _dynamics_changes
+from ..bump import _B7, _content, _dynamics_changes, _geometry_equal
 from ..external import external_files
 from ..store import read_json
 from .checks import scrub
@@ -57,7 +57,7 @@ def _give_up(value):
                     for attempt in attempts))
 
 
-def _variant_findings(spec, asset, locked):
+def _variant_findings(declarations, asset, locked):
     from unienv_sim.assets._resources import replace_ir
     from unienv_sim.assets.asset import _read
 
@@ -77,7 +77,7 @@ def _variant_findings(spec, asset, locked):
     if asset is None:
         return findings, errors
     for key, source in asset.manifest.sources.items():
-        if key == "*" or key.endswith(":render") or "." in key or key in spec.variants:
+        if key == "*" or key.endswith(":render") or "." in key or key in declarations:
             continue
         from unienv_sim.scene.alternatives import Alternatives
 
@@ -86,7 +86,7 @@ def _variant_findings(spec, asset, locked):
                       for path in paths)
         if differs:
             errors.append(f"Physics source {key!r} differs from canonical without variant provenance")
-    for key, provenance in spec.variants.items():
+    for key, provenance in declarations.items():
         source = asset.manifest.sources[key]
         if not hasattr(source, "is_file"):
             errors.append(f"Variant {key!r} must name one physics source file")
@@ -98,6 +98,9 @@ def _variant_findings(spec, asset, locked):
         changed = _content(a, physics=True) != _content(b, physics=True)
         if "generated" in provenance and (different or contact_policy_changed(a, b)):
             errors.append(f"Generated variant {key!r} changes visuals, inertials, or other non-geometry data")
+        links = [left.name for left, right in zip(a.links, b.links)
+                 if len(left.collisions) != len(right.collisions)
+                 or any(not _geometry_equal(a, b, x, y) for x, y in zip(left.collisions, right.collisions))]
         if "found" in provenance:
             found = provenance["found"]
             relative = PurePosixPath(source.relative_to(asset.manifest.path.parent).as_posix())
@@ -113,9 +116,9 @@ def _variant_findings(spec, asset, locked):
             if different and not diffs:
                 diffs.append("Non-collision resource bytes differ from canonical")
             findings[key] = {"differences": [*diffs, *dynamics], "dynamics_changed": bool(dynamics),
-                             "changed": changed, "geometry_only": not (different or dynamics or contact_policy_changed(a, b))}
+                             "changed": changed, "links": links, "geometry_only": not (different or dynamics or contact_policy_changed(a, b))}
         else:
-            findings[key] = {"differences": [], "dynamics_changed": False, "changed": changed, "geometry_only": True}
+            findings[key] = {"differences": [], "dynamics_changed": False, "changed": changed, "links": links, "geometry_only": True}
     return findings, errors
 
 
@@ -145,9 +148,45 @@ def _geometry_only_items(items):
     return bool(items) and all(item.get("status") == "failed" and item.get("check") in checks for item in items)
 
 
-def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=None):
+def _part_variants(evidence, resolve_part):
+    """Use the runner's actual selections, not another round of source selection."""
+    used, changed_links, errors = [], set(), []
+    changed = False
+    for selection in evidence.get("part_selections", []):
+        path, key = tuple(selection["part"]), selection["source_key"]
+        if key in (None, "*"):
+            continue
+        ref, declarations, findings, findings_errors = resolve_part(path)
+        errors.extend(f"{'/'.join(path)}: {error}" for error in findings_errors)
+        if key not in findings:
+            continue
+        variant = findings[key]
+        changed |= variant["changed"]
+        links = sorted(outer for outer, inner in selection["links"].items() if inner in variant["links"])
+        used.append({"part": list(path), "ref": ref, "variant": key, "provenance": declarations[key], "links": links})
+        if variant["geometry_only"]:
+            changed_links.update(links)
+    return used, changed, changed_links, errors
+
+
+def _part_geometry_items(items, links, asset):
+    if not _geometry_only_items(items):
+        return False
+    by_subject = {}
+    for link in asset.ir.links:
+        for geom in link.collisions:
+            by_subject.setdefault(f"{link.name}/{geom.name}", set()).add(link.name)
+    for item in items:
+        subject = item.get("subject")
+        owners = {subject} if item["check"] == "collision_geometry.count" else by_subject.get(subject, set())
+        if len(owners) != 1 or not owners <= links:
+            return False
+    return True
+
+
+def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=None, resolve_part=None):
     """Normalize actual core rows; an absent row is not a backend outcome."""
-    variants, errors = _variant_findings(spec, asset, locked or {})
+    variants, errors = _variant_findings(spec.variants, asset, locked or {})
     reports = {}
     for report in payload.get("reports", []):
         name = report["backend"]
@@ -226,6 +265,28 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
                 # Identical representations do not need a second collision audit.
                 elif witnessed and status == "passed_with_approximation" and not items:
                     status = "passed"
+
+        elif resolve_part is not None:
+            used, part_changed, links, part_errors = _part_variants(evidence, resolve_part)
+            if used:
+                evidence["part_variants"] = used
+            if part_errors:
+                errors.extend(f"{backend}: {error}" for error in part_errors)
+                invalid_evidence = True
+            if witnessed and canonical_check["status"] == "failed":
+                explained = (_part_geometry_items(canonical_check["items"], links, asset)
+                             and (not items and status in PASS or _part_geometry_items(items, links, asset)))
+                if explained and status in PASS | {"failed"}:
+                    status = "passed_with_approximation"
+                elif status in PASS:
+                    invalid_evidence = True
+            elif status in PASS:
+                if part_changed and not witnessed:
+                    errors.append(f"{backend}: selected part variants lack native comparison evidence")
+                    invalid_evidence = True
+                elif measured.get("different") and not used and key not in spec.sources:
+                    errors.append(f"{backend}: different graft representation has no recorded part variant")
+                    invalid_evidence = True
 
         infrastructure = causes & INFRA or ({cause} if cause in INFRA else set()) or ({raw} if raw in INFRA else set())
         if infrastructure:

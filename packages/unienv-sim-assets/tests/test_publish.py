@@ -802,3 +802,95 @@ strict = false
     realization = report["parity"]["mujoco"]["evidence"]["realization"]
     assert realization["status"] == "failed" and realization["differences"] == ["flange differs from graft"]
     assert report["parity"]["mjx"]["evidence"]["realization"]["status"] == "not_run"
+
+
+@pytest.mark.parametrize("scenario", ["variant", "within_tolerance", "missing_provenance",
+                                      "unrelated_geometry", "unattributed_geometry"])
+def test_g7_assembled_part_variant_is_scoped_to_its_graft_links(project, monkeypatch, scenario):
+    """Real AssetHandle selection with a synthetic native snapshot (no simulator)."""
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions, _publication_evidence
+
+    p = project
+    arm = "robots/parts/arms/test"
+    eef = "robots/parts/eefs/test"
+    robot = "robots/assembled/test"
+    key = "mjx:physics"
+    provenance = f'''[variants."{key}"]
+limit = "Collision limit"
+generated = {{tool = "fixture", version = "1", params = {{}}}}
+''' if scenario != "missing_provenance" else ""
+    part = p.author(id=arm, kind="arm", name="model.urdf", xml=_box_urdf(.04), attribution='modified = ["variant.urdf"]',
+                    sources=f'"*" = "model.urdf"\n"{key}" = {{file = "variant.urdf", strict = false}}',
+                    file_extra='"variant.urdf" = "repo:variant.urdf"', extra='''[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''' + provenance)
+    width = .0404 if scenario == "within_tolerance" else .06
+    (part / "variant.urdf").write_text(_box_urdf(width))
+    alternate_eef = scenario == "unattributed_geometry"
+    eef_variant = ({"attribution": 'modified = ["variant.urdf"]', "file_extra": '"variant.urdf" = "repo:variant.urdf"',
+                    "sources": f'"*" = "model.urdf"\n"{key}" = {{file = "variant.urdf", strict = false}}'} if alternate_eef else {})
+    eef_part = p.author(id=eef, kind="eef", name="model.urdf", xml=_box_urdf(.04), **eef_variant, extra='''[interface]
+role = "eef"
+frames.mount = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+frames.tcp = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''' + (provenance if alternate_eef else ""))
+    if alternate_eef:
+        (eef_part / "variant.urdf").write_text(_box_urdf(.08))
+    p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@1.0.0", gripper = "{eef}@1.0.0" }}
+mounts = [{{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }}]
+''')
+    p.stage(arm, eef, robot)
+
+    def runner(tree, output, *, backends=(), host_env=()):
+        if backends:
+            asset = Asset.load(tree)
+            handle = asset.handle("mjx", "physics")
+            handle.prepare()
+            sizes = {link.name: link.collisions[0].geometry.size for link in handle.selected_part_ir().links if link.collisions}
+            if asset.composition is not None:
+                assert sizes["base"][0] == width and sizes["g_base"][0] == (.08 if alternate_eef else .04)
+                if scenario == "unrelated_geometry":
+                    sizes["g_base"] = (.08, .04, .04)
+            model = {"geoms": {name: [{"type": "box", "size": tuple(x / 2 for x in size), "position": (0., 0., 0.),
+                                       "quaternion": (1., 0., 0., 0.)}] for name, size in sizes.items()}}
+            audit = Audit("mjx", asset.ir, ParityTolerances())
+            _collisions(audit, model, seed=0)
+            _publication_evidence(audit, handle, model, 0, assembled=asset.composition is not None)
+            if alternate_eef and asset.composition is not None:
+                # A complete geometry witness cannot explain a deviation whose source was not recorded.
+                audit.evidence["part_selections"] = [part for part in audit.evidence["part_selections"] if part["part"] == ["arm"]]
+            if handle.provenance is not None:
+                audit.evidence["asset_selection"] = {key: handle.provenance.to_metadata()}
+            p.rows[2] = audit.result()
+        return p.run(tree, output, backends=backends, host_env=host_env)
+
+    monkeypatch.setattr(parity, "run", runner)
+    reports = {report["id"]: report for report in p.verify()}
+    assembly = reports[robot]
+    row = assembly["parity"]["mjx"]
+    assert row["variant"] in {None, "*"} and not assembly["variants"]
+    if scenario in {"variant", "within_tolerance"}:
+        expected = "passed_with_approximation" if scenario == "variant" else "passed"
+        assert reports[arm]["parity"]["mjx"]["status"] == expected
+        assert assembly["ok"] and row["status"] == expected and row["admissible"]
+        used, = row["evidence"]["part_variants"]
+        assert used["part"] == ["arm"] and used["variant"] == key and used["links"] == ["base"]
+        assert used["ref"].startswith(f"hf://{REPOS['public']}/{arm}@1.0.0#sha256:")
+        assert used["provenance"]["generated"]["tool"] == "fixture"
+        observed = row["evidence"]["selected_representation"]
+        assert observed["selected"]["status"] == "passed"
+        assert observed["canonical"]["status"] == ("failed" if scenario == "variant" else "passed")
+        p.publish()
+        published = store.read_json(p.target / "packages" / robot / "1.0.0/sidecar.json")
+        assert published["parity"]["mjx"]["evidence"]["part_variants"] == [used]
+    else:
+        assert not assembly["ok"] and assembly["gates"]["G7"]["status"] == "failed" and not row["admissible"]
+        if scenario == "missing_provenance":
+            assert "without variant provenance" in assembly["gates"]["G7"]["detail"]
+        else:
+            expected_selected = "passed" if alternate_eef else "failed"
+            assert row["evidence"]["selected_representation"]["selected"]["status"] == expected_selected

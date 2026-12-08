@@ -1,6 +1,7 @@
 """Run G1–G12 on staged plain trees and bind the evidence to the release inputs."""
 from contextlib import contextmanager
 from dataclasses import asdict, replace
+from functools import cache
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -10,7 +11,7 @@ from unienv_sim.assets.manifest import package_tier, read_manifest
 from .. import bump, external, store
 from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
-from ..spec import package_digest, package_json, read_lock, read_spec
+from ..spec import _variants, package_digest, package_json, read_lock, read_spec
 from . import checks, parity
 from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, public_only, staged, write
 from .pack import TOOLCHAIN, pack_tree, record
@@ -257,11 +258,28 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                         except Exception as exc:
                             gates["G6"]["portable_detail"] = checks.scrub(str(exc), str(scratch))
 
+                        @cache
+                        def resolve_part(path):
+                            if not path:
+                                raise ValueError("Runner part path is empty")
+                            refs, part = inventory.parts, asset
+                            for slot in path:
+                                ref = refs[slot]
+                                part = part.composition.parts[slot]
+                                root, metadata = catalog.locate(ref, work)
+                                refs = metadata["parts"]
+                            # Use provenance from package.json, which is part of the pinned digest.
+                            declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
+                                                     store.read_json(root / "manifest.json")["sources"])
+                            findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
+                            return ref, declarations, findings, errors
+
                         def loaded_gate():
                             nonlocal rows
                             payload = parity.run(scratch, loaded, backends=backends, host_env=host_env)
                             rows, errors = parity.evaluate(payload, spec, asset, physics_class, selected=backends,
-                                                           locked=inventory.external)
+                                                           locked=inventory.external,
+                                                           resolve_part=resolve_part if spec.composition is not None else None)
                             if errors:
                                 raise ValueError("; ".join(errors))
 
