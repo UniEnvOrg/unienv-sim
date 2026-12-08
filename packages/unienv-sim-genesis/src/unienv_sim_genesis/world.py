@@ -202,6 +202,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cache = None
         self._captures = StepCaptures()
         self._batch_codec = None
+        self._batch_checkpoint_refusal = None
         self._checkpoint_readings.clear()
         self._parking = ParkPlan()
         if self._files is not None:
@@ -385,6 +386,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._parking.bind(self)
         if self._cameras:
             self._cameras.finalize(self._scene)
+        self._prepare_batch_checkpoint()
 
     def slot_parking_pose(self, slot, choice, nrows):
         p = super().slot_parking_pose(slot, choice, nrows).clone()

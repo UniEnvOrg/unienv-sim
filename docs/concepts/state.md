@@ -79,8 +79,8 @@ The loader checks the packet's keys, array shapes, dtypes and indices used to ad
 writing. These errors raise `NativeStateMismatch`, with a `reason` and `path` for diagnosis. For
 row-addressable backends the destination may have a different batch size if the mask selects the
 same number of rows. Genesis exposes a single indivisible record with `whole_batch: true` and
-`batch_size` metadata; its arrays must fit the destination batch. See the table for backend capability
-limits. Keys containing `/` or `%` are escaped as `%2F` and `%25` for HDF5 path components.
+`batch_size` metadata; its arrays must fit the destination batch. Omit `mask` on native calls to Genesis.
+See the table for backend capability limits. Keys containing `/` or `%` are escaped as `%2F` and `%25` for HDF5 path components.
 
 | Backend | Native restore |
 | --- | --- |

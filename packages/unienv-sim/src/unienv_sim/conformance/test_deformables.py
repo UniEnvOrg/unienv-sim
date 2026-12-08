@@ -214,11 +214,12 @@ def test_deformable_rod_cantilever_bends_without_stretching(create_world, physic
 
 
 @pytest.mark.parametrize(("kind", "speed"), [("cloth", .25), ("volume", .25), ("volume", .50)])
-def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path, kind, speed):
+def test_deformable_self_collision_separates_nearby_layers(create_world, sim_backend, physics, tmp_path, kind, speed):
     if kind not in physics.capabilities.deformable_self_collision:
         pytest.skip(f"{kind} self-collision not declared")
     from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
 
+    sap = sim_backend == "genesis" and kind == "volume"
     if kind == "cloth":
         first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
         elements = np.array([[0, 1, 2], [0, 2, 3]])
@@ -231,6 +232,10 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
         # A 16 mm surface gap (8 radii) starts outside PhysX's volume
         # exclusion zone. Stop the test while the two cubes still overlap in XY.
         offset, radius, travel = (.005, .005, .056), .002, .032
+        if sap:
+            # SAP needs an interior vertex in each tetrahedron for nonzero pressure.
+            first = np.vstack([rest.vertices, np.zeros((1, 3))])
+            elements = np.column_stack([rest.faces, np.full(len(rest.faces), len(first) - 1)])
     second = first + offset
     path = tmp_path / "two_layers.npz"
     count = len(first)
@@ -240,7 +245,8 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
     for enabled in (False, True):
         sheet = DeformableSpec("sheet", kind, path, self_collision=enabled,
                                material=DeformableMaterial(radius=radius, thickness=.002))
-        world = create_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[sheet]))
+        options = {"adapter": {"sap_self_contact": True}} if sap and enabled else {}
+        world = create_world(SceneSpec(.004, physics=PhysicsSpec(gravity=(0, 0, 0)), deformables=[sheet]), options=options)
         try:
             initialize(world)
             velocity = np.zeros((world.batch_size, 2 * count, 3), dtype=np.float32)
@@ -258,7 +264,11 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
     print(f"{kind} at {speed:g} m/s: strict gap off final={gaps[0][-1]:.6f} m; "
           f"on min={min(gaps[1]):.6f} m, final={gaps[1][-1]:.6f} m")
     assert gaps[0][-1] < -.005, gaps
-    assert min(gaps[1]) > -radius and gaps[1][-1] > 0., gaps
+    if sap:
+        # Compliant pressure contact is not a hard separation constraint.
+        assert min(gaps[1]) > .5 * min(gaps[0]), gaps
+    else:
+        assert min(gaps[1]) > -radius and gaps[1][-1] > 0., gaps
 
 
 def test_deformable_volume_relaxes_after_compression(create_world, physics):

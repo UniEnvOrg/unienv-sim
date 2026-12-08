@@ -491,8 +491,8 @@ def nyx_render_device(camera):
 
 
 # UPSTREAM(render.nyx.live_lighting)
-def apply_nyx_lighting(camera, scene, settings, envs, *, replace_scene):
-    """Bind the existing renderer to the public SDK scene replacement protocol."""
+def bind_nyx_lighting(camera, scene):
+    """Check the bridge and bind lighting/editor hooks once, during build."""
     import genesis as gs
     from gs_nyx import nyx_py_renderer as npr
     from unienv_sim.world.graphics import GraphicsUnavailable
@@ -509,15 +509,17 @@ def apply_nyx_lighting(camera, scene, settings, envs, *, replace_scene):
         raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
 
     asset = exporter.scene_asset
+    sensors = tuple(meta.sensors)
+    # Public update_camera_pose() invalidates the cache but also detaches the rig.
+    if not sensors or any(not isinstance(getattr(sensor, "_stale", None), bool) for sensor in sensors):
+        raise GraphicsUnavailable("Genesis Nyx: missing camera cache invalidation flag")
+
+    def invalidate():
+        for sensor in sensors:
+            sensor._stale = True
 
     def description():
-        # SDK replace_scene preserves existing interop imports only if the
-        # layout is unchanged and neither scene uses dynamic texture staging.
-        # Portable appearance does not build these, but scene-native edits can.
         rigid = scene.rigid_solver
-        if rigid.vgeoms and any(rigid.render_context.dynamic_textures.get(v.vmesh) for v in rigid.vgeoms):
-            raise GraphicsUnavailable("Genesis Nyx: runtime dome/slot changes with dynamic textures require "
-                                      "a public plugin API to rebind the imported buffers")
         uuids = {id(entity): uid for entity, uid in pairs}
         refs = []
         for geom in rigid.vgeoms:
@@ -546,31 +548,31 @@ def apply_nyx_lighting(camera, scene, settings, envs, *, replace_scene):
             result.set_reference(i, ref)
         return result
 
-    invalidate_nyx(camera)
-    desc = description() if replace_scene else None
-    lights = [camera._convert_light_dict_to_asset(light) for light in settings]
-    asset.light_resize(len(lights))
-    for i, light in enumerate(lights):
-        asset.set_light(i, light)
-    if replace_scene:
-        asset.env_map_resize(len(envs))
-        for i, env in enumerate(envs):
-            asset.set_env_map(i, env)
-        done = sdk.replace_scene(asset, desc)
-    else:
-        done = sdk.sync_lights(asset)
-    if not done:
-        raise RuntimeError("Genesis Nyx: SDK could not apply the lighting")
+    # Replacement does not re-import plugin-owned dynamic texture buffers.
+    rigid = scene.rigid_solver
+    textures = rigid.render_context.dynamic_textures if rigid.vgeoms else None
+    desc = None if textures is not None and any(textures.get(v.vmesh) for v in rigid.vgeoms) else description()
 
+    def apply(settings, envs, *, replace_scene):
+        if replace_scene and desc is None:
+            raise GraphicsUnavailable("Genesis Nyx: runtime dome/slot changes with dynamic textures require "
+                                      "a public plugin API to rebind the imported buffers")
+        invalidate()
+        lights = [camera._convert_light_dict_to_asset(light) for light in settings]
+        asset.light_resize(len(lights))
+        for i, light in enumerate(lights):
+            asset.set_light(i, light)
+        if replace_scene:
+            asset.env_map_resize(len(envs))
+            for i, env in enumerate(envs):
+                asset.set_env_map(i, env)
+            done = sdk.replace_scene(asset, desc)
+        else:
+            done = sdk.sync_lights(asset)
+        if not done:
+            raise RuntimeError("Genesis Nyx: SDK could not apply the lighting")
 
-def invalidate_nyx(camera):
-    # BaseCameraSensor.read() checks _stale. Public update_camera_pose()
-    # sets it too but detaches the rig and drops its batched transforms.
-    sensors = camera._shared_metadata.sensors
-    if not sensors or any(not isinstance(getattr(sensor, "_stale", None), bool) for sensor in sensors):
-        raise RuntimeError("Genesis Nyx: missing camera cache invalidation flag; refusing a stale render")
-    for sensor in sensors:
-        sensor._stale = True
+    return invalidate, apply
 
 
 # UPSTREAM(render.nyx.per_env_pose)
@@ -579,7 +581,7 @@ def set_nyx_pose(camera, transforms):
 
 
 # UPSTREAM(lighting.madrona_runtime_rebuild)
-def reset_batch_geometry_retriever(renderer):
+def bind_batch_geometry_reset(renderer):
     # Destroy resets the renderer but leaves the one-shot geometry retriever
     # built. Use a fresh retriever rather than mutating its build flag or cache.
     from genesis.vis.batch_renderer import GenesisGeomRetriever
@@ -587,7 +589,12 @@ def reset_batch_geometry_retriever(renderer):
     old = getattr(renderer, "_geom_retriever", None)
     if not isinstance(old, GenesisGeomRetriever):
         raise RuntimeError("Genesis Madrona: missing geometry retriever; cannot rebuild runtime lighting")
-    renderer._geom_retriever = GenesisGeomRetriever(old.rigid_solver, old.seg_level)
+    solver, level = old.rigid_solver, old.seg_level
+
+    def reset():
+        renderer._geom_retriever = GenesisGeomRetriever(solver, level)
+
+    return reset
 
 
 # UPSTREAM(render.batch.segmentation_palette)
@@ -712,32 +719,22 @@ def import_madrona_adapter():
 
 # UPSTREAM(adapter.batch_checkpoint): SceneCheckpoint protocol, never deserialize
 # a user-supplied Python object. Only solver arrays travel in the portable tree.
-class _CheckpointLogFilter(logging.Filter):
-    def filter(self, record):
-        return not record.getMessage().endswith("is exported without it, so a scene loaded from the file holds none.")
-
-
-def batch_checkpoint(scene, *, quiet):
-    import genesis as gs
-
-    only_this_export = _CheckpointLogFilter()
-    if quiet:
-        gs.logger.addFilter(only_this_export)
-    try:
-        return scene.__getstate__()
-    finally:
-        if quiet:
-            gs.logger.removeFilter(only_this_export)
+def batch_checkpoint(scene):
+    return scene.__getstate__()
 
 
 def checkpoint_arrays(saved):
+    return _sim_checkpoint_arrays(saved.sim)
+
+
+def _sim_checkpoint_arrays(saved):
     import torch
 
-    steps = torch.as_tensor(saved.sim.steps)
-    modified = torch.as_tensor(tuple(saved.sim.solvers_is_modified.values()), dtype=torch.bool, device=steps.device)
+    steps = torch.as_tensor(saved.steps)
+    modified = torch.as_tensor(tuple(saved.solvers_is_modified.values()), dtype=torch.bool, device=steps.device)
     return {"steps": steps, "modified": modified,
             "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
-                        for name, solver in saved.sim.solvers.items()}}
+                        for name, solver in saved.solvers.items()}}
 
 
 # UPSTREAM(adapter.batch_checkpoint.boundary)
@@ -753,7 +750,9 @@ def checkpoint_capture(scene, layout, *, device):
     if not layout["solvers"].keys() <= systems.keys():
         raise RuntimeError("Genesis checkpoint systems changed; cannot prepare fused capture")
     if not gs.use_zerocopy.is_supported:
-        return lambda: checkpoint_arrays(batch_checkpoint(scene, quiet=True))
+        # Use the same array copy as Scene.__getstate__ but do not repeat its
+        # scene export eligibility check or read descriptive metadata.
+        return lambda: _sim_checkpoint_arrays(sim.__getstate__())
     plans = {}
     for name, expected in layout["solvers"].items():
         system = systems[name]
