@@ -489,15 +489,20 @@ class Asset:
         recorded = data["composition"]
         recipe = _from_document(recorded)
         manifest = None
+        asset = cls.compose(replace(recipe, sources={}), name=data["name"], overrides=overrides)
         if "ref" not in data:
-            asset = cls.compose(recipe, name=data["name"], overrides=overrides)
+            sources, discarded = asset._restore_composed_sources(recipe.sources)
+            asset._composition = replace(recipe, sources=sources)
+            if discarded:
+                warnings.warn(f"Composition {asset.name!r}: {'; '.join(discarded)}; rebuilding the recorded recipe "
+                              "(unavailable supplied realizations fall back to verbatim or generated parts)",
+                              UserWarning, stacklevel=3)
         else:
             ref, package = data["ref"], data.get("package")
             if not isinstance(ref, str) or not (match := _ASSET_SCHEME.match(ref)):
                 raise AssetError("Expected an asset ref with a URI scheme")
             if not isinstance(package, Mapping) or package.get("ref") != ref:
                 raise AssetError("Expected recorded package provenance matching the assembled asset ref")
-            asset = cls.compose(replace(recipe, sources={}), name=data["name"], overrides=overrides)
             source = current_manifest = None
             differences = []
             # Only the recorded parts are necessary for the graft. Inspection of
@@ -526,24 +531,24 @@ class Asset:
             else:
                 # Keep the recorded document even without a locally resolved manifest.
                 asset._recorded_package = dict(package)
-            asset._recorded_sources = recipe.sources
             if differences:
                 warnings.warn(f"Resolved assembled package {ref!r} differs from the recording: "
                               f"{'; '.join(differences)}; rebuilding the recorded recipe (unavailable supplied "
                               "realizations fall back to verbatim or generated parts)", UserWarning, stacklevel=3)
+        asset._recorded_sources = recipe.sources
         _check_state_layout(data.get("composition_layout"), asset.ir, asset.name)
         asset._manifest = manifest
         asset._strict_sources = dict(data.get("strict_sources", {}))
         asset._replaying_composition = True
         return asset
 
-    def _restore_composed_sources(self, recorded, root):
+    def _restore_composed_sources(self, recorded, root=None):
         sources, discarded = {}, []
 
         def read(value):
             path = Path(value)
-            file = (root / path).resolve()
-            if path.is_absolute() or ".." in path.parts or not file.is_relative_to(root):
+            file = (path.expanduser() if root is None else root / path).resolve()
+            if root is not None and (path.is_absolute() or ".." in path.parts or not file.is_relative_to(root)):
                 raise ValueError("not a package-relative file")
             if file not in self._alternative_imports:
                 self._alternative_imports[file] = _read(file, cached=True)
