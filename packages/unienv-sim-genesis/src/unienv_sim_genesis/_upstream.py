@@ -734,7 +734,7 @@ def checkpoint_arrays(saved):
 def _sim_checkpoint_arrays(saved):
     import torch
 
-    steps = torch.as_tensor(saved.steps, device="cpu")
+    steps = torch.as_tensor(saved.steps)
     modified = torch.as_tensor(tuple(saved.solvers_is_modified.values()), dtype=torch.bool, device="cpu")
     return {"steps": steps, "modified": modified,
             "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
