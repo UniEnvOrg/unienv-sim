@@ -138,6 +138,19 @@
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: Genesis exposes the live constraint Jacobian and diagonal resistance.
   probe: null
+- feature: asset_parity.approximate_implicitfast_friction
+  rung: approximated
+  fallback: Keep the native default integrator and report the measured out-of-gate free-space friction response.
+  reason: >-
+    On the pinned Menagerie Robot Soccer Kit (0.002 s, 0.05 rad/s velocity command), the canonical wheel
+    response is 0.019917 rad/s, while Genesis approximate_implicitfast measures 0.031999 rad/s with
+    no contacts. The same model and pose give 0.029873 rad/s with implicitfast, within the existing gate;
+    removing joint friction gives 0.033195 rad/s, agreeing to less than 1e-6 rad/s with the frictionless
+    oracle. These controls isolate friction integration in this specific fixture, not a general waiver
+    for other drive errors. The report still reads the default at runtime and retains the residual.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: The Genesis rigid default integrator or dry-friction update changes.
+  probe: null
 - feature: asset_parity.collision_pair_readback
   rung: refused
   fallback: Compare loaded geometry and test contact behavior separately; report eligible collision pairs as unavailable.

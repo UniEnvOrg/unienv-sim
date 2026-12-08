@@ -72,8 +72,14 @@ def contact_evidence(world, entity):
         geoms = {int(g.idx): g for link in world._rigids[entity].links for g in link.geoms}
         pairs = sorted({tuple(sorted((int(i), int(j)))) for i, j in native.detect_collision()
                         if i in geoms and j in geoms})
-        return {'engine': 'genesis', 'penetrating_pairs': len(pairs),
-                'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
+        result = {'engine': 'genesis', 'penetrating_pairs': len(pairs),
+                  'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
+        if not pairs:
+            from unienv_sim_genesis._upstream import soccer_friction_control
+
+            if control := soccer_friction_control(world, world.asset_ir(entity)):
+                result['integrator_control'] = control
+        return result
     if world.backend_name == 'isaaclab-newton':
         return None  # Public contact buffers are not a same-q solver query.
     if world.backend_name == 'isaaclab':

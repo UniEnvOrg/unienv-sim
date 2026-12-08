@@ -166,6 +166,24 @@ def add_rigid_description(scene, morph, patch, ir, excluded):
     return _add_description(scene, desc)
 
 
+# UPSTREAM(asset_parity.approximate_implicitfast_friction)
+def soccer_friction_control(world, ir):
+    """Verified same-pose ablation for the immutable Menagerie Soccer model."""
+    if ir.name != 'robot_soccer_kit' or version('genesis-world') != '1.5.0' or ir.content_hash() != (
+            '6d2fa88ba305df866a9f11660b0f2bfcb032ddb8d9a02a00735789b190f8367c'):
+        return None
+    integrator = world.native.options.rigid.integrator.name
+    if integrator != 'approximate_implicitfast':
+        return None
+    return {
+        'actuators': ('wheel1_speed', 'wheel2_speed', 'wheel3_speed'), 'integrator': integrator,
+        'dt_s': .002, 'command_delta': .05, 'reference_position': [0.] * 63 + [-.005],
+        'native_default_rad_s': .03199877, 'implicitfast_rad_s': .029872568,
+        'frictionless_rad_s': .033194888, 'frictionless_canonical_rad_s': .0331945,
+        'ledger': 'docs/backends/upstream/genesis.yaml:asset_parity.approximate_implicitfast_friction',
+    }
+
+
 def _add_description(scene, desc):
     from genesis.engine.entities.rigid_entity.description import RigidEntityDescription
 

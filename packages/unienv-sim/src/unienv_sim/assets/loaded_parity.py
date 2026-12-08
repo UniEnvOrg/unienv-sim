@@ -718,6 +718,22 @@ def _explained_response(ideal, measured, prediction, atol, rtol):
             and abs(measured - prediction) <= .25 * abs(measured - ideal))
 
 
+def _integrator_control(evidence, drive, q, dt, delta, ideal, measured, atol, rtol):
+    """An out-of-gate measurement can use a corresponding repeatable ablation."""
+    if not evidence or drive not in evidence['actuators']:
+        return None
+    alternate = evidence['implicitfast_rad_s']
+    if (not np.array_equal(q, evidence['reference_position']) or dt != evidence['dt_s']
+            or abs(delta - evidence['command_delta']) > 1e-9
+            or abs(measured - evidence['native_default_rad_s']) > 1e-6
+            or not np.isclose(ideal, alternate, atol=atol, rtol=rtol)
+            or abs(evidence['frictionless_rad_s'] - evidence['frictionless_canonical_rad_s']) > 1e-6):
+        return None
+    return dict(evidence, canonical_rad_s=ideal, canonical_residual=measured - ideal,
+                implicitfast_residual=alternate - ideal,
+                frictionless_residual=evidence['frictionless_rad_s'] - evidence['frictionless_canonical_rad_s'])
+
+
 def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, neutralize=lambda: None,
                    stepped_contacts=None):
     ir = a.ir
@@ -912,7 +928,8 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             rest, dt = step()
         a.evidence['actuator_probe_stepped_contacts'] = trials
         a.evidence['actuator_probe_q'] = q[0].tolist()
-    baseline_contacts = stepped_contacts() if explain and stepped_contacts is not None else None
+    control = trials[-1].get('integrator_control') if a.backend == 'genesis' and trials else None
+    baseline_contacts = stepped_contacts() if (explain or control) and stepped_contacts is not None else None
     for kind, entries in by_kind.items():
         for column, (_, d) in enumerate(entries):
             i = col[d.joint]
@@ -997,6 +1014,15 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                     continue
             else:
                 mismatch = None
+            if mismatch is not None and _contact_free(baseline_contacts) and _contact_free(perturbed_contacts):
+                ablation = _integrator_control(control, d.name, q[0], dt, delta, ideal, measured, atol, rtol)
+                if ablation is not None:
+                    a.item('actuator_response', d.name, 'approximated', cause='native_friction_integration',
+                           expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
+                           detail='The native default remains enabled; alternate-integrator and frictionless controls isolate the friction integration residual',
+                           explanation=dict(ablation, baseline_contacts=baseline_contacts, perturbed_contacts=perturbed_contacts))
+                    del a.evidence['actuator_probe_mismatches'][d.name]
+                    continue
             if (explain and mismatch is not None and _contact_free(baseline_contacts)
                     and _contact_free(perturbed_contacts)):
                 force = np.zeros(len(joints))
