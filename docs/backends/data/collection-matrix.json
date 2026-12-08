@@ -3102,7 +3102,7 @@
       "rung": "mapped"
     },
     "isaaclab": {
-      "status": "failed",
+      "status": "pass",
       "variant": "Isaac Lab / Kit 6.2; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
@@ -3114,21 +3114,21 @@
           "articulated": 1.2031947448642999e-06
         },
         "combined_slide_positions_mm": [
-          73.99392127990723,
+          73.99390637874603,
           39.00600224733353,
-          16.599100083112717,
-          73.9898681640625
+          16.59916341304779,
+          73.9898756146431
         ],
         "worst_finger_asymmetry_mm": 0.0,
-        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps. Native palm mass and diagonal inertia are at the shared Isaac frame floor.",
         "massless_fixed_link": {
           "link": "g_palm",
           "expected": "No authored inertial; collider-free welded TCP.",
-          "native_body_mass_kg": 1.0,
+          "native_body_mass_kg": 0.0010000000474974513,
           "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
           ]
         }
       },
@@ -3136,8 +3136,7 @@
         "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
         "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
       ],
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      "rung": "mapped"
     },
     "isaaclab-newton": {
       "status": "pass",
@@ -3178,7 +3177,7 @@
       "rung": "mapped"
     },
     "ovphysx": {
-      "status": "failed",
+      "status": "pass",
       "variant": "Isaac Lab OvPhysX; *",
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_aloha_gripper.py::test_fr3_aloha_gripper",
@@ -3190,21 +3189,21 @@
           "articulated": 1.2031947448642999e-06
         },
         "combined_slide_positions_mm": [
-          73.99392127990723,
+          73.99390637874603,
           39.00600224733353,
-          16.599100083112717,
-          73.9898681640625
+          16.59916341304779,
+          73.9898756146431
         ],
         "worst_finger_asymmetry_mm": 0.0,
-        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps.",
+        "scope": "Legacy home and articulated FK (flange, TCP, pad links), sphere triads, 1:1 authored coupling, both 2000/124 drives and unloaded open/half/close/reopen at fixed 2 ms steps. Native palm mass and diagonal inertia are at the shared Isaac frame floor.",
         "massless_fixed_link": {
           "link": "g_palm",
           "expected": "No authored inertial; collider-free welded TCP.",
-          "native_body_mass_kg": 1.0,
+          "native_body_mass_kg": 0.0010000000474974513,
           "native_body_inertia_diagonal_kg_m2": [
-            0.004000000189989805,
-            0.004000000189989805,
-            0.004000000189989805
+            9.999999974752427e-07,
+            9.999999974752427e-07,
+            9.999999974752427e-07
           ]
         }
       },
@@ -3212,8 +3211,7 @@
         "Referenced USD from a solid-corrected MJCF, but unnormalized rounded legacy mount quaternion: composition check refused g_palm FK (about 161 nm near z=0).",
         "Corrected canonical MJCF with two exclusions, unit-quaternion mount and no backend-specific source selection."
       ],
-      "cause": "adapter_refusal",
-      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+      "rung": "mapped"
     }
   },
   "floating_6dof": {

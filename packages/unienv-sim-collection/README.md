@@ -385,5 +385,6 @@ unchanged.
 Set `UNIENV_SIM_E3_ALOHA_LIBRARY=/tmp/aloha-library` and run
 `test_aloha_gripper.py --collection-backend=<name>` for the B7 acceptance.
 The collection matrix records baseline and corrected loaded evidence. Kit and
-OvPhysX pass the FK and finger sweep but give the massless palm extra inertia;
-this is a [tracked Isaac adapter gap](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
+OvPhysX pass the FK and finger sweep, and the collider-free palm reads back the
+[shared Isaac inertial floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
+Cooked collision readback remains a separate G7 coverage gap.
