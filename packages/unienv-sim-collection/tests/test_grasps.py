@@ -1,0 +1,133 @@
+"""P2 acceptance: deterministic offline generation, bounded cache and device ranking."""
+from contextlib import closing
+from dataclasses import replace
+from hashlib import sha256
+
+import numpy as np
+import pytest
+from xbarray import get_backend_from_tensor
+
+from unienv_sim import Asset, ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
+from unienv_sim.assets import AssetIR, Box, CollisionGeom, Capsule, Cylinder, Inertial, Link
+from unienv_sim.conformance.controllers import contract_arm
+from unienv_sim.conformance.scenes import initialize
+from unienv_sim.state import fields as f
+from unienv_sim_collection.embodiments import GripperProfile
+from unienv_sim_collection.objects import ObjectEntry
+from unienv_sim_collection.policies import (GeometryGraspProvider, GraspCache, ReachScorer, rank_grasps,
+                                           tabletop_filter, world_grasps)
+
+GRIPPER = GripperProfile(("jaw",), (1.,), (0.,), .08, .02, .022, .01, (0., 0., 1.), (0., 1., 0.), ("pad",))
+
+
+def _asset(name, geometry):
+    return Asset(AssetIR(name, "base", (Link("base", Inertial(.1, inertia=(.001, .001, .001, 0., 0., 0.)),
+                                             collisions=(CollisionGeom("shell", geometry),)),)))
+
+
+def _bytes(candidates):
+    return b"".join(getattr(candidates, key).tobytes() for key in ("position", "approach", "opening", "width", "quality"))
+
+
+def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
+    box = _asset("tall", Box((.04, .05, .20)))
+    cylinder = _asset("handle", Cylinder(.02, .12))
+    provider = GeometryGraspProvider(samples=180, clearance_samples=800)
+    record = ObjectEntry.from_metadata("tall", "missing://never-resolve", {"tags": ["box_gripper_graspable"],
+                                       "obb": [(0., 0., 0.), (.04, .05, .20), (1., 0., 0., 0.)]})
+    plain = GraspCache(provider, GRIPPER, max_candidates=48)
+    first = plain.candidates(box, entry=record)
+    down = first.approach[:, 2] < -.5
+    assert down.any() and len(first.width) == 16
+    np.testing.assert_allclose(first.position[down, 2], .1 - GRIPPER.depth)
+    assert not len(plain.candidates(replace(record, graspable=False)).width)
+    assert not len(plain.candidates(box, 2., entry=record).width)  # requires the legacy jaw slack
+    mesh = plain.candidates(cylinder)
+    assert 2 <= len(mesh.width) <= 48 and np.all(mesh.width < GRIPPER.width - .01)
+    np.testing.assert_allclose(mesh.opening[::2], -mesh.opening[1::2], atol=1e-6)
+    assert not mesh.position.flags.writeable
+    # Fresh store + equal canonical IR, not an in-memory or disk hit.
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "fresh"))
+    same = GraspCache(provider, GRIPPER, max_candidates=48)
+    assert _bytes(same.candidates(Asset(cylinder.ir))) == _bytes(mesh)
+    # Keep exactly one entry. A later LRU miss must reuse the disk artifact,
+    # not call the provider (including after a new cache instance).
+    bounded = GraspCache(provider, GRIPPER, max_candidates=48, max_host_bytes=3200)
+    assert _bytes(bounded.candidates(cylinder)) == _bytes(mesh)
+    assert bounded.candidates(cylinder) is bounded.candidates(cylinder)
+    bounded.candidates(box, entry=record)
+    assert bounded.host_bytes <= bounded.max_host_bytes
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("a cache hit called the candidate generator")
+
+    monkeypatch.setattr(GeometryGraspProvider, "candidates", forbidden)
+    assert _bytes(bounded.candidates(cylinder)) == _bytes(mesh)
+    assert _bytes(GraspCache(provider, GRIPPER, max_candidates=48, max_host_bytes=0).candidates(cylinder)) == _bytes(mesh)
+    assert bounded.host_bytes <= bounded.max_host_bytes
+
+
+@pytest.mark.b7
+def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, record_property):
+    monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "p2-cache"))
+    arm = Asset(contract_arm())
+    box = _asset("tall", Box((.04, .05, .20)))
+    handle = _asset("handle", Capsule(.02, .08))
+    record = ObjectEntry.from_metadata("handle", "missing://passed-as-ir", {"graspable": True})
+    # Two reset rows on the actual consumer, with identical canonical assets.
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", arm)], objects=[ObjectSpec("box", box, Pose((.1, .1, .1)), fixed=True),
+                      ObjectSpec("handle", handle, Pose((.1, -.1, .1)), fixed=True)])
+    world = make_world(scene, physics=collection_backend, num_envs=2)
+    with closing(world):
+        initialize(world)
+        state = world.state()
+        q0 = state["arm"][f.JOINT_POS]
+        root = state["arm"][f.ROOT_POSE]
+        xp = get_backend_from_tensor(q0)
+        device = xp.device(q0)
+
+        def arr(v, dtype=xp.float32):
+            return xp.asarray(v, dtype=dtype, device=device)
+
+        p = GeometryGraspProvider(samples=180, clearance_samples=800)
+        cache = GraspCache(p, GRIPPER, max_candidates=48)
+        sets = (cache.candidates(box), cache.candidates(handle, entry=record))
+        digest = sha256(b"".join(_bytes(s) for s in sets)).hexdigest()
+        record_property("candidate_sha256", digest)
+        record_property("counts", [len(s.width) for s in sets])
+        table = cache.table((box, handle), xp=xp, device=device, entries=(None, record))
+        record_property("array_backend", str(xp))
+        record_property("device", str(device))
+        ids = arr([0, 1], xp.default_index_dtype)
+        obj = xp.stack((state["box"][f.ROOT_POSE][0], state["handle"][f.ROOT_POSE][1]))
+        current = root
+        prefer = tabletop_filter(GRIPPER, table_z=-.05, prefer_top_down=False)
+
+        def cost(xp, view):
+            # Nonuniform cost with no pose conventions hidden in the oracle.
+            return xp.abs(view.candidates.position[..., 2]) * .2
+
+        rank = rank_grasps(xp, table, ids, obj, current, k=5, filter=prefer, cost=cost)
+        view = world_grasps(xp, table, ids, obj)
+        poses, tcp = (xp.to_numpy(v) for v in (view.tcp, current))
+        keep = xp.to_numpy(prefer(xp, view))
+        expected = []
+        for i, s in enumerate(sets):
+            scores = []
+            for j, quality in enumerate(s.quality):
+                if keep[i, j]:
+                    p, q = poses[i, j, :3], poses[i, j, 3:]
+                    angle = 2*np.arccos(np.clip(abs(tcp[i, 3:] @ q / np.linalg.norm(q)), 0., 1.))
+                    scores.append((float(np.linalg.norm(tcp[i, :3]-p) + angle + .2*abs(p[2]) - quality), j))
+            expected.append([j for _, j in sorted(scores)[:5]])
+        np.testing.assert_array_equal(xp.to_numpy(rank), expected)
+        np.testing.assert_array_equal(xp.to_numpy(rank_grasps(xp, table, -xp.ones_like(ids), obj, current, k=3)), -1)
+        # Nonidentity base and live joint context belong to the packed rows;
+        # target B is outside the physical slide limit, not just expensive.
+        reach = ReachScorer(arm.ir, "tcp", tuple(f"q{i}" for i in range(6)), xp=xp, device=device, iterations=8)
+        rows = reach.bind(base_pose=root, joint_pos=q0)
+        targets = root[:, None, :] + arr([[[.1, 0., 0., 0., 0., 0., 0.], [1.2, 0., 0., 0., 0., 0., 0.]]])
+        residual = xp.to_numpy(rows(xp, targets))
+        np.testing.assert_allclose(residual[:, 0], 0., atol=1e-4)
+        assert np.all(residual[:, 1] > .69)
+        record_property("reach_residuals", residual.tolist())

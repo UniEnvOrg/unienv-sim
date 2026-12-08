@@ -185,8 +185,13 @@ def test_remote_policy_masked_reset():
 def test_no_policy_implementation_imports_simulator_or_backend_packages():
     # The policy layer may use portable pose/diagnostic helpers and UniEnv interfaces.
     permitted = {"unienv_interface.policy", "unienv_interface.space", "unienv_sim.scene.spec",
-                 "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay"}
-    stdlib = {"collections.abc", "dataclasses", "math", "types", "typing"}
+                 "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay",
+                 "unienv_sim.controllers.ik_model", "unienv_sim.assets.ir", "unienv_sim"}
+    stdlib = {"collections", "collections.abc", "dataclasses", "hashlib", "json", "math", "types", "typing"}
+    host_only = {"geometry.py": {"numpy", "trimesh", "unienv_sim.assets._kinematics",
+                                 "unienv_sim.assets.exporters._mesh"},
+                 "cache.py": {"numpy", "unienv_sim.assets.cache_store",
+                              "xbarray.transformations.rotation_conversions.base"}}
     for path in Path(policies.__file__).parent.rglob("*.py"):
         for node in ast.walk(ast.parse(path.read_text())):
             if isinstance(node, ast.Import):
@@ -202,4 +207,5 @@ def test_no_policy_implementation_imports_simulator_or_backend_packages():
             if isinstance(node, ast.ImportFrom) and node.module == "xbarray":
                 assert {alias.name for alias in node.names} <= {"ComputeBackend", "get_backend_from_tensor"}
                 continue
-            assert all(name in permitted | stdlib for name in names), (path, node.lineno, names)
+            allowed = host_only.get(path.name, set()) if path.parent.name == "grasp_providers" else set()
+            assert all(name in permitted | stdlib | allowed for name in names), (path, node.lineno, names)
