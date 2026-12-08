@@ -75,9 +75,9 @@ def contact_evidence(world, entity):
         result = {'engine': 'genesis', 'penetrating_pairs': len(pairs),
                   'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
         if not pairs:
-            from unienv_sim_genesis._upstream import soccer_friction_control
+            from unienv_sim_genesis._upstream import audit_friction_controls
 
-            if control := soccer_friction_control(world, world.asset_ir(entity)):
+            if control := audit_friction_controls(world, world.asset_ir(entity)):
                 result['integrator_control'] = control
         return result
     if world.backend_name == 'isaaclab-newton':

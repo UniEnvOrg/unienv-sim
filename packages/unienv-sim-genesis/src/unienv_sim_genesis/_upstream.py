@@ -167,20 +167,42 @@ def add_rigid_description(scene, morph, patch, ir, excluded):
 
 
 # UPSTREAM(asset_parity.approximate_implicitfast_friction)
-def soccer_friction_control(world, ir):
-    """Verified same-pose ablation for the immutable Menagerie Soccer model."""
-    if ir.name != 'robot_soccer_kit' or version('genesis-world') != '1.5.0' or ir.content_hash() != (
-            '6d2fa88ba305df866a9f11660b0f2bfcb032ddb8d9a02a00735789b190f8367c'):
+# UPSTREAM(asset_parity.noslip_friction)
+def audit_friction_controls(world, ir):
+    """Same-pose public solver ablations, keyed to immutable Menagerie IR."""
+    if ir.name not in ('robot_soccer_kit', 'talos', 'talos motor scene', 'talos position scene'):
         return None
-    integrator = world.native.options.rigid.integrator.name
-    if integrator != 'approximate_implicitfast':
+    rigid = world.native.options.rigid
+    if version('genesis-world') != '1.5.0' or rigid.integrator.name != 'approximate_implicitfast' or rigid.noslip_iterations:
+        return None
+    identity = ir.content_hash()
+    ledger = 'docs/backends/upstream/genesis.yaml:asset_parity.'
+    if identity == '6d2fa88ba305df866a9f11660b0f2bfcb032ddb8d9a02a00735789b190f8367c':
+        return {
+            'case': 'soccer', 'integrator': rigid.integrator.name,
+            'actuators': {f'wheel{i}_speed': [.03199877, .029872568] for i in (1, 2, 3)},
+            'dt_s': .002, 'command_delta': .05, 'reference_position': [0.] * 63 + [-.005],
+            'control': {'integrator': 'implicitfast'},
+            'frictionless_rad_s': .033194888, 'frictionless_canonical_rad_s': .0331945,
+            'ledger': ledger + 'approximate_implicitfast_friction',
+        }
+    if identity in {'0377dff2cd7e82c77a6132872956c8e09a611be5f93a8a1dcfe73654cdf31340',
+                    '3c7a08804ddc4d55a7adb784aa1ae711876d44a8d3e43ebc5f5231459e2bcf02'}:
+        drives = {'arm_left_2_joint_torque': [.00850622, .00330788],
+                  'arm_right_2_joint_torque': [.00864273, .00328765]}
+        delta = 2.5
+    elif identity in {'9de5b5da8bb82788be826e45dcd3da7671ce74fa4952b1519e72a66858ca0312',
+                      '8ddc27e511a795b216bc128a4ff83577d18413e84434bcc3256ebfbfe7b7a477'}:
+        drives = {'arm_left_3_joint_position': [.02272520, .01137710],
+                  'arm_right_3_joint_position': [.02365739, .01166605]}
+        delta = .02
+    else:
         return None
     return {
-        'actuators': ('wheel1_speed', 'wheel2_speed', 'wheel3_speed'), 'integrator': integrator,
-        'dt_s': .002, 'command_delta': .05, 'reference_position': [0.] * 63 + [-.005],
-        'native_default_rad_s': .03199877, 'implicitfast_rad_s': .029872568,
-        'frictionless_rad_s': .033194888, 'frictionless_canonical_rad_s': .0331945,
-        'ledger': 'docs/backends/upstream/genesis.yaml:asset_parity.approximate_implicitfast_friction',
+        'case': 'talos', 'integrator': rigid.integrator.name, 'actuators': drives,
+        'dt_s': .002, 'command_delta': delta,
+        'reference_position_sha256': '31606f01612e756787d12136f2f98622b04fe409599166eb4afefb2b21003839',
+        'control': {'noslip_iterations': 16}, 'ledger': ledger + 'noslip_friction',
     }
 
 

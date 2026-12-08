@@ -722,16 +722,26 @@ def _integrator_control(evidence, drive, q, dt, delta, ideal, measured, atol, rt
     """An out-of-gate measurement can use a corresponding repeatable ablation."""
     if not evidence or drive not in evidence['actuators']:
         return None
-    alternate = evidence['implicitfast_rad_s']
-    if (not np.array_equal(q, evidence['reference_position']) or dt != evidence['dt_s']
-            or abs(delta - evidence['command_delta']) > 1e-9
-            or abs(measured - evidence['native_default_rad_s']) > 1e-6
-            or not np.isclose(ideal, alternate, atol=atol, rtol=rtol)
-            or abs(evidence['frictionless_rad_s'] - evidence['frictionless_canonical_rad_s']) > 1e-6):
+    from hashlib import sha256
+
+    original, alternate = evidence['actuators'][drive]
+    if 'reference_position' in evidence:
+        pose_matches = np.array_equal(q, evidence['reference_position'])
+    else:
+        pose_matches = sha256(','.join(f'{x:.10f}' for x in q).encode()).hexdigest() == evidence['reference_position_sha256']
+    if (not pose_matches or dt != evidence['dt_s'] or abs(delta - evidence['command_delta']) > 1e-9
+            or abs(measured - original) > 1e-6 or not np.isclose(ideal, alternate, atol=atol, rtol=rtol)):
         return None
-    return dict(evidence, canonical_rad_s=ideal, canonical_residual=measured - ideal,
-                implicitfast_residual=alternate - ideal,
-                frictionless_residual=evidence['frictionless_rad_s'] - evidence['frictionless_canonical_rad_s'])
+    if evidence['case'] == 'talos' and not (np.isclose(ideal, alternate, atol=atol / 4, rtol=rtol / 4)
+                                           and abs(ideal - alternate) <= .25 * abs(ideal - measured)):
+        return None
+    result = dict(evidence, canonical_rad_s=ideal, native_default_reference_rad_s=original,
+                  control_rad_s=alternate, canonical_residual=measured - ideal, control_residual=alternate - ideal)
+    if 'frictionless_rad_s' in evidence:
+        result['frictionless_residual'] = evidence['frictionless_rad_s'] - evidence['frictionless_canonical_rad_s']
+        if abs(result['frictionless_residual']) > 1e-6:
+            return None
+    return result
 
 
 def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, neutralize=lambda: None,
@@ -1019,7 +1029,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                 if ablation is not None:
                     a.item('actuator_response', d.name, 'approximated', cause='native_friction_integration',
                            expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
-                           detail='The native default remains enabled; alternate-integrator and frictionless controls isolate the friction integration residual',
+                           detail='The native default remains enabled; the same-pose control isolates the friction response residual',
                            explanation=dict(ablation, baseline_contacts=baseline_contacts, perturbed_contacts=perturbed_contacts))
                     del a.evidence['actuator_probe_mismatches'][d.name]
                     continue

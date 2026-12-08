@@ -424,7 +424,7 @@ def _tune_newton_colliders(stage, links, prims, ir):
             p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
 
 
-def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, scene_base=False, ovphysx=False):
+def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, explicit_root=False, ovphysx=False):
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
     for p in roots:
@@ -439,7 +439,9 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
         set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(stage.GetPrimAtPath(base) if ovphysx else anchor.GetPrim())
     else:
-        UsdPhysics.ArticulationRootAPI.Apply(canonical_root if scene_base else root)
+        # A container tag leaves PhysX free to choose a central link as
+        # its floating root. Bind the canonical root actor for portable USD.
+        UsdPhysics.ArticulationRootAPI.Apply(canonical_root if explicit_root else root)
 
 
 def _author_drives(stage, root, prims, handle, newton, overrides):
@@ -587,7 +589,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose,
-                             fixed and scene_base is None, scene_base=scene_base is not None,
+                             fixed and scene_base is None,
+                             explicit_root=scene_base is not None or (consumer == 'isaaclab' and not handle.native),
                              ovphysx=consumer == "ovphysx")
         joints = _author_drives(stage, root, prims, handle, newton, overrides)
     else:
