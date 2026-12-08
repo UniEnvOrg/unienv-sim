@@ -73,7 +73,8 @@ def _copy_mesh(path, target, role):
         missing = {Path(name).name.encode() for name in _ABSENT_MJCF_MATERIALS}
         retained = [line for line in lines if not (line.startswith(b"mtllib ") and line[7:].strip() in missing)]
         if retained != lines:
-            target.write_bytes(b"".join(retained))
+            note = f"# UniEnv: removed dangling mtllib reference (modified from {MENAGERIE}/franka_fr3/assets/{path.name}@{REV})\n"
+            target.write_bytes(note.encode("ascii") + b"".join(retained))
             return True
     copyfile(path, target)
     return False
