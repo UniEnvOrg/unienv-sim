@@ -6,7 +6,7 @@ from dataclasses import replace
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
 from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
 
-REPORT_VERSION = 3
+REPORT_VERSION = 4  # collision variant hull evidence under assets
 
 SENSOR_RULES = ParityRules("sensor", (
     ParityRule("sensor.native", "sensor.implementation", "native", "read backend sensor"),

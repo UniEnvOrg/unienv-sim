@@ -248,6 +248,43 @@ def _signed_hull_distance(points, vertices, hull):
     return signed
 
 
+def _hull_distance(u, v, h1, h2, seed):
+    rng = np.random.default_rng(seed)
+    pts = rng.uniform(np.minimum(u.min(0), v.min(0)), np.maximum(u.max(0), v.max(0)), (48, 3))
+    extra = [cloud[h.vertices[rng.choice(len(h.vertices), min(48, len(h.vertices)), replace=False)]]
+             for cloud, h in ((u, h1), (v, h2))]
+    pts = np.concatenate((pts, *extra))
+    distances = [_signed_hull_distance(pts, cloud, h) for cloud, h in ((u, h1), (v, h2))]
+    return float(np.max(np.abs(distances[0] - distances[1])))
+
+
+def collision_hull_metrics(expected, actual, before, after):
+    """Build-time hull evidence for a link's original and replacement colliders."""
+    def cloud(ir, geoms):
+        out = SimpleNamespace(ir=ir, memo={}, fail=lambda code, message, **_: ValueError(f"{code}: {message}"))
+        return np.concatenate([_pose_cloud(_cloud(g.geometry, out), g.origin.position, g.origin.quat) for g in geoms])
+
+    metrics = {"canonical_count": len(before), "variant_count": len(after)}
+    if not before or not after or any(isinstance(g.geometry, Plane) for g in (*before, *after)):
+        return {**metrics, "unavailable": "an empty collider set or plane has no solid hull"}
+    try:
+        from scipy.spatial import ConvexHull, QhullError
+    except ImportError:
+        return {**metrics, "unavailable": "install unienv-sim[mesh] for solid hull metrics"}
+    try:
+        u, v = cloud(expected, before), cloud(actual, after)
+        h1, h2 = ConvexHull(u), ConvexHull(v)
+        multi = len(before) > 1 or len(after) > 1
+        distance = None if multi else _hull_distance(u, v, h1, h2, 0)
+    except (QhullError, ValueError, OSError, ImportError) as exc:
+        return {**metrics, "unavailable": str(exc)}
+    if multi:
+        return {**metrics, "canonical_envelope_volume_m3": float(h1.volume), "variant_envelope_volume_m3": float(h2.volume),
+                "unavailable": "piecewise distance unmeasured; volumes are convex envelopes, not collider-set volumes"}
+    return {**metrics, "canonical_hull_volume_m3": float(h1.volume), "variant_hull_volume_m3": float(h2.volume),
+            "max_sampled_signed_distance_difference_m": distance}
+
+
 def _collisions(a, model, seed):
     from scipy.spatial import ConvexHull, QhullError
     from scipy.optimize import linear_sum_assignment
@@ -296,13 +333,7 @@ def _collisions(a, model, seed):
             a.compare('collision_geometry.volume', subject, h1.volume, h2.volume, rtol=a.tol.hull_volume_rtol, atol=1e-10)
             # Include both surfaces and interior/exterior probes. Interior
             # distances come from support planes; exterior probes use triangles.
-            rng = np.random.default_rng(seed)
-            pts = rng.uniform(np.minimum(u.min(0),v.min(0)), np.maximum(u.max(0),v.max(0)), (48,3))
-            extra = [cloud[h.vertices[rng.choice(len(h.vertices), min(48,len(h.vertices)), replace=False)]]
-                     for cloud,h in ((u,h1),(v,h2))]
-            pts = np.concatenate((pts,*extra))
-            distances = [_signed_hull_distance(pts, cloud, h) for cloud, h in ((u, h1), (v, h2))]
-            a.compare('collision_geometry.signed_distance', subject, 0., float(np.max(np.abs(distances[0]-distances[1]))),
+            a.compare('collision_geometry.signed_distance', subject, 0., _hull_distance(u, v, h1, h2, seed),
                       atol=a.tol.hull_distance_m, detail='48 uniform probes plus up to 48 vertices from each convex hull')
     if 'filters' not in model:
         return

@@ -124,6 +124,10 @@ _ASSET_RULES.extend((
     ParityRule("asset.canonical_mismatch", "asset.canonical_mismatch", "refused", "reject", refusal_code="inconsistent"),
     ParityRule("asset.composition.inexact_graft", "asset.composition", "refused", "reject inexact portable graft",
                refusal_code="asset.composition.inexact_graft"),
+    ParityRule("asset.native_variant_difference", "asset.native_variant_difference", "approximated",
+               "retain native variant value", requires_opt_in=True),
+    ParityRule("asset.collision_variant", "asset.collision_geometry", "approximated", "use authored backend colliders",
+               requires_opt_in=True),
 ))
 ASSET_RULES = ParityRules("asset", _ASSET_RULES)
 

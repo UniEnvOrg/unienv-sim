@@ -53,7 +53,11 @@ Asset.load({"*": "arm.xml", "mujoco:physics": "arm_tuned.xml"}, canonical="*")
 
 The canonical source (`"*"` by default) defines the IR, the joint and body order and the state space every backend agrees on. The other files are **hand-tuned overrides of the generated exports**, used verbatim by the backends they name. Keys are a backend (`"mujoco"`), a backend family, either with a role suffix (`":physics"`, `":render"`), or `"*"` / `"*:render"` as fallbacks. An unknown key is an error listing the installed backends, so a typo can't fall through to the fallback.
 
-Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit `joint_map` / `body_map` aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; `strict=False` downgrades it to a warning recorded with the asset.
+Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit `joint_map` / `body_map` aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; `strict=False` downgrades it to a load-time warning. Whether the source can be selected still depends on the role and checks below.
+
+To supply different colliders for a physics backend, set `strict: false` on its manifest source (or pass `strict_sources={"mjx:physics": False}` to `Asset.load`). Family and wildcard lookup still apply, but render consumers never use a physics variant. Shape replacement and decomposition are allowed; changed visuals, incompatible state layout, and contact-topology changes (including adding a link's first collider or removing its last) are refused. Strict sources compare mesh contents and their linked files, not the location of the source.
+
+When converting an opted-in source, core substitutes only the colliders and keeps canonical dynamics. When using a native source as supplied, core keeps the values read back from that source, reports non-geometry differences (such as mass, gravity compensation, or spring rest positions) with their actual values, and marks them `approximated`. The `assets` section of the build report names both sources and records per-link hull volumes and sampled signed-distance differences for single solid colliders. For decompositions, volumes are labelled as convex-envelope volumes, and piecewise distance is marked unmeasured. The measurements describe the change; they are not acceptance thresholds.
 
 ## Lazy per-role handles
 
@@ -61,7 +65,7 @@ A backend never receives finished files. It gets two `Assets` mappings, one per 
 
 | Handle member | Returns |
 | --- | --- |
-| `handle.ir` | The canonical IR with build-time overrides applied |
+| `handle.ir` | The selected role representation with build-time overrides; native physics variants expose the values read back from the selected source |
 | `handle.file(target)` | A file for an exporter target (`"mjcf"`, `"urdf+glb"`, `"usd"`, `"gltf"`, `"ir-json"`): the supplied file if its format matches, otherwise a generated export |
 | `handle.proxy(target)` | An untextured proxy variant (for a physics backend's own debug viewer) |
 | `handle.loss(target)` | The loss report of that export |
