@@ -16,6 +16,9 @@ world = make_world(scene, physics="mjwarp", render="blender",
 | `HostConfig(docker="my-backend:tag")` | New Docker container with Python and the backend installed; `docker=True` selects the plugin's declared image |
 | `HostConfig(address="tcp://127.0.0.1:7400")` | Attach to a running host; a URL string is also accepted directly |
 
+`make_env` enables UniEnv's batching of adjacent compatible remote component calls by default.
+`remote_batching=False` disables that batching but does not change the simulator host's fused control-interval RPC.
+
 Pass `physics_host=` to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles are not exposed by the proxy. For a placement-aware component lookup use `resolve_component(world, kind)` from `unienv_sim.plugins`. MuJoCo Contact and BodyProperties run on the physics host through typed adapters; unsupported components are refused rather than given a local provider. The `device=` passed to a hosted physics world selects the **host** physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure `FuncWorld` and JIT rollouts stay in the host process.
 
 For multiple renderer backends or to reuse configuration, put a table per backend in `unienv_sim.toml` in the task's working directory. Explicit arguments take precedence for the corresponding role. Placement is captured by `make_world`; changes to the file or working directory apply to new worlds only.
