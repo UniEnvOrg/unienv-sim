@@ -96,6 +96,16 @@ def test_mujoco_classic_parameters(tmp_path):
     assert {i['category'] for i in resolver.report['panel']['fallback_items']} == {'mapped'}
 
 
+def test_phong_only_material_uses_portable_defaults():
+    resolver = MaterialResolver('mjwarp.raytrace', ('mjwarp.raytrace',), BASE_COLOR_CHANNELS,
+                                classic=True, classic_reflectance=False)
+    color = PBRMaterial(base_color=(.5, .3, .2, 1.))
+    assert resolver(color, 'panel').classic == (.04, 0., 0.)
+    assert resolver(PBRMaterial(metallic=.25, roughness=.2), 'metal').classic == (.28, .8, 0.)
+    native = PBRMaterial(classic=(.7, .3, 0.))
+    assert resolver(native, 'authored') == native
+
+
 def test_rank_by_subject_and_classify_loss():
     def decline(subjects):
         return tuple(FallbackItem(f'light.feature.{i}', name, 'approximate', category='approximated')

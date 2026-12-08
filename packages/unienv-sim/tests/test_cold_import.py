@@ -17,6 +17,25 @@ assert not {'torch', 'jax', 'unienv_interface', 'mujoco', 'isaaclab', 'genesis'}
 """], check=True)
 
 
+def test_reference_env_loads_only_the_numpy_backend():
+    subprocess.run([sys.executable, "-c", """
+import sys
+import numpy as np
+from unienv_sim import SceneSpec, make_env, make_world
+from unienv_sim.state.arrays import to_numpy
+world = make_world(SceneSpec(.02), physics='reference')
+env = make_env(world, [])
+try:
+    env.reset()
+    env.step(None)
+    assert to_numpy(np.array([1])).tolist() == [1]
+finally:
+    env.close()
+assert 'xbarray.backends.numpy' in sys.modules
+assert not {'torch', 'jax', 'xbarray.backends.pytorch', 'xbarray.backends.jax'} & sys.modules.keys()
+"""], check=True)
+
+
 def test_root_reexports_the_public_scene_contract():
     import unienv_sim
     from unienv_sim import scene

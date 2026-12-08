@@ -379,7 +379,13 @@ def set_cloth_rest_tags(scene, bindings):
 
 # UPSTREAM(render.nyx.recon_slot)
 def install_nyx_recon(camera):
-    renderer = camera._shared_metadata.renderer
+    _require_nyx_layout()
+    meta = getattr(camera, "_shared_metadata", None)
+    renderer = getattr(meta, "renderer", None)
+    if (not callable(getattr(renderer, "_update_recon_slot", None))
+            or any(getattr(renderer, name, None) is None
+                   for name in ("_deformable_verts_backend", "_deformable_indices_backend"))):
+        raise RuntimeError("Genesis Nyx: missing reconstruction hook or buffers (requires gs-nyx-plugin 0.1.12)")
     renderer._unienv_recon_warned = set()
     renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
 
@@ -490,12 +496,23 @@ def _nyx_light_converter(converter):
     return convert
 
 
+@lru_cache(maxsize=1)
+def _require_nyx_layout():
+    if version("gs-nyx-plugin") != "0.1.12" or version("gs-nyx") != "0.1.12":
+        raise RuntimeError("Genesis Nyx: native hooks require gs-nyx-plugin and gs-nyx 0.1.12")
+
+
 def set_nyx_light_units(camera):
-    camera._convert_light_dict_to_asset = MethodType(_nyx_light_converter(type(camera)._convert_light_dict_to_asset), camera)
+    _require_nyx_layout()
+    convert = getattr(type(camera), "_convert_light_dict_to_asset", None)
+    if not callable(convert):
+        raise RuntimeError("Genesis Nyx: missing native light conversion hook")
+    camera._convert_light_dict_to_asset = MethodType(_nyx_light_converter(convert), camera)
 
 
 # UPSTREAM(render.nyx.gpu_backends)
 def nyx_render_device(camera):
+    _require_nyx_layout()
     try:
         return camera._shared_metadata.renderer.device
     except AttributeError as exc:
@@ -503,32 +520,29 @@ def nyx_render_device(camera):
 
 
 # UPSTREAM(render.nyx.live_lighting)
-def bind_nyx_lighting(camera, scene):
-    """Check the bridge and bind lighting/editor hooks once, during build."""
+def bind_nyx_dome_replacement(camera, scene):
+    """Bind the private bridge on first use of the public SDK scene replacement."""
     import genesis as gs
     from gs_nyx import nyx_py_renderer as npr
     from unienv_sim.world.graphics import GraphicsUnavailable
 
-    meta = camera._shared_metadata
-    exporter, renderer = meta.scene_exporter, meta.renderer
-    # The plugin does not expose the SDK handle. Its documented build() and
-    # pick_pixel() protocol does describe the exporter's entity/UUID pairs.
+    _require_nyx_layout()
+    # Replacement cannot re-import the plugin-owned dynamic texture buffers.
+    rigid = scene.rigid_solver
+    textures = rigid.render_context.dynamic_textures if rigid.vgeoms else None
+    if textures is not None and any(textures.get(v.vmesh) for v in rigid.vgeoms):
+        raise GraphicsUnavailable("Genesis Nyx: runtime dome replacement with dynamic textures requires "
+                                  "a public plugin API to rebind the imported buffers")
+    # The plugin documents the entity/UUID pairs for build and picking, but
+    # does not expose its SDK handle for replace_scene.
     try:
-        sdk, pairs = renderer._renderer, exporter._entity_uuid_pairs
+        meta = camera._shared_metadata
+        exporter = meta.scene_exporter
+        sdk, pairs, asset = meta.renderer._renderer, exporter._entity_uuid_pairs, exporter.scene_asset
     except AttributeError as exc:
         raise GraphicsUnavailable("Genesis Nyx: plugin does not expose its SDK bridge or instance references") from exc
     if not isinstance(sdk, npr.NyxRenderer):
         raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
-
-    asset = exporter.scene_asset
-    sensors = tuple(meta.sensors)
-    # Public update_camera_pose() invalidates the cache but also detaches the rig.
-    if not sensors or any(not isinstance(getattr(sensor, "_stale", None), bool) for sensor in sensors):
-        raise GraphicsUnavailable("Genesis Nyx: missing camera cache invalidation flag")
-
-    def invalidate():
-        for sensor in sensors:
-            sensor._stale = True
 
     def description():
         rigid = scene.rigid_solver
@@ -560,36 +574,25 @@ def bind_nyx_lighting(camera, scene):
             result.set_reference(i, ref)
         return result
 
-    # Replacement does not re-import plugin-owned dynamic texture buffers.
-    rigid = scene.rigid_solver
-    textures = rigid.render_context.dynamic_textures if rigid.vgeoms else None
-    desc = None if textures is not None and any(textures.get(v.vmesh) for v in rigid.vgeoms) else description()
+    desc = description()
 
-    def apply(settings, envs, *, replace_scene):
-        if replace_scene and desc is None:
-            raise GraphicsUnavailable("Genesis Nyx: runtime dome/slot changes with dynamic textures require "
-                                      "a public plugin API to rebind the imported buffers")
-        invalidate()
-        lights = [camera._convert_light_dict_to_asset(light) for light in settings]
-        asset.light_resize(len(lights))
-        for i, light in enumerate(lights):
-            asset.set_light(i, light)
-        if replace_scene:
-            asset.env_map_resize(len(envs))
-            for i, env in enumerate(envs):
-                asset.set_env_map(i, env)
-            done = sdk.replace_scene(asset, desc)
-        else:
-            done = sdk.sync_lights(asset)
-        if not done:
-            raise RuntimeError("Genesis Nyx: SDK could not apply the lighting")
+    def replace_dome(envs):
+        asset.env_map_resize(len(envs))
+        for i, env in enumerate(envs):
+            asset.set_env_map(i, env)
+        if not sdk.replace_scene(asset, desc):
+            raise RuntimeError("Genesis Nyx: SDK could not replace the scene with the updated dome")
 
-    return invalidate, apply
+    return replace_dome
 
 
 # UPSTREAM(render.nyx.per_env_pose)
-def set_nyx_pose(camera, transforms):
-    camera._apply_camera_transform(transforms)
+def bind_nyx_pose(camera):
+    _require_nyx_layout()
+    apply = getattr(camera, "_apply_camera_transform", None)
+    if not callable(apply):
+        raise RuntimeError("Genesis Nyx: missing per-environment camera transform hook")
+    return apply
 
 
 # UPSTREAM(lighting.madrona_runtime_rebuild)
@@ -599,8 +602,9 @@ def bind_batch_geometry_reset(renderer):
     from genesis.vis.batch_renderer import GenesisGeomRetriever
 
     old = getattr(renderer, "_geom_retriever", None)
-    if not isinstance(old, GenesisGeomRetriever):
-        raise RuntimeError("Genesis Madrona: missing geometry retriever; cannot rebuild runtime lighting")
+    if (version("genesis-world") != "1.5.0" or version("gs-madrona") != "0.0.10"
+            or not isinstance(old, GenesisGeomRetriever)):
+        raise RuntimeError("Genesis Madrona: missing geometry retriever or unverified layout; cannot rebuild runtime lighting")
     solver, level = old.rigid_solver, old.seg_level
 
     def reset():

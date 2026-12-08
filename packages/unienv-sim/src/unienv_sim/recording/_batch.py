@@ -136,14 +136,12 @@ class EpisodeBlocks:
         self._flush()
         storage = self._spool.storage(self._path, self._space)
         episode_storage = self._spool.storage(self._episode_path, self._episode_space, capacity=1, compression=None)
-        episodes = ReplayBuffer(episode_storage, _STORAGE, cache_path=self._episode_path.parent)
         try:
-            episodes.extend(batch_utils.concatenate(self._episode_space, [episode_data]))
-            # Playback files use the same public ReplayBuffer schema as before.
-            # All frame slices are already on disk, so only metadata is published.
-            buffer = ReplayBuffer(storage, _STORAGE, count=self.length, cache_path=self._directory,
-                                  physical_segments=[(0, self.length - 1)], episode_buffer=episodes,
-                                  step_episode_ids=np.zeros(self.length, dtype=np.int64), next_episode_id=1)
+            episode_storage.set(0, episode_data)
+            episodes = ReplayBuffer.from_written_storage(episode_storage, 1, cache_path=self._episode_path.parent)
+            # Adopt the contiguous HDF5 writes without reading or rewriting rows.
+            buffer = ReplayBuffer.from_written_storage(storage, self.length, episodes=episodes,
+                                                       cache_path=self._directory)
             buffer.dumps(self._directory)
         finally:
             self._spool.release(self._episode_path)

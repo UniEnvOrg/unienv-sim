@@ -233,7 +233,8 @@
   fallback: >-
     Override Nyx reconstruction for live particle slots.
   reason: >-
-    The default reconstruction reads inactive emitter slots and can include them in the surface.
+    The default reconstruction reads inactive emitter slots and can include them in the surface. The 0.1.12
+    adapter checks the existing _update_recon_slot method and backing vertex/index buffers before patching it.
   checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
   recheck_when: Nyx reconstruction respects the native active-particle mask.
   probe: test_deformables.py::test_deformable_render_honors_live_state
@@ -284,18 +285,19 @@
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: render.nyx.live_lighting
   rung: mapped
-  fallback: Use the Nyx SDK to sync fixed-slot lights or replace the SceneAsset without reallocating geometry buffers.
+  fallback: Use public camera.set_light for fixed slots and SDK replace_scene for dome edits without reallocating geometry buffers.
   reason: >-
     The [Nyx renderer guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/nyx_renderer.html)
     and [SDK changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html) describe
-    shared camera rendering. Installed gs-nyx 0.1.12 nyx_py_renderer.pyi documents public sync_lights,
-    replace_scene and BridgeSceneDesc. The plugin documents its UUID list in NyxPyRenderer.build but does
-    not publicly expose the native bridge or a same-tick cache invalidator. The adapter checks its bridge type
-    and the existing stale flag at build, where it also prepares the static bridge references. Public update_camera_pose
-    would detach the camera. At build, mark scene replacement unavailable if the scene uses native DynamicTexture
-    staging; the SDK would invalidate imported buffers.
+    shared camera rendering. Installed gs-nyx 0.1.12 nyx_py_renderer.pyi documents public replace_scene and
+    BridgeSceneDesc. The plugin does not expose the SDK handle publicly. The first dome edit lazily binds the
+    version-checked bridge (camera._shared_metadata, renderer._renderer and the documented
+    exporter._entity_uuid_pairs) and caches its scene references. This one-time setup uses host metadata only;
+    scenes without dome edits never bind it. DynamicTexture buffers cannot be rebound by this route, so those edits refuse.
+    Drawing uses the existing per-environment transform hook, which also invalidates that camera's cache; the adapter
+    does not read or write the plugin's stale flag. Fixed-slot edits keep the plugin's own cache invalidation and sync.
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
-  recheck_when: The plugin exposes public scene replacement with buffer rebinding and same-tick invalidation.
+  recheck_when: The plugin exposes public scene replacement with buffer rebinding.
   probe: test_runtime_render.py::test_runtime_dome_tint
 
 - feature: render.nyx.per_env_pose
@@ -303,7 +305,8 @@
   fallback: >-
     Upload the batched native transform with the plugin hook.
   reason: >-
-    The public camera pose setter is uniform over environments.
+    The public camera pose setter is uniform over environments. The adapter binds the version-checked
+    _apply_camera_transform hook at build; it also invalidates the sensor's cache without detaching it.
   checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
   recheck_when: The plugin offers a batched public camera transform setter.
   probe: test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation
@@ -536,15 +539,18 @@
   fallback: Use portable masked state or the existing masked MPM stress packet; omit the mask when loading a whole-batch checkpoint.
   reason: >-
     Installed 1.5.0 Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row.
-    Reset omits INFO, restarts the global step cursor, and zeros the selected simulation clocks. In the
-    four-row contact/arm probe, restoring mass, inertia and selected simulation clocks separately matched
-    portable state and 20 subsequent steps bitwise on CPU and CUDA. At restore, even with the saved IMU
-    sample, selected contact force differed by up to 23.88 N and point positions by 23.53 micrometres;
-    unselected force differed by up to 68.60 N. Scene.__setstate__ retains the solved data for the whole batch.
-    See the [checkpoint guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
+    Reset omits INFO, restarts the global step cursor, zeros the selected simulation clocks, and replaces
+    the registered initial state for subsequent ordinary resets, including for unselected rows. In the four-row
+    contact/arm probe, restoring mass, inertia and selected clocks separately matched portable state and 20 later
+    steps bitwise on CPU and CUDA, but selected contact force differed by up to 23.88 N at restore. The public
+    get_links_net_contact_force() returns None after a state or model write for all rows until the next step
+    ([upstream #3863](https://github.com/Genesis-Embodied-AI/genesis-world/pull/3863)); zero-filling that missing
+    observation lost up to 68.60 N on unselected rows. This is a granularity gap, not numerical corruption.
+    Scene.__setstate__ retains the solved data for the whole batch. See the
+    [checkpoint guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
     and [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0).
   checked_with: {genesis-world: '1.5.0'}
-  recheck_when: A public masked restore preserves the last solve and unaffected observations without restarting the batch cursor.
+  recheck_when: Public masked restore preserves the registered initial state, last solve and unaffected observations without restarting the batch cursor.
   probe: test_parity.py::test_masked_scene_reset_drops_last_contact_solve
 - feature: render.raster.debug_pass
   rung: native

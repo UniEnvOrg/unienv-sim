@@ -5,10 +5,15 @@ import numpy as np
 import pytest
 
 from unienv_sim import make_env, make_world
-from unienv_sim.conformance.scenes import arm_scene
+from unienv_sim.conformance.scenes import arm_scene as _arm_scene
 from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
 from unienv_sim.nodes.bindings import NotBoundError
 from unienv_sim.state import fields as f
+
+
+def arm_scene():
+    pytest.importorskip('mujoco', reason='arm_scene uses an MJCF fixture')
+    return _arm_scene()
 
 
 def test_portable_bindings_are_read_only_snapshots():

@@ -194,14 +194,22 @@ class WrenchCut:
     def capture(self, contacts, valid):
         bind, rigid = self.bind, self.rigid
         local, indices, mount_index = self.local, self.indices, self.mount_index
+        # Geometry may be current while the dynamics solve is invalidated.
+        if contacts is None or contacts["force"] is None:
+            self.result = None
+            return
+        accel = rigid.get_links_acc(local)
+        alpha = rigid.get_links_acc_ang(local)
+        if accel is None or alpha is None:
+            self.result = None
+            return
         pos, quat = bind.link_pose_columns(indices)
         com = rotate(quat, rigid.get_links_COM(local))
         origin = pos[:, mount_index]
         arm = pos + com - origin[:, None, :]
         omega = rigid.get_links_ang(local)
-        alpha = rigid.get_links_acc_ang(local)
         cross = torch.linalg.cross
-        accel = rigid.get_links_acc(local) + cross(alpha, com) + cross(omega, cross(omega, com))
+        accel = accel + cross(alpha, com) + cross(omega, cross(omega, com))
         f = rigid.get_links_mass(local)[..., None] * (accel - self.gravity)
         q = quat
         # The inertia tensor is expressed in the native inertial frame.
@@ -253,7 +261,10 @@ class StepCaptures:
     def capture(self, world):
         if self.points or self.cuts:
             contacts = world.native.rigid_solver.collider.get_contacts(is_padded=True)
-            valid = torch.arange(contacts["link_a"].shape[1], device=world.device)[None] < contacts["n_contacts"][:, None]
+            # A checkpoint can restore an invalidated solve. Drop point and
+            # wrench samples from the previously loaded state in that case.
+            valid = (None if contacts is None else
+                     torch.arange(contacts["link_a"].shape[1], device=world.device)[None] < contacts["n_contacts"][:, None])
             for observer in self.points:
                 observer.capture_points(contacts, valid)
             for cut in self.cuts.values():

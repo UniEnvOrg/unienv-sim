@@ -317,6 +317,7 @@ def test_textured_dome_shadow_policy(mode, explicit):
 def test_unit_mapping_is_reported_without_changing_rank_or_strict(variant, expected):
     from unienv_sim.plugins import get_backend
 
+    pytest.importorskip('unienv_sim_mujoco.spec')
     caps = get_backend('mujoco').render.capabilities.variants[variant].lighting
     consumer = f'mujoco.{variant}'
     sun = DistantLight('sun', cast_shadows=False, angle=0.)

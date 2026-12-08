@@ -34,6 +34,75 @@ def test_spaces_and_single_node_routing_at_construction(direct_return):
         env.close()
 
 
+@pytest.mark.parametrize("default", [True, False])
+def test_composed_env_uses_remote_batching_by_default(monkeypatch, default):
+    from unienv_interface.remote import RemoteServer
+    from unienv_interface.world import WorldNode
+
+    calls = []
+
+    class Hook(WorldNode):
+        name = "hook"
+        pre_environment_step_priorities = {10, 20}
+
+        def pre_environment_step(self, dt, *, priority=0):
+            calls.append(priority)
+
+    world = make_world(SceneSpec(.02), physics="reference")
+    world.freeze_scene()
+    hosted = Hook()
+    hosted.world = world
+    with RemoteServer() as server:
+        server.register("hook", hosted, close=False)
+        with server.connect() as client:
+            hook = client.node("hook")
+            hook.world = world
+            env = make_env(world, [hook], **({} if default else {"remote_batching": False}))
+            try:
+                env.reset()
+                methods = []
+                request = client._request
+
+                def record(target, method, *args, **kwargs):
+                    methods.append(method)
+                    return request(target, method, *args, **kwargs)
+
+                monkeypatch.setattr(client, "_request", record)
+                env.step(None)
+                assert calls == [20, 10]
+                relevant = [m for m in methods if m in ("batch", "pre_environment_step")]
+                assert relevant == (["batch"] if default else ["pre_environment_step"] * 2)
+            finally:
+                env.close()
+
+
+def test_camera_codec_defaults_select_only_the_requested_camera():
+    from unienv_interface.remote import RemoteServer
+
+    pytest.importorskip("zstandard")
+    outputs = {"rgb": None, "depth": None, "seg_link": None}
+    cameras = [CameraSpec(name, (32, 24), Intrinsics(24., 24., 16., 12.), outputs=outputs) for name in ("wide", "wrist")]
+    world = make_world(SceneSpec(.02, cameras=cameras), physics="reference", render="reference-camera")
+    wide, wrist = [CameraNode(world, name, name) for name in ("wide", "wrist")]
+    env = make_env(world, [wide, wrist], direct_return=False)
+    with RemoteServer() as server:
+        server.register("task", env)
+        defaults = wrist.stream_codec_options(key_interval=12)
+        assert defaults == {
+            "image": {"codec": "rgb-delta", "sources": ["wrist"], "key_interval": 12},
+            "depth": {"codec": "depth-xor", "sources": ["wrist"], "key_interval": 12},
+        }
+        with server.connect(stream_codecs=defaults) as client:
+            assert client.negotiated_stream_codecs == defaults
+            proxy = client.env("task")
+            _, obs, _ = proxy.reset()
+            assert obs.keys() == {"wide", "wrist"}
+            assert set(client._streams["task"].previous) == {
+                ("observation", "wrist", "rgb"), ("observation", "wrist", "depth"),
+            }
+            assert proxy.observation_space["wrist"]["seg_link"].metadata["labels"] == {0: "background"}
+
+
 def test_intrinsics_presets_resolve_before_routing_and_retain_authored_name():
     name = "unit-test-calibration"
     intrinsics = Intrinsics(9., 8., 4., 3.)

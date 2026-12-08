@@ -65,6 +65,134 @@ def test_split_remote_render_mask_and_labels(monkeypatch):
     assert proc.returncode == 0
 
 
+def test_render_chunks_use_negotiated_frame_limit():
+    from types import SimpleNamespace
+
+    from unienv_interface.remote import RemoteServer
+    from unienv_interface.transformations import IdentityTransformation
+    from unienv_sim.remote.launch import Session
+    from unienv_sim.remote.proxy import _Remote
+
+    # Two rows fit under the server's advertised cap, not three. Only the
+    # RPC needs a live client; chunk planning uses the limit saved at hello.
+    with RemoteServer(max_frame_size=4096) as server:
+        name = server.register("render", IdentityTransformation())
+        session = Session(SimpleNamespace(name=name), HostConfig(address=server.listen()))
+        session.close()
+    assert session.max_frame_size == 4096
+    renderer = _Remote()
+    renderer._session = session
+    renderer._cameras = {"camera": SimpleNamespace(resolution=(24, 24))}
+    renderer.batch_size = 5
+    request = {"camera": {"rgb": None}}
+    source = np.broadcast_to(np.arange(5, dtype=np.uint8)[:, None, None, None], (5, 24, 24, 3))
+    masks = []
+
+    def draw(requests, mask):
+        assert requests == request
+        masks.append(np.flatnonzero(mask).tolist())
+        return {"camera": {"rgb": source[mask]}}
+
+    mask = np.array([True, False, True, True, False])
+    result = renderer._render_chunks(request, mask, draw)
+    assert masks == [[0, 2], [3]]
+    np.testing.assert_array_equal(result["camera"]["rgb"], source[mask])
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_render_preserves_session_error(failed):
+    from types import SimpleNamespace
+
+    from unienv_sim.remote.launch import HostCallUncertain, Session
+    from unienv_sim.remote.proxy import _Remote
+
+    renderer = _Remote()
+    renderer._lease = "lease"
+    renderer.batch_size = 3
+    renderer._cameras = {"camera": SimpleNamespace(resolution=(24, 24))}
+    session = renderer._session = Session.__new__(Session)
+    session.client = None
+    session.max_frame_size = 4096
+    session.failure = "host failed during a call" if failed else None
+    error = HostCallUncertain if failed else ConnectionError
+    message = session.failure or "This simulator host is closed"
+    for mask in (None, np.array([True, False, True])):
+        with pytest.raises(error, match=message):
+            renderer.render({"camera": {"rgb": None}}, mask=mask)
+
+
+@pytest.mark.parametrize("selected", [[2], [0, 2]])
+def test_render_chunks_split_individually_fitting_cameras_and_sync_once(monkeypatch, selected):
+    from types import SimpleNamespace
+
+    from unienv_sim.remote.proxy import RemoteRenderer
+
+    renderer = RemoteRenderer.__new__(RemoteRenderer)
+    renderer.batch_size = 3
+    renderer._session = SimpleNamespace(max_frame_size=5000)
+    renderer._cameras = {cam: SimpleNamespace(resolution=(24, 24)) for cam in ("left", "right")}
+    renderer._sync_fields = None
+    request = {cam: {"rgb": None, "depth": None} for cam in renderer._cameras}
+    mask = np.isin(np.arange(renderer.batch_size), selected)
+    state = {"source": np.array(selected)}
+    calls = []
+
+    def call(op, req, rows=None, *payload, **kwargs):
+        if rows is None:
+            rows = kwargs["mask"]
+        calls.append((op, tuple(req), np.flatnonzero(rows).tolist()))
+        if op == "render_synced":
+            assert payload[0] is state and payload[1] is mask
+        (camera,) = req
+        ids = np.flatnonzero(rows)
+        rgb = (ids + (10 if camera == "right" else 0)).astype(np.uint8)
+        return {camera: {"rgb": np.broadcast_to(rgb[:, None, None, None], (len(ids), 24, 24, 3)),
+                         "depth": np.broadcast_to(ids.astype(np.float32)[:, None, None], (len(ids), 24, 24))}}
+
+    monkeypatch.setattr(renderer, "_call", call)
+    result = renderer.render_synced(state, request, mask=mask)
+    expected = [("render", (cam,), [row]) for cam in request for row in selected]
+    expected[0] = ("render_synced", *expected[0][1:])
+    assert calls == expected
+    np.testing.assert_array_equal(result["left"]["rgb"][:, 0, 0, 0], selected)
+    np.testing.assert_array_equal(result["right"]["rgb"][:, 0, 0, 0], np.array(selected) + 10)
+    assert result["right"]["depth"].shape == (len(selected), 24, 24)
+
+
+@pytest.mark.hosting
+def test_two_camera_chunks_reuse_split_renderer_snapshot(monkeypatch):
+    from dataclasses import replace
+
+    scene = projection_scene("reference-camera", ("depth", "seg_link"))
+    scene = replace(scene, cameras=[scene.cameras[0], replace(scene.cameras[0], name="second")])
+    world = make_world(scene, physics="reference", render="reference-camera", num_envs=3,
+                       render_host=HostConfig(),
+                       render_options={"reference-camera": {"graphics": "numpy", "device": "cpu"}})
+    try:
+        world.freeze_scene()
+        initialize(world)
+        cameras = ["camera", "second"]
+        mask = np.array([True, False, True])
+        moved = np.array([[.18, .60, 1.8, *scene.objects[0].pose.quat]])
+        world.write_state({"marker": {"root_pose": moved}}, np.array([False, False, True]))
+        expected = world.render_pipeline.render(cameras, mask=mask)
+        a, b = expected["camera"]["depth"]
+        assert not np.array_equal(a, b)
+        renderer = world.render_pipeline.renderers["reference-camera"]
+        client = renderer._session.client
+        # A single row for either camera fits, but two rows do not.
+        monkeypatch.setattr(renderer._session, "max_frame_size", 80 << 10)
+        monkeypatch.setattr(client.transport, "max_frame_size", 80 << 10)
+        actual = world.render_pipeline.render(cameras, mask=mask)
+        for camera in cameras:
+            for key, array in expected[camera].items():
+                np.testing.assert_array_equal(actual[camera][key], array)
+        with pytest.raises(RemoteError, match="needs a synced snapshot"):
+            renderer.render({"camera": {"depth": "reference-camera"}}, mask=~mask)
+    finally:
+        world.close()
+
+
 @pytest.mark.hosting
 def test_host_constructor_failure_includes_remote_traceback():
     with pytest.raises(RemoteError, match="unexpected_option") as err:
@@ -536,30 +664,6 @@ def test_stream_send_timeout_bounds_stalled_peer():
         reader.close()
 
 
-def test_websocket_send_timeout_closes_stalled_transport():
-    from socket import SHUT_RDWR
-    from threading import Event
-    from types import SimpleNamespace
-
-    from unienv_sim.remote.launch import _bound_websocket_send
-
-    closed = Event()
-
-    def shutdown(how):
-        assert how == SHUT_RDWR
-        closed.set()
-
-    def send(parts, size):
-        closed.wait(3.)
-
-    transport = SimpleNamespace(send_timeout=.03, send=send,
-                                connection=SimpleNamespace(socket=SimpleNamespace(shutdown=shutdown)))
-    _bound_websocket_send(transport)
-    with pytest.raises(TimeoutError, match="WebSocket send"):
-        transport.send((b"x",), 1)
-    assert closed.is_set()
-
-
 @pytest.mark.hosting
 def test_hung_owned_host_is_killed_and_reaped(tmp_path):
     import os
@@ -698,12 +802,17 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
         while not ready.is_file():
             assert proc.poll() is None and monotonic() < deadline, 'WebSocket test host failed to start'
             sleep(.02)
-        cfg = HostConfig(address=ready.read_text().strip(), call_timeout=10.)
+        cfg = HostConfig(address=ready.read_text().strip(), startup_timeout=30., call_timeout=10., send_timeout=35.)
         scene = projection_scene('reference-camera', ('depth', 'seg_link'))
         world = make_world(scene, physics='reference', render='reference-camera', render_host=cfg, num_envs=3)
         try:
             initialize(world)
             pipe = world.render_pipeline
+            session = pipe.renderers['reference-camera']._session
+            assert session.client.timeout == cfg.call_timeout
+            assert session.client.transport.send_timeout == cfg.send_timeout
+            # UniEnv owns the WebSocket send deadline; Session does not wrap send.
+            assert 'send' not in vars(session.client.transport)
             cam = scene.cameras[0].name
             pipe.schedule(cam, ['depth', 'seg_link'])
             result = pipe.observation(cam, ['depth', 'seg_link'])

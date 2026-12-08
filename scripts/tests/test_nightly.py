@@ -11,7 +11,9 @@ import pytest
 scripts = Path(__file__).resolve().parents[1]
 with pytest.MonkeyPatch.context() as setup:
     setup.syspath_prepend(str(scripts))
+    adapter_modules = {name for name in sys.modules if name.startswith("unienv_sim_mujoco")}
     import nightly_gpu
+    assert {name for name in sys.modules if name.startswith("unienv_sim_mujoco")} == adapter_modules
 
     spec = importlib.util.spec_from_file_location("nightly", scripts / "nightly.py")
     nightly = importlib.util.module_from_spec(spec)

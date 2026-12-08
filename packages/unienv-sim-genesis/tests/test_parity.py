@@ -624,77 +624,6 @@ def test_transport_restores_known_contact_and_refuses_unknown_native_settings(ge
         world.close()
 
 
-def test_mjcf_concave_collision_is_one_native_hull(tmp_path, genesis_device):
-    trimesh = pytest.importorskip('trimesh')
-    mj = pytest.importorskip('mujoco')
-    from scipy.spatial import ConvexHull
-    from unienv_sim.assets._loaded_model import snapshot
-
-    mesh = trimesh.creation.extrude_triangulation(
-        np.array([(0., 0.), (2., 0.), (2., 1.), (1., 1.), (1., 2.), (0., 2.)]),
-        np.array([(0, 1, 3), (1, 2, 3), (0, 3, 5), (3, 4, 5)]), .3)
-    mesh.export(tmp_path / 'l.obj')
-    xml = tmp_path / 'room.xml'
-    xml.write_text('''<mujoco><asset><mesh name="l" file="l.obj"/></asset>
-      <worldbody><body name="block"><geom type="mesh" mesh="l"/></body></worldbody></mujoco>''')
-    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load(xml), fixed=True)])
-    world = initialize(make_world(scene, physics='genesis', render=False, device=genesis_device))
-    try:
-        model = snapshot(world, 'asset')
-        collider, = [g for shapes in model['geoms'].values() for g in shapes]
-        native = mj.MjModel.from_xml_path(str(xml))
-        authored = native.mesh_vert
-        assert ConvexHull(collider['hull']).volume == pytest.approx(ConvexHull(authored).volume, rel=1e-5)
-    finally:
-        world.close()
-
-
-def test_mjcf_world_plane_supports_a_floating_child(genesis_device, tmp_path):
-    from unienv_sim import RobotSpec
-    from unienv_sim.assets._loaded_model import snapshot
-    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions
-    from unienv_sim.state import fields as f
-
-    mjcf = tmp_path / "scene.xml"
-    mjcf.write_text('''<mujoco><worldbody><geom name="floor" type="plane" size="1 1 .1"/>
-      <body name="drop" pos="0 0 .3"><freejoint name="free"/><geom type="box" size=".05 .05 .05"/>
-      </body></worldbody></mujoco>''')
-    asset = Asset.load(mjcf)
-    assert asset.ir.root == "world" and asset.ir.movable_joints[0].type == "floating"
-    w = initialize(make_world(SceneSpec(.01, robots=[RobotSpec("asset", asset)]), physics="genesis",
-                              render=False, device=genesis_device))
-    try:
-        for _ in range(450):
-            w.step()
-        assert host(w.state()["asset"][f.BODY_POSE])[0, 1, 2] == pytest.approx(.05, abs=.005)
-        model = snapshot(w, "asset")
-        assert model['geoms']['world'][0]['type'] == 'plane'
-        assert model['documented_unavailable']['collision_filter'].endswith(':asset_parity.collision_pair_readback')
-        assert 'filters' not in model
-        audit = Audit('genesis', asset.ir, ParityTolerances())
-        _collisions(audit, model, 0)
-        assert audit.result()['status'] == 'passed'
-    finally:
-        w.close()
-
-
-def test_refuses_analytic_plane_on_a_moving_link(genesis_device):
-    from unienv_sim import RobotSpec
-    from unienv_sim.assets import AssetIR, Joint, Link
-
-    base = Link('base')
-    floor = _floor().ir.links[0]
-    asset = Asset(AssetIR('moving_plane', base.name, (base, floor),
-                          (Joint('slide', 'prismatic', base.name, floor.name),)))
-    world = make_world(SceneSpec(.01, robots=[RobotSpec('floor', asset)]),
-                       physics='genesis', render=False, device=genesis_device)
-    try:
-        with pytest.raises(ValueError, match='analytic plane requires an immovable link'):
-            initialize(world)
-    finally:
-        world.close()
-
-
 def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, monkeypatch):
     from dataclasses import replace
 
@@ -705,13 +634,18 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     from unienv_sim_genesis.spec import PHYSICS
 
     assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
-    world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
     from unienv_sim_genesis import _upstream
 
-    assert world._batch_codec is not None  # the first native call does not prepare the layout
     def unexpected_export(*args, **kwargs):
-        pytest.fail("native state checked compatibility after build")
+        pytest.fail("unexpected second checkpoint layout preparation or mask read")
 
+    with monkeypatch.context() as patch:
+        patch.setattr(_upstream, "batch_checkpoint", unexpected_export)
+        world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+        world.step()
+        assert world._batch_codec is None
+    _ = world.native_state_space
+    assert world._batch_codec is not None
     monkeypatch.setattr(_upstream, "batch_checkpoint", unexpected_export)
     world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
     for _ in range(40):
@@ -758,6 +692,66 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     _assert_tree(world.state(), expected)
 
 
+def test_batch_checkpoint_immediately_after_reset_restores_unsolved_observations(world_factory):
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import arm_scene, contact_scene
+    from unienv_sim.nodes import ForceTorqueNode
+    from unienv_sim_genesis.components import Contact
+
+    world = world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2)
+    points = Contact(world, "touch", "box", points=4)
+    native_force = Contact(world, "loads", "box", native_force=True)
+    wrench = ForceTorqueNode(world, "cut", mount=("arm", "lower"), impl="generic")
+    env = make_env(world, [points, native_force, wrench])
+
+    def observe():
+        return {"touch": points.get_observation(), "loads": native_force.get_observation(),
+                "cut": wrench.get_observation()}
+
+    try:
+        env.reset()
+        packet = world.native_state()
+        initial = observe()
+        assert all(np.isnan(host(a)).all() for node in initial.values() for a in node.values())
+        for _ in range(80):
+            world.step()
+        assert np.isfinite(host(points.get_observation()["points"])).any()
+        assert np.isfinite(host(wrench.get_observation()["wrench"])).all()
+        world.write_native_state(packet)
+        for node, values in observe().items():
+            for name, value in values.items():
+                np.testing.assert_array_equal(host(value), host(initial[node][name]))
+        world.step()
+        assert np.isfinite(host(points.get_observation()["net_force"])).all()
+        assert np.isfinite(host(wrench.get_observation()["wrench"])).all()
+    finally:
+        env.close()
+
+
+def test_checkpoint_layout_error_is_cached_as_a_native_only_refusal(world_factory, monkeypatch):
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_genesis import _checkpoint
+
+    calls = []
+
+    def fail_layout(*args, **kwargs):
+        calls.append(True)
+        raise RuntimeError("incompatible checkpoint layout")
+
+    monkeypatch.setattr(_checkpoint, "checkpoint_capture", fail_layout)
+    world = initialize(world_factory(contact_scene()))
+    world.step()
+    assert "box" in world.state() and not calls
+    for request in (lambda: world.native_state_space, world.native_state, lambda: world.write_native_state({})):
+        with pytest.raises(UnsupportedError, match="incompatible checkpoint layout") as exc:
+            request()
+        assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+    assert len(calls) == 1
+    world.step()
+    assert "box" in world.state()
+
+
 def test_masked_scene_reset_drops_last_contact_solve(world_factory):
     """Rigid STATE and mass are not the last solved observation record."""
     from unienv_sim import make_env
@@ -770,27 +764,38 @@ def test_masked_scene_reset_drops_last_contact_solve(world_factory):
     try:
         env.reset()
         props = BodyProperties(world)
+        scene = world.native
+        body = world._rigids["box"].native
+        other = world._rows([False, True])
+        initial = host(body.get_qpos(envs_idx=other)).copy()
         props.set("box", "mass", [[1.75], [2.5]])
         for _ in range(80):
             world.step()
-        scene = world.native
         state = scene.get_state()
-        bind = world._rigids["box"]
         mask = [True, False]
         rows = world._rows(mask)
-        position = host(bind.native.get_qpos(envs_idx=rows)).copy()
+        position = host(body.get_qpos(envs_idx=rows)).copy()
+        other_saved = host(body.get_qpos(envs_idx=other)).copy()
+        assert not np.array_equal(other_saved, initial)
         last_force = host(contact.get_observation(mask)["net_force"]).copy()
         assert last_force[0, 0, 2] > 5.
         props.set("box", "mass", [[4.]], mask)
         world.step()
         props.set("box", "mass", [[1.75]], mask)
+        world.step()
+        assert (host(body.get_links_net_contact_force())[:, 0, 2] > 5.).all()
         scene.reset(state, envs_idx=rows)
-        np.testing.assert_array_equal(host(bind.native.get_qpos(envs_idx=rows)), position)
+        np.testing.assert_array_equal(host(body.get_qpos(envs_idx=rows)), position)
         np.testing.assert_array_equal(host(props.get("box", "mass", mask)), [[1.75]])
+        assert body.get_links_net_contact_force() is None  # invalidated for both rows
         world._state_changed(rows)
         world._valid_contacts[rows] = True
         assert not np.array_equal(host(contact.get_observation(mask)["net_force"]), last_force)
-        assert host(scene.sim.steps).tolist() == [0, 81]
+        assert host(scene.sim.steps).tolist() == [0, 82]
+        scene.step()
+        assert body.get_links_net_contact_force() is not None
+        scene.reset(envs_idx=other)
+        np.testing.assert_array_equal(host(body.get_qpos(envs_idx=other)), other_saved)
     finally:
         env.close()
 
@@ -1037,6 +1042,77 @@ def test_fused_checkpoint_retains_full_solver_arrays(genesis_device):
             assert name == actual_name
             assert expected.shape == value.shape and expected.dtype == value.dtype, name
             assert expected.tobytes() == value.tobytes(), name
+    finally:
+        world.close()
+
+
+def test_mjcf_concave_collision_is_one_native_hull(tmp_path, genesis_device):
+    trimesh = pytest.importorskip('trimesh')
+    mj = pytest.importorskip('mujoco')
+    from scipy.spatial import ConvexHull
+    from unienv_sim.assets._loaded_model import snapshot
+
+    mesh = trimesh.creation.extrude_triangulation(
+        np.array([(0., 0.), (2., 0.), (2., 1.), (1., 1.), (1., 2.), (0., 2.)]),
+        np.array([(0, 1, 3), (1, 2, 3), (0, 3, 5), (3, 4, 5)]), .3)
+    mesh.export(tmp_path / 'l.obj')
+    xml = tmp_path / 'room.xml'
+    xml.write_text('''<mujoco><asset><mesh name="l" file="l.obj"/></asset>
+      <worldbody><body name="block"><geom type="mesh" mesh="l"/></body></worldbody></mujoco>''')
+    scene = SceneSpec(.01, objects=[ObjectSpec('asset', Asset.load(xml), fixed=True)])
+    world = initialize(make_world(scene, physics='genesis', render=False, device=genesis_device))
+    try:
+        model = snapshot(world, 'asset')
+        collider, = [g for shapes in model['geoms'].values() for g in shapes]
+        native = mj.MjModel.from_xml_path(str(xml))
+        authored = native.mesh_vert
+        assert ConvexHull(collider['hull']).volume == pytest.approx(ConvexHull(authored).volume, rel=1e-5)
+    finally:
+        world.close()
+
+
+def test_mjcf_world_plane_supports_a_floating_child(genesis_device, tmp_path):
+    from unienv_sim import RobotSpec
+    from unienv_sim.assets._loaded_model import snapshot
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions
+    from unienv_sim.state import fields as f
+
+    mjcf = tmp_path / "scene.xml"
+    mjcf.write_text('''<mujoco><worldbody><geom name="floor" type="plane" size="1 1 .1"/>
+      <body name="drop" pos="0 0 .3"><freejoint name="free"/><geom type="box" size=".05 .05 .05"/>
+      </body></worldbody></mujoco>''')
+    asset = Asset.load(mjcf)
+    assert asset.ir.root == "world" and asset.ir.movable_joints[0].type == "floating"
+    w = initialize(make_world(SceneSpec(.01, robots=[RobotSpec("asset", asset)]), physics="genesis",
+                              render=False, device=genesis_device))
+    try:
+        for _ in range(450):
+            w.step()
+        assert host(w.state()["asset"][f.BODY_POSE])[0, 1, 2] == pytest.approx(.05, abs=.005)
+        model = snapshot(w, "asset")
+        assert model['geoms']['world'][0]['type'] == 'plane'
+        assert model['documented_unavailable']['collision_filter'].endswith(':asset_parity.collision_pair_readback')
+        assert 'filters' not in model
+        audit = Audit('genesis', asset.ir, ParityTolerances())
+        _collisions(audit, model, 0)
+        assert audit.result()['status'] == 'passed'
+    finally:
+        w.close()
+
+
+def test_refuses_analytic_plane_on_a_moving_link(genesis_device):
+    from unienv_sim import RobotSpec
+    from unienv_sim.assets import AssetIR, Joint, Link
+
+    base = Link('base')
+    floor = _floor().ir.links[0]
+    asset = Asset(AssetIR('moving_plane', base.name, (base, floor),
+                          (Joint('slide', 'prismatic', base.name, floor.name),)))
+    world = make_world(SceneSpec(.01, robots=[RobotSpec('floor', asset)]),
+                       physics='genesis', render=False, device=genesis_device)
+    try:
+        with pytest.raises(ValueError, match='analytic plane requires an immovable link'):
+            initialize(world)
     finally:
         world.close()
 

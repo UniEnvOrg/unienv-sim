@@ -4,7 +4,6 @@ from __future__ import annotations
 import logging
 import os
 import signal
-import socket
 import subprocess
 import sys
 import time
@@ -12,7 +11,7 @@ from dataclasses import dataclass
 from math import isfinite
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from threading import Event, Thread
+from threading import Thread
 from typing import Mapping
 from uuid import uuid4
 
@@ -80,36 +79,6 @@ def by_backend(name, config, *, configured=None):
     return config
 
 
-def _bound_websocket_send(transport):
-    # UniEnv's stream transport already supports send_timeout, but its WebSocket
-    # transport does not. Close only this client's socket on a stuck send.
-    send = transport.send
-
-    def bounded(parts, size):
-        finished = Event()
-        failures = []
-
-        def worker():
-            try:
-                send(parts, size)
-            except BaseException as exc:
-                failures.append(exc)
-            finally:
-                finished.set()
-
-        Thread(target=worker, name="unienv-sim-websocket-send", daemon=True).start()
-        if not finished.wait(transport.send_timeout):
-            try:
-                transport.connection.socket.shutdown(socket.SHUT_RDWR)
-            except OSError:
-                pass
-            raise TimeoutError(f"Simulator WebSocket send exceeded {transport.send_timeout} s")
-        if failures:
-            raise failures[0]
-
-    transport.send = bounded
-
-
 class HostCallUncertain(UnienvSimError, ConnectionError):
     """The host lost the transport/acknowledgement; the operation may have committed."""
 
@@ -117,7 +86,7 @@ class HostCallUncertain(UnienvSimError, ConnectionError):
 class Session:
     def __init__(self, spec, config, *, kill_on_owner_exit=False, disposable_asset_audit=False):
         from unienv_interface.remote import RemoteClient
-        from unienv_interface.remote.transport import WebSocketTransport, connect
+        from unienv_interface.remote.transport import connect
 
         self.client = self.process = self.directory = self.log = self.cid = None
         self.config = config
@@ -131,13 +100,12 @@ class Session:
             self.address = config.address or self._launch(spec)
             transport = connect(self.address, timeout=config.startup_timeout)
             transport.send_timeout = min(config.startup_timeout, config.send_timeout)
-            if isinstance(transport, WebSocketTransport):
-                _bound_websocket_send(transport)
             try:
                 self.client = RemoteClient(transport, timeout=config.startup_timeout)
             except BaseException:
                 transport.close()
                 raise
+            self.max_frame_size = self.client.max_frame_size
             self.proxy = self.client.transformation(spec.name)
         except BaseException:
             self.close()

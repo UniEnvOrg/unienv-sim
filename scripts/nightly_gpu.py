@@ -3,20 +3,22 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+from importlib.util import module_from_spec, spec_from_file_location
 import subprocess
-import sys
 import time
 import tomllib
 
 from _repo import ROOT
 
 
-# The scheduler runs under system Python. gpu.py's selector helpers are stdlib-only.
-sys.path.insert(0, str(ROOT / "packages/unienv-sim-mujoco/src"))
-try:
-    from unienv_sim_mujoco.gpu import nvidia_pci_selector, nvidia_vulkan_available, nvidia_vulkan_environment
-finally:
-    sys.path.pop(0)
+# Load the stdlib-only GPU helper without importing or caching the adapter
+# package in the scheduler's (possibly simulator-free) Python process.
+_gpu_spec = spec_from_file_location("_nightly_mujoco_gpu", ROOT / "packages/unienv-sim-mujoco/src/unienv_sim_mujoco/gpu.py")
+_gpu = module_from_spec(_gpu_spec)
+_gpu_spec.loader.exec_module(_gpu)
+nvidia_pci_selector = _gpu.nvidia_pci_selector
+nvidia_vulkan_available = _gpu.nvidia_vulkan_available
+nvidia_vulkan_environment = _gpu.nvidia_vulkan_environment
 
 
 @dataclass(frozen=True)

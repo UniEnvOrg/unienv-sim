@@ -339,6 +339,8 @@ def test_batched_episode_blocks_keep_order_and_snapshot_values(tmp_path):
             assert episode.metadata["env_index"] == 2
             assert episode.metadata["outcome"]["reason"] == "reset"
             assert len(episode) == 70
+            assert episode.buffer.get_episode_segments() == [(0, 70, 0)]
+            np.testing.assert_array_equal(episode.buffer.get_episode_ids(slice(None)), np.zeros(70, dtype=np.int64))
             np.testing.assert_allclose([episode.frame(i)["action"][1] for i in range(70)],
                                        .1 * np.arange(70) / 70, atol=1e-8)
     finally:
@@ -487,7 +489,8 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
         env.reset()
         world.write_state({"slot": {"choice": [1]}}, mask=[True, False])
         saved = []
-        for _ in range(4):
+        # Cross the 32-frame staging flush before publishing the L2 episode.
+        for _ in range(35):
             env.step(None)
             saved.append(world.state()["arm"]["joint_pos"].copy())
     finally:
@@ -495,6 +498,7 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
     target = initialize(make_world(spec, physics="mujoco", render="reference-camera", num_envs=3))
     try:
         with Episode(recorder.episodes[0]) as episode:
+            assert len(episode.buffer) == len(saved)
             assert "physics" not in episode.buffer.single_space["state"].keys()
             metadata = episode.metadata["native_state"]
             assert metadata["backend"] == "mujoco"

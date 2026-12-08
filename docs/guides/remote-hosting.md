@@ -16,6 +16,9 @@ world = make_world(scene, physics="mjwarp", render="blender",
 | `HostConfig(docker="my-backend:tag")` | New Docker container with Python and the backend installed; `docker=True` selects the plugin's declared image |
 | `HostConfig(address="tcp://127.0.0.1:7400")` | Attach to a running host; a URL string is also accepted directly |
 
+`make_env` enables UniEnv's batching of adjacent compatible remote component calls by default.
+`remote_batching=False` disables that batching but does not change the simulator host's fused control-interval RPC.
+
 Pass `physics_host=` to host the physics World instead. A fused backend uses one host, not two; conflicting host settings are an error. By default the task process owns generic nodes and transfers canonical physics state as needed. Native simulator handles are not exposed by the proxy. For a placement-aware component lookup use `resolve_component(world, kind)` from `unienv_sim.plugins`. MuJoCo Contact and BodyProperties run on the physics host through typed adapters; unsupported components are refused rather than given a local provider. The `device=` passed to a hosted physics world selects the **host** physics device; the task sees NumPy arrays on the CPU. For rendering, route camera outputs by backend and variant as usual. A hosted MJX world exposes this stateful contract; its pure `FuncWorld` and JIT rollouts stay in the host process.
 
 For multiple renderer backends or to reuse configuration, put a table per backend in `unienv_sim.toml` in the task's working directory. Explicit arguments take precedence for the corresponding role. Placement is captured by `make_world`; changes to the file or working directory apply to new worlds only.
@@ -27,6 +30,35 @@ startup_timeout = 90.0
 ```
 
 Renderer `render_options` are sent to the render host, which selects and validates graphics paths against its own hardware before loading the renderer. For example `render_options={"blender": {"device": {"cycles": "nvidia:optix"}}}` selects OptiX in the Blender environment, not in the task interpreter. Use matching client and host checkouts for the wire contract.
+
+## Opt in to camera compression on a hosted environment
+
+UniEnv can encode the ordered observations of a hosted `Env`. After
+`make_env` has bound the camera nodes, use the selected node's lossless defaults:
+
+```python
+from unienv_interface.remote import RemoteClient, RemoteServer
+
+# env was built with wrist_camera_node among its observation nodes.
+with RemoteServer() as server:
+    server.register("task", env)
+    address = server.listen("tcp://127.0.0.1:0")
+    offer = wrist_camera_node.stream_codec_options()
+    with RemoteClient.connect(address, stream_codecs=offer) as client:
+        context, observation, info = client.env("task").reset()
+```
+
+The offer selects the camera's exact source name. It uses `rgb-delta` for RGB
+and `depth-xor` for metric depth (both bit-exact with `unienv[lossless]`);
+segmentation and other cameras stay stateless. To share an option across several
+cameras, list their names in `sources`. For lossy video or depth quantisation,
+see the [UniEnv remote codec guide](https://unienvorg.github.io/UniEnv/guides/remote-execution/).
+This requires a UniEnv client with source-scoped negotiation. Older clients
+that support only kind-based selection reject `sources` with `ValueError`.
+An older server declines the whole ordered codec offer rather than enabling a
+codec on other cameras. Omit the option to keep all cameras stateless.
+`HostConfig`'s split physics/render RPCs, standalone `render()`, and latest-wins
+subscriptions do not use ordered stream codecs.
 
 ## Attach, assets and shutdown
 

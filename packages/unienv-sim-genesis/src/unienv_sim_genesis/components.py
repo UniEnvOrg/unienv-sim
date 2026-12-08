@@ -138,6 +138,9 @@ class Contact(ContactContract):
 
     def capture_points(self, data, valid):
         """Retain capped contacts for the observed bodies before a park clears native buffers."""
+        if data is None:
+            self._snapshot = None
+            return
         out = self.world._zeros((self.world.batch_size, len(self._ids), self.max_points, 6)).fill_(float("nan"))
         count = min(self.max_points, data["link_a"].shape[1])
         if count:

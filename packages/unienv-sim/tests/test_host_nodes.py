@@ -140,6 +140,7 @@ def test_host_observers_share_state_only_within_one_pure_read_group():
 
 
 def test_full_joint_host_read_uses_owned_state_array_without_a_gather():
+    pytest.importorskip('mujoco', reason='arm_scene uses an MJCF fixture')
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.nodes import HostNodes

@@ -258,6 +258,7 @@ def test_explicit_variant_without_ranked_list_prepares_render_ir(tmp_path):
 
 
 def test_ranked_asset_accepts_equivalent_material_mapping(tmp_path):
+    pytest.importorskip("unienv_sim_mujoco.spec")
     from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
 
     def card(name, material):

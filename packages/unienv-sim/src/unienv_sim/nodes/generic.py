@@ -417,6 +417,25 @@ class CameraNode(GenericNode):
         self.control_timestep = world.scene.control_dt
         self._elapsed = 0.0
 
+    def stream_codec_options(self, *, key_interval: int = 60) -> dict:
+        """Lossless, per-camera defaults for UniEnv's ``RemoteClient(stream_codecs=...)``.
+
+        Call after building the env. Passing this offer opts this camera's RGB
+        and metric depth leaves into ``rgb-delta`` and ``depth-xor``. Other
+        cameras and segmentation stay stateless. This is for a hosted
+        ``RemoteEnv``; it does not change split-renderer or simulator RPCs.
+        """
+        if type(key_interval) is not int or not 1 <= key_interval <= 10000:
+            raise ValueError("key_interval must be an integer from 1 to 10000")
+        if not hasattr(self, "outputs"):
+            raise NotBoundError(f"Camera {self.name!r} needs after_reload before selecting codecs")
+        codecs = {}
+        for kind, codec, outputs in (("image", "rgb-delta", ("rgb", "rgb_debug")),
+                                     ("depth", "depth-xor", ("depth",))):
+            if any(output in self.outputs for output in outputs):
+                codecs[kind] = dict(codec=codec, key_interval=key_interval, sources=[self.camera.name])
+        return codecs
+
     def after_reload(self, *, priority=0, mask=None):
         camera = next((spec for spec in self.world.scene.cameras if spec.name == self._camera_name), None)
         if camera is None:
@@ -441,8 +460,6 @@ class CameraNode(GenericNode):
                                         meta=depth_metadata(geometry="visual", **common))
             elif key in SEG_OUTPUTS:
                 labels = common["labels"]
-                # UniEnv SpaceMetadata requires string keys, including nested maps.
-                common["labels"] = {str(index): label for index, label in labels.items()}
                 spaces[key] = self._box(shape, dtype, -1, max(labels),
                                         meta=metadata("segmentation", layout="HW", **common))
             elif key == "normals":

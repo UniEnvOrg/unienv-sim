@@ -66,5 +66,5 @@ print(info["success"])                              # promoted from the task nod
 # Segmentation ids map to entity / link names through the observation space metadata.
 labels = env.observation_space["front_cam"]["seg_link"].metadata["labels"]
 seen = np.unique(obs["front_cam"]["seg_link"][0])
-print({int(i): labels[str(i)] for i in seen})    # {0: 'background', 1: 'arm/base', ...}
+print({int(i): labels[int(i)] for i in seen})    # {0: 'background', 1: 'arm/base', ...}
 env.close()
