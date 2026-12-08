@@ -9110,7 +9110,7 @@
 <td><code>OpenEXR 3.5.5</code><br><code>bpy 5.3.0</code></td>
 <td><code>genesis-world 1.4.6</code><br><code>gs-madrona 0.0.10</code><br><code>gs-nyx 0.1.9</code><br><code>gs-nyx-plugin 0.1.10</code><br><code>quadrants 1.4.0</code></td>
 <td><code>isaaclab 3.0.0</code><br><code>isaacsim 6.2.0.0</code><br><code>warp-lang 1.17.0</code></td>
-<td><code>isaaclab 3.0.0</code><br><code>mujoco 3.12.0</code><br><code>mujoco-warp 3.12.0</code><br><code>newton 1.6.1</code><br><code>open3d 0.20.0</code><br><code>warp-lang 1.17.0</code></td>
+<td><code>isaaclab 3.0.0</code><br><code>mujoco 3.12.0</code><br><code>mujoco-warp 3.12.0</code><br><code>newton 1.6.1</code><br><code>newton-usd-schemas 0.8.0</code><br><code>open3d 0.20.0</code><br><code>warp-lang 1.17.0</code></td>
 <td><code>mujoco 4.0.1</code><br><code>mujoco-warp 4.0.1</code><br><code>warp-lang 1.19.0</code></td>
 <td><code>jax 0.12.0.1</code><br><code>mujoco 4.0.1</code><br><code>mujoco-mjx 4.0.1</code></td>
 <td><code>mujoco 4.0.1</code></td>
@@ -9159,8 +9159,8 @@
 <td>Components</td>
 <td>none</td>
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code>, <code>Particles</code></td>
-<td><code>BodyProperties</code>, <code>Contact</code></td>
-<td><code>BodyProperties</code>, <code>Contact</code></td>
+<td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code></td>
+<td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code></td>
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code>, <code>VisualMaterials</code></td>
 <td><code>BodyProperties</code>, <code>Contact</code></td>
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code>, <code>VisualMaterials</code></td>
@@ -9189,8 +9189,8 @@
 <td>Contracts</td>
 <td>Renderer <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code>, Particles <code>&gt;=1,&lt;2</code></td>
-<td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code></td>
-<td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code></td>
+<td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
+<td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, VisualMaterials <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, VisualMaterials <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
@@ -9350,8 +9350,8 @@
 <tr>
 <td>Deformables</td>
 <td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
-<td>none</td>
-<td>none</td>
+<td><code>cloth</code>, <code>volume</code></td>
+<td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td>none</td>
 <td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
@@ -9359,8 +9359,17 @@
 <tr>
 <td>Deformable attachments</td>
 <td><code>cloth</code>, <code>particles</code>, <code>rod</code>, <code>volume</code></td>
+<td><code>cloth</code>, <code>volume</code></td>
+<td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
+<td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td>none</td>
+<td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
+</tr>
+<tr>
+<td>Attachments on teleported fixed mounts</td>
+<td><code>cloth</code>, <code>particles</code>, <code>rod</code>, <code>volume</code></td>
 <td>none</td>
+<td><code>cloth</code>, <code>volume</code></td>
 <td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td>none</td>
 <td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
@@ -9368,8 +9377,8 @@
 <tr>
 <td>Deformable self-collision</td>
 <td><code>cloth</code></td>
-<td>none</td>
-<td>none</td>
+<td><code>cloth</code>, <code>volume</code></td>
+<td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td><code>cloth</code></td>
 <td>none</td>
 <td><code>cloth</code></td>
@@ -9378,7 +9387,7 @@
 <td>One-way deformable coupling</td>
 <td>none</td>
 <td>none</td>
-<td>none</td>
+<td><code>cloth</code>, <code>rod</code>, <code>volume</code></td>
 <td>none</td>
 <td>none</td>
 <td>none</td>
@@ -9534,11 +9543,24 @@
 <td>✅ yes</td>
 <td>❌ no</td>
 <td>✅ yes</td>
-<td>❌ no</td>
-<td>❌ no</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
 <td>✅ yes</td>
+<td>✅ yes</td>
+<td>✅ yes</td>
+</tr>
+<tr>
+<td>Deformable surface outputs by representation</td>
+<td>All declared outputs</td>
+<td>All declared outputs</td>
+<td>All declared outputs</td>
+<td>—</td>
+<td>All declared outputs</td>
+<td>cloth: <code>depth</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code></td>
+<td>cloth: <code>depth</code>, <code>normals</code>, <code>rgb</code>; rod: <code>depth</code>, <code>normals</code>, <code>rgb</code>, <code>seg_class</code>, <code>seg_entity</code>, <code>seg_link</code>, <code>seg_visual</code>; volume: <code>depth</code>, <code>normals</code>, <code>rgb</code> (fused only)</td>
+<td>All declared outputs</td>
+<td>All declared outputs</td>
+<td>All declared outputs</td>
 </tr>
 <tr>
 <td>Particle rendering</td>
@@ -9583,9 +9605,9 @@
 <td>Draws with</td>
 <td><code>cycles</code>: <code>nvidia:cuda</code>, <code>nvidia:optix</code>, <code>cpu</code>, <code>amd:hip</code>, <code>intel:oneapi</code>, <code>apple:metal</code></td>
 <td><code>eevee</code>: <code>gpu:vulkan</code>, <code>gpu:opengl</code></td>
-<td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓<br><code>opengl-osmesa</code>: <code>cpu</code></td>
-<td><code>madrona</code>: <code>nvidia:cuda</code> ✓</td>
-<td><code>vulkan</code>: <code>nvidia:cuda</code> ✓, <code>amd:hip</code></td>
+<td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓†<br><code>opengl-osmesa</code>: <code>cpu</code></td>
+<td><code>madrona</code>: <code>nvidia:cuda</code> ✓†</td>
+<td><code>vulkan</code>: <code>nvidia:cuda</code> ✓†, <code>amd:hip</code></td>
 <td><code>rtx</code>: <code>nvidia:rtx</code></td>
 <td><code>warp</code>: <code>nvidia:cuda</code></td>
 <td><code>warp</code>: <code>nvidia:cuda</code> ✓†</td>
@@ -9768,9 +9790,9 @@
 <td>Lighting: distant</td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
-<td><code>mapped</code> ✓</td>
-<td><code>mapped</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>mapped</code> ✓†</td>
@@ -9781,9 +9803,9 @@
 <td>Lighting: point</td>
 <td><code>mapped</code></td>
 <td><code>mapped</code></td>
-<td><code>mapped</code> ✓</td>
-<td><code>mapped</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>mapped</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>native</code></td>
 <td><code>dropped</code></td>
 <td><code>mapped</code> ✓†</td>
@@ -9859,8 +9881,8 @@
 <td>Segmentation (standalone): entity</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
@@ -9872,8 +9894,8 @@
 <td>Segmentation (standalone): link</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
@@ -9885,8 +9907,8 @@
 <td>Segmentation (standalone): visual</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
-<td><code>native</code> ✓</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code></td>
@@ -9898,8 +9920,8 @@
 <td>Segmentation (standalone): class</td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
-<td><code>exact</code> ✓</td>
-<td><code>exact</code> ✓</td>
+<td><code>exact</code> ✓†</td>
+<td><code>exact</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>exact</code></td>
 <td><code>exact</code></td>
@@ -9911,7 +9933,7 @@
 <td>Separate native debug pass</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
@@ -9926,7 +9948,7 @@
 <td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code> ✓†</td>
@@ -10038,7 +10060,7 @@
 </tr>
 <tr>
 <td>ForceTorque (derived)</td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>approximated</code> ✓†</td>
@@ -10047,7 +10069,7 @@
 </tr>
 <tr>
 <td>IMU (native)</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>native</code> ✓†</td>
@@ -10056,7 +10078,7 @@
 </tr>
 <tr>
 <td>IMU (derived)</td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code> ✓†</td>
@@ -10074,7 +10096,7 @@
 </tr>
 <tr>
 <td>JointTorque (derived)</td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>approximated</code> ✓†</td>
@@ -10083,7 +10105,7 @@
 </tr>
 <tr>
 <td>Range (native)</td>
-<td><code>native</code> ✓</td>
+<td><code>native</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
 <td><code>native</code> ✓†</td>
@@ -10092,7 +10114,7 @@
 </tr>
 <tr>
 <td>Range (derived)</td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code> ✓†</td>
@@ -10110,7 +10132,7 @@
 </tr>
 <tr>
 <td>Tactile (derived)</td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>approximated</code> ✓†</td>
@@ -10135,9 +10157,9 @@
 <tbody>
 <tr>
 <td>Deformable: rod</td>
-<td><code>approximated</code> ✓</td>
+<td><code>approximated</code> ✓†</td>
 <td><code>refused</code></td>
-<td><code>refused</code></td>
+<td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>refused</code></td>
 <td><code>approximated</code></td>
@@ -10145,8 +10167,8 @@
 <tr>
 <td>Deformable: cloth</td>
 <td><code>native</code></td>
-<td><code>refused</code></td>
-<td><code>refused</code></td>
+<td><code>mapped</code></td>
+<td><code>approximated</code></td>
 <td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>native</code></td>
@@ -10154,8 +10176,8 @@
 <tr>
 <td>Deformable: volume</td>
 <td><code>native</code></td>
-<td><code>refused</code></td>
-<td><code>refused</code></td>
+<td><code>exact</code></td>
+<td><code>mapped</code></td>
 <td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>native</code></td>

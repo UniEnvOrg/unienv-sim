@@ -13,12 +13,89 @@
   recheck_when: The selected solver enforces the cap during integration, including masked limits when supported.
   probe: test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze
 - feature: deformable.rigid_coupling
-  rung: refused
-  fallback: Use a backend with a supported coupled deformable solver.
-  reason: Isaac Lab's configured Newton stack has no supported coupling of its standalone deformable solvers to the selected MuJoCo Warp rigid solver.
+  rung: approximated
+  fallback: Use experimental-public isaaclab_contrib.coupling CouplerProxyCfg with MJWarp rigid ownership and a VBD deformable entry.
+  reason: Cloth lands on the rigid support at 0.856 m versus 0.162 m without support. With lagged under-relaxed feedback at a 1 ms tick an articulated gripper compresses a 140.0 mm solid to a late-window mean of 136.4 mm and closes 40.6 mm versus 81.6 mm unloaded. With feedback zero both cases close 81.6 mm. The proxy is directional and feedback is not a simultaneous solve.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: Isaac Lab exposes a supported coupled VBD/XPBD plus MuJoCo Warp configuration or equivalent native solve.
-  probe: test_deformables.py::test_deformable_cloth_collides_with_rigid_support
+  recheck_when: Lab graduates or relocates isaaclab_contrib.coupling, or changes model ownership, lagged feedback, or the contact buffers. Rerun the rigid solver option, support, and both gripper feedback tests.
+  probe: test_isaaclab.py::test_deformable_gripper_reaction
+- feature: deformable.mjwarp_vbd
+  rung: mapped
+  fallback: Preserve the MJWarp solver options in the rigid entry, and follow the authored Franka presets for the VBD entry.
+  reason: Isaac Lab 3.0.0 ships the public experimental configuration in isaaclab_contrib.coupling, not isaaclab_newton.physics.coupling. All three authored camera tasks and portable rebuilds step successfully. There is no implicit unified-VBD mode for rigid bodies.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The supported CouplerProxyCfg API, proxy ownership selection, or native solver options change.
+  probe: test_isaac_native_options.py::test_mjwarp_options_preserved_with_deformable
+- feature: render.warp.deformable_surfaces
+  rung: mapped
+  fallback: Use fused Warp RGB, metric depth and normals for cloth, volume and cable; capsule labels provide rod IDs.
+  reason: Masked probes draw moved geometry without a physics tick. Rigid capsule hits have distinct IDs, unlike the soft-triangle sentinel.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: Scene-data publication or the capsule label naming convention changes.
+  probe: test_isaaclab.py::test_deformable_warp_rgb_depth
+- feature: render.warp.deformable_segmentation
+  rung: refused
+  fallback: Request a different renderer for cloth or volume IDs; Warp supports rod IDs.
+  reason: The 3.0.0 renderer concepts describe general segmentation, not soft-triangle identity. Newton 1.6.1 publishes one synthetic triangle ID and the installed Lab mapper cannot resolve it to an individual deformable.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: Warp publishes per-body or per-surface soft-mesh hit identity and passes the masked label probe.
+  probe: test_isaaclab.py::test_deformable_warp_segmentation_refused
+- feature: render.warp.deformable_color
+  rung: dropped
+  fallback: Use native fallback shading for RGB or select Kit RTX for authored surface appearance.
+  reason: The Isaac Lab 3.0.0 renderer concept does not advertise custom soft colours, and the installed Newton 1.6.1 renderer path did not transmit Preview Surface colour or opacity on these objects.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The soft mesh and capsule render data provider transmits authored colour and opacity to Warp.
+  probe: test_isaaclab.py::test_deformable_warp_rgb_depth
+- feature: deformable.rod
+  rung: approximated
+  fallback: Use CableObject for one open unwelded curve and map segment poses and velocities to canonical vertices.
+  reason: The Isaac Lab 3.0.0 cable concept and installed CableObject expose segment pose and velocity, not axial stretch or full vertex state. Native pins constrain positions but do not add an orientation weld.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: A public CableObject represents per-vertex state and transfers axial and twisting state.
+  probe: test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching
+- feature: deformable.rod_pin
+  rung: native
+  fallback: Author position-only PhysicsAttachment pins to fixed mounts; use two vertices for a cantilever.
+  reason: The cable limitations guide documents the ball-pin import, and the Newton 1.6.1 PhysicsAttachment importer processes explicit curve indices. Moving mounts and cross-solver pin reactions are not verified by that public path.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The experimental USD cable attachment shape or the supported mount type changes.
+  probe: test_isaaclab.py::test_newton_native_cable_pin
+- feature: deformable.rod_damping
+  rung: mapped
+  fallback: Map the requested damping onto stretch, shear, bend and twist via NewtonCurvesDeformableMaterialAPI.
+  reason: The Isaac Lab 3.0.0 cable concept lists damping as unexposed and CableMaterialCfg lacks the fields, but Newton USD schemas 0.8.0 registers them and the Newton 1.6.1 cable importer reads them.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', newton-usd-schemas: '0.8.0'}
+  recheck_when: The public CableMaterialCfg exposes damping or Newton changes the USD schema fields.
+  probe: test_isaaclab.py::test_newton_cable_damping_changes_trajectory
+- feature: deformable.nodal_pin
+  rung: mapped
+  fallback: Translate a fixed mount into indexed kinematic vertex targets with no mount reaction.
+  reason: The Isaac Lab 3.0.0 deformable how-to presents the target writer and the installed Newton implementation uses zero mobility. Measured state still drifts around 1–2.5 mm under load or after a drive stops.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: A public VBD attachment fixes vertex positions under load and passes the pin probe without residual motion.
+  probe: test_isaaclab.py::test_newton_nodal_pin_tracks_masked_mount
+- feature: deformable.driven_nodal_pin
+  rung: approximated
+  fallback: Dispatch indexed kinematic targets once per outer tick; moving pins have lag and no mount reaction.
+  reason: The 3.0.0 deformable API publishes the nodal target writer. The installed Newton implementation zeroes particle mobility without a reaction term on the mount, unlike an inter-solver attachment.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: A public coupled deformable pin transfers reaction to the articulated link with verified solver parity.
+  probe: test_isaaclab.py::test_deformable_attachment_to_articulated_link
+- feature: deformable.coupled_contact_sensor
+  rung: refused
+  fallback: Omit native contact sensors from mixed Newton deformable scenes.
+  reason: The Isaac Lab 3.0.0 coupled solvers concept explicitly excludes Newton contact sensors, and the installed isaaclab_contrib coupling manager rejects contact reporting because forces stay in entry-local buffers.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The coupled manager publishes scene contact forces and passes masked sensor reset and force probes.
+  probe: test_isaaclab.py::test_newton_coupled_contacts_refused
+- feature: deformable.cable_self_contact_control
+  rung: approximated
+  fallback: Use the native capsule collision policy, or choose a backend with independent self-contact control.
+  reason: The Isaac Lab 3.0.0 cable collision documentation describes one collision switch with non-adjacent segment contacts. The installed CableCfg and CableObjectCfg do not separate those contacts from rigid collisions.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: A public cable setting independently controls non-adjacent segment contact and can be verified with paired folded cables.
+  probe: test_isaaclab.py::test_newton_native_cable_pin
 - feature: render.warp.mdl
   rung: refused
   fallback: Select a portable Preview Surface or base-colour alternative instead of evaluating MDL.
