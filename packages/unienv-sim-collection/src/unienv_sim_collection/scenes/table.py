@@ -9,7 +9,6 @@ from unienv_sim.assets.ir import (
     AssetIR,
     Box,
     CollisionGeom,
-    Joint,
     Link,
     PBRMaterial,
     Plane,
@@ -133,21 +132,13 @@ def table(world, name: str, recipe: TableRecipe = TableRecipe(), pose: Pose = _B
     alternatives = recipe.material if isinstance(recipe.material, Alternatives) else None
     material = recipe.material if isinstance(recipe.material, PBRMaterial) else _TOP
 
-    def piece(link, label, shape, color, origin=_BASE):
-        return Link(link, visuals=(VisualGeom(label, shape, origin, color),),
-                    collisions=(CollisionGeom(label, shape, origin),))
-
-    # Name the legs as welded links. This also preserves their transforms on
-    # renderers that identify imported URDF geometry by its link node name.
-    links = [piece("base", "top", Box((w, d, recipe.top)), material, Pose((0, 0, h - recipe.top / 2)))]
-    joints = []
+    pieces = [("top", Box((w, d, recipe.top)), material, Pose((0, 0, h - recipe.top / 2)))]
     for ns, sy in (("s", -1), ("n", 1)):
         for ew, sx in (("w", -1), ("e", 1)):
-            leg = f"leg_{ns}{ew}"
-            origin = Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))
-            links.append(piece(leg, leg, Box((t, t, lh)), _LEGS))
-            joints.append(Joint(f"weld_{leg}", "fixed", "base", leg, origin))
-    asset = Asset(AssetIR(name, "base", tuple(links), tuple(joints)))
+            pieces.append((f"leg_{ns}{ew}", Box((t, t, lh)), _LEGS, Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))))
+    link = Link("base", visuals=tuple(VisualGeom(label, shape, origin, color) for label, shape, color, origin in pieces),
+                collisions=tuple(CollisionGeom(label, shape, origin) for label, shape, _, origin in pieces))
+    asset = Asset(AssetIR(name, "base", (link,)))
     overrides = AssetOverrides(geoms={"base/top": GeomOverride(material=alternatives)}) if alternatives else None
     world.scene.add_object(ObjectSpec(name, asset, pose=pose, fixed=True, overrides=overrides),
                            owner="base" if owner is None else owner)
