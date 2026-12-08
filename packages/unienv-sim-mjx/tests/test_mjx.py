@@ -475,7 +475,7 @@ def test_mjx_warp_collision_pairs_denied_by_jax(base, moving):
         mjx.put_model(spec.compile(), impl='jax')
     from unienv_sim_mjx.sensors import add_net_contact_sensors
 
-    name = add_net_contact_sensors(spec, 128)[-1]
+    name, = add_net_contact_sensors(spec, ('hit',), 32, constraints=64)
     model = spec.compile()
     adr = int(model.sensor(name).adr[0])
     warp = mjx.put_model(model, impl='warp')
