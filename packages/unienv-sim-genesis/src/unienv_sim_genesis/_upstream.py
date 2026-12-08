@@ -9,6 +9,7 @@ from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import fields
 from functools import lru_cache
+from importlib.metadata import version
 import logging
 from pathlib import Path
 from types import MethodType
@@ -263,8 +264,19 @@ def _canonical_entity_types():
 def add_canonical_deformable(scene, spec, rest, points, model, material, surface):
     import genesis as gs
 
-    _CanonicalCloth, _CanonicalVolume = _canonical_entity_types()
+    # In 1.5.0 both solver add_entity implementations ignore desc and
+    # instantiate their own class (remeshing); there is no insertion hook.
     sim = scene.sim
+    is_pbd = model == "pbd"
+    solver = sim.pbd_solver if is_pbd else sim.fem_solver
+    fields = (("n_particles", "n_edges", "n_inner_edges") if is_pbd else
+              ("n_vertices", "n_elements", "n_surfaces"))
+    counters = {name: getattr(solver, f"_{name}", None) for name in fields}
+    if (version("genesis-world") != "1.5.0" or not all(type(v) is int for v in counters.values())
+            or getattr(solver, "_entities", None) is not solver.entities
+            or getattr(sim, "_entities", None) is not sim.entities):
+        raise RuntimeError("Genesis canonical mesh registration requires the verified 1.5.0 FEM/PBD layout")
+    _CanonicalCloth, _CanonicalVolume = _canonical_entity_types()
     # Nyx only exports mesh/primitive morphs for FEM and PBD.
     # The placeholder mesh is never used for simulation or drawing.
     morph = gs.morphs.Box(size=(1., 1., 1.), collision=False)
@@ -272,24 +284,16 @@ def add_canonical_deformable(scene, spec, rest, points, model, material, surface
     native_spec = native_type(morph=morph, material=material, name=spec.name,
                               vis=gs.options.EntityVisOptions(debug_vis_mode="particle" if model == "pbd" else "tet"))
     kw = dict(scene=scene, spec=native_spec, surface=surface, idx=sim.n_entities)
-    if model == "pbd":
-        s = sim.pbd_solver
-        entity = _CanonicalCloth(points, rest, solver=s, particle_size=s.particle_size,
-            particle_start=s.n_particles, edge_start=s.n_edges, inner_edge_start=s.n_inner_edges, **kw)
+    if is_pbd:
+        entity = _CanonicalCloth(points, rest, solver=solver, particle_size=solver.particle_size,
+            particle_start=solver.n_particles, edge_start=solver.n_edges, inner_edge_start=solver.n_inner_edges, **kw)
     else:
-        s = sim.fem_solver
-        entity = _CanonicalVolume(points, rest, solver=s, v_start=s.n_vertices, el_start=s.n_elements,
-            s_start=s.n_surfaces, **kw)
-    s._entities.append(entity)
-    sim._entities.append(entity)
-    if model == "pbd":
-        s._n_particles += entity.n_particles
-        s._n_edges += entity.n_edges
-        s._n_inner_edges += entity.n_inner_edges
-    else:
-        s._n_vertices += entity.n_vertices
-        s._n_elements += entity.n_elements
-        s._n_surfaces += entity.n_surfaces
+        entity = _CanonicalVolume(points, rest, solver=solver, v_start=solver.n_vertices, el_start=solver.n_elements,
+            s_start=solver.n_surfaces, **kw)
+    for name, count in counters.items():
+        setattr(solver, f"_{name}", count + getattr(entity, name))
+    solver.entities.append(entity)
+    sim.entities.append(entity)
     return entity
 
 
@@ -487,40 +491,85 @@ def nyx_render_device(camera):
 
 
 # UPSTREAM(render.nyx.live_lighting)
-def reload_nyx_lighting(camera, settings, envs):
-    import torch
+def apply_nyx_lighting(camera, scene, settings, envs, *, replace_scene):
+    """Bind the existing renderer to the public SDK scene replacement protocol."""
+    import genesis as gs
+    from gs_nyx import nyx_py_renderer as npr
+    from unienv_sim.world.graphics import GraphicsUnavailable
 
-    # Fixed-slot lights use the public setter. Rebuild only for a changed slot count or dome.
     meta = camera._shared_metadata
     exporter, renderer = meta.scene_exporter, meta.renderer
-    lights = [camera._convert_light_dict_to_asset(light) for light in settings]
-    asset = exporter._scene_asset
-    asset.light_resize(len(lights))
-    asset.env_map_resize(len(envs))
-    exporter._lights, exporter._env_maps = lights, envs
-    camera._options.lights = tuple(settings)
-    exporter._build_lights()
-    exporter._build_env_maps()
-    # Wait for readers before freeing imported Vulkan images. torch.cuda is
-    # the device namespace on ROCm too.
-    torch.cuda.synchronize(nyx_render_device(camera))
-    meta.image_cache.clear()
-    renderer.unload_scene()
-    if not renderer._renderer.load_scene(exporter.scene_asset, renderer._build_scene_desc(exporter._entity_uuid_pairs)):
-        raise RuntimeError("Genesis Nyx could not reload the scene lighting")
-    renderer._import_interop_buffers()
-    renderer._upload_static_deformable_data()
-    renderer._import_color_output()
-    renderer._import_dynamic_textures()
-    for sensor in meta.sensors:
-        meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
+    # The plugin does not expose the SDK handle. Its documented build() and
+    # pick_pixel() protocol does describe the exporter's entity/UUID pairs.
+    try:
+        sdk, pairs = renderer._renderer, exporter._entity_uuid_pairs
+    except AttributeError as exc:
+        raise GraphicsUnavailable("Genesis Nyx: plugin does not expose its SDK bridge or instance references") from exc
+    if not isinstance(sdk, npr.NyxRenderer):
+        raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
+
+    asset = exporter.scene_asset
+
+    def description():
+        # SDK replace_scene preserves existing interop imports only if the
+        # layout is unchanged and neither scene uses dynamic texture staging.
+        # Portable appearance does not build these, but scene-native edits can.
+        rigid = scene.rigid_solver
+        if rigid.vgeoms and any(rigid.render_context.dynamic_textures.get(v.vmesh) for v in rigid.vgeoms):
+            raise GraphicsUnavailable("Genesis Nyx: runtime dome/slot changes with dynamic textures require "
+                                      "a public plugin API to rebind the imported buffers")
+        uuids = {id(entity): uid for entity, uid in pairs}
+        refs = []
+        for geom in rigid.vgeoms:
+            morph = geom.entity.morph
+            name = (geom.link.name if isinstance(morph, gs.morphs.URDF) else
+                    f"{geom.link.name}_{geom.link.vgeoms.index(geom)}" if isinstance(morph, gs.morphs.MJCF) else "")
+            refs.append((geom.entity, name))
+        mpm = scene.mpm_solver.entities
+        fluids = (gs.materials.MPM.Liquid, gs.materials.MPM.Sand, gs.materials.MPM.Snow)
+
+        def mode(entity):
+            return entity.surface.vis_mode or ("recon" if isinstance(entity.material, fluids) else "visual")
+
+        for group in (scene.fem_solver.entities, scene.pbd_solver.entities,
+                      (e for e in mpm if mode(e) == "visual"), (e for e in mpm if mode(e) == "recon"),
+                      (e for e in scene.sph_solver.entities if e.surface.vis_mode in (None, "recon"))):
+            refs.extend((e, "") for e in group)
+        result = npr.BridgeSceneDesc()
+        result.numEnvs = max(scene.n_envs, 1)
+        result.reference_resize(len(refs))
+        for i, (entity, name) in enumerate(refs):
+            if id(entity) not in uuids:
+                raise GraphicsUnavailable(f"Genesis Nyx: no SDK instance reference for {entity.name!r}")
+            ref = npr.SceneReference()
+            ref.targetUUID, ref.nodeName = uuids[id(entity)], name
+            result.set_reference(i, ref)
+        return result
+
     invalidate_nyx(camera)
+    desc = description() if replace_scene else None
+    lights = [camera._convert_light_dict_to_asset(light) for light in settings]
+    asset.light_resize(len(lights))
+    for i, light in enumerate(lights):
+        asset.set_light(i, light)
+    if replace_scene:
+        asset.env_map_resize(len(envs))
+        for i, env in enumerate(envs):
+            asset.set_env_map(i, env)
+        done = sdk.replace_scene(asset, desc)
+    else:
+        done = sdk.sync_lights(asset)
+    if not done:
+        raise RuntimeError("Genesis Nyx: SDK could not apply the lighting")
 
 
 def invalidate_nyx(camera):
-    meta = camera._shared_metadata
-    meta.last_render_timestep = -1
-    for sensor in meta.sensors:
+    # BaseCameraSensor.read() checks _stale. Public update_camera_pose()
+    # sets it too but detaches the rig and drops its batched transforms.
+    sensors = camera._shared_metadata.sensors
+    if not sensors or any(not isinstance(getattr(sensor, "_stale", None), bool) for sensor in sensors):
+        raise RuntimeError("Genesis Nyx: missing camera cache invalidation flag; refusing a stale render")
+    for sensor in sensors:
         sensor._stale = True
 
 
@@ -533,8 +582,12 @@ def set_nyx_pose(camera, transforms):
 def reset_batch_geometry_retriever(renderer):
     # Destroy resets the renderer but leaves the one-shot geometry retriever
     # built. Use a fresh retriever rather than mutating its build flag or cache.
-    old = renderer._geom_retriever
-    renderer._geom_retriever = type(old)(old.rigid_solver, old.seg_level)
+    from genesis.vis.batch_renderer import GenesisGeomRetriever
+
+    old = getattr(renderer, "_geom_retriever", None)
+    if not isinstance(old, GenesisGeomRetriever):
+        raise RuntimeError("Genesis Madrona: missing geometry retriever; cannot rebuild runtime lighting")
+    renderer._geom_retriever = GenesisGeomRetriever(old.rigid_solver, old.seg_level)
 
 
 # UPSTREAM(render.batch.segmentation_palette)

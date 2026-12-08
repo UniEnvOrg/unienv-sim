@@ -101,7 +101,8 @@
   reason: >-
     Genesis exposes no public post-build light update or handle to its live Madrona adapter, so UniEnv Sim uses a
     synchronous rebuild. Installed 1.5.0 vis/batch_renderer.py leaves its one-shot geometry retriever built
-    after destroy; give each rebuild a new retriever, with no mutation of the old build flag or cache.
+    after destroy; verify the retriever type and replace it, without changing the old build flag or cache.
+    See the [BatchRenderer reference](https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html).
     In a historical fixed-light-count probe on an RTX 3080, re-calling the public gs-madrona adapter init
     took 3.4 to 4.5 ms per update; the probe reached the adapter through a private Genesis handle.
   checked_with: {genesis-world: '1.5.0', gs-madrona: '0.0.10'}
@@ -176,8 +177,11 @@
   fallback: >-
     Construct native cloth and volume entities with canonical topology and register them with the solver.
   reason: >-
-    The public morph path remeshes cloth and tetrahedralizes volumes. The installed 1.5.0 solver-wide visual
-    support-neighbour count must not exceed the smallest canonical cloth particle count; cap it to avoid an invalid native query.
+    The [1.5.0 release](https://github.com/Genesis-Embodied-AI/Genesis/releases/tag/v1.5.0) adds resolved entity descriptions;
+    installed FEMSolver.add_entity and PBDSolver.add_entity still ignore desc and resample the morph. The
+    [FEM/PBD entity API](https://genesis-world.readthedocs.io/en/latest/api_reference/engine/entity/pbd_entity/index.html)
+    offers no registration of an existing entity. The adapter checks the installed version and counter/list layout
+    before using the registration boundary. Cap the solver-wide support-neighbour count to the smallest canonical cloth.
   checked_with: {genesis-world: '1.5.0'}
   recheck_when: A public constructor accepts premeshed cloth and tetrahedral meshes.
   probe: test_deformables.py::test_deformable_cloth_collides_with_rigid_support
@@ -257,14 +261,18 @@
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: render.nyx.live_lighting
   rung: mapped
-  fallback: Update fixed-count shared lights with NyxCameraSensor.set_light; reload the shared SceneAsset for dome or slot count changes.
+  fallback: Use the Nyx SDK to sync fixed-slot lights or replace the SceneAsset without reallocating geometry buffers.
   reason: >-
-    Installed gs-nyx-plugin 0.1.12 set_light applies to all cameras and environments and keeps the slot count.
-    Runtime dome edits are separate. Genesis 1.5.0 introduced the new renderer interop layer; the old Nyx changelog documents
-    the shared scene model, not the 0.1.12 API. The native same-tick NVIDIA probe measured RGB mean 156.81 to 137.54 in both rows.
+    The [Nyx renderer guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/nyx_renderer.html)
+    and [SDK changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html) describe
+    shared camera rendering. Installed gs-nyx 0.1.12 nyx_py_renderer.pyi documents public sync_lights,
+    replace_scene and BridgeSceneDesc. The plugin documents its UUID list in NyxPyRenderer.build but does
+    not publicly expose the native bridge or a same-tick cache invalidator. The adapter checks its bridge type
+    and the existing stale flag before using them; public update_camera_pose would detach the camera.
+    Reject scene replacement with native DynamicTexture staging because the SDK would invalidate imported buffers.
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
-  recheck_when: The plugin offers public live dome and light-slot layout setters.
-  probe: test_runtime_render.py::test_runtime_light_photometry
+  recheck_when: The plugin exposes public scene replacement with buffer rebinding and same-tick invalidation.
+  probe: test_runtime_render.py::test_runtime_dome_tint
 
 - feature: render.nyx.per_env_pose
   rung: mapped

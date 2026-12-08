@@ -14,7 +14,8 @@ from unienv_sim.world.lighting import candela
 
 from .._graphics import nyx_vendor
 from .._native_options import nyx_settings
-from .._upstream import install_nyx_recon, invalidate_nyx, nyx_render_device, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
+from .._upstream import (apply_nyx_lighting, install_nyx_recon, invalidate_nyx, nyx_render_device,
+                         set_nyx_light_units, set_nyx_pose)
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
 
@@ -177,11 +178,10 @@ class Nyx(CameraAdapter):
         camera = next(iter(self.native.values()))
         lights = self._nyx_lights(rig)
         if self._lighting.dome == rig.dome and len(self._lighting.lights) == len(lights):
-            for index, light in enumerate(lights):
-                camera.set_light(index, light)
+            apply_nyx_lighting(camera, scene, lights, (), replace_scene=False)
         else:
             envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
-            reload_nyx_lighting(camera, lights, envs)
+            apply_nyx_lighting(camera, scene, lights, envs, replace_scene=True)
         self._lighting = rig
 
     def geometry_changed(self):
