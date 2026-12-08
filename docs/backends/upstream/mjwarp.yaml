@@ -18,7 +18,9 @@
     [changelog](https://mujoco.readthedocs.io/en/4.1.0/changelog.html) describe the underlying constraint model.
     Installed `mujoco_warp._src.collision_core.contact_material_params` mixes equal-priority direct refs as max(e).
     On 4.0.1, all 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05,
-    all 72 pyramidal impacts were finite and matched within .003. In the Warp pyramidal solver,
+    all 72 pyramidal impacts were finite and matched within .003. In a 4.1.0 native recheck at 1 ms,
+    the oblique box edge with sliding friction .01 still produced a non-finite Newton/pyramidal result;
+    elliptic matched CPU MuJoCo within `7e-7` on that fixture. In the Warp pyramidal solver,
     contact weights grow with `impratio / mu²`; contact can cause float32 Newton Cholesky failure
     even without restitution. The adapter warns at build when compiled rigid pairs mix below the
     `.025 * sqrt(impratio)` heuristic. This is not a stability bound; dense contact can fail above it.
@@ -130,3 +132,14 @@
   checked_with: {mujoco: '4.1.0', mujoco-warp: '4.1.0'}
   recheck_when: The standalone wheel implements the extended spatial tendon geometry and cable damping law.
   probe: test_tendons.py::test_standalone_warp_refuses_unsupported_spatial_law
+- feature: performance.set_const
+  rung: exact
+  fallback: Use native Warp set_const for row-local mass and inertia updates.
+  reason: >-
+    [Warp #1904](https://github.com/google-deepmind/mujoco_warp/pull/1904) batches evaluations of the inverse
+    weights over all rows. In a warmed 64-row chain probe with synchronization, median time fell from
+    7.69 to 2.49 ms for 8 DOFs and from 31.92 to 4.27 ms for 32 DOFs compared with 4.0.1.
+    This does not replace MuJoCo C's `mj_setConst` or the MJX adapter's selected-row recomputation.
+  checked_with: {mujoco-warp: '4.1.0', warp-lang: '1.19.0'}
+  recheck_when: The native batched constant recomputation scheme or its exposed groups change.
+  probe: null
