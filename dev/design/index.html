@@ -8988,6 +8988,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Versioned asset packages (our asset library&#39;s standard)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#resolve-lock-and-work-offline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Resolve, lock and work offline
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#package-provenance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Package provenance
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#composed-robots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Composed robots
+      
+    </span>
+  </a>
+  
 </li>
         
           <li class="md-nav__item">
@@ -9002,10 +9041,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#hosted-assets-sources-only-everything-derived-is-cached-locally" class="md-nav__link">
+  <a href="#derived-asset-cache" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Hosted assets: sources only, everything derived is cached locally
+        Derived asset cache
       
     </span>
   </a>
@@ -10603,53 +10642,112 @@ A recorded scene preserves the authored settings and the observed result. See
 </table>
 <p>A physics-only backend that wants visuals for its own debug viewer asks for <code>proxy()</code>: decimated, untextured meshes, cheap to load. The cache key includes what was asked for, so each export of an asset is cached separately and built at most once.</p>
 <h3 id="versioned-asset-packages-our-asset-librarys-standard">Versioned asset packages (our asset library's standard)<a class="headerlink" href="#versioned-asset-packages-our-asset-librarys-standard" title="Permanent link">&para;</a></h3>
-<p>This is a publishing standard for <strong>our own</strong> hosted asset library (ported from <code>unienv-genesis</code>, published on Hugging Face), not a feature of unienv-sim: it lives in the asset library's repository and tooling. unienv-sim provides only the generic pieces it uses: loading a package from a path or manifest, and the consistency checks that compare two versions of an asset. The library's packages carry a <code>major.minor.revision</code> version, like a software package, with fixed rules for what each level may change. The rules protect what users depend on: kinematics (state layout, replay), collision geometry (behavior) and element structure (segmentation labels, collision identities).</p>
+<p>The monorepo's <code>packages/unienv-sim-assets</code> owns the versioned asset library and its <code>hf</code> and <code>local</code> resolver plugins. Core reads <code>manifest.json</code> (canonical and per-backend sources, licences, optional package and composition metadata) and delegates URI resolution; it does not download packages. The library keeps authoring metadata in <code>package.toml</code> and uses <code>package.lock.json</code> for file hashes, pinned external revisions and part refs, and a content digest. Sources include hand-authored backend files where useful; generated IR and simulator exports are not distributed.</p>
+<p>Package IDs are relative to <code>library/</code>: <code>robots/parts/{arms,eefs,mounts,bases}/&lt;id&gt;</code> for robot parts, and the flat <code>robots/assembled/&lt;id&gt;</code> for assemblies. Versions are <code>major.minor.revision</code>, separate from the manifest schema:</p>
 <table>
 <thead>
 <tr>
 <th>Bump</th>
 <th>Kinematics</th>
-<th>Collision</th>
-<th>Visual</th>
-<th>Dynamics parameters</th>
+<th>Collision shape</th>
+<th>Visual shape</th>
+<th>Dynamics</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>revision</strong> <code>x.y.Z</code></td>
-<td>identical</td>
-<td>same elements per link (count, names, order); each element the same shape within tolerance (e.g. a tuned or simplified collision mesh)</td>
-<td>same elements per link; each element the same shape within tolerance (more or less detailed meshes, smaller files); textures and materials free</td>
-<td>each within 5% of the previous value (mass, inertia, joint damping / friction / armature, actuator gains, contact parameters)</td>
+<td><strong>Revision</strong> <code>x.y.Z</code></td>
+<td>Unchanged</td>
+<td>Same ordered elements per link, each within tolerance</td>
+<td>Same ordered elements per link, each within tolerance; materials and textures may change</td>
+<td>Each scalar changes by at most 5% relative to its previous value; zero stays zero</td>
 </tr>
 <tr>
-<td><strong>minor</strong> <code>x.Y.0</code></td>
-<td>identical</td>
-<td>elements may be added, removed or split (e.g. a different convex decomposition), as long as each link's collision union keeps its shape within tolerance</td>
-<td>anything</td>
-<td>anything</td>
+<td><strong>Minor</strong> <code>x.Y.0</code></td>
+<td>Unchanged</td>
+<td>Each link's collision union within tolerance; elements may be split or merged</td>
+<td>Unrestricted</td>
+<td>Unrestricted</td>
 </tr>
 <tr>
-<td><strong>major</strong> <code>X.0.0</code></td>
-<td>anything</td>
-<td>anything</td>
-<td>anything</td>
-<td>anything</td>
+<td><strong>Major</strong> <code>X.0.0</code></td>
+<td>Unrestricted</td>
+<td>Unrestricted</td>
+<td>Unrestricted</td>
+<td>Unrestricted</td>
 </tr>
 </tbody>
 </table>
+<p>Kinematics covers joint and link names, the tree, joint types, axes, position limits and FK within floating-point tolerance. The shape tolerance is a two-sided Hausdorff distance of <strong>max(1 cm, 2% of the link's size)</strong> and a volume change of at most <strong>5%</strong>. These rules also apply to backend variants. A revision preserves visual element IDs; a minor can change them while retaining link IDs. Replay checks the actual state layout, not the package's version number.</p>
+<h4 id="resolve-lock-and-work-offline">Resolve, lock and work offline<a class="headerlink" href="#resolve-lock-and-work-offline" title="Permanent link">&para;</a></h4>
 <ul>
-<li><strong>Kinematics identical</strong> means the same joint and link names, tree, joint types, axes and limits, and forward kinematics at random configurations equal within floating-point tolerance.</li>
-<li><strong>Dynamics parameters within 5%</strong> means every scalar (and each component of vectors and matrices such as inertia) differs by at most 5% relative to the previous version's value; a parameter that was zero must stay zero, and a larger change requires a minor bump.</li>
-<li><strong>Same shape within tolerance</strong> means a two-sided Hausdorff distance of at most <strong>max(1 cm, 2% of the link's size)</strong> and a volume within <strong>5%</strong> of the previous version's. A package may tighten these in its manifest, never loosen them.</li>
-<li><strong>Publishing checks the bump.</strong> The library's publish script and CI on the asset repository diff the new version against the latest published one with the consistency checks, compute the smallest bump the changes require, and refuse to publish a version that is too small. The diff and parity results go into the package's changelog. Per-backend variants inside a package follow the same rules.</li>
-<li><strong>Consequences for users:</strong> a revision keeps every segmentation label at every level and every collision identity; a minor bump keeps entity and link labels but may change collision identities and visual-level labels; L1 state replay needs the same major version (kinematics), and a different minor or revision is allowed and reported (with a warning when the recording uses <code>seg_visual</code>).</li>
+<li><code>Asset.load("hf://unienv-sim-assets/robots/parts/arms/fr3@^1.2")</code> illustrates a Hub selector: <code>1.2</code> selects a <code>1.2.x</code> release, <code>^1.2</code> selects a compatible <code>1.x</code> release at or above <code>1.2</code>, and <code>1.2.4</code> selects an exact version. A short selector such as <code>robots/parts/arms/fr3@^1.2</code> is accepted by <code>unienv_sim_assets.load</code>; it searches the public repo, then the non-commercial repo if allowed, then local roots. <code>local://&lt;id&gt;@&lt;spec&gt;</code> reads the configured roots in <code>UNIENV_SIM_ASSETS_LOCAL</code> (or <code>library/</code>) in place.</li>
+<li><code>unienv_sim_assets.lock(refs)</code> resolves selectors from the index and release sidecars without fetching archives. Hub refs include the exact version and <code>#sha256:&lt;digest&gt;</code>; local refs get an exact version but no digest pin. Ranges skip yanked versions; exact pins may still resolve them. <code>UNIENV_SIM_ASSETS_POLICY=public-only</code> also checks the parts of an assembly. Non-commercial gated downloads require accepting the repo's terms and setting <code>HF_TOKEN</code>.</li>
+<li><code>resolve</code> verifies archive and file SHA-256 hashes, including pinned external files, before atomically installing the extracted version under <code>&lt;cache&gt;/packages/&lt;repo&gt;/&lt;id&gt;/&lt;version&gt;/</code>. It removes the downloaded archives. Online, a damaged cache entry can be repaired; offline, <code>resolve(..., offline=True)</code> (or <code>HF_HUB_OFFLINE=1</code>) uses only complete cached Hub versions and fails if the required package is unavailable. Explicit <code>local://</code> refs still work offline. <code>resolve(..., strict=True)</code> also hashes the cached files on reuse.</li>
 </ul>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"hf://unienv/robots/franka_robotiq@1.2"</span><span class="p">)</span>     <span class="c1"># latest 1.2.x</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"hf://unienv/robots/franka_robotiq@^1.2"</span><span class="p">)</span>    <span class="c1"># latest 1.x at or above 1.2</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"hf://unienv/robots/franka_robotiq@1.2.4"</span><span class="p">)</span>   <span class="c1"># exact</span>
-</code></pre></div>
-<p>The <code>hf://…@spec</code> references are resolved by a small resolver plugin shipped with the asset library, not by the core. Each published version is an immutable tag on the Hugging Face repository. The resolved exact version and content hash go into the build report and every recording, and the local cache keys everything by exact version and hash.</p>
+<h4 id="package-provenance">Package provenance<a class="headerlink" href="#package-provenance" title="Permanent link">&para;</a></h4>
+<p><code>build_report()["assets_provenance"]</code> records one row per consumer and entity, with <code>ref</code>, <code>id</code>, <code>version</code>, <code>digest</code>, <code>tier</code>, <code>licenses</code> and <code>attribution</code> where available. A directory loaded by path reads licence and attribution declarations from <code>package.toml</code>, or from <code>package.json</code> if TOML is absent, without verifying a package identity. A composite's <code>parts</code> map gives the same evidence for each part. Hub refs preserve the verified identity; local digests describe the files used and do not pin replay. Recordings retain the build report. <code>export_lerobot</code> collects licences and attribution into <code>meta/info.json</code> and the dataset card, with <code>non_commercial: true</code> if an asset or part is non-commercial. For older episodes it uses licence evidence in the saved scene, without resolving live packages. See <a href="../guides/recording/">Recording and replay</a>.</p>
+<h3 id="composed-robots">Composed robots<a class="headerlink" href="#composed-robots" title="Permanent link">&para;</a></h3>
+<p><code>Asset.compose(Composition(...), name=...)</code> makes one entity from a tree of parts. Each part owns its sources and a <code>PartInterface</code>. An assembly manifest can reference a JSON recipe instead of supplying a canonical model file.</p>
+<table>
+<thead>
+<tr>
+<th>Role</th>
+<th>Required interface</th>
+<th>May attach to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Arm</td>
+<td>Root link and <code>flange</code> or <code>flange_&lt;side&gt;</code></td>
+<td>Root, base <code>mount*</code>, or mount <code>child*</code></td>
+</tr>
+<tr>
+<td>End effector (<code>eef</code>)</td>
+<td><code>mount</code> and <code>tcp</code></td>
+<td>Root, arm <code>flange*</code>, or mount <code>child*</code></td>
+</tr>
+<tr>
+<td>Mount</td>
+<td><code>parent</code> and <code>child</code> or <code>child_&lt;name&gt;</code></td>
+<td>Root, arm <code>flange*</code>, base <code>mount*</code>, or mount <code>child*</code></td>
+</tr>
+<tr>
+<td>Base</td>
+<td><code>mount</code> or <code>mount_&lt;name&gt;</code></td>
+<td>Root only</td>
+</tr>
+</tbody>
+</table>
+<p>The canonical graft preserves the root's native origin, prefixes mounted part names, adds one fixed joint per mount, and merges keyframes and collision filtering. Colliders welded across a part boundary share one rigid island and do not collide with each other. An EEF can be the root without a synthetic arm: its <code>mount</code> and <code>tcp</code> stay exposed and <code>RobotSpec.base_pose</code> and <code>fixed_base</code> place it like any other root asset. For driven pose control, the <a href="../guides/eef-control/#a-gripper-without-an-arm"><code>floating_6dof</code> mount</a> has a fixed world root, three position-driven slides and three position-driven local rotations. Its near-massless moving links have small positive inertia, no visuals or colliders, and no mocap weld. Mount the EEF at the last link's <code>child</code> frame.</p>
+<table>
+<thead>
+<tr>
+<th>Consumer</th>
+<th>Realization, in order</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MuJoCo, MJWarp, MJX</td>
+<td>Supplied composed MJCF; otherwise native parts attached in memory with <code>MjSpec.attach</code> when applicable; otherwise one MJCF generated from the graft.</td>
+</tr>
+<tr>
+<td>Isaac Kit PhysX, Newton, OvPhysX</td>
+<td>Supplied composed USD; otherwise an anonymous stage referencing part USDs under mount Xforms, with fixed joints, one articulation root (on the base prim for OvPhysX), and filters from the graft; otherwise one USD generated from the graft.</td>
+</tr>
+<tr>
+<td>Genesis</td>
+<td>One URDF + GLB from the graft, with the usual export loss report.</td>
+</tr>
+<tr>
+<td>Renderers</td>
+<td>Graft the role-selected visual sources and use the normal render export path.</td>
+</tr>
+</tbody>
+</table>
+<p>MuJoCo-family and Isaac native realizations are read back and checked at build time against the graft's kinematics, collision eligibility and other native model data. A strict mismatch raises <code>CompositionMismatch</code>; <code>strict=False</code> reports a warning. If a generated physics graft cannot preserve a selected part's native semantics, the backend refuses with <code>asset.composition.inexact_graft</code>. Recordings keep the recipe and part refs: replay uses the recorded recipe and warns about drift when the rebuilt state layout is compatible.</p>
 <h3 id="loose-meshes-as-assets">Loose meshes as assets<a class="headerlink" href="#loose-meshes-as-assets" title="Permanent link">&para;</a></h3>
 <p>A single mesh file is an asset too: <code>Asset.load("mug.obj")</code> builds a one-link rigid object from it.</p>
 <table>
@@ -10683,32 +10781,16 @@ A recorded scene preserves the authored settings and the observed result. See
 </tbody>
 </table>
 <p>What a loose mesh lacks comes from options, which are part of the asset (serialized, and part of the cache key):</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"mug.obj"</span><span class="p">,</span> <span class="n">mesh</span><span class="o">=</span><span class="n">MeshImport</span><span class="p">(</span>
-<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">up</span><span class="o">=</span><span class="s2">"z"</span><span class="p">,</span>                      <span class="c1"># OBJ / STL have no up-axis convention (glTF is Y-up by spec)</span>
-<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">unit</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>                  <span class="c1"># files are unitless; e.g. millimetres</span>
-<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">collision</span><span class="o">=</span><span class="s2">"convex_hull"</span><span class="p">,</span>     <span class="c1"># or "convex_decomposition" (CoACD), "primitive_fit", "mesh" (static only), "none"</span>
-<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">density</span><span class="o">=</span><span class="mf">800.0</span><span class="p">,</span>               <span class="c1"># or mass=0.3; inertia from the mesh volume</span>
-<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">))</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"mug.obj"</span><span class="p">,</span> <span class="n">mesh</span><span class="o">=</span><span class="n">MeshImport</span><span class="p">(</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">up</span><span class="o">=</span><span class="s2">"z"</span><span class="p">,</span>                      <span class="c1"># OBJ / STL have no up-axis convention (glTF is Y-up by spec)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">unit</span><span class="o">=</span><span class="mf">0.001</span><span class="p">,</span>                  <span class="c1"># files are unitless; e.g. millimetres</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">collision</span><span class="o">=</span><span class="s2">"convex_hull"</span><span class="p">,</span>     <span class="c1"># or "convex_decomposition" (CoACD), "primitive_fit", "mesh" (static only), "none"</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">density</span><span class="o">=</span><span class="mf">800.0</span><span class="p">,</span>               <span class="c1"># or mass=0.3; inertia from the mesh volume</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">))</span>
 </code></pre></div>
 <p>Derived collision is an approximated rung of the parity ladder and is reported; convex decompositions are cached like every derived artifact. Inertia comes from the closed mesh volume; a mesh that isn't watertight gets a diagnostic and falls back to its convex hull, never a silently wrong inertia. The corpus covers these formats (YCB and Google Scanned Objects are OBJ / GLB) with the same round-trip and parity checks. Corpus discovery deliberately does not treat every robot side mesh as an independent asset: add a source with explicit patterns, for example <code>--source gso-mesh=/path/to/mujoco_scanned_objects --pattern 'gso-mesh=models/Perricone_MD_Neuropeptide_Facial_Conformer/model.obj'</code>. The default density is 1000 kg/m³; <code>primitive_fit</code> uses a bounding box. If neither the surface nor its hull encloses volume (for example, a plane), no inertia is inferred and the scene must use a fixed object. Use explicit <code>up</code> and <code>unit</code> for DAE as well; the mesh importer does not automatically apply COLLADA asset metadata. FBX files must first be converted to GLB or OBJ in Blender.</p>
-<h3 id="hosted-assets-sources-only-everything-derived-is-cached-locally">Hosted assets: sources only, everything derived is cached locally<a class="headerlink" href="#hosted-assets-sources-only-everything-derived-is-cached-locally" title="Permanent link">&para;</a></h3>
-<p>The assets we host (the library ported from <code>unienv-genesis</code>, the conformance assets) are stored as <strong>their source files plus a small manifest</strong>, never as IR or per-simulator exports. Parsing to IR is cheap (about 55 ms warm with the IR cache, well under a second cold for most robots), and derived files go stale whenever a converter or simulator version changes.</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>robots/franka_robotiq/
-<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>  manifest.json     # per-backend source map, canonical key, licenses, file hashes
-<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>  franka_robotiq.xml, franka_robotiq_mjx.xml, franka_robotiq.usd, franka_robotiq.urdf, meshes/, textures/
-</code></pre></div>
-<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="p">{</span><span class="nt">"canonical"</span><span class="p">:</span><span class="w"> </span><span class="s2">"*"</span><span class="p">,</span>
-<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="w"> </span><span class="nt">"sources"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"*"</span><span class="p">:</span><span class="w"> </span><span class="s2">"franka_robotiq.xml"</span><span class="p">,</span>
-<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="w">             </span><span class="nt">"mjx"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"file"</span><span class="p">:</span><span class="w"> </span><span class="s2">"franka_robotiq_mjx.xml"</span><span class="p">,</span><span class="w"> </span><span class="nt">"strict"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">},</span>
-<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="w">             </span><span class="nt">"isaac"</span><span class="p">:</span><span class="w"> </span><span class="s2">"franka_robotiq.usd"</span><span class="p">,</span>
-<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a><span class="w">             </span><span class="nt">"genesis"</span><span class="p">:</span><span class="w"> </span><span class="s2">"franka_robotiq.urdf"</span><span class="p">}}</span>
-</code></pre></div>
-<ul>
-<li><strong>Different versions of one robot are normal.</strong> The manifest is the per-backend source map (keys, lookup order, canonical source and consistency checks as in "Asset sources" above). Examples: an MJX-specific MJCF with simpler collisions and contacts (<code>strict: false</code>, so the deliberate difference is recorded, not an error), and a USD authored for PhysX for a Franka with a Robotiq gripper, since PhysX can't express the canonical model's coupling. A variant can also be a ranked <code>Alternatives</code> when the capability check should decide.</li>
-<li><strong>Sharing</strong>: add a backend-specific source only where one shared source would lose fidelity on that backend.</li>
-<li><strong>Local cache</strong> in the user's cache folder for the OS (through <code>platformdirs</code>: <code>~/.cache/unienv_sim</code> on Linux, honoring <code>XDG_CACHE_HOME</code>; <code>~/Library/Caches/unienv_sim</code> on macOS; <code>%LOCALAPPDATA%\unienv_sim\Cache</code> on Windows), or <code>UNIENV_SIM_CACHE</code> for a shared location such as a lab file system or a Docker image, holds the IR cache and every export. Not the temp folder: many systems clear it on reboot (and some keep it in RAM), which would bring cold builds back after every restart. Entries unused for 30 days are deleted automatically: "unused" is a last-use time the cache records itself (file access times are often not updated), the sweep runs at most once a day when the cache is first touched, under a lock and in a background thread, and <code>UNIENV_SIM_CACHE_MAX_AGE_DAYS</code> changes the age (0 or less turns it off, e.g. for a curated shared cache). The key covers source file hashes, converter version, exporter options and the target simulator's version, so an upgrade never reuses a stale export. Writes are atomic with per-entry locks (many processes load the same assets at once); <code>python -m unienv_sim assets warm &lt;package&gt; --backends ...</code> pays the cold cost ahead of a session, including native caches the simulators keep (convex decompositions, Genesis's mesh cache); <code>python -m unienv_sim assets prune --max-size ...</code> evicts least recently used entries.</li>
-<li><strong>CI</strong> runs the full parity checks on hosted assets from their sources and keeps the results as CI artifacts, so a broken asset is caught before publishing.</li>
-</ul>
+<h3 id="derived-asset-cache">Derived asset cache<a class="headerlink" href="#derived-asset-cache" title="Permanent link">&para;</a></h3>
+<p>Installed source packages and derived IR and exports share the OS cache root (<code>~/.cache/unienv_sim</code> on Linux, honoring <code>XDG_CACHE_HOME</code>, or the path set by <code>UNIENV_SIM_CACHE</code>). Export keys include source content, converter, options and simulator version. Entries unused for 30 days expire by default; <code>UNIENV_SIM_CACHE_MAX_AGE_DAYS</code> changes that limit (<code>0</code> disables expiry). <code>python -m unienv_sim assets warm &lt;package&gt; --backends ...</code> prebuilds backend artifacts; <code>python -m unienv_sim assets prune --max-size ...</code> evicts the least recently used complete cache entries, including installed source packages.</p>
 <h3 id="robustness-diagnostics-and-the-asset-corpus">Robustness: diagnostics and the asset corpus<a class="headerlink" href="#robustness-diagnostics-and-the-asset-corpus" title="Permanent link">&para;</a></h3>
 <p>Importers must survive the assets people actually publish. Two mechanisms:</p>
 <ul>
@@ -10726,17 +10808,17 @@ A recorded scene preserves the authored settings and the observed result. See
 <p><a id="state"></a></p>
 <h2 id="5-unified-state">5. Unified state<a class="headerlink" href="#5-unified-state" title="Permanent link">&para;</a></h2>
 <p>State is a <strong>nested dictionary keyed by entity name, then field</strong>, with batched arrays at the leaves. It is described by a UniEnv <code>DictSpace</code> the World publishes after it builds the scene (<code>world.state_space</code>), so its structure, shapes and meaning are explicit and checkable.</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">state</span> <span class="o">=</span> <span class="p">{</span>
-<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>    <span class="s2">"arm"</span><span class="p">:</span>   <span class="p">{</span><span class="s2">"root_pose"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="s2">"root_twist"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>           <span class="c1"># position + wxyz, world frame</span>
-<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>              <span class="s2">"joint_pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">J</span><span class="p">),</span> <span class="s2">"joint_vel"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">J</span><span class="p">),</span>            <span class="c1"># canonical order from the asset IR</span>
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>              <span class="s2">"actuator_target_pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">A</span><span class="p">),</span>                          <span class="c1"># L1, canonical actuator order</span>
-<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>              <span class="s2">"body_pose"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="mi">7</span><span class="p">)},</span>                             <span class="c1"># optional field</span>
-<a id="__codelineno-9-6" name="__codelineno-9-6" href="#__codelineno-9-6"></a>    <span class="s2">"mug"</span><span class="p">:</span>   <span class="p">{</span><span class="s2">"root_pose"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="s2">"root_twist"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">6</span><span class="p">)},</span>
-<a id="__codelineno-9-7" name="__codelineno-9-7" href="#__codelineno-9-7"></a>    <span class="s2">"cloth"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"vertex_pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"vertex_vel"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="mi">3</span><span class="p">)},</span>   <span class="c1"># Section 6</span>
-<a id="__codelineno-9-8" name="__codelineno-9-8" href="#__codelineno-9-8"></a>    <span class="s2">"water"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"vel"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"active"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">P</span><span class="p">)},</span>
-<a id="__codelineno-9-9" name="__codelineno-9-9" href="#__codelineno-9-9"></a>    <span class="s2">"_native"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"genesis"</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">}},</span>                                 <span class="c1"># L2: same backend only</span>
-<a id="__codelineno-9-10" name="__codelineno-9-10" href="#__codelineno-9-10"></a><span class="p">}</span>
-<a id="__codelineno-9-11" name="__codelineno-9-11" href="#__codelineno-9-11"></a><span class="n">world</span><span class="o">.</span><span class="n">write_state</span><span class="p">({</span><span class="s2">"mug"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"root_pose"</span><span class="p">:</span> <span class="n">pose</span><span class="p">}},</span> <span class="n">mask</span><span class="p">)</span>                  <span class="c1"># partial writes are subtrees</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">state</span> <span class="o">=</span> <span class="p">{</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="s2">"arm"</span><span class="p">:</span>   <span class="p">{</span><span class="s2">"root_pose"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="s2">"root_twist"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">6</span><span class="p">),</span>           <span class="c1"># position + wxyz, world frame</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>              <span class="s2">"joint_pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">J</span><span class="p">),</span> <span class="s2">"joint_vel"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">J</span><span class="p">),</span>            <span class="c1"># canonical order from the asset IR</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>              <span class="s2">"actuator_target_pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">A</span><span class="p">),</span>                          <span class="c1"># L1, canonical actuator order</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>              <span class="s2">"body_pose"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">B</span><span class="p">,</span> <span class="mi">7</span><span class="p">)},</span>                             <span class="c1"># optional field</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a>    <span class="s2">"mug"</span><span class="p">:</span>   <span class="p">{</span><span class="s2">"root_pose"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">7</span><span class="p">),</span> <span class="s2">"root_twist"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="mi">6</span><span class="p">)},</span>
+<a id="__codelineno-6-7" name="__codelineno-6-7" href="#__codelineno-6-7"></a>    <span class="s2">"cloth"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"vertex_pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"vertex_vel"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">V</span><span class="p">,</span> <span class="mi">3</span><span class="p">)},</span>   <span class="c1"># Section 6</span>
+<a id="__codelineno-6-8" name="__codelineno-6-8" href="#__codelineno-6-8"></a>    <span class="s2">"water"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"pos"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"vel"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">P</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="s2">"active"</span><span class="p">:</span> <span class="p">(</span><span class="n">N</span><span class="p">,</span> <span class="n">P</span><span class="p">)},</span>
+<a id="__codelineno-6-9" name="__codelineno-6-9" href="#__codelineno-6-9"></a>    <span class="s2">"_native"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"genesis"</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">}},</span>                                 <span class="c1"># L2: same backend only</span>
+<a id="__codelineno-6-10" name="__codelineno-6-10" href="#__codelineno-6-10"></a><span class="p">}</span>
+<a id="__codelineno-6-11" name="__codelineno-6-11" href="#__codelineno-6-11"></a><span class="n">world</span><span class="o">.</span><span class="n">write_state</span><span class="p">({</span><span class="s2">"mug"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"root_pose"</span><span class="p">:</span> <span class="n">pose</span><span class="p">}},</span> <span class="n">mask</span><span class="p">)</span>                  <span class="c1"># partial writes are subtrees</span>
 </code></pre></div>
 <h3 id="writing-state-teleporting-anything-per-environment">Writing state: teleporting anything, per environment<a class="headerlink" href="#writing-state-teleporting-anything-per-environment" title="Permanent link">&para;</a></h3>
 <p><code>write_state(fields, mask)</code> applies immediately to the selected environments, on every backend:</p>
@@ -10987,12 +11069,12 @@ a different particle family or ignore an unavailable coupling mode.</p>
 </ul>
 <h3 id="native-elements-what-nodes-put-into-the-simulator-before-the-build">Native elements: what nodes put into the simulator before the build<a class="headerlink" href="#native-elements-what-nodes-put-into-the-simulator-before-the-build" title="Permanent link">&para;</a></h3>
 <p>Some things must exist in the simulator before it is built: MuJoCo sensors are compiled into the model (and into MJWarp's CUDA graph), Genesis sensors are added before <code>scene.build()</code>, Isaac sensors are part of its scene config. Rather than a portable spec type for each of them in <code>SceneSpec</code>, a node contributes <strong>native elements</strong> to the scene while it is constructed (Section 3, "Nodes contribute to the scene"):</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">NativeElement</span><span class="p">(</span>
-<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"wrist_ft"</span><span class="p">,</span>
-<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>    <span class="n">backend</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span>          <span class="c1"># override-key grammar: backend, backend.variant, backend:role, family, "*"</span>
-<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"sensor"</span><span class="p">,</span>             <span class="c1"># resolved by that backend's handler for this kind</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"force"</span><span class="p">,</span> <span class="s2">"site"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"link7_ft"</span><span class="p">)},</span>   <span class="c1"># plain JSON data</span>
-<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">NativeElement</span><span class="p">(</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"wrist_ft"</span><span class="p">,</span>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>    <span class="n">backend</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span>          <span class="c1"># override-key grammar: backend, backend.variant, backend:role, family, "*"</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>    <span class="n">kind</span><span class="o">=</span><span class="s2">"sensor"</span><span class="p">,</span>             <span class="c1"># resolved by that backend's handler for this kind</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>    <span class="n">data</span><span class="o">=</span><span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"force"</span><span class="p">,</span> <span class="s2">"site"</span><span class="p">:</span> <span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"link7_ft"</span><span class="p">)},</span>   <span class="c1"># plain JSON data</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
@@ -11021,8 +11103,8 @@ a different particle family or ignore an unavailable coupling mode.</p>
 </tbody>
 </table>
 <p><strong>Sensors are node contracts with implementations per backend</strong>, not scene specs. The user only writes the node:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">ForceTorqueNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"wrist_ft"</span><span class="p">,</span> <span class="n">mount</span><span class="o">=</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"link7"</span><span class="p">))</span>   <span class="c1"># contract: (N, 6) wrench, N and N·m, in the sensor frame</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">IMUNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"base_imu"</span><span class="p">,</span> <span class="n">mount</span><span class="o">=</span><span class="p">(</span><span class="s2">"go2"</span><span class="p">,</span> <span class="s2">"base"</span><span class="p">))</span>           <span class="c1"># specific force m/s², angular velocity rad/s, orientation wxyz</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">ForceTorqueNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"wrist_ft"</span><span class="p">,</span> <span class="n">mount</span><span class="o">=</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"link7"</span><span class="p">))</span>   <span class="c1"># contract: (N, 6) wrench, N and N·m, in the sensor frame</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="n">IMUNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"base_imu"</span><span class="p">,</span> <span class="n">mount</span><span class="o">=</span><span class="p">(</span><span class="s2">"go2"</span><span class="p">,</span> <span class="s2">"base"</span><span class="p">))</span>           <span class="c1"># specific force m/s², angular velocity rad/s, orientation wxyz</span>
 </code></pre></div>
 <ul>
 <li><strong>The contract</strong> (units, frame, sign conventions, what is measured) is the node's, and the conformance kit tests it against analytic cases: an IMU at rest reads +g up and a known spin rate on the gyro; a force/torque sensor under a hanging known mass reads m·g; a tactile pad under a known box reads its weight on the right taxels; a range sensor facing a wall at 2 m reads 2 m.</li>
@@ -11070,11 +11152,11 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <p>The overlay is <strong>not backend-specific</strong>: it is part of the core render pipeline and needs only the camera's intrinsics and extrinsics (from the <code>CameraSpec</code>), the primitives (world coordinates) and a depth image from whichever renderer supplies depth for that camera. One implementation serves every backend; only the native path is per backend. Drawn primitives appear only in <code>rgb_debug</code>, never in <code>rgb</code>, so training and datasets stay clean.</p>
 <h3 id="the-render-pipeline-outputs-from-different-renderers">The render pipeline: outputs from different renderers<a class="headerlink" href="#the-render-pipeline-outputs-from-different-renderers" title="Permanent link">&para;</a></h3>
 <p>Each camera output can come from a different renderer. The pipeline renders each renderer once per camera tick for all the cameras and outputs that need it, then composes:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">intrinsics</span><span class="o">=...</span><span class="p">,</span> <span class="n">pose</span><span class="o">=...</span><span class="p">,</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>           <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="s2">"genesis.nyx"</span><span class="p">,</span>          <span class="c1"># path-traced colour</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>                    <span class="s2">"depth"</span><span class="p">:</span> <span class="s2">"genesis.raster"</span><span class="p">,</span>     <span class="c1"># cheap, exact depth</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>                    <span class="s2">"seg_link"</span><span class="p">:</span> <span class="s2">"genesis.raster"</span><span class="p">,</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>                    <span class="s2">"rgb_debug"</span><span class="p">:</span> <span class="s2">"overlay"</span><span class="p">})</span>       <span class="c1"># rgb + depth-aware debug drawing</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">intrinsics</span><span class="o">=...</span><span class="p">,</span> <span class="n">pose</span><span class="o">=...</span><span class="p">,</span>
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>           <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="s2">"genesis.nyx"</span><span class="p">,</span>          <span class="c1"># path-traced colour</span>
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>                    <span class="s2">"depth"</span><span class="p">:</span> <span class="s2">"genesis.raster"</span><span class="p">,</span>     <span class="c1"># cheap, exact depth</span>
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>                    <span class="s2">"seg_link"</span><span class="p">:</span> <span class="s2">"genesis.raster"</span><span class="p">,</span>
+<a id="__codelineno-9-5" name="__codelineno-9-5" href="#__codelineno-9-5"></a>                    <span class="s2">"rgb_debug"</span><span class="p">:</span> <span class="s2">"overlay"</span><span class="p">})</span>       <span class="c1"># rgb + depth-aware debug drawing</span>
 </code></pre></div>
 <p><img alt="Render pipeline" src="img/render-pipeline.svg" /></p>
 <ul>
@@ -11087,18 +11169,18 @@ a different particle family or ignore an unavailable coupling mode.</p>
 </ul>
 <h3 id="runtime-camera-and-light-control">Runtime camera and light control<a class="headerlink" href="#runtime-camera-and-light-control" title="Permanent link">&para;</a></h3>
 <p>Entities move through <code>write_state</code> and actuator targets; cameras and lights move through the render pipeline, so every renderer drawing them (fused, split or remote) applies the change at its next render:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">pipe</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">render_pipeline</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_camera_pose</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">pose</span><span class="p">)</span>                         <span class="c1"># (7,): the same pose in every env</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_camera_pose</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">poses</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">env_mask</span><span class="p">)</span>         <span class="c1"># (n, 7): one pose per selected env</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">pipe</span><span class="o">.</span><span class="n">camera_pose</span><span class="p">(</span><span class="s2">"front"</span><span class="p">)</span>                                   <span class="c1"># (N, 7): current poses</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>
-<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_light</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">,</span> <span class="n">pose</span><span class="o">=</span><span class="n">pose</span><span class="p">,</span> <span class="n">illuminance</span><span class="o">=</span><span class="mf">6e4</span><span class="p">)</span>           <span class="c1"># fields of the light's own type and units</span>
-<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_light</span><span class="p">(</span><span class="s2">"lamp"</span><span class="p">,</span> <span class="n">power</span><span class="o">=</span><span class="n">Uniform</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="mi">900</span><span class="p">),</span> <span class="n">mask</span><span class="o">=</span><span class="n">env_mask</span><span class="p">)</span>
-<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_dome</span><span class="p">(</span><span class="n">intensity</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>                  <span class="c1"># dome values (not its texture)</span>
-<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a><span class="n">pipe</span><span class="o">.</span><span class="n">light</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">)</span>                                           <span class="c1"># current values</span>
-<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>
-<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a><span class="n">snapshot</span> <span class="o">=</span> <span class="n">pipe</span><span class="o">.</span><span class="n">render_state</span><span class="p">()</span>                              <span class="c1"># camera poses and light / dome values, (N, ...)</span>
-<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a><span class="n">pipe</span><span class="o">.</span><span class="n">write_render_state</span><span class="p">(</span><span class="n">snapshot</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>                <span class="c1"># restore, e.g. for replay</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="n">pipe</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">render_pipeline</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_camera_pose</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">pose</span><span class="p">)</span>                         <span class="c1"># (7,): the same pose in every env</span>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_camera_pose</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">poses</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">env_mask</span><span class="p">)</span>         <span class="c1"># (n, 7): one pose per selected env</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="n">pipe</span><span class="o">.</span><span class="n">camera_pose</span><span class="p">(</span><span class="s2">"front"</span><span class="p">)</span>                                   <span class="c1"># (N, 7): current poses</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_light</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">,</span> <span class="n">pose</span><span class="o">=</span><span class="n">pose</span><span class="p">,</span> <span class="n">illuminance</span><span class="o">=</span><span class="mf">6e4</span><span class="p">)</span>           <span class="c1"># fields of the light's own type and units</span>
+<a id="__codelineno-10-7" name="__codelineno-10-7" href="#__codelineno-10-7"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_light</span><span class="p">(</span><span class="s2">"lamp"</span><span class="p">,</span> <span class="n">power</span><span class="o">=</span><span class="n">Uniform</span><span class="p">(</span><span class="mi">400</span><span class="p">,</span> <span class="mi">900</span><span class="p">),</span> <span class="n">mask</span><span class="o">=</span><span class="n">env_mask</span><span class="p">)</span>
+<a id="__codelineno-10-8" name="__codelineno-10-8" href="#__codelineno-10-8"></a><span class="n">pipe</span><span class="o">.</span><span class="n">set_dome</span><span class="p">(</span><span class="n">intensity</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">rotation</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>                  <span class="c1"># dome values (not its texture)</span>
+<a id="__codelineno-10-9" name="__codelineno-10-9" href="#__codelineno-10-9"></a><span class="n">pipe</span><span class="o">.</span><span class="n">light</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">)</span>                                           <span class="c1"># current values</span>
+<a id="__codelineno-10-10" name="__codelineno-10-10" href="#__codelineno-10-10"></a>
+<a id="__codelineno-10-11" name="__codelineno-10-11" href="#__codelineno-10-11"></a><span class="n">snapshot</span> <span class="o">=</span> <span class="n">pipe</span><span class="o">.</span><span class="n">render_state</span><span class="p">()</span>                              <span class="c1"># camera poses and light / dome values, (N, ...)</span>
+<a id="__codelineno-10-12" name="__codelineno-10-12" href="#__codelineno-10-12"></a><span class="n">pipe</span><span class="o">.</span><span class="n">write_render_state</span><span class="p">(</span><span class="n">snapshot</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>                <span class="c1"># restore, e.g. for replay</span>
 </code></pre></div>
 <table>
 <thead>
@@ -11524,48 +11606,48 @@ can force a documented path for verification.</p>
 </table>
 <p><a id="example"></a></p>
 <h2 id="13-what-using-it-looks-like">13. What using it looks like<a class="headerlink" href="#13-what-using-it-looks-like" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">ObjectSpec</span><span class="p">,</span> <span class="n">CameraSpec</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">Uniform</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Alternatives</span><span class="p">,</span> <span class="n">Alternative</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">,</span> <span class="n">DomeLight</span><span class="p">,</span> <span class="n">Background</span><span class="p">,</span> <span class="n">DistantLight</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">make_world</span><span class="p">,</span> <span class="n">make_env</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">JointStateNode</span><span class="p">,</span> <span class="n">CameraNode</span><span class="p">,</span> <span class="n">TaskNode</span><span class="p">,</span> <span class="n">TaskSignals</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EEFPoseController</span>
-<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a>
-<a id="__codelineno-14-7" name="__codelineno-14-7" href="#__codelineno-14-7"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span>
-<a id="__codelineno-14-8" name="__codelineno-14-8" href="#__codelineno-14-8"></a>    <span class="n">control_dt</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">15</span><span class="p">,</span>
-<a id="__codelineno-14-9" name="__codelineno-14-9" href="#__codelineno-14-9"></a>    <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">asset</span><span class="o">=</span><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"robots/tianji_marvin_wuji.usd"</span><span class="p">))],</span>
-<a id="__codelineno-14-10" name="__codelineno-14-10" href="#__codelineno-14-10"></a>    <span class="n">objects</span><span class="o">=</span><span class="p">[</span><span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"mug"</span><span class="p">,</span> <span class="n">asset</span><span class="o">=</span><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"objects/mug.glb"</span><span class="p">),</span>             <span class="c1"># glTF keeps PBR</span>
-<a id="__codelineno-14-11" name="__codelineno-14-11" href="#__codelineno-14-11"></a>                        <span class="n">pose</span><span class="o">=</span><span class="n">Uniform</span><span class="p">(</span><span class="o">...</span><span class="p">),</span> <span class="n">mass</span><span class="o">=</span><span class="n">Uniform</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">),</span> <span class="n">resample_on</span><span class="o">=</span><span class="s2">"reset"</span><span class="p">)],</span>
-<a id="__codelineno-14-12" name="__codelineno-14-12" href="#__codelineno-14-12"></a>    <span class="n">cameras</span><span class="o">=</span><span class="p">[</span><span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="p">(</span><span class="mi">1280</span><span class="p">,</span> <span class="mi">720</span><span class="p">),</span> <span class="n">intrinsics</span><span class="o">=</span><span class="n">my_calibrated_intrinsics</span><span class="p">,</span> <span class="n">pose</span><span class="o">=...</span><span class="p">,</span>
-<a id="__codelineno-14-13" name="__codelineno-14-13" href="#__codelineno-14-13"></a>                        <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})],</span>
-<a id="__codelineno-14-14" name="__codelineno-14-14" href="#__codelineno-14-14"></a>    <span class="n">lighting</span><span class="o">=</span><span class="n">Alternatives</span><span class="p">(</span>                                           <span class="c1"># chosen per renderer, see "Ranked alternatives"</span>
-<a id="__codelineno-14-15" name="__codelineno-14-15" href="#__codelineno-14-15"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">(</span><span class="n">dome</span><span class="o">=</span><span class="n">DomeLight</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"hdri/studio.exr"</span><span class="p">),</span> <span class="n">lights</span><span class="o">=</span><span class="p">())),</span>
-<a id="__codelineno-14-16" name="__codelineno-14-16" href="#__codelineno-14-16"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">(</span><span class="n">background</span><span class="o">=</span><span class="n">Background</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"hdri/studio.exr"</span><span class="p">),</span> <span class="n">dome</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-14-17" name="__codelineno-14-17" href="#__codelineno-14-17"></a>                                <span class="n">lights</span><span class="o">=</span><span class="p">[</span><span class="n">DistantLight</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">,</span> <span class="n">illuminance</span><span class="o">=</span><span class="mf">5e4</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mf">0.</span><span class="p">)])),</span>
-<a id="__codelineno-14-18" name="__codelineno-14-18" href="#__codelineno-14-18"></a>    <span class="p">),</span>
-<a id="__codelineno-14-19" name="__codelineno-14-19" href="#__codelineno-14-19"></a><span class="p">)</span>
-<a id="__codelineno-14-20" name="__codelineno-14-20" href="#__codelineno-14-20"></a>
-<a id="__codelineno-14-21" name="__codelineno-14-21" href="#__codelineno-14-21"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># render defaults to the same backend (fused)</span>
-<a id="__codelineno-14-22" name="__codelineno-14-22" href="#__codelineno-14-22"></a>
-<a id="__codelineno-14-23" name="__codelineno-14-23" href="#__codelineno-14-23"></a>
-<a id="__codelineno-14-24" name="__codelineno-14-24" href="#__codelineno-14-24"></a><span class="k">class</span><span class="w"> </span><span class="nc">PickPlace</span><span class="p">(</span><span class="n">TaskNode</span><span class="p">):</span>                                          <span class="c1"># reward / termination / success as one node</span>
-<a id="__codelineno-14-25" name="__codelineno-14-25" href="#__codelineno-14-25"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
-<a id="__codelineno-14-26" name="__codelineno-14-26" href="#__codelineno-14-26"></a>        <span class="n">lifted</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"mug"</span><span class="p">][</span><span class="s2">"root_pose"</span><span class="p">][:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">0.9</span>
-<a id="__codelineno-14-27" name="__codelineno-14-27" href="#__codelineno-14-27"></a>        <span class="k">return</span> <span class="n">TaskSignals</span><span class="p">(</span><span class="n">reward</span><span class="o">=</span><span class="n">lifted</span> <span class="o">*</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">terminated</span><span class="o">=</span><span class="n">lifted</span> <span class="o">&amp;</span> <span class="kc">False</span><span class="p">,</span> <span class="n">success</span><span class="o">=</span><span class="n">lifted</span><span class="p">)</span>
-<a id="__codelineno-14-28" name="__codelineno-14-28" href="#__codelineno-14-28"></a>
-<a id="__codelineno-14-29" name="__codelineno-14-29" href="#__codelineno-14-29"></a>
-<a id="__codelineno-14-30" name="__codelineno-14-30" href="#__codelineno-14-30"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span>
-<a id="__codelineno-14-31" name="__codelineno-14-31" href="#__codelineno-14-31"></a>    <span class="n">JointStateNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"arm_state"</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">),</span>
-<a id="__codelineno-14-32" name="__codelineno-14-32" href="#__codelineno-14-32"></a>    <span class="n">CameraNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"front_cam"</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="s2">"front"</span><span class="p">),</span>
-<a id="__codelineno-14-33" name="__codelineno-14-33" href="#__codelineno-14-33"></a>    <span class="n">EEFPoseController</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"eef"</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="s2">"right_tcp"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"delta"</span><span class="p">,</span> <span class="n">frame</span><span class="o">=</span><span class="s2">"base"</span><span class="p">),</span>
-<a id="__codelineno-14-34" name="__codelineno-14-34" href="#__codelineno-14-34"></a>                                                   <span class="c1"># built-in IK if the backend has one, else PyRoki;</span>
-<a id="__codelineno-14-35" name="__codelineno-14-35" href="#__codelineno-14-35"></a>                                                   <span class="c1"># solver="portable" for identical targets everywhere</span>
-<a id="__codelineno-14-36" name="__codelineno-14-36" href="#__codelineno-14-36"></a>    <span class="n">PickPlace</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">300</span><span class="p">),</span>
-<a id="__codelineno-14-37" name="__codelineno-14-37" href="#__codelineno-14-37"></a><span class="p">])</span>                                                 <span class="c1"># info["success"] is promoted to the top level</span>
-<a id="__codelineno-14-38" name="__codelineno-14-38" href="#__codelineno-14-38"></a><span class="n">context</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<a id="__codelineno-14-39" name="__codelineno-14-39" href="#__codelineno-14-39"></a>
-<a id="__codelineno-14-40" name="__codelineno-14-40" href="#__codelineno-14-40"></a><span class="c1"># Same task, photoreal frames: physics stays in MJWarp, cameras rendered by a remote Blender</span>
-<a id="__codelineno-14-41" name="__codelineno-14-41" href="#__codelineno-14-41"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span>
-<a id="__codelineno-14-42" name="__codelineno-14-42" href="#__codelineno-14-42"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="s2">"tcp://localhost:7701"</span><span class="p">,</span> <span class="n">render_mask</span><span class="o">=</span><span class="n">first_two_envs</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">ObjectSpec</span><span class="p">,</span> <span class="n">CameraSpec</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">Uniform</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Alternatives</span><span class="p">,</span> <span class="n">Alternative</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">,</span> <span class="n">DomeLight</span><span class="p">,</span> <span class="n">Background</span><span class="p">,</span> <span class="n">DistantLight</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">make_world</span><span class="p">,</span> <span class="n">make_env</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">JointStateNode</span><span class="p">,</span> <span class="n">CameraNode</span><span class="p">,</span> <span class="n">TaskNode</span><span class="p">,</span> <span class="n">TaskSignals</span>
+<a id="__codelineno-11-5" name="__codelineno-11-5" href="#__codelineno-11-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.controllers</span><span class="w"> </span><span class="kn">import</span> <span class="n">EEFPoseController</span>
+<a id="__codelineno-11-6" name="__codelineno-11-6" href="#__codelineno-11-6"></a>
+<a id="__codelineno-11-7" name="__codelineno-11-7" href="#__codelineno-11-7"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span>
+<a id="__codelineno-11-8" name="__codelineno-11-8" href="#__codelineno-11-8"></a>    <span class="n">control_dt</span><span class="o">=</span><span class="mi">1</span> <span class="o">/</span> <span class="mi">15</span><span class="p">,</span>
+<a id="__codelineno-11-9" name="__codelineno-11-9" href="#__codelineno-11-9"></a>    <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">asset</span><span class="o">=</span><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"robots/tianji_marvin_wuji.usd"</span><span class="p">))],</span>
+<a id="__codelineno-11-10" name="__codelineno-11-10" href="#__codelineno-11-10"></a>    <span class="n">objects</span><span class="o">=</span><span class="p">[</span><span class="n">ObjectSpec</span><span class="p">(</span><span class="s2">"mug"</span><span class="p">,</span> <span class="n">asset</span><span class="o">=</span><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"objects/mug.glb"</span><span class="p">),</span>             <span class="c1"># glTF keeps PBR</span>
+<a id="__codelineno-11-11" name="__codelineno-11-11" href="#__codelineno-11-11"></a>                        <span class="n">pose</span><span class="o">=</span><span class="n">Uniform</span><span class="p">(</span><span class="o">...</span><span class="p">),</span> <span class="n">mass</span><span class="o">=</span><span class="n">Uniform</span><span class="p">(</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">),</span> <span class="n">resample_on</span><span class="o">=</span><span class="s2">"reset"</span><span class="p">)],</span>
+<a id="__codelineno-11-12" name="__codelineno-11-12" href="#__codelineno-11-12"></a>    <span class="n">cameras</span><span class="o">=</span><span class="p">[</span><span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="p">(</span><span class="mi">1280</span><span class="p">,</span> <span class="mi">720</span><span class="p">),</span> <span class="n">intrinsics</span><span class="o">=</span><span class="n">my_calibrated_intrinsics</span><span class="p">,</span> <span class="n">pose</span><span class="o">=...</span><span class="p">,</span>
+<a id="__codelineno-11-13" name="__codelineno-11-13" href="#__codelineno-11-13"></a>                        <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})],</span>
+<a id="__codelineno-11-14" name="__codelineno-11-14" href="#__codelineno-11-14"></a>    <span class="n">lighting</span><span class="o">=</span><span class="n">Alternatives</span><span class="p">(</span>                                           <span class="c1"># chosen per renderer, see "Ranked alternatives"</span>
+<a id="__codelineno-11-15" name="__codelineno-11-15" href="#__codelineno-11-15"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">(</span><span class="n">dome</span><span class="o">=</span><span class="n">DomeLight</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"hdri/studio.exr"</span><span class="p">),</span> <span class="n">lights</span><span class="o">=</span><span class="p">())),</span>
+<a id="__codelineno-11-16" name="__codelineno-11-16" href="#__codelineno-11-16"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">(</span><span class="n">background</span><span class="o">=</span><span class="n">Background</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"hdri/studio.exr"</span><span class="p">),</span> <span class="n">dome</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-11-17" name="__codelineno-11-17" href="#__codelineno-11-17"></a>                                <span class="n">lights</span><span class="o">=</span><span class="p">[</span><span class="n">DistantLight</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">,</span> <span class="n">illuminance</span><span class="o">=</span><span class="mf">5e4</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mf">0.</span><span class="p">)])),</span>
+<a id="__codelineno-11-18" name="__codelineno-11-18" href="#__codelineno-11-18"></a>    <span class="p">),</span>
+<a id="__codelineno-11-19" name="__codelineno-11-19" href="#__codelineno-11-19"></a><span class="p">)</span>
+<a id="__codelineno-11-20" name="__codelineno-11-20" href="#__codelineno-11-20"></a>
+<a id="__codelineno-11-21" name="__codelineno-11-21" href="#__codelineno-11-21"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">64</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>   <span class="c1"># render defaults to the same backend (fused)</span>
+<a id="__codelineno-11-22" name="__codelineno-11-22" href="#__codelineno-11-22"></a>
+<a id="__codelineno-11-23" name="__codelineno-11-23" href="#__codelineno-11-23"></a>
+<a id="__codelineno-11-24" name="__codelineno-11-24" href="#__codelineno-11-24"></a><span class="k">class</span><span class="w"> </span><span class="nc">PickPlace</span><span class="p">(</span><span class="n">TaskNode</span><span class="p">):</span>                                          <span class="c1"># reward / termination / success as one node</span>
+<a id="__codelineno-11-25" name="__codelineno-11-25" href="#__codelineno-11-25"></a>    <span class="k">def</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">state</span><span class="p">):</span>
+<a id="__codelineno-11-26" name="__codelineno-11-26" href="#__codelineno-11-26"></a>        <span class="n">lifted</span> <span class="o">=</span> <span class="n">state</span><span class="p">[</span><span class="s2">"mug"</span><span class="p">][</span><span class="s2">"root_pose"</span><span class="p">][:,</span> <span class="mi">2</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mf">0.9</span>
+<a id="__codelineno-11-27" name="__codelineno-11-27" href="#__codelineno-11-27"></a>        <span class="k">return</span> <span class="n">TaskSignals</span><span class="p">(</span><span class="n">reward</span><span class="o">=</span><span class="n">lifted</span> <span class="o">*</span> <span class="mf">1.0</span><span class="p">,</span> <span class="n">terminated</span><span class="o">=</span><span class="n">lifted</span> <span class="o">&amp;</span> <span class="kc">False</span><span class="p">,</span> <span class="n">success</span><span class="o">=</span><span class="n">lifted</span><span class="p">)</span>
+<a id="__codelineno-11-28" name="__codelineno-11-28" href="#__codelineno-11-28"></a>
+<a id="__codelineno-11-29" name="__codelineno-11-29" href="#__codelineno-11-29"></a>
+<a id="__codelineno-11-30" name="__codelineno-11-30" href="#__codelineno-11-30"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span>
+<a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a>    <span class="n">JointStateNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"arm_state"</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">),</span>
+<a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a>    <span class="n">CameraNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"front_cam"</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="s2">"front"</span><span class="p">),</span>
+<a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a>    <span class="n">EEFPoseController</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"eef"</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="s2">"right_tcp"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"delta"</span><span class="p">,</span> <span class="n">frame</span><span class="o">=</span><span class="s2">"base"</span><span class="p">),</span>
+<a id="__codelineno-11-34" name="__codelineno-11-34" href="#__codelineno-11-34"></a>                                                   <span class="c1"># built-in IK if the backend has one, else PyRoki;</span>
+<a id="__codelineno-11-35" name="__codelineno-11-35" href="#__codelineno-11-35"></a>                                                   <span class="c1"># solver="portable" for identical targets everywhere</span>
+<a id="__codelineno-11-36" name="__codelineno-11-36" href="#__codelineno-11-36"></a>    <span class="n">PickPlace</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">300</span><span class="p">),</span>
+<a id="__codelineno-11-37" name="__codelineno-11-37" href="#__codelineno-11-37"></a><span class="p">])</span>                                                 <span class="c1"># info["success"] is promoted to the top level</span>
+<a id="__codelineno-11-38" name="__codelineno-11-38" href="#__codelineno-11-38"></a><span class="n">context</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<a id="__codelineno-11-39" name="__codelineno-11-39" href="#__codelineno-11-39"></a>
+<a id="__codelineno-11-40" name="__codelineno-11-40" href="#__codelineno-11-40"></a><span class="c1"># Same task, photoreal frames: physics stays in MJWarp, cameras rendered by a remote Blender</span>
+<a id="__codelineno-11-41" name="__codelineno-11-41" href="#__codelineno-11-41"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span>
+<a id="__codelineno-11-42" name="__codelineno-11-42" href="#__codelineno-11-42"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="s2">"tcp://localhost:7701"</span><span class="p">,</span> <span class="n">render_mask</span><span class="o">=</span><span class="n">first_two_envs</span><span class="p">)</span>
 </code></pre></div>
 <p><a id="roboverse"></a></p>
 <h2 id="14-lessons-from-roboverse">14. Lessons from RoboVerse<a class="headerlink" href="#14-lessons-from-roboverse" title="Permanent link">&para;</a></h2>
@@ -11625,15 +11707,15 @@ can force a documented path for verification.</p>
 <p><a id="plugins"></a></p>
 <h2 id="16-backend-plugins">16. Backend plugins<a class="headerlink" href="#16-backend-plugins" title="Permanent link">&para;</a></h2>
 <p>A new simulator (Drake, SAPIEN, MuJoCo Playground variants, a lab-internal engine) should be addable from an <strong>external package</strong>, with no change to the core and no fork. A plugin provides a <strong>physics role</strong> (a World, the handler of Section 2), a <strong>render role</strong> (a renderer), or both, plus whatever <strong>components</strong> each role supports; a physics role gets every generic node for free. The rule that keeps this honest: <strong>first-party backends are plugins too</strong>. They live in the same repository as the core, but each as its own package with its own heavy dependencies, registered through the same entry points as an outside plugin, so the plugin API can't fall behind what the built-in backends need:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>unienv-sim/                      # one repository
-<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a>  packages/
-<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a>    unienv-sim/                  # core: SceneSpec, asset IR, generic nodes, registry, conformance kit
-<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a>    unienv-sim-mujoco/           # first-party plugins: each its own pip package and entry point
-<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a>    unienv-sim-mjx/
-<a id="__codelineno-15-6" name="__codelineno-15-6" href="#__codelineno-15-6"></a>    unienv-sim-mjwarp/
-<a id="__codelineno-15-7" name="__codelineno-15-7" href="#__codelineno-15-7"></a>    unienv-sim-genesis/
-<a id="__codelineno-15-8" name="__codelineno-15-8" href="#__codelineno-15-8"></a>    unienv-sim-isaaclab/
-<a id="__codelineno-15-9" name="__codelineno-15-9" href="#__codelineno-15-9"></a>    unienv-sim-blender/          # render-only
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>unienv-sim/                      # one repository
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>  packages/
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>    unienv-sim/                  # core: SceneSpec, asset IR, generic nodes, registry, conformance kit
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a>    unienv-sim-mujoco/           # first-party plugins: each its own pip package and entry point
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a>    unienv-sim-mjx/
+<a id="__codelineno-12-6" name="__codelineno-12-6" href="#__codelineno-12-6"></a>    unienv-sim-mjwarp/
+<a id="__codelineno-12-7" name="__codelineno-12-7" href="#__codelineno-12-7"></a>    unienv-sim-genesis/
+<a id="__codelineno-12-8" name="__codelineno-12-8" href="#__codelineno-12-8"></a>    unienv-sim-isaaclab/
+<a id="__codelineno-12-9" name="__codelineno-12-9" href="#__codelineno-12-9"></a>    unienv-sim-blender/          # render-only
 </code></pre></div>
 <p>Keeping them in one repository means a change to a contract and every first-party plugin's adaptation land in one commit, and CI runs each plugin's conformance kit against the core it was changed with. Keeping them as separate packages means a user installs only the simulators they use, and a remote host installs only its own.</p>
 <p><img alt="Plugin discovery and resolution" src="img/plugin-discovery.svg" /></p>
@@ -11673,36 +11755,36 @@ can force a documented path for verification.</p>
 <p>Native nodes (Section 9) need no registry: they are ordinary classes that declare <code>backends = {...}</code>, imported by whoever uses them.</p>
 <h3 id="the-backend-spec">The backend spec<a class="headerlink" href="#the-backend-spec" title="Permanent link">&para;</a></h3>
 <p>The spec module must import nothing heavy, so <code>python -m unienv_sim backends</code> can list every installed backend, its version, its capabilities, components and contract support without importing Isaac Sim or Genesis. The simulator is imported only when <code>make_world</code> asks for it.</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a><span class="c1"># unienv_sim_drake/spec.py: imports only unienv_sim, never pydrake</span>
-<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">BackendSpec</span><span class="p">,</span> <span class="n">PhysicsRole</span><span class="p">,</span> <span class="n">RenderRole</span><span class="p">,</span> <span class="n">PhysicsCapabilities</span><span class="p">,</span> <span class="n">RenderCapabilities</span><span class="p">,</span> <span class="n">Hosting</span>
-<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>
-<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a><span class="n">BACKEND</span> <span class="o">=</span> <span class="n">BackendSpec</span><span class="p">(</span>
-<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"drake"</span><span class="p">,</span>
-<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>    <span class="n">physics</span><span class="o">=</span><span class="n">PhysicsRole</span><span class="p">(</span>
-<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>        <span class="n">world</span><span class="o">=</span><span class="s2">"unienv_sim_drake.world:DrakeWorld"</span><span class="p">,</span>        <span class="c1"># the handler; "module:attr", resolved lazily</span>
-<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>        <span class="n">world_type</span><span class="o">=</span><span class="s2">"world"</span><span class="p">,</span>                                 <span class="c1"># or "funcworld"</span>
-<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>        <span class="n">components</span><span class="o">=</span><span class="p">{</span><span class="s2">"Contact"</span><span class="p">:</span> <span class="s2">"unienv_sim_drake.components:Contact"</span><span class="p">},</span>
-<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>        <span class="n">overrides</span><span class="o">=</span><span class="p">{},</span>                                         <span class="c1"># e.g. {"LinkPose": "...:FastLinkPose"}</span>
-<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>        <span class="n">asset_targets</span><span class="o">=</span><span class="p">(</span><span class="s2">"drake_sdf"</span><span class="p">,</span> <span class="s2">"urdf"</span><span class="p">),</span>                  <span class="c1"># physics export: no visuals</span>
-<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>        <span class="n">capabilities</span><span class="o">=</span><span class="n">PhysicsCapabilities</span><span class="p">(</span><span class="n">parallel_envs</span><span class="o">=</span><span class="s2">"processes"</span><span class="p">,</span> <span class="n">devices</span><span class="o">=</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">,),</span>
-<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>                                         <span class="n">deterministic</span><span class="o">=</span><span class="s2">"per_process"</span><span class="p">),</span>
-<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>    <span class="p">),</span>
-<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>    <span class="n">render</span><span class="o">=</span><span class="n">RenderRole</span><span class="p">(</span>                                        <span class="c1"># omit for a physics-only backend</span>
-<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>        <span class="n">renderer</span><span class="o">=</span><span class="s2">"unienv_sim_drake.render:DrakeRenderer"</span><span class="p">,</span>
-<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>        <span class="n">asset_targets</span><span class="o">=</span><span class="p">(</span><span class="s2">"gltf"</span><span class="p">,),</span>                              <span class="c1"># visual export: no collision</span>
-<a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>        <span class="n">capabilities</span><span class="o">=</span><span class="n">RenderCapabilities</span><span class="p">(</span><span class="n">outputs</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"rgb"</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">,</span> <span class="s2">"seg_link"</span><span class="p">}),</span> <span class="n">batched</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-16-19" name="__codelineno-16-19" href="#__codelineno-16-19"></a>                                        <span class="n">material_channels</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"base_color"</span><span class="p">})),</span>
-<a id="__codelineno-16-20" name="__codelineno-16-20" href="#__codelineno-16-20"></a>    <span class="p">),</span>
-<a id="__codelineno-16-21" name="__codelineno-16-21" href="#__codelineno-16-21"></a>    <span class="n">contracts</span><span class="o">=</span><span class="p">{</span><span class="s2">"World"</span><span class="p">:</span> <span class="s2">"&gt;=1.0,&lt;2"</span><span class="p">,</span> <span class="s2">"Renderer"</span><span class="p">:</span> <span class="s2">"&gt;=1.0,&lt;2"</span><span class="p">,</span> <span class="s2">"Contact"</span><span class="p">:</span> <span class="s2">"&gt;=1.0,&lt;2"</span><span class="p">},</span>
-<a id="__codelineno-16-22" name="__codelineno-16-22" href="#__codelineno-16-22"></a>    <span class="n">hosting</span><span class="o">=</span><span class="n">Hosting</span><span class="p">(</span><span class="n">python</span><span class="o">=</span><span class="s2">"&gt;=3.10"</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="s2">"sim"</span><span class="p">,</span> <span class="n">docker</span><span class="o">=</span><span class="s2">"ghcr.io/me/drake-sim:1.2"</span><span class="p">),</span>
-<a id="__codelineno-16-23" name="__codelineno-16-23" href="#__codelineno-16-23"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># unienv_sim_drake/spec.py: imports only unienv_sim, never pydrake</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">BackendSpec</span><span class="p">,</span> <span class="n">PhysicsRole</span><span class="p">,</span> <span class="n">RenderRole</span><span class="p">,</span> <span class="n">PhysicsCapabilities</span><span class="p">,</span> <span class="n">RenderCapabilities</span><span class="p">,</span> <span class="n">Hosting</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">BACKEND</span> <span class="o">=</span> <span class="n">BackendSpec</span><span class="p">(</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a>    <span class="n">name</span><span class="o">=</span><span class="s2">"drake"</span><span class="p">,</span>
+<a id="__codelineno-13-6" name="__codelineno-13-6" href="#__codelineno-13-6"></a>    <span class="n">physics</span><span class="o">=</span><span class="n">PhysicsRole</span><span class="p">(</span>
+<a id="__codelineno-13-7" name="__codelineno-13-7" href="#__codelineno-13-7"></a>        <span class="n">world</span><span class="o">=</span><span class="s2">"unienv_sim_drake.world:DrakeWorld"</span><span class="p">,</span>        <span class="c1"># the handler; "module:attr", resolved lazily</span>
+<a id="__codelineno-13-8" name="__codelineno-13-8" href="#__codelineno-13-8"></a>        <span class="n">world_type</span><span class="o">=</span><span class="s2">"world"</span><span class="p">,</span>                                 <span class="c1"># or "funcworld"</span>
+<a id="__codelineno-13-9" name="__codelineno-13-9" href="#__codelineno-13-9"></a>        <span class="n">components</span><span class="o">=</span><span class="p">{</span><span class="s2">"Contact"</span><span class="p">:</span> <span class="s2">"unienv_sim_drake.components:Contact"</span><span class="p">},</span>
+<a id="__codelineno-13-10" name="__codelineno-13-10" href="#__codelineno-13-10"></a>        <span class="n">overrides</span><span class="o">=</span><span class="p">{},</span>                                         <span class="c1"># e.g. {"LinkPose": "...:FastLinkPose"}</span>
+<a id="__codelineno-13-11" name="__codelineno-13-11" href="#__codelineno-13-11"></a>        <span class="n">asset_targets</span><span class="o">=</span><span class="p">(</span><span class="s2">"drake_sdf"</span><span class="p">,</span> <span class="s2">"urdf"</span><span class="p">),</span>                  <span class="c1"># physics export: no visuals</span>
+<a id="__codelineno-13-12" name="__codelineno-13-12" href="#__codelineno-13-12"></a>        <span class="n">capabilities</span><span class="o">=</span><span class="n">PhysicsCapabilities</span><span class="p">(</span><span class="n">parallel_envs</span><span class="o">=</span><span class="s2">"processes"</span><span class="p">,</span> <span class="n">devices</span><span class="o">=</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">,),</span>
+<a id="__codelineno-13-13" name="__codelineno-13-13" href="#__codelineno-13-13"></a>                                         <span class="n">deterministic</span><span class="o">=</span><span class="s2">"per_process"</span><span class="p">),</span>
+<a id="__codelineno-13-14" name="__codelineno-13-14" href="#__codelineno-13-14"></a>    <span class="p">),</span>
+<a id="__codelineno-13-15" name="__codelineno-13-15" href="#__codelineno-13-15"></a>    <span class="n">render</span><span class="o">=</span><span class="n">RenderRole</span><span class="p">(</span>                                        <span class="c1"># omit for a physics-only backend</span>
+<a id="__codelineno-13-16" name="__codelineno-13-16" href="#__codelineno-13-16"></a>        <span class="n">renderer</span><span class="o">=</span><span class="s2">"unienv_sim_drake.render:DrakeRenderer"</span><span class="p">,</span>
+<a id="__codelineno-13-17" name="__codelineno-13-17" href="#__codelineno-13-17"></a>        <span class="n">asset_targets</span><span class="o">=</span><span class="p">(</span><span class="s2">"gltf"</span><span class="p">,),</span>                              <span class="c1"># visual export: no collision</span>
+<a id="__codelineno-13-18" name="__codelineno-13-18" href="#__codelineno-13-18"></a>        <span class="n">capabilities</span><span class="o">=</span><span class="n">RenderCapabilities</span><span class="p">(</span><span class="n">outputs</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"rgb"</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">,</span> <span class="s2">"seg_link"</span><span class="p">}),</span> <span class="n">batched</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-13-19" name="__codelineno-13-19" href="#__codelineno-13-19"></a>                                        <span class="n">material_channels</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"base_color"</span><span class="p">})),</span>
+<a id="__codelineno-13-20" name="__codelineno-13-20" href="#__codelineno-13-20"></a>    <span class="p">),</span>
+<a id="__codelineno-13-21" name="__codelineno-13-21" href="#__codelineno-13-21"></a>    <span class="n">contracts</span><span class="o">=</span><span class="p">{</span><span class="s2">"World"</span><span class="p">:</span> <span class="s2">"&gt;=1.0,&lt;2"</span><span class="p">,</span> <span class="s2">"Renderer"</span><span class="p">:</span> <span class="s2">"&gt;=1.0,&lt;2"</span><span class="p">,</span> <span class="s2">"Contact"</span><span class="p">:</span> <span class="s2">"&gt;=1.0,&lt;2"</span><span class="p">},</span>
+<a id="__codelineno-13-22" name="__codelineno-13-22" href="#__codelineno-13-22"></a>    <span class="n">hosting</span><span class="o">=</span><span class="n">Hosting</span><span class="p">(</span><span class="n">python</span><span class="o">=</span><span class="s2">"&gt;=3.10"</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="s2">"sim"</span><span class="p">,</span> <span class="n">docker</span><span class="o">=</span><span class="s2">"ghcr.io/me/drake-sim:1.2"</span><span class="p">),</span>
+<a id="__codelineno-13-23" name="__codelineno-13-23" href="#__codelineno-13-23"></a><span class="p">)</span>
 </code></pre></div>
-<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-17-1" name="__codelineno-17-1" href="#__codelineno-17-1"></a><span class="c1"># pyproject.toml of the plugin</span>
-<a id="__codelineno-17-2" name="__codelineno-17-2" href="#__codelineno-17-2"></a><span class="k">[project.entry-points.</span><span class="s2">"unienv_sim.backends"</span><span class="k">]</span>
-<a id="__codelineno-17-3" name="__codelineno-17-3" href="#__codelineno-17-3"></a><span class="n">drake</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"unienv_sim_drake.spec:BACKEND"</span>
-<a id="__codelineno-17-4" name="__codelineno-17-4" href="#__codelineno-17-4"></a>
-<a id="__codelineno-17-5" name="__codelineno-17-5" href="#__codelineno-17-5"></a><span class="k">[project.optional-dependencies]</span>
-<a id="__codelineno-17-6" name="__codelineno-17-6" href="#__codelineno-17-6"></a><span class="n">sim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"drake&gt;=1.40"</span><span class="p">]</span><span class="w">          </span><span class="c1"># heavy part: only in the env that actually hosts the simulator</span>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="c1"># pyproject.toml of the plugin</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="k">[project.entry-points.</span><span class="s2">"unienv_sim.backends"</span><span class="k">]</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">drake</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"unienv_sim_drake.spec:BACKEND"</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="k">[project.optional-dependencies]</span>
+<a id="__codelineno-14-6" name="__codelineno-14-6" href="#__codelineno-14-6"></a><span class="n">sim</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"drake&gt;=1.40"</span><span class="p">]</span><span class="w">          </span><span class="c1"># heavy part: only in the env that actually hosts the simulator</span>
 </code></pre></div>
 <h3 id="resolution-rules">Resolution rules<a class="headerlink" href="#resolution-rules" title="Permanent link">&para;</a></h3>
 <table>
@@ -11759,7 +11841,7 @@ can force a documented path for verification.</p>
 <p>There are three kinds of contract. The <strong>World interface</strong> (Section 2) is the one every physics backend must meet and the only thing generic nodes depend on. The <strong>renderer interface</strong> is the one every render backend must meet. Each <strong>component kind</strong> (<code>Contact</code>, <code>BodyProperties</code>, <code>VisualMaterials</code>, ...) has its own. A contract is a <code>Protocol</code> class plus a written spec of spaces, metadata keys, lifecycle phases and edge cases (mask handling, both reload stages, NaN before the first step), versioned with semantic versioning: a minor version adds optional fields or keys, a major version changes meaning. The core supports the current and previous major version of each contract for one release cycle.</p>
 <h3 id="conformance-kit">Conformance kit<a class="headerlink" href="#conformance-kit" title="Permanent link">&para;</a></h3>
 <p><code>pip install unienv-sim[conformance]</code> provides a pytest plugin that turns the core's own verification into something any backend author runs:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-18-1" name="__codelineno-18-1" href="#__codelineno-18-1"></a>pytest --pyargs unienv_sim.conformance --backend drake --report conformance-drake.json
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>pytest --pyargs unienv_sim.conformance --backend drake --report conformance-drake.json
 </code></pre></div>
 <ul>
 <li><strong>World interface</strong> (physics role): state round trips (write then read), masks, canonical ordering against the asset IR, both reload stages, then the generic nodes' own tests on top of it.</li>
@@ -11795,7 +11877,7 @@ can force a documented path for verification.</p>
 </tr>
 <tr>
 <td>Per episode</td>
-<td>The SceneSpec, the hashes of the resolved assets, the per-env seeds, the physics and render backends with their versions, and the outcome.</td>
+<td>The SceneSpec, the build report (including asset identity and licences), the per-env seeds, the physics and render backends with their versions, and the outcome.</td>
 </tr>
 <tr>
 <td>Images</td>
@@ -11819,22 +11901,24 @@ can force a documented path for verification.</p>
 </ul>
 <p><a id="repo"></a></p>
 <h2 id="18-repository-and-engineering">18. Repository and engineering<a class="headerlink" href="#18-repository-and-engineering" title="Permanent link">&para;</a></h2>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-19-1" name="__codelineno-19-1" href="#__codelineno-19-1"></a>unienv-sim/
-<a id="__codelineno-19-2" name="__codelineno-19-2" href="#__codelineno-19-2"></a>  packages/
-<a id="__codelineno-19-3" name="__codelineno-19-3" href="#__codelineno-19-3"></a>    unienv-sim/src/unienv_sim/
-<a id="__codelineno-19-4" name="__codelineno-19-4" href="#__codelineno-19-4"></a>      scene/          SceneSpec, specs, distributions, slots
-<a id="__codelineno-19-5" name="__codelineno-19-5" href="#__codelineno-19-5"></a>      assets/         asset IR, importers (USD, URDF, MJCF, glTF), exporters, cache, parity checks
-<a id="__codelineno-19-6" name="__codelineno-19-6" href="#__codelineno-19-6"></a>      state/          state spaces, the compatibility rule, forward kinematics
-<a id="__codelineno-19-7" name="__codelineno-19-7" href="#__codelineno-19-7"></a>      world/          World and Renderer interfaces, make_world, pairing and sync, render pipeline
-<a id="__codelineno-19-8" name="__codelineno-19-8" href="#__codelineno-19-8"></a>      nodes/          generic nodes, task base, recording
-<a id="__codelineno-19-9" name="__codelineno-19-9" href="#__codelineno-19-9"></a>      controllers/    standard controller definition, PyRoki / cuRobo solvers
-<a id="__codelineno-19-10" name="__codelineno-19-10" href="#__codelineno-19-10"></a>      components/     component contracts (Contact, IMU, BodyProperties, Deformables, Particles, VisualMaterials)
-<a id="__codelineno-19-11" name="__codelineno-19-11" href="#__codelineno-19-11"></a>      viz/            viz API, overlay rasterizer, viser viewer
-<a id="__codelineno-19-12" name="__codelineno-19-12" href="#__codelineno-19-12"></a>      plugins/        BackendSpec, registry, entry points
-<a id="__codelineno-19-13" name="__codelineno-19-13" href="#__codelineno-19-13"></a>      conformance/    pytest plugin, reference scenes and assets
-<a id="__codelineno-19-14" name="__codelineno-19-14" href="#__codelineno-19-14"></a>    unienv-sim-mujoco/    unienv-sim-mjwarp/    unienv-sim-genesis/
-<a id="__codelineno-19-15" name="__codelineno-19-15" href="#__codelineno-19-15"></a>    unienv-sim-isaaclab/  unienv-sim-blender/   unienv-sim-mjx/
-<a id="__codelineno-19-16" name="__codelineno-19-16" href="#__codelineno-19-16"></a>  docs/
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-16-1" name="__codelineno-16-1" href="#__codelineno-16-1"></a>unienv-sim/
+<a id="__codelineno-16-2" name="__codelineno-16-2" href="#__codelineno-16-2"></a>  packages/
+<a id="__codelineno-16-3" name="__codelineno-16-3" href="#__codelineno-16-3"></a>    unienv-sim/src/unienv_sim/
+<a id="__codelineno-16-4" name="__codelineno-16-4" href="#__codelineno-16-4"></a>      scene/          SceneSpec, specs, distributions, slots
+<a id="__codelineno-16-5" name="__codelineno-16-5" href="#__codelineno-16-5"></a>      assets/         asset IR, composition, importers, exporters, cache, parity checks
+<a id="__codelineno-16-6" name="__codelineno-16-6" href="#__codelineno-16-6"></a>      state/          state spaces, the compatibility rule, forward kinematics
+<a id="__codelineno-16-7" name="__codelineno-16-7" href="#__codelineno-16-7"></a>      world/          World and Renderer interfaces, make_world, pairing and sync, render pipeline
+<a id="__codelineno-16-8" name="__codelineno-16-8" href="#__codelineno-16-8"></a>      nodes/          generic nodes, task base, recording
+<a id="__codelineno-16-9" name="__codelineno-16-9" href="#__codelineno-16-9"></a>      controllers/    standard controller definition, PyRoki / cuRobo solvers
+<a id="__codelineno-16-10" name="__codelineno-16-10" href="#__codelineno-16-10"></a>      components/     component contracts (Contact, IMU, BodyProperties, Deformables, Particles, VisualMaterials)
+<a id="__codelineno-16-11" name="__codelineno-16-11" href="#__codelineno-16-11"></a>      viz/            viz API, overlay rasterizer, viser viewer
+<a id="__codelineno-16-12" name="__codelineno-16-12" href="#__codelineno-16-12"></a>      plugins/        BackendSpec, registry, entry points
+<a id="__codelineno-16-13" name="__codelineno-16-13" href="#__codelineno-16-13"></a>      conformance/    pytest plugin, reference scenes and assets
+<a id="__codelineno-16-14" name="__codelineno-16-14" href="#__codelineno-16-14"></a>    unienv-sim-mujoco/    unienv-sim-mjwarp/    unienv-sim-genesis/
+<a id="__codelineno-16-15" name="__codelineno-16-15" href="#__codelineno-16-15"></a>    unienv-sim-isaaclab/  unienv-sim-blender/   unienv-sim-mjx/
+<a id="__codelineno-16-16" name="__codelineno-16-16" href="#__codelineno-16-16"></a>    unienv-sim-assets/       versioned asset library and resolvers
+<a id="__codelineno-16-17" name="__codelineno-16-17" href="#__codelineno-16-17"></a>    unienv-sim-collection/   object catalogue and affordances
+<a id="__codelineno-16-18" name="__codelineno-16-18" href="#__codelineno-16-18"></a>  docs/
 </code></pre></div>
 <table>
 <thead>
@@ -11894,7 +11978,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Repository layout</td>
 <td>One repository per backend, or one repository with a package per backend</td>
-<td>Decided: one repository, <code>unienv-sim</code>, with a package per backend, all registered as plugins and released together. No code moves in from <code>unienv-genesis</code>, <code>unienv-mjwarp</code> or <code>unienv-isaacsim</code> until feature parity: the physics and rendering adaptors for those backends are done in <code>unienv-sim</code>.</td>
+<td>Decided: one <code>unienv-sim</code> monorepo, with core and a plugin package per backend. <code>unienv-sim-assets</code> owns the asset library, licence policy and resolver plugins; <code>unienv-sim-collection</code> owns the object catalogue. The portable asset IR and composition live in core.</td>
 </tr>
 <tr>
 <td>Default IK</td>
@@ -12084,7 +12168,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Storing hosted assets</td>
 <td>Ship IR and per-simulator exports, or only sources</td>
-<td>Decided: only source files plus a manifest (the per-backend source map, which may hold simulator-specific versions of one robot); IR and exports live in a local cache keyed by sources, converter, options and simulator version, with warm and prune commands and a configurable shared location.</td>
+<td>Decided: <code>unienv-sim-assets</code> resolves sources-only packages with manifests and digest pins. The verified local source store supports offline builds; derived IR and exports use separate, content-addressed entries under the same cache root.</td>
 </tr>
 <tr>
 <td>Feature parity</td>
@@ -12094,7 +12178,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Asset versions (our library)</td>
 <td>Unversioned, or semantic versions with checked rules</td>
-<td>Decided, as our asset library's own standard (its repository and tooling, not unienv-sim): <code>major.minor.revision</code>; a revision keeps kinematics, element structure and shapes (within max(1 cm, 2% of link size) Hausdorff and 5% volume) and may change textures, mesh detail and dynamics parameters within 5%; a minor may change visual geometry freely and collision elements as long as each link's collision union keeps its shape; a major is anything. Publishing computes the required bump and refuses a smaller one.</td>
+<td>Decided: <code>unienv-sim-assets</code> uses <code>major.minor.revision</code>, independent of the core manifest schema. A revision preserves kinematics, element structure and shape within tolerance; a minor preserves kinematics and each link's collision union within tolerance; a major has no compatibility guarantee.</td>
 </tr>
 </tbody>
 </table>
