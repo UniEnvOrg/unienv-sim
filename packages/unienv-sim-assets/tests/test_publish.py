@@ -36,6 +36,18 @@ class Project:
 
     def run(self, tree, output, *, backends=(), host_env=()):
         payload = {"schema": 1, "reports": [dict(r) for r in self.rows if r["backend"] in backends]}
+        if payload["reports"] and (tree / "composition.json").is_file():
+            from unienv_sim.assets import Asset
+
+            asset = Asset.load(tree)
+            for row in payload["reports"]:
+                evidence = row["evidence"]
+                if "part_selections" not in evidence and "realization" not in evidence:
+                    # Generic fake rows select canonical parts. Synthetic-native
+                    # rows below retain exactly what the real hook emitted.
+                    row["evidence"] = {**evidence, "part_selections": [
+                        {"part": list(path), "source_key": "*", "different": False, "links": links}
+                        for path, links in parity._recipe_links(asset, {link.name: link.name for link in asset.ir.links})]}
         write(output, payload)
         return payload
 
@@ -791,6 +803,7 @@ strict = false
             native = ConsistencyReport("composition", False, ("flange differs from graft",))
             handle = SimpleNamespace(consistency=native, selected_part_ir=lambda: asset.ir)
             _publication_evidence(audit, handle, {}, 0, assembled=True)
+            audit.evidence["part_selections"] = payload["reports"][0]["evidence"]["part_selections"]
             payload["reports"][0] = audit.result()
             write(output, payload)
         return payload
@@ -805,7 +818,7 @@ strict = false
 
 
 @pytest.mark.parametrize("scenario", ["variant", "within_tolerance", "missing_provenance",
-                                      "unrelated_geometry", "unattributed_geometry"])
+                                      "unrelated_geometry", "unattributed_geometry", "missing_near_part", "empty_links"])
 def test_g7_assembled_part_variant_is_scoped_to_its_graft_links(project, monkeypatch, scenario):
     """Real AssetHandle selection with a synthetic native snapshot (no simulator)."""
     from unienv_sim.assets import Asset
@@ -826,9 +839,11 @@ generated = {{tool = "fixture", version = "1", params = {{}}}}
 role = "arm"
 frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''' + provenance)
-    width = .0404 if scenario == "within_tolerance" else .06
+    width = .0404 if scenario in {"within_tolerance", "empty_links"} else .06
     (part / "variant.urdf").write_text(_box_urdf(width))
-    alternate_eef = scenario == "unattributed_geometry"
+    alternate_eef = scenario in {"unattributed_geometry", "missing_near_part"}
+    eef_width = .0404 if scenario == "missing_near_part" else .08 if alternate_eef else .04
+    include_eef = scenario != "empty_links"
     eef_variant = ({"attribution": 'modified = ["variant.urdf"]', "file_extra": '"variant.urdf" = "repo:variant.urdf"',
                     "sources": f'"*" = "model.urdf"\n"{key}" = {{file = "variant.urdf", strict = false}}'} if alternate_eef else {})
     eef_part = p.author(id=eef, kind="eef", name="model.urdf", xml=_box_urdf(.04), **eef_variant, extra='''[interface]
@@ -837,13 +852,15 @@ frames.mount = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 frames.tcp = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''' + (provenance if alternate_eef else ""))
     if alternate_eef:
-        (eef_part / "variant.urdf").write_text(_box_urdf(.08))
+        (eef_part / "variant.urdf").write_text(_box_urdf(eef_width))
+    other = f', gripper = "{eef}@1.0.0"' if include_eef else ''
+    mounts = '{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }' if include_eef else ''
     p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
 root = "arm"
-parts = {{ arm = "{arm}@1.0.0", gripper = "{eef}@1.0.0" }}
-mounts = [{{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }}]
+parts = {{ arm = "{arm}@1.0.0"{other} }}
+mounts = [{mounts}]
 ''')
-    p.stage(arm, eef, robot)
+    p.stage(arm, eef, robot) if include_eef else p.stage(arm, robot)
 
     def runner(tree, output, *, backends=(), host_env=()):
         if backends:
@@ -852,7 +869,9 @@ mounts = [{{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }}]
             handle.prepare()
             sizes = {link.name: link.collisions[0].geometry.size for link in handle.selected_part_ir().links if link.collisions}
             if asset.composition is not None:
-                assert sizes["base"][0] == width and sizes["g_base"][0] == (.08 if alternate_eef else .04)
+                assert sizes["base"][0] == width
+                if include_eef:
+                    assert sizes["g_base"][0] == eef_width
                 if scenario == "unrelated_geometry":
                     sizes["g_base"] = (.08, .04, .04)
             model = {"geoms": {name: [{"type": "box", "size": tuple(x / 2 for x in size), "position": (0., 0., 0.),
@@ -863,6 +882,8 @@ mounts = [{{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }}]
             if alternate_eef and asset.composition is not None:
                 # A complete geometry witness cannot explain a deviation whose source was not recorded.
                 audit.evidence["part_selections"] = [part for part in audit.evidence["part_selections"] if part["part"] == ["arm"]]
+            if scenario == "empty_links" and asset.composition is not None:
+                audit.evidence["part_selections"][0]["links"] = {}
             if handle.provenance is not None:
                 audit.evidence["asset_selection"] = {key: handle.provenance.to_metadata()}
             p.rows[2] = audit.result()
@@ -892,5 +913,16 @@ mounts = [{{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }}]
         if scenario == "missing_provenance":
             assert "without variant provenance" in assembly["gates"]["G7"]["detail"]
         else:
-            expected_selected = "passed" if alternate_eef else "failed"
-            assert row["evidence"]["selected_representation"]["selected"]["status"] == expected_selected
+            observed = row["evidence"]["selected_representation"]
+            expected_selected = "passed" if alternate_eef or scenario == "empty_links" else "failed"
+            assert observed["selected"]["status"] == expected_selected
+            if scenario == "missing_near_part":
+                assert reports[eef]["parity"]["mjx"]["status"] == "passed"
+                assert "Missing part_selections for gripper" in assembly["gates"]["G7"]["detail"]
+                with pytest.raises(ValueError, match="verification gates"):
+                    p.publish()
+            if scenario == "empty_links":
+                assert observed["canonical"]["status"] == "passed"
+                assert "non-empty graft links" in assembly["gates"]["G7"]["detail"]
+                with pytest.raises(ValueError, match="verification gates"):
+                    p.publish()

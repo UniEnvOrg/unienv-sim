@@ -148,20 +148,67 @@ def _geometry_only_items(items):
     return bool(items) and all(item.get("status") == "failed" and item.get("check") in checks for item in items)
 
 
-def _part_variants(evidence, resolve_part):
+def _recipe_links(asset, links, path=()):
+    """The canonical recipe owns the expected part paths and graft links."""
+    if asset.composition is None:
+        return
+    by_part = {}
+    for outer, local in links.items():
+        if local in asset.composition_names:
+            name, inner = asset.composition_names[local]
+            by_part.setdefault(name, {})[outer] = inner
+    for name, part in asset.composition.parts.items():
+        child, owned = (*path, name), by_part.get(name, {})
+        yield child, owned
+        yield from _recipe_links(part, owned, child)
+
+
+def _part_selection_errors(selections, expected):
+    if not isinstance(selections, list):
+        return ["Missing part_selections for the assembled recipe"]
+    seen, errors = set(), []
+    for row in selections:
+        path = row.get("part") if isinstance(row, dict) else None
+        if not isinstance(path, list) or not path or not all(isinstance(name, str) for name in path):
+            errors.append("Malformed part path in part_selections")
+            continue
+        part = tuple(path)
+        if part in seen or part not in expected:
+            errors.append(f"Unexpected or repeated part_selections entry for {'/'.join(part)}")
+            continue
+        seen.add(part)
+        if not row.get("links") or row["links"] != expected[part]:
+            errors.append(f"Part selection {'/'.join(part)} must record its non-empty graft links")
+        if "source_key" not in row or row["source_key"] is not None and not _described(row["source_key"]):
+            errors.append(f"Malformed source key in part_selections for {'/'.join(part)}")
+        if type(row.get("different")) is not bool:
+            errors.append(f"Missing canonical comparison in part_selections for {'/'.join(part)}")
+    if missing := expected.keys() - seen:
+        errors.append("Missing part_selections for " + ", ".join("/".join(path) for path in sorted(missing)))
+    return errors
+
+
+def _part_variants(selections, resolve_part):
     """Use the runner's actual selections, not another round of source selection."""
     used, changed_links, errors = [], set(), []
     changed = False
-    for selection in evidence.get("part_selections", []):
+    for selection in selections:
         path, key = tuple(selection["part"]), selection["source_key"]
         if key in (None, "*"):
+            if selection.get("different"):
+                errors.append(f"Selected part {'/'.join(path)} differs from canonical without variant provenance")
             continue
-        ref, declarations, findings, findings_errors = resolve_part(path)
+        ref, sources, declarations, findings, findings_errors = resolve_part(path)
+        if key not in sources:
+            errors.append(f"Selected part {'/'.join(path)} has no physics source {key!r}")
+            continue
         errors.extend(f"{'/'.join(path)}: {error}" for error in findings_errors)
         if key not in findings:
+            if selection.get("different") and not findings_errors:
+                errors.append(f"Selected part {'/'.join(path)} source {key!r} differs from canonical without variant provenance")
             continue
         variant = findings[key]
-        changed |= variant["changed"]
+        changed |= variant["changed"] or selection["different"]
         links = sorted(outer for outer, inner in selection["links"].items() if inner in variant["links"])
         used.append({"part": list(path), "ref": ref, "variant": key, "provenance": declarations[key], "links": links})
         if variant["geometry_only"]:
@@ -199,6 +246,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
         errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
     triage = spec.parity.get("triage", {})
     rows, exercised = {}, set()
+    expected_parts = dict(_recipe_links(asset, {link.name: link.name for link in asset.ir.links})) if resolve_part else {}
     strict_diffs = {key: list(result.problems) for key, result in asset.consistency.items()
                     if isinstance(spec.sources.get(key), dict) and spec.sources[key].get("strict") is False and result.problems} if asset else {}
     for backend, report in reports.items():
@@ -249,6 +297,20 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
         canonical_check = measured.get("canonical", {})
         witnessed = (selected_check.get("status") == "passed" and bool(selected_check.get("measurements"))
                      and canonical_check.get("status") in {"passed", "failed"} and bool(canonical_check.get("measurements")))
+        used, part_changed, links = [], False, set()
+        part_selections = evidence.get("part_selections")
+        # A genuine pre-build refusal has no selected handles; only the
+        # existing refusal rules can admit it, never the variant waiver.
+        built = report.get("checks", {}).get("native_build", {}).get("passed")
+        if resolve_part is not None and (raw in PASS or built or physics or measured or "part_selections" in evidence):
+            part_errors = _part_selection_errors(part_selections, expected_parts)
+            if not part_errors:
+                used, part_changed, links, part_errors = _part_variants(part_selections, resolve_part)
+            if part_errors:
+                errors.extend(f"{backend}: {error}" for error in part_errors)
+                invalid_evidence = True
+            if used:
+                evidence["part_variants"] = used
         if key in variants:
             variant = variants[key]
             evidence["variant_differences"] = variant["differences"]
@@ -267,12 +329,6 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
                     status = "passed"
 
         elif resolve_part is not None:
-            used, part_changed, links, part_errors = _part_variants(evidence, resolve_part)
-            if used:
-                evidence["part_variants"] = used
-            if part_errors:
-                errors.extend(f"{backend}: {error}" for error in part_errors)
-                invalid_evidence = True
             if witnessed and canonical_check["status"] == "failed":
                 explained = (_part_geometry_items(canonical_check["items"], links, asset)
                              and (not items and status in PASS or _part_geometry_items(items, links, asset)))

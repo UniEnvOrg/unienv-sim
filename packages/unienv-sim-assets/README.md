@@ -161,8 +161,11 @@ needs provenance even if strict source checks are enabled. The sidecar shows
 native collision measurements against both canonical and selected IR, even
 within tolerance. A beyond-tolerance geometry-only variant is an approximation
 only when the native comparison agrees with it and no unrelated check fails.
-For assembled recipes, `evidence.part_variants` lists the actual part paths,
-exact refs, selected variant keys, provenance, and affected graft links. An
+For assembled recipes, loaded rows record every recipe part with non-empty
+link ownership, even when deviations are within tolerance. A supplied whole
+robot still records ownership, but does not claim it loaded separate part
+sources. `evidence.part_variants` lists the actual part paths, exact refs,
+selected variant keys, provenance, and affected graft links. An
 assembly can report a geometry-only approximation without a top-level variant
 if every deviation is explained by those measured part variants.
 Composition rows show the adapter's native realization check and differences,

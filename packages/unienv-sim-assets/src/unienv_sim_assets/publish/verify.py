@@ -272,7 +272,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
                                                      store.read_json(root / "manifest.json")["sources"])
                             findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
-                            return ref, declarations, findings, errors
+                            return ref, part.manifest.sources, declarations, findings, errors
 
                         def loaded_gate():
                             nonlocal rows
