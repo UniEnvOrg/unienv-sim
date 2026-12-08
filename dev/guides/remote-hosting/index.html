@@ -1509,7 +1509,23 @@
   
 </li>
         
-          <li class="md-nav__item">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stream-camera-observations-over-wi-fi-or-wan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stream camera observations over Wi-Fi or WAN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measured-control-step-overhead" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1517,11 +1533,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -8764,7 +8775,23 @@
   
 </li>
         
-          <li class="md-nav__item">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#stream-camera-observations-over-wi-fi-or-wan" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stream camera observations over Wi-Fi or WAN
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measured-control-step-overhead" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8772,11 +8799,6 @@
       
     </span>
   </a>
-  
-</li>
-        
-      </ul>
-    </nav>
   
 </li>
       
@@ -8918,7 +8940,92 @@ sends a provider ID and JSON data; it cannot send an import path, function,
 class, or serialized code. Providers must be trusted locally installed code.
 They cannot change the frozen canonical scene. Their private state is not
 restored by L1 checkpoint or physics-free episode replay.</p>
-<h3 id="measured-control-step-overhead">Measured control-step overhead<a class="headerlink" href="#measured-control-step-overhead" title="Permanent link">&para;</a></h3>
+<h2 id="stream-camera-observations-over-wi-fi-or-wan">Stream camera observations over Wi-Fi or WAN<a class="headerlink" href="#stream-camera-observations-over-wi-fi-or-wan" title="Permanent link">&para;</a></h2>
+<p>If a task environment is served over <a href="https://github.com/UniEnvOrg/UniEnv/blob/2912819/docs/guides/remote-execution.md#ordered-sensor-stream-codecs-opt-in">UniEnv <code>RemoteEnv</code></a>, negotiate codecs on <code>RemoteClient</code>, <strong>not</strong> on <code>HostConfig</code>. Ordered <code>step()</code>, <code>reset()</code> and <code>reload()</code> replies can use <code>stream_codecs</code>; direct <code>render()</code> calls and latest-wins subscriptions cannot.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_interface.remote</span><span class="w"> </span><span class="kn">import</span> <span class="n">RemoteClient</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">with</span> <span class="n">RemoteClient</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">address</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">stream_codecs</span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>        <span class="s2">"image"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codec"</span><span class="p">:</span> <span class="s2">"h264"</span><span class="p">,</span> <span class="s2">"encoder"</span><span class="p">:</span> <span class="s2">"auto"</span><span class="p">,</span> <span class="s2">"qp"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"wrist"</span><span class="p">]},</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>        <span class="s2">"depth"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"codec"</span><span class="p">:</span> <span class="s2">"depth-mm"</span><span class="p">,</span> <span class="s2">"sources"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"wrist"</span><span class="p">]},</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="p">},</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a><span class="p">)</span> <span class="k">as</span> <span class="n">client</span><span class="p">:</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">client</span><span class="o">.</span><span class="n">negotiated_stream_codecs</span><span class="p">)</span>
+</code></pre></div>
+<p><code>sources</code> matches <code>CameraNode</code> camera names exactly, with one codec per sensor kind. H.264 is lossy; <code>encoder="auto"</code> tries NVENC and falls back to libx264 (<code>"cpu"</code> skips the GPU probe). Each batched camera leaf uses <strong>one mosaic</strong>, not one encoder per environment. Install <code>unienv[stream-video]</code> (Python 3.12+) for H.264 and <code>unienv[lossless]</code> for the Zstandard codecs on both peers. For stateless lossy RGB, use <code>compress={"image": "jpeg:90"}</code>. This can also encode eligible RGB leaves not handled by an ordered codec, including on fallback; leave it off if those leaves must stay exact.</p>
+<table>
+<thead>
+<tr>
+<th>Link</th>
+<th>Starting settings</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wired LAN</td>
+<td>Keep raw/adaptive stateless lossless defaults. Add a temporal codec only if it helps a measured bottleneck.</td>
+</tr>
+<tr>
+<td>Wi-Fi</td>
+<td>Try H.264 for RGB, or bit-exact <code>rgb-delta</code> when color must be preserved. Try bit-exact <code>depth-xor</code> on a mostly static depth camera; compare with stateless lossless for a moving camera.</td>
+</tr>
+<tr>
+<td>Constrained WAN</td>
+<td>Request only the cameras and passes the client needs; cut resolution or cadence before adding more streams. Use H.264 and, if acceptable, <code>depth-mm</code> (stateless) or <code>depth-mm-delta</code> (fewer bytes on some traces). Keep segmentation stateless.</td>
+</tr>
+</tbody>
+</table>
+<p>The <code>depth-mm</code> codecs encode float32 metres as uint16 millimetres, with up to 0.5 mm rounding plus float32 rounding. They preserve positive infinity and fall back rather than clip invalid or out-of-range depth (finite range 0–65.534 m). Budget for bigger reset and key frames as well as network round-trip time; compression does not reduce RTT.</p>
+<p><strong>Measured example.</strong> Replaying the MuJoCo FR3 codec audit traces through UniEnv <code>2912819</code> over TCP loopback, one camera leaf per reply. These are mean reply sizes and median client decode times (including reply reconstruction), not network latency. The loopback could not be shaped without privileges. The single-camera frames are 640×480; the mosaic contains sixteen 128×128 frames.</p>
+<table>
+<thead>
+<tr>
+<th>Camera / codec</th>
+<th style="text-align: right;">KiB/reply</th>
+<th style="text-align: right;">Decode p50 (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wrist RGB / stateless Zstandard</td>
+<td style="text-align: right;">50.7</td>
+<td style="text-align: right;">1.20</td>
+</tr>
+<tr>
+<td>Wrist RGB / JPEG 90</td>
+<td style="text-align: right;">17.5</td>
+<td style="text-align: right;">2.54</td>
+</tr>
+<tr>
+<td>Wrist RGB / <code>rgb-delta</code></td>
+<td style="text-align: right;">21.5</td>
+<td style="text-align: right;">0.74</td>
+</tr>
+<tr>
+<td>Wrist RGB / H.264 libx264</td>
+<td style="text-align: right;">1.7</td>
+<td style="text-align: right;">1.58</td>
+</tr>
+<tr>
+<td>Batched wrist RGB / H.264 libx264 mosaic</td>
+<td style="text-align: right;">3.1</td>
+<td style="text-align: right;">3.40</td>
+</tr>
+<tr>
+<td>Fixed depth / stateless Zstandard → <code>depth-xor</code></td>
+<td style="text-align: right;">160.0 → 30.3</td>
+<td style="text-align: right;">2.15 → 6.46</td>
+</tr>
+<tr>
+<td>Wrist depth / <code>depth-xor</code> → <code>depth-mm</code></td>
+<td style="text-align: right;">460.8 → 24.9</td>
+<td style="text-align: right;">8.25 → 2.69</td>
+</tr>
+</tbody>
+</table>
+<p>At 20 Mbit/s, the wrist depth payloads alone take about 189 ms versus 10 ms to send, before decode or RTT. In the separate codec audit, NVENC used 0.6–1.7 KiB of RGB payload per step across these traces at roughly JPEG-90 fidelity; that excludes framing and uses different quality settings. See the <a href="https://github.com/UniEnvOrg/UniEnv/blob/2912819/docs/guides/remote-execution.md#choosing-a-codec-by-link-and-sensor">upstream benchmark</a> for modeled link-rate comparisons.</p>
+<h2 id="measured-control-step-overhead">Measured control-step overhead<a class="headerlink" href="#measured-control-step-overhead" title="Permanent link">&para;</a></h2>
 <p>One MuJoCo 4.0.1 CPU world in a local host process on an Intel Xeon Gold 6154, four solver workers (one
 for the single row), one 20 ms physics tick per control step. The same delta
 actuator action, joint-state and link-pose nodes ran either in the task process
