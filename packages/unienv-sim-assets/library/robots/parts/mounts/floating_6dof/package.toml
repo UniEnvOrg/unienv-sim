@@ -1,0 +1,20 @@
+id = "robots/parts/mounts/floating_6dof"
+version = "1.0.0"
+kind = "mount"
+
+[interface]
+role = "mount"
+frames.parent = { link = "world", pose = [0, 0, 0, 1, 0, 0, 0] }
+frames.child = { link = "yaw_link", pose = [0, 0, 0, 1, 0, 0, 0] }
+
+[sources]
+"*" = "floating_6dof.xml"
+
+[files]
+"floating_6dof.xml" = "repo:files/floating_6dof.xml"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[parity]
+backends = "all"

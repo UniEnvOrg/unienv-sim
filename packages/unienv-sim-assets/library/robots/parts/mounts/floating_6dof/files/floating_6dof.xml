@@ -1,0 +1,50 @@
+<!-- A near-massless 6-DoF position stage for mounting an end effector.
+     The world root is fixed; moving links carry small, positive inertia and
+     no geometry. Rotations are local X, Y, then Z from base to child. -->
+<mujoco model="floating_6dof">
+  <compiler angle="radian"/>
+  <default>
+    <default class="linear">
+      <joint type="slide" range="-0.5 0.5"/>
+      <position kp="4500" kv="75" ctrlrange="-0.5 0.5" forcerange="-100 100"/>
+    </default>
+    <default class="angular">
+      <joint type="hinge" range="-3.141592653589793 3.141592653589793"/>
+      <position kp="200" kv="2" ctrlrange="-3.141592653589793 3.141592653589793" forcerange="-20 20"/>
+    </default>
+  </default>
+  <worldbody>
+    <body name="x_link">
+      <inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/>
+      <joint name="x" class="linear" axis="1 0 0"/>
+      <body name="y_link">
+        <inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/>
+        <joint name="y" class="linear" axis="0 1 0"/>
+        <body name="z_link">
+          <inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/>
+          <joint name="z" class="linear" axis="0 0 1"/>
+          <body name="roll_link">
+            <inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/>
+            <joint name="roll" class="angular" axis="1 0 0"/>
+            <body name="pitch_link">
+              <inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/>
+              <joint name="pitch" class="angular" axis="0 1 0" range="-1.45 1.45"/>
+              <body name="yaw_link">
+                <inertial pos="0 0 0" mass="0.001" diaginertia="1e-6 1e-6 1e-6"/>
+                <joint name="yaw" class="angular" axis="0 0 1"/>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="x" class="linear" joint="x"/>
+    <position name="y" class="linear" joint="y"/>
+    <position name="z" class="linear" joint="z"/>
+    <position name="roll" class="angular" joint="roll"/>
+    <position name="pitch" class="angular" joint="pitch" ctrlrange="-1.45 1.45"/>
+    <position name="yaw" class="angular" joint="yaw"/>
+  </actuator>
+</mujoco>
