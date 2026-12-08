@@ -202,7 +202,6 @@ class BlenderRenderer(Renderer):
         s.render.resolution_percentage = 100
         s.render.threads_mode = 'FIXED'
         s.render.threads = self._threads
-        s.render.use_persistent_data = True
         s.render.film_transparent = True
         s.view_settings.view_transform = 'Standard'
         s.view_settings.look = 'None'
