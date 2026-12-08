@@ -692,6 +692,42 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     _assert_tree(world.state(), expected)
 
 
+def test_batch_checkpoint_immediately_after_reset_restores_unsolved_observations(world_factory):
+    from unienv_sim import make_env
+    from unienv_sim.conformance.scenes import arm_scene, contact_scene
+    from unienv_sim.nodes import ForceTorqueNode
+    from unienv_sim_genesis.components import Contact
+
+    world = world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2)
+    points = Contact(world, "touch", "box", points=4)
+    native_force = Contact(world, "loads", "box", native_force=True)
+    wrench = ForceTorqueNode(world, "cut", mount=("arm", "lower"), impl="generic")
+    env = make_env(world, [points, native_force, wrench])
+
+    def observe():
+        return {"touch": points.get_observation(), "loads": native_force.get_observation(),
+                "cut": wrench.get_observation()}
+
+    try:
+        env.reset()
+        packet = world.native_state()
+        initial = observe()
+        assert all(np.isnan(host(a)).all() for node in initial.values() for a in node.values())
+        for _ in range(80):
+            world.step()
+        assert np.isfinite(host(points.get_observation()["points"])).any()
+        assert np.isfinite(host(wrench.get_observation()["wrench"])).all()
+        world.write_native_state(packet)
+        for node, values in observe().items():
+            for name, value in values.items():
+                np.testing.assert_array_equal(host(value), host(initial[node][name]))
+        world.step()
+        assert np.isfinite(host(points.get_observation()["net_force"])).all()
+        assert np.isfinite(host(wrench.get_observation()["wrench"])).all()
+    finally:
+        env.close()
+
+
 def test_checkpoint_layout_error_is_cached_as_a_native_only_refusal(world_factory, monkeypatch):
     from unienv_sim.conformance.scenes import contact_scene
     from unienv_sim.errors import UnsupportedError

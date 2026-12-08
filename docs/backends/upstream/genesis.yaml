@@ -269,9 +269,10 @@
     The [Nyx renderer guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/nyx_renderer.html)
     and [SDK changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html) describe
     shared camera rendering. Installed gs-nyx 0.1.12 nyx_py_renderer.pyi documents public replace_scene and
-    BridgeSceneDesc. The plugin does not expose the SDK handle publicly. Only a dome edit binds the version-checked
-    bridge (camera._shared_metadata, renderer._renderer and the documented exporter._entity_uuid_pairs) and caches
-    its scene references. DynamicTexture buffers cannot be rebound by this route, so those dome edits refuse.
+    BridgeSceneDesc. The plugin does not expose the SDK handle publicly. The first dome edit lazily binds the
+    version-checked bridge (camera._shared_metadata, renderer._renderer and the documented
+    exporter._entity_uuid_pairs) and caches its scene references. This one-time setup uses host metadata only;
+    scenes without dome edits never bind it. DynamicTexture buffers cannot be rebound by this route, so those edits refuse.
     Drawing uses the existing per-environment transform hook, which also invalidates that camera's cache; the adapter
     does not read or write the plugin's stale flag. Fixed-slot edits keep the plugin's own cache invalidation and sync.
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}

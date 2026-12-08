@@ -5,7 +5,7 @@ For native settings, see the generated [Genesis](native-options/genesis.md) opti
 `unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It targets Genesis 1.5.0 on Python 3.12 or newer.
 
 ```bash
-pip install -e "packages/unienv-sim-genesis[sim]"     # genesis-world >= 1.5.0, < 1.6
+pip install -e "packages/unienv-sim-genesis[sim]"     # genesis-world == 1.5.0
 pip install -e "packages/unienv-sim-genesis[batch]"   # optional: the Madrona batch renderer
 pip install -e "packages/unienv-sim-genesis[nyx]"     # optional: the Nyx path tracer
 ```
