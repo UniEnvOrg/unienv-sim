@@ -277,3 +277,10 @@
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
   recheck_when: The legacy scene binding or native zero-refinement support changes, or Lab exposes an explicit smooth-shading config.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
+- feature: render.ovrtx.deformable_visibility
+  rung: approximated
+  fallback: Use fused Warp for two-sided cloth depth where cloth IDs are not required.
+  reason: The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX deformable rendering, but not two-sided accuracy for changing meshes. Installed OVRTXRenderer binds world-space USD point updates; the adapter authors the canonical triangles and doubleSided for cloth. A strongly curved indexed state write yielded 20,915 OVRTX hits versus 56,223 Warp hits, with matching depth at the common cloth hits and holes independent of shading mode and a larger USD extent.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  recheck_when: OVRTX honors two-sided USD visibility across deforming triangles and front and back views agree with canonical ray intersections after indexed vertex writes.
+  probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
