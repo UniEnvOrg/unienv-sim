@@ -42,7 +42,7 @@ def _record(*, num_envs=1, steps=2, deformables=(), lighting=None, resolution=(4
     env = make_env(world, [])
     try:
         env.reset()
-        base = plain(_build_metadata(world))
+        base = plain(_build_metadata(world, canonical=True))
         base['scene'] = scene.to_dict()
         sample = world.sampled_scene().values
         soft = {}
