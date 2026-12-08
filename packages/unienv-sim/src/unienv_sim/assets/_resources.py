@@ -51,7 +51,7 @@ def references(ir):
 
 
 def dependencies(path):
-    """Direct, local side files referred to by glTF, OBJ/MTL and COLLADA."""
+    """Local side files, including the composed document closure for MJCF."""
     suffix = path.suffix.lower()
     if suffix in (".gltf", ".glb"):
         if suffix == ".gltf":
@@ -89,6 +89,8 @@ def dependencies(path):
                     args = shlex.split(value, comments=True)
                     if args:
                         yield args[-1]
+    elif suffix in {".mjcf", ".xml"}:
+        yield from _mjcf_files(path)
     elif suffix == ".dae":
         from xml.etree import ElementTree as ET
 
@@ -97,7 +99,89 @@ def dependencies(path):
                 yield unquote(node.text.strip())
 
 
-def resource_files(path):
+# MuJoCo 4.1 XML schema and xml_native_reader.cc (Asset, OneSkin, OneTexture,
+# OneMesh and OneFlexcomp). Keep file-valued attributes, not named-asset links.
+_MJCF_FILE_DIR = {"mesh": "meshdir", "flexcomp": "meshdir", "texture": "texturedir",
+                  "hfield": "assetdir", "skin": "assetdir"}
+_MJCF_TEXTURE_FILES = ("file", "fileback", "filedown", "filefront", "fileleft", "fileright", "fileup")
+
+
+def _mjcf_files(path, *, missing=False):
+    from xml.etree import ElementTree as ET
+
+    def xml(file):
+        try:
+            return ET.parse(file).getroot()
+        except (FileNotFoundError, ET.ParseError):
+            return None  # The importer owns source diagnostics.
+
+    def local(name):
+        return name and ("://" not in name or name.startswith("file://"))
+
+    def filename(name):
+        return unquote(urlsplit(name).path) if name.startswith("file://") else name
+
+    def absolute(file):
+        return Path(os.path.abspath(file))
+
+    path = absolute(path)
+    root = xml(path)
+    if root is None or root.tag.lower() not in {"mujoco", "mujocoinclude"}:
+        return
+    pending, models, files = [(path, root)], set(), set()
+    while pending:
+        model, document = pending.pop()
+        if model.resolve() in models:
+            continue
+        models.add(model.resolve())
+        base = model.parent
+        included, compiler, assets = set(), {}, []
+
+        def walk(node, directory):
+            kind = node.tag.lower()
+            if kind == "include" and local(name := node.get("file")):
+                # The native parser tries the model directory first, then the
+                # including file's directory (which can change at each include).
+                first = absolute(base / filename(name))
+                if missing:
+                    files.add(first)  # Detect creation of a higher-precedence include in the digest cache.
+                chosen = first if first.is_file() else absolute(directory / filename(name))
+                files.add(chosen)
+                real = chosen.resolve()
+                if real not in included:
+                    included.add(real)
+                    if (included_xml := xml(chosen)) is not None:
+                        for child in included_xml:
+                            walk(child, chosen.parent)
+                return
+            if kind == "compiler":
+                compiler.update(node.attrib)
+            elif kind == "model" and local(name := node.get("file")):
+                child = absolute(base / filename(name))
+                files.add(child)
+                if (child_xml := xml(child)) is not None:
+                    pending.append((child, child_xml))
+            elif kind in _MJCF_FILE_DIR:
+                attrs = _MJCF_TEXTURE_FILES if kind == "texture" else ("file",)
+                assets.extend((kind, filename(name)) for attr in attrs if local(name := node.get(attr)))
+            for child in node:
+                walk(child, directory)
+
+        walk(document, base)
+        for kind, name in assets:
+            directory = compiler.get(_MJCF_FILE_DIR[kind]) or compiler.get("assetdir", "")
+            authored = absolute(base / directory / name)
+            if compiler.get("strippath") == "true":
+                stripped = absolute(base / directory / Path(name).name)
+                files.add(stripped)
+                if missing or authored.is_file():
+                    files.add(authored)
+            else:
+                files.add(authored)
+    yield from (str(file) for file in sorted(files - {path}))
+
+
+def resource_files(path, *, _missing_precedence=False):
     """Map lexical paths (for portable copying) to the files read there."""
     path = Path(os.path.abspath(path))
     todo, visited = [path], {}
@@ -107,7 +191,9 @@ def resource_files(path):
             continue
         visited[item] = item.resolve()
         if item.is_file():
-            todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in dependencies(item))
+            refs = (_mjcf_files(item, missing=_missing_precedence) if item.suffix.lower() in {".xml", ".mjcf"}
+                    else dependencies(item))
+            todo.extend(Path(os.path.abspath(item.parent / ref)) for ref in refs)
     return visited
 
 
@@ -116,7 +202,7 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import file_hash
 
-    manifest = cache.entry(root, f"2:{path}") if root is not None else None
+    manifest = cache.entry(root, f"4:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
         try:
@@ -131,7 +217,7 @@ def _resource_hashes(path, root):
     # Dependency enumeration reads the source too. Don't retain a digest
     # after a concurrent edit that could have changed the dependency graph.
     started = time_ns()
-    for relative, file in sorted(resource_files(path).items()):
+    for relative, file in sorted(resource_files(path, _missing_precedence=True).items()):
         state = cache.snapshot(relative) if manifest else None
         try:
             digest = file_hash(file)
@@ -151,6 +237,19 @@ def fingerprint(ir, *, resource_cache=None):
     for ref in sorted(references(ir)):
         path = resolve(ir, ref)
         for relative, digest in _resource_hashes(path, resource_cache):
+            h.update(os.path.relpath(relative, path.parent).encode())
+            h.update(b"missing\0" if digest is None else bytes.fromhex(digest))
+    return h.hexdigest()
+
+
+def source_fingerprint(path, ir):
+    """Hash a build source, its dependency closure, and the imported geometry bytes."""
+    from ._stat_cache import cache_dir
+
+    cache = cache_dir("composition-resources")
+    h = sha256(fingerprint(ir, resource_cache=cache).encode())
+    if path is not None:
+        for relative, digest in _resource_hashes(path, cache):
             h.update(os.path.relpath(relative, path.parent).encode())
             h.update(b"missing\0" if digest is None else bytes.fromhex(digest))
     return h.hexdigest()

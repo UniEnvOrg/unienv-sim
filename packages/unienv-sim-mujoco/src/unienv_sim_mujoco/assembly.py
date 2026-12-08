@@ -22,6 +22,7 @@ class Visual:
     part: object
     prefix: str
     root_name: str
+    wrapper_name: str
     # (geom ids, canonical body ids), bound after compile
     ids: tuple = ()
     body_map: dict = None
@@ -29,7 +30,7 @@ class Visual:
 
     def body_name(self, link: str) -> str:
         source = self.body_map.get(link, link)
-        return self.prefix + ("root" if source == self.root_name else source)
+        return self.prefix + (self.wrapper_name if source == self.root_name else source)
 
 
 def attach_visual(parent, path, part, handle, *, pose=None):
@@ -46,11 +47,14 @@ def attach_visual(parent, path, part, handle, *, pose=None):
         geom.contype = geom.conaffinity = 0
     scale_spec(spec, part.scale, part.key)
     placement = {} if pose is None else {"pos": pose.position, "quat": pose.quat}
-    wrapper = parent.worldbody.add_body(name=prefix + "root", **placement)
+    wrapper_name = "root"
+    while spec.body(wrapper_name) is not None and wrapper_name != spec.worldbody.name:
+        wrapper_name += ":"
+    wrapper = parent.worldbody.add_body(name=prefix + wrapper_name, **placement)
     parent.attach(spec, prefix=prefix, frame=wrapper.add_frame())
     body_map = {canonical: source for source, canonical in handle.body_map.items()
                 if spec.body(source) is not None and spec.body(canonical) is None}
-    return Visual(part, prefix, spec.worldbody.name, body_map=body_map,
+    return Visual(part, prefix, spec.worldbody.name, wrapper_name, body_map=body_map,
                   generated_geom_names=path != handle.source_path)
 
 
@@ -64,13 +68,19 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
         prefix = f"__entity{len(parts)}:"
         handle = physics_assets[key]
         scale = sampled_scale(key, values, backend)
-        part = part_factory(key, entity, scale_ir(handle.ir, scale, preserve_density=True), prefix, prefix + "root", slot, choice, fixed,
+        # Keep the scene wrapper outside the authored link-name namespace.
+        wrapper = prefix + "root"
+        names = {link.name for link in handle.ir.links} | set(handle.body_map)
+        while wrapper.removeprefix(prefix) in names:
+            wrapper += ":"
+        part = part_factory(key, entity, scale_ir(handle.ir, scale, preserve_density=True), prefix, wrapper, slot, choice, fixed,
                     present=present, scale=scale)
         parts[key] = part
         if not present:
             return part
         if not render_only:
-            path = handle.file("mjcf")
+            composition = handle.composition
+            path = None if composition is not None and composition.realization == "verbatim" else handle.file("mjcf")
             attach_physics(spec, path, part, pose, handle, backend=backend)
         if "render" in roles:
             visual = visual_assets[key].file("mjcf")

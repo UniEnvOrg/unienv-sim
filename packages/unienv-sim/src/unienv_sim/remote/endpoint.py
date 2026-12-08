@@ -29,7 +29,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 18
+WIRE_VERSION = 19
 
 
 class MainThread:

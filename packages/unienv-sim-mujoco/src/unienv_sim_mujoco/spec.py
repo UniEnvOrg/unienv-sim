@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from unienv_sim.assets.loss_policy import register_verbatim_asset
+from unienv_sim.assets.loss_policy import register_verbatim_asset, register_verbatim_composition
 from unienv_sim.plugins import BackendSpec, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
 
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS, SCALAR_CHANNELS
@@ -29,6 +29,7 @@ _SENSORS = ("IMU", "ForceTorque", "JointTorque", "Range")
 
 
 register_verbatim_asset("mujoco", "physics", "mjcf")
+register_verbatim_composition("mujoco", "physics", "mjcf")
 
 BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
