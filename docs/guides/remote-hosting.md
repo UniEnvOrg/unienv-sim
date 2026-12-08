@@ -130,7 +130,48 @@ class, or serialized code. Providers must be trusted locally installed code.
 They cannot change the frozen canonical scene. Their private state is not
 restored by L1 checkpoint or physics-free episode replay.
 
-### Measured control-step overhead
+## Stream camera observations over Wi-Fi or WAN
+
+If a task environment is served over [UniEnv `RemoteEnv`](https://github.com/UniEnvOrg/UniEnv/blob/2912819/docs/guides/remote-execution.md#ordered-sensor-stream-codecs-opt-in), negotiate codecs on `RemoteClient`, **not** on `HostConfig`. Ordered `step()`, `reset()` and `reload()` replies can use `stream_codecs`; direct `render()` calls and latest-wins subscriptions cannot.
+
+```python
+from unienv_interface.remote import RemoteClient
+
+with RemoteClient.connect(
+    address,
+    stream_codecs={
+        "image": {"codec": "h264", "encoder": "auto", "qp": 20, "sources": ["wrist"]},
+        "depth": {"codec": "depth-mm", "sources": ["wrist"]},
+    },
+) as client:
+    print(client.negotiated_stream_codecs)
+```
+
+`sources` matches `CameraNode` camera names exactly, with one codec per sensor kind. H.264 is lossy; `encoder="auto"` tries NVENC and falls back to libx264 (`"cpu"` skips the GPU probe). Each batched camera leaf uses **one mosaic**, not one encoder per environment. Install `unienv[stream-video]` (Python 3.12+) for H.264 and `unienv[lossless]` for the Zstandard codecs on both peers. For stateless lossy RGB, use `compress={"image": "jpeg:90"}`. This can also encode eligible RGB leaves not handled by an ordered codec, including on fallback; leave it off if those leaves must stay exact.
+
+| Link | Starting settings |
+| --- | --- |
+| Wired LAN | Keep raw/adaptive stateless lossless defaults. Add a temporal codec only if it helps a measured bottleneck. |
+| Wi-Fi | Try H.264 for RGB, or bit-exact `rgb-delta` when color must be preserved. Try bit-exact `depth-xor` on a mostly static depth camera; compare with stateless lossless for a moving camera. |
+| Constrained WAN | Request only the cameras and passes the client needs; cut resolution or cadence before adding more streams. Use H.264 and, if acceptable, `depth-mm` (stateless) or `depth-mm-delta` (fewer bytes on some traces). Keep segmentation stateless. |
+
+The `depth-mm` codecs encode float32 metres as uint16 millimetres, with up to 0.5 mm rounding plus float32 rounding. They preserve positive infinity and fall back rather than clip invalid or out-of-range depth (finite range 0–65.534 m). Budget for bigger reset and key frames as well as network round-trip time; compression does not reduce RTT.
+
+**Measured example.** Replaying the MuJoCo FR3 codec audit traces through UniEnv `2912819` over TCP loopback, one camera leaf per reply. These are mean reply sizes and median client decode times (including reply reconstruction), not network latency. The loopback could not be shaped without privileges. The single-camera frames are 640×480; the mosaic contains sixteen 128×128 frames.
+
+| Camera / codec | KiB/reply | Decode p50 (ms) |
+| --- | ---: | ---: |
+| Wrist RGB / stateless Zstandard | 50.7 | 1.20 |
+| Wrist RGB / JPEG 90 | 17.5 | 2.54 |
+| Wrist RGB / `rgb-delta` | 21.5 | 0.74 |
+| Wrist RGB / H.264 libx264 | 1.7 | 1.58 |
+| Batched wrist RGB / H.264 libx264 mosaic | 3.1 | 3.40 |
+| Fixed depth / stateless Zstandard → `depth-xor` | 160.0 → 30.3 | 2.15 → 6.46 |
+| Wrist depth / `depth-xor` → `depth-mm` | 460.8 → 24.9 | 8.25 → 2.69 |
+
+At 20 Mbit/s, the wrist depth payloads alone take about 189 ms versus 10 ms to send, before decode or RTT. In the separate codec audit, NVENC used 0.6–1.7 KiB of RGB payload per step across these traces at roughly JPEG-90 fidelity; that excludes framing and uses different quality settings. See the [upstream benchmark](https://github.com/UniEnvOrg/UniEnv/blob/2912819/docs/guides/remote-execution.md#choosing-a-codec-by-link-and-sensor) for modeled link-rate comparisons.
+
+## Measured control-step overhead
 
 One MuJoCo 4.0.1 CPU world in a local host process on an Intel Xeon Gold 6154, four solver workers (one
 for the single row), one 20 ms physics tick per control step. The same delta
