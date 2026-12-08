@@ -12,7 +12,7 @@ url = "github:elpis-lab/YCB_Dataset"
 rev = "9e8c6488a2ff673d9aa48a91492fb89423c1b106"
 path = "ycb"
 mount = "."
-include = ["cracker_box.xml", "cracker_box/textured.obj", "cracker_box/textured.mtl", "cracker_box/texture_map.png", "cracker_box/textured_coacd_0.stl", "cracker_box/textured_coacd_1.stl"]
+include = ["cracker_box/textured.obj", "cracker_box/textured.mtl", "cracker_box/texture_map.png", "cracker_box/textured_coacd_0.stl", "cracker_box/textured_coacd_1.stl"]
 
 [[external]]
 name = "license"
@@ -22,10 +22,21 @@ path = "."
 mount = "."
 include = ["LICENSE"]
 
+[files]
+"cracker_box.xml" = "repo:cracker_box.xml"
+
 [licenses]
 "cracker_box/**" = "CC-BY-4.0"
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv selects the upstream textured MJCF and includes the pinned dependencies without altering them."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the model wrapper only to author PBR scalar factors. Scan texture, original geometry, inertia and contact are unchanged."""
 notices = ["LICENSE"]
+modified = ["cracker_box.xml"]
+source_mjcf_sha256 = "fac258cbc3777f748afbb7078dcf6b85c4ef364c2f7cae61883dc49d1d465487"
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Pinned YCB scans (CC-BY-4.0), see attribution.text."
+
+[attribution.materials]
+cracker_box_material = { metallic = 0, roughness = 0.86, rationale = "Printed cardboard is a rough dielectric; upstream YCB scan is the base colour." }

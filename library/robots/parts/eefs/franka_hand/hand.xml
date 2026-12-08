@@ -1,5 +1,4 @@
 <mujoco model="franka_hand">
-  <!-- Derived from Menagerie hand.xml: neutral mount, package-relative mesh names, and E1 dual position drives with the upstream finger equality retained. -->
   <compiler angle="radian" autolimits="true" />
   <option integrator="implicitfast" />
   <default>
@@ -34,9 +33,9 @@
     </default>
   </default>
   <asset>
-    <material class="panda" name="white" rgba="1 1 1 1" />
-    <material class="panda" name="off_white" rgba="0.901961 0.921569 0.929412 1" />
-    <material class="panda" name="black" rgba="0.25 0.25 0.25 1" />
+    <material class="panda" name="white" rgba="1 1 1 1" metallic="0" roughness="0.4" />
+    <material class="panda" name="off_white" rgba="0.901961 0.921569 0.929412 1" metallic="0" roughness="0.43" />
+    <material class="panda" name="black" rgba="0.25 0.25 0.25 1" metallic="0" roughness="0.63" />
     <mesh name="hand_c" file="assets/hand.stl" />
     <mesh file="assets/hand_0.obj" />
     <mesh file="assets/hand_1.obj" />

@@ -43,3 +43,18 @@ kind = "mount"
 [attribution]
 "text" = "Illustrative Tianji stand by the UniEnv project, produced procedurally (including textures) in the legacy collection. Ships only in the gated non-commercial Marvin pilot. SOURCE.txt records the generation method and coordinate system."
 "notices" = ["LICENSE"]
+modified = ["model.xml"]
+material_input_sha256 = { "model.xml" = "f9dcec0f93ccf390830f934666c1297d65688e1b183514b28feb31d1d15d77cb" }
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Original procedural UniEnv colours, canvas and nameplate albedo from E4."
+
+[attribution.materials]
+anodized = { metallic = 0.72, roughness = 0.44, rationale = "Satin anodized metal." }
+zinc = { metallic = 0.85, roughness = 0.36, rationale = "Zinc-plated hardware." }
+fasteners = { metallic = 0.92, roughness = 0.43, rationale = "Exposed metal fasteners." }
+powdercoat = { metallic = 0, roughness = 0.58, rationale = "Dielectric powder-coat." }
+polymer = { metallic = 0, roughness = 0.58, rationale = "Moulded polymer." }
+rubber = { metallic = 0, roughness = 0.86, rationale = "Matte rubber." }
+canvas = { metallic = 0, roughness = 0.92, rationale = "Woven canvas, with the original procedural albedo." }
+nameplate = { metallic = 0, roughness = 0.47, rationale = "Satin printed finish and original procedural albedo." }

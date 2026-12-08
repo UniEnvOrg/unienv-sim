@@ -15,3 +15,11 @@ kind = "fixture"
 [attribution]
 text = "Original UniEnv synthetic drawer fixture. Uses analytic shapes and no meshes or materials from RoboCasa or other external collections."
 notices = ["LICENSE"]
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Original UniEnv authored cabinet, drawer and handle colours."
+
+[attribution.materials]
+cabinet = { metallic = 0, roughness = 0.71, rationale = "Satin coated wood cabinet; procedural UniEnv colour." }
+tray = { metallic = 0, roughness = 0.65, rationale = "Smoother sealed wood; procedural UniEnv colour." }
+handle = { metallic = 0.85, roughness = 0.35, rationale = "Satin brushed hardware; procedural UniEnv colour." }

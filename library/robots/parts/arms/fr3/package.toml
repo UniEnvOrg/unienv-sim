@@ -56,3 +56,16 @@ include = ["LICENSE", "assets/link0.stl", "assets/link1.stl", "assets/link2.stl"
 "notices" = ["LICENSE"]
 "modified" = ["assets/link0_0.obj", "assets/link0_1.obj", "assets/link0_2.obj", "assets/link0_3.obj", "assets/link0_4.obj", "assets/link0_5.obj", "assets/link0_6.obj", "assets/link1.obj", "assets/link2.obj", "assets/link3_0.obj", "assets/link3_1.obj", "assets/link4_0.obj", "assets/link4_1.obj", "assets/link5_0.obj", "assets/link5_1.obj", "assets/link5_2.obj", "assets/link6_0.obj", "assets/link6_1.obj", "assets/link6_2.obj", "assets/link6_3.obj", "assets/link6_4.obj", "assets/link6_5.obj", "assets/link6_6.obj", "assets/link6_7.obj", "assets/link7_0.obj", "assets/link7_1.obj", "assets/link7_2.obj", "assets/link7_3.obj", "fr3_arm.xml"]
 "source_sha256" = "8a2d8fdc9dd73b1226ca34de5517e7c7eb08b850b68c3d36d9e93b1b183b9b86"
+material_input_sha256 = { "fr3_arm.xml" = "091296bace64d76a16e1e94a8f7caf76b066a4ebae7127515a00647f2e2c25ba" }
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Retained colours from the respective pinned MuJoCo Menagerie model (Apache-2.0)."
+
+[attribution.materials]
+black = { metallic = 0, roughness = 0.52, rationale = "Dark polymer trim." }
+white = { metallic = 0, roughness = 0.38, rationale = "White coated housing." }
+red = { metallic = 0, roughness = 0.45, rationale = "Painted dielectric accent." }
+gray = { metallic = 0.55, roughness = 0.42, rationale = "Satin exposed grey hardware, conservatively mixed finish." }
+button_green = { metallic = 0, roughness = 0.42, rationale = "Pigmented polymer button." }
+button_red = { metallic = 0, roughness = 0.42, rationale = "Pigmented polymer button." }
+button_blue = { metallic = 0, roughness = 0.42, rationale = "Pigmented polymer button." }

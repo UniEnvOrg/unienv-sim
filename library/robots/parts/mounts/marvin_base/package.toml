@@ -30,4 +30,11 @@ kind = "mount"
 [attribution]
 "text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. Genesis uses explicitly authored convex collision hulls; visual meshes and inertia are unchanged."
 "notices" = ["LICENSE"]
-"modified" = ["genesis.xml", "meshes/BASE_696.hull.obj", "meshes/Base_L.hull.obj"]
+"modified" = ["model.xml", "genesis.xml", "meshes/BASE_696.hull.obj", "meshes/Base_L.hull.obj"]
+material_input_sha256 = { "model.xml" = "3ce997962669a455bb9b0255f218129f53f8ed48e9c8185159c200032922c904", "genesis.xml" = "12ca9eb8485c15873f0c410c9bea26b0d54252d863dbed138225d152d0a55e4f" }
+
+material_factors_author = "UniEnv, original visual estimates of the physical finishes"
+base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
+
+[attribution.materials]
+arm_white = { metallic = 0, roughness = 0.48, rationale = "White painted base housing; retain legacy colour." }
