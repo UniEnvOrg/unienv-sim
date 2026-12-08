@@ -17,7 +17,7 @@ env:
   PYTEST_DISABLE_PLUGIN_AUTOLOAD: '1'
   # Before the coordinated PyPI release, test the reviewed upstream revisions
   # without changing the simulator's published dependency bounds.
-  UNIENV_NIGHTLY: 'unienv @ git+https://github.com/UniEnvOrg/UniEnv.git@b61772c2a71d6159bde1d671e639227469af96b1'
+  UNIENV_NIGHTLY: 'unienv @ git+https://github.com/UniEnvOrg/UniEnv.git@2912819b10ef4f3c6163c99d8ac1abcbdef17994'
   XBARRAY_NIGHTLY: 'xbarray @ git+https://github.com/UniEnvOrg/XBArray.git@e83d00411db3aa308f05166f736352cfaf456ee3'
 
 jobs:
