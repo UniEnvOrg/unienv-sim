@@ -45,7 +45,7 @@ BACKENDS = {"mujoco": "MuJoCo", "mjwarp": "MJWarp", "mjx": "MJX", "genesis": "Ge
 #: Collection matrix rows (keyed by work package) that exercise an assembled robot.
 MATRIX_ROWS = {"robots/assembled/fr3__franka_hand": "E1", "robots/assembled/fr3__robotiq_2f85": "E2",
                "robots/assembled/fr3__allegro": "E3_allegro", "robots/assembled/fr3__dex3": "E3_dex3",
-               "robots/assembled/fr3__aloha_gripper": "E3_aloha_gripper"}
+               "robots/assembled/fr3__aloha_gripper": "E3_aloha_gripper", "robots/assembled/fr3__leap_v1": "E3_leap_v1"}
 SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions; load them as an `Embodiment`."),
             ("part", "Robot parts", "Arms and end effectors that the assembled robots are built from."),
             ("object", "Objects", "Rigid objects from the object catalogue."))
