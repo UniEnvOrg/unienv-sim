@@ -150,7 +150,8 @@ def test_native_checkpoint_validates_schema_and_indices(create_world, sim_backen
     indices = ("last_solve", "contact", "geom") if sim_backend == "mjx" else ("choices", "options")
     for path, change, reason in ((params, lambda a: a[..., :-1], "schema"),
                                  (params, lambda a: a.astype(np.int32), "schema"),
-                                 (indices, lambda a: np.full_like(a, 999), "index")):
+                                 (indices, lambda a: np.full_like(a, 99), "index"),
+                                 (indices, lambda a: np.full_like(a, -3), "index")):
         packet = world.native_state()
         replace_leaf(packet, path, change)
         with pytest.raises(NativeStateMismatch) as refused:

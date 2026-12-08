@@ -8,7 +8,6 @@ from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
 
 from unienv_sim.assets.scaling import scale_ir
-from unienv_sim.scene.dist import Dist, Fixed
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_asset_key
@@ -61,15 +60,6 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
     validate_scene_scales(scene, backend)
     parts, ordinary, slots, split_owner, visuals = {}, {}, {}, {}, []
 
-    def build_pose(value, sampled):
-        # A free root's integration pose, and a fixed wrapper's mocap pose,
-        # are initialized by write_initial_state. Do not bake a random draw
-        # into the native model. Flex geometry/anchor reference data can
-        # depend on the placement actually used during compilation.
-        if not render_only and not scene.deformables and isinstance(value, Dist) and not isinstance(value, Fixed):
-            return (0., 0., 0., 1., 0., 0., 0.)
-        return sampled
-
     def add(key, entity, fixed, values, pose, slot="", choice=0, present=True):
         prefix = f"__entity{len(parts)}:"
         handle = physics_assets[key]
@@ -91,10 +81,9 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
 
     for entity in (*scene.robots, *scene.objects):
         values = sample.values[entity.name]
-        key = "base_pose" if "base_pose" in values else "pose"
         ordinary[entity.name] = add(entity.name, entity.name,
             entity.fixed_base if hasattr(entity, "fixed_base") else entity.fixed, values,
-            build_pose(getattr(entity, key), values[key][0]))
+            values["base_pose" if "base_pose" in values else "pose"][0])
     for slot in scene.slots:
         if not render_only and slot_modes[slot.name] == "native":
             raise ValueError(f"mujoco: native slots are unsupported ({slot.name!r})")
@@ -106,7 +95,7 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
                 split_owner[entity] = slot.name, i
             local = values["choices"][obj.name]
             slots[slot.name].append(add(slot_asset_key(slot.name, obj.name), entity, obj.fixed,
-                local, compose_pose(build_pose(slot.pose, values["pose"][0]), build_pose(obj.pose, local["pose"][0])), slot.name, i,
+                local, compose_pose(values["pose"][0], local["pose"][0]), slot.name, i,
                 present=render_only or slot_modes.get(slot.name) != "reload" or i == values["choice"][0]))
     backdrop = None
     if "render" in roles and BACKDROP in visual_assets:

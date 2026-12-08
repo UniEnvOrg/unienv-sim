@@ -81,6 +81,20 @@ controller declarations so the expected leaves exist. The last solver sample is 
 a portable packet. `EpisodeRenderer` uses `NativeReplay` to derive portable geometry and restores the
 camera/light packet separately.
 
+**MuJoCo CPU:** for an ordinary rigid `Contact` component, opt into the dense native net-force
+sensor at build time if capture cost matters:
+
+```python
+from unienv_sim_mujoco.components import Contact
+
+contact = Contact(physics_world, "contact", "box", native_force=True)
+```
+
+With the default lazy contact reducer, step + L2 capture was 2.37 ms versus 0.85 ms for step + portable
+state in the 32-environment review fixture. With the dense sensor it was 0.43 ms versus 0.94 ms. L2 recording
+never enables it automatically: the sensor changes what the simulator computes in every step and does not
+cover flex, park slots or late-bound components. This guidance is for MuJoCo CPU, not Genesis's `native_force` option.
+
 ## Action replay and the task gate
 
 `action_replay(env, ep)` resets a compatible one-row task environment, writes the initial state, then applies each action in order. It does not overwrite intermediate physics with recorded poses. The environment factory must reproduce task/controller configuration and non-state randomized physics properties; the recorded sampled values and seed provenance are available for that purpose. Replay does not restore native contacts, warm-start buffers or hidden simulator RNG. Use an L1 demonstration for tasks with controller state.
