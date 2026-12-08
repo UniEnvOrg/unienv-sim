@@ -99,17 +99,19 @@ class GeometryGraspProvider:
     """Deterministic antipodal rays, clearance/recontact and legacy box entries.
 
     An S2 entry marked non-graspable yields no candidates, regardless of width.
-    For mesh objects the OBB is an additional proposal only when sufficiently
-    box-like; if the antipodal pass is empty, retain the legacy box fallback.
+    For non-box objects the OBB is a fallback when the antipodal pass is empty.
+    Set ``bbox_min_fill_ratio=.6`` to also append OBB grasps to sufficiently
+    box-like objects, matching the legacy provider's optional box proposals.
     Articulated geometry is evaluated at the reference configuration.
     """
     samples: int = 1000
     clearance_samples: int = 4000
-    bbox_min_fill_ratio: float = .6
+    bbox_min_fill_ratio: float | None = None
 
     def __post_init__(self):
         if (type(self.samples) is not int or self.samples < 1 or type(self.clearance_samples) is not int
-                or self.clearance_samples < 1 or not 0 <= self.bbox_min_fill_ratio <= 1):
+                or self.clearance_samples < 1 or
+                (self.bbox_min_fill_ratio is not None and not 0 <= self.bbox_min_fill_ratio <= 1)):
             raise ValueError("Grasp sampling requires positive sample counts and a fill ratio in [0, 1]")
 
     @property
@@ -129,6 +131,10 @@ class GeometryGraspProvider:
             return _pack()
         standing = entry.standing[0].quat if entry is not None and entry.standing else (1., 0., 0., 0.)
         down = -rotation(standing)[2]
+        if not box:
+            sampled = self._antipodal(mesh, down, gripper, int(ir.content_hash()[:16], 16))
+            if len(sampled.width) and self.bbox_min_fill_ratio is None:
+                return sampled
         if entry is not None and entry.obb is not None:
             bounds, bounds_scale = entry.obb, scale
         elif primitive is not None:
@@ -139,15 +145,11 @@ class GeometryGraspProvider:
             try:
                 transform, extents = trimesh.bounds.oriented_bounds(mesh, ordered=True)
             except ValueError:
-                return _pack()  # degenerate collision surface
+                return sampled  # no box proposals from a degenerate bound
             frame = np.linalg.inv(transform)
             bounds, bounds_scale = (frame[:3, 3], extents, quaternion(frame[:3, :3])), 1.
         bbox = _box(bounds, bounds_scale, gripper, down)
-        if box:
-            return bbox
-        seed = int(ir.content_hash()[:16], 16)
-        sampled = self._antipodal(mesh, down, gripper, seed)
-        if not len(sampled.width):
+        if box or not len(sampled.width):
             return bbox
         volume = float(np.prod(bounds[1])) * bounds_scale**3
         if volume <= 0 or abs(mesh.volume) / volume < self.bbox_min_fill_ratio:

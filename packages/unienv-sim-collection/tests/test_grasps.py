@@ -154,7 +154,8 @@ def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, re
                     p, q = poses[i, j, :3], poses[i, j, 3:]
                     angle = 2*np.arccos(np.clip(abs(tcp[i, 3:] @ q / np.linalg.norm(q)), 0., 1.))
                     scores.append((float(np.linalg.norm(tcp[i, :3]-p) + angle + .2*abs(p[2]) - quality), j))
-            expected.append([j for _, j in sorted(scores)[:5]])
+            selected = [j for _, j in sorted(scores)[:5]]
+            expected.append(selected + [-1] * (5 - len(selected)))
         np.testing.assert_array_equal(xp.to_numpy(rank), expected)
         np.testing.assert_array_equal(xp.to_numpy(rank_grasps(xp, table, -xp.ones_like(ids), obj, current, k=3)), -1)
         # Nonidentity base and live joint context belong to the packed rows;
