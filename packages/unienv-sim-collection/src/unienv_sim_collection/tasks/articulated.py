@@ -2,10 +2,11 @@
 from math import isfinite
 from numbers import Real
 
+import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_sim.errors import unsupported
-from unienv_sim.scene import Choice, Fixed, Normal, Uniform
+from unienv_sim.scene import Choice, Dist, Fixed, Normal
 from unienv_sim.scene.parity import ParityRule, ParityRules
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import compose_pose
@@ -19,19 +20,22 @@ _RULES = ParityRules("task", (
 ))
 
 
-def _check_fraction_dist(name, dist):
+def _check_fraction_support(name, dist):
+    missing = object()
+    low, high = (getattr(dist, attr, missing) for attr in ("low", "high"))
     if isinstance(dist, Fixed):
         values = (dist.value,)
     elif isinstance(dist, Choice):
         values = dist.options
-    elif isinstance(dist, (Uniform, Normal)):
-        values = (dist.low, dist.high)
+    elif isinstance(dist, Normal) and isinstance(dist.std, Real) and dist.std == 0:
+        # A zero-variance normal is a fixed point; its clipped value is
+        # validated by the build draw, including any broadcast bounds.
+        values = ()
     else:
-        raise TypeError(f"{name} needs a bounded scalar Fixed, Choice, Uniform or clipped Normal")
-    if not len(values) or any(isinstance(value, bool) or not isinstance(value, Real) or not 0 <= value <= 1
-                              for value in values):
+        values = tuple(value for value in (low, high) if value is not missing)
+    if any(isinstance(value, bool) or not isinstance(value, Real) or not 0 <= value <= 1 for value in values):
         raise ValueError(f"{name} must draw scalar fractions in [0, 1]")
-    if isinstance(dist, (Uniform, Normal)) and dist.low > dist.high:
+    if low is not missing and high is not missing and low is not None and high is not None and low > high:
         raise ValueError(f"{name} must have ordered bounds")
 
 
@@ -44,6 +48,8 @@ class OpenArticulatedJointTask(Task):
     the current fraction, world-frame handle pose, and both sampled fractions.
     The reward is opening progress (0 at closed, 1 at open); success holds when
     the fraction is at least ``target - tol`` for ``success_hold`` control steps.
+    Custom C3 distributions must always return scalar fractions in [0, 1];
+    the task checks the build draw, not subsequent draws.
     """
 
     def __init__(self, world, robot, fixture, joint, handle=None, *, initial, target,
@@ -55,8 +61,8 @@ class OpenArticulatedJointTask(Task):
             raise ValueError("open_direction must be +1 or -1")
         if not isfinite(tol) or not 0 <= tol <= 1:
             raise ValueError("tol must be a finite fraction in [0, 1]")
-        _check_fraction_dist("initial", initial)
-        _check_fraction_dist("target", target)
+        if not isinstance(initial, Dist) or not isinstance(target, Dist):
+            raise TypeError("initial and target must be C3 distributions")
         self.params = {"initial": initial, "target": target}
         self._fixture, self._joint, self._handle = fixture, joint, handle
         self._tol, self._direction = tol, open_direction
@@ -65,7 +71,13 @@ class OpenArticulatedJointTask(Task):
         return {"joint_pos": Leaf(self._fixture, f.JOINT_POS, (self._joint,))}
 
     def _parameter_space(self, key, draw):
-        return BoxSpace(self.backend, shape=(self.world.batch_size,), dtype=self.backend.default_floating_dtype,
+        # Task calls this once with its actual C3 build draw, on the host.
+        _check_fraction_support(key, self._distributions[key])
+        value = np.asarray(draw)
+        if (value.shape != (self.world.batch_size,) or value.dtype.kind not in "fiu" or
+                not np.all(np.isfinite(value) & (0 <= value) & (value <= 1))):
+            raise ValueError(f"{key} must draw one real finite fraction in [0, 1] per environment")
+        return BoxSpace(self.backend, shape=value.shape, dtype=self.backend.default_floating_dtype,
                         low=0., high=1., device=self.device, metadata=metadata("task"))
 
     def _refuse_layout(self, detail):

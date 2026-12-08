@@ -367,11 +367,14 @@ The joint must be a hinge or slide with finite limits. The lower limit is
 closed unless `open_direction=-1` selects the upper limit. Omitting `handle`
 uses the joint's child link. `task.params` records the sampled `initial` and
 `target` fractions; `open_fraction` and `handle_pose` show the current opening
-and world-frame handle pose. Reset writes the initial joint position only in
-selected environments. After each control step, reward is the current
-fraction, and success requires reaching `target - tol` for `success_hold`
-consecutive steps. Choose bounded scalar fraction distributions in `[0, 1]`
-and keep `initial` below the success band if opening motion is required.
+and world-frame handle pose. The task's reset write leaves unselected rows
+bit-for-bit unchanged. Other DOFs of selected rows are preserved subject to
+backend normalization (MuJoCo may renormalize ball/free-joint quaternions;
+observed change was at most one float32 ULP). After each control step, reward
+is the current fraction, and success requires reaching `target - tol` for
+`success_hold` consecutive steps. Custom C3 distributions must always draw
+scalar fractions in `[0, 1]`; only the build draw and declared support are
+checked. Keep `initial` below the success band if opening motion is required.
 
 ### FR3 × ALOHA right ViperX gripper
 

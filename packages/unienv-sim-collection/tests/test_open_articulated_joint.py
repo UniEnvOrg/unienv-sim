@@ -15,7 +15,7 @@ from unienv_sim.assets import (
     Link,
 )
 from unienv_sim.conformance.scenes import arm_scene, host
-from unienv_sim.scene import PhysicsSpec, Uniform
+from unienv_sim.scene import Dist, PhysicsSpec
 from unienv_sim.state import fields as f
 from unienv_sim_collection.embodiments import Embodiment, EmbodimentHandle
 from unienv_sim_collection.tasks import OpenArticulatedJointTask
@@ -34,6 +34,19 @@ def _drawer():
     ), frames=(Frame("pull", "slider", Pose((.03, 0., .06))),)))
 
 
+class _Fraction(Dist[float]):
+    """A custom C3 stream without declared support, used for both inputs."""
+
+    def __init__(self, start):
+        self.start = start
+
+    def sample(self, rng, n):
+        return self.start + .08 * rng.random(n)
+
+    def sample_counter(self, uniform01, n):
+        return self.start + uniform01() * .08
+
+
 @pytest.mark.b7
 def test_open_articulated_joint(collection_backend, record_property):
     arm = arm_scene().robots[0]
@@ -47,7 +60,7 @@ def test_open_articulated_joint(collection_backend, record_property):
         # The robot is not used to teleport or drive the drawer. This task is
         # driven only by the canonical joint state, regardless of the policy.
         robot = EmbodimentHandle(arm.name, Embodiment(arm.name, arm.asset, {}, {}, {}), world, arm.base_pose)
-        initial, target = Uniform(.12, .2), Uniform(.70, .78)
+        initial, target = _Fraction(.12), _Fraction(.70)
         task = OpenArticulatedJointTask(world, robot, "drawer", "slide", "pull", initial=initial, target=target,
                                        open_direction=-1, tol=.04, success_hold=2)
         with make_env(world, [task], render_mode=None) as env:
