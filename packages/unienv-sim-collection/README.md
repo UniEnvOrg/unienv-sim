@@ -460,6 +460,36 @@ rows. It returns ordered object-local candidate indices (`-1` for empty or unava
 batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
 regenerate candidates, or transfer values to the host.
 
+### FR3 × Wuji Hand 2.2
+
+Stage both bare 2.2 hands and the right-hand FR3 assembly into a new local
+library. Use an existing audited FR3 stage, a local Wuji vendor Git object
+store containing `4feaeb69bac8e06325b090abfbb3d784a5a9194a`, and the legacy
+UniEnv Genesis checkout:
+
+```sh
+python -m unienv_sim_collection.stage_wuji2 /tmp/allegro-library /path/to/wuji-description /path/to/unienv-genesis /tmp/wuji2-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/wuji2-library
+```
+
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__wuji2@1.0.0")`.
+`fr3__wuji2` uses `robots/parts/eefs/wuji2_right`; side-specific assemblies
+can use `wuji2_left` and `wuji2_right`, both exposing `mount` (wrist mount)
+and `tcp` (the legacy wrist-relative palm frame). Their normalized joint
+and pad names agree. The home, 20 legacy controller gains and the vendor
+position/effort limits are authored in the staged MJCFs.
+
+The 54 mesh paths point to verbatim MIT-licensed 2.2 STL bytes (`LICENSE-Wuji`),
+with pinned external references and per-file hashes. UniEnv's adaptations
+and recipe are Apache-2.0 (`LICENSE-UniEnv`, `NOTICE`). The stage does not
+use first-generation Wuji data, cover/glove assets or folded derivatives.
+It does not download or publish anything.
+
+Set `UNIENV_SIM_E3_WUJI2_LIBRARY=/tmp/wuji2-library` and run
+`test_wuji2.py --collection-backend=<name>` for B7 legacy FK, home, pad,
+mount, gains and limit acceptance. The collection matrix records the right
+FR3 assembly and the bare left hand; loaded parity covers all three packages.
+
 ## Rigid keypoint tracking
 
 Install `unienv-sim-collection[keypoints]`. Route both `depth` and `seg_link`
