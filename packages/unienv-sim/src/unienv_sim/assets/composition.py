@@ -432,7 +432,7 @@ def check_realization(graft: AssetIR, realized: AssetIR, names: NameMap) -> Cons
     from .source_selection import comparison_source
 
     realized, joint_aliases = comparison_source(graft, realized, {}, {})
-    identity = json.dumps((3, graft.to_dict(), realized.to_dict(), dict(names)), sort_keys=True, separators=(",", ":"))
+    identity = json.dumps((4, graft.to_dict(), realized.to_dict(), dict(names)), sort_keys=True, separators=(",", ":"))
     file = cache.entry(cache.cache_dir("composition-consistency"), identity)
     cached = cache.read(file)
     if isinstance(cached, list) and all(isinstance(item, str) for item in cached):
@@ -485,10 +485,41 @@ def _semantic_differences(expected, actual):
         return same_pose(compose_pose(a.anchor_a, inverse(a.anchor_b)),
                          compose_pose(b.anchor_a, inverse(b.anchor_b)))
 
+    def same_interval(a, b):
+        if a is None or b is None:
+            return a is b
+        return all(close(x, y) for x, y in zip(a, b))
+
+    joints_a, joints_b = ({j.name: j for j in ir.joints} for ir in (expected, actual))
+
+    def same_tendon(a, b):
+        def binding(tendon):
+            out = {}
+            for joint, coefficient in tendon.joints:
+                out[joint] = out.get(joint, 0.) + coefficient
+            return out
+
+        left, right = binding(a), binding(b)
+        return (left.keys() == right.keys() and all(close(x, right[joint]) for joint, x in left.items())
+                and close(a.stiffness, b.stiffness) and close(a.damping, b.damping)
+                and same_interval(a.range, b.range)
+                and ((a.stiffness == b.stiffness == 0.) or
+                     same_interval(a.spring_length or (0., 0.), b.spring_length or (0., 0.))))
+
+    # FK checks positions, not passive joint coefficients. Contact eligibility
+    # and keyframes are compared separately by check_realization.
+    for name in sorted(joints_a.keys() & joints_b.keys()):
+        for field in ("default_position", "damping", "friction", "armature"):
+            if not close(getattr(joints_a[name], field), getattr(joints_b[name], field)):
+                yield f"joint {name!r}: {field} differs from the graft"
+    if expected.deformable_rest != actual.deformable_rest:
+        yield "deformable rest representation differs from the graft"
+
     for field, label, key, equal in (
         ("frames", "semantic frame", lambda x: x.name, lambda a, b: a.link == b.link and same_pose(a.origin, b.origin)),
         ("couplings", "joint coupling", lambda x: x.follower, same_coupling),
         ("loop_closures", "loop closure", lambda x: x.name, same_closure),
+        ("tendons", "fixed tendon", lambda x: x.name, same_tendon),
     ):
         before, after = ({key(x): x for x in getattr(ir, field)} for ir in (expected, actual))
         # Realizations can have extra sites (e.g. generated closure anchors).
@@ -558,27 +589,3 @@ def _check_state_layout(recorded, ir, name):
         actual = _state_layout(ir)
         if changed := [key for key in actual if recorded.get(key) != actual[key]]:
             raise CompositionMismatch(f"Incompatible replay state for {name!r}: {', '.join(changed)} differ from the recording")
-
-
-def _package_sources(recorded, root):
-    from ..scene.alternatives import Alternatives
-
-    def safe_path(path):
-        path = Path(path)
-        file = (root / path).resolve()
-        if path.is_absolute() or ".." in path.parts or not file.is_relative_to(root) or not file.is_file():
-            raise FileNotFoundError(path)
-        return file
-
-    sources, missing = {}, []
-    for key, value in recorded.items():
-        try:
-            if isinstance(value, Alternatives):
-                value = replace(value, options=tuple(replace(o, value=safe_path(o.value)) for o in value.options))
-            else:
-                value = safe_path(value)
-        except FileNotFoundError:
-            missing.append(key)
-        else:
-            sources[key] = value
-    return sources, missing

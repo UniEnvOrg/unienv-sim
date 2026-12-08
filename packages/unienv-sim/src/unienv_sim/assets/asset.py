@@ -27,7 +27,7 @@ from ._resources import bind, replace_ir
 from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
                       Role, get_exporter, get_importer)
 from .ir import AssetIR
-from .manifest import _ASSET_SCHEME
+from .manifest import AssetManifest, _ASSET_SCHEME
 from .mesh_options import MeshImport
 from .overrides import AssetOverrides, apply_overrides, merge_overrides
 
@@ -147,6 +147,7 @@ class Asset:
         self._manifest = None
         self._interface = self._composition = None
         self._replaying_composition = False
+        self._recorded_package = self._recorded_sources = None
 
     @classmethod
     def compose(cls, c: Composition, *, name: str, overrides: AssetOverrides | None = None) -> Asset:
@@ -412,23 +413,23 @@ class Asset:
         from ..scene._codec import encode
 
         form = {"name": self.name, "overrides": self.overrides.to_dict()}
-        package = self._manifest.package if self._manifest is not None else None
+        package = self._manifest.package if self._manifest is not None else self._recorded_package
         ref = package.get("ref") if package is not None else None
         if ref is not None:
             form.update(ref=ref, package=dict(package))
         if self._composition is not None:
-            from .composition import _document
+            from .composition import _document, _state_layout
 
             sources = self.sources
-            if ref is not None:
+            if self._recorded_sources is not None:
+                sources = self._recorded_sources
+            elif ref is not None and sources:
                 root = self._manifest.path.parent
                 sources = {key: (replace(value, options=tuple(replace(o, value=o.value.relative_to(root))
                                                               for o in value.options))
                                  if isinstance(value, Alternatives) else value.relative_to(root))
                            for key, value in sources.items()}
             form["composition"] = _document(replace(self._composition, sources=sources))
-            from .composition import _state_layout
-
             form["composition_layout"] = _state_layout(self.ir)
             if self._strict_sources:
                 form["strict_sources"] = dict(self._strict_sources)
@@ -482,47 +483,93 @@ class Asset:
 
     @classmethod
     def _replay_composition(cls, data, overrides):
-        from .composition import _check_state_layout, _from_document, _package_sources
+        from .composition import _check_state_layout, _from_document
+        from .manifest import read_manifest
 
         recorded = data["composition"]
         recipe = _from_document(recorded)
         manifest = None
-        if "ref" in data:
-            from .manifest import read_manifest
-
+        if "ref" not in data:
+            asset = cls.compose(recipe, name=data["name"], overrides=overrides)
+        else:
             ref, package = data["ref"], data.get("package")
             if not isinstance(ref, str) or not (match := _ASSET_SCHEME.match(ref)):
                 raise AssetError("Expected an asset ref with a URI scheme")
             if not isinstance(package, Mapping) or package.get("ref") != ref:
                 raise AssetError("Expected recorded package provenance matching the assembled asset ref")
-            source = _resolve_ref(ref, match[1].lower(), package)
-            manifest = read_manifest(source)
+            asset = cls.compose(replace(recipe, sources={}), name=data["name"], overrides=overrides)
+            source = current_manifest = None
             differences = []
+            # Only the recorded parts are necessary for the graft. Inspection of
+            # the assembled package and loading its optional realizations can fail independently.
             try:
-                resolved = cls.load(source).to_dict().get("composition")
-            except (AssetError, ValueError, OSError):
-                resolved = None  # The current recipe is not needed to rebuild the recorded one.
-            if resolved != recorded:
-                differences.append("recipe")
-            current = manifest.package or {}
-            if current.get("tier") != package.get("tier"):
-                differences.append(f"tier (recorded {package.get('tier')!r}, resolved {current.get('tier')!r})")
-            if {k: v for k, v in current.items() if k != "tier"} != {k: v for k, v in package.items() if k != "tier"}:
-                differences.append("package provenance")
-            sources, missing = _package_sources(recipe.sources, manifest.path.parent)
-            if missing:
-                differences.append(f"unavailable recorded sources {', '.join(missing)}")
-            recipe = replace(recipe, sources=sources)
+                source = _resolve_ref(ref, match[1].lower(), package)
+                current_manifest = read_manifest(source)
+                resolved = cls.load(source).to_dict()
+            except (AssetError, KeyError, OSError, TypeError, ValueError) as exc:
+                differences.append(f"current package could not be inspected ({exc})")
+            else:
+                if resolved.get("composition") != recorded:
+                    differences.append("recipe")
+                current = resolved.get("package", {})
+                if current.get("tier") != package.get("tier"):
+                    differences.append(f"tier (recorded {package.get('tier')!r}, resolved {current.get('tier')!r})")
+                if {k: v for k, v in current.items() if k != "tier"} != {k: v for k, v in package.items() if k != "tier"}:
+                    differences.append("package provenance")
+            if source is not None:
+                root = source.resolve().parent
+                sources, discarded = asset._restore_composed_sources(recipe.sources, root)
+                differences.extend(discarded)
+                asset._composition = replace(recipe, sources=sources)
+                manifest = current_manifest or AssetManifest(source, "*", {}, {}, {}, {})
+                manifest = replace(manifest, package=MappingProxyType(dict(package)), sources=MappingProxyType(sources))
+            else:
+                # Keep the recorded document even without a locally resolved manifest.
+                asset._recorded_package = dict(package)
+            asset._recorded_sources = recipe.sources
             if differences:
                 warnings.warn(f"Resolved assembled package {ref!r} differs from the recording: "
-                              f"{'; '.join(differences)}; rebuilding the recorded recipe", UserWarning, stacklevel=3)
-            manifest = replace(manifest, package=MappingProxyType(dict(package)), sources=MappingProxyType(sources))
-        asset = cls.compose(recipe, name=data["name"], overrides=overrides)
+                              f"{'; '.join(differences)}; rebuilding the recorded recipe (unavailable supplied "
+                              "realizations fall back to verbatim or generated parts)", UserWarning, stacklevel=3)
         _check_state_layout(data.get("composition_layout"), asset.ir, asset.name)
         asset._manifest = manifest
         asset._strict_sources = dict(data.get("strict_sources", {}))
         asset._replaying_composition = True
         return asset
+
+    def _restore_composed_sources(self, recorded, root):
+        sources, discarded = {}, []
+
+        def read(value):
+            path = Path(value)
+            file = (root / path).resolve()
+            if path.is_absolute() or ".." in path.parts or not file.is_relative_to(root):
+                raise ValueError("not a package-relative file")
+            if file not in self._alternative_imports:
+                self._alternative_imports[file] = _read(file, cached=True)
+            return file
+
+        for key, value in recorded.items():
+            try:
+                if isinstance(value, Alternatives):
+                    options = []
+                    for option in value.options:
+                        try:
+                            options.append(replace(option, value=read(option.value)))
+                        except (AssetError, KeyError, OSError, TypeError, ValueError) as exc:
+                            discarded.append(f"unreadable composed source {key!r}/{option.label()} ({exc})")
+                    if options:
+                        refs = {ref for option in options for ref in (option.name, option.priority)}
+                        sources[key] = replace(value, options=tuple(options),
+                                               overrides={k: v for k, v in value.overrides.items() if v in refs})
+                else:
+                    file = read(value)
+                    self._imports[key] = self._alternative_imports[file]
+                    sources[key] = file
+            except (AssetError, KeyError, OSError, TypeError, ValueError) as exc:
+                discarded.append(f"unreadable composed source {key!r} ({exc})")
+        self._sources, self._supplied = sources, bool(sources)
+        return sources, discarded
 
     @property
     def consistency(self):
