@@ -102,7 +102,10 @@
 - feature: sensor.jax_contact_fields
   rung: exact
   fallback: Keep JAX-specific contact enumeration and derived Data field access in the MJX compatibility module.
-  reason: The public `mjx.contact_force` decodes individual JAX contacts. Enumeration and several other derived fields use the deprecated 4.0.1 `Data` compatibility accessors, not the backing implementation object.
+  reason: >-
+    Public `mjx.contact_force` decodes JAX contacts individually. The installed 4.0.1 `Data` deprecation warning
+    names `Data._impl` for derived fields without public equivalents; the adapter isolates that version-checked
+    migration path and fails with `UnienvSimError` on other layouts. It does not read the private Warp contact buffers.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX exposes stable derived Data fields and a batched contact-force reader returning contact IDs.
   probe: test_sensors.py::test_sensor_analytics
@@ -140,23 +143,25 @@
   probe: test_mjx.py::test_mjx_warp_refuses_tactile_before_scene_freezes
 - feature: contact.rigid_restitution
   rung: mapped
-  fallback: Use direct solref at the physics substep on Warp or JAX float64. JAX float32 is approximated.
+  fallback: Use the elliptic cone for mapped direct solref; the default pyramidal cone is approximated.
   reason: >-
-    The [MuJoCo 4.0.1 direct law](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) uses stiff impedance and target one-step damping.
-    Both installed MJX implementations consume direct `geom_solref`. The 36-case comparison to CPU MuJoCo was within 0.05 in
-    36 cells on JAX float64 and 31 on Warp (two missed contacts and three edge cases). JAX float32 missed in 18 cells;
-    examples include ratios of 1.6, 0.015 and 2.3 for reference values between 0.5 and 0.96. This is stiff-solve conditioning,
-    not unsupported direct solref; solver tolerance changes did not fix it.
+    The [4.0.1 direct law](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) and
+    [release notes](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe stiff impedance and one-step damping.
+    The installed 4.0.1 JAX and Warp solvers consume `geom_solref`. In 72 realistic-inertia impacts per cone, every
+    elliptic case and every JAX float64 case matched CPU MuJoCo within .05. Pyramidal JAX float32 missed 44/72
+    (worst .837). Without a guard, pyramidal Warp produced NaNs for a box at 1 ms. The adapter refuses `e >= .9`
+    at `dt <= 1 ms` on Warp's pyramidal cone. Of the 64 admitted Warp cells, 3 missed .05 (worst .113).
   checked_with: {mujoco-mjx: '4.0.1', jax: '0.12.0.1'}
-  recheck_when: MJX float32 resolves the stiff direct-law impacts within tolerance on the comparison matrix.
-  probe: test_mjx.py::test_mjx_portable_direct_restitution
+  recheck_when: Warp and JAX float32 solve the short-substep pyramidal impacts without nonfinite state or excessive error.
+  probe: test_mjx.py::test_mjx_real_inertia_box_restitution
 - feature: sensor.warp_net_contact
   rung: mapped
   fallback: Read native per-body world-frame net-force sensors from public sensordata.
   reason: >-
     The [4.0.1 XML reference](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#sensor-contact) defines `reduce="netforce"`
-    in the global frame. The installed Warp sensor honors `body2` for force on the selected body, subject to
-    `contact_sensor_maxmatch` (64 by default per sensor per world). No private batched contact layout is needed.
+    in the global frame. The installed Warp sensor honors `body2` for force on the selected body. The adapter
+    sizes `contact_sensor_maxmatch` from the model's contact and constraint capacities and checks the native
+    `found` count for overflow. No private batched contact layout is needed.
   checked_with: {mujoco-mjx: '4.0.1'}
   recheck_when: MJX-Warp exposes a public unbounded net contact accumulator.
-  probe: test_mjx.py::test_mjx_warp_batched_contact_and_masked_reset
+  probe: test_mjx.py::test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row

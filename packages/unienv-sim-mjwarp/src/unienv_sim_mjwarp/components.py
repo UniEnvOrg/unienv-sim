@@ -16,8 +16,9 @@ from unienv_sim_mujoco.contacts import (
     FamilyContact,
     body_contact_geoms,
     contact_geoms,
-    read_restitution,
+    read_restitution, validate_warp_restitution,
 )
+from unienv_sim_mujoco.model import mj
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
 
 from ._upstream import mjw
@@ -123,7 +124,7 @@ def _set(w, writes):
     m = w._model
     updates, checks = [], []
     mass, inertia = wp.to_torch(m.body_mass), wp.to_torch(m.body_inertia)
-    changed_mass = False
+    changed_mass = changed_restitution = False
     for rows, bid, prop, value in writes:
         if not len(value):
             continue
@@ -143,6 +144,9 @@ def _set(w, writes):
                 target = wp.to_torch(m.geom_friction)[..., 0]
             else:
                 checks.append((value < 1).all())
+                if w._host.opt.timestep <= .001 and w._host.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL:
+                    validate_warp_restitution(w._host, float(value.max()), "mjwarp")
+                changed_restitution = True
                 damping = direct_restitution_damping(value, w.world_subtimestep)
                 solref = torch.stack((torch.full_like(damping, -DIRECT_RESTITUTION_STIFFNESS), damping), dim=-1)
                 updates.append((wp.to_torch(m.geom_solref), rows, gids, solref[:, None, :]))
@@ -153,6 +157,8 @@ def _set(w, writes):
         raise ValueError("mjwarp: properties require finite nonnegative values, positive inertial masses, and restitution < 1")
     for array, rows, col, value in updates:
         w._put(array, rows, col, value)
+    if changed_restitution:
+        w._uses_direct_restitution = True
     if changed_mass:
         with w._cuda():
             # Use the documented full constant update; the current qpos and mocap
@@ -181,6 +187,11 @@ def apply_scene_properties(w, sample, mask):
 
 def apply_native_overrides(w, sample, mask):
     writes = native_writes(w, w._host, sample)
+    for name, _, values in writes:
+        if name == "geom_solref":
+            if w.world_subtimestep <= .001:
+                validate_warp_restitution(w._host, -np.asarray(values)[..., 1] * w.world_subtimestep - 1., "mjwarp")
+            w._uses_direct_restitution = True
     rows = w._rows(mask)
     m = w._model
     for name, index, values in writes:

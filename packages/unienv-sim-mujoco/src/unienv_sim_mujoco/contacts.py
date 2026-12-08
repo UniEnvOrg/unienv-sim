@@ -57,6 +57,28 @@ def direct_restitution_mask(solref, solimp, xp=np):
     return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
 
 
+def unstable_warp_restitution(model, coefficient):
+    """The Warp 4.0.1 pyramidal solve can go nonfinite at high e and short dt."""
+    from .model import mj
+
+    return (model.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL and model.opt.timestep <= .001
+            and np.any(np.asarray(coefficient) >= .9 - 1e-7))
+
+
+def validate_warp_restitution(model, coefficient, backend):
+    if unstable_warp_restitution(model, coefficient):
+        from unienv_sim.errors import SelectionError
+
+        raise SelectionError(f"{backend}: portable restitution >= 0.9 at substeps <= 1 ms is unsafe "
+                             "with the pyramidal cone in Warp 4.0.1; select cone='elliptic'")
+
+
+def validate_warp_solref(model, solref, solimp, backend):
+    if model.opt.timestep <= .001:
+        direct = direct_restitution_mask(solref, solimp)
+        validate_warp_restitution(model, -solref[..., 1][direct] * model.opt.timestep - 1., backend)
+
+
 def read_restitution(solref, timestep, xp, *, tiny=None):
     """Read canonical writes and retain legacy positive-format native reads."""
     direct = solref[..., 0] <= 0

@@ -378,6 +378,37 @@ def test_mjx_warp_batched_contact_and_masked_reset(cone):
         world.close()
 
 
+def test_mjx_warp_contact_reduces_more_than_64_matches_in_one_row():
+    _require_mjx_warp()
+    floor = contact_scene().objects[0]
+    boxes = [ObjectSpec(f'box_{i}', asset('box.urdf'), pose=Pose((.18 * (i % 8), .19 * (i // 8), .091)))
+             for i in range(40)]
+    world = initialize(make_world(SceneSpec(.004, objects=[floor, *boxes]), physics='mjx', num_envs=2,
+        options={'impl': 'warp', 'cone': 'elliptic', 'naconmax': 256, 'njmax': 1024}))
+    try:
+        pure = world.func_world
+        mask = jnp.array([False, True])
+        # Keep all 160 contacts in one row: equal per-row slices of the global
+        # allocation would still truncate the floor sensor in this case.
+        for obj in boxes:
+            world.write_state({obj.name: {'root_pose': [[*obj.pose.position[:2], .4, 1., 0., 0., 0.]]}}, mask=mask)
+        stepped = jax.jit(lambda st: jax.lax.fori_loop(0, 25, lambda _, current: pure.step(current)[0], st))(world.world_state)
+        contact = FuncContact(pure, 'floor_force', 'floor')
+        fz = np.asarray(contact.get_observation(stepped)['net_force'])[:, :, 2].sum(axis=1)
+        np.testing.assert_allclose(fz, [-40 * 2 * 9.81, 0.], atol=16.)
+        from unienv_sim.errors import UnienvSimError
+
+        # Exercise the overflow error without first exhausting the solver's
+        # actual capacity (the native sensor reports the pre-truncation count).
+        address = pure._contact_sensor_addresses[contact.ids[0]]
+        corrupt = stepped._replace(data=stepped.data.replace(
+            sensordata=stepped.data.sensordata.at[0, address].set(pure.contact_match_limit + 1)))
+        with pytest.raises(UnienvSimError, match='contact sensor match limit'):
+            contact.get_observation(corrupt)
+    finally:
+        world.close()
+
+
 def test_mjx_warp_steps_static_only_world():
     _require_mjx_warp()
     world = initialize(make_world(SceneSpec(.02, objects=[ObjectSpec('box', asset('box.urdf'), fixed=True)]),
@@ -409,14 +440,14 @@ def test_mjx_warp_collision_pairs_denied_by_jax(base, moving):
         mjx.put_model(spec.compile(), impl='jax')
     from unienv_sim_mjx.sensors import add_net_contact_sensors
 
-    name = add_net_contact_sensors(spec)[-1]
+    name = add_net_contact_sensors(spec, 128)[-1]
     model = spec.compile()
     adr = int(model.sensor(name).adr[0])
     warp = mjx.put_model(model, impl='warp')
     initial = jax.vmap(lambda _: mjx.make_data(model, impl='warp', naconmax=32, njmax=64))(jnp.arange(2))
     solved = jax.jit(jax.vmap(lambda d: mjx.step(warp, d)))(initial)
     assert np.isfinite(solved.qvel).all()
-    assert (np.linalg.norm(np.asarray(solved.sensordata)[:, adr:adr+3], axis=-1) > 1.).all()
+    assert (np.linalg.norm(np.asarray(solved.sensordata)[:, adr+1:adr+4], axis=-1) > 1.).all()
 
 
 @pytest.mark.parametrize('impl', ['jax', 'warp'])
@@ -439,16 +470,10 @@ def test_mjx_per_world_geom_margin_masks_dynamic_pair(impl):
 
 @pytest.mark.parametrize('kind', ['rod', 'cloth', 'volume'])
 def test_mjx_warp_flex_lifecycle_and_attachment(kind):
-    import gc
-
     from unienv_sim import Attachment, ClothGrid, DeformableSpec, PhysicsSpec, Rod, VolumeGrid
     from unienv_sim.errors import UnsupportedError
 
     _require_mjx_warp()
-    # Finish and collect earlier JIT fixtures outside Warp's CUDA graph
-    # capture. XLA module destruction during capture is forbidden by CUDA.
-    jax.effects_barrier()
-    gc.collect()
     geometry = {'rod': Rod(.2, 5), 'cloth': ClothGrid((.2, .2), (3, 3)), 'volume': VolumeGrid((.2, .2, .2), (2, 2, 2))}
     mount = ObjectSpec('mount', asset('box.urdf'), fixed=True, pose=Pose((-.3, 0, .8)))
     soft = DeformableSpec('soft', kind, geometry[kind], pose=Pose((0, 0, .8)),
@@ -577,7 +602,7 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                 expected = world.sampled_scene().values['impact']['restitution'] if source == 'sampled' else batch
                 if source != 'component':
                     decision, = [d for d in world.build_report()['decisions'] if d['feature'] == 'physics.restitution']
-                    assert decision['category'] == ('mapped' if x64 or impl == 'warp' else 'approximated')
+                    assert decision['category'] == 'mapped'
                 params = world.world_state.parameters
                 collider = np.flatnonzero(world.host_model.geom_bodyid == world.index['impact'].native_body_ids[0])
                 np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -100.)
@@ -589,12 +614,91 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                 world.step()
                 world.step()
                 ratios = host(world.state()['impact']['root_twist'])[:, 2]
-                if x64 or impl == 'warp':
-                    np.testing.assert_allclose(ratios, expected, atol=.025, rtol=0.)
-                else:
-                    # The stiff solve is not accurate in float32; check this
-                    # representative axial impact remains finite, not a claim
-                    # of parity for other contacts (see the registry matrix).
-                    assert np.isfinite(ratios).all()
+                assert np.isfinite(ratios).all()
+                np.testing.assert_allclose(ratios, expected, atol=.025, rtol=0.)
             finally:
                 world.close()
+
+
+@pytest.mark.parametrize('impl', ['jax', 'warp'])
+@pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
+def test_mjx_real_inertia_box_restitution(impl, cone):
+    from pathlib import Path
+    import runpy
+
+    if impl == 'warp':
+        _require_mjx_warp()
+    suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
+    with jax.enable_x64(False):
+        runpy.run_path(str(suite))['test_direct_restitution_batched_impact'](f'mjx.{impl}', 'box', 0., .001, cone)
+
+
+def test_mjx_warp_rejects_unstable_pyramidal_restitution():
+    from unienv_sim.errors import SelectionError
+    from unienv_sim.plugins import resolve_component
+
+    _require_mjx_warp()
+    options = {'impl': 'warp', 'timestep': .001}
+    scene = contact_scene()
+    world = initialize(make_world(scene, physics='mjx', options=options))
+    try:
+        props = resolve_component('mjx', 'BodyProperties')(world, 'restitution')
+        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
+            props.set('box', 'restitution', [[.99]])
+        pure = world.func_world
+        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
+            FuncBodyProperties(pure, 'box', 'restitution').set(pure.initial(), [[.99]])
+    finally:
+        world.close()
+    scene.objects[1].restitution = .99
+    world = make_world(scene, physics='mjx', options=options)
+    try:
+        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
+            initialize(world)
+    finally:
+        world.close()
+
+
+def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):
+    import mujoco
+    from copy import copy
+
+    _require_mjx_warp()
+    world = initialize(make_world(arm_scene(), physics='mjx', num_envs=32, options={'impl': 'warp'}))
+    try:
+        pure = world.func_world
+        state = pure.initial()
+        props = FuncBodyProperties(pure, 'arm', 'mass')
+        calls = []
+        set_const = mujoco.mj_setConst
+
+        def observe(model, data):
+            calls.append(1)
+            set_const(model, data)
+
+        monkeypatch.setattr(mujoco, 'mj_setConst', observe)
+        mask = np.arange(32) == 10
+        edited = props.set(state, props.get(state) * 1.5, mask)
+        output = np.asarray(edited.parameters['dof_invweight0'])
+        assert len(calls) == 1
+        np.testing.assert_array_equal(output[~mask], np.asarray(state.parameters['dof_invweight0'])[~mask])
+        native = copy(pure.host_template)
+        for name in ('body_mass', 'body_inertia'):
+            getattr(native, name)[:] = np.asarray(edited.parameters[name])[10]
+        set_const(native, mujoco.MjData(native))
+        np.testing.assert_allclose(output[10], native.dof_invweight0, rtol=1e-6)
+    finally:
+        world.close()
+
+
+def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
+    from unienv_sim.errors import UnienvSimError
+    from unienv_sim_mjx import _upstream
+
+    monkeypatch.setattr(_upstream, 'version', lambda _: '4.1.0')
+    _upstream._supported_data_layout.cache_clear()
+    try:
+        with pytest.raises(UnienvSimError, match='only for mujoco-mjx 4.0.1'):
+            _upstream.derived_data(object(), 'contact')
+    finally:
+        _upstream._supported_data_layout.cache_clear()

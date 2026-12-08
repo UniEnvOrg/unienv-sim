@@ -1,16 +1,37 @@
-"""Compatibility boundary for MJX 4.0.1 and the optional JAX diagnostic."""
+"""Versioned MJX derived-data boundary and optional JAX diagnostic."""
 
 
-import warnings
+from functools import lru_cache
+from importlib.metadata import PackageNotFoundError, version
+
+from unienv_sim.errors import UnienvSimError
 
 
-def data_field(data, key):
-    # MJX 4.0.1 still exposes these JAX derived fields through its documented
-    # compatibility accessors. Never inspect the backing implementation PyTree.
-    with warnings.catch_warnings():
-        warnings.filterwarnings("ignore", message=r"Accessing `.*` directly from `Data` is deprecated\.",
-                                category=DeprecationWarning)
-        return getattr(data, key)
+@lru_cache(maxsize=1)
+def _supported_data_layout():
+    try:
+        return version("mujoco-mjx") == "4.0.1"
+    except PackageNotFoundError:
+        return False
+
+
+def derived_data(data, key):
+    """Read the 4.0.1 migration path named by MJX's own deprecation warning.
+
+    No Warp contact layout is used here. MJX does not publish replacements
+    for the JAX contact enumeration and tendon Jacobian, or postconstraint
+    reaction wrenches. Fail closed on any other wheel or layout.
+    """
+    if not _supported_data_layout():
+        raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.0.1")
+    if key not in {"contact", "cfrc_int", "efc_J", "efc_force", "ten_J"}:
+        raise UnienvSimError(f"mjx: no verified accessor for derived field {key!r}")
+    if key != "cfrc_int" and data.impl.value != "jax":
+        raise UnienvSimError(f"mjx: {key!r} is only verified for JAX derived data")
+    try:
+        return getattr(data._impl, key)
+    except AttributeError as exc:
+        raise UnienvSimError(f"mjx: 4.0.1 no longer exposes the verified derived field {key!r}") from exc
 
 
 def checkpoint_solver_fields(data, *, position=False, wrench=False, friction=True):

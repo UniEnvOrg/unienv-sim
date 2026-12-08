@@ -12,8 +12,8 @@ register_verbatim_asset("mjx", "physics", "mjcf")
 
 RESTITUTION_RULES = ParityRules("physics.mjx", (
     ParityRule("physics.mjx.restitution.mapped", "physics.restitution", "mapped", "solve direct solref"),
-    ParityRule("physics.mjx.restitution.float32", "physics.restitution", "approximated",
-               "solve direct solref in JAX float32"),
+    ParityRule("physics.mjx.restitution.pyramidal", "physics.restitution", "approximated",
+               "solve direct solref with the pyramidal cone on Warp or JAX float32"),
 ))
 
 BACKEND = BackendSpec(

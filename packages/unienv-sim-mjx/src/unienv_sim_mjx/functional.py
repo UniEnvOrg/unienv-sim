@@ -1,5 +1,6 @@
 """Device-resident MJX state and pure operations on a single compiled topology."""
 from copy import copy
+import gc
 from typing import NamedTuple
 
 from ._jax import jax, jnp  # isort: skip
@@ -9,11 +10,12 @@ import numpy as np
 from mujoco import mjtStage, mjx
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.world import FuncWorld
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate, body_poses_from_joints
 from unienv_sim.state.layout import quaternion_slices, resolve_actuator_ids
 
-from ._upstream import data_field
+from ._upstream import derived_data
 
 
 class MjxState(NamedTuple):
@@ -91,13 +93,12 @@ class MjxFuncWorld(FuncWorld):
         if self._warp:
             # vmap honors Warp's native batch-global contact buffers; ordinary
             # PyTree broadcasting would duplicate each buffer for every row.
-            capacity = {"naconmax": 128 * self.batch_size, "njmax": 512, **(capacity or {})}
             self._template = mjx.make_data(host, device=device, impl="warp", **capacity)
             data = jax.vmap(lambda _: self._template)(jnp.arange(self.batch_size))
             self._unconstrained_acc_sensors = False
         else:
             self._template = mjx.make_data(host, device=device, impl="jax")
-            self._unconstrained_acc_sensors = (not data_field(self._template, "efc_J").size
+            self._unconstrained_acc_sensors = (not derived_data(self._template, "efc_J").size
                 and np.any(host.sensor_needstage == mjtStage.mjSTAGE_ACC))
             data = jax.tree.map(lambda a: jnp.broadcast_to(a, (self.batch_size, *a.shape)), self._template)
         inactive = {name: {k: jax.device_put(jnp.zeros(leaf.shape, leaf.dtype), device)
@@ -111,12 +112,29 @@ class MjxFuncWorld(FuncWorld):
         self._write = jax.jit(self._write)
         self._read = jax.jit(self._read, static_argnames=("keys",))
         if self._warp:
+            self.contact_match_limit = (int(host.numeric("contact_sensor_maxmatch").data[0])
+                                        if contact_sensors else 0)
+            self._contact_sensor_addresses = np.full(model.nbody, -1, dtype=int)
+            for body, address in contact_sensors:
+                self._contact_sensor_addresses[body] = address
             self._contacts = jax.jit(lambda d: self._sensor_contact(d, contact_sensors))
         else:
             self._contacts = jax.jit(jax.vmap(self._net_contact))
-        self._update_constants = jax.jit(jax.vmap(self._constants))
+        self._update_constants = (jax.jit(self._host_constants) if self._warp else
+                                  jax.jit(self._jax_constants))
         self._reset = jax.jit(self._reset)
         self._set_targets = jax.jit(self._set_targets, static_argnames=("entity", "kind", "actuator_ids"))
+        self._warp_capture_pending = self._warp
+
+    def _prepare_warp_capture(self):
+        if self._warp_capture_pending:
+            # Run at the first Python step invocation (possibly while tracing
+            # an outer JIT) but never inside a compiled rollout. Pending XLA
+            # module destruction is not legal during Warp's first CUDA capture.
+            jax.effects_barrier()
+            gc.collect()
+            jax.effects_barrier()
+            self._warp_capture_pending = False
 
     def asset_ir(self, name):
         return self.entities[self.aliases.get(name, name)].ir
@@ -133,6 +151,7 @@ class MjxFuncWorld(FuncWorld):
         return self._initial
 
     def step(self, state):
+        self._prepare_warp_capture()
         return self._advance(state), self.world_timestep
 
     def step_with_targets(self, state, controls, targets, *, mask=None, fields=()):
@@ -155,6 +174,7 @@ class MjxFuncWorld(FuncWorld):
                 raise ValueError(f"mjx: expected full-batch targets of shape {(self.batch_size, len(ids))}")
             normalized.append((entity, kind, tuple(ids)))
             arrays.append(values)
+        self._prepare_warp_capture()
         updated, observation = self._command_tick(state, tuple(normalized), tuple(arrays), self._mask(mask), fields)
         return updated, self.world_timestep, observation
 
@@ -395,7 +415,7 @@ class MjxFuncWorld(FuncWorld):
         return state._replace(data=state.data.replace(ctrl=ctrl.at[:, aid].set(values)))
 
     def _net_contact(self, d):
-        contacts = data_field(d, "contact")  # MJX 4.0.1 JAX DataImpl, not the Warp representation
+        contacts = derived_data(d, "contact")  # MJX 4.0.1 JAX DataImpl, not the Warp representation
         result = jnp.zeros((self.model.nbody, 3), dtype=d.qpos.dtype)
         if not len(contacts.dim):
             return result
@@ -404,7 +424,7 @@ class MjxFuncWorld(FuncWorld):
             if not len(ids):
                 continue
             width = (max(1, 2*(dim-1)) if self.model.opt.cone == mjx.ConeType.PYRAMIDAL else dim)
-            force = data_field(d, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
+            force = derived_data(d, "efc_force")[contacts.efc_address[ids, None] + np.arange(width)[None, :]]
             if width == 1:
                 force = jnp.pad(force, ((0, 0), (0, 2)))
             elif self.model.opt.cone == mjx.ConeType.PYRAMIDAL:
@@ -419,32 +439,65 @@ class MjxFuncWorld(FuncWorld):
         forces = jnp.zeros((self.batch_size, self.model.nbody, 3), dtype=data.qpos.dtype)
         if contact_sensors:
             bids, addresses = np.asarray(contact_sensors).T
-            forces = forces.at[:, bids].set(data.sensordata[:, addresses[:, None] + np.arange(3)])
+            forces = forces.at[:, bids].set(data.sensordata[:, addresses[:, None] + np.arange(1, 4)])
         return forces
 
-    def _host_constants(self, params):
-        # Warp has no public full_m for its data layout. Compute the same
-        # reference weights as native MuJoCo using a private *copy* of the host
-        # model per callback. This runs only on inertia edits, never on ticks.
+    def check_contacts(self, data, ids, valid):
+        if not self._warp:
+            return
+        addresses = self._contact_sensor_addresses[np.maximum(ids, 0)]
+        if not (addresses >= 0).any():
+            return
+        over = (data.sensordata[:, np.maximum(addresses, 0)] > self.contact_match_limit)
+        over &= valid[:, None] & (addresses >= 0) & (ids >= 0)
+
+        def check(flag):
+            if flag:
+                raise UnienvSimError(f"mjx-warp: contact sensor match limit {self.contact_match_limit} exceeded; "
+                                     "increase contact_sensor_maxmatch or the contact and constraint capacities")
+
+        flag = jnp.any(over)
+        if isinstance(flag, jax.core.Tracer):
+            jax.debug.callback(check, flag)
+        else:
+            check(flag)
+
+    def _host_constants(self, params, mask):
+        # Use one host model and data per batch callback. Only selected rows
+        # need mj_setConst; unselected constants are returned unchanged.
         inputs = ("body_mass", "body_inertia", "body_ipos", "body_iquat", "dof_armature")
         outputs = ("body_subtreemass", "body_invweight0", "dof_invweight0", "tendon_invweight0")
-        values = tuple(params.get(k, getattr(self.model, k)) for k in inputs)
-        shapes = tuple(jax.ShapeDtypeStruct(params[k].shape, params[k].dtype) for k in outputs)
+        values = tuple(params[k] if k in params else jnp.broadcast_to(getattr(self.model, k),
+                       (self.batch_size, *getattr(self.model, k).shape)) for k in inputs)
+        previous = tuple(params[k] for k in outputs)
+        shapes = tuple(jax.ShapeDtypeStruct(a.shape, a.dtype) for a in previous)
+        selected = jnp.ones(self.batch_size, dtype=bool) if mask is None else mask
 
-        def compute(*arrays):
-            model = copy(self.host_template)
-            for k, value in zip(inputs, arrays):
-                getattr(model, k)[:] = np.asarray(value)
-            mujoco.mj_setConst(model, mujoco.MjData(model))
-            return tuple(np.asarray(getattr(model, k), dtype=shape.dtype) for k, shape in zip(outputs, shapes))
+        def compute(rows, *arrays):
+            result = tuple(np.array(a, copy=True) for a in arrays[len(inputs):])
+            rows = np.flatnonzero(rows)
+            if rows.size:
+                model = copy(self.host_template)
+                data = mujoco.MjData(model)
+                source = tuple((getattr(model, k), value) for k, value in zip(inputs, arrays))
+                dest = tuple((value, getattr(model, k)) for k, value in zip(outputs, result))
+                for row in rows:
+                    for field, value in source:
+                        field[:] = value[row]
+                    mujoco.mj_setConst(model, data)
+                    for value, field in dest:
+                        value[row] = field
+            return result
 
-        weights = jax.pure_callback(compute, shapes, *values, vmap_method="sequential")
+        weights = jax.pure_callback(compute, shapes, selected, *values, *previous, vmap_method="sequential")
         return {**params, **dict(zip(outputs, weights))}
+
+    def _jax_constants(self, params, mask):
+        updated = jax.vmap(self._constants)(params)
+        return updated if mask is None else jax.tree.map(lambda a, b: select_rows(a, b, mask), params, updated)
 
     def _constants(self, params):
         """Reference inverse weights after inertia changes, as in MuJoCo's mj_setConst."""
-        if self._warp:
-            return self._host_constants(params)
         m = self.model.replace(**params)
         mass = m.body_mass
         subtree = mass
@@ -477,6 +530,6 @@ class MjxFuncWorld(FuncWorld):
         dof = dof.at[m.jnt_dofadr[joints]].set(1 / mass[m.jnt_bodyid[joints]])
         params.update(body_invweight0=body, dof_invweight0=dof)
         if m.ntendon:
-            jac = data_field(d, "ten_J")
+            jac = derived_data(d, "ten_J")
             params["tendon_invweight0"] = jnp.einsum("bi,ij,bj->b", jac, inv, jac)
         return params

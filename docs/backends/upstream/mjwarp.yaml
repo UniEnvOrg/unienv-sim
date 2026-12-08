@@ -11,12 +11,15 @@
   probe: test_mjwarp.py::test_explicit_pair_with_parked_endpoints_filters_solver_per_world
 - feature: contact.rigid_restitution
   rung: mapped
-  fallback: Set direct solref `(-100, -(1+e)/physics_dt)` with stiff impedance on portable geoms.
+  fallback: Use the elliptic cone for mapped direct solref; the default pyramidal cone is approximated.
   reason: >-
     MuJoCo 4.0.1 [direct solref](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#restitution),
     [one-step damping](https://mujoco.readthedocs.io/en/4.0.1/computation/speculative.html) and the
     [changelog](https://mujoco.readthedocs.io/en/4.0.1/changelog.html) describe the underlying constraint model.
-    Verified against installed `mujoco_warp._src.collision_core.contact_material_params`. Two canonical direct refs at equal priority mix as max(e). Contact geometry, solver tolerance and mixing with native materials still affect rebound.
+    Installed `mujoco_warp._src.collision_core.contact_material_params` mixes equal-priority direct refs as max(e).
+    All 72 realistic-inertia elliptic impacts agreed with CPU MuJoCo within .05. With the pyramidal cone, the
+    unguarded 4.0.1 solver produced NaNs for a realistic box at 1 ms. The adapter refuses portable `e >= .9`
+    at `dt <= 1 ms` on this cone. Of 64 admitted pyramidal cells, 4 missed .05 (worst .113).
   checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
   recheck_when: The solver exposes an independent impact law or changes direct-solref integration or mixing.
   probe: test_mjwarp.py::test_mjwarp_direct_restitution_impact_matrix

@@ -456,10 +456,34 @@ def test_explicit_pair_with_parked_endpoints_filters_solver_per_world(tmp_path):
 @needs_gpu
 @pytest.mark.parametrize('geometry,tilt', [('sphere', 0.), ('box', 0.), ('box', .4), ('edge', .4)])
 @pytest.mark.parametrize('dt', [.001, .002, .004])
-def test_mjwarp_direct_restitution_impact_matrix(geometry, tilt, dt):
+@pytest.mark.parametrize('cone', ['elliptic', 'pyramidal'])
+def test_mjwarp_direct_restitution_impact_matrix(geometry, tilt, dt, cone):
     import runpy
     from pathlib import Path
 
     # Exercise exactly the same portable fixtures and assertions as CPU MuJoCo.
     suite = Path(__file__).resolve().parents[2] / 'unienv-sim-mujoco/tests/test_direct_restitution.py'
-    runpy.run_path(str(suite))['test_direct_restitution_batched_impact']('mjwarp', geometry, tilt, dt)
+    runpy.run_path(str(suite))['test_direct_restitution_batched_impact']('mjwarp', geometry, tilt, dt, cone)
+
+
+@needs_gpu
+def test_mjwarp_rejects_unstable_pyramidal_restitution():
+    from unienv_sim.errors import SelectionError
+
+    scene = contact_scene()
+    world = initialize(make_world(scene, physics='mjwarp', options={'timestep': .001}))
+    try:
+        from unienv_sim.plugins import resolve_component
+
+        props = resolve_component('mjwarp', 'BodyProperties')(world, 'restitution')
+        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
+            props.set('box', 'restitution', [[.95]])
+    finally:
+        world.close()
+    scene.objects[1].restitution = .95
+    world = make_world(scene, physics='mjwarp', options={'timestep': .001})
+    try:
+        with pytest.raises(SelectionError, match='pyramidal cone.*elliptic'):
+            initialize(world)
+    finally:
+        world.close()

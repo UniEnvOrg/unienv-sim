@@ -1,5 +1,6 @@
 """Component implementations shared by the functional and stateful paths."""
 from ._jax import jax, jnp  # isort: skip
+import mujoco as mj
 import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
@@ -11,10 +12,10 @@ from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
     contact_geoms,
-    read_restitution,
+    read_restitution, validate_warp_restitution,
 )
 
-from .functional import put_properties, select_rows
+from .functional import put_properties
 
 
 def _part(world, entity):
@@ -47,6 +48,7 @@ class FuncContact(FuncWorldNode):
         return world_state, None
 
     def get_observation(self, world_state, node_state=None):
+        self.world.check_contacts(world_state.data, self.ids, world_state.contact_valid)
         force = self.world._contacts(world_state.data)[:, np.maximum(self.ids, 0)]
         valid = world_state.contact_valid[:, None, None] & (self.ids >= 0)[None, :, None]
         return {"net_force": jnp.where(valid, force, jnp.nan)}
@@ -60,6 +62,7 @@ class Contact(FamilyContact):
 
     def get_observation(self, mask=None):
         state = self.world._require_state()
+        self.world.func_world.check_contacts(state.data, self.functional.ids, state.contact_valid)
         if self.world._contact_cache is None or self.world._contact_cache[0] is not state:
             self.world._contact_cache = state, self.world.func_world._contacts(state.data)
         force = self.world._contact_cache[1][:, np.maximum(self.functional.ids, 0)]
@@ -157,9 +160,7 @@ class FuncBodyProperties(FuncWorldNode):
                 writes.extend(_coefficient_writes(name, idx, value, self.world.world_subtimestep, jnp))
         result = put_properties(state, writes, mask)
         if self.prop == "mass" and writes:
-            params = self.world._update_constants(result.parameters)
-            if mask is not None:
-                params = jax.tree.map(lambda a, b: select_rows(a, b, mask), result.parameters, params)
+            params = self.world._update_constants(result.parameters, mask)
             result = result._replace(parameters=params)
         return result
 
@@ -168,7 +169,18 @@ class FuncBodyProperties(FuncWorldNode):
         expected = (self.world.batch_size, len(self.bids))
         if values.shape != expected:
             raise ValueError(f"mjx: expected body properties of shape {expected}, got {values.shape}")
-        return self._set(state, values, self.world._mask(mask))
+        mask = self.world._mask(mask)
+        # Checked stateful BodyProperties and compiled functional writes must
+        # refuse the same unsafe combination. The callback is only present in
+        # the affected Warp configuration, never on the ordinary stepping path.
+        if (self.prop == "restitution" and self.world._warp and self.world.world_subtimestep <= .001
+                and self.world.host_template.opt.cone == mj.mjtCone.mjCONE_PYRAMIDAL):
+            checked = values if mask is None else jnp.where(mask[:, None], values, 0.)
+            if isinstance(checked, jax.core.Tracer):
+                jax.debug.callback(lambda x: validate_warp_restitution(self.world.host_template, x, "mjx-warp"), checked)
+            else:
+                validate_warp_restitution(self.world.host_template, checked, "mjx-warp")
+        return self._set(state, values, mask)
 
 
 class BodyProperties(FamilyBodyProperties):

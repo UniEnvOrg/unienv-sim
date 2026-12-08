@@ -29,7 +29,7 @@ from unienv_sim_mujoco.bindings import (
 )
 from unienv_sim_mujoco.checkpoint import Checkpoint
 from unienv_sim_mujoco.flex import attach_flexes, configure_flex
-from unienv_sim_mujoco.contacts import body_contact_geoms, direct_restitution_mask
+from unienv_sim_mujoco.contacts import body_contact_geoms, direct_restitution_mask, validate_warp_solref, validate_warp_restitution
 from unienv_sim_mujoco.options import (
     apply_physics_options,
     new_spec,
@@ -46,7 +46,7 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 from ._upstream import checkpoint_solver_fields, data_field, restore_checkpoint_solver_fields
 from .cache import configure_compilation_cache
 from .components import property_columns
-from .functional import MjxFuncWorld, put_properties, select_rows
+from .functional import MjxFuncWorld, put_properties
 from .sensors import add_net_contact_sensors, motion, tactile, wrench
 from .spec import BACKEND, RESTITUTION_RULES
 
@@ -132,6 +132,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self.world_subtimestep, self.world_timestep = dt, dt * self._substeps
         if "compilation_cache_dir" in self.options:
             configure_compilation_cache(self.options["compilation_cache_dir"])
+        if self.impl == "warp":
+            # naconmax is batch-global; any single row can use all slots.
+            self._capacity = {"naconmax": 128 * self.batch_size, "njmax": 512, **self._capacity}
         self._host = None
         self._cached = self._space = self._index = None
         self._contact_cache = None
@@ -194,8 +197,11 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def compile(self) -> None:
         prepare_native_drives(self)
-        net_force_names = add_net_contact_sensors(self._spec) if self.impl == "warp" else ()
+        net_force_names = (add_net_contact_sensors(self._spec, self._capacity["naconmax"],
+                                                   constraints=self._capacity["njmax"]) if self.impl == "warp" else ())
         host = self._spec.compile()
+        if self.impl == "warp":
+            validate_warp_solref(host, host.geom_solref, host.geom_solimp, "mjx-warp")
         net_forces = tuple((int(host.sensor(name).refid[0]), int(host.sensor(name).adr[0]))
                            for name in net_force_names)
         for p in self._parts.values():
@@ -252,14 +258,18 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def physics_adapter_decisions(self):
         if not self._uses_direct_restitution:
             return ()
-        if self.impl == "jax" and self._dtype == jnp.float32:
-            rule = "physics.mjx.restitution.float32"
-            detail = ("Direct solref is compiled, but the stiff contact solve is sensitive to float32: "
-                      "18/36 impact cases differed by more than 0.05 from MuJoCo 4.0.1. "
-                      "Set JAX_ENABLE_X64=true before starting the JAX backend to use float64.")
-        else:
+        elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
+        if elliptic:
             rule = "physics.mjx.restitution.mapped"
-            detail = f"Direct solref at the {self.world_subtimestep:g} s physics substep ({self.impl}, {self._dtype})"
+            detail = f"Direct solref at the {self.world_subtimestep:g} s substep ({self.impl}, {self._dtype})"
+        else:
+            rule = "physics.mjx.restitution.pyramidal"
+            if self.impl == "jax":
+                detail = ("Pyramidal cone: JAX float32 missed 44/72 realistic-inertia reference impacts by more "
+                          "than 0.05 (worst 0.837); float64 matched the matrix. Use elliptic for the mapped route.")
+            else:
+                detail = ("Pyramidal cone: 3/64 admitted realistic-inertia impacts differed by more than 0.05 "
+                          "(worst 0.113); high restitution at short substeps is refused. Use elliptic for closer parity.")
         return (RESTITUTION_RULES.decide(rule, "physics/restitution", consumer="mjx:physics", role="physics",
                                         detail=detail),)
 
@@ -302,7 +312,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def sensor_field(self, key: str) -> jax.Array:
         data = self.world_state.data
-        return data_field(data, key)
+        return getattr(data, key)
 
     def read_mount_motion(self, entity, link):
         key = entity, link
@@ -526,23 +536,23 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                     raise ValueError(f"mjx: {p.key!r}.{prop} requires contact geometry")
                 writes.extend(property_columns(host, target, prop, np.broadcast_to(value[:, None], (len(ids), len(target)))))
         writes.extend(native_writes(self, host, sample))
-        if any(name == "geom_solref" for name, _, _ in writes):
-            self._uses_direct_restitution = True
         self._edit_parameters(writes, ids, mask)
 
     def _edit_parameters(self, writes, ids, mask):
         if not writes or not len(ids):
             return
+        for name, _, value in writes:
+            if name == "geom_solref" and self.impl == "warp" and self.world_subtimestep <= .001:
+                validate_warp_restitution(self._host, -np.asarray(value)[..., 1] * self.world_subtimestep - 1., "mjx-warp")
         # Parameter edits are lifecycle operations, not part of step's graph.
         packed = [(name, idx, self._packed(v, ids, np.shape(v)[1:], self._dtype)) for name, idx, v in writes]
         selected = self._mask(mask)
         result = put_properties(self._require_state(), packed, selected)
         if any(name in _CHANGED_INERTIA for name, _, _ in writes):
-            params = self.func_world._update_constants(result.parameters)
-            if selected is not None:
-                params = jax.tree.map(lambda a, b: select_rows(a, b, selected), result.parameters, params)
+            params = self.func_world._update_constants(result.parameters, selected)
             result = result._replace(parameters=params)
         self.world_state = result
+        self._uses_direct_restitution |= any(name == "geom_solref" for name, _, _ in writes)
         self._cached = None
 
     def close(self) -> None:

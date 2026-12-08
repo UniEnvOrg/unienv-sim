@@ -13,8 +13,8 @@ from unienv_sim.plugins import resolve_component
 _COEFFICIENTS = np.array([.1, .2, .5, .8, .95, .99], dtype=np.float32)
 
 
-def _body(name, geometry, *, authored=None, fixed=False, quaternion=(1., 0., 0., 0.)):
-    link = Link(name, None if fixed else Inertial(1., inertia=(.02, .02, .02, 0., 0., 0.)),
+def _body(name, geometry, *, authored=None, fixed=False, quaternion=(1., 0., 0., 0.), inertia=.02):
+    link = Link(name, None if fixed else Inertial(1., inertia=(inertia, inertia, inertia, 0., 0., 0.)),
                 collisions=(CollisionGeom(name, geometry, contact=ContactParams(friction=.01, restitution=authored)),))
     return ObjectSpec(name, Asset(AssetIR(name, name, (link,))), fixed=fixed, pose=Pose(quat=quaternion))
 
@@ -28,7 +28,7 @@ def restitution_backend(request):
 
 @pytest.mark.parametrize('geometry,tilt', [('sphere', 0.), ('box', 0.), ('box', .4), ('edge', .4)])
 @pytest.mark.parametrize('dt', [.001, .002, .004])
-def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, dt):
+def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, dt, cone="elliptic"):
     backend = restitution_backend
     q = (np.cos(tilt / 2), 0., np.sin(tilt / 2), 0.)
     normal = np.array([np.sin(tilt), 0., np.cos(tilt)])
@@ -37,27 +37,39 @@ def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, 
     obj_q = (np.cos((tilt + edge)/2), 0., np.sin((tilt + edge)/2), 0.)
     extent = .1 * (np.cos(edge) + np.sin(edge))
     scene = SceneSpec(.008, physics=PhysicsSpec(gravity=(0., 0., 0.)), objects=[
-        _body('ground', Plane((2., 2.)), fixed=True, quaternion=q), _body('impact', impact)])
-    world = initialize(make_world(scene, physics=backend, num_envs=len(_COEFFICIENTS),
-                                  options={"timestep": dt, "option": {"tolerance": 1e-6 if backend == "mjwarp" else 1e-10}}))
+        _body('ground', Plane((2., 2.)), fixed=True, quaternion=q, authored=0.),
+        _body('impact', impact, inertia=.004 if geometry == 'sphere' else 1. / 150.)])
+    coefficients = (_COEFFICIENTS[_COEFFICIENTS < .9]
+                    if backend != 'mujoco' and cone == 'pyramidal' and dt <= .001 else _COEFFICIENTS)
+    options = {"timestep": dt, "cone": cone, "option": {"tolerance": 1e-6 if backend == "mjwarp" else 1e-10}}
+    if backend.startswith('mjx.'):
+        options['impl'] = backend.rsplit('.', 1)[1]
+        backend = 'mjx'
+    world = initialize(make_world(scene, physics=backend, num_envs=len(coefficients), options=options))
     try:
         props = resolve_component(backend, 'BodyProperties')(world, 'restitution')
         assert world.world_subtimestep == pytest.approx(dt)
         for name in ('ground', 'impact'):
-            props.set(name, 'restitution', _COEFFICIENTS[:, None])
-            np.testing.assert_allclose(host(props.get(name, 'restitution'))[:, 0], _COEFFICIENTS, atol=2e-7)
+            props.set(name, 'restitution', coefficients[:, None])
+            np.testing.assert_allclose(host(props.get(name, 'restitution'))[:, 0], coefficients, atol=2e-7)
         # Start one-and-a-half native steps before impact. The geometry first
         # touches during the same control interval at all three subdivisions.
         pose = np.r_[normal * (extent + 1.5 * dt), obj_q]
         twist = np.r_[-normal, (0., 0., 0.)]
-        world.write_state({'impact': {'root_pose': np.broadcast_to(pose, (len(_COEFFICIENTS), 7)).copy(),
-                                      'root_twist': np.broadcast_to(twist, (len(_COEFFICIENTS), 6)).copy()}})
+        world.write_state({'impact': {'root_pose': np.broadcast_to(pose, (len(coefficients), 7)).copy(),
+                                      'root_twist': np.broadcast_to(twist, (len(coefficients), 6)).copy()}})
         velocities = []
         for _ in range(6):
             world.step()
             velocities.append(host(world.state()['impact']['root_twist'])[:, :3].copy())
         velocities = np.stack(velocities)
-        if geometry == 'edge':
+        assert np.isfinite(velocities).all()
+        if backend != 'mujoco':
+            decision, = [item for item in world.build_report()['decisions'] if item['feature'] == 'physics.restitution']
+            assert decision['category'] == ('approximated' if cone == 'pyramidal' else 'mapped')
+        if cone == 'pyramidal':
+            assert np.abs(velocities).max() < 1.05
+        elif geometry == 'edge':
             # Oblique edge contact can transfer normal energy into spin. It
             # must still rebound more at high e without gaining COM energy.
             along = (velocities @ normal).max(axis=0)
@@ -65,7 +77,7 @@ def test_direct_restitution_batched_impact(restitution_backend, geometry, tilt, 
             assert np.abs(along).max() < 1.05, along
         else:
             actual = (velocities @ normal).max(axis=0)
-            np.testing.assert_allclose(actual, _COEFFICIENTS, atol=.055)
+            np.testing.assert_allclose(actual, coefficients, atol=.055)
             np.testing.assert_allclose(velocities - (velocities @ normal)[..., None] * normal, 0., atol=.045)
     finally:
         world.close()

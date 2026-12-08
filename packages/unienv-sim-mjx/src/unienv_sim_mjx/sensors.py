@@ -8,10 +8,10 @@ from mujoco import mjx
 from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import cross, compose_pose
 
-from ._upstream import data_field
+from ._upstream import derived_data
 
 
-def add_net_contact_sensors(spec):
+def add_net_contact_sensors(spec, capacity, *, constraints=512):
     """Attach native world-frame contact force sensors to collision-bearing bodies."""
     paired = {name for pair in spec.pairs for name in (pair.geomname1, pair.geomname2)}
     names = {sensor.name for sensor in spec.sensors}
@@ -22,14 +22,23 @@ def add_net_contact_sensors(spec):
         name = f"__unienv_net_contact_{len(sensors)}"
         while name in names:
             name += '_'
-        # <contact body2="..." data="force" reduce="netforce" num="1"/>.
+        # <contact body2="..." data="found force" reduce="netforce" num="1"/>.
         # body2 gives the force ON the selected body; body1 gives its reaction.
         spec.add_sensor(name=name, type=mj.mjtSensor.mjSENS_CONTACT,
-                        reftype=mj.mjtObj.mjOBJ_BODY, refname=body.name, intprm=[2, 3, 1])
+                        reftype=mj.mjtObj.mjOBJ_BODY, refname=body.name, intprm=[3, 3, 1])
         names.add(name)
         sensors.append(name)
+    if sensors:
+        # Any row may use the entire global buffer. A contact needs at least
+        # one solver constraint to exert force; njmax bounds useful matches.
+        # The native found count still diagnoses overflow before returning force.
+        matches = min(capacity, constraints)
+        limit = spec.numeric("contact_sensor_maxmatch")
+        if limit is None:
+            spec.add_numeric(name="contact_sensor_maxmatch", data=[matches])
+        elif len(limit.data) != 1 or limit.data[0] < matches:
+            limit.data = [matches]
     return tuple(sensors)
-
 
 
 def motion(world, entity, link):
@@ -59,7 +68,7 @@ def wrench(world, entity, link):
         if not func._warp:
             data = mjx.rne_postconstraint(func._row_model(data, params), data)
         pose = jnp.concatenate((data.xpos[bid], data.xquat[bid]))
-        spatial = jnp.where(valid, data_field(data, "cfrc_int")[bid], jnp.nan)
+        spatial = jnp.where(valid, derived_data(data, "cfrc_int")[bid], jnp.nan)
         return pose, data.subtree_com[root], spatial[3:], spatial[:3]
 
     return lambda: read(world.world_state.data, world.world_state.parameters, world.world_state.contact_valid)
@@ -78,7 +87,7 @@ def tactile(world, entity, link, pose, size, shape, depth):
     @jax.jit
     @jax.vmap
     def read(data, valid):
-        contact = data_field(data, "contact")
+        contact = derived_data(data, "contact")
         frame = compose_pose(jnp.concatenate((data.xpos[bid], data.xquat[bid])), local, world.backend)
         out = jnp.zeros((ny * nx,), dtype=data.qpos.dtype)
         for dim in np.unique(contact.dim):

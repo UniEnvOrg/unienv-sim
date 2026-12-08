@@ -24,7 +24,8 @@ from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_ran
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
-from unienv_sim_mujoco.contacts import PARKED_PAIR_MARGIN, parked_pair_groups
+from unienv_sim_mujoco.contacts import (PARKED_PAIR_MARGIN, direct_restitution_mask, parked_pair_groups,
+                                       validate_warp_solref)
 from unienv_sim_mujoco.assembly import attach_entities
 from unienv_sim_mujoco.bindings import (
     build_state_spaces,
@@ -52,7 +53,7 @@ from .components import (
 )
 from .device import Cuda
 from .render import _BATCH_LIGHTS, RayRenderer
-from .spec import BACKEND
+from .spec import BACKEND, RESTITUTION_RULES
 from .tactile import tactile
 
 # Data fields that feed the next solve, not its recomputable work buffers.
@@ -202,6 +203,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def compile(self) -> None:
         m, d, fields = self._compile_host()
+        self._uses_direct_restitution = False
+        if not self._render_only:
+            validate_warp_solref(m, m.geom_solref, m.geom_solimp, "mjwarp")
+            self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp).any())
         with self._cuda():
             self._build_model_and_data(m, d, fields)
             if "render" in self.roles:
@@ -233,6 +238,17 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._checkpoint = Checkpoint(self)
             self._capture_graphs()
             self._launch(self._graphs["pose"])
+
+    def physics_adapter_decisions(self):
+        if not self._uses_direct_restitution:
+            return ()
+        elliptic = self._host.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
+        mode = "elliptic" if elliptic else "pyramidal"
+        detail = ("Direct solref; realistic-inertia impact matrix matched MuJoCo within 0.05 under elliptic"
+                  if elliptic else "Pyramidal cone: 4/64 admitted realistic-inertia impacts differed by more than 0.05 "
+                                   "(worst 0.113); high restitution at short substeps is refused. Use elliptic for closer parity.")
+        return (RESTITUTION_RULES.decide(f"physics.mjwarp.restitution.{mode}", "physics/restitution",
+                                        consumer="mjwarp:physics", role="physics", detail=detail),)
 
     def _compile_host(self):
         if not self._render_only:

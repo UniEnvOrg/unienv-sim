@@ -24,6 +24,13 @@ SPLAT_RULES = ParityRules("output", (
 
 
 
+RESTITUTION_RULES = ParityRules("physics.mjwarp", (
+    ParityRule("physics.mjwarp.restitution.elliptic", "physics.restitution", "mapped", "solve direct solref"),
+    ParityRule("physics.mjwarp.restitution.pyramidal", "physics.restitution", "approximated",
+               "solve direct solref with the pyramidal cone"),
+))
+
+
 register_verbatim_asset("mjwarp", "physics", "mjcf")
 
 BACKEND = BackendSpec(
@@ -65,7 +72,7 @@ BACKEND = BackendSpec(
         graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
     ),
     families=("mujoco",),
-    parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES',),
+    parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES', 'unienv_sim_mjwarp.spec:RESTITUTION_RULES'),
     native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
     verified_with={"mujoco": "4.0.1", "mujoco-warp": "4.0.1", "warp-lang": "1.19.0"},

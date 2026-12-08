@@ -85,8 +85,13 @@ authored explicit pairs override geom settings. A portable direct geom supplies
 `solref` against an ordinary positive-format geom, but the impedance can still
 mix. This is not a cross-backend material-combine policy.
 
-Rebound still depends on contact geometry and solve precision. See [MJX](mjx.md)
-for its float32 limitations. Newton's
+Rebound still depends on contact geometry, the cone and solve precision. MJWarp
+and MJX-Warp map restitution under elliptic and approximate it under pyramidal.
+On Warp 4.0.1, the pyramidal solver produced nonfinite box impacts with realistic
+inertia at 1 ms and high restitution. The adapters refuse portable `e >= .9`
+with pyramidal substeps of 1 ms or shorter; choose elliptic explicitly. The
+pyramidal default is unchanged. See [MJX](mjx.md) for the measured comparisons.
+Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)
 distinguish authored raw `solref` from the ordinary `ke`/`kd` mapping. In
 [Newton 1.6.1](https://github.com/newton-physics/newton/releases/tag/v1.6.1),
