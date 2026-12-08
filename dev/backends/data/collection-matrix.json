@@ -131,6 +131,279 @@
       "code": "OvX"
     }
   },
+  "P2": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo 4.1.0 (CPU)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "numpy",
+        "device": "cpu",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.3.5",
+          "trimesh": "5.2.2",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0"
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "pytorch",
+        "device": "cuda:0",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.3.5",
+          "trimesh": "5.2.2",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0",
+        "torch_cuda_sync_debug": "pass"
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX 4.1.0 / JAX 0.12.1 (CUDA)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "jax",
+        "device": "cuda:0",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.3.5",
+          "trimesh": "5.2.2",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0"
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis 1.5.0 (CUDA)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "pytorch",
+        "device": "cuda:0",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.3.5",
+          "trimesh": "5.2.1",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0",
+        "torch_cuda_sync_debug": "pass"
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Kit 6.2.0.0 PhysX (CUDA)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "pytorch",
+        "device": "cuda:0",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.5.5",
+          "trimesh": "4.11.1",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0",
+        "torch_cuda_sync_debug": "pass"
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "pytorch",
+        "device": "cuda:0",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.5.5",
+          "trimesh": "5.2.2",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0",
+        "torch_cuda_sync_debug": "pass"
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723 (CUDA)",
+      "tuning": {
+        "provider": "geometry-v4; 180 surface rays and 800 clearance samples on all routes",
+        "reach": "Portable bounded IK; 8 iterations in the test on every route"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_grasps.py::test_grasp_candidates_and_rank",
+        "fixture": "Synthetic contract arm, canonical tall box and capsule; fresh host cache per process.",
+        "envs": 2,
+        "candidate_sha256": "3962f29ebd46a99fad9ecbcf67cad09d1d18ec47bde2081258b0d89fd5bbce49",
+        "counts": [
+          16,
+          2
+        ],
+        "array_backend": "pytorch",
+        "device": "cuda:0",
+        "rank_matches_brute_force": true,
+        "reach_residuals": [
+          [
+            0.0,
+            0.7000000476837158
+          ],
+          [
+            0.0,
+            0.7000000476837158
+          ]
+        ],
+        "host_versions": {
+          "numpy": "2.5.5",
+          "trimesh": "5.2.2",
+          "rtree": "1.4.1"
+        },
+        "xbarray": "1.2.0",
+        "torch_cuda_sync_debug": "pass"
+      }
+    }
+  },
   "C5": {
     "mujoco": {
       "status": "pass",

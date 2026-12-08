@@ -8816,6 +8816,9 @@
 <p><strong>Runtime writes</strong>: Genesis, MJWarp and MJX allocate per-environment rigid property storage only for declared fields or <code>runtime_body_properties=True</code>. Ad hoc writes to paid body-property fields require <code>runtime_body_properties=True</code>; authored distributions do not unlock the setters. Expensive reset and dome reload distributions report their cost at build. Runtime light or dome edits that rebuild renderer resources require the emitter's <code>runtime_control=True</code>; native light edits stay available without opt-in.</p>
 </li>
 <li>
+<p><strong>Collection grasp utilities</strong>: deterministic host-side parallel-jaw candidates from canonical collisions and catalogue metadata, a bounded in-memory cache backed by disk, and XBArray grasp ranking with optional batched IK reach scoring.</p>
+</li>
+<li>
 <p><strong>Runtime validation:</strong> GPU state, actuator and property writes no longer synchronize to scan numeric inputs; callers must supply valid values and restore only trusted native packets. Genesis checks park safety at build, not every tick or frame. Host inputs retain numeric validation before upload. Newton restitution maps device coefficients to contact damping on the device, without validating their contents.</p>
 </li>
 <li>
