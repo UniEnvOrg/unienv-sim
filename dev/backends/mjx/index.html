@@ -9048,8 +9048,8 @@ For measured throughput, first-call compilation, render sync and drift, see
 </tr>
 <tr>
 <td><code>physics.static_only_model</code></td>
-<td><strong>mapped</strong>: Select <code>impl="warp"</code> for zero-DoF worlds.</td>
-<td>Installed JAX <code>_src/scan.py</code> rejects the model; installed Warp <code>mjx.step</code> advances it. See the <a href="https://mujoco.readthedocs.io/en/4.1.0/mjx.html">MJX 4.1.0 implementation guide</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a>.</td>
+<td><strong>mapped</strong>: Select <code>impl="warp"</code> on CUDA for zero-DoF worlds; the JAX implementation cannot advance them on CPU.</td>
+<td>Installed <code>mujoco-mjx</code> 4.1.0 <code>_src/scan.py::_check_input</code> rejects the assembled model when <code>m.nv == 0</code>. Public <code>mjx.put_model(..., impl="warp")</code> and <code>mjx.step</code> support this case on CUDA without adding dummy joints. The loaded-parity audit selects Warp for truly static fixtures on CUDA and uses its usual JAX route for MJCF assets with authored free bases, which the importer represents as scene-root poses and twists. See the <a href="https://mujoco.readthedocs.io/en/4.1.0/mjx.html">MJX 4.1.0 implementation guide</a> and <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a>.</td>
 <td><code>mujoco-mjx 4.1.0</code></td>
 <td>MJX JAX can forward and step a model with no DOFs.</td>
 <td><code>test_mjx.py::test_mjx_warp_steps_static_only_world</code></td>
