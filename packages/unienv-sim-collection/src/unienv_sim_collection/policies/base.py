@@ -317,7 +317,8 @@ class RefFuncPolicy(FuncPolicy):
             linear, angular = table["max_lin"][p], table["max_ang"][p]
             ramp = table["ramp"][p]
             elapsed = xp.astype(t, self._dtype, copy=False) / _TICKS_PER_SECOND
-            fraction = xp.where((ramp > 0) & (elapsed < ramp), elapsed / xp.where(ramp > 0, ramp, 1.), 1.)
+            positive = ramp > 0
+            fraction = xp.where(positive, xp.minimum(elapsed / xp.where(positive, ramp, 1.), 1.), 1.)
             scale = dt * fraction
             lead = step_toward(xp, cmd[row, arm], target, _scaled_limit(xp, linear, scale),
                                _scaled_limit(xp, angular, scale))

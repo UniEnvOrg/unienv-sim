@@ -355,6 +355,7 @@ class CameraPass:
                 self._dirty_poses.add(name)
 
     def _seg(self, name, level, image, info):
+        xp = self.world.backend
         entries = info.get("idToLabels", {})
         source = self.rtx_level if self.is_rtx else level
         table = self.world.segmentation
@@ -374,13 +375,13 @@ class CameraPass:
                     ident = table.lookups[source, level][ident]
                 keyvals.append((value, ident))
             keyvals = sorted(keyvals) or [(0, 0)]
-            keys = torch.tensor([k for k, _ in keyvals], dtype=torch.int32, device=image.device)
-            ids = torch.tensor([v for _, v in keyvals], dtype=torch.int32, device=image.device)
+            keys = xp.asarray([k for k, _ in keyvals], dtype=xp.int32, device=image.device)
+            ids = xp.asarray([v for _, v in keyvals], dtype=xp.int32, device=image.device)
             cached = self.seg_luts[name, level] = (dict(entries), keys, ids)
         _, keys, ids = cached
         pixels = _packed(image) if image.shape[-1] == 4 else image[..., 0]
-        indices = torch.searchsorted(keys, pixels).clamp(max=len(keys)-1)
-        return torch.where(keys[indices] == pixels, ids[indices], 0)
+        indices = xp.clip(xp.searchsorted(keys, pixels), max=len(keys) - 1)
+        return xp.where(keys[indices] == pixels, ids[indices], 0)
 
     def render(self, requests, rows):
         w = self.world
@@ -472,9 +473,13 @@ class CameraPass:
         if self.splats and "rgb" in outputs:
             import warp as wp
 
-            index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
+            xp = w.backend
+            shape_ids = wp.to_torch(camera._render_data.outputs.shape_index_image)[:, 0]
+            # take supports wide unsigned storage; Torch advanced indexing does not.
+            chosen = shape_ids[select] if isinstance(select, slice) else xp.take(shape_ids, select, axis=0)
+            index = xp.astype(chosen, xp.int64)
             gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
-            gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
+            gaussian_hit &= gaussian_shapes[xp.clip(index, 0, len(gaussian_shapes) - 1)]
         valid = depth = None
         if {"rgb", "depth", "normals"}.intersection(outputs):
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]

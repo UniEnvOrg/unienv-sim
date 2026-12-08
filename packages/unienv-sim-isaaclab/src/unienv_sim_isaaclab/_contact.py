@@ -18,13 +18,14 @@ REBOUND_NOTE = "0.6 m / 5 ms reference drop: requested 0.9, effective 0.170 (abs
 
 
 def solref_ratio(value, xp):
-    log = -xp.log(value.clip(min=1e-30))
-    return xp.where(value == 0., 1., damping_ratio(log, hypot=xp.hypot, half_period_angle=xp.full_like(log, math.pi)).clip(min=MIN_RATIO))
+    log = -xp.log(xp.clip(value, 1e-30, None))
+    ratio = xp.clip(damping_ratio(log, hypot=xp.hypot), MIN_RATIO, None)
+    return xp.where(value == 0., 1., ratio)
 
 
-def solref_restitution(ratio, torch):
-    relative_frequency = (1. - ratio.square()).clamp_min(1e-12).sqrt()
-    return torch.where(ratio >= 1., 0., restitution_coefficient(ratio, relative_frequency, exp=torch.exp))
+def solref_restitution(ratio, xp):
+    relative_frequency = xp.sqrt(xp.clip(1. - xp.square(ratio), min=1e-12))
+    return xp.where(ratio >= 1., 0., restitution_coefficient(ratio, relative_frequency, exp=xp.exp))
 
 
 def author_restitution(prim, value):

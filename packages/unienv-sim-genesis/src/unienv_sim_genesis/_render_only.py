@@ -110,7 +110,7 @@ class RenderScene:
 
     def _synced_mount_state(self, entity, rows):
         src = self._sync_state[entity]
-        pos = torch.searchsorted(self._sync_rows, rows)
+        pos = self.backend.searchsorted(self._sync_rows, rows)
         state = {entity: {key: value[pos] for key, value in src.items()}}
 
         def bodies(name, snapshot):

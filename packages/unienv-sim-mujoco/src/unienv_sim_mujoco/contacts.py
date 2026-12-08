@@ -45,18 +45,16 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
         result[under] = restitution_coefficient(ratio[under], np.sqrt(1 - ratio[under]**2), exp=np.exp)
         return result
     if tiny is None:
-        ratio = ratio.clamp(max=1.)
-        return restitution_coefficient(ratio, (1 - ratio.square()).sqrt(), exp=xp.exp)
+        ratio = xp.clip(ratio, max=1.)
+        return restitution_coefficient(ratio, xp.sqrt(1 - xp.square(ratio)), exp=xp.exp)
     denom = xp.sqrt(xp.maximum(1 - ratio * ratio, tiny))
     return xp.where(ratio < 1, restitution_coefficient(ratio, denom, exp=xp.exp), 0.)
 
 
 def direct_restitution_mask(solref, solimp, xp=np):
     """Identify our direct format without treating arbitrary native damping as restitution."""
-    # Equivalent to default isclose tolerances, including Torch, whose
-    # isclose does not accept Python scalars as its reference argument.
-    imp = ((xp.abs(solimp[..., 0] - .995) <= 9.96e-6) & (xp.abs(solimp[..., 1] - .995) <= 9.96e-6)
-           & (xp.abs(solimp[..., 2] - .001) <= 2e-8))
+    imp = (xp.isclose(solimp[..., 0], .995) & xp.isclose(solimp[..., 1], .995)
+           & xp.isclose(solimp[..., 2], .001))
     return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
 
 
@@ -149,7 +147,7 @@ def read_restitution(solref, timestep, xp, *, tiny=None):
     direct = solref[..., 0] <= 0
     damping = solref[..., 1]
     old = ratio_to_restitution(xp.where(direct, 1., damping), xp, tiny=tiny)
-    return xp.where(direct, xp.maximum(-damping * timestep - 1., xp.zeros_like(damping)), old)
+    return xp.where(direct, xp.maximum(-damping * timestep - 1., 0.), old)
 
 
 PARKED_PAIR_MARGIN = -1e8
