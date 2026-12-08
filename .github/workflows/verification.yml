@@ -54,12 +54,14 @@ jobs:
           cache-dependency-path: |
             packages/unienv-sim/pyproject.toml
             packages/unienv-sim-mujoco/pyproject.toml
+            packages/unienv-sim-collection/pyproject.toml
       - name: Install CPU graphics and hosting dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends libosmesa6 libvulkan1 mesa-vulkan-drivers
           python -m pip install 'unienv[lossless]' \
-            './packages/unienv-sim[dev,mesh,usd,sensors,recording]' './packages/unienv-sim-mujoco[sim]'
+            './packages/unienv-sim[dev,mesh,usd,sensors,recording]' './packages/unienv-sim-mujoco[sim]' \
+            './packages/unienv-sim-collection'
       - name: Run core tests with MuJoCo and HDF5
         run: python -m pytest -q -m 'not slow and not hosting' packages/unienv-sim/tests
       - name: Run real simulator hosting tests
@@ -68,6 +70,12 @@ jobs:
           python -m pytest -q -o addopts= -m hosting packages/unienv-sim/tests || status=$?
           # Before the marker lands, pytest's empty selection exits 5.
           if [ "$status" -eq 5 ]; then echo 'No hosting tests marked yet'; else exit "$status"; fi
+      - name: Reference policy graphs and synthetic-arm tracking
+        run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+          python -m pip install jax
+          python -c 'import jax, torch'
+          python -m pytest -q packages/unienv-sim-collection/tests
 
   mujoco-cpu:
     runs-on: ubuntu-latest

@@ -1,0 +1,416 @@
+"""Reference policy lifecycle: arrays in, arrays out, no simulator calls."""
+
+from collections.abc import Mapping
+from math import cos, isfinite, sqrt
+
+from xbarray import ComputeBackend
+
+from unienv_interface.policy import FuncPolicy, FuncPolicyBasedPolicy
+from unienv_interface.space import DictSpace
+from unienv_sim.scene.spec import Pose
+from unienv_sim.state.kinematics import compose_pose, relative_pose
+
+from .motion import canonical_quat, pose_error, step_toward
+from .obs import ActionMap, ObsMap, _path, _pose, _read, _world_tcp
+from .program import (MOVE, REPEAT, Carry, Check, EntryTCP, Fn, Graph, Hold, MoveTo,
+                      Obs, Repeat, Slot, World, _NO_DEADLINE, _TICKS_PER_SECOND, compile_graph)
+
+_IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
+_HANDOFF_DISTANCE = .05  # m
+_HANDOFF_MIN_DOT = cos(.5 / 2)  # 0.5 rad between unit quaternions
+
+
+def _constant_pose(xp, value, dtype, device):
+    v = (*value.position, *value.quat) if isinstance(value, Pose) else tuple(value)
+    if len(v) != 7 or not all(isfinite(x) for x in v):
+        raise ValueError("Expected a finite xyz + wxyz pose")
+    qlen = sqrt(sum(x * x for x in v[3:]))
+    if not qlen or not isfinite(qlen):
+        raise ValueError("Pose quaternion must have a finite nonzero norm")
+    return xp.asarray((*v[:3], *(x / qlen for x in v[3:])), dtype=dtype, device=device)
+
+
+def _select(xp, mask, a, b):
+    return xp.where(mask.reshape((mask.shape[0],) + (1,) * (a.ndim - 1)), a, b)
+
+
+def _scaled_limit(xp, limit, scale):
+    # Mask the limit before multiplication to avoid 0 * inf.
+    finite = xp.isfinite(limit)
+    return xp.where(finite, xp.where(finite, limit, 0.) * scale, limit)
+
+
+def _boxes(space, path=()):
+    if isinstance(space, DictSpace):
+        for name, child in space.spaces.items():
+            yield from _boxes(child, (*path, name))
+    else:
+        yield path, space
+
+
+def _tree(leaves):
+    if () in leaves:
+        return leaves[()]
+    out = {}
+    for path, value in leaves.items():
+        parent = out
+        for key in path[:-1]:
+            parent = parent.setdefault(key, {})
+        parent[path[-1]] = value
+    return out
+
+
+class RefFuncPolicy(FuncPolicy):
+    """Run a graph as a batched phase program. Build with the spaces of a batched environment.
+
+    Only the bound pose/gripper leaves (not the whole observation) are retained in state. Fn and
+    Check callbacks are pure batched functions and must be defined for all rows, even when their
+    phase is inactive. Poses, offsets and motion limits use metres, radians and seconds. Reset
+    accepts a full observation batch, with a mask if only some rows start a new episode.
+    ``dt`` is in seconds (less than 2,147 s per step); ``t`` and ``settled`` count int32 microseconds.
+    """
+
+    def __init__(self, program, obs: ObsMap, action: ActionMap | None = None, *, observation_space,
+                 action_space, batch_size: int, backend: ComputeBackend | None = None, device=None, context_space=None):
+        if not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("Reference policies need a positive batch_size")
+        self.backend = xp = observation_space.backend if backend is None else backend
+        self.device = device = observation_space.device if device is None else device
+        self.batch_size = n = batch_size
+        self.observation_space, self.action_space, self.context_space = observation_space, action_space, context_space
+        self._leaves = dict(obs.required_leaves)
+        phases = program.phases if isinstance(program, Graph) else program.graph.phases
+        self._motion = any(isinstance(p, (MoveTo, Hold)) for p in phases)
+        self._codecs = (action if action is not None else ActionMap()).bind(action_space, n) if self._motion else ()
+        names = tuple(arm for codec in self._codecs for arm in codec.arms)
+        arms = {name: i for i, name in enumerate(names)}
+        if len(arms) != len(names):
+            raise ValueError("Each arm must occur in exactly one controller")
+        self._arm_columns = xp.arange(len(arms), dtype=xp.default_index_dtype, device=device)
+        self._tcp, self._base = [], []
+        dtype = xp.float32
+        for name in names:
+            if name not in obs.tcp:
+                raise ValueError(f"No TCP observation for {name!r}")
+            reader, dtype = _pose(obs.tcp[name]).bind(observation_space, n)
+            base = self._bind_world(obs.base[name]) if name in obs.base else None
+            if base is None and (reader.frame == "base" or any(c.frame == "base" and name in c.arms for c in self._codecs)):
+                raise ValueError(f"Base-frame TCP/action for {name!r} needs a world-frame base observation")
+            self._tcp.append(reader)
+            self._base.append(base)
+        self._dtype = dtype
+        self.program = (compile_graph(program, xp=xp, device=device, dtype=dtype)
+                        if isinstance(program, Graph) else program)
+        if self.program.backend is not xp or self.program.device != device:
+            raise ValueError("Compiled program and observation space must share a compute backend and device")
+        self._identity = xp.broadcast_to(self._pose_array(_IDENTITY), (n, 7))
+        self._rows = xp.arange(n, dtype=xp.default_index_dtype, device=device)
+        self._slots = {name: i for i, name in enumerate(obs.slots)}
+        self._slot_readers = tuple(self._bind_world(path) for path in obs.slots.values())
+        self._targets, self._carries, self._checks = [], [], []
+        arm_ids, offsets = [], []
+        for i, phase in enumerate(phases):
+            arm = 0
+            if isinstance(phase, (MoveTo, Hold)):
+                if phase.arm not in arms:
+                    raise ValueError(f"Unknown arm {phase.arm!r} in phase {phase.name!r}; declared arms: {names!r}")
+                arm = arms[phase.arm]
+            target = phase.target if isinstance(phase, MoveTo) else None
+            if isinstance(target, Carry):
+                src = Obs(target.obj) if isinstance(target.obj, (str, tuple)) else target.obj
+                read = self._bind_target(src, arm)
+                self._carries.append((i, arm, read))
+                goal = self._bind_target(Slot(target.goal) if isinstance(target.goal, str) else target.goal, arm)
+
+                def carried(o, st, goal=goal):
+                    return compose_pose(goal(o, st), st["carry"], xp)
+
+                self._targets.append(carried)
+            else:
+                self._targets.append(self._bind_target(target, arm) if target is not None else self._idle_target)
+            if isinstance(phase, Check):
+                if not callable(phase.predicate):
+                    raise TypeError(f"Expected a predicate for phase {phase.name!r}")
+                self._checks.append((i, phase.predicate))
+            arm_ids.append(arm)
+            offsets.append(self._pose_array(phase.offset if isinstance(phase, MoveTo) else _IDENTITY))
+        self._arm_table = xp.asarray(arm_ids + [0, 0], dtype=xp.default_index_dtype, device=device)
+        self._offsets = xp.stack((*offsets, self._pose_array(_IDENTITY), self._pose_array(_IDENTITY)))
+        self._grip, self._output = [], []
+        start = arm_start = 0
+        for codec in self._codecs:
+            end, arm_end = start + codec.grip, arm_start + len(codec.arms)
+            grip = slice(start, end)
+            self._output.append((codec, slice(arm_start, arm_end), grip))
+            start, arm_start = end, arm_end
+            if not codec.grip:
+                continue
+            name = codec.arms[0]
+            path = _path(obs.gripper[name]) if name in obs.gripper else None
+            if path is None or _read(observation_space, path).shape != (n, codec.grip):
+                raise ValueError(f"Expected {codec.grip} observed gripper positions for {name!r}")
+            self._grip.append((path, grip, *self._bind_grip(codec, phases)))
+        for phase in phases:
+            if isinstance(phase, (MoveTo, Hold)) and phase.gripper is not None and not any(
+                    codec.grip and phase.arm in codec.arms for codec in self._codecs):
+                raise ValueError(f"No gripper action for {phase.arm!r}")
+        self._repeat_ids, self._repeat = self._bind_repeats(phases)
+        if self._motion and {path for path, _ in _boxes(action_space)} != {c.path for c in self._codecs}:
+            raise ValueError("Motion programs must bind all action leaves (use Combined for independent actions)")
+
+    @classmethod
+    def from_env(cls, env, program, obs: ObsMap, action: ActionMap | None = None):
+        """Bind against the env's spaces; do not retain or call the env."""
+        return cls(program, obs, action, observation_space=env.observation_space, action_space=env.action_space,
+                   context_space=env.context_space, backend=env.backend, device=env.device, batch_size=env.batch_size)
+
+    def _idle_target(self, observation, state):
+        return self._identity
+
+    def _pose_array(self, value):
+        return _constant_pose(self.backend, value, self._dtype, self.device)
+
+    def _bind_world(self, path):
+        reader, _ = _pose(path).bind(self.observation_space, self.batch_size)
+        if reader.frame != "world":
+            raise ValueError(f"Expected a world-frame pose at {reader.path!r}")
+        return reader
+
+    def _bind_target(self, target, arm):
+        xp = self.backend
+        if isinstance(target, World):
+            value = xp.broadcast_to(self._pose_array(target.pose), (self.batch_size, 7))
+            return lambda o, st: value
+        if isinstance(target, EntryTCP):
+            return lambda o, st: st["entry"][:, arm]
+        if isinstance(target, Slot):
+            i = self._slots[target.name]
+            return lambda o, st: st["slots"][:, i]
+        if isinstance(target, Obs):
+            reader = self._bind_world(target.path)
+            return lambda o, st: reader(xp, o)
+        if isinstance(target, Fn) and callable(target.fn):
+            return lambda o, st: target.fn(xp, o, st)
+        raise TypeError(f"Invalid pose target {target!r}")
+
+    def _bind_grip(self, codec, phases):
+        xp = self.backend
+        rows, active = [], []
+        for phase in (*phases, None, None):
+            value = phase.gripper if isinstance(phase, (MoveTo, Hold)) and phase.arm in codec.arms else None
+            active.append(value is not None)
+            value = xp.asarray(0 if value is None else value, dtype=self._dtype, device=self.device)
+            rows.append(xp.broadcast_to(value, (codec.grip,)))
+        return xp.stack(rows), xp.asarray(active, dtype=xp.bool, device=self.device)
+
+    def _bind_repeats(self, phases):
+        xp = self.backend
+        repeats = [(i, p) for i, p in enumerate(phases) if isinstance(p, Repeat)]
+        if not repeats:
+            if not self._motion and tuple(_boxes(self.action_space)):
+                raise ValueError("A check-only program needs an empty action space or a Repeat phase")
+            return None, {}
+        if not self._motion and not isinstance(phases[self.program.initial], Repeat):
+            raise ValueError("A non-motion program with an action must start with Repeat")
+        ids = [0] * (len(phases) + 2)
+        for j, (i, _) in enumerate(repeats):
+            ids[i] = j
+        boxes = dict(_boxes(self.action_space))
+        for _, phase in repeats:
+            if dict(_action_leaves(phase.action)).keys() != boxes.keys():
+                raise ValueError(f"Repeat {phase.name!r} must supply the full action tree")
+        values = {}
+        for path, box in boxes.items():
+            rows = []
+            for _, phase in repeats:
+                value = xp.asarray(_read(phase.action, path), dtype=box.dtype, device=self.device)
+                if value.shape not in (box.shape, box.shape[1:]):
+                    raise ValueError(f"Repeat {phase.name!r} has wrong action shape at {path!r}: {value.shape}")
+                rows.append(xp.broadcast_to(value, box.shape))
+            values[path] = xp.stack(rows)
+        return xp.asarray(ids, dtype=xp.default_index_dtype, device=self.device), values
+
+    def leaves(self):
+        return dict(self._leaves)
+
+    def _measure(self, observation):
+        xp = self.backend
+        bases = [self._identity if read is None else read(xp, observation) for read in self._base]
+        tcp = [_world_tcp(xp, read, observation, base) for read, base in zip(self._tcp, bases)]
+        # A single identity column keeps the pure timer/check path independent of any TCP input.
+        measured = xp.stack(tcp or [self._identity], axis=1)
+        measured = xp.concat((measured[..., :3], canonical_quat(xp, measured[..., 3:])), axis=-1)
+        return measured, xp.stack(bases or [self._identity], axis=1)
+
+    def _measure_grip(self, observation):
+        xp = self.backend
+        if self._grip:
+            return xp.concat([_read(observation, path) for path, *_ in self._grip], axis=-1)
+        return xp.zeros((self.batch_size, 0), dtype=self._dtype, device=self.device)
+
+    def _enter(self, observation, state, entering):
+        xp = self.backend
+        carry = state["carry"]
+        p, cmd = state["phase"], state["cmd"]
+        if self._motion:
+            # Keep a nearby command for a smooth handoff, but do not resume stale lead.
+            arm = self._arm_table[p]
+            tcp = state["tcp"]
+            measured, stored = tcp[self._rows, arm], cmd[self._rows, arm]
+            d = measured[..., :3] - stored[..., :3]
+            dot = xp.sum(measured[..., 3:] * stored[..., 3:], axis=-1)
+            nearby = (xp.sum(d * d, axis=-1) < _HANDOFF_DISTANCE ** 2) & (xp.abs(dot) > _HANDOFF_MIN_DOT)
+            rebase = entering & (self.program.tables["kind"][p] == MOVE) & ~nearby
+            cmd = xp.where((rebase[:, None] & (arm[:, None] == self._arm_columns))[..., None], tcp, cmd)
+        for i, arm, read in self._carries:
+            q = relative_pose(read(observation, state), state["entry"][:, arm], xp)
+            carry = _select(xp, entering & (p == i), q, carry)
+        grip = [_select(xp, entering & active[p], table[p], state["grip"][:, part])
+                for _, part, table, active in self._grip]
+        return {**state, "cmd": cmd, "carry": carry, "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
+
+    def initial(self, context, observation, *, seed=None):
+        xp, n = self.backend, self.batch_size
+        tcp, base = self._measure(observation)
+        grip = self._measure_grip(observation)
+        phase = xp.full((n,), self.program.initial, dtype=xp.default_index_dtype, device=self.device)
+        zero = xp.zeros((n,), dtype=xp.int32, device=self.device)
+        slots = [read(xp, observation) for read in self._slot_readers]
+        slots = xp.stack(slots, axis=1) if slots else self._identity[:, None, :][:, :0]
+        return self._enter(observation, dict(phase=phase, t=zero, settled=zero, tcp=tcp, base=base,
+                                             cmd=tcp, entry=tcp, grip=grip, carry=self._identity, slots=slots,
+                                             timeout=phase < 0, repeat_id=phase), phase >= 0)
+
+    def reset(self, state, context, observation, *, seed=None, mask=None):
+        fresh = self.initial(context, observation, seed=seed)
+        if mask is None:
+            return fresh
+        mask = self.backend.asarray(mask, dtype=self.backend.bool, device=self.device)
+        return {k: _select(self.backend, mask, value, state[k]) for k, value in fresh.items()}
+
+    def _target_pose(self, observation, state):
+        xp, p = self.backend, state["phase"]
+        # Static enumeration of target sources; per-row selection is entirely on device.
+        targets = xp.stack([read(observation, state) for read in self._targets] + [self._identity] * 2, axis=1)
+        return compose_pose(targets[self._rows, p], self._offsets[p], xp)
+
+    def observe_transition(self, state, action_taken, new_observation, dt):
+        xp, program = self.backend, self.program
+        p, t = state["phase"], state["t"]
+        dt = xp.full_like(t, dt, dtype=self._dtype)
+        # Round up so rates like 30 Hz do not lose a fraction of a tick every step.
+        # The small bias absorbs float32 noise at whole-microsecond intervals.
+        ticks = xp.astype(xp.ceil(dt * (_TICKS_PER_SECOND * (1 - 4e-7))), xp.int32, copy=False)
+        # Saturation keeps long-running phases from overflowing; the maximum is reserved.
+        t = t + xp.minimum(ticks, _NO_DEADLINE - t)
+        table = program.tables
+        kind = table["kind"][p]
+        tcp, base = self._measure(new_observation)
+        obs = new_observation
+        cmd, settled, grip = state["cmd"], state["settled"], state["grip"]
+        move_ok = p < 0
+        if self._motion:
+            arm = self._arm_table[p]
+            row = self._rows
+            target = self._target_pose(obs, state)
+            measured = tcp[row, arm]
+            linear, angular = table["max_lin"][p], table["max_ang"][p]
+            ramp = table["ramp"][p]
+            elapsed = xp.astype(t, self._dtype, copy=False) / _TICKS_PER_SECOND
+            fraction = xp.where((ramp > 0) & (elapsed < ramp), elapsed / xp.where(ramp > 0, ramp, 1.), 1.)
+            scale = dt * fraction
+            lead = step_toward(xp, cmd[row, arm], target, _scaled_limit(xp, linear, scale),
+                               _scaled_limit(xp, angular, scale))
+            lead = step_toward(xp, measured, lead, table["leash_lin"][p], table["leash_ang"][p])
+            pe, re = pose_error(xp, measured, target)
+            within = (pe <= table["pos_tol"][p]) & (re <= table["rot_tol"][p])
+            dwell = settled + xp.minimum(ticks, _NO_DEADLINE - settled)
+            settled = xp.where(kind == MOVE, xp.where(within, dwell, 0), settled)
+            move_ok = (kind == MOVE) & within & (settled >= table["settle"][p])
+            active = (kind == MOVE)[:, None] & (arm[:, None] == self._arm_columns)
+            cmd = xp.where(active[..., None], lead[:, None], cmd)
+            if self._repeat:
+                cmd = _select(xp, kind == REPEAT, tcp, cmd)
+                grip = _select(xp, kind == REPEAT, self._measure_grip(obs), grip)
+        current = {**state, "tcp": tcp, "base": base, "cmd": cmd, "t": t, "settled": settled, "grip": grip}
+        duration = table["duration"][p]
+        ok = move_ok | ((duration != _NO_DEADLINE) & (t >= duration))
+        for i, check in self._checks:
+            ok = ok | ((p == i) & check(xp, obs, current))
+        timeout = table["timeout"][p]
+        expired = (timeout != _NO_DEADLINE) & (t >= timeout) & ~ok
+        next_p = xp.where(ok, table["ok"][p], xp.where(expired, table["fail"][p], p))
+        entering = ok | expired  # explicit self-edges restart dwell, timer and entry capture
+        return self._enter(obs, {**current, "phase": next_p, "entry": _select(xp, entering, tcp, state["entry"]),
+                                 "t": xp.where(entering, 0, xp.where(p < program.success, t, state["t"])),
+                                 "settled": xp.where(entering, 0, settled),
+                                 "timeout": state["timeout"] | (expired & (next_p == program.failure)),
+                                 "repeat_id": xp.where(kind == REPEAT, p, state["repeat_id"])}, entering)
+
+    def get_action(self, state):
+        xp = self.backend
+        if not self._motion:
+            if not self._repeat:
+                return state, {}
+            p = state["phase"]
+            p = xp.where(self.program.tables["kind"][p] == REPEAT, p, state["repeat_id"])
+            idx = self._repeat_ids[p]
+            return state, _tree({path: values[idx, self._rows] for path, values in self._repeat.items()})
+        leaves = {}
+        for codec, arms, grip in self._output:
+            cmd, tcp, base = (state[k][:, arms] for k in ("cmd", "tcp", "base"))
+            value = codec.encode(xp, cmd, tcp, base, state["grip"][:, grip])
+            if self._repeat:
+                p = state["phase"]
+                raw = self._repeat[codec.path][self._repeat_ids[p], self._rows]
+                value = _select(xp, self.program.tables["kind"][p] == REPEAT, raw, value)
+            leaves[codec.path] = value
+        return state, _tree(leaves)
+
+    def status(self, state):
+        phase = state["phase"]
+        return dict(phase=phase, success=phase == self.program.success, failure=phase == self.program.failure,
+                    timeout=state["timeout"])
+
+
+    def _frames(self, state, observation):
+        if self._motion:
+            p = state["phase"]
+            active = self.program.tables["kind"][p] == MOVE
+            yield self._target_pose(observation, state), active, 1.
+            for _, arms, _ in self._output:
+                for i in range(arms.start, arms.stop):
+                    yield state["cmd"][:, i], None, .6
+
+
+def _action_leaves(action, path=()):
+    if isinstance(action, Mapping):
+        for key, value in action.items():
+            yield from _action_leaves(value, (*path, key))
+    else:
+        yield path, action
+
+
+class RefPolicy(FuncPolicyBasedPolicy):
+    """Stateful UniEnv wrapper for a reference policy, including RemotePolicy hosting."""
+
+    @classmethod
+    def from_env(cls, env, program, obs: ObsMap, action: ActionMap | None = None, *, seed=None):
+        return cls(RefFuncPolicy.from_env(env, program, obs, action), seed=seed)
+
+    def status(self):
+        return self.func_policy.status(self.state)
+
+    def visualize_action(self, environment_render, observation, action, *, camera_pose=None,
+                         intrinsics=None, depth=None, scale=.08):
+        """Draw goal and command axes on a batched RGB frame when calibration is supplied.
+
+        Pass batched world camera poses (OpenCV convention), ``(fx, fy, cx, cy)`` and optical-axis
+        depth. This explicit diagnostic path can transfer arrays to the host; rollout never calls it.
+        """
+        if camera_pose is None or intrinsics is None or depth is None:
+            return environment_render
+        from .overlay import draw_frames
+
+        return draw_frames(environment_render, depth, camera_pose, intrinsics, scale, self.batch_size,
+                           self.func_policy._frames(self.state, observation))

@@ -1,0 +1,205 @@
+import ast
+from pathlib import Path
+
+import numpy as np
+import pytest
+from unienv_interface.backends import NumpyComputeBackend
+from unienv_interface.space import BoxSpace, DictSpace
+
+from unienv_sim_collection import policies
+from unienv_sim_collection.policies import (FAILURE, ActionMap, Check, Combined, EntryTCP, Fn, Graph,
+                                           Hold, ObsMap, RefFuncPolicy, RefPolicy, Slot, compile_graph,
+                                           goto, move_object, repeat)
+from unienv_sim.scene.spec import Pose
+from unienv_sim.state.kinematics import compose_pose
+
+
+@pytest.fixture(params=("numpy", "torch", "jax"))
+def engine(request):
+    if request.param == "torch":
+        pytest.importorskip("torch")
+        from unienv_interface.backends.pytorch import PyTorchComputeBackend
+        return PyTorchComputeBackend, lambda f: f
+    if request.param == "jax":
+        jax = pytest.importorskip("jax")
+        from unienv_interface.backends.jax import JaxComputeBackend
+        return JaxComputeBackend, jax.jit
+    return NumpyComputeBackend, lambda f: f
+
+
+def box(xp, *shape, **meta):
+    return BoxSpace(xp, -np.inf, np.inf, xp.float32, shape=(3, *shape), metadata=meta)
+
+
+def eef(xp, mode="absolute", frame="world", rotation="quat_wxyz", *, links=("tcp",), grip=()):
+    return box(xp, len(links) * (7 if rotation == "quat_wxyz" else 6) + len(grip), control="eef_pose", mode=mode,
+               frame=frame, rotation=rotation, links=list(links), gripper_joints=list(grip),
+               gripper_mode="absolute" if grip else None)
+
+
+def pose(xp, xs, angle=0.):
+    return xp.asarray([[x, 0., 0., np.cos(angle / 2), 0., 0., np.sin(angle / 2)] for x in xs], dtype=xp.float32)
+
+
+def test_row_divergence_recovery_settle_and_mask(engine):
+    xp, jit = engine
+    move = goto(Slot("goal"), pos_tol=.001, settle=.19, timeout=.39)
+    verify = Graph((Check("verify", lambda xp, obs, st: obs["goal"][:, 0] > 0, timeout=.19),),
+                   on_failure={"verify": FAILURE})
+    fallback = goto(EntryTCP(), name="recover", offset=Pose((0.02, 0., 0.)))
+    graph = move.then(verify)
+    graph = Graph((*graph.phases, *fallback.phases), graph.on_success, {"goto": fallback.initial})
+    obs_space = DictSpace(xp, {k: box(xp, 7) for k in ("tcp", "goal")})
+    ref = RefFuncPolicy(compile_graph(graph, xp=xp), ObsMap(tcp={"arm": "tcp"}, slots={"goal": "goal"}),
+                        observation_space=obs_space, action_space=eef(xp), batch_size=3)
+    initial, reset, tick, status = map(jit, (ref.initial, ref.reset, ref.observe_transition, ref.status))
+    o = dict(tcp=pose(xp, (0., 0., 0.)), goal=pose(xp, (1., -1., 7.)))
+    s = initial(None, o)
+    observed = dict(o, tcp=pose(xp, (1., -1., 0.)))
+    for _ in range(4):
+        s = tick(s, None, observed, .1)
+    result = status(s)
+    np.testing.assert_array_equal(xp.to_numpy(result["success"]), [True, False, False])
+    np.testing.assert_array_equal(xp.to_numpy(result["failure"]), [False, True, False])
+    np.testing.assert_array_equal(xp.to_numpy(result["timeout"]), [False, True, False])
+    _, action = jit(ref.get_action)(s)
+    # Recovery starts at the measured TCP instead of holding the failed phase's stale lead.
+    np.testing.assert_allclose(xp.to_numpy(action)[:, 0], [1, -1, 0])
+    changed = dict(tcp=pose(xp, (9., 8., 6.)), goal=pose(xp, (6., 5., 4.)))
+    r = reset(s, None, changed, mask=xp.asarray([False, True, False]))
+    fresh = initial(None, changed)
+    for key in s:
+        np.testing.assert_array_equal(xp.to_numpy(s[key])[[0, 2]], xp.to_numpy(r[key])[[0, 2]])
+        np.testing.assert_array_equal(xp.to_numpy(fresh[key])[1], xp.to_numpy(r[key])[1])
+    r = tick(r, None, observed, .1)
+    _, action = jit(ref.get_action)(r)
+    np.testing.assert_allclose(xp.to_numpy(action)[2, 0], .02, atol=1e-6)
+
+
+@pytest.mark.parametrize("mode,frame,rotation", [("absolute", "base", "quat_wxyz"),
+                                                ("delta", "base", "axis_angle"),
+                                                ("absolute", "world", "axis_angle"),
+                                                ("delta", "world", "quat_wxyz")])
+def test_controller_conventions_and_motion_limits(engine, mode, frame, rotation):
+    xp, jit = engine
+    # Base translated by one metre and rotated around world z. The world x command becomes -y in base.
+    base = pose(xp, (1., 1., 1.), np.pi / 2)
+    local = pose(xp, (0., 0., 0.))
+    assert np.allclose(xp.to_numpy(compose_pose(base, local, xp)), xp.to_numpy(base))
+    obs = dict(base=base, tcp=dict(position=local[:, None, :3], orientation=local[:, None, 3:]),
+               grip=xp.zeros((3, 2), dtype=xp.float32))
+    space = DictSpace(xp, dict(base=box(xp, 7), grip=box(xp, 2), tcp=DictSpace(xp, {
+        "position": box(xp, 1, 3, frame="base"), "orientation": box(xp, 1, 4, frame="base")})))
+    # Linear command ramps to .05 m, then is leashed to .03; angular command is leashed to .05 rad.
+    goal = (2., 0., 0., 0., 0., 0., 1.)
+    ref = RefFuncPolicy(goto(goal, max_lin=1., max_ang=2., ramp=.2, leash_lin=.03, leash_ang=.05,
+                             gripper=(.1, .2)), ObsMap(tcp={"arm": "tcp"}, base={"arm": "base"},
+                                                        gripper={"arm": "grip"}),
+                        observation_space=space, action_space=eef(xp, mode, frame, rotation, grip=("l", "r")),
+                        batch_size=3)
+    s = jit(ref.initial)(None, obs)
+    s = jit(ref.observe_transition)(s, None, obs, .1)
+    _, action = jit(ref.get_action)(s)
+    a = xp.to_numpy(action)[0]
+    xyz = (0, -.03, 0) if frame == "base" else ((.03, 0, 0) if mode == "delta" else (1.03, 0, 0))
+    theta = np.pi / 2 + .05 if mode == "absolute" and frame == "world" else .05
+    rot = (0., 0., theta) if rotation == "axis_angle" else (np.cos(theta / 2), 0., 0., np.sin(theta / 2))
+    np.testing.assert_allclose(a, (*xyz, *rot, .1, .2), atol=5e-7)
+
+
+def test_carry_captures_grasp_and_receives_live_goal(engine):
+    xp, jit = engine
+    graph = Graph((Hold("settle", .1),)).then(move_object(Fn(lambda xp, obs, st: obs["goal"]), "obj"))
+    ref = RefFuncPolicy(graph, ObsMap(tcp={"arm": "tcp"}),
+                        observation_space=DictSpace(xp, {k: box(xp, 7) for k in ("tcp", "obj", "goal")}),
+                        action_space=eef(xp), batch_size=3)
+    o = dict(tcp=pose(xp, (0., 1., 2.)), obj=pose(xp, (0., 0., 0.)), goal=pose(xp, (3., 3., 3.)))
+    s = jit(ref.initial)(None, o)
+    tick = jit(ref.observe_transition)
+    s = tick(s, None, dict(o, obj=pose(xp, (0., .5, 1.))), .1)
+    s = tick(s, None, dict(o, obj=pose(xp, (2., 2., 2.)), goal=pose(xp, (4., 4., 4.), np.pi / 2)), .1)
+    _, a = jit(ref.get_action)(s)
+    np.testing.assert_allclose(xp.to_numpy(a)[:, :3], [[4, 0, 0], [4, .5, 0], [4, 1, 0]], atol=1e-6)
+
+
+def test_repeat_combined_and_namespaced_graphs(engine):
+    xp, jit = engine
+    space = DictSpace(xp, {})
+
+    def program(graph):
+        return RefFuncPolicy(graph, ObsMap(), observation_space=space, action_space=box(xp, 1), batch_size=3)
+
+    fast = program(repeat([1.], name="one", duration=.1).then(repeat([2.], duration=.2).embed("next"), via="one"))
+    slow = program(repeat([[3.], [4.], [5.]], duration=.4))
+    pair = Combined({"l": fast, "r": slow})
+    s = jit(pair.initial)(None, {})
+    act, tick, status = map(jit, (pair.get_action, pair.observe_transition, pair.status))
+    for i in range(7):
+        _, a = act(s)
+        np.testing.assert_allclose(xp.to_numpy(a["l"])[:, 0], 1. if not i else 2.)
+        np.testing.assert_allclose(xp.to_numpy(a["r"])[:, 0], [3, 4, 5])
+        assert bool(xp.to_numpy(status(s)["success"]).all()) == (i >= 4)
+        s = tick(s, a, {}, .1)
+
+
+def test_nested_multilink_controller_holds_unselected_arm(engine):
+    xp, jit = engine
+    graph = goto((1., 0., 0., 1., 0., 0., 0.), arm="right")
+    ref = RefFuncPolicy(graph, ObsMap(tcp={"left": "left", "right": "right"}),
+                        ActionMap({("commands", "eef"): ("left", "right")}),
+                        observation_space=DictSpace(xp, {k: box(xp, 7) for k in ("left", "right")}),
+                        action_space=DictSpace(xp, {"commands": DictSpace(xp, {"eef": eef(xp, links=("L", "R"))})}),
+                        batch_size=3)
+    obs = dict(left=pose(xp, (4., 5., 6.)), right=pose(xp, (0., 0., 0.)))
+    s = jit(ref.observe_transition)(jit(ref.initial)(None, obs), None, obs, .1)
+    _, a = jit(ref.get_action)(s)
+    np.testing.assert_allclose(xp.to_numpy(a["commands"]["eef"])[:, [0, 7]], [[4, 1], [5, 1], [6, 1]])
+
+
+def test_remote_policy_masked_reset():
+    from unienv_interface.remote import RemoteClient, RemotePolicy, RemoteServer
+
+    xp = NumpyComputeBackend
+    prog = RefFuncPolicy(goto((1., 0., 0., 1., 0., 0., 0.)), ObsMap(tcp={"arm": "tcp"}),
+                         observation_space=DictSpace(xp, {"tcp": box(xp, 7)}), action_space=eef(xp), batch_size=3)
+    with RemoteServer() as server:
+        server.register("goto", RefPolicy(prog))
+        with RemoteClient.connect(server.listen()) as client:
+            remote = client.policy("goto")
+            assert isinstance(remote, RemotePolicy) and remote.batch_size == 3
+            obs = {"tcp": pose(xp, (0., .2, .3))}
+            remote.reset(None, obs)
+            np.testing.assert_array_equal(remote.get_action(), obs["tcp"])
+            remote.observe_transition(remote.get_action(), obs, .1)
+            remote.reset(None, {"tcp": pose(xp, (5., 6., 7.))}, mask=np.array([False, True, False]))
+            np.testing.assert_array_equal(remote.get_action()[:, 0], [1, 6, 1])
+
+            # The diagnostic uses calibration passed by the caller, not a world or render handle.
+            rgb = np.zeros((3, 96, 96, 3), np.uint8)
+            kwargs = dict(camera_pose=pose(xp, (0., 0., 0.)) - [0, 0, 2, 0, 0, 0, 0],
+                          intrinsics=(70., 70., 48., 48.), scale=.4, depth=np.full((3, 96, 96), np.inf, np.float32))
+            overlay = remote.visualize_action(rgb, obs, remote.get_action(), **kwargs)
+            assert not rgb.any() and overlay[[0, 2]].any()
+
+
+def test_no_policy_implementation_imports_simulator_or_backend_packages():
+    # The policy layer may use portable pose/diagnostic helpers and UniEnv interfaces.
+    permitted = {"unienv_interface.policy", "unienv_interface.space", "unienv_sim.scene.spec",
+                 "unienv_sim.state.kinematics", "unienv_sim.viz.api", "unienv_sim.viz.overlay"}
+    stdlib = {"collections.abc", "dataclasses", "math", "types", "typing"}
+    for path in Path(policies.__file__).parent.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if isinstance(node, ast.Import):
+                names = [alias.name for alias in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                names = [node.module]
+            else:
+                if isinstance(node, ast.Attribute) and node.attr.startswith("backend"):
+                    receiver = node.value
+                    assert not ((isinstance(receiver, ast.Name) and receiver.id == "world") or
+                                (isinstance(receiver, ast.Attribute) and receiver.attr == "world")), (path, node.lineno)
+                continue
+            if isinstance(node, ast.ImportFrom) and node.module == "xbarray":
+                assert {alias.name for alias in node.names} <= {"ComputeBackend", "get_backend_from_tensor"}
+                continue
+            assert all(name in permitted | stdlib for name in names), (path, node.lineno, names)
