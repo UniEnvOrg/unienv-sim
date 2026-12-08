@@ -293,6 +293,8 @@ class Provenance:
     importer: str
     importer_version: str
     mesh: Optional[MeshImport] = None
+    #: Top-level MJCF free joint whose remaining world branches are anchored scenery.
+    mjcf_scene_base: Optional[str] = None
 
 
 @dataclass(frozen=True)
