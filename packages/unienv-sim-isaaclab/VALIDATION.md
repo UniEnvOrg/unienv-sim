@@ -47,7 +47,10 @@ The [nightly](../../docs/guides/running-conformance.md#refreshing-the-reports-on
 also supports interpreter configuration and GPU admission. The committed
 [Kit](../../docs/backends/reports/isaaclab.json) and
 [Newton](../../docs/backends/reports/isaaclab-newton.json) reports are snapshots,
-not requirements for count-for-count parity. Tests use typed `SelectionError`
+not requirements for count-for-count parity. The matrix uses versioned capability
+declarations while stale archived reports await the next complete nightly
+publication; do not substitute a focused pytest report for a published suite.
+Tests use typed `SelectionError`
 for preflight refusals. Unsupported runtime edits raise `NotImplementedError`;
 malformed or out-of-range data raises `ValueError`.
 

@@ -112,7 +112,9 @@ class Binding:
             if nq == 4:
                 native = quaternion(native)
             elif nq == 7:
-                native = torch.cat((native[:, :3], quaternion(native[:, 3:])), dim=1)
+                q_ball = quaternion(native[:, 3:])
+                q_ball = torch.where(q_ball[:, :1] < 0., -q_ball, q_ball)
+                native = torch.cat((native[:, :3], q_ball), dim=1)
             chunks.append(native)
         return torch.cat(chunks, dim=1)
 

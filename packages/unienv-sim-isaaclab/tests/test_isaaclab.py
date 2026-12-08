@@ -1644,6 +1644,9 @@ def test_newton_internal_floating_ball_chain(isaac_backend, isaac_world):
     current = world.state(mask=[False, True])["free"]
     np.testing.assert_allclose(host(current["joint_pos"]), singular_pitch, atol=1e-6)
     np.testing.assert_allclose(host(current["joint_vel"]), v, atol=1e-6)
+    world.write_state({"free": {"joint_pos": [[0, 0, 0, 0, 0, 1, 0]]}}, mask=[False, True])
+    half_turn = host(world.state(mask=[False, True])["free"]["joint_pos"])[0, 3:]
+    assert half_turn[0] >= 0. and abs(half_turn[2]) == pytest.approx(1., abs=1e-6)
 
 
 @pytest.mark.gpu
