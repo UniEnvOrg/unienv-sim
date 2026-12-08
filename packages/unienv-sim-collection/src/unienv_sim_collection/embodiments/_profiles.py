@@ -55,6 +55,9 @@ ARMS: Mapping[str, ArmControl] = {
     "fr3": _FR3_CONTROL,
     "fr3_legacy_local": _FR3_CONTROL,
 }
+_ALLEGRO_FINGERS = ("ff", "mf", "rf", "th")
+_ALLEGRO_PADS = tuple(f"{finger}_{segment}" for finger in _ALLEGRO_FINGERS for segment in ("proximal", "medial", "distal"))
+
 EEFS: Mapping[str, EefControl] = {
     "robotiq_2f85": EefControl(gripper=GripperProfile(
         # The single position command drives the equality coordinate. The
@@ -62,6 +65,10 @@ EEFS: Mapping[str, EefControl] = {
         joints=("left_driver_joint",), scale=(.45,), offset=(.45,),
         width=.085, depth=.035, finger_width=.022, finger_thickness=.004,
         approach_axis=(0., 0., 1.), open_axis=(1., 0., 0.), pads=("left_pad", "right_pad"))),
+    "allegro": EefControl(hand=HandProfile(
+        joints=tuple(f"{finger}j{i}" for finger in _ALLEGRO_FINGERS for i in range(4)),
+        pads={name: name for name in _ALLEGRO_PADS},
+    )),
     "franka_hand": EefControl(gripper=GripperProfile(
         joints=("finger_joint1", "finger_joint2"), scale=(-.02, -.02), offset=(.02, .02),
         width=.08, depth=.02, finger_width=.022, finger_thickness=.01,

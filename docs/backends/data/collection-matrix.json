@@ -1306,5 +1306,188 @@
         "worst_closure_mm": 0.00017524218460448904
       }
     }
+  },
+  "E3_allegro": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo 4.1.0 (CPU); *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 1.93731640618644e-07
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo Warp 4.1.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 4.7354959714640543e-07
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MJX-JAX 4.1.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 3.543403075956242e-07
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Genesis 1.5.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "generated",
+        "reason": "part 'body' has no role-selected native source",
+        "native_max_matrix_error": {
+          "home": 2.8271366847576473e-07,
+          "articulated": 5.12658740237093e-07
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab / Kit 6.2; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_max_matrix_error": {
+          "home": 7.614824584960885e-07,
+          "articulated": 1.1861319335892961e-06
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Generated USD refused the upstream FR3 controls keyframe; replaced that redundant control row with initialized position targets from identical home qpos.",
+        "Generated USD could not see meshdir-relative resource paths; authored paths relative to package root and verified the same dependency hashes.",
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab Newton / Newton 1.6.1; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_max_matrix_error": {
+          "home": 6.570703613428819e-07,
+          "articulated": 7.294469970275941e-07
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Generated USD refused the upstream FR3 controls keyframe; replaced that redundant control row with initialized position targets from identical home qpos.",
+        "Generated USD could not see meshdir-relative resource paths; authored paths relative to package root and verified the same dependency hashes.",
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab OvPhysX; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_allegro.py::test_fr3_allegro",
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_max_matrix_error": {
+          "home": 1.1030381958007765e-06,
+          "articulated": 1.4337990356660946e-06
+        },
+        "affordances": {
+          "pads": 12,
+          "hand_dofs": 16,
+          "hand_kp": 3,
+          "hand_kd": 0.1,
+          "thumb_home_rad": 0.263
+        },
+        "scope": "Home and articulated FK against independent legacy goldens, including flange, TCP and all pad links. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Generated USD refused the upstream FR3 controls keyframe; replaced that redundant control row with initialized position targets from identical home qpos.",
+        "Generated USD could not see meshdir-relative resource paths; authored paths relative to package root and verified the same dependency hashes.",
+        "Pinned canonical MJCF + source-only recipe; no backend-specific variant."
+      ]
+    }
   }
 }
