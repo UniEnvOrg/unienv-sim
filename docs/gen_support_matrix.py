@@ -108,9 +108,10 @@ def registered_specs():
     """Load light specs from the checkout's backend entry-point declarations."""
     specs = {}
     entries = list(backend_entries())
-    for source in dict.fromkeys(str(package / "src") for _, _, package, _ in entries):
-        if source not in sys.path:
-            sys.path.append(source)
+    sources = list(dict.fromkeys(str(package / "src") for _, _, package, _ in entries))
+    # An editable install may point at a different checkout. Load the specs
+    # next to the YAML being validated, even if PYTHONPATH omits a backend.
+    sys.path[:] = sources + [path for path in sys.path if path not in sources]
     for name, target, package, distribution in entries:
         module, _, attr = target.partition(":")
         spec = getattr(import_module(module), attr)
