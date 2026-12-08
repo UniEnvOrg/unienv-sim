@@ -32,6 +32,9 @@ def _passes(self, variant, outputs):
     key = variant, frozenset(outputs)
     if self._pass_key == key:
         return
+    # EEVEE persistence can retain a degraded render session. Keep the
+    # native cache for Cycles only, including when the same scene switches engines.
+    s.render.use_persistent_data = variant == 'cycles'
     q = s.view_layers[0]
     seg = any(k.startswith('seg_') for k in outputs)
     q.use_pass_z = 'depth' in outputs

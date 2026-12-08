@@ -666,12 +666,40 @@ def write_summary(directory, args, started, source, config, suites, assets, pair
 
 
 def publish(reports_dir, suites, raw, pairings, started):
-    # Publish a complete snapshot, or leave all the existing evidence alone.
     reports_dir.mkdir(parents=True, exist_ok=True)
     for name, job in suites.items():
-        write_json(reports_dir / f"{name}.json", archived_report(raw[name], name, job))
-    write_json(reports_dir / "nightly-pairings.json", {"schema_version": 1, "kind": "nightly-pairings", "timestamp": started, "pairs": [
-        {k: p[k] for k in ("physics", "renderer", "status", "deformable") if k in p} for p in pairings]})
+        path = reports_dir / f"{name}.json"
+        previous = load_json(path) if path.exists() else {}
+        report = archived_report(raw[name], name, job)
+        current_ids = {row["id"] for row in report["results"]}
+        carried = [row for row in previous.get("results", ())
+                   if row["id"].startswith("tests/") and row["id"] not in current_ids]
+        if carried:
+            for row in carried:
+                row.setdefault("environment", previous.get("environment", {}))
+                revision = previous.get("source_commit") or previous.get("source_revision")
+                if revision:
+                    row.setdefault("source_commit", revision)
+            report["results"].extend(carried)
+            counts = Counter(report["counts"])
+            counts.update(row["outcome"] for row in carried)
+            report["counts"] = dict(counts)
+        probes = {**previous.get("supplemental_probes", {}), **report.get("supplemental_probes", {})}
+        if probes:
+            report["supplemental_probes"] = probes
+        write_json(path, report)
+
+    path = reports_dir / "nightly-pairings.json"
+    previous = load_json(path) if path.exists() else {}
+    rows = {(row["physics"], row["renderer"]): row for row in previous.get("pairs", ())}
+    for row in rows.values():
+        if "timestamp" in previous:
+            row.setdefault("timestamp", previous["timestamp"])
+    for pair in pairings:
+        rows[pair["physics"], pair["renderer"]] = {
+            k: pair[k] for k in ("physics", "renderer", "status", "deformable") if k in pair}
+    write_json(path, {**previous, "schema_version": 1, "kind": "nightly-pairings", "timestamp": started,
+                      "pairs": list(rows.values())})
 
 
 def run(args, directory):

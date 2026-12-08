@@ -533,11 +533,20 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         outputs = spec.render.capabilities.outputs
         if 'rgb' in outputs and 'seg_entity' in outputs:
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
-    kwargs = {'robots':[RobotSpec('asset',asset)]} if asset.ir.movable_joints else {'objects':[ObjectSpec('asset',asset,fixed=True)]}
+    # An isolated MJCF free joint is represented by the scene root pose and
+    # twist. Preserve its mobility when choosing the audit's scene placement.
+    free_base = any(d.code == 'MJCF_FREE_BASE' for d in asset.diagnostics)
+    movable_joints = asset.ir.movable_joints
+    kwargs = ({'robots': [RobotSpec('asset', asset, fixed_base=not free_base)]} if movable_joints
+              else {'objects': [ObjectSpec('asset', asset, fixed=not free_base)]})
     scene = SceneSpec(.01,cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), **kwargs)
     world = None
     try:
         probe_options = _rigid_probe_options(backend, asset.ir)
+        static = not movable_joints and not free_base
+        if backend == 'mjx' and static and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
+            # MJX-JAX cannot scan a zero-DoF model; native MJX-Warp can on CUDA.
+            probe_options = {'adapter': {'impl': 'warp'}}
         world = make_world(scene, physics=backend, device=device, physics_host=host,
                            render_host=host if cams else None, options=probe_options)
         if probe_options:
