@@ -634,13 +634,18 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     from unienv_sim_genesis.spec import PHYSICS
 
     assert PHYSICS.native_batch_checkpoint and not PHYSICS.native_checkpoint
-    world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
     from unienv_sim_genesis import _upstream
 
-    assert world._batch_codec is not None  # the first native call does not prepare the layout
     def unexpected_export(*args, **kwargs):
-        pytest.fail("native state checked compatibility after build")
+        pytest.fail("unexpected second checkpoint layout preparation or mask read")
 
+    with monkeypatch.context() as patch:
+        patch.setattr(_upstream, "batch_checkpoint", unexpected_export)
+        world = initialize(world_factory(replace(contact_scene(), robots=arm_scene().robots), num_envs=2))
+        world.step()
+        assert world._batch_codec is None
+    _ = world.native_state_space
+    assert world._batch_codec is not None
     monkeypatch.setattr(_upstream, "batch_checkpoint", unexpected_export)
     world.set_actuator_targets("arm", "position", [[.8], [-.6]], actuator_ids=[1])
     for _ in range(40):
@@ -687,6 +692,30 @@ def test_batch_checkpoint_is_bit_exact_but_not_masked(world_factory, tmp_path, m
     _assert_tree(world.state(), expected)
 
 
+def test_checkpoint_layout_error_is_cached_as_a_native_only_refusal(world_factory, monkeypatch):
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_genesis import _checkpoint
+
+    calls = []
+
+    def fail_layout(*args, **kwargs):
+        calls.append(True)
+        raise RuntimeError("incompatible checkpoint layout")
+
+    monkeypatch.setattr(_checkpoint, "checkpoint_capture", fail_layout)
+    world = initialize(world_factory(contact_scene()))
+    world.step()
+    assert "box" in world.state() and not calls
+    for request in (lambda: world.native_state_space, world.native_state, lambda: world.write_native_state({})):
+        with pytest.raises(UnsupportedError, match="incompatible checkpoint layout") as exc:
+            request()
+        assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+    assert len(calls) == 1
+    world.step()
+    assert "box" in world.state()
+
+
 def test_masked_scene_reset_drops_last_contact_solve(world_factory):
     """Rigid STATE and mass are not the last solved observation record."""
     from unienv_sim import make_env
@@ -699,27 +728,38 @@ def test_masked_scene_reset_drops_last_contact_solve(world_factory):
     try:
         env.reset()
         props = BodyProperties(world)
+        scene = world.native
+        body = world._rigids["box"].native
+        other = world._rows([False, True])
+        initial = host(body.get_qpos(envs_idx=other)).copy()
         props.set("box", "mass", [[1.75], [2.5]])
         for _ in range(80):
             world.step()
-        scene = world.native
         state = scene.get_state()
-        bind = world._rigids["box"]
         mask = [True, False]
         rows = world._rows(mask)
-        position = host(bind.native.get_qpos(envs_idx=rows)).copy()
+        position = host(body.get_qpos(envs_idx=rows)).copy()
+        other_saved = host(body.get_qpos(envs_idx=other)).copy()
+        assert not np.array_equal(other_saved, initial)
         last_force = host(contact.get_observation(mask)["net_force"]).copy()
         assert last_force[0, 0, 2] > 5.
         props.set("box", "mass", [[4.]], mask)
         world.step()
         props.set("box", "mass", [[1.75]], mask)
+        world.step()
+        assert (host(body.get_links_net_contact_force())[:, 0, 2] > 5.).all()
         scene.reset(state, envs_idx=rows)
-        np.testing.assert_array_equal(host(bind.native.get_qpos(envs_idx=rows)), position)
+        np.testing.assert_array_equal(host(body.get_qpos(envs_idx=rows)), position)
         np.testing.assert_array_equal(host(props.get("box", "mass", mask)), [[1.75]])
+        assert body.get_links_net_contact_force() is None  # invalidated for both rows
         world._state_changed(rows)
         world._valid_contacts[rows] = True
         assert not np.array_equal(host(contact.get_observation(mask)["net_force"]), last_force)
-        assert host(scene.sim.steps).tolist() == [0, 81]
+        assert host(scene.sim.steps).tolist() == [0, 82]
+        scene.step()
+        assert body.get_links_net_contact_force() is not None
+        scene.reset(envs_idx=other)
+        np.testing.assert_array_equal(host(body.get_qpos(envs_idx=other)), other_saved)
     finally:
         env.close()
 

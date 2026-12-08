@@ -119,6 +119,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cameras = None
         self._space = None
         self._captures = StepCaptures()
+        self._batch_codec = None
+        self._batch_checkpoint_refusal = None
         self._checkpoint_readings = {}
         self._has_park = False
         self._parking = ParkPlan()
@@ -188,6 +190,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._rng_seed = int(seeds) % (2**31)
 
     def _drop_scene(self):
+        self._batch_codec = None  # release the export and its native array views before destroying the scene
         if self._scene is not None:
             self._scene.destroy()
         if self._cameras is not None:
@@ -201,7 +204,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         self._cameras = None
         self._cache = None
         self._captures = StepCaptures()
-        self._batch_codec = None
         self._batch_checkpoint_refusal = None
         self._checkpoint_readings.clear()
         self._parking = ParkPlan()
@@ -386,7 +388,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._parking.bind(self)
         if self._cameras:
             self._cameras.finalize(self._scene)
-        self._prepare_batch_checkpoint()
 
     def slot_parking_pose(self, slot, choice, nrows):
         p = super().slot_parking_pose(slot, choice, nrows).clone()

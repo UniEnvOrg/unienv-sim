@@ -167,7 +167,7 @@ class StatePacking:
         self._scene.save_checkpoint(path)
 
     def _prepare_batch_checkpoint(self):
-        """Resolve eligibility and bind the checkpoint layout at build time."""
+        """Resolve eligibility and bind the layout once, on first unmasked L2 use."""
         from ._checkpoint import GenesisCheckpoint
         from ._upstream import batch_checkpoint
 
@@ -177,11 +177,11 @@ class StatePacking:
             self._batch_checkpoint_refusal = "cannot capture effects of unrecordable physics callbacks"
         else:
             try:
-                snapshot = batch_checkpoint(self.native)
-            except gs.GenesisException as exc:
-                self._batch_checkpoint_refusal = f"cannot export this native scene: {exc}"
-            else:
-                self._batch_codec = GenesisCheckpoint(self, snapshot)
+                self._batch_codec = GenesisCheckpoint(self, batch_checkpoint(self.native))
+            except Exception as exc:
+                # The upstream export and layout probe are optional. An
+                # incompatible layout must not affect portable state or step.
+                self._batch_checkpoint_refusal = f"cannot prepare this native scene: {exc}"
 
     def _checkpoint_codec(self, mask=None):
         from unienv_sim.errors import unsupported
@@ -189,11 +189,14 @@ class StatePacking:
 
         if "physics" not in self.roles or self.hosted_physics or not self._compiled:
             self._require_native_state(implemented=False)
-        detail = self._batch_checkpoint_refusal
         if mask is not None:
             # A whole-batch packet needs no row selection. Never inspect a
             # device mask to decide whether it happens to select every row.
             detail = "requires all rows: omit mask; Genesis 1.5 masked reset does not retain last-solve observations"
+        else:
+            if self._batch_codec is None and self._batch_checkpoint_refusal is None:
+                self._prepare_batch_checkpoint()
+            detail = self._batch_checkpoint_refusal
         if detail is not None:
             raise unsupported(WORLD_RULES, "world.native.batch_checkpoint", "physics/native_batch_checkpoint",
                               f"genesis: native batch checkpoint {detail}", consumer="genesis:physics", role="physics")
