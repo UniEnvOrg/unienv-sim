@@ -9,9 +9,9 @@ from unienv_sim import Pose
 from unienv_sim.assets.composition import CompositionMismatch, certify_realization
 from unienv_sim.assets.convert import AssetError
 from unienv_sim.errors import SelectionError
-from unienv_sim.assets.exporters.primitives import collision_groups_exclude, groups_for, usd_identifier
+from unienv_sim.assets.exporters.primitives import collision_groups_exclude, groups_for
 from unienv_sim.assets.exporters.usd import set_joint, transform
-from unienv_sim.assets.importers.primitives import compose_pose, inverse
+from unienv_sim.assets.importers.primitives import compose_pose
 from unienv_sim.assets.importers.usd import read_stage
 from unienv_sim.assets.ir import JointCoupling, JointLimits, SCALAR_JOINT_TYPES, Tendon
 from unienv_sim.state.kinematics import joint_motion_pose
