@@ -282,6 +282,8 @@ class Asset:
                 from .manifest import read_manifest
 
                 manifest = read_manifest(candidate)
+                if isinstance(source, ResolvedAssetSource):
+                    manifest = replace(manifest, resolved_digest=source.digest, resolved_licenses=source.licenses)
                 if verified is not None:
                     manifest = replace(manifest, package=MappingProxyType({**(manifest.package or {}), **verified}))
                 if manifest.composition is not None:

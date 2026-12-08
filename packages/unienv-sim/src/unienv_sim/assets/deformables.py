@@ -305,7 +305,7 @@ def prepare_deformable_asset(spec):
     base = home / "deformables"
     base.mkdir(parents=True, exist_ok=True)
     count = spec.initial_particles if spec.initial_particles is not None else spec.max_particles
-    ir, path = None, None
+    ir, path, manifest = None, None, None
     if isinstance(source, (str, Path)) and Path(source).suffix.lower() in {".npz", ".obj", ".glb", ".gltf"}:
         path = Path(source).expanduser().absolute()
         if not path.is_file():
@@ -314,7 +314,8 @@ def prepare_deformable_asset(spec):
     elif isinstance(source, (Rod, ClothGrid, VolumeGrid, ParticleBlock)):
         descriptor = [type(source).__name__, encode(source)]
     else:
-        ir = (source if isinstance(source, Asset) else Asset.load(source)).ir
+        asset = source if isinstance(source, Asset) else Asset.load(source)
+        ir, manifest = asset.ir, asset.manifest
         path = resolve(ir, ir.deformable_rest) if ir.deformable_rest else None
         descriptor = fingerprint(ir, resource_cache=base / ".resources")
     engine = None
@@ -348,7 +349,9 @@ def prepare_deformable_asset(spec):
     # A single synthetic link/visual identity is reserved for segmentation;
     # no rigid collision or visual geometry is emitted for this asset.
     prepared = AssetIR("deformable", "surface", (Link("surface"),), deformable_rest=target.name)
-    return Asset(bind(prepared, {target.name: target}))
+    asset = Asset(bind(prepared, {target.name: target}))
+    asset._manifest = manifest
+    return asset
 
 
 def initial_deformable_state(spec, rest, poses):

@@ -7,7 +7,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 import re
-from typing import Callable, Mapping, TYPE_CHECKING
+from typing import Callable, Literal, Mapping, TYPE_CHECKING
 from types import MappingProxyType
 
 from ..scene.alternatives import Alternative, Alternatives
@@ -17,6 +17,19 @@ if TYPE_CHECKING:
 
 
 _ASSET_SCHEME = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
+
+
+Tier = Literal["public", "nc", "local"]
+_PUBLIC = frozenset({"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "CC-BY-4.0", "CC0-1.0"})
+
+
+def license_tier(label: str) -> Tier:
+    """Classify a package licence label; unrecognized terms are local-only."""
+    if label in _PUBLIC:
+        return "public"
+    if "-NC-" in label or label == "LicenseRef-Tianji-Marvin":
+        return "nc"
+    return "local"
 
 
 @dataclass(frozen=True)
@@ -30,6 +43,8 @@ class ResolvedAssetSource:
     package: Mapping | None = None
     context: Callable[[], AbstractContextManager] = nullcontext
     retry: Callable[[], ResolvedAssetSource] | None = None
+    digest: str | None = None  # provenance only, not a replay pin
+    licenses: tuple[str, ...] = ()
 
     @property
     def manifest_path(self):
@@ -56,6 +71,8 @@ class AssetManifest:
     package: Mapping | None = None
     interface: PartInterface | None = None
     composition: Path | None = None
+    resolved_digest: str | None = None
+    resolved_licenses: tuple[str, ...] = ()
 
     def files(self):
         sources = (path for src in self.sources.values() for path in (

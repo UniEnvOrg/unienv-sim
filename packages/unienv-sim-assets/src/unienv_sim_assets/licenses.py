@@ -3,16 +3,15 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from importlib.resources import files
 from pathlib import Path, PurePosixPath
-from typing import Iterable, Literal, Mapping
+from typing import Iterable, Mapping
 
+from unienv_sim.assets.manifest import Tier, license_tier
 from unienv_sim.errors import UnienvSimError
 
 from .spec import _mapping, _sha, _string, tomllib
 
 
-Tier = Literal["public", "nc", "local"]
 _TIERS = ("public", "nc", "local")
-_PUBLIC = frozenset({"Apache-2.0", "MIT", "BSD-2-Clause", "BSD-3-Clause", "CC-BY-4.0", "CC0-1.0"})
 
 
 class LicensePolicyError(UnienvSimError, PermissionError):
@@ -22,14 +21,6 @@ class LicensePolicyError(UnienvSimError, PermissionError):
 @dataclass(frozen=True)
 class LicensePolicy:
     public_only: bool = False
-
-
-def license_tier(label: str) -> Tier:
-    if label in _PUBLIC:
-        return "public"
-    if "-NC-" in label or label == "LicenseRef-Tianji-Marvin":
-        return "nc"
-    return "local"
 
 
 def package_tier(labels: Iterable[str]) -> Tier:

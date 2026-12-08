@@ -37,7 +37,7 @@ def test_effective_mjoption_and_recording(hosted, grouped):
             assert native.fricmix == mj.mjtFricMix.mjFRICMIX_GEOMETRIC
             assert native.solmix == mj.mjtSolMix.mjSOLMIX_SERIES
         build_report = world.build_report()
-        assert build_report['version'] == 4
+        assert build_report['version'] == 5
         report = build_report['native_options']
         assert report['physics']['sections'] == {'mujoco': 'applied', 'isaaclab': 'not applied'}
         values = report['physics']['effective']['option']

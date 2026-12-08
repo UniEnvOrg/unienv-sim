@@ -7,11 +7,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Iterable, Mapping
 
-from unienv_sim.assets.manifest import ResolvedAssetSource
+from unienv_sim.assets.manifest import ResolvedAssetSource, Tier
 
 from . import store
 from .errors import GatedAccessRequired, IntegrityError, PackageNotFound
-from .licenses import LicensePolicy, LicensePolicyError, Tier, package_tier
+from .licenses import LicensePolicy, LicensePolicyError, package_tier
 from .ref import AssetRef, Version, _version_spec, parse_ref
 from .spec import _exact_ref, _mapping, _path, _sha, _string, package_digest, read_lock, read_spec
 
@@ -31,6 +31,7 @@ class ResolvedPackage:
     tier: Tier
     licenses: frozenset[str]
     path: Path
+    attribution: Mapping | None = None
 
 
 @dataclass(frozen=True)
@@ -131,12 +132,13 @@ def _remote_candidate(repo, ref, version, release, digest, sidecar, policy):
             for field, expected in (("id", ref.id), ("version", str(version)), ("tier", tier), ("digest", digest)):
                 if field in row and row[field] != expected:
                     raise ValueError(f"Sidecar {field} does not match {expected!r}")
+        attribution = _mapping(sidecar["attribution"], "sidecar attribution") if "attribution" in sidecar else None
         inventory = store.Inventory.read(sidecar)
     except (KeyError, TypeError, ValueError) as exc:
         raise IntegrityError(f"Invalid sidecar for {label}: {exc}") from exc
     pinned = str(AssetRef(ref.id, str(version), repo, digest))
     candidate = ResolvedPackage(pinned, ref.id, version, repo, release, digest, tier, licenses,
-                                store.repo_store(repo) / ref.id / str(version))
+                                store.repo_store(repo) / ref.id / str(version), attribution=attribution)
     return _Candidate(candidate, inventory.parts, sidecar, inventory)
 
 
@@ -277,10 +279,12 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
             spec = read_spec(path / "package.toml")
             id, version = spec.id, spec.version
             licenses = frozenset(spec.licenses.values())
+            attribution = spec.attribution
         else:
             metadata = _mapping(store.read_json(path / "package.json"), "package metadata")
             id, version = metadata.get("id"), Version.parse(_string(metadata.get("version"), "version"))
             licenses = frozenset(_mapping(metadata.get("licenses", {}), "licences").values())
+            attribution = _mapping(metadata.get("attribution", {}), "package attribution")
         if id != ref.id or not _matches(ref, version):
             return None
         tier = package_tier(licenses)
@@ -308,7 +312,7 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
                         hashes[file.relative_to(path).as_posix()] = store._hashed(stream)[0]
             digest = package_digest(hashes)
         exact = str(AssetRef(ref.id, str(version), local=True))
-        return _Candidate(ResolvedPackage(exact, id, version, "local", "", digest, tier, licenses, path), parts,
+        return _Candidate(ResolvedPackage(exact, id, version, "local", "", digest, tier, licenses, path, attribution=attribution), parts,
                           hashes=hashes)
     except (OSError, TypeError, ValueError) as exc:
         raise IntegrityError(f"Invalid local package {path}: {exc}") from exc
@@ -427,10 +431,18 @@ def _asset_source(resolver, package):
         fresh = _Resolver(resolver.policy, resolver.offline, resolver.token, resolver.strict)
         return _asset_source(fresh, fresh.resolve(package.ref))
 
+    attribution = package.attribution
+    if package.repo != "local":
+        # Already verified and extracted by the store. Older sidecars may
+        # omit attribution even though package.json has it.
+        metadata = store.read_json(package.path / "package.json")
+        attribution = _mapping(metadata.get("attribution", {}), "package attribution") or attribution
     return ResolvedAssetSource(package.path, {
         "ref": package.ref, "id": package.id, "version": str(package.version), "tier": package.tier,
         **({"digest": package.digest} if package.repo != "local" else {}),
-    }, context, retry if package.repo != "local" else None)
+        **({"attribution": attribution} if attribution else {}),
+    }, context, retry if package.repo != "local" else None,
+       digest=package.digest, licenses=tuple(sorted(package.licenses)))
 
 
 def resolve_source(uri: str, package: Mapping | None) -> ResolvedAssetSource:
