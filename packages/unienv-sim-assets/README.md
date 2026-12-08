@@ -89,15 +89,22 @@ unienv-sim-assets yank objects/ycb/example@1.0.0 --reason 'Superseded' --target 
 - **Verify** records G1–G12 against a target index snapshot. It uses the core
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
   environments. Use `--backends all` for a publishable physics package; a
-  selection is useful for diagnosis only. Core's raw portable and loaded
-  outputs live under the envelope's `reports/`. Verification of an assembled
-  package uses a scratch recipe with verified local paths so core can test a
-  same-release part without a real publish. It does not alter the pinned recipe.
+  selection is useful for diagnosis only and cannot pass G7. Core's raw
+  portable and loaded outputs live under the envelope's `reports/`. All
+  content checks and parity probes read a private snapshot reconstructed from
+  the hash-checked ZIPs and external files. Compositions use the snapshots of
+  their same-release parts too; rewriting scratch recipe paths does not change
+  the pinned recipe that gets released.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
   each envelope has its own digest-bound report.
 - **Publish** and **yank** show their plan and require explicit confirmation;
   `--dry-run` never creates a repo, commits, or tags. Use the same target for
   verification and release. A changed index requires verification again.
+  An interrupted `dir://` publish can resume from byte-identical unindexed
+  version directories; the atomic index swap is the commit point. On the Hub,
+  the tag is prepared and checked for readability before the compare-and-set
+  commit to `main`. A failed attempt can leave an unindexed preparation, not
+  an indexed version pointing to a missing revision.
   Without `--target`, `--repo public|nc` selects the corresponding Hub dataset.
   Use `--create-repo` only for an approved first publish; the NC dataset must
   be auto-gated. With `dir://`, the path is the selected repo's root; pass
@@ -122,8 +129,13 @@ modification attribution), and `modified` to modified paths, including
 sources produced by variant generators.
 
 `[parity.triage.<backend>]` supplements the loaded report, not its pass/fail
-result. A refusal can declare `cause = "upstream"` and `reference`, or
-`cause = "adapter_refusal"` and `tracking`. A time-boxed failure can use
+result. A refusal can supply a `reference` for an upstream finding or
+`tracking` for an adapter refusal. To triage an unexplained finding, name its
+`check` (and its `subject` for a row with multiple findings) and supply the
+cause and supporting reference. A reference does not clear other findings, and
+infrastructure failures stay incomplete. All seven runner rows must be
+present; for non-rigid assets, a recorded `not_run` or unexplained secondary
+row needs the runner's reason. A time-boxed failure can use
 `status = "gave_up"` and `give_up = {reason = {...}, attempts = [...], hours = ...}`.
 The reason records `kind` (`upstream` or `unknown`), `detail`, and the upstream
 `reference` if applicable. Each attempt records `remedy`, `variant`, `params`,
@@ -144,8 +156,14 @@ published `parity` has seven named backend rows. `variant` is the selected
 source key (`"*"` for the default); `null` means no selection was reported,
 for example when a backend refused before building. Non-physics packages have
 empty parity and skip G7. The normalized rows include `status`, `rung`, `cause`,
-`evidence`, `tracking`, `give_up`, and `admissible`. Raw verification reports
-are staging evidence, not additional files in the published version.
+`evidence`, `tracking`, `give_up`, and `admissible`. A changed physics source
+needs provenance even if strict source checks are enabled. The sidecar shows
+native collision measurements against both canonical and selected IR, even
+within tolerance. A beyond-tolerance geometry-only variant is an approximation
+only when the native comparison agrees with it and no unrelated check fails.
+Composition rows show the adapter's native realization check and differences,
+or explicitly say why none was reported. Published evidence is privacy-checked;
+raw verification reports are local, not additional files in the version.
 
 The version-relative **`renders/`** directory is reserved for A8's renderer
 images and metadata. A4 creates no renders and does not put them in archives.

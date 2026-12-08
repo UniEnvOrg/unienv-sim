@@ -12,6 +12,7 @@ from .checks import scrub
 
 BACKENDS = tuple(_B7)
 PASS = {"passed", "passed_with_approximation", "passed_with_documented_gaps"}
+INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
 
 def run(tree, output, *, backends=(), host_env=()):
@@ -73,13 +74,18 @@ def _variant_findings(spec, asset, locked):
         return False
 
     findings, errors = {}, []
-    authored = {key for key, source in spec.sources.items()
-                if key != "*" and not key.endswith(":render") and "." not in key
-                and isinstance(source, dict) and source.get("strict") is False}
-    for key in sorted(authored - spec.variants.keys()):
-        errors.append(f"Physics variant {key!r} has no provenance")
     if asset is None:
         return findings, errors
+    for key, source in asset.manifest.sources.items():
+        if key == "*" or key.endswith(":render") or "." in key or key in spec.variants:
+            continue
+        from unienv_sim.scene.alternatives import Alternatives
+
+        paths = [option.value for option in source.options] if isinstance(source, Alternatives) else [source]
+        differs = any(_content(asset.ir, physics=True) != _content(_read(path, cached=True).ir, physics=True)
+                      for path in paths)
+        if differs:
+            errors.append(f"Physics source {key!r} differs from canonical without variant provenance")
     for key, provenance in spec.variants.items():
         source = asset.manifest.sources[key]
         if not hasattr(source, "is_file"):
@@ -89,6 +95,7 @@ def _variant_findings(spec, asset, locked):
         a, b = asset.ir, ir
         a_nc, b_nc = without_collisions(a), without_collisions(b)
         different = _content(a_nc, physics=True) != _content(b_nc, physics=True)
+        changed = _content(a, physics=True) != _content(b, physics=True)
         if "generated" in provenance and (different or contact_policy_changed(a, b)):
             errors.append(f"Generated variant {key!r} changes visuals, inertials, or other non-geometry data")
         if "found" in provenance:
@@ -105,78 +112,145 @@ def _variant_findings(spec, asset, locked):
                      if field.compare and field.name != "provenance" and getattr(a_nc, field.name) != getattr(b_nc, field.name)]
             if different and not diffs:
                 diffs.append("Non-collision resource bytes differ from canonical")
-            findings[key] = {"differences": [*diffs, *dynamics], "dynamics_changed": bool(dynamics)}
+            findings[key] = {"differences": [*diffs, *dynamics], "dynamics_changed": bool(dynamics),
+                             "changed": changed, "geometry_only": not (different or dynamics or contact_policy_changed(a, b))}
+        else:
+            findings[key] = {"differences": [], "dynamics_changed": False, "changed": changed, "geometry_only": True}
     return findings, errors
 
 
+def _nonpass(status, cause, items, evidence, report, authored):
+    """Require separate triage for each blocking item; never upgrade infrastructure."""
+    if status not in {"failed", "refused"}:
+        return False, cause
+    active = items or [{"cause": cause}]
+    for item in active:
+        why = item.get("cause", cause)
+        if why == "unexplained" and authored.get("check") is not None and authored["check"] == item.get("check") and (
+                len(active) == 1 or authored.get("subject") is not None and authored["subject"] == item.get("subject")):
+            why = authored.get("cause", why)
+        kind = {"upstream": "reference", "adapter_refusal": "tracking"}.get(why)
+        if kind is None:
+            return False, cause
+        value = item.get(kind) or report.get(kind) or authored.get(kind) or evidence.get(kind)
+        if not _described(value):
+            return False, cause
+        evidence[kind] = value
+    return True, cause
+
+
+def _geometry_only_items(items):
+    checks = {"collision_geometry.count", "collision_geometry.volume", "collision_geometry.signed_distance",
+              "collision_geometry.plane", "collision_geometry.plane_origin", "collision_geometry.plane_normal"}
+    return bool(items) and all(item.get("status") == "failed" and item.get("check") in checks for item in items)
+
+
 def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=None):
-    """Normalize the stable report fields, and refuse unsupported assertions."""
+    """Normalize actual core rows; an absent row is not a backend outcome."""
     variants, errors = _variant_findings(spec, asset, locked or {})
     reports = {}
     for report in payload.get("reports", []):
         name = report["backend"]
         if name not in selected or name in reports:
             errors.append(f"Unexpected or repeated backend row {name}")
+            continue
         reports[name] = report
+    missing = set(BACKENDS) - reports.keys()
+    if missing:
+        errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
     triage = spec.parity.get("triage", {})
     rows, exercised = {}, set()
-    differences = {k: list(v.problems) for k, v in asset.consistency.items()
-                   if isinstance(spec.sources.get(k), dict) and spec.sources[k].get("strict") is False and v.problems} if asset else {}
-    for backend in BACKENDS:
-        report = reports.get(backend, {})
-        evidence = report.get("evidence") if isinstance(report.get("evidence"), dict) else {}
+    strict_diffs = {key: list(result.problems) for key, result in asset.consistency.items()
+                    if isinstance(spec.sources.get(key), dict) and spec.sources[key].get("strict") is False and result.problems} if asset else {}
+    for backend, report in reports.items():
+        evidence = dict(report["evidence"]) if isinstance(report.get("evidence"), dict) else {}
         selections = evidence.get("asset_selection") or {}
         physics = selections.get(f"{backend}:physics") or selections.get("physics")
         if not physics:
             physics = next((row for consumer, row in selections.items() if consumer.endswith(":physics")), {})
-        key = report.get("variant") or physics.get("source_key")
-        if key is None:
-            # Older reports have no selection for a failed native build. Do
-            # not claim a variant was exercised based on its manifest alone.
-            key = "*" if report.get("status") in PASS and set(spec.sources) == {"*"} else None
-        raw_status = report.get("status", "not_run")
-        items = report.get("items", [])
-        causes = {item.get("cause") for item in items if item.get("status") in {"failed", "unavailable"}}
+        measured = evidence.get("selected_representation") or {}
+        key = report.get("variant") or physics.get("source_key") or measured.get("source_key")
+        raw = status = report.get("status", "missing_status")
+        if key is None and status in PASS and set(spec.sources) == {"*"}:
+            key = "*"
+        raw_items = report.get("items", [])
+        items = [item for item in raw_items if item.get("status") in {"failed", "unavailable", "incomplete"}]
+        causes = {item.get("cause") for item in items}
         cause = report.get("cause") or (next(iter(causes)) if len(causes) == 1 else None)
         authored = triage.get(backend, {})
         give_up = report.get("give_up") or authored.get("give_up")
-        status = raw_status
-        if key in spec.variants and raw_status in PASS:
-            exercised.add(key)
-        if key not in (None, "*") and key in spec.sources and key not in spec.variants:
-            if isinstance(spec.sources[key], dict) and spec.sources[key].get("strict") is False:
-                errors.append(f"{backend}: selected variant {key!r} has no provenance")
-        elif key not in (None, "*") and key not in spec.sources and spec.composition is None:
-            errors.append(f"{backend}: reported unknown variant {key!r}")
-        if spec.variants and raw_status in PASS and key is None:
-            errors.append(f"{backend}: loaded report did not identify its physics source")
-        evidence = {**evidence, **({"items": items} if items else {})}
-        if "realization" in report:
-            evidence["realization"] = report["realization"]
+        reason = report.get("reason") or report.get("detail") or evidence.get("reason")
+        if reason:
+            evidence["reason"] = reason
+        if strict_diffs:
+            evidence["strict_false_differences"] = strict_diffs
+        if raw_items:
+            evidence["items"] = raw_items
         if report.get("evidence") and not isinstance(report["evidence"], dict):
             evidence["reported"] = report["evidence"]
-        if key in variants and variants[key]["differences"]:
-            evidence["variant_differences"] = variants[key]["differences"]
-            if raw_status in PASS and variants[key]["dynamics_changed"]:
+        realization = report.get("realization") or evidence.get("realization")
+        if spec.composition is not None:
+            realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
+            evidence["realization"] = realization
+        invalid_evidence = False
+        if measured.get("source_key") not in (None, key):
+            errors.append(f"{backend}: selection and measured variant sources disagree")
+            invalid_evidence = True
+        if key not in (None, "*") and key not in spec.sources and spec.composition is None:
+            errors.append(f"{backend}: reported unknown variant {key!r}")
+            invalid_evidence = True
+        if measured.get("different") and key not in variants and spec.composition is None:
+            errors.append(f"{backend}: tested a different physics representation without variant provenance")
+            invalid_evidence = True
+        if spec.variants and status in PASS and key is None:
+            errors.append(f"{backend}: loaded report did not identify its physics source")
+            invalid_evidence = True
+
+        selected_check = measured.get("selected", {})
+        canonical_check = measured.get("canonical", {})
+        witnessed = (selected_check.get("status") == "passed" and bool(selected_check.get("measurements"))
+                     and canonical_check.get("status") in {"passed", "failed"} and bool(canonical_check.get("measurements")))
+        if key in variants:
+            variant = variants[key]
+            evidence["variant_differences"] = variant["differences"]
+            if witnessed and canonical_check["status"] == "failed" and variant["geometry_only"] and (
+                    (status in {"failed", "passed_with_approximation"} and _geometry_only_items(items)) or status == "passed"):
                 status = "passed_with_approximation"
-        if differences:
-            evidence["strict_false_differences"] = differences
-            if key in differences and status == "passed":
-                status = "passed_with_approximation"
-        admissible = False
-        if status in PASS:
-            admissible = status != "passed_with_approximation" or bool(evidence)
-        elif status != "not_run" and (status == "gave_up" or authored.get("status") == "gave_up"):
+            elif status in PASS:
+                if (measured.get("different") or variant["changed"]) and not witnessed:
+                    invalid_evidence = True
+                elif witnessed and canonical_check["status"] == "failed":
+                    invalid_evidence = True  # Not a geometry-only approximation.
+                elif variant["dynamics_changed"] and status == "passed":
+                    status = "passed_with_approximation"
+                # Identical representations do not need a second collision audit.
+                elif witnessed and status == "passed_with_approximation" and not items:
+                    status = "passed"
+
+        infrastructure = causes & INFRA or ({cause} if cause in INFRA else set()) or ({raw} if raw in INFRA else set())
+        if infrastructure:
+            status, cause, admissible = "incomplete", (cause if cause in infrastructure else sorted(infrastructure)[0]), False
+        elif realization is not None and realization.get("status") == "failed":
+            status, cause, admissible = "failed", "asset_defect", False
+        elif invalid_evidence:
+            status, admissible = "incomplete", False
+        elif status in PASS:
+            admissible = ((status != "passed_with_approximation" or bool(evidence))
+                          and (not items or status == "passed_with_approximation" and witnessed and _geometry_only_items(items)
+                               and cause != "asset_defect" and "asset_defect" not in causes))
+            if admissible and key in variants:
+                exercised.add(key)
+        elif raw in {"failed", "refused", "gave_up", "unexplained"} and (raw == "gave_up" or authored.get("status") == "gave_up"):
             status, admissible = "gave_up", _give_up(give_up)
-        elif status in {"failed", "refused"}:
-            if cause not in {"asset_defect", "resource_budget", "worker_timeout"} and not causes & {
-                    "asset_defect", "resource_budget", "worker_timeout"}:
-                cause = authored.get("cause", cause)
-                reference = report.get("reference") or authored.get("reference") or evidence.get("reference")
-                if reference:
-                    evidence["reference"] = reference
-                tracking = report.get("tracking") or authored.get("tracking")
-                admissible = (cause == "upstream" and _described(reference)) or (cause == "adapter_refusal" and _described(tracking))
+        else:
+            admissible, cause = _nonpass(status, cause, items, evidence, report, authored)
+        reason_recorded = _described(reason) or any(_described(item.get("detail")) for item in items)
+        if physics_class == "nonrigid" and (raw in {"not_run", "unexplained"} or
+                status in {"failed", "refused", "incomplete"} and (cause == "unexplained" or "unexplained" in causes
+                                                                    or cause is None and status != "incomplete")) and not reason_recorded:
+            errors.append(f"{backend}: non-rigid secondary row has no recorded reason")
+        if raw not in PASS | INFRA | {"failed", "refused", "gave_up", "unexplained", "not_run", "incomplete"}:
+            errors.append(f"{backend}: unknown or missing runner status {raw!r}")
         rows[backend] = _sanitize({"status": status, "rung": report.get("rung") or "loaded", "variant": key,
                                    "cause": cause or (None if status in PASS else "unexplained"), "evidence": evidence,
                                    "tracking": report.get("tracking") or authored.get("tracking"), "give_up": give_up,
@@ -185,7 +259,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             errors.append(f"{backend}: {status} ({rows[backend]['cause']}) is not admissible")
     if not any(row["status"] in PASS and row["admissible"] for row in rows.values()):
         errors.append("No backend passed loaded parity")
-    if selected == BACKENDS:
+    if not missing:
         for key in spec.variants.keys() - exercised:
             errors.append(f"Variant {key!r} did not pass loaded parity")
     return rows, errors

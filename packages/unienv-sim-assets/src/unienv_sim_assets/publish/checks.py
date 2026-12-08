@@ -181,7 +181,7 @@ _TEXT = frozenset("xml mjcf urdf obj mtl json toml usda dae gltf stl txt md csv 
 _BINARY = frozenset("png jpg jpeg webp ktx ktx2 basis exr npz usdc glb hdr stl ply usd bin".split())
 # URI literals aren't filesystem paths. Disallow drive names, home-like paths,
 # and absolute POSIX paths in source text without matching XML closing tags.
-_ABS = re.compile(r'''(?<![\w:/<])(?:[A-Za-z]:[\\/]|~[\\/]|\\\\|/(?![/>\s])[^\s"'<>`]+)''')
+_ABS = re.compile(r'''(?<![^\s"'`=({\[>,;])(?:[A-Za-z]:[\\/]|~[\\/]|\\\\|/(?![/>\s])[^\s"'<>`]+)''')
 _URI = re.compile(r"(?:https?|hf|github)://[^\s\"'<>`]+")
 
 

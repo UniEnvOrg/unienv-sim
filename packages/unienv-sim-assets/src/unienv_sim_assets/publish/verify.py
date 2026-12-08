@@ -8,7 +8,8 @@ from tempfile import TemporaryDirectory
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import bump, external, store
-from ..ref import AssetRef, Version
+from ..ref import AssetRef, Version, parse_ref
+from ..resolver import _repo
 from ..spec import package_digest, package_json, read_lock, read_spec
 from . import checks, parity
 from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, public_only, staged, write
@@ -37,37 +38,47 @@ def _verify_external(inventory, tree):
                 raise ValueError(f"Pinned external differs from lock: {spec.name}/{source}")
 
 
-def _archive(envelope, sidecar, inventory, work):
-    tree = envelope / "tree"
-    if set(store._file_stats(tree)) != inventory.hashes.keys():
+def _snapshot(envelope, sidecar, work):
+    """Read the staged inputs once; interpret only validated, privately held bytes."""
+    work.mkdir()
+    for name in (LOCK, "package.toml"):
+        source = envelope / name
+        if not store._regular(source):
+            raise ValueError(f"Non-regular staged input {name}")
+        shutil.copyfile(source, work / name)
+    inventory = _locks(work, sidecar)
+    live = envelope / "tree"
+    if set(store._file_stats(live)) != inventory.hashes.keys():
         raise ValueError("Plain tree and sidecar file lists differ")
-    store._verify(tree, inventory.hashes)
+    store._verify(live, inventory.hashes)
     if sidecar.get("packing") != TOOLCHAIN:
         raise ValueError(f"Expected the staging packer and zlib build: {sidecar.get('packing')}")
-    repack = work / "repack"
-    repack.mkdir()
-    if pack_tree(tree, inventory.files, repack) != sidecar["archives"]:
-        raise ValueError("Re-packing does not reproduce the staged archive inventory")
     if {p.name for p in envelope.glob("*.zip")} != inventory.archives.keys():
         raise ValueError("Staged zip paths differ from the sidecar")
-    restored = work / "restored"
-    restored.mkdir()
+    tree = work / "tree"
+    tree.mkdir()
 
     @contextmanager
     def archive_file(name):
-        path = envelope / name
-        if not store._regular(path):
+        source = envelope / name
+        if not store._regular(source):
             raise ValueError(f"Non-regular staged archive {name}")
-        yield path
+        archive = work / name
+        shutil.copyfile(source, archive)
+        yield archive
+        archive.unlink()
 
-    store.extract_archives(inventory, restored, archive_file)
+    store.extract_archives(inventory, tree, archive_file)
     for name in inventory.hashes.keys() - inventory.files.keys():
-        path = restored / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(tree / name, path)
-    hashes = {name: record(restored / name)["sha256"] for name in store._file_stats(restored)}
+        with (live / name).open("rb") as stream:
+            store._copy(stream, tree / name, inventory.hashes[name])
+    hashes = {name: record(tree / name)["sha256"] for name in store._file_stats(tree)}
     if package_digest(hashes) != sidecar["digest"]:
         raise ValueError("Extracted content differs from the staged digest")
+    with TemporaryDirectory(dir=work, prefix="repack-") as tmp:
+        if pack_tree(tree, inventory.files, Path(tmp)) != sidecar["archives"]:
+            raise ValueError("Re-packing does not reproduce the staged archive inventory")
+    return inventory
 
 
 def _bump(sidecar, spec, catalog, snapshot, asset, work):
@@ -105,30 +116,41 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
         raise ValueError(f"Expected --host-env BACKEND=ENV for selected backends: {unknown}")
     snapshot = catalog.snapshot(catalog.tier)
     envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
-    for envelope, sidecar in envelopes:
-        catalog.add(envelope, sidecar)
-    reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library)
-               for envelope, sidecar in envelopes]
+    with TemporaryDirectory(prefix="unienv-verify-") as tmp:
+        copies = []
+        for i, (envelope, sidecar) in enumerate(envelopes):
+            work = Path(tmp) / str(i)
+            try:
+                inventory = _snapshot(envelope, sidecar, work)
+            except Exception as exc:
+                inventory, error = None, checks.scrub(str(exc), str(work), str(envelope))
+            else:
+                error = None
+                catalog.add(work, sidecar)
+            copies.append((envelope, sidecar, work, inventory, error))
+        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error)
+                   for envelope, sidecar, copy, inventory, error in copies]
+        catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
         write(staging / REPORT, {"schema": 1, "ok": all(r["ok"] for r in reports), "repo": catalog.tier,
                                  "index_parent": snapshot.parent, "packages": reports})
     return reports
 
 
-def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library):
+def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error):
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
     reports = envelope / "reports"
     reports.mkdir(exist_ok=True)
     for name in ("portable.json", "portable-manifests.json", "loaded.json"):
         (reports / name).unlink(missing_ok=True)
-    tree = envelope / "tree"
+    tree = copy / "tree"
 
     def gate(key, action):
         try:
             result = action()
         except Exception as exc:
-            gates[key] = {"status": "failed", "detail": checks.scrub(str(exc), str(tree), str(envelope))}
+            gates[key] = {"status": "failed", "detail": checks.scrub(str(exc), str(tree), str(envelope), str(copy))}
             return None
         gates[key] = {"status": "passed"}
         if isinstance(result, dict):
@@ -136,7 +158,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library):
         return result
 
     def schema():
-        spec = read_spec(envelope / "package.toml")
+        spec = read_spec(copy / "package.toml")
         manifest = read_manifest(tree)
         if (spec.id, str(spec.version), spec.kind) != (sidecar["id"], sidecar["version"], sidecar["kind"]):
             raise ValueError("Package identity disagrees with the staged sidecar")
@@ -147,11 +169,10 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library):
         return spec, manifest
 
     parsed = gate("G1", schema)
-    inventory = gate("G11", lambda: _locks(envelope, sidecar))
-    with TemporaryDirectory(dir=envelope, prefix=".verify-") as tmp:
+    gates["G11"] = {"status": "passed"} if error is None else {"status": "failed", "detail": error}
+    with TemporaryDirectory(dir=copy, prefix=".verify-") as tmp:
         work = Path(tmp)
         if inventory is not None:
-            gate("G11", lambda: _archive(envelope, sidecar, inventory, work))
             gate("G9", lambda: _verify_external(inventory, tree))
             gate("G4", lambda: checks.denylist(library, inventory.hashes))
             gate("G10", lambda: checks.privacy(tree, inventory.hashes))
@@ -207,12 +228,11 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library):
                     raise ValueError("Staged recipe differs from its authored form or pins")
                 if spec.composition["parts"].keys() != inventory.parts.keys():
                     raise ValueError("Composition must pin each authored part")
-                from ..ref import parse_ref
-
                 for name, pin in inventory.parts.items():
                     selector, resolved = parse_ref(spec.composition["parts"][name]), parse_ref(pin)
-                    if selector.id != resolved.id or not selector.matches(Version.parse(resolved.spec.removeprefix("="))) or (
-                            selector.digest is not None and selector.digest != resolved.digest):
+                    if (selector.local or selector.repo is not None and _repo(selector.repo) != _repo(resolved.repo)
+                            or selector.id != resolved.id or not selector.matches(Version.parse(resolved.spec.removeprefix("=")))
+                            or selector.digest is not None and selector.digest != resolved.digest):
                         raise ValueError(f"Pinned part {name!r} does not match its authored selector")
                 scratch = catalog.recipe_tree(tree, sidecar, work)
                 from unienv_sim.assets import Asset
@@ -247,6 +267,9 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library):
 
                         gate("G7", loaded_gate)
     sidecar["parity"] = rows
+    write(copy / SIDECAR, sidecar)
+    if gates["G10"]["status"] == "passed":
+        gate("G10", lambda: checks.privacy(copy, [SIDECAR]))
     write(envelope / SIDECAR, sidecar)
     report = {k: sidecar[k] for k in ("id", "version", "kind", "digest", "tier", "licenses", "file_licenses",
                                       "attribution", "physics_class", "parity", "variants", "parts")}
@@ -254,6 +277,6 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library):
                   ok=all(gate["status"] in {"passed", "skipped"} for gate in gates.values()),
                   reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", "reports/loaded.json"))
                            if (envelope / name).is_file()},
-                  inputs={name: record(envelope / name) for name in (SIDECAR, LOCK, "package.toml")})
+                  inputs={name: record(copy / name) for name in (SIDECAR, LOCK, "package.toml") if (copy / name).is_file()})
     write(envelope / REPORT, report)
     return report

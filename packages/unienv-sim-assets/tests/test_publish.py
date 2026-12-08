@@ -185,7 +185,8 @@ mounts = []
 
 
 def fail(row, cause="unexplained", **fields):
-    row.update(status="failed", items=[{"check": "native_build", "status": "failed", "cause": cause}], **fields)
+    row.update(status="failed", items=[{"check": "native_build", "status": "failed", "cause": cause,
+                                        "detail": "runner recorded a build refusal"}], **fields)
 
 
 @pytest.mark.parametrize("scenario,ok", [("nowhere", False), ("unexplained", False), ("triaged", True),
@@ -195,7 +196,11 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
     p = project
     kwargs = {}
     if scenario == "variant_without_provenance":
-        kwargs.update(sources='"*" = "model.xml"\nmjx = { file = "model.xml", strict = false }')
+        kwargs.update(name="model.urdf", xml=_box_urdf(.04), sources='"*" = "model.urdf"\nmjx = "variant.urdf"',
+                      file_extra='"variant.urdf" = "repo:variant.urdf"')
+        source = p.library / ID
+        source.mkdir(parents=True)
+        (source / "variant.urdf").write_text(_box_urdf(.0404))
         p.rows[2]["evidence"]["asset_selection"]["mjx:physics"]["source_key"] = "mjx"
     elif scenario == "nowhere":
         for row in p.rows:
@@ -223,6 +228,8 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
     assert all("variant" in row for row in report["parity"].values())
     if scenario == "nonrigid":
         assert report["parity"]["mjx"]["cause"] == "unexplained"
+    if scenario == "variant_without_provenance":
+        assert "without variant provenance" in report["gates"]["G7"]["detail"]
 
 
 def test_external_never_archived(project, monkeypatch):
@@ -426,14 +433,16 @@ class FakeHub:
     """Local fake of the Hub calls used by publishing and A2 resolution."""
     def __init__(self, root):
         self.root, self.head, self.refs, self.gated, self.calls = root, {}, {}, {}, []
+        self.branches = {}
+        self.fail_step = None
 
     def repo_info(self, repo, *, repo_type, revision):
         from huggingface_hub.errors import RepositoryNotFoundError
 
-        assert repo_type == "dataset" and revision == "main"
+        assert repo_type == "dataset"
         if repo not in self.head:
             raise RepositoryNotFoundError("fake repo missing", response=SimpleNamespace(headers={}, request=None))
-        sha = self.head[repo]
+        sha = self.head[repo] if revision == "main" else self.refs[repo, revision]
         root = self.root / repo / sha
         return SimpleNamespace(sha=sha, gated=self.gated[repo], siblings=[SimpleNamespace(rfilename=p.relative_to(root).as_posix())
                                                                           for p in root.rglob("*") if p.is_file()])
@@ -449,24 +458,50 @@ class FakeHub:
         self.gated[repo] = gated
         self.calls.append(("gate", repo, gated))
 
+    def list_repo_refs(self, repo, *, repo_type):
+        assert repo_type == "dataset"
+        return SimpleNamespace(tags=[SimpleNamespace(name=tag) for owner, tag in self.refs if owner == repo])
+
+    def create_branch(self, repo, *, branch, revision, repo_type):
+        assert repo_type == "dataset" and (repo, branch) not in self.branches
+        self.branches[repo, branch] = revision
+
     def create_commit(self, repo, operations, *, repo_type, revision, parent_commit, commit_message):
-        assert repo_type == "dataset" and revision == "main" and parent_commit == self.head[repo]
+        assert repo_type == "dataset"
+        main = revision == "main"
+        head = self.head[repo] if main else self.branches[repo, revision]
+        assert parent_commit == head
+        if self.fail_step == "index" and main:
+            raise RuntimeError("injected index commit failure")
         new = f"commit-{len(self.calls)}"
         root = self.root / repo / new
         shutil.copytree(self.root / repo / parent_commit, root)
         for op in operations:
             dest = root / op.path_in_repo
             dest.parent.mkdir(parents=True, exist_ok=True)
-            if isinstance(op.path_or_fileobj, bytes):
+            if hasattr(op, "src_revision"):
+                shutil.copyfile(self.root / repo / op.src_revision / op.src_path_in_repo, dest)
+            elif isinstance(op.path_or_fileobj, bytes):
                 dest.write_bytes(op.path_or_fileobj)
             else:
                 shutil.copyfile(op.path_or_fileobj, dest)
-        self.calls.append(("commit", repo, parent_commit, {op.path_in_repo for op in operations}))
-        self.head[repo] = new
+        if main:
+            if (root / "index.json").is_file():
+                index = store.read_json(root / "index.json")
+                for id, versions in index["packages"].items():
+                    for ver, version in versions.items():
+                        target = self.refs[repo, version["release"]]
+                        assert (self.root / repo / target / "packages" / id / ver / "sidecar.json").is_file()
+            self.head[repo] = new
+        else:
+            self.branches[repo, revision] = new
+        self.calls.append(("commit" if main else "prepare", repo, parent_commit, {op.path_in_repo for op in operations}))
         return SimpleNamespace(oid=new)
 
     def create_tag(self, repo, *, tag, revision, repo_type):
-        assert repo_type == "dataset" and revision == self.head[repo]
+        assert repo_type == "dataset" and revision in self.branches.values() and (repo, tag) not in self.refs
+        if self.fail_step == "tag":
+            raise RuntimeError("injected tag creation failure")
         self.calls.append(("tag", repo, tag))
         self.refs[repo, tag] = revision
 
@@ -497,8 +532,273 @@ def test_hf_transport_fake_auto_gates_and_resolver_reads_release(project, monkey
     plan = release.publish(p.out, catalog=Catalog("nc"), **args)
     repo = REPOS["nc"]
     assert hub.calls[:2] == [("create", repo, True), ("gate", repo, "auto")]
-    assert hub.calls[2] == ("commit", repo, "initial", set(plan["paths"]) | {"README.md"})
-    assert hub.calls[3] == ("tag", repo, plan["release"])
+    assert hub.calls[2] == ("commit", repo, "initial", {"README.md"})
+    assert hub.calls[3] == ("prepare", repo, "commit-2", set(plan["paths"]) - {"index.json"})
+    assert hub.calls[4] == ("tag", repo, plan["release"])
+    assert hub.calls[5] == ("commit", repo, "commit-2", set(plan["paths"]))
     materialized = resolve(f"hf://{repo}/{ID}@1.0.0", strict=True)
     assert materialized.tier == "nc" and materialized.release == plan["release"]
     assert (materialized.path / "model.xml").read_text() == XML
+
+
+@pytest.mark.parametrize("step", ["tag", "index"])
+def test_hf_failure_never_exposes_index_and_can_retry(project, monkeypatch, step):
+    import huggingface_hub
+
+    p = project
+    hub = FakeHub(p.base / "hf")
+    repo = REPOS["public"]
+    hub.create_repo(repo, repo_type="dataset", private=False, exist_ok=False)
+    monkeypatch.setattr(huggingface_hub, "HfApi", lambda: hub)
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", hub.download)
+    p.author()
+    p.stage()
+    assert verify.verify(p.out, catalog=Catalog("public"))[0]["ok"]
+    approve = lambda _: True
+    hub.fail_step = step
+    with pytest.raises(RuntimeError, match="injected"):
+        release.publish(p.out, catalog=Catalog("public"), approve=approve)
+    assert hub.head[repo] == "initial"
+    assert not (hub.root / repo / "initial/index.json").exists()
+    unindexed = set(hub.refs)
+    hub.fail_step = None
+    plan = release.publish(p.out, catalog=Catalog("public"), approve=approve)
+    assert (repo, plan["release"]) not in unindexed
+    assert (hub.root / repo / hub.head[repo] / "index.json").is_file()
+
+
+def test_directory_resumes_after_install_before_index_swap(project, monkeypatch):
+    from unienv_sim_assets.publish.transport import Directory
+
+    p = project
+    p.author()
+    p.stage()
+    assert p.verify()[0]["ok"]
+    real_replace = Path.replace
+
+    def fail_index(path, dest):
+        if dest == p.target / "index.json":
+            raise InterruptedError("injected interruption before commit point")
+        return real_replace(path, dest)
+
+    with monkeypatch.context() as ctx:
+        ctx.setattr(Path, "replace", fail_index)
+        with pytest.raises(InterruptedError):
+            p.publish()
+    assert Directory("public", p.target).snapshot().parent is None
+    version = p.target / f"packages/{ID}/1.0.0"
+    inode = (version / "sidecar.json").stat().st_ino
+    p.publish()
+    assert (version / "sidecar.json").stat().st_ino == inode
+    with pytest.raises(ValueError, match="immutable"):
+        p.publish()
+
+
+@pytest.mark.parametrize("scenario,ok", [("truncated", False), ("unreasoned", False), ("reasoned", True),
+                                         ("infra", False), ("mixed", False)])
+def test_g7_requires_attributable_runner_rows(project, monkeypatch, scenario, ok):
+    p = project
+    attribution = ''
+    if scenario in {"truncated", "unreasoned", "reasoned"}:
+        monkeypatch.setattr(checks, "physics_class", lambda _: "nonrigid")
+    if scenario == "truncated":
+        del p.rows[1:]
+    elif scenario in {"unreasoned", "reasoned"}:
+        p.rows[2]["status"] = "not_run"
+        if scenario == "reasoned":
+            p.rows[2]["reason"] = "runner does not implement a soft-body probe"
+    else:
+        fail(p.rows[2], "infrastructure" if scenario == "infra" else "upstream")
+        if scenario == "mixed":
+            p.rows[2]["items"].append({"check": "model", "status": "failed", "cause": "unexplained"})
+        attribution = '''[parity.triage.mjx]
+cause = "upstream"
+reference = "https://github.com/example/upstream/issues/10"
+'''
+    p.author(extra=attribution)
+    p.stage()
+    report, = p.verify()
+    assert report["ok"] is ok, report["gates"]
+    if scenario == "truncated":
+        assert list(report["parity"]) == ["mujoco"]
+    elif scenario == "infra":
+        assert report["parity"]["mjx"]["status"] == "incomplete"
+        assert report["parity"]["mjx"]["cause"] == "infrastructure"
+
+
+def test_verify_uses_archive_snapshot_and_snapshot_of_same_release_part(project, monkeypatch):
+    p = project
+    arm = "robots/parts/arms/test"
+    robot = "robots/assembled/test"
+    p.author(id=arm, kind="arm", extra='''[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''')
+    p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@^1" }}
+mounts = []
+''')
+    part, recipe = p.stage(arm, robot)
+    live = part / "tree/model.xml"
+    package_toml = part / "package.toml"
+    original_toml = package_toml.read_bytes()
+    seen = []
+
+    def runner(tree, output, *, backends=(), host_env=()):
+        live.write_text(XML.replace('mass="1"', 'mass="20"'))
+        if (tree / "composition.json").is_file():
+            ref = store.read_json(tree / "composition.json")["parts"]["arm"]
+            source = Path(ref).parent / "model.xml"
+        else:
+            source = tree / "model.xml"
+        assert source != live and source.read_text() == XML
+        seen.append(source)
+        if backends and tree.name == "tree":
+            package_toml.write_text("tampered metadata after verification started")
+        return p.run(tree, output, backends=backends, host_env=host_env)
+
+    monkeypatch.setattr(parity, "run", runner)
+    assert all(r["ok"] for r in p.verify())
+    assert len(seen) == 4
+    live.write_text(XML)
+    with pytest.raises(ValueError, match="package.toml changed"):
+        p.publish()
+    package_toml.write_bytes(original_toml)
+    p.publish()
+
+
+@pytest.mark.parametrize("constraint", ["local://", f"hf://{REPOS['nc']}/"])
+def test_g12_rejects_a_pin_from_a_different_authored_repo(project, constraint):
+    p = project
+    arm = "robots/parts/arms/test"
+    robot = "robots/assembled/test"
+    p.author(id=arm, kind="arm", extra='''[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''')
+    p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@1.0.0" }}
+mounts = []
+''')
+    _, recipe = p.stage(arm, robot)
+    toml = recipe / "package.toml"
+    toml.write_text(toml.read_text().replace(f'"{arm}@1.0.0"', f'"{constraint}{arm}@1.0.0"'))
+    report = next(r for r in p.verify() if r["id"] == robot)
+    assert report["gates"]["G12"]["status"] == "failed"
+    assert "does not match its authored selector" in report["gates"]["G12"]["detail"]
+
+
+def test_g10_allows_dot_include_but_refuses_private_evidence(project, monkeypatch):
+    p = project
+    root = p.author(xml='<mujoco model="test"><include file="./piece.xml"/></mujoco>',
+                    file_extra='"piece.xml" = "repo:piece.xml"')
+    (root / "piece.xml").write_text(XML.replace('<mujoco model="test">', '<mujocoinclude>').replace('</mujoco>', '</mujocoinclude>'))
+    p.stage()
+    report, = p.verify()
+    assert report["ok"], report["gates"]
+    monkeypatch.setattr(checks.socket, "gethostname", lambda: "private-test-machine")
+    monkeypatch.setattr(checks.getpass, "getuser", lambda: "private-test-author")
+    p.rows[0]["evidence"]["detail"] = "ran on private-test-machine for private-test-author"
+    report, = p.verify()
+    assert report["gates"]["G10"]["status"] == "failed"
+    assert "sidecar.json" in report["gates"]["G10"]["detail"]
+    with pytest.raises(ValueError, match="gates must pass"):
+        p.publish()
+
+
+def _box_urdf(width):
+    return f'''<robot name="test"><link name="base">
+<inertial><mass value="1"/><inertia ixx=".002" iyy=".002" izz=".002" ixy="0" ixz="0" iyz="0"/></inertial>
+<visual><geometry><box size=".04 .04 .04"/></geometry></visual>
+<collision><geometry><box size="{width} .04 .04"/></geometry></collision>
+</link></robot>'''
+
+
+@pytest.mark.parametrize("width,matches,other,expected", [(.0404, True, False, "passed"),
+                                                             (.06, True, False, "passed_with_approximation"),
+                                                             (.06, False, False, "failed"),
+                                                             (.06, True, True, "failed")])
+def test_g7_uses_measured_selected_collision_and_retains_other_failures(project, monkeypatch, width, matches, other, expected):
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.asset import _read
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _collisions, _publication_evidence
+
+    p = project
+    key = "mjx:physics"
+    author = p.author(name="model.urdf", xml=_box_urdf(.04), attribution='modified = ["variant.urdf"]',
+                      sources=f'"*" = "model.urdf"\n"{key}" = {{file = "variant.urdf", strict = false}}',
+                      file_extra='"variant.urdf" = "repo:variant.urdf"', extra=f'''[variants."{key}"]
+limit = "Collision limit"
+generated = {{tool = "fixture", version = "1", params = {{}}}}
+''')
+    (author / "variant.urdf").write_text(_box_urdf(width))
+    p.stage()
+
+    def runner(tree, output, *, backends=(), host_env=()):
+        if backends:
+            ir = Asset.load(tree).ir
+            selected = _read(tree / "variant.urdf", cached=True).ir
+            handle = SimpleNamespace(source_key=key, selected_part_ir=lambda: selected)
+            size = ((width if matches else .08) / 2, .02, .02)
+            model = {"geoms": {"base": [{"type": "box", "size": size, "position": (0., 0., 0.),
+                                        "quaternion": (1., 0., 0., 0.)}]}}
+            audit = Audit("mjx", ir, ParityTolerances())
+            _collisions(audit, model, seed=0)
+            _publication_evidence(audit, handle, model, 0, assembled=False)
+            if other:
+                audit.item("inertia.mass", "base", "failed")
+            audit.evidence["asset_selection"] = {key: {"source_key": key}}
+            p.rows[2] = audit.result()
+        return p.run(tree, output, backends=backends, host_env=host_env)
+
+    monkeypatch.setattr(parity, "run", runner)
+    report, = p.verify()
+    row = report["parity"]["mjx"]
+    assert row["status"] == expected, report["gates"]["G7"]
+    assert report["ok"] is (expected != "failed"), report["gates"]
+    observed = row["evidence"]["selected_representation"]
+    metric = next(m for m in observed["canonical"]["measurements"] if m["check"] == "collision_geometry.volume")
+    assert metric["expected"] != metric["actual"] and metric["rtol"] == .05
+
+
+def test_g12_reports_native_composition_check_differences_under_g7(project, monkeypatch):
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets.asset import ConsistencyReport
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _publication_evidence
+
+    p = project
+    arm = "robots/parts/arms/test"
+    robot = "robots/assembled/test"
+    p.author(id=arm, kind="arm", extra='''[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''')
+    p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@1.0.0" }}
+mounts = []
+strict = false
+''')
+    p.stage(arm, robot)
+
+    def runner(tree, output, *, backends=(), host_env=()):
+        payload = p.run(tree, output, backends=backends, host_env=host_env)
+        if backends and (tree / "composition.json").is_file():
+            asset = Asset.load(tree)
+            audit = Audit("mujoco", asset.ir, ParityTolerances())
+            native = ConsistencyReport("composition", False, ("flange differs from graft",))
+            handle = SimpleNamespace(consistency=native, selected_part_ir=lambda: asset.ir)
+            _publication_evidence(audit, handle, {}, 0, assembled=True)
+            payload["reports"][0] = audit.result()
+            write(output, payload)
+        return payload
+
+    monkeypatch.setattr(parity, "run", runner)
+    report = next(row for row in p.verify() if row["id"] == robot)
+    assert report["gates"]["G12"]["status"] == "passed"
+    assert report["gates"]["G7"]["status"] == "failed"
+    realization = report["parity"]["mujoco"]["evidence"]["realization"]
+    assert realization["status"] == "failed" and realization["differences"] == ["flange differs from graft"]
+    assert report["parity"]["mjx"]["evidence"]["realization"]["status"] == "not_run"

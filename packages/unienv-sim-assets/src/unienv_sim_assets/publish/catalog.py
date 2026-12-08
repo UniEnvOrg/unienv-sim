@@ -2,7 +2,6 @@
 from contextlib import contextmanager
 from dataclasses import replace
 from hashlib import sha256
-import os
 from pathlib import Path
 import shutil
 
@@ -128,13 +127,7 @@ class Catalog:
             patched[name] = str(self.recipe_tree(part, metadata, work, visiting | {tree}) / "manifest.json")
         target = work / ("recipe-" + sha256(str(tree).encode()).hexdigest())
         if not target.exists():
-            def copy(source, dest):
-                try:
-                    os.link(source, dest)
-                except OSError:
-                    shutil.copyfile(source, dest)
-
-            shutil.copytree(tree, target, copy_function=copy)
+            shutil.copytree(tree, target)
             write(target / manifest.composition.relative_to(tree), {**recipe, "parts": patched})
             # The verification sandbox's recipe no longer has its published hash.
             manifest_json = store.read_json(tree / "manifest.json")

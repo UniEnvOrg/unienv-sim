@@ -18,10 +18,10 @@ def _now():
     return datetime.now(timezone.utc)
 
 
-def _release(index):
+def _release(index, reserved=()):
     prefix = f"release/{_now():%Y-%m-%d}."
     prior = [row["release"] for versions in index["packages"].values() for row in versions.values()]
-    return prefix + str(1 + max((int(tag[len(prefix):]) for tag in prior
+    return prefix + str(1 + max((int(tag[len(prefix):]) for tag in (*prior, *reserved)
                                  if tag.startswith(prefix) and tag[len(prefix):].isdigit()), default=0))
 
 
@@ -62,7 +62,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None)
     remote = catalog.transports[tier]
     snapshot = catalog.snapshot(tier)
     index = deepcopy(snapshot.index)
-    tag = _release(index)
+    tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
     changes, sidecars = {}, []
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
