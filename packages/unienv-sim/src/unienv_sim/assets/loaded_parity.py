@@ -243,21 +243,25 @@ class _CollisionEvidence(Audit):
         super().compare(check, subject, expected, actual, **kwargs)
 
 
-def _publication_part_selections(handle, links, path=()):
-    """Map selected input handles to their owning links in the realized graft."""
+def _publication_part_selections(handle, links, path=(), *, consumed=True):
+    """Report every recipe part without implying unused inputs were selected."""
     composition = handle.composition
-    if composition is None or composition.realization == 'supplied':
-        # An indivisible supplied realization consumes no separate part sources.
-        if path:
-            yield {'part': list(path), 'source_key': handle.source_key, 'links': links}
+    own_source = consumed and (composition is None or composition.realization == 'supplied')
+    if path:
+        yield {'part': list(path), 'source_key': handle.source_key if own_source else None,
+               'different': own_source and handle._asset.ir.content_hash() != handle.selected_part_ir().content_hash(),
+               'links': links}
+    if composition is None:
         return
     by_part = {}
     for outer, local in links.items():
         if local in composition.names:
             name, inner = composition.names[local]
             by_part.setdefault(name, {})[outer] = inner
+    # A supplied composition covers its children; none was consumed separately.
     for name, child in composition.parts.items():
-        yield from _publication_part_selections(child, by_part.get(name, {}), (*path, name))
+        yield from _publication_part_selections(child, by_part.get(name, {}), (*path, name),
+                                                consumed=consumed and not own_source)
 
 
 def _publication_evidence(a, handle, model, seed, *, assembled):
