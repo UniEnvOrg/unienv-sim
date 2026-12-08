@@ -23,7 +23,8 @@ def build_state_spaces(world, make_space: Callable, *, int_dtype, device=None, m
         space = spaces[name] = make_space(None if split else part)
         index[name] = EntityIndex((), (), (), ()) if split else part.index
         space[f.SLOT_CHOICE] = slot_choice_space((split_asset_key(p.key)[1] for p in parts), world.batch_size,
-                                                 backend=world.backend, device=device, dtype=int_dtype)
+                                                 backend=world.backend, device=device, dtype=int_dtype,
+                                                 allow_empty=world.slot_specs[name].allow_empty)
         for variant in parts:
             index[variant.key] = variant.index
             if split:

@@ -94,7 +94,10 @@ class ObjectSlot:
     - ``None``: the first declared mode in ``("native", "park", "reload")``.
 
     In the state, the slot is one entity (the active object's fields) plus ``"choice"``,
-    the index of the active choice per environment.
+    the index of the active choice per environment. With ``allow_empty=True``,
+    writing ``choice=-1`` parks all choices in the selected rows. This is
+    supported in park and native modes, not reload mode. Ordinary scene
+    sampling still selects one of the authored choices.
     """
     name: str
     choices: Sequence[ObjectSpec]
@@ -102,6 +105,7 @@ class ObjectSlot:
     mode: Optional[SlotMode] = None
     pose: Value[Pose] = field(default_factory=Pose)
     resample_on: ResampleOn = "reset"
+    allow_empty: bool = False
 
 
 DeformableRepresentation = Literal["rod", "cloth", "volume", "particles"]

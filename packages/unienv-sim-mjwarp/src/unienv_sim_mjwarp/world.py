@@ -21,7 +21,7 @@ from unienv_sim.state.layout import (
     resolve_actuator_ids,
     split_slot_assets,
 )
-from unienv_sim.state.slots import assign_active_choices, slot_choice_out_of_range
+from unienv_sim.state.slots import assign_active_choices, set_empty_slot_pose, slot_choice_out_of_range
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
@@ -492,6 +492,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             out[name] = {k: (self._choices[name][rows] if k == f.SLOT_CHOICE else
                              self._entity_parts(name)[0].active[rows] if k == f.ACTIVE else
                              self._read_entity(name, k, rows)) for k in self._space[name].keys()}
+            if (slot := self.slot_specs.get(name)) is not None and slot.allow_empty:
+                fields = out[name]
+                empty = fields[f.SLOT_CHOICE] == -1
+                alias = {key: torch.zeros_like(value[:1]) for key, value in fields.items() if key != f.SLOT_CHOICE}
+                set_empty_slot_pose(alias, self._slots[name][0].ir)
+                fields.update({key: torch.where(empty.view((-1,) + (1,) * (value.ndim - 1)), value, fields[key])
+                               for key, value in alias.items()})
         if mask is None:
             # Native reads are views; the public snapshot must survive later steps.
             out = {name: {key: value.clone() for key, value in ent.items()} for name, ent in out.items()}
@@ -575,7 +582,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 if key in f.OPTIONAL_FIELDS:
                     continue
                 if key == f.SLOT_CHOICE and (arr.is_floating_point() or arr.is_complex() or arr.dtype == torch.bool
-                         or bool(slot_choice_out_of_range(arr, len(self._slots[name])).any())):
+                         or bool(slot_choice_out_of_range(
+                             arr, len(self._slots[name]), allow_empty=self.slot_specs[name].allow_empty).any())):
                     raise ValueError(f"mjwarp: invalid choice for {name!r}")
                 if key == f.ACTIVE and arr.dtype != torch.bool:
                     raise ValueError(f"mjwarp: {name}.active must be boolean")
@@ -703,7 +711,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 for k in p.values:
                     value = patch.get(k, self._read(p, k, rows))
                     if k in alias or k in saved:
-                        same = (selected & (previous == chosen))[:, None]
+                        same = selected & (previous == chosen)
+                        if self.slot_specs[name].allow_empty:
+                            same = same | (previous == -1)
+                        same = same[:, None]
                         transfer = alias.get(k, saved.get(k))
                         if k == f.ROOT_TWIST and p.fixed:
                             if k in alias:

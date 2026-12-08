@@ -14,7 +14,8 @@ from ..state import fields as f
 from ..state.arrays import to_numpy
 from ..state.kinematics import rotate, compose_pose, relative_pose
 from ..state.layout import joint_slices, slot_asset_key, slot_entity, split_slot_assets
-from ..state.slots import assign_active_choices, assign_choice_in_place, slot_choice_out_of_range, validate_slot_rows
+from ..state.slots import (assign_active_choices, assign_choice_in_place, set_empty_slot_pose,
+                           slot_choice_out_of_range, validate_slot_rows)
 from ..state.spaces import entity_state_space, slot_active_space, slot_choice_space
 from ..world import EntityIndex, Renderer, SimWorld
 from ..world.segmentation import SEG_OUTPUTS
@@ -246,7 +247,8 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                   for entity, ir in rigid.items()}
         self._variant_owner = {}
         for name, slot in self._slots.items():
-            spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size, backend=xp)
+            spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size,
+                                                              backend=xp, allow_empty=slot.allow_empty)
             if name in self.split_slots:
                 for obj in slot.choices:
                     entity = slot_entity(name, obj.name)
@@ -305,6 +307,12 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
         result = {}
         for entity, fields in self._fields.items():
             result[entity] = {k: arr[rows].copy() if mask is None else arr[rows] for k, arr in fields.items()}
+            if (slot := self._slots.get(entity)) is not None and slot.allow_empty:
+                row = result[entity][f.SLOT_CHOICE] == -1
+                empty = {key: np.zeros_like(value[row]) for key, value in result[entity].items() if key != f.SLOT_CHOICE}
+                set_empty_slot_pose(empty, self.asset_ir(entity) if entity not in self.split_slots else None)
+                for key, value in empty.items():
+                    result[entity][key][row] = value
             for value in result[entity].values():
                 value.flags.writeable = False
         if mask is None:
@@ -331,7 +339,8 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                     validate_slot_rows(array, shape, backend=NumpyComputeBackend, name=entity, activity=key == f.ACTIVE)
                 elif array.shape != shape:
                     raise ValueError(f"Unexpected shape {array.shape} for {entity}.{key}")
-                if key == f.SLOT_CHOICE and slot_choice_out_of_range(array, len(self._slots[entity].choices)).any():
+                if key == f.SLOT_CHOICE and slot_choice_out_of_range(
+                        array, len(self._slots[entity].choices), allow_empty=self._slots[entity].allow_empty).any():
                     raise ValueError(f"Invalid choice for {entity!r}")
                 array = array.astype(target[key].dtype, copy=False)
                 writes[entity, key] = array
@@ -360,7 +369,8 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
             root = self._fields[name]
             root[f.SLOT_CHOICE][ids] = choice
             self._visible[name][ids] = False
-            self._visible[name][ids, choice] = True
+            visible = choice >= 0 if self._slots[name].allow_empty else slice(None)
+            self._visible[name][ids[visible], choice[visible]] = True
             for i, obj in enumerate(self._slots[name].choices):
                 active = ids[choice == i]
                 if name in self.split_slots:

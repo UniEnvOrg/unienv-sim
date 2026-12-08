@@ -91,12 +91,13 @@ def deformable_state_space(spec, rest, num_envs, *, backend=NumpyComputeBackend,
         rest_geometry=rest.signature, representation=spec.representation, particle_kind=spec.particle_kind if particles else None))
 
 
-def slot_choice_space(choices, num_envs, *, backend, device=None, dtype=None, semantic=True):
-    """Schema for one packed integral choice per row, in authored option order."""
+def slot_choice_space(choices, num_envs, *, backend, device=None, dtype=None, semantic=True, allow_empty=False):
+    """Packed integral choices in authored option order, with ``-1`` for an empty row when enabled."""
     choices = list(choices)
-    info = metadata("slot_choice", choices=choices) if semantic else proprio_metadata(choices=choices)
+    detail = {"choices": choices, "empty_choice": -1} if allow_empty else {"choices": choices}
+    info = metadata("slot_choice", **detail) if semantic else proprio_metadata(**detail)
     dtype = backend.int32 if dtype is None else dtype
-    return BoxSpace(backend, low=0, high=len(choices) - 1, shape=(num_envs,),
+    return BoxSpace(backend, low=-1 if allow_empty else 0, high=len(choices) - 1, shape=(num_envs,),
                     dtype=dtype, device=device, metadata=info)
 
 

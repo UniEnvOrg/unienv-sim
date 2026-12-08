@@ -100,7 +100,9 @@ class BodyProperties(FamilyBodyProperties):
         w = self.world
         n = w.batch_size if mask is None else len(w._rows(mask))
         width = len(w._entity_parts(entity)[0].ir.links)
-        result = torch.empty((n, width), dtype=torch.float32, device=w.device)
+        slot = w.slot_specs.get(entity)
+        allocate = torch.zeros if slot and slot.allow_empty else torch.empty
+        result = allocate((n, width), dtype=torch.float32, device=w.device)
         for p, match, ids in self._parts(entity, prop, mask):
             for i, bid in enumerate(p.index.native_body_ids):
                 if prop == "mass":

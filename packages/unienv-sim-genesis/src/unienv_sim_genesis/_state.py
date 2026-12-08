@@ -53,7 +53,8 @@ class StatePacking:
             representative = self.asset_ir(slot_asset_key(name, slot.choices[0].name))
             spaces[name] = schema(None if split else representative)
             spaces[name][f.SLOT_CHOICE] = slot_choice_space((c.name for c in slot.choices), self.batch_size,
-                                                            backend=xp, device=self.device, dtype=torch.int32)
+                                                            backend=xp, device=self.device, dtype=torch.int32,
+                                                            allow_empty=slot.allow_empty)
             index[name] = EntityIndex((), (name,), (), ())
             for i, obj in enumerate(slot.choices):
                 key = slot_asset_key(name, obj.name)
@@ -119,8 +120,9 @@ class StatePacking:
     def _pack_slot(self, state, name, slot):
         """Pack loaded choice rows and synthesize unloaded split-variant leaves."""
         space = self._space[name]
-        alias = empty_slot_alias(space, self._zeros)
         split = name in self.split_slots
+        alias = empty_slot_alias(space, self._zeros, allow_empty=slot.allow_empty,
+                                 ir=self.asset_ir(name) if slot.allow_empty and not split else None)
         for i, choice in enumerate(slot.choices):
             key = slot_asset_key(name, choice.name)
             active = self._choices[name] == i
@@ -152,7 +154,8 @@ class StatePacking:
                     validate_slot_rows(value, shape, backend=self.backend, name=name, activity=key == f.ACTIVE)
                 elif value.shape != shape:
                     raise ValueError(f"Invalid packed shape for {name}.{key}: {tuple(value.shape)}")
-                if key == f.SLOT_CHOICE and slot_choice_out_of_range(value, len(self.slot_specs[name].choices)).any():
+                if key == f.SLOT_CHOICE and slot_choice_out_of_range(
+                        value, len(self.slot_specs[name].choices), allow_empty=self.slot_specs[name].allow_empty).any():
                     raise ValueError(f"Invalid Genesis slot choice for {name!r}")
                 if name in self._soft and not torch.isfinite(value).all():
                     raise ValueError(f"Non-finite Genesis state for {name}.{key}")
