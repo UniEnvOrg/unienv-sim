@@ -521,7 +521,7 @@ def _static_articulation_planes(stage, base, ir, links, prims):
             anchored.add(joint.child)
     cache = UsdGeom.XformCache()
     scope_path = Sdf.Path(base + '/StaticColliders')
-    moves = {}
+    moves, owners = {}, {}
     for link in sorted(anchored):
         for source in Usd.PrimRange(links[link]):
             if not source.IsA(UsdGeom.Plane) or not source.HasAPI(UsdPhysics.CollisionAPI):
@@ -539,12 +539,24 @@ def _static_articulation_planes(stage, base, ir, links, prims):
             UsdPhysics.CollisionAPI.Apply(dest)
             source.RemoveAPI(UsdPhysics.CollisionAPI)
             moves[source.GetPath()] = path
+            owners[source.GetPath()] = links[link].GetPath()
     if not moves:
         return
     for prim in (*prims, *(stage.GetPrimAtPath(path) for path in moves.values())):
         if prim.HasAPI(UsdPhysics.FilteredPairsAPI):
             rel = UsdPhysics.FilteredPairsAPI(prim).GetFilteredPairsRel()
-            rel.SetTargets([moves.get(path, path) for path in rel.GetTargets()])
+            targets = rel.GetTargets()
+            moved = [dest for src, dest in moves.items() if owners[src] in targets]
+            rel.SetTargets(sorted({*(moves.get(path, path) for path in targets), *moved}))
+    for source_path, dest_path in moves.items():
+        dest = stage.GetPrimAtPath(dest_path)
+        owner = stage.GetPrimAtPath(owners[source_path])
+        if owner.HasAPI(UsdPhysics.FilteredPairsAPI):
+            target = UsdPhysics.FilteredPairsAPI.Apply(dest).CreateFilteredPairsRel()
+            paths = UsdPhysics.FilteredPairsAPI(owner).GetFilteredPairsRel().GetTargets()
+            target.SetTargets(sorted(set(target.GetTargets()).union(paths) - {dest_path}))
+        # Audit lineage only: the geometric data still come from Newton.
+        dest.SetCustomDataByKey('unienvSimStaticOwner', str(owner.GetPath()))
 
 
 def _hide_physics_visuals(prims):

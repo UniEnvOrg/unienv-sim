@@ -1022,6 +1022,37 @@ def test_physx_disposable_repx_reads_geometry_and_filter_membership(tmp_path, is
     assert 'filters' not in readback  # No eligible-pair table.
 
 
+def test_static_plane_relocation_keeps_frame_and_filter_targets():
+    pytest.importorskip('pxr')
+    from pxr import Gf, Usd, UsdGeom, UsdPhysics
+    from unienv_sim.assets.ir import AssetIR, Joint, Link
+    from unienv_sim_isaaclab._usd import _static_articulation_planes
+
+    stage = Usd.Stage.CreateInMemory()
+    root = UsdGeom.Xform.Define(stage, '/Asset')
+    root.AddTranslateOp().Set(Gf.Vec3d(4, 5, 6))
+    base = UsdGeom.Xform.Define(stage, '/Asset/base')
+    base.AddTranslateOp().Set(Gf.Vec3d(1, 0, 0))
+    floor = UsdGeom.Plane.Define(stage, '/Asset/base/floor').GetPrim()
+    UsdGeom.Xformable(floor).AddTranslateOp().Set(Gf.Vec3d(0, 0, .25))
+    UsdPhysics.CollisionAPI.Apply(floor)
+    tip = UsdGeom.Xform.Define(stage, '/Asset/tip').GetPrim()
+    UsdPhysics.FilteredPairsAPI.Apply(tip).CreateFilteredPairsRel().SetTargets([base.GetPath(), floor.GetPath()])
+    UsdPhysics.FilteredPairsAPI.Apply(base.GetPrim()).CreateFilteredPairsRel().SetTargets([tip.GetPath()])
+    ir = AssetIR('robot', 'base', (Link('base'), Link('tip')), (Joint('j', 'revolute', 'base', 'tip'),))
+    original = UsdGeom.XformCache().GetLocalToWorldTransform(floor)
+
+    _static_articulation_planes(stage, '/Asset', ir, {'base': base.GetPrim(), 'tip': tip}, list(stage.Traverse()))
+
+    moved = stage.GetPrimAtPath('/Asset/StaticColliders/Plane0')
+    assert moved.IsA(UsdGeom.Plane) and moved.HasAPI(UsdPhysics.CollisionAPI)
+    assert not floor.HasAPI(UsdPhysics.CollisionAPI)
+    assert UsdGeom.XformCache().GetLocalToWorldTransform(moved) == original
+    assert moved.GetCustomDataByKey('unienvSimStaticOwner') == '/Asset/base'
+    assert set(UsdPhysics.FilteredPairsAPI(tip).GetFilteredPairsRel().GetTargets()) == {base.GetPath(), moved.GetPath()}
+    assert UsdPhysics.FilteredPairsAPI(moved).GetFilteredPairsRel().GetTargets() == [tip.GetPath()]
+
+
 def test_repx_plane_and_mesh_scale_use_the_native_local_axes(tmp_path):
     from unienv_sim.assets.importers.primitives import rotation
     from unienv_sim_isaaclab._repx import read_shapes

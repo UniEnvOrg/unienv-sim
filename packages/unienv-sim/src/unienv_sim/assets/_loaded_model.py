@@ -496,18 +496,33 @@ def _newton_collisions(world, entity, binding):
     ids = {n: [i for i in model.body_shapes.get(int(body_ids[j]), ()) if flags[i] & ShapeFlags.COLLIDE_SHAPES]
            for n, j in zip(index.body_names, index.native_body_ids) if j >= 0}
     static_poses = {}
-    if binding.scene_base:
-        mounts = world.sensor_paths(entity)
-        poses = array(binding.link_poses())[0]
-        static = array(model.shape_body) < 0
-        for n, pose in zip(index.body_names, poses, strict=True):
-            if n not in binding.anchored:
+    if binding.fixed and not binding.welded_static:
+        # A USD collider can be a native static shape with no rigid-body id.
+        # Resolve its native label against the instantiated stage, never infer
+        # its pose or shape geometry from the canonical collision.
+        from pxr import Sdf, UsdGeom
+        from ._kinematics import quaternion
+
+        stage = world.native.stage
+        mounts = world.sensor_paths(entity) or {}
+        owners = {world.numbered_path(path, 0): name for name, path in mounts.items()}
+        cache = UsdGeom.XformCache()
+        for i, body_id in enumerate(array(model.shape_body)):
+            if body_id >= 0 or not flags[i] & ShapeFlags.COLLIDE_SHAPES:
                 continue
-            prefix = world.numbered_path(mounts[n], 0) + '/'
-            ids[n] = [i for i, label in enumerate(model.shape_label)
-                      if static[i] and flags[i] & ShapeFlags.COLLIDE_SHAPES and label.startswith(prefix)]
-            static_poses[n] = pose.copy()
-            static_poses[n][:3] += array(world._origins)[0]
+            label = model.shape_label[i]
+            if not Sdf.Path.IsValidPathString(label) or not label.startswith('/'):
+                continue
+            prim = stage.GetPrimAtPath(label)
+            if not prim:
+                continue
+            path = prim.GetCustomDataByKey('unienvSimStaticOwner') or str(prim.GetParent().GetPath())
+            if (name := owners.get(path)) is None:
+                continue
+            ids.setdefault(name, []).append(i)
+            frame = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path))
+            static_poses[i] = np.r_[np.asarray(frame.ExtractTranslation()),
+                                     quaternion(np.asarray(frame.ExtractRotationMatrix()).T)]
     if binding.welded_static:
         # The native view gives one body for the whole welded assembly. Do
         # not attribute its complete collider list to each canonical link.
@@ -524,8 +539,8 @@ def _newton_collisions(world, entity, binding):
             source = model.shape_source[i]
             v = array(source.vertices) * size[i] if t in ('mesh', 'convex_mesh') and source is not None else None
             pose = tf[i, [0, 1, 2, 6, 3, 4, 5]]
-            if name in static_poses:
-                pose = relative_pose(static_poses[name], pose)
+            if i in static_poses:
+                pose = relative_pose(static_poses[i], pose)
             geoms[name].append(geometry(t, pose[:3], pose[3:], size=size[i], vertices=v))
     if model.shape_contact_pairs is None and model.shape_contact_pair_count:
         return {'geoms': geoms, 'unavailable': {'collision_filter': 'Newton has no readable native pair table'}}
