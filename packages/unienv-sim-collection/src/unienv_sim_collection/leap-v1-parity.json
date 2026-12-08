@@ -1,0 +1,1116 @@
+{
+  "robots/parts/eefs/leap_v1": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "passed_checks": 483,
+        "seed": 0,
+        "gaps": [],
+        "standard_response_checks": {
+          "passed": 16
+        },
+        "supplemental_contact_free": {
+          "criterion": "Seed 17, a native MuJoCo contact check selected the first nonpenetrating trial; no response-based selection.",
+          "raw_status": "passed",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "passed_checks": 483,
+        "seed": 0,
+        "gaps": [],
+        "standard_response_checks": {
+          "passed": 16
+        },
+        "supplemental_contact_free": {
+          "criterion": "Seed 17, a native MuJoCo contact check selected the first nonpenetrating trial; no response-based selection.",
+          "raw_status": "passed",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        }
+      }
+    },
+    "mjx": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "passed",
+        "passed_checks": 483,
+        "seed": 0,
+        "gaps": [],
+        "standard_response_checks": {
+          "passed": 16
+        },
+        "supplemental_contact_free": {
+          "criterion": "Seed 17, a native MuJoCo contact check selected the first nonpenetrating trial; no response-based selection.",
+          "raw_status": "passed",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        }
+      }
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 480,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960389,
+                "geoms": [
+                  "__entity0:if_tip",
+                  "__entity0:th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 13,
+          "failed": 3
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "if_pip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.002 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.18018490666565465,
+            "actual": 0.1216999739408493,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.002 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21204183881964875,
+            "actual": 0.15171010792255402,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.002 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.12936563890124936,
+            "actual": 0.0668599009513855,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "passed",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 3,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 180,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960389,
+                "geoms": [
+                  "__entity0:if_tip",
+                  "__entity0:th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 10,
+          "failed": 6
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "if_pip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.19991792813805787,
+            "actual": 0.12855994701385498,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21815555914239224,
+            "actual": 0.12104785442352295,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_cmc_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.1470825893987864,
+            "actual": 0.10854804515838623,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.1695806599840014,
+            "actual": 0.0754130482673645,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_mcp_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.16668289821069013,
+            "actual": 0.07187119126319885,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_ipl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21074383582321468,
+            "actual": 0.1394127905368805,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        },
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 6,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 481,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960389,
+                "geoms": [
+                  "__entity0:if_tip",
+                  "__entity0:th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 14,
+          "failed": 2
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21815555914239224,
+            "actual": 0.0549166277050972,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.1695806599840014,
+            "actual": 0.06424451619386673,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "passed",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        },
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 2,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 98,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960389,
+                "geoms": [
+                  "__entity0:if_tip",
+                  "__entity0:th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 10,
+          "failed": 6
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "if_pip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.19991792813805787,
+            "actual": 0.11752164363861084,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21815555914239224,
+            "actual": 0.1130603551864624,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_cmc_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.1470825893987864,
+            "actual": 0.10473644733428955,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.1695806599840014,
+            "actual": 0.07915198802947998,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_mcp_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.16668289821069013,
+            "actual": 0.09048837423324585,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "th_ipl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21074383582321468,
+            "actual": 0.0061958469450473785,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 16
+          },
+          "raw_failed_response": []
+        },
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 6,
+          "response_checks_with_pair_off": {
+            "passed": 16
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    }
+  },
+  "robots/assembled/fr3__leap_v1": {
+    "mujoco": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "passed_checks": 759,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "standard_response_checks": {
+          "unavailable": 1
+        },
+        "supplemental_contact_free": {
+          "criterion": "Seed 17, a native MuJoCo contact check selected the first nonpenetrating trial; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "mjwarp": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "passed_checks": 759,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "standard_response_checks": {
+          "unavailable": 1
+        },
+        "supplemental_contact_free": {
+          "criterion": "Seed 17, a native MuJoCo contact check selected the first nonpenetrating trial; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "mjx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "incomplete",
+        "passed_checks": 759,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "asset",
+            "cause": "coverage",
+            "detail": "native MJCF collision probe found penetration at every sampled interior pose; the linear oracle has no contact Jacobian",
+            "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+            "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+          }
+        ],
+        "standard_response_checks": {
+          "unavailable": 1
+        },
+        "supplemental_contact_free": {
+          "criterion": "Seed 17, a native MuJoCo contact check selected the first nonpenetrating trial; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1."
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "genesis": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 778,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960356,
+                "geoms": [
+                  "__entity0:g_if_tip",
+                  "__entity0:g_th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 19,
+          "unavailable": 1,
+          "failed": 3
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "g_if_pip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.002 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.17975438892037532,
+            "actual": 0.1218733936548233,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.002 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21213806315359648,
+            "actual": 0.15184684097766876,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.002 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.13132421069418984,
+            "actual": 0.0671420693397522,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 3,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "isaaclab": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 287,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960356,
+                "geoms": [
+                  "__entity0:g_if_tip",
+                  "__entity0:g_th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 15,
+          "unavailable": 1,
+          "failed": 7
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint6",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.0006; canonical M(q), drive gains and dry friction",
+            "expected": 0.0032992742322420993,
+            "actual": 0.00038004200905561447,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint7",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.0006; canonical M(q), drive gains and dry friction",
+            "expected": 0.004416470087755007,
+            "actual": 7.807015208527446e-06,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_if_pip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.19968541028715586,
+            "actual": 0.0445939302444458,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.218192181497717,
+            "actual": 0.6570917367935181,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.17084948855275928,
+            "actual": 0.08768594264984131,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_mcp_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.16670372931336122,
+            "actual": 0.07962468266487122,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_ipl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21062409015395162,
+            "actual": 1.5929341316223145e-05,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 7,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "arm_responses_recovered": [
+            "fr3_joint6",
+            "fr3_joint7"
+          ]
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "isaaclab-newton": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 779,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "actuator_response",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960356,
+                "geoms": [
+                  "__entity0:g_if_tip",
+                  "__entity0:g_th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 20,
+          "unavailable": 1,
+          "failed": 2
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "g_if_dip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.218192181497717,
+            "actual": 0.04964718222618103,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.17084948855275928,
+            "actual": 0.06291818618774414,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 2,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          }
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    },
+    "ovphysx": {
+      "status": "incomplete",
+      "variant": "*",
+      "evidence": {
+        "raw_standard_status": "failed",
+        "passed_checks": 146,
+        "seed": 0,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "cause": "coverage",
+            "detail": "backend does not expose loaded link poses"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "actuator_response",
+            "subject": "fr3__leap_v1",
+            "cause": "coverage",
+            "detail": "The standard midpoint penetrates between the index and thumb pads by 6.033 mm in the native MuJoCo contact probe; the contact-free linear-response oracle is not valid at that configuration.",
+            "midpoint_contacts": [
+              {
+                "distance_m": -0.006032978312960356,
+                "geoms": [
+                  "__entity0:g_if_tip",
+                  "__entity0:g_th_tip"
+                ]
+              }
+            ]
+          }
+        ],
+        "standard_response_checks": {
+          "passed": 16,
+          "unavailable": 1,
+          "failed": 6
+        },
+        "raw_standard_failures": [
+          {
+            "check": "actuator_response",
+            "subject": "fr3_joint7",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.0006; canonical M(q), drive gains and dry friction",
+            "expected": 0.004416470087755007,
+            "actual": 7.692593499086797e-06,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_if_pip_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.19968541028715586,
+            "actual": 0.1035078763961792,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_cmc_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.14919246992229274,
+            "actual": 0.10455822944641113,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_axl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.17084948855275928,
+            "actual": 0.07709026336669922,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_mcp_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.16670372931336122,
+            "actual": 0.09036970138549805,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          },
+          {
+            "check": "actuator_response",
+            "subject": "g_th_ipl_act",
+            "cause": "unexplained",
+            "detail": "position, one control interval (0.005 s), command step 0.01; canonical M(q), drive gains and dry friction",
+            "expected": 0.21062409015395162,
+            "actual": 0.04163004085421562,
+            "tolerance": {
+              "absolute": 0.002,
+              "relative": 0.3
+            }
+          }
+        ],
+        "supplemental_contact_free": {
+          "criterion": "Evaluated at the fixed joint configuration independently accepted by the seed-17 native MuJoCo contact check; no response-based selection.",
+          "raw_status": "incomplete",
+          "checks": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "raw_failed_response": []
+        },
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        },
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP, four distal pads and legacy drive gains; see collection-matrix.json E3_leap_v1.",
+        "supplemental_pair_off": {
+          "criterion": "Reviewer diagnostic only: exclude the index↔thumb distal link pair (if_ds↔th_ds; prefixed in the assembly) at the unchanged seed-0 configuration. No exclusion is shipped.",
+          "standard_response_failures": 6,
+          "response_checks_with_pair_off": {
+            "passed": 22,
+            "unavailable": 1
+          },
+          "arm_responses_recovered": [
+            "fr3_joint7"
+          ]
+        }
+      },
+      "cause": "coverage",
+      "reason": "Probe configuration in self-contact (index↔thumb distal, 6 mm at the standard midpoint).",
+      "tracking": "docs/guides/running-conformance.md#probe-configurations-in-self-contact"
+    }
+  }
+}

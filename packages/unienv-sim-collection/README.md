@@ -389,6 +389,34 @@ OvPhysX pass the FK and finger sweep, and the collider-free palm reads back the
 [shared Isaac inertial floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 Cooked collision readback remains a separate G7 coverage gap.
 
+### FR3 × right LEAP Hand v1
+
+Stage into a new local library from the audited FR3 stage, a local Menagerie
+Git object store containing `98a70c569c4c1b6da467a20012f766ee1f8dc521`, and the
+legacy UniEnv Genesis checkout:
+
+```sh
+python -m unienv_sim_collection.stage_leap_v1 /tmp/allegro-library /path/to/mujoco_menagerie /path/to/unienv-genesis /tmp/leap-v1-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/leap-v1-library
+```
+
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__leap_v1@1.0.0")`.
+The ten mesh files are verbatim MIT-licensed Menagerie bytes (`LICENSE-Agarwal`),
+with pinned external references and per-file hashes. The authored MJCF supplies
+materials for the OBJs whose `mtllib` files are absent at the pin. UniEnv's
+adaptation and recipe are Apache-2.0 (`LICENSE-UniEnv`, `NOTICE`). The command
+does not download or publish. This package does not use the LEAP Hand v2.
+
+The recipe keeps the legacy mount and palm TCP, four distal pads, zero hand
+home and 16 independent position drives with legacy controller gains 3/0.1.
+Set `UNIENV_SIM_E3_LEAP_V1_LIBRARY=/tmp/leap-v1-library` and run
+`test_leap_v1.py --collection-backend=<name>` for the B7 FK/home/pads/gains
+acceptance. The matrix reports standard G7 separately from supplementary
+contact-free measurements. Seed-0 rows affected by
+[self-contact in the probe configuration](../../docs/guides/running-conformance.md#probe-configurations-in-self-contact)
+are incomplete, not passes. The loaded Isaac palm is checked against the
+[shared massless-link floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
+
 ## Grasp candidates and ranked reset rows
 
 Install the `grasps` extra for the host geometry provider. `GeometryGraspProvider` generates

@@ -37,6 +37,16 @@ MuJoCo is the anchor when it is in the list; `--drift-anchor NAME` picks another
 
 Failed tests carry pytest's message; skipped tests carry a `skip_reason` naming what was not claimed (`"tendons not claimed"`) or not available (`"drift requires two simulator backends"`). Controller tests record tracking errors under `controller`, render tests the graphics devices used under `render_devices` (also summarized under `graphics_paths`), and drift tests the comparisons under `drift`. The [support matrix](../backends/support-matrix.md) shows the committed reports in full.
 
+### Probe configurations in self-contact
+
+The standard loaded-parity probe can sample a configuration in self-contact.
+The small-signal actuator oracle does not model contact forces, so it cannot
+assess drive response at that pose. When the evidence isolates the failures to
+self-contact, record the row as `incomplete` with cause `coverage` and name the
+contact pair and configuration. Keep the raw result; a diagnostic rerun does
+not replace it. The tracked fix is deterministic contact-free sampling for
+all assets in the standard probe, rather than picking a new seed per asset.
+
 ## Refreshing the reports on this site
 
 Use the GPU verification entry point on the verification host. It needs no
