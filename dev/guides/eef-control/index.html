@@ -1436,6 +1436,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-gripper-without-an-arm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A gripper without an arm
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measurements" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8870,6 +8881,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#a-gripper-without-an-arm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A gripper without an arm
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#measurements" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8992,6 +9014,9 @@
 <p>Both portable solvers bound the solution by the joint limits intersected with the actuators' control ranges, start from the controller's warm start and the current joints, and report <code>unreachable</code> when the residual stays above 1 mm or 0.01 rad. That flag is local: another IK branch might reach the pose. Portable IK does not avoid collisions.</p>
 <h2 id="joints-the-controller-drives">Joints the controller drives<a class="headerlink" href="#joints-the-controller-drives" title="Permanent link">&para;</a></h2>
 <p>By default the controller drives the position-actuated movable ancestors of the requested links, minus the gripper joints, and commands their actuators in canonical actuator order. Pass <code>joints=[...]</code> to choose a subset. Every controlled joint must be scalar and have a position actuator.</p>
+<h2 id="a-gripper-without-an-arm">A gripper without an arm<a class="headerlink" href="#a-gripper-without-an-arm" title="Permanent link">&para;</a></h2>
+<p>Use the asset-library mount part <code>robots/parts/mounts/floating_6dof</code> as the root of a <code>Composition</code>, and attach the EEF’s <code>mount</code> to its <code>child</code> frame. Place the composed robot with <code>RobotSpec(..., base_pose=..., fixed_base=True)</code>. The stage has no visual or collision geometry. Its six moving links have small positive mass and inertia, so the joint drives, downstream payload, and contact forces are simulated normally.</p>
+<p>Command the position actuators <code>x</code>, <code>y</code>, <code>z</code> (metres in the base frame) and <code>roll</code>, <code>pitch</code>, <code>yaw</code> (radians about successive <strong>local</strong> X, Y, and Z axes), or use <code>EEFPoseController</code> on the mounted EEF’s TCP. The authored travel is ±0.5 m on each linear axis, ±π on roll and yaw, and ±1.45 rad on pitch, inside the Euler singularities. For a different payload or timestep, retune the native defaults with <code>AssetOverrides</code> just as you would for an arm.</p>
 <h2 id="measurements">Measurements<a class="headerlink" href="#measurements" title="Permanent link">&para;</a></h2>
 <p><a href="../../design/control-validation/">Control Validation</a> reports tracking of circles, lines and orientation sweeps on the reference backend and on MuJoCo with PD, gravity and contacts, for the FR3 and other arms and hands, with the commands to reproduce them. The conformance kit runs the same contract and a short tracking probe on every physics backend.</p>
 
