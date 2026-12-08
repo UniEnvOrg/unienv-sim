@@ -36,7 +36,7 @@ BACKEND = BackendSpec(
     native_options_schema="unienv_sim_mjx:native_options_mjx.json",
     parity_rule_tables=("unienv_sim_mjx.spec:RESTITUTION_RULES",),
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
-    verified_with={"mujoco": "4.0.1", "mujoco-mjx": "4.0.1", "jax": "0.12.0.1"},
+    verified_with={"mujoco": "4.1.0", "mujoco-mjx": "4.1.0", "jax": "0.12.1"},
 )
 
 

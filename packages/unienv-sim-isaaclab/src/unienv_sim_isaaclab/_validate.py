@@ -3,21 +3,11 @@
 import math
 
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
-from unienv_sim.scene.dist import Choice, Dist, Fixed, Uniform
+from unienv_sim.scene.dist import Dist, Fixed
 
 from ._drives import physical_speed_cap
-from ._refusals import NEWTON_RESTITUTION, NEWTON_SPEED_CAP, refuse
+from ._refusals import NEWTON_SPEED_CAP, refuse
 from .spec import KIT, NEWTON
-
-
-def _always_zero(value):
-    if isinstance(value, Fixed):
-        return _always_zero(value.value)
-    if isinstance(value, Choice):
-        return bool(len(value.options)) and all(_always_zero(option) for option in value.options)
-    if isinstance(value, Uniform):
-        return _always_zero(value.low) and _always_zero(value.high)
-    return not isinstance(value, Dist) and bool(value == 0.)
 
 
 def _validate_joints(assets, backend):
@@ -61,9 +51,10 @@ def _validate_tendons(assets, backend):
                     raise ValueError(f"{backend}: {label} requires finite ordered tendon limits and rest lengths")
             if t.range is not None and "limits" not in caps.fixed_tendon_features:
                 refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}", f"{backend}: {label} fixed tendon limits are not supported")
-            if t.spring_length is not None and t.stiffness and t.spring_length[0] != t.spring_length[1]:
-                if "rest_interval" not in caps.fixed_tendon_features:
-                    refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}", f"{backend}: {label} cannot express an interval of spring rest lengths")
+            if (backend == "isaaclab" and t.range is not None and t.stiffness and t.spring_length is not None
+                    and t.spring_length[0] != t.spring_length[1]):
+                refuse(backend, "physics.isaac.tendon.unsupported", f"entity/{label}",
+                       f"{backend}: {label} needs separate limit pairs for range and an interval of spring rest lengths")
             if backend == "isaaclab" and (t.stiffness or t.damping or t.range is not None):
                 selected = [joints[key] for key, _ in t.joints]
                 children = {j.child for j in selected}
@@ -137,12 +128,7 @@ def newton_scene(scene, assets):
     _validate_joints(assets, "isaaclab-newton")
     _validate_tendons(assets, "isaaclab-newton")
     _validate_draw_targets(scene, assets, "isaaclab-newton")
-    specs = {obj.name: obj for obj in scene.objects}
-    specs.update({f"{slot.name}/{obj.name}": obj for slot in scene.slots for obj in slot.choices})
-    for name, obj in specs.items():
-        if obj.restitution is not None and not _always_zero(obj.restitution):
-            refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", f"entity/{name}", f"{NEWTON_RESTITUTION}: {name!r}, ObjectSpec.restitution")
-    for name, asset in assets.items():
+    for asset in assets.values():
         source = asset.source_path
         if source is not None and source.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"}:
             # Inspect supplied native physics opinions before constructing the
@@ -157,8 +143,3 @@ def newton_scene(scene, assets):
                 native = Usd.Stage.Open(str(source))
                 if native and native.GetDefaultPrim():
                     validate_newton_usd(source, native)
-        for link in asset.ir.links:
-            for geom in link.collisions:
-                if geom.contact.restitution not in (None, 0.):
-                    subject = f"{name}/{link.name}/{geom.name}"
-                    refuse("isaaclab-newton", "physics.isaac.restitution.unsupported", f"entity/{subject}", f"{NEWTON_RESTITUTION}: {subject}")

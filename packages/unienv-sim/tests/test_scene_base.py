@@ -76,7 +76,13 @@ def test_non_wrapper_content_hash_matches_old_format(tmp_path):
     p = tmp_path / 'fixed.xml'
     p.write_text('<mujoco model="fixed"><worldbody><body name="block"><geom name="box" '
                  'type="box" size=".1 .2 .3"/></body></worldbody></mujoco>\n')
-    assert Asset.load(p).ir.content_hash() == 'a763365623da9045779c63b74fc23677dedc5987d1ee555ec6407bcfe5f28e59'
+    ir = Asset.load(p).ir
+    # 4.1 removed per-geom solmix; each baseline was generated on main
+    # with its matching native wheel, before adding the IR field.
+    expected = ('a763365623da9045779c63b74fc23677dedc5987d1ee555ec6407bcfe5f28e59'
+                if 'solmix' in ir.links[1].collisions[0].contact.backends['mujoco'] else
+                '97592bb446046a425a44a5765417c08e14d8ba303ed88ae0cfb381e6677116ef')
+    assert ir.content_hash() == expected
 
 
 def test_scene_eligibility_matches_native_for_every_geom_pair(tmp_path):

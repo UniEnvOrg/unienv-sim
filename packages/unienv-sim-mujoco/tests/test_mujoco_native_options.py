@@ -13,7 +13,8 @@ def test_effective_mjoption_and_recording(hosted, grouped):
     mj = pytest.importorskip('mujoco')
     scene = contact_scene()
     scene.physics.backends = {'mujoco': {'option': {'noslip_iterations': 3, 'disableflags': ['warmstart'],
-                                                   'o_solref': [0.03, 1.0]}, 'timestep': .001},
+                                                   'o_solref': [0.03, 1.0], 'fricmix': 'geometric',
+                                                   'solmix': 'series'}, 'timestep': .001},
                               'isaaclab': {'physx': {'enable_ccd': True}}}
     if grouped:
         options = scene.physics.backends['mujoco']
@@ -33,6 +34,8 @@ def test_effective_mjoption_and_recording(hosted, grouped):
             assert native.noslip_iterations == 3
             assert native.disableflags == int(mj.mjtDisableBit.mjDSBL_WARMSTART)
             np.testing.assert_allclose(native.o_solref, [.03, 1.])
+            assert native.fricmix == mj.mjtFricMix.mjFRICMIX_GEOMETRIC
+            assert native.solmix == mj.mjtSolMix.mjSOLMIX_SERIES
         build_report = world.build_report()
         assert build_report['version'] == 3
         report = build_report['native_options']
@@ -40,6 +43,7 @@ def test_effective_mjoption_and_recording(hosted, grouped):
         values = report['physics']['effective']['option']
         assert values['noslip_iterations'] == 3 and values['disableflags'] == ['warmstart']
         assert values['o_solref'] == [.03, 1.] and values['timestep'] == .001 and values['integrator'] == 'implicitfast'
+        assert values['fricmix'] == 'geometric' and values['solmix'] == 'series'
         document = json.loads(json.dumps(world.recorded_scene().to_dict(), allow_nan=False))
         assert document['metadata']['native_options'] == report
         assert document['physics']['backends']['mujoco']['adapter'] == {'timestep': .001}

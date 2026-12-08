@@ -196,6 +196,7 @@
   },
   "physics_adapter_keys": [
     "env_spacing",
+    "fixed_tendon_limit_stiffness",
     "timestep"
   ],
   "schema_version": 1,

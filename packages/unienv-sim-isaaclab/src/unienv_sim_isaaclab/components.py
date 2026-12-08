@@ -1,4 +1,5 @@
 """Batched native contact forces and runtime inertial properties."""
+import numpy as np
 import torch
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
@@ -6,7 +7,10 @@ from unienv_sim import NativeElement
 from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
-from ._refusals import NEWTON_RESTITUTION
+from ._contact import REBOUND_NOTE, TIME_CONSTANT, solref_ratio, solref_restitution
+from ._parity import PHYSICS_RULES
+from ._refusals import refuse
+from ._upstream import SOLREF_RAW, newton_solref, write_newton_solref
 
 
 class Contact(ContactContract):
@@ -52,15 +56,13 @@ class BodyProperties(BodyPropertiesContract):
         self.world, self.name = world, name
 
     def _binding(self, entity, prop):
-        if prop == "restitution" and not self.world.uses_kit:
-            raise NotImplementedError(NEWTON_RESTITUTION)
         key = self.world._variant_names.get(entity, entity)
         bind = self.world._rigids.get(key)
         if prop not in {"mass", "friction", "restitution"} or bind is None:
             raise NotImplementedError(f"{self.world.backend_name}: {prop!r} edits need a native rigid body")
         if bind.welded_static:
             raise NotImplementedError(f"{self.world.backend_name}: per-link {prop} is unavailable for welded statics")
-        return bind.native, bind.index.native_body_ids
+        return bind
 
     def _materials(self, native, body_ids, prop):
         import warp as wp
@@ -100,10 +102,18 @@ class BodyProperties(BodyPropertiesContract):
         return self._get(entity, prop, rows)
 
     def _get(self, entity, prop, rows):
-        native, cols = self._binding(entity, prop)
+        bind = self._binding(entity, prop)
+        native, cols = bind.native, bind.index.native_body_ids
         if prop == "mass":
             return native.data.body_mass.torch.reshape(self.world.batch_size, -1)[rows][:, list(cols)]
-        data, groups, channels = self._materials(native, cols, prop)
+        if prop == "restitution" and not self.world.uses_kit:
+            view = native.root_view
+            ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
+            valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
+            data = torch.where(valid, solref_restitution(ref[..., 1], torch), 0.)[..., None]
+            groups, channels = [view.body_shapes[i] for i in cols], (0,)
+        else:
+            data, groups, channels = self._materials(native, cols, prop)
         selected = data[rows.to(data.device), :, channels[0]]
         values = torch.stack([selected[:, list(group)].mean(dim=1) if len(group) else selected.new_zeros(len(rows))
                               for group in groups], dim=-1)
@@ -111,19 +121,23 @@ class BodyProperties(BodyPropertiesContract):
 
     def set(self, entity, prop, values, mask=None):
         w = self.world
-        if prop == "restitution" and not w.uses_kit:
-            raise NotImplementedError(NEWTON_RESTITUTION)
         rows = w._rows(mask)
+        newton_restitution = prop == "restitution" and not w.uses_kit
+        if newton_restitution and isinstance(values, (list, tuple, np.ndarray)):
+            host_values = np.asarray(values)
+            if not (np.isfinite(host_values) & (host_values >= 0.) & (host_values <= 1.)).all():
+                raise ValueError("Restitution must lie in [0, 1]")
         values = w._array(values).contiguous()
         if entity in w._choices:
             if entity in w.split_slots:
                 raise ValueError(f"Slot {entity!r} is a root alias; request a qualified choice")
             width = len(w.asset_ir(entity).links)
         else:
-            _, cols = self._binding(entity, prop)
-            width = len(cols)
-        if values.shape != (len(rows), width) or not torch.isfinite(values).all() or (values < 0).any():
-            raise ValueError(f"Expected nonnegative {prop} with shape (selected envs, canonical bodies)")
+            width = len(self._binding(entity, prop).index.native_body_ids)
+        if values.shape != (len(rows), width):
+            raise ValueError(f"Expected {prop} with shape (selected envs, canonical bodies)")
+        if not newton_restitution and (not torch.isfinite(values).all() or (values < 0).any()):
+            raise ValueError(f"Expected nonnegative {prop}")
         if not len(rows):
             return
         if entity in w._choices:
@@ -137,10 +151,22 @@ class BodyProperties(BodyPropertiesContract):
 
     def _set(self, entity, prop, values, rows):
         w = self.world
-        native, cols = self._binding(entity, prop)
+        bind = self._binding(entity, prop)
+        native, cols = bind.native, bind.index.native_body_ids
         if prop != "mass":
-            if prop == "restitution" and (values > 1).any():
+            if prop == "restitution" and w.uses_kit and (values > 1).any():
                 raise ValueError("Restitution must lie in [0, 1]")
+            if prop == "restitution" and not w.uses_kit:
+                if bind.restitution_groups is None:
+                    refuse(w.backend_name, "physics.isaac.restitution.unsupported", f"entity/{entity}",
+                           f"{w.backend_name}: runtime restitution needs colliders on every selected body")
+                self._set_newton_restitution(native.root_view, bind.restitution_groups, values, rows)
+                if not any(w._restitution[w._variant_names.get(entity, entity)]):
+                    rule = PHYSICS_RULES.decide("physics.isaac.restitution.solref", f"entity/{entity}",
+                                               detail=f"BodyProperties writes per-shape solref; {REBOUND_NOTE}",
+                                               consumer=f"{w.backend_name}:physics", role="physics")
+                    w._parity.add(rule)
+                return
             import warp as wp
 
             data, groups, channels = self._materials(native, cols, prop)
@@ -163,6 +189,25 @@ class BodyProperties(BodyPropertiesContract):
                 w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
         self.set_mass(native, cols, rows, values)
+
+    def _set_newton_restitution(self, view, groups, values, rows):
+        from newton import ModelFlags
+
+        w = self.world
+        manager = w.native.physics_manager
+        model = manager.get_model()
+        refs, modes = newton_solref(view, model)
+        # Stage both edits before writing, and use set_attribute so even a
+        # gathered ArticulationView scatters back into the live model.
+        refs, modes = refs.clone(), modes.clone()
+        indices = rows.to(refs.device)
+        ratios = solref_ratio(values.to(refs.device), torch)
+        for column, idx in enumerate(groups):
+            refs[indices[:, None], idx, 0] = TIME_CONSTANT
+            refs[indices[:, None], idx, 1] = ratios[:, column, None]
+            modes[indices[:, None], idx] = SOLREF_RAW
+        write_newton_solref(view, model, refs, modes)
+        manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
 
     def set_mass(self, native, cols, rows, values, *, scale_inertia=True):
         if (values <= 0).any():

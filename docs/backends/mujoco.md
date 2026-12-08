@@ -5,7 +5,7 @@ For native settings, see the generated [MuJoCo](native-options/mujoco.md) option
 `unienv-sim-mujoco` runs [MuJoCo](https://mujoco.org) 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.
 
 ```bash
-pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo >= 4.0.1, < 5
+pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo == 4.1.0
 ```
 
 The entry point is light: discovery does not import MuJoCo or create a graphics context.
@@ -17,7 +17,7 @@ The entry point is light: discovery does not import MuJoCo or create a graphics 
 - **Per-env body properties.** Persistent native Batch shares one `MjModel` and expands only fields that need per-row values. Mass edits scale inertia and recompute constants on the selected rows. Portable restitution maps to a direct `solref` at the actual physics substep. The component refuses restitution ≥ 1 and does not overwrite an authored native direct-format `solref`. Friction or restitution on explicit contact pairs is not overridden by the component.
 - **Slots.** Park slots switch collisions off per environment: parked geoms get zero `contype` and `conaffinity`, and are frozen, spaced apart and hidden. Activating a variant also refreshes MuJoCo’s derived body collision masks. Explicit MJCF `<pair>` elements bypass those masks; their row-local `pair_margin` suppresses solver constraints if either endpoint is parked. Reload slots compile only the selected variant. Masked reloads redraw selected rows within the same model topology; native slots are not supported.
 - **Native handles.** `world.native_batch` is the live Batch handle. `world.native_snapshot(row)` returns a detached effective `(MjModel, MjData)` with current poses and leaves Batch active. `world.native_model(row)` returns a detached model in Batch mode and a live model with one environment or in legacy mode. The legacy mutable `world.native` pair `(base_model, tuple[MjData, ...])` warns before switching to per-row stepping until full reload; use `native_model(row)` with the corresponding `MjData` in that mode. Rows with identical model settings may share a live model. If you install caller-owned models with `native_batch.set_models(...)`, Batch mode rejects framework row edits that require model expansion. Legacy mode keeps those models: framework edits mutate a model in place when only one row uses it, or copy it before editing when several rows share it. No native handle is safe to mutate while the world steps or renders.
-- **Determinism.** Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. `state(mask=..., include_native=True)` also saves `_native.mujoco` (including activations, integration memory and row-local runtime model parameters). Restore with `write_state` and the same packed mask on the same live build.
+- **Determinism.** Replay from a clean reset is bitwise on the same binary, CPU and settings; there is no native RNG to seed. Portable L0/L1 state does not promise a bitwise solver restart. `native_state(mask=...)` captures a packed native packet, including activations, integration memory and row-local runtime model parameters. Restore with `write_native_state(packet, mask=...)`. See the [state guide](../concepts/state.md) for the caller’s scene and backend responsibilities.
 - **Object scale.** A positive scalar or isotropic `Vec3` resizes the local collision and visual model at full build. Density is preserved unless `ObjectSpec.mass` sets the final mass. Per-env scale distributions and non-unit scale for native height fields or SDF geoms are unsupported.
 - Not part of the portable contract: particles, native-only actuator transmissions, solver and keyframe state. Fixed roots cannot take nonzero twist. On supplied MJCF with several joints on one body, virtual intermediate links have FK poses but no native body id (`-1`).
 
@@ -40,6 +40,20 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 - Debug drawing uses a separate native pass (`debug_draw_separate_pass`): meshes are drawn as wireframes, and text labels need classic GL. Conformance checks that arrows project to their specified length in both this pass and the core overlay.
 - **Lighting.** Both variants draw distant, point and spot lights, a uniform dome, and independent color or texture backgrounds. These can vary per environment. Classic GL has seven direct light slots (one more is reserved for ambient); it cannot cast point-light shadows. Filament supports textured domes and approximates dome occlusion with screen-space ambient occlusion. It has a conservative four-light limit. Use [ranked lighting rigs](../concepts/lighting-and-alternatives.md) to select separately for the two variants.
 - **Materials.** Classic GL supports base color and legacy shading. Filament also supports scalar metallic and roughness, packed metallic/roughness textures, normal and occlusion textures, and emissive factors and textures. Filament interprets material color factors (including deformable RGBA) as linear, like classic GL; color textures keep their declared color space. Its PBR lighting need not match classic GL's legacy shading. The geometric camera contract is the same on both variants.
+
+### Native 4.1 cameras and tendons
+
+Native free and tracking orthographic views now use `visual/global/fovy` in degrees;
+zoom scales the view height. A fixed orthographic camera still uses `camera/fovy`
+in length units. Native MJCF can describe fisheye and lens distortion, but 4.1 does not yet guarantee
+a rendered projection. The portable `CameraSpec` uses pinhole intrinsics.
+
+Native MJCF spatial tendons can wrap over consecutive cylindrical idlers or use a
+multi-turn spool. A spatial tendon with `springlength="0 L"` and positive `L` now
+pulls only; the spring and damper together produce no force while slack. To retain
+the old spring/damper behavior above a small positive threshold, follow the upstream
+migration and author `springlength="1e-6 L"` explicitly. MuJoCo and both MJX
+implementations support the new behavior. Standalone Warp 4.1.0 does not.
 
 ## Measurements
 
@@ -91,23 +105,27 @@ MuJoCo, MJWarp and both MJX implementations use `solref = (-100, -(1+e)/physics_
 `solimp = (0.995, 0.995, 0.001, 0.5, 2)` for the portable coefficient `e`.
 The batched impact probe covers `0.1` through `0.99`, sphere and box faces,
 rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
-At equal native `priority`, two portable geoms mix as **max(e)**: the
-[MuJoCo contact mix](https://mujoco.readthedocs.io/en/4.0.1/modeling.html#contact-parameters)
+At equal native `priority`, two portable geoms mix as **max(e)** with the default mixing options: the
+[MuJoCo contact mix](https://mujoco.readthedocs.io/en/4.1.0/modeling.html#contact-parameters)
 takes the componentwise minimum of the negative `solref` values. A zero-e floor
 therefore does not absorb a high-e ball. Different priorities select one geom;
 authored explicit pairs override geom settings. A portable direct geom supplies
 `solref` against an ordinary positive-format geom, but the impedance can still
-mix. This is not a cross-backend material-combine policy.
+mix. This is not a cross-backend material-combine policy. Per-geom and per-flex `solmix`
+were removed in 4.1. Use the scene-wide `option.solmix` and `option.fricmix` native settings
+on MuJoCo and MJX. The standalone MuJoCo Warp 4.1.0 wheel does not consume nondefault
+mixing modes.
 
 Rebound still depends on contact geometry, the cone and solve precision. MJWarp
 and MJX-Warp map restitution under elliptic and approximate it under pyramidal.
-With Warp 4.0.1's float32 **Newton** solver and the **pyramidal** cone,
+With Warp's float32 **Newton** solver and the **pyramidal** cone,
 contact weights grow as `impratio / μ²`. Low sliding friction can make the
 Cholesky solve non-finite even without restitution. MJWarp and MJX-Warp warn
 at build for potential rigid contacts below the heuristic
 `.025 × sqrt(impratio)`, using the explicit pair value, the higher-priority
-geom's value, or the maximum at equal priority. This screens the compiled model,
-not future contacts or per-row property edits. It is not a stability bound:
+geom's value, or the native `fricmix` rule at equal priority. Standalone MJWarp
+4.1.0 uses the maximum; MJX-Warp also supports minimum and geometric mixing.
+This screens the compiled model, not future contacts or per-row property edits. It is not a stability bound:
 144 simultaneous contacts produced non-finite state at up to three times
 that friction, and some pairs below the threshold never fail. Use the
 **elliptic** cone, **CG**, or tune **`impratio`** (lowering it reduces the
@@ -117,12 +135,15 @@ By default there are no runtime diagnostics added by the adapters. In MJWarp
 and MJX-Warp, `options={"adapter": {"debug_checks": True}}` checks public
 `qpos` and `qvel` on canonical `state()` reads and raises `UnienvSimError` on
 non-finite state. Debug reads can synchronize the device; `step()` is unchanged.
-Contact capacity is the caller's responsibility. In 4.0.1, set MJWarp's native
-`nconmax`/`njmax` (or MJX-Warp's `naconmax`/`njmax`) as needed. The MJWarp
-contact and constraint arrays can retain unused slots from a previous solve;
-without counters their contents cannot establish occupancy. The adapters do
-not replace or suppress upstream warnings. See [MJX](mjx.md) for measured
-restitution comparisons and the MJX-Warp sensor limits.
+Contact capacity is the caller's responsibility. Set MJWarp's native
+`nconmax`/`njmax` (or MJX-Warp's `naconmax`/`njmax`) as needed. Standalone
+MJWarp 4.1 exposes a [per-world overflow bitmask](https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection)
+through `model, data = world.native` and `data.overflow`. With `debug_checks`
+on, standalone MJWarp also checks this bitmask on `state()` and raises
+`UnienvSimError` naming the native flags. MJX-Warp does not check overflow
+because its bitmask is not exposed through a public API. Neither adapter
+suppresses upstream warnings. See [MJX](mjx.md) for restitution comparisons
+and the MJX-Warp sensor limits.
 
 Newton's
 [MuJoCo solver docs](https://newton-physics.github.io/newton/1.6.0/solvers/mujoco.html)

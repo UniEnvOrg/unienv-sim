@@ -91,6 +91,17 @@
         "type": "array",
         "uniqueItems": true
       },
+      "fricmix": {
+        "default": "max",
+        "description": "MuJoCo mjOption.fricmix; see the MuJoCo XML option reference.",
+        "enum": [
+          "max",
+          "geometric",
+          "min"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
       "gravity": {
         "default": [
           0.0,
@@ -263,6 +274,16 @@
         "needs_rebuild": true,
         "type": "number"
       },
+      "solmix": {
+        "default": "average",
+        "description": "MuJoCo mjOption.solmix; see the MuJoCo XML option reference.",
+        "enum": [
+          "average",
+          "series"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
       "solver": {
         "default": "newton",
         "description": "MuJoCo mjOption.solver; see the MuJoCo XML option reference.",
@@ -324,6 +345,6 @@
   ],
   "schema_version": 1,
   "versions": {
-    "mujoco": "4.0.1"
+    "mujoco": "4.1.0"
   }
 }

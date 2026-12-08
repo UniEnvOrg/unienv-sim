@@ -10,6 +10,7 @@ import warp as wp
 from unienv_interface.backends.pytorch import PyTorchComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_sim.assets.asset import Assets
+from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import fields as f
@@ -57,6 +58,7 @@ from .device import Cuda
 from .render import _BATCH_LIGHTS, RayRenderer
 from .spec import BACKEND, RESTITUTION_RULES
 from .tactile import tactile
+from .tendons import validate_spatial_tendons
 
 # Data fields that feed the next solve, not its recomputable work buffers.
 _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warmstart", "ctrl",
@@ -270,6 +272,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._host = self._spec.compile()
                 self._prepare_render_model()
         m = self._host
+        if not self._render_only:
+            validate_spatial_tendons(m)
         d = mj.MjData(m)
         mj.mj_forward(m, d)
         for flex in self._flexes.values():
@@ -356,7 +360,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if d.naconmax and m.ngeom:
             c = d.contact
             wp.launch(kernels.contact_sum, d.naconmax, [m.opt.cone, c.frame, c.friction, c.dim, c.efc_address,
-                c.worldid, c.adhesion, c.geom, d.efc.force, d.njmax, d.nacon, m.geom_bodyid, self._wp_contact])
+                c.worldid, c.adhesion, c.geom, d.efc.force, d.nacon, m.geom_bodyid, self._wp_contact])
         self._refresh_poses()
 
     def sensor_field(self, key: str) -> torch.Tensor:
@@ -455,15 +459,21 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return out
 
     def _check_step_state(self):
+        # Inspect the public per-world flags only in opt-in debug reads.
+        bits = int(np.bitwise_or.reduce(self._data_view("overflow").cpu().numpy()))
+        if bits:
+            flags = mjw.OverflowType(bits)
+            raise UnienvSimError(f"mjwarp: native overflow ({flags.name or hex(bits)}); "
+                                 "for contact or constraint capacity, increase nconmax or njmax respectively.")
         positions, velocities = self._data_view("qpos"), self._data_view("qvel")
         check_warp_state(torch.isfinite(positions).all() & torch.isfinite(velocities).all(), "mjwarp",
                          pyramidal_newton=uses_pyramidal_newton(self._host))
 
     def state(self, mask: torch.Tensor | np.ndarray | None = None, *, include_native: bool = False) -> StateDict:
-        if self._debug_checks:
-            self._check_step_state()
         if include_native:
             return {**self.state(mask), **self.native_state(mask)}
+        if self._debug_checks:
+            self._check_step_state()
         if mask is None and self._cached is not None:
             return self.overlay_controller_state(self._cached)
         rows = self._rows(mask)

@@ -4,9 +4,6 @@ from unienv_sim.scene.alternatives import SelectionError
 from ._parity import PHYSICS_RULES
 
 
-NEWTON_RESTITUTION = "isaaclab-newton: the MuJoCo Warp solver does not consume rigid restitution"
-
-
 def refuse(backend, rule_id, subject, message):
     item = PHYSICS_RULES.decide(rule_id, subject, detail=message,
                                 consumer=f"{backend}:physics", role="physics")

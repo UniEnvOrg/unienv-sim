@@ -16,10 +16,10 @@ pip install -e "packages/unienv-sim-mjwarp[sim]"    # optional: MuJoCo Warp
 ```
 
 The core needs Python 3.10 or newer (Genesis: 3.12 or newer; Genesis and MuJoCo Warp run on CUDA GPUs).
-For the nightly simulator checkout, use the current [UniEnv](https://unienvorg.github.io/UniEnv/)
-and [XBArray](https://unienvorg.github.io/XBArray/) main checkouts on both the client
-and any simulator host. The published dependency bounds are updated after the
-libraries are released. Optional extras of `unienv-sim`:
+The core installs [UniEnv](https://unienvorg.github.io/UniEnv/) 1.1.0 or newer
+from PyPI, which in turn installs [XBArray](https://unienvorg.github.io/XBArray/)
+1.1.0 or newer. Use matching UniEnv Sim revisions on the client and simulator
+host. Optional extras of `unienv-sim`:
 
 | Extra | Installs | Needed for |
 | --- | --- | --- |

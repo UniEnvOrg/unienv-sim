@@ -8,7 +8,8 @@ def test_option_reaches_compiled_jax_model():
     pytest.importorskip('mujoco.mjx')
     scene = arm_scene()
     scene.physics = PhysicsSpec(backends={'mujoco': {'option': {'iterations': 17}},
-                                         'mjx': {'option': {'solver': 'cg', 'ls_iterations': 7},
+                                         'mjx': {'option': {'solver': 'cg', 'ls_iterations': 7,
+                                                            'fricmix': 'geometric', 'solmix': 'series'},
                                                  'adapter': {'timestep': .001}}})
     world = make_world(scene, physics='mjx', device='cpu')
     try:
@@ -16,6 +17,7 @@ def test_option_reaches_compiled_jax_model():
         world.step()
         option = world.native[0].opt
         assert option.solver.name == 'CG'
+        assert option.fricmix.name == 'GEOMETRIC' and option.solmix.name == 'SERIES'
         assert option.iterations == 17 and option.ls_iterations == 7
         assert float(option.timestep) == pytest.approx(.001)
         report = world.build_report()['native_options']['physics']

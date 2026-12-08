@@ -82,14 +82,14 @@ class ClassicGL:
                 self._spec.add_numeric(name="filament.ao.enabled", data=[0.])
             else:
                 ao.data = [0.]
-            # Portable base-color factors are linear; texture decoding is independent.
-            for name, data in (("shadows.type", "pcss"), ("material.base_color_type", "linear")):
-                name = f"filament.{name}"
-                text = self._spec.text(name)
-                if text is None:
-                    self._spec.add_text(name=name, data=data)
-                else:
-                    text.data = data
+            # 4.1 uses linear material factors by default; the adapter requests
+            # linear (no post-processing) readback before encoding sRGB once.
+            name = "filament.shadows.type"
+            text = self._spec.text(name)
+            if text is None:
+                self._spec.add_text(name=name, data="pcss")
+            else:
+                text.data = "pcss"
         for variant, plan in self.render_plan.lighting.items():
             rigs = self._rigs[variant] = plan.batch(sample)
             bank = self._light_names[variant] = {}

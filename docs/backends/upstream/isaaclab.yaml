@@ -1,36 +1,107 @@
 - feature: joint.internal_planar
   rung: refused
   fallback: Use Newton, or author an explicit serial chain instead of a single planar articulation joint.
-  reason: PhysX reduced-coordinate articulations cannot express two translations and one rotation in one internal joint.
+  reason: The Isaac Lab v3.0.0 PhysX API and release notes do not expose an internal planar articulation joint; the installed Isaac Sim 6.2 PhysX plugin locks translation DOFs when an internal D6 is parsed.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX articulations expose an internal planar joint or equivalent supported D6 freedom pattern.
   probe: test_world.py::test_planar_initial_coordinates
 - feature: joint.internal_floating
   rung: refused
   fallback: Floating articulation roots are supported; an internal floating joint is not.
-  reason: A free joint within a PhysX reduced-coordinate articulation cannot have all six axes free.
+  reason: The Isaac Lab v3.0.0 PhysX API and release notes do not expose an internal free articulation joint; the installed Isaac Sim 6.2 PhysX D6 articulation parser requires all translation axes to be locked.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports a six-DOF internal articulation joint with accessible state.
   probe: test_world.py::test_floating_internal_coordinates
-- feature: lighting.rtx.per_clone
+- feature: lighting.rtx.per_clone.sampled_dome
   rung: refused
-  fallback: Share a single rig and dome across the RTX clones.
-  reason: The clone cameras share a stage and its illumination; adding more ordinary light prims by clone would light across clone boundaries.
-  checked_with: {isaacsim: '6.2.0.0'}
-  recheck_when: RTX or Isaac Lab exposes per-camera/clone light visibility or isolating light links supported by the batched camera path.
-  probe: test_lighting.py::test_per_env_sampled_light_reaches_native_rows
+  fallback: For N > 1, use shared uniform distant lights, remove the dome, or opt in to dome_light_upper_lower_strategy=3 (drops diffuse dome light). Refuses both a clone-local or varying authored light and per-env light edits.
+  reason: >-
+    Kit 110.1 release notes add analytic light partitions and Lab issue #8698 documents limits of partition selectors with a dome. The Lab 3.0.0 renderer docs and release notes do not guarantee this combination; installed IsaacRtxRenderer.prepare_stage sets geometry and camera selectors only. On Isaac Sim 6.2.0.0 (Kit 110.4.0) with a light-sampled dome (strategy 0 or 4), even near zero intensity, independent grey-card measurements for 1700/850 lux were 0.6580/0.4541 authored and 0.8483/0.6489 edited, instead of about 0.49/0.28. At equal partitioned intensities direct light was about 2.1x; for spheres only env 1 doubled. There is no constant correction.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: RTX fixes direct-light isolation with a light-sampled DomeLight; rerun authored and runtime varying distant and sphere probes with a dome, including intensity zero.
+  probe: test_isaaclab.py::test_rtx_light_brightness_across_batch_sizes
+- feature: lighting.rtx.per_clone.no_sampled_dome
+  rung: exact
+  fallback: Use plain omni:scenePartition=env_i for clone-local point and other analytic emitters. Share equal distant emitters.
+  reason: Kit 110.1 release notes document partitioned analytic lights; on the installed Kit 110.4.0 the plain attribute isolates the lights without a light-sampled dome. Grey-card point and distant readings across one, two and four clones were within 3% in the independent probe.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Kit changes light partition selectors; repeat the no-dome batch photometry and isolation probes.
+  probe: test_isaaclab.py::test_rtx_lights_isolate_clones
+- feature: lighting.rtx.dome.diffuse
+  rung: dropped
+  fallback: Opt in to dome_light_upper_lower_strategy=3 to keep the sky and environment reflections/refractions while using partitioned analytic lights.
+  reason: RTX documents Environment Mapped Image-Based Lighting as sampling the dome only for reflection and refraction. The installed Lab 3.0.0 IsaacRtxRendererGlobalSettingsCfg exposes strategy 3 and isaac_rtx_renderer_utils maps it to /rtx/domeLight/upperLowerStrategy. The grey-card probe recovered a 0.4129/0.2058 response from partitioned 1700/850 lux lights; the unlit row's dome contribution fell from 0.0442 to 0.0021.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: RTX permits a shared light-sampled dome with isolated analytic lights, or Lab changes the dome strategy options.
+  probe: test_isaaclab.py::test_rtx_light_brightness_across_batch_sizes
+- feature: joint.fixed_tendon.limits
+  rung: approximated
+  fallback: Map range to a PhysX penalty spring (500,000 by default; override fixed_tendon_limit_stiffness), not a hard projection.
+  reason: The Isaac Lab 3.0.0 Articulation reference and installed articulation.py expose position-limit and limit-stiffness setters plus a separate fixed-tendon flush, not a hard constraint. Static extension is approximately tendon force divided by gain; a unit-gearing 1 kg load gives about 20 micrometres at the default gain.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The native fixed-tendon tensor writers change or PhysX exposes hard length constraints.
+  probe: test_isaaclab.py::test_physx_fixed_tendon_loaded_limit
+- feature: joint.fixed_tendon.rest_interval
+  rung: approximated
+  fallback: Use the one native penalty-limit pair as the dead-band spring and leave the scalar spring off.
+  reason: The Isaac Lab 3.0.0 PhysX Articulation reference and installed tensor writers expose separate rest, limit and limit-stiffness channels. Matching the penalty stiffness to the requested spring reproduces a dead-band force law, with solver-dependent transients.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX implements a dedicated interval spring.
+  probe: test_isaaclab.py::test_passive_tendon_force_damping_and_limit
+- feature: joint.fixed_tendon.rest_interval_with_range
+  rung: refused
+  fallback: Use Newton if both a slack rest interval and independent length bounds are required.
+  reason: The Isaac Lab v3.0.0 PhysX Articulation API reference, v3.0.0 release notes and installed articulation.py expose a scalar spring rest length and just one position-limit pair. A single penalty pair cannot express both sets of bounds.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX and Isaac Lab expose an independent spring interval or two sets of bounds for fixed tendons.
+  probe: test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze
+- feature: render.rtx.material.opacity_mask
+  rung: mapped
+  fallback: Export a Preview Surface threshold and opacity texture for `alpha_mode=mask`.
+  reason: An opaque UV-mapped card read 166 RGB counts while the zero-opacity card read 0 in the same native render.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Preview Surface alpha-test behavior changes in the packaged delegate.
+  probe: test_isaaclab.py::test_rtx_textured_card_channels
+- feature: render.rtx.material.normal_texture
+  rung: approximated
+  fallback: Use the authored tangent-space normal texture and face-corner UVs.
+  reason: The Isaac Lab 3.0.0 renderer reference and installed Isaac Sim 6.2 UsdPreviewSurface delegate support normal mapping. The independent probe saw a 51-degree shading normal for a map encoding approximately 67 degrees; the opposed-light test verifies direction, not calibrated strength.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Preview Surface normal-map decoding or tangent-space construction changes.
+  probe: test_isaaclab.py::test_rtx_textured_card_channels
 - feature: render.rtx.material.occlusion
   rung: dropped
   fallback: Do not count the Preview Surface AO input as a shaded channel; use a baked alternative if needed.
-  reason: The shipped RTX UsdPreviewSurface MDL declares occlusion but does not use it in the evaluated material.
+  reason: The Isaac Lab v3.0.0 renderer reference and release notes do not promise Preview Surface AO. Isaac Sim 6.2 ships an RTX UsdPreviewSurface MDL that declares occlusion but does not use it in the evaluated material.
   checked_with: {isaacsim: '6.2.0.0'}
   recheck_when: The Preview Surface implementation evaluates authored occlusion textures in rendered lighting.
   probe: null
+- feature: render.rtx.rgb_denoising
+  rung: mapped
+  fallback: Use native-resolution DLAA. Reset RTX accumulation and pump two renderer-only Lab subframes per fresh RGB capture; keep native depth and labels at pixel centres.
+  reason: The Lab 3.0.0 renderer reference and installed IsaacRtxRendererGlobalSettingsCfg expose DLAA and DLSS quality modes. Isaac Sim's Replicator guide documents temporal history reset; installed omni.usd exposes it and Lab's ensure_isaac_rtx_render_update pumps without stepping physics. AA Off produces raw sampled-light speckle. Upscaled DLSS can shift depth or labels at thin cloth edges.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Lab exposes a public tiled-camera subframe budget, or RTX changes native-resolution reconstruction or temporal-reset semantics.
+  probe: test_isaaclab.py::test_rtx_rgb_denoising_after_camera_teleport
+- feature: render.rtx.rgb_denoising_small
+  rung: dropped
+  fallback: Use a tiled target at least 64 pixels in both dimensions or capture without DLAA.
+  reason: The Lab 3.0.0 renderer concepts describe tiled rendering and the installed IsaacRtxRenderer calculates columns as ceil(sqrt(view_count)). The Lab 3.0.0 API lists DLAA but does not waive the RTX resolution requirement; Isaac Sim 6.2 logs that DLSS/DLAA is skipped below 64x64. A 32x32 camera with four tiles meets the threshold, two tiles do not.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: RTX supports DLAA below 64 pixels, or IsaacRtxRenderer changes the atlas layout.
+  probe: test_isaaclab.py::test_rtx_dlaa_target_is_tiled_atlas
+- feature: render.rtx.mixed_rgb_depth
+  rung: mapped
+  fallback: Allocate a native RGB buffer for every camera in a mixed world; expose only the portable requested outputs.
+  reason: The 3.0.0 renderer how-to documents colour and metric range together on a tiled camera. The installed IsaacRtxRenderer.create_render_data sets a process-global disableColorRender for any depth-only camera in a headless process, blacking out other cameras. The workaround passes both camera orders.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: IsaacRtxRenderer disables colour per render product rather than process-wide.
+  probe: test_isaaclab.py::test_rtx_mixed_rgb_and_depth_cameras
 - feature: render.rtx.geometric_normals
-  rung: refused
-  fallback: Use depth-derived normals or another geometric normal route, not the RTX shading-normal annotator.
-  reason: The available Replicator normals annotator exposes shading normals, not the geometric camera-frame normal contract.
-  checked_with: {isaacsim: '6.2.0.0'}
+  rung: approximated
+  fallback: Reconstruct camera-space normals from the native batched depth buffer.
+  reason: The Isaac Lab 3.0.0 renderer guide describes the RTX surface-normal output but does not guarantee unperturbed geometric normals. Installed Isaac Sim 6.2 Replicator reads the RTX normal buffer, which can include normal-map perturbation. Differentiating depth leaves the geometric output independent of the material but is less reliable at discontinuities.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Replicator exposes geometric, non-normal-map surface normals.
   probe: test_render.py::test_geometric_normals
 - feature: asset_parity.cooked_collision_pair_table
@@ -112,6 +183,13 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The native render skin updates immediately after an indexed nodal write and passes the mask/label conformance probe.
   probe: test_deformables.py::test_deformable_surface_follows_state_and_labels
+- feature: render.rtx.deformable_shading
+  rung: mapped
+  fallback: Use native Catmull–Clark shading at per-prim refinement level zero. Set deformable_shading=flat for face normals.
+  reason: The Omniverse RTX Common reference documents OpenSubdiv refinement, and the installed Isaac Sim 6.2 geometry editor and omni.usd tests author refinementEnableOverride and refinementLevel. At zero, the tiled RTX probe interpolates shading without changing canonical depth or IDs. Isaac Lab 3.0.0 PhysX DeformableObjectData does not expose shading normals, and the adapter does not compute or upload any.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: RTX per-prim refinement settings or zero-refinement normal interpolation change.
+  probe: test_isaaclab.py::test_deformable_rtx_shading_pixels
 - feature: deformable.self_collision
   rung: native
   fallback: Use native cloth self-contact; nearby rest neighbours are filtered within the configured distance.
@@ -128,8 +206,8 @@
   probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
 - feature: deformable.clone_isolation
   rung: mapped
-  fallback: Replicate USD, not PhysX, and use one inverted group per clone, as the authored PhysX Lift scenes do.
-  reason: The installed 3.0.0 InteractiveScene uses cloner.filter_collisions on its 2048-environment PhysX presets. Generated intra-asset exclusions are carried separately by FilteredPairsAPI, not a second group per shape.
+  fallback: For deformable Kit scenes, parse the authored USD clones and use one inverted group per clone.
+  reason: The installed 3.0.0 InteractiveScene uses cloner.filter_collisions on its 2048-environment PhysX presets. Native Isaac Sim 6.2 replication reports an unsupported type for surface and volume deformables and does not populate the cloned tensor view. Generated intra-asset exclusions are carried separately by FilteredPairsAPI, not a second group per shape.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: PhysX supports native replication of deformables or supports more than one group per collider.
   probe: test_isaaclab.py::test_deformable_cloth_ignores_other_clone_support
@@ -147,13 +225,28 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The public API reports capacity diagnostics and cloth instance limits or no longer overflows before clone filters apply.
   probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
-- feature: deformable.native_usd_clone_groups
-  rung: refused
-  fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.
-  reason: The Omni Physics collision guide documents opt-in versus opt-out group behaviours. The installed Isaac Lab 3.0.0 cloner enables inversion scene-wide and assigns an environment group to each collider, so a separate authored group graph is not preserved by this path.
+- feature: physics.clone_isolation
+  rung: mapped
+  fallback: Use native whole-environment replication with PhysX environment IDs for rigid scenes. Retain inverted clone groups only for the deformable USD-parse path.
+  reason: Isaac Sim 6.2 documents and ships Cloner.replicate_physics(enable_env_ids=True). The installed Lab 3.0.0 per-asset context passes useEnvIds=False. It passed fresh-process tests but lost isolation at 40 overlapping clones after an RTX world and a contact world. Whole-environment replication with IDs passed the identical sequence without USD group inversion.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
-  recheck_when: The public cloner offers env-local filtering that preserves arbitrary native USD group rules.
-  probe: null
+  recheck_when: Lab exposes native environment IDs in its public cloner, or its per-asset path preserves collisions across consecutive rendered and simulated worlds.
+  probe: test_isaaclab.py::test_kit_same_clone_contacts_after_rtx_close
+- feature: physics.native_usd_clone_groups
+  rung: mapped
+  fallback: Compile asset-local opt-out collision groups to USD pairwise exclusions before rigid replication.
+  reason: The Omni Physics 110.1 guide documents FilteredPairsAPI and the Isaac Sim 6.2 Cloner API documents direct replication that skips USD parsing, without promising CollisionGroup support. Lab 3.0.0 release notes do not add this support; the installed Isaac Sim 6.2 native replicator logs unsupported prim type 589824 for a PhysicsCollisionGroup. Group relation targets are bounded to the same asset for the opt-out translation.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Isaac Sim rigid replication preserves native PhysicsCollisionGroup rules.
+  probe: test_isaaclab.py::test_kit_verbatim_collision_groups
+- feature: physics.native_usd_complex_clone_groups
+  rung: refused
+  fallback: Use one environment or express exclusions in portable IR. Deformable batches also refuse native opt-out groups.
+  reason: >-
+    The OpenUSD UsdPhysicsCollisionGroup schema specifies inversion, merged collections and inter-group references; the Omni Physics 110.1 guide documents group and pair filtering. The Isaac Sim 6.2 Cloner API documents skipping the USD parse during physics replication, and the Lab 3.0.0 release notes do not promise preservation of native group graphs. Installed Isaac Sim 6.2.0.0 Cloner.replicate_physics calls the PhysX replicator, which logs "Replication of this type is not supported: 589824" for group prims in the 40-clone audit. Installed Lab 3.0.0 filter_collisions uses scene-wide group inversion for deformable USD parsing. Rigid clones can lower simple asset-local opt-outs to FilteredPairsAPI, but inversion, merges and external references cannot be lowered by that local translation.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The deformable cloner supports env-local filtering without scene-wide inversion, or the rigid replicator keeps native group graphs.
+  probe: test_isaaclab.py::test_kit_verbatim_collision_groups
 - feature: deformable.physx_mesh_audit
   rung: exact
   fallback: Compare the authored ID space against the PhysX asset's public tensor view of its rest, simulation and collision meshes; reject a mismatch.

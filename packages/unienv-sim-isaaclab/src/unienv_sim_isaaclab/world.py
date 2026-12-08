@@ -23,7 +23,7 @@ from unienv_sim.world.index import EntityIndex
 from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
-                           author_render_mesh, filter_deformable_clones, write_render_meshes)
+                           author_render_mesh, write_render_meshes)
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch
@@ -54,11 +54,17 @@ class IsaacWorld(SimWorld, Renderer):
         else:
             scene_scales(scene, backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options, backend_name=backend_name)
-        unknown = self.options.keys() - {*_native_options.ADAPTER_KEYS, "physx" if self.uses_kit else "solver"}
+        unknown = self.options.keys() - {*_native_options.adapter_keys(self.backend_name), "physx" if self.uses_kit else "solver"}
         if unknown:
             raise ValueError(f"{self.backend_name}: unknown options {sorted(unknown)}")
         self._dt = (float(self.options["timestep"]) if "timestep" in self.options else
                     physics_substep(scene.control_dt, .005, rounding="ceil") if scene else .005)
+        if self.uses_kit:
+            from ._native_options import PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS
+
+            self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
+            if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
+                raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
         self._spacing = float(self.options.get("env_spacing", 4.))
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
@@ -79,10 +85,13 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths, self._splats, self._splat_poses = {}, {}, {}
         self._scales = {}
         self._scaled_handles = []
+        self._restitution = {}
+        self._replicated_groups = {}
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
         self._native_checkpoint = None
+        self._kit_env_cloner = None
 
     @property
     def native(self):
@@ -134,12 +143,20 @@ class IsaacWorld(SimWorld, Renderer):
         return mask.nonzero().flatten()
 
     def _drop(self):
+        self._built_visual_assets = {}
         if self._sim is None:
             return
         sim, self._sim = self._sim, None
         try:
             self._mirror.close_writer()
-            type(sim).clear_instance()
+            try:
+                if self._kit_env_cloner is not None:
+                    from ._upstream import unregister_kit_rigid
+
+                    unregister_kit_rigid(self._kit_env_cloner, _ENV0)
+            finally:
+                self._kit_env_cloner = None
+                type(sim).clear_instance()
         finally:
             self._rigids = {}
             self._deformables.clear()
@@ -211,6 +228,7 @@ class IsaacWorld(SimWorld, Renderer):
         if not self.uses_kit and "physics" in roles:
             _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
         self._drop()
+        self._built_visual_assets = visual_assets
         physics = launch(uses_kit=self.uses_kit, device=self.device,
                          options=self.options if "physics" in roles else None,
                          physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
@@ -235,8 +253,6 @@ class IsaacWorld(SimWorld, Renderer):
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
             UsdGeom.SetStageMetersPerUnit(stage, 1.)
             UsdGeom.Xform.Define(stage, _ENV0)
-            if self._cameras and self._cameras.configs:
-                self._cameras.author_lights()
             if not self.uses_kit and self._cameras and self._cameras.splats:
                 from isaaclab.assets import RigidObjectCfg
                 from ._splats import author
@@ -287,6 +303,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._scaled_handles = []
+        self._restitution = {}
+        self._replicated_groups = {}
         self._splats = {}
         self._splat_poses = {}
         self._did_step = False
@@ -318,10 +336,15 @@ class IsaacWorld(SimWorld, Renderer):
         native_root = base.child if base is not None else ir.root
         if base is not None and not np.allclose(poses, poses[:1], rtol=0., atol=1e-7):
             raise ValueError("An anchored Isaac scene wrapper needs the same local placement in every clone")
-        _, links, joints = spawn_physics(
+        batched_kit = self.uses_kit and self.batch_size > 1
+        links, joints, mapped_restitution, mapped_groups = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
-            isolate_clones=bool(self.uses_kit and self.scene.deformables and self.batch_size > 1),
+            isolate_clones=batched_kit and bool(self.scene.deformables),
+            replicate_rigids=batched_kit and not self.scene.deformables,
             overrides=self.physics_plan.override_bindings.get(name, ()))
+        self._restitution[name] = mapped_restitution, "restitution" in values
+        if mapped_groups:
+            self._replicated_groups[name] = mapped_groups
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             destinations = links
@@ -442,11 +465,6 @@ class IsaacWorld(SimWorld, Renderer):
         # The Newton cloner imports only the prototype, then replicates native bodies.
         usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
         self._clone_plan = plan
-        if self.uses_kit and self.batch_size > 1 and self._entries and not self._soft_cfgs:
-            from isaaclab.cloner import filter_collisions
-
-            filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
-                              [_ENV.format(i) for i in range(self.batch_size)])
 
     def compile(self):
         try:
@@ -460,10 +478,21 @@ class IsaacWorld(SimWorld, Renderer):
     def _compile(self):
         from isaaclab.cloner import replicate
 
-        # Build-scoped native contributions have now registered their Newton sites.
-        replicate(self._clone_plan, replicate_physics=not (self.uses_kit and self._soft_cfgs))
+        # Whole-environment replication provides native rigid clone isolation.
+        # Deformables instead need USD parsing and an explicit group per clone.
+        kit_deformables = self.uses_kit and bool(self._soft_cfgs)
+        batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not kit_deformables
+        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or kit_deformables))
+        if kit_deformables and self.batch_size > 1:
+            from isaaclab.cloner import filter_collisions
+
+            filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
+                              [_ENV.format(i) for i in range(self.batch_size)])
+        if batched_kit_rigids:
+            from ._upstream import replicate_kit_rigid
+
+            self._kit_env_cloner = replicate_kit_rigid(self._sim.stage, _ENV, self.batch_size)
         if self.uses_kit and self._soft_cfgs:
-            filter_deformable_clones(self)
             for spec in self.scene.deformables:
                 if spec.attachments:
                     author_attachments(self, spec, self._soft_cfgs[spec.name])
@@ -476,6 +505,8 @@ class IsaacWorld(SimWorld, Renderer):
                 for attachment in spec.attachments:
                     if spec.representation == "rod":
                         self._attachment_mounts[attachment.entity] = spec
+        if self._cameras:
+            self._cameras.author_lights()
         try:
             self._sim.reset()
         except RuntimeError as exc:
@@ -500,6 +531,11 @@ class IsaacWorld(SimWorld, Renderer):
             bind = self._rigids[name] = Binding(
                 self, entry, self._native_assets[name],
                 overrides=self.physics_plan.override_bindings.get(name, ()))
+            if not self.uses_kit and self._restitution[name][1] and bind.restitution_groups is None:
+                from ._refusals import refuse
+
+                refuse(self.backend_name, "physics.isaac.restitution.unsupported", f"entity/{name}",
+                       f"{self.backend_name}: sampled restitution needs colliders on every selected body")
             damping_dofs = [(bind.joints[j.name][0], j.damping) for j in ir.movable_joints
                             if j.damping and j.name not in bind.drive_damped and len(bind.joints[j.name]) == 1]
             handle = self.physics_assets.get(name)
@@ -517,6 +553,10 @@ class IsaacWorld(SimWorld, Renderer):
                 bind.native.write_joint_viscous_friction_coefficient_to_sim_index(
                     joint_viscous_friction_coeff=damping, joint_ids=self._ids_tensor(indices))
             if self.uses_kit:
+                if ir.tendons:
+                    from ._tendons import write_physx_limits
+
+                    write_physx_limits(self, name, bind)
                 dofs = [(bind.joints[j.name][0], j.friction) for j in ir.movable_joints if j.friction]
                 if dofs:
                     # PhysX's legacy scalar USD friction input is dimensionless.
@@ -813,7 +853,7 @@ class IsaacWorld(SimWorld, Renderer):
         return physics_decisions(self)
 
     def render_adapter_decisions(self, sample, variants):
-        return render_decisions(self, super().render_adapter_decisions(sample, variants), variants)
+        return render_decisions(self, super().render_adapter_decisions(sample, variants), variants, sample)
 
     def output_metadata(self, camera, output, renderer):
         if self.uses_kit:

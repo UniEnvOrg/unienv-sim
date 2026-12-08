@@ -214,6 +214,7 @@ class Endpoint(LeasedEndpoint):
         return self.obj.draw_debug(primitives, *args, **kw)
 
     def _loaded_parity(self, entity, view):
+        """Audit-only native views; neutral_drives mutates ctrl, and RepX consumes the world."""
         if isinstance(view, str) and view == "terminal_repx":
             if not self._disposable_asset_audit or self.spec.name != "isaaclab":
                 raise ValueError("RepX is forbidden on non-disposable simulator hosts")
@@ -317,7 +318,8 @@ class Endpoint(LeasedEndpoint):
             geometry = {key: decode(value, geometry_types[key]) for key, value in (backdrop or {}).items()}
             table = open_segmentation(segmentation)
             routes = {name: frozenset(tuple(item) for item in pairs) for name, pairs in render_routes.items()}
-            plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size)
+            plans = open_lighting(lighting, self.scene.lighting, spec, num_envs=obj.batch_size,
+                                  render_options=obj.render_options)
             native = None
             if "physics" not in self.roles:
                 native = NativePlan(*plan_native(self.scene, None, {spec.name: spec},
