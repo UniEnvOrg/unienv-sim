@@ -162,7 +162,11 @@ def test_two_camera_chunks_reuse_split_renderer_snapshot(monkeypatch):
         initialize(world)
         cameras = ["camera", "second"]
         mask = np.array([True, False, True])
+        moved = np.array([[.18, .60, 1.8, *scene.objects[0].pose.quat]])
+        world.write_state({"marker": {"root_pose": moved}}, np.array([False, False, True]))
         expected = world.render_pipeline.render(cameras, mask=mask)
+        a, b = expected["camera"]["depth"]
+        assert not np.array_equal(a, b)
         renderer = world.render_pipeline.renderers["reference-camera"]
         client = renderer._session.client
         # A single row for either camera fits, but two rows do not.
