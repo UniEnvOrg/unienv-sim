@@ -99,6 +99,19 @@ class ActionMap:
     """
 
     controllers: Mapping[Path, tuple[str, ...]] = field(default_factory=lambda: {(): ("arm",)})
+    grippers: Mapping[Path, str] = field(default_factory=dict)
+
+    def bind_grippers(self, action_space, n):
+        outputs = []
+        for path, arm in self.grippers.items():
+            path = _path(path)
+            box = _read(action_space, path)
+            if (not isinstance(box, BoxSpace) or box.shape != (n, 1)
+                    or box.metadata.get("control") != "gripper" or box.metadata.get("mode") != "absolute"
+                    or box.metadata.get("normalized") is not True):
+                raise ValueError(f"Expected one normalized gripper action at {path!r}")
+            outputs.append((path, arm, box.dtype))
+        return tuple(outputs)
 
     def bind(self, action_space, n):
         codecs = []

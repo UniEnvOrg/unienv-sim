@@ -81,7 +81,9 @@ class RefFuncPolicy(FuncPolicy):
         self._leaves = dict(obs.required_leaves)
         phases = program.phases if isinstance(program, Graph) else program.graph.phases
         self._motion = any(isinstance(p, (MoveTo, Hold)) for p in phases)
-        self._codecs = (action if action is not None else ActionMap()).bind(action_space, n) if self._motion else ()
+        action = ActionMap() if action is None else action
+        self._codecs = action.bind(action_space, n) if self._motion else ()
+        separate = action.bind_grippers(action_space, n) if self._motion else ()
         names = tuple(arm for codec in self._codecs for arm in codec.arms)
         arms = {name: i for i, name in enumerate(names)}
         if len(arms) != len(names):
@@ -136,26 +138,37 @@ class RefFuncPolicy(FuncPolicy):
             offsets.append(self._pose_array(phase.offset if isinstance(phase, MoveTo) else _IDENTITY))
         self._arm_table = xp.asarray(arm_ids + [0, 0], dtype=xp.default_index_dtype, device=device)
         self._offsets = xp.stack((*offsets, self._pose_array(_IDENTITY), self._pose_array(_IDENTITY)))
-        self._grip, self._output = [], []
+        self._grip, self._output, self._separate = [], [], []
+        grip_arms = set()
         start = arm_start = 0
+
+        def bind_grip(name, span, width, *, required):
+            if name not in arms or name in grip_arms:
+                raise ValueError(f"Unknown or duplicate gripper for {name!r}")
+            grip_arms.add(name)
+            path = _path(obs.gripper[name]) if name in obs.gripper else None
+            if (required and path is None) or (path is not None and _read(observation_space, path).shape != (n, width)):
+                raise ValueError(f"Expected {width} observed gripper positions for {name!r}")
+            self._grip.append((path, span, *self._bind_grip(name, width, phases)))
+
         for codec in self._codecs:
             end, arm_end = start + codec.grip, arm_start + len(codec.arms)
-            grip = slice(start, end)
-            self._output.append((codec, slice(arm_start, arm_end), grip))
+            span = slice(start, end)
+            self._output.append((codec, slice(arm_start, arm_end), span))
             start, arm_start = end, arm_end
-            if not codec.grip:
-                continue
-            name = codec.arms[0]
-            path = _path(obs.gripper[name]) if name in obs.gripper else None
-            if path is None or _read(observation_space, path).shape != (n, codec.grip):
-                raise ValueError(f"Expected {codec.grip} observed gripper positions for {name!r}")
-            self._grip.append((path, grip, *self._bind_grip(codec, phases)))
+            if codec.grip:
+                bind_grip(codec.arms[0], span, codec.grip, required=True)
+        for path, arm, dtype in separate:
+            span = slice(start, start + 1)
+            bind_grip(arm, span, 1, required=False)
+            self._separate.append((path, span, dtype))
+            start += 1
         for phase in phases:
-            if isinstance(phase, (MoveTo, Hold)) and phase.gripper is not None and not any(
-                    codec.grip and phase.arm in codec.arms for codec in self._codecs):
+            if isinstance(phase, (MoveTo, Hold)) and phase.gripper is not None and phase.arm not in grip_arms:
                 raise ValueError(f"No gripper action for {phase.arm!r}")
         self._repeat_ids, self._repeat = self._bind_repeats(phases)
-        if self._motion and {path for path, _ in _boxes(action_space)} != {c.path for c in self._codecs}:
+        paths = {c.path for c in self._codecs} | {p for p, _, _ in separate}
+        if self._motion and {path for path, _ in _boxes(action_space)} != paths:
             raise ValueError("Motion programs must bind all action leaves (use Combined for independent actions)")
 
     @classmethod
@@ -193,14 +206,14 @@ class RefFuncPolicy(FuncPolicy):
             return lambda o, st: target.fn(xp, o, st)
         raise TypeError(f"Invalid pose target {target!r}")
 
-    def _bind_grip(self, codec, phases):
+    def _bind_grip(self, arm, width, phases):
         xp = self.backend
         rows, active = [], []
         for phase in (*phases, None, None):
-            value = phase.gripper if isinstance(phase, (MoveTo, Hold)) and phase.arm in codec.arms else None
+            value = phase.gripper if isinstance(phase, (MoveTo, Hold)) and phase.arm == arm else None
             active.append(value is not None)
             value = xp.asarray(0 if value is None else value, dtype=self._dtype, device=self.device)
-            rows.append(xp.broadcast_to(value, (codec.grip,)))
+            rows.append(xp.broadcast_to(value, (width,)))
         return xp.stack(rows), xp.asarray(active, dtype=xp.bool, device=self.device)
 
     def _bind_repeats(self, phases):
@@ -245,7 +258,8 @@ class RefFuncPolicy(FuncPolicy):
     def _measure_grip(self, observation):
         xp = self.backend
         if self._grip:
-            return xp.concat([_read(observation, path) for path, *_ in self._grip], axis=-1)
+            return xp.concat([_read(observation, path) if path is not None else self._identity[:, :1]
+                              for path, *_ in self._grip], axis=-1)
         return xp.zeros((self.batch_size, 0), dtype=self._dtype, device=self.device)
 
     def _enter(self, observation, state, entering):
@@ -366,6 +380,13 @@ class RefFuncPolicy(FuncPolicy):
                 raw = self._repeat[codec.path][self._repeat_ids[p], self._rows]
                 value = _select(xp, self.program.tables["kind"][p] == REPEAT, raw, value)
             leaves[codec.path] = value
+        for path, span, dtype in self._separate:
+            value = xp.astype(state["grip"][:, span], dtype, copy=False)
+            if self._repeat:
+                p = state["phase"]
+                raw = self._repeat[path][self._repeat_ids[p], self._rows]
+                value = _select(xp, self.program.tables["kind"][p] == REPEAT, raw, value)
+            leaves[path] = value
         return state, _tree(leaves)
 
     def status(self, state):
