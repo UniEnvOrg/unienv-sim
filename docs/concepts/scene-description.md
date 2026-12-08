@@ -26,8 +26,8 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 
 | Spec | Describes | Per-environment fields |
 | --- | --- | --- |
-| `RobotSpec(name, asset, base_pose, fixed_base, initial_joint_positions, overrides, resample_on)` | An articulated robot | `base_pose`, `initial_joint_positions` |
-| `ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on)` | A rigid object (free, or `fixed=True`), or an articulated prop | `pose`, `mass`, `friction`, `restitution` (scale is typically structural) |
+| `RobotSpec(name, asset, base_pose, fixed_base, initial_joint_positions, overrides, resample_on, …)` | An articulated robot | `base_pose`, `initial_joint_positions` |
+| `ObjectSpec(name, asset, pose, fixed, scale, mass, friction, restitution, overrides, resample_on, …)` | A rigid object (free, or `fixed=True`), or an articulated prop | `pose`, `mass`, `friction`, `restitution` (scale is typically structural) |
 | `ObjectSlot(name, choices, p, mode, pose, resample_on)` | A place filled by one of several `ObjectSpec`s per environment | `pose`, the choice, and each choice's own fields |
 | `CameraSpec(name, resolution, intrinsics, pose, mount, outputs, near, far, period, resample_on)` | A camera; `outputs` maps each output to the renderer that produces it | `pose` |
 | `Lighting(background, dome, lights, exposure_ev100)` or `Alternatives[Lighting]` | [Lighting rigs](lighting-and-alternatives.md) selected per renderer variant | `Value` fields drawn at build and reload |
@@ -35,6 +35,12 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 | `DeformableSpec`, `SplatSpec` | Deformable bodies and particle systems; Gaussian splats | |
 
 `asset` is a file path, a mapping of per-backend files, or an already loaded `Asset`; see [Assets](assets.md).
+
+Set `RobotSpec(..., disable_gravity=True)` or `ObjectSpec(..., disable_gravity=True)` to cancel gravity on that
+entity without changing scene gravity. An `Embodiment` also accepts `disable_gravity=True` in `robot_spec()` or
+`attach()`. The setting is fixed at build time, not sampled per environment. The default `False` leaves asset-authored
+gravity settings alone. MJCF `gravcomp` is carried in asset IR per link. PhysX supports full cancellation only;
+Genesis supports a uniform coefficient across an entity. Authored values those backends cannot represent are refused.
 
 On MuJoCo, MuJoCo Warp and Genesis, use one positive uniform `ObjectSpec.scale` per object (or slot choice):
 `2.0` and `(2.0, 2.0, 2.0)` are equivalent. Anisotropic scale is not supported. The factor resizes both the visuals and

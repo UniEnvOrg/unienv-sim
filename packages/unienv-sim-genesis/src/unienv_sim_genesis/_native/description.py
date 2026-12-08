@@ -109,7 +109,7 @@ def _rewrite_urdf(morph, root, special):
     return native_names, replacements, alias
 
 
-def add_rigid(scene, morph, name, ir, sampled_friction=()):
+def add_rigid(scene, morph, name, ir, sampled_friction=(), compensation=0.):
     joints = {j.name: j for j in ir.movable_joints}
     special = {name: j for name, j in joints.items() if j.type in {"spherical", "floating", "planar"}}
     native_names, replacements, alias = _rewrite_urdf(morph, ir.root, special)
@@ -125,4 +125,4 @@ def add_rigid(scene, morph, name, ir, sampled_friction=()):
 
     patch = DescriptionPatch(ir.root, name, alias, joints, special, replacements, settings,
                              sampled_friction, scene.options.sim.dt / scene.options.sim.substeps)
-    return add_rigid_description(scene, morph, patch, ir, excluded), native_names
+    return add_rigid_description(scene, morph, patch, ir, excluded, compensation), native_names

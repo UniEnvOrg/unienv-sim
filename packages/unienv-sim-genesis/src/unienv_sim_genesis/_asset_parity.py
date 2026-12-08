@@ -8,6 +8,8 @@ from unienv_sim.scene.parity import ParityRule, ParityRules
 
 
 PHYSICS_ADAPTER_RULES = ParityRules("physics", (
+    ParityRule("physics.genesis.gravity_compensation.unsupported", "body.gravity_compensation", "refused",
+               "Genesis only supports uniform per-entity gravity compensation"),
     ParityRule("physics.genesis.restitution", "geom.restitution", "approximated", "fit Genesis contact solver damping"),
     ParityRule("physics.genesis.coupling.unsupported", "joint.coupling", "refused", "reject unsupported joint coupling"),
     ParityRule("physics.genesis.contact.unsupported", "geom.contact_parameters", "refused", "reject unsupported contact settings"),
@@ -40,6 +42,20 @@ def validate_scene(scene, assets):
                 item = PHYSICS_ADAPTER_RULES.decide("physics.genesis.coupling.unsupported", f"entity/{name}/{coupling.follower}",
                                                    detail=message, consumer="genesis:physics", role="physics")
                 raise SelectionError(message, items=(item,))
+
+
+def gravity_compensation(ir, disable_gravity, name):
+    if disable_gravity:
+        return 1.
+    # Ignore synthetic frames and other massless links. A link with collisions
+    # but no explicit inertial can acquire mass in the upstream parser.
+    values = {link.gravity_compensation for link in ir.links if link.inertial is not None or link.collisions}
+    if len(values) > 1:
+        message = f"Genesis {name!r}: native gravity compensation is per entity; cannot preserve these per-body values"
+        item = PHYSICS_ADAPTER_RULES.decide("physics.genesis.gravity_compensation.unsupported", f"entity/{name}",
+                                           detail=message, consumer="genesis:physics", role="physics")
+        raise SelectionError(message, items=(item,))
+    return next(iter(values), 0.)
 
 
 def mesh_collision_mode(ir):

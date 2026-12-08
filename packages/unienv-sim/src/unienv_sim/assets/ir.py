@@ -166,6 +166,8 @@ class Link:
     visuals: Tuple[VisualGeom, ...] = ()
     collisions: Tuple[CollisionGeom, ...] = ()
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Fraction of gravity cancelled at the link's COM (MJCF gravcomp).
+    gravity_compensation: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -340,6 +342,8 @@ class AssetIR:
                     item = getattr(value, f.name)
                     if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
+                    if isinstance(value, Link) and f.name == "gravity_compensation" and not item:
+                        continue  # keep existing canonical hashes for uncompensated assets
                     if isinstance(value, JointLimits) and f.name == "planning_velocity" and item is None:
                         continue  # keep existing canonical hashes for assets with no planning metadata
                     if item and (

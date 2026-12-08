@@ -79,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "10"  # report explicit contact pairs from the compiled model
+    version = "11"  # preserve native body gravity compensation
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -428,7 +428,8 @@ class _Reader:
             if collisions:
                 self.collision_bodies.add(i)
                 self.link_groups[name] = {g.groups[0] for g in collisions}
-            links.append(Link(name, inertial, tuple(visuals), tuple(collisions), self.f.source(body_loc)))
+            links.append(Link(name, inertial, tuple(visuals), tuple(collisions), self.f.source(body_loc),
+                              gravity_compensation=float(m.body_gravcomp[i])))
         return links, joints
 
     def joint(self, i, parent, child, pose):

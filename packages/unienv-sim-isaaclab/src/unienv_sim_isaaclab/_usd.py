@@ -531,8 +531,28 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
+def _author_gravity(consumer, ir, links, prims, disable_gravity, *, newton):
+    if disable_gravity:
+        settings = ((prim, 1.) for prim in prims if prim.HasAPI(UsdPhysics.RigidBodyAPI))
+    else:
+        settings = ((links[link.name], link.gravity_compensation) for link in ir.links if link.gravity_compensation)
+    for prim, compensation in settings:
+        if newton:
+            # Newton's rigid MJWarp solver imports this native custom attribute.
+            prim.CreateAttribute("mjc:gravcomp", Sdf.ValueTypeNames.Float, custom=False).Set(compensation)
+        else:
+            if compensation != 1.:
+                path = str(prim.GetPath())
+                refuse(consumer, "physics.isaac.gravity_compensation.unsupported", path,
+                       f"{consumer}: {path} requests gravity compensation {compensation:g}; PhysX requires 0 or 1")
+            # Author the schema token directly: Kit-less OvPhysX can read it
+            # without registering the Python PhysxSchema plugin.
+            prim.AddAppliedSchema("PhysxRigidBodyAPI")
+            prim.CreateAttribute("physxRigidBody:disableGravity", Sdf.ValueTypeNames.Bool, custom=False).Set(True)
+
+
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
-                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None):
+                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
     _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
@@ -570,6 +590,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
         _weld_colliders(stage, canonical_root, links, prims)
         if newton:
             _kinematic_planes(canonical_root)
+    _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
     return links, joints, mapped, groups

@@ -2,21 +2,22 @@
 import json
 import os
 from contextlib import closing
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from unienv_sim import SceneSpec, make_env, make_world
+from unienv_sim import Pose, SceneSpec, make_env, make_world
 from unienv_sim.conformance.controllers import errors
+from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.controllers import NumpyDampedLeastSquaresIK
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import Embodiment, assemble
 
 
-@pytest.mark.b7
-def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
+def _staged_parts(tmp_path):
     legacy = os.environ.get("UNIENV_SIM_LEGACY_GENESIS_ROBOTS")
     if not legacy:
         pytest.skip("set UNIENV_SIM_LEGACY_GENESIS_ROBOTS to the legacy checkout's collection assets/robots")
@@ -40,6 +41,12 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
         refs[role] = part
     for directory in ("franka_fr3", "franka_emika_panda"):
         (tmp_path / directory).symlink_to(legacy / directory, target_is_directory=True)
+    return refs
+
+
+@pytest.mark.b7
+def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
+    refs = _staged_parts(tmp_path)
     # Compare ad hoc assembly with loading the equivalent sources-only package.
     adhoc = assemble(refs["arm"], refs["eef"])
     assembled = tmp_path / "assembled"
@@ -110,3 +117,47 @@ def test_fr3_franka_hand(collection_backend, tmp_path, record_property):
             np.testing.assert_allclose(home_q()[0], home, atol=3e-5)
             np.testing.assert_array_equal(home_q()[1], before[1])
             assert max_position <= .001 and max_rotation <= .01, (max_position, max_rotation)
+
+
+@pytest.mark.b7
+def test_fr3_gravity_compensation(collection_backend, tmp_path, record_property):
+    parts = _staged_parts(tmp_path)
+    robot = assemble(parts["arm"], parts["eef"])
+    uncompensated = replace(robot, name="uncompensated")
+    compensated = replace(robot, name="compensated")
+    # Keep scene gravity on and build both robots in the same environment,
+    # separated enough to avoid contact. One entity's flag must not affect the other.
+    device = None if collection_backend == "mujoco" else "cuda:0"
+    # Avoid compiling unused contact pairs between the two separated robots on MJX.
+    options = {"option": {"disableflags": ["contact"]}} if collection_backend == "mjx" else None
+    world = make_world(SceneSpec(.02), physics=collection_backend, device=device, options=options)
+    with closing(world):
+        uncompensated.attach(world)
+        compensated.attach(world, base_pose=Pose((2., 0., 0.)), disable_gravity=True)
+        initialize(world, seed=0)
+        initial, drift, arm_ids = {}, {}, {}
+        arm_joints = set(robot.arms["arm"].joints)
+        for name in (uncompensated.name, compensated.name):
+            ir = world.asset_ir(name)
+            initial[name] = host(world.state()[name][fields.JOINT_POS]).copy()
+            drift[name] = 0.
+            indices = {j.name: i for i, j in enumerate(ir.movable_joints)}
+            position = [a.joint for a in ir.actuators if a.kind == "position"]
+            assert arm_joints <= set(position)
+            arm_ids[name] = [indices[j] for j in robot.arms["arm"].joints]
+            world.set_actuator_targets(name, "position", initial[name][:, [indices[j] for j in position]])
+        ticks = round(.2 / world.world_timestep)
+        record_property("hold_ticks", ticks)
+        record_property("tick_s", world.world_timestep)
+        for _ in range(ticks):
+            world.step()
+            state = world.state()
+            for name, q0 in initial.items():
+                ids = arm_ids[name]
+                error = abs(host(state[name][fields.JOINT_POS])[:, ids] - q0[:, ids]).max()
+                assert np.isfinite(error), f"Nonfinite joint positions for {name}"
+                drift[name] = max(drift[name], float(error))
+        for name, radians in drift.items():
+            record_property(f"{name}_max_arm_drift_rad", radians)
+        assert drift["uncompensated"] > 1e-4, drift
+        assert drift["compensated"] < .2 * drift["uncompensated"], drift

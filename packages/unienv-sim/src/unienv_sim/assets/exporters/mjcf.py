@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "17"  # retain portable position keyframes through mesh repair
+    version = "18"  # author portable gravity compensation
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -161,6 +161,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             body = parent.add_body(name=prefix + link.name, pos=frame.position, quat=frame.quat)
         bodies[link.name] = body
         if out.physics and body != spec.worldbody:
+            body.gravcomp = link.gravity_compensation
             if link.inertial:
                 inertial = link.inertial
                 principal, axes = np.linalg.eigh(tensor(inertial.inertia))
