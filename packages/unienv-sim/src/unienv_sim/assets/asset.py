@@ -33,7 +33,7 @@ from .convert import (AssetError, Diagnostic, ExportResult, LossReport,
 from .ir import AssetIR, Mesh
 from .manifest import AssetManifest, ResolvedAssetSource, _ASSET_SCHEME
 from .mesh_options import MeshImport
-from .overrides import AssetOverrides, apply_overrides, merge_overrides
+from .overrides import AssetOverrides, apply_overrides, disables_colliders, merge_overrides
 
 if TYPE_CHECKING:
     from .composition import Composition, CompositionHandle, PartInterface
@@ -1120,6 +1120,10 @@ class AssetHandle:
         accepted = self._targets()
         convert = self._material_forces_conversion or (
             self._resolve_authored_materials and target not in self._preserve_native_material_formats)
+        if self.role == "physics" and disables_colliders(self.overrides):
+            # MJCF adapters can mask native colliders without replacing the
+            # source. Other transports must materialize the edited IR.
+            convert |= not (target == "mjcf" and self._verbatim(True, target))
         return bool(not convert and target and not proxy and target == _format(path)
                     and (not accepted or target in accepted))
 

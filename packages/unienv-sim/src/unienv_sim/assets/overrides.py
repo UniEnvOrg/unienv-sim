@@ -119,6 +119,11 @@ class AssetOverrides:
         return decode(data, cls)
 
 
+def disables_colliders(overrides: AssetOverrides) -> bool:
+    """Whether an authored collision-only rule can remove native contact shapes."""
+    return any(rule.collision_only and rule.enabled is False for rule in overrides.geoms.values())
+
+
 def _static(patch, *exclude):
     return {f.name: value for f in fields(patch)
             if f.name not in exclude and (value := getattr(patch, f.name)) is not None and not isinstance(value, Dist)}

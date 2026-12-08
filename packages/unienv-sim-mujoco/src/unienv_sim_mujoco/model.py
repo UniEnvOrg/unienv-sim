@@ -419,6 +419,22 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
                 after = apply_overrides(before, handle.overrides)[0]
                 apply_composition_overrides(child, before, after, handle.overrides)
             _check_composite(child, handle, backend, path=path, transport_losses=handle.loss("mjcf").entries)
+        elif handle.native:
+            from unienv_sim.assets.overrides import apply_overrides, disables_colliders
+
+            if disables_colliders(handle.overrides):
+                before = handle.unpatched_part_ir()
+                after = apply_overrides(before, handle.overrides)[0]
+                removed = ({geom.name for link in before.links for geom in link.collisions} -
+                           {geom.name for link in after.links for geom in link.collisions})
+                # Keep geometry, inertia and any same-named visual. Explicit
+                # pairs can bypass contact masks, so remove those as well.
+                for geom in child.geoms:
+                    if geom.name in removed:
+                        geom.contype = geom.conaffinity = 0
+                for pair in tuple(child.pairs):
+                    if pair.geomname1 in removed or pair.geomname2 in removed:
+                        child.delete(pair)
     part.generated_geom_names = path is not None and path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")

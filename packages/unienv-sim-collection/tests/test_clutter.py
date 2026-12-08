@@ -16,8 +16,7 @@ from unienv_sim_collection.objects import ObjectSet
 from unienv_sim_collection.scenes import Clutter, Footprint, Region, VisualProps
 
 
-@pytest.fixture
-def objects(tmp_path, monkeypatch):
+def _objects(tmp_path, monkeypatch, *, native_mjcf=False):
     monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(tmp_path))
     monkeypatch.setenv("UNIENV_SIM_ASSETS_POLICY", "public-only")
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
@@ -27,12 +26,20 @@ def objects(tmp_path, monkeypatch):
         part.mkdir(parents=True)
         (part / "package.json").write_text(json.dumps({"id": pkg, "version": "1.0.0", "licenses": {"**": "MIT"},
             "metadata": {"obb": [[.02, -.01, 0], [x, y, .04], [1, 0, 0, 0]], "radius": np.hypot(x, y) / 2}}))
-        (part / "manifest.json").write_text('{"sources":{"*":"model.urdf"}}')
-        (part / "model.urdf").write_text(f'<robot name="box"><link name="base">'
-            '<inertial><mass value=".05"/><inertia ixx=".001" ixy="0" ixz="0" iyy=".001" iyz="0" izz=".001"/></inertial>'
-            f'<visual name="shape"><origin xyz=".02 -.01 0"/><geometry><box size="{x} {y} .04"/></geometry></visual>'
-            f'<collision name="shape"><origin xyz=".02 -.01 0"/><geometry><box size="{x} {y} .04"/></geometry></collision>'
-            '</link></robot>')
+        if native_mjcf and i == 0:
+            # Match native GSO-style MJCF transport and exercise a shared
+            # visual/collider on the verbatim path.
+            (part / "manifest.json").write_text('{"sources":{"*":"model.xml"}}')
+            (part / "model.xml").write_text('<mujoco model="box"><worldbody><body name="base"><freejoint/>'
+                f'<geom name="shape" pos=".02 -.01 0" size="{x/2} {y/2} .02" type="box" mass=".05"/>'
+                '</body></worldbody></mujoco>')
+        else:
+            (part / "manifest.json").write_text('{"sources":{"*":"model.urdf"}}')
+            (part / "model.urdf").write_text(f'<robot name="box"><link name="base">'
+                '<inertial><mass value=".05"/><inertia ixx=".001" ixy="0" ixz="0" iyy=".001" iyz="0" izz=".001"/></inertial>'
+                f'<visual name="shape"><origin xyz=".02 -.01 0"/><geometry><box size="{x} {y} .04"/></geometry></visual>'
+                f'<collision name="shape"><origin xyz=".02 -.01 0"/><geometry><box size="{x} {y} .04"/></geometry></collision>'
+                '</link></robot>')
     return ObjectSet.from_catalog("fixture")
 
 
@@ -69,7 +76,8 @@ def _write_counter(world, monkeypatch):
 
 
 @pytest.mark.b7
-def test_clutter_reset(objects, collection_backend, monkeypatch, record_property):
+def test_clutter_reset(tmp_path, collection_backend, monkeypatch, record_property):
+    objects = _objects(tmp_path, monkeypatch)
     heading = .6
     region = Region(Pose((.2, -.1, .5), (cos(heading/2), 0., 0., sin(heading/2))), (.95, .7))
     avoid = Footprint((.2, -.1), (.08, .06), .17)
@@ -137,7 +145,8 @@ def test_clutter_reset(objects, collection_backend, monkeypatch, record_property
 
 
 @pytest.mark.b7
-def test_visual_props(objects, collection_backend, monkeypatch, record_property):
+def test_visual_props(tmp_path, collection_backend, monkeypatch, record_property):
+    objects = _objects(tmp_path, monkeypatch, native_mjcf=True)
     with closing(_world(collection_backend, 4)) as world:
         # Props accompany a physics scene; MJX cannot scan a zero-DoF model.
         world.scene.add_object(objects.spec(0, "physical_anchor", pose=Pose((2., 2., 1.))))
@@ -148,6 +157,14 @@ def test_visual_props(objects, collection_backend, monkeypatch, record_property)
             for name in ('prop0', 'prop1', 'prop2'):
                 ir = world.asset_ir(name)
                 assert not any(link.collisions for link in ir.links) and any(link.visuals for link in ir.links)
+                if collection_backend in ("mujoco", "mjwarp", "mjx"):
+                    model = world._host  # compiled native model, not just the patched IR
+                    prefix = world._ordinary[name].prefix
+                    geoms = [i for i in range(model.ngeom) if model.geom(i).name.startswith(prefix)]
+                    # The headless MJX physics model can discard noncontact
+                    # visuals; a missing geom is also collision-free there.
+                    assert geoms or collection_backend == "mjx"
+                    assert not np.any(model.geom_contype[geoms] | model.geom_conaffinity[geoms])
             writes = _write_counter(world, monkeypatch)
             env.reset()
             assert len(writes) == 1
