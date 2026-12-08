@@ -122,3 +122,19 @@ def test_unequal_portable_restitution_mixes_max(floor_e, ball_e):
         assert world.state()['impact']['root_twist'][0, 2] == pytest.approx(max(floor_e, ball_e), abs=.025)
     finally:
         world.close()
+
+
+def test_mjcf_export_reports_replacement_of_authored_impedance(tmp_path):
+    from dataclasses import replace
+    import mujoco
+
+    ir = _body('impact', Sphere(.1), authored=.8).asset.ir
+    link, = ir.links
+    geom, = link.collisions
+    contact = replace(geom.contact, backends={'mujoco': {'solimp': (.9, .95, .01, .5, 2.)}})
+    ir = replace(ir, links=(replace(link, collisions=(replace(geom, contact=contact),)),))
+    exported = Asset(ir).export('mjcf', tmp_path, role='physics')
+    assert any(e.feature == 'contact_parameter' and 'mujoco.solimp replaced' in e.detail
+               for e in exported.loss.entries)
+    native = mujoco.MjModel.from_xml_path(str(exported.path))
+    np.testing.assert_allclose(native.geom_solimp[0], [.995, .995, .001, .5, 2.])
