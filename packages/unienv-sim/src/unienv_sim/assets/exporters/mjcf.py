@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "18"  # author portable gravity compensation
+    version = "19"  # author actuator-routed gravity compensation and its clamp
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -227,6 +227,8 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             else:
                 scalar = j.type in ("revolute", "continuous", "prismatic")
                 kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
+                if j.actuator_gravity_compensation:
+                    kwargs["actgravcomp"] = True
                 if j.type != "floating":
                     kwargs["pos"] = getattr(j, "pivot", (0.,)*3)
                 if j.limits:
@@ -246,7 +248,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                         if effort == 0.:
                             effort = 1e-10
                             out.loss("joint_effort_limit", j.name, "zero effort clamp represented as ±1e-10", "approximated")
-                        kwargs.update(actfrclimited=True, actfrcrange=(-effort, effort))
+                        kwargs.update(actfrclimited=True, actfrcrange=j.limits.effort_range or (-effort, effort))
                     if j.limits.velocity is not None:
                         out.loss("joint_velocity_limit", j.name, "no passive joint velocity limit in MJCF")
                 body.add_joint(name=prefix+j.name, type=joint_types[j.type], damping=j.damping,

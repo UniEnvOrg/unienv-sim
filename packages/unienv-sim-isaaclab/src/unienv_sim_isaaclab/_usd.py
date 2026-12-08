@@ -542,6 +542,12 @@ def _author_gravity(consumer, ir, links, prims, disable_gravity, *, newton):
                     attr.Set(False)
         settings = ((prim, 1.) for prim in prims if prim.HasAPI(UsdPhysics.RigidBodyAPI))
     else:
+        for joint in ir.joints:
+            if joint.actuator_gravity_compensation:
+                reason = ("Newton's imported drive does not preserve the joint's actuator force clamp"
+                          if newton else "PhysX only supports disabling gravity on a body")
+                refuse(consumer, "physics.isaac.gravity_compensation.unsupported", joint.name,
+                       f"{consumer}: {joint.name} requests actuator-routed gravity compensation; {reason}")
         settings = ((links[link.name], link.gravity_compensation) for link in ir.links if link.gravity_compensation)
     for prim, compensation in settings:
         if newton:

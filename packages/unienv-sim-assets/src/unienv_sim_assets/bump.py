@@ -121,7 +121,7 @@ def _kinematic_changes(a, b):
 
 
 def _dynamics_changes(a, b, tolerance):
-    keys = ("damping", "friction", "armature", "default_position")
+    keys = ("damping", "friction", "armature", "default_position", "actuator_gravity_compensation")
     for before, after in zip(a.links, b.links):
         yield from _scalar_changes(before.inertial, after.inertial, tolerance, f"{before.name}.inertial")
         yield from _scalar_changes(before.gravity_compensation, after.gravity_compensation, tolerance,
@@ -134,7 +134,7 @@ def _dynamics_changes(a, b, tolerance):
     for j, k in zip(a.joints, b.joints):
         for key in keys:
             yield from _scalar_changes(getattr(j, key), getattr(k, key), tolerance, f"{j.name}.{key}")
-        for key in ("effort", "velocity", "planning_velocity"):
+        for key in ("effort", "velocity", "planning_velocity", "effort_range"):
             yield from _scalar_changes(getattr(j.limits, key, None), getattr(k.limits, key, None),
                                        tolerance, f"{j.name}.limits.{key}")
     for field in ("actuators", "tendons", "keyframes", "default_keyframe"):

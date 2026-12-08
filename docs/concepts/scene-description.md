@@ -39,8 +39,11 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 Set `RobotSpec(..., disable_gravity=True)` or `ObjectSpec(..., disable_gravity=True)` to cancel gravity on that
 entity without changing scene gravity. An `Embodiment` also accepts `disable_gravity=True` in `robot_spec()` or
 `attach()`. The setting is fixed at build time, not sampled per environment. The default `False` leaves asset-authored
-gravity settings alone. MJCF `gravcomp` is carried in asset IR per link. PhysX supports full cancellation only;
-Genesis supports a uniform coefficient across an entity. Authored values those backends cannot represent are refused.
+gravity settings alone. MJCF `gravcomp` is carried per link in asset IR and through USD export. PhysX supports full
+cancellation only, and Genesis supports a uniform coefficient across an entity. MuJoCo, MJWarp and MJX also preserve
+MJCF `actuatorgravcomp` and its joint force clamp. Genesis and the Isaac backends refuse that routing because their
+adapter paths cannot preserve the clamp. The explicit entity switch always requests full cancellation, bypassing any
+authored actuator routing.
 
 On MuJoCo, MuJoCo Warp and Genesis, use one positive uniform `ObjectSpec.scale` per object (or slot choice):
 `2.0` and `(2.0, 2.0, 2.0)` are equivalent. Anisotropic scale is not supported. The factor resizes both the visuals and

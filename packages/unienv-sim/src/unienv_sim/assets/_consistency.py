@@ -63,7 +63,7 @@ def compare_cached(expected, actual, joint_map=None, body_map=None, *, physics=T
 
     try:
         # Bump the schema when comparison rules or FK semantics change.
-        key = json.dumps((1, expected.to_dict(), actual.to_dict(), joint_map, body_map, physics),
+        key = json.dumps((2, expected.to_dict(), actual.to_dict(), joint_map, body_map, physics),
                          sort_keys=True, separators=(",", ":"), allow_nan=False)
         file = cache.entry(cache.cache_dir("consistency"), key)
         data = cache.read(file)
@@ -128,7 +128,10 @@ def compare_structure(expected, actual, joint_map=None, body_map=None, *, physic
         if not close(va, vb):
             add("joint_limits", j.name, "position limits", va, vb, obj=j, tolerance=tolerance(1e-7))
         if physics:
-            for field in ("effort", "velocity"):
+            if j.actuator_gravity_compensation != other.actuator_gravity_compensation:
+                add("actuator_gravity_compensation", j.name, "actuator gravity compensation",
+                    j.actuator_gravity_compensation, other.actuator_gravity_compensation, obj=j)
+            for field in ("effort", "velocity", "effort_range"):
                 va, vb = getattr(a, field, None), getattr(b, field, None)
                 if va != vb and (va is None or vb is None or not close(va, vb)):
                     add(f"joint_{field}_limit", j.name, f"{field} limits", va, vb, obj=j, tolerance=tolerance(1e-7))
@@ -136,7 +139,11 @@ def compare_structure(expected, actual, joint_map=None, body_map=None, *, physic
         for link in expected.links:
             if link.name not in links:
                 continue
-            a, b = link.inertial, links[link.name].inertial
+            other = links[link.name]
+            if not close(link.gravity_compensation, other.gravity_compensation):
+                add("gravity_compensation", link.name, "gravity compensation", link.gravity_compensation,
+                    other.gravity_compensation, obj=link, tolerance=tolerance(1e-7))
+            a, b = link.inertial, other.inertial
             if (a is None) != (b is None):
                 add("inertia", link.name, "inertial presence", a is not None, b is not None, obj=link)
             if a is None or b is None:

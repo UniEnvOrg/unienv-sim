@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "7"
+    version = "8"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -50,6 +50,8 @@ def write(out):
     xml = ET.Element("robot", name=ir.name)
     for link in ir.links:
         top = ET.SubElement(xml, "link", name=link.name)
+        if out.physics and link.gravity_compensation:
+            out.loss("gravity_compensation", link.name, "URDF has no body gravity compensation")
         if out.physics and (link.inertial or link.collisions):
             inertial = ET.SubElement(top, "inertial")
             authored = link.inertial
@@ -116,6 +118,8 @@ def write(out):
 
     changed_slices = []
     for j in ir.joints:
+        if out.physics and j.actuator_gravity_compensation:
+            out.loss("actuator_gravity_compensation", j.name, "URDF has no actuator-routed gravity compensation")
         if j.type != "fixed" and changed_slices:
             out.loss("joint_layout" if out.physics else "render_joint_projection", j.name,
                      "joint slices shifted after spherical joints encoded as floating: "
