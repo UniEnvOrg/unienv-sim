@@ -17,7 +17,9 @@ from unienv_sim_collection.tasks import ObjectRelocateTask, ReachTask
 
 
 def _world(backend):
-    spec = SceneSpec(.02, physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    # The held-block fixture can exceed MJWarp's default constraint capacity.
+    opts = {"mjwarp": {"adapter": {"njmax": 256}}} if backend == "mjwarp" else {}
+    spec = SceneSpec(.02, physics=PhysicsSpec(gravity=(0., 0., 0.), backends=opts))
     return make_world(spec, physics=backend, num_envs=2,
                       device=None if backend == "mujoco" else "cuda:0", seed=3705)
 
