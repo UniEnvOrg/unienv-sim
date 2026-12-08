@@ -76,7 +76,7 @@ def test_render_chunks_use_negotiated_frame_limit():
     with RemoteServer(max_frame_size=4096) as server, server.connect() as client:
         assert client.max_frame_size == 4096
         renderer = _Remote()
-        renderer._session = SimpleNamespace(client=client)
+        renderer._session = SimpleNamespace(check=lambda: client)
         renderer._cameras = {'camera': SimpleNamespace(resolution=(24, 24))}
         renderer.batch_size = 5
         request = {'camera': {'rgb': None}}
@@ -92,6 +92,60 @@ def test_render_chunks_use_negotiated_frame_limit():
         result = renderer._render_chunks(request, mask, draw)
         assert masks == [[0, 2], [3]]
         np.testing.assert_array_equal(result['camera']['rgb'], source[mask])
+
+
+@pytest.mark.parametrize("failed", [False, True])
+def test_render_preserves_session_error(failed):
+    from unienv_sim.remote.launch import HostCallUncertain, Session
+    from unienv_sim.remote.proxy import _Remote
+
+    renderer = _Remote()
+    session = renderer._session = Session.__new__(Session)
+    session.client = session.process = session.container = session.log = session.directory = None
+    session.failure = "host failed during a call" if failed else None
+    error = HostCallUncertain if failed else ConnectionError
+    message = session.failure or "This simulator host is closed"
+    # Fail with the normal session error before inspecting the camera request.
+    with pytest.raises(error, match=message):
+        renderer.render({"camera": {"rgb": None}})
+
+
+@pytest.mark.parametrize("selected", [[2], [0, 2]])
+def test_render_chunks_split_individually_fitting_cameras_and_sync_once(monkeypatch, selected):
+    from types import SimpleNamespace
+
+    from unienv_sim.remote.proxy import RemoteRenderer
+
+    renderer = RemoteRenderer.__new__(RemoteRenderer)
+    renderer.batch_size = 3
+    renderer._session = SimpleNamespace(check=lambda: SimpleNamespace(max_frame_size=5000))
+    renderer._cameras = {cam: SimpleNamespace(resolution=(24, 24)) for cam in ("left", "right")}
+    renderer._sync_fields = None
+    request = {cam: {"rgb": None, "depth": None} for cam in renderer._cameras}
+    mask = np.isin(np.arange(renderer.batch_size), selected)
+    state = {"source": np.array(selected)}
+    calls = []
+
+    def call(op, req, rows=None, *payload, **kwargs):
+        if rows is None:
+            rows = kwargs["mask"]
+        calls.append((op, tuple(req), np.flatnonzero(rows).tolist()))
+        if op == "render_synced":
+            assert payload[0] is state and payload[1] is mask
+        (camera,) = req
+        ids = np.flatnonzero(rows)
+        rgb = (ids + (10 if camera == "right" else 0)).astype(np.uint8)
+        return {camera: {"rgb": np.broadcast_to(rgb[:, None, None, None], (len(ids), 24, 24, 3)),
+                         "depth": np.broadcast_to(ids.astype(np.float32)[:, None, None], (len(ids), 24, 24))}}
+
+    monkeypatch.setattr(renderer, "_call", call)
+    result = renderer.render_synced(state, request, mask=mask)
+    expected = [("render", (cam,), [row]) for cam in request for row in selected]
+    expected[0] = ("render_synced", *expected[0][1:])
+    assert calls == expected
+    np.testing.assert_array_equal(result["left"]["rgb"][:, 0, 0, 0], selected)
+    np.testing.assert_array_equal(result["right"]["rgb"][:, 0, 0, 0], np.array(selected) + 10)
+    assert result["right"]["depth"].shape == (len(selected), 24, 24)
 
 
 @pytest.mark.hosting

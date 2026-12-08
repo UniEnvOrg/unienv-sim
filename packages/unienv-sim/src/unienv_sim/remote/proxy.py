@@ -110,34 +110,46 @@ class _Remote:
         return self._call("render", requests, mask=mask)
 
     def _render_chunks(self, requests, mask, draw):
-        # Size raw image data against the negotiated ceiling, leaving room for
-        # framing and metadata. Typical replies keep their direct wire buffers.
-        sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
-        row_bytes = sum(prod(self._cameras[cam].resolution) * sum(sizes.get(k, 4) for k in outputs)
-                        for cam, outputs in requests.items())
-        ceiling = self._session.client.max_frame_size
+        ceiling = self._session.check().max_frame_size
+        # Leave room for framing and metadata. Ordinary replies still use one
+        # call and retain their direct wire buffers.
         limit = ceiling - ceiling // 16
-        if not row_bytes or row_bytes * self.batch_size <= limit:
+        sizes = {"rgb": 3, "rgb_debug": 3, "normals": 12}
+        row_sizes = {cam: prod(self._cameras[cam].resolution) * sum(sizes.get(k, 4) for k in outputs)
+                     for cam, outputs in requests.items()}
+        per_row = sum(row_sizes.values())
+        if per_row * self.batch_size <= limit:
             return draw(requests, mask)
         ids = mask_ids(None if mask is None else to_numpy(mask), self.batch_size)
-        if row_bytes * len(ids) <= limit:
+        if per_row * len(ids) <= limit:
             return draw(requests, mask)
-        take = limit // row_bytes
-        if take == 0:
-            raise ValueError("A single camera row exceeds the remote frame limit; request fewer outputs per call")
-        batch_mask = np.zeros(self.batch_size, dtype=bool)
-        result = None
-        for lo in range(0, len(ids), take):
-            hi = min(lo + take, len(ids))
-            batch_mask[ids[lo:hi]] = True
-            frame = draw(requests, batch_mask)
-            if result is None:
-                result = {cam: {key: np.empty((len(ids), *a.shape[1:]), dtype=a.dtype)
-                                for key, a in images.items()} for cam, images in frame.items()}
-            for cam, images in frame.items():
+        # Reject before any draw (or render_synced scene update) if an
+        # individual camera cannot fit, not just a combined camera group.
+        for camera, size in row_sizes.items():
+            if size > limit:
+                raise ValueError(f"A single camera row exceeds the remote frame limit ({camera!r}); "
+                                 "request fewer outputs per call")
+        result = {}
+        for camera, outputs in requests.items():
+            request = {camera: outputs}
+            size = row_sizes[camera]
+            if size * len(ids) <= limit:
+                result.update(draw(request, mask))
+                continue
+            take = limit // size
+            batch_mask = np.zeros(self.batch_size, dtype=bool)
+            joined = None
+            for lo in range(0, len(ids), take):
+                hi = min(lo + take, len(ids))
+                batch_mask[ids[lo:hi]] = True
+                images = draw(request, batch_mask)[camera]
+                if joined is None:
+                    joined = {key: np.empty((len(ids), *arr.shape[1:]), dtype=arr.dtype)
+                              for key, arr in images.items()}
                 for key, arr in images.items():
-                    result[cam][key][lo:hi] = arr
-            batch_mask[ids[lo:hi]] = False
+                    joined[key][lo:hi] = arr
+                batch_mask[ids[lo:hi]] = False
+            result[camera] = joined
         return result
 
     def update_scene(self, sample, mask=None):

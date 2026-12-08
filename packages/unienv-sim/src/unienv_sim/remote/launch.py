@@ -165,8 +165,10 @@ class Session:
     def check(self):
         if self.failure is not None:
             raise HostCallUncertain(self.failure)
-        if self.client is None:
+        client = self.client
+        if client is None:
             raise ConnectionError("This simulator host is closed")
+        return client
 
     def call(self, op, *args, **kwargs):
         self.check()
