@@ -186,7 +186,7 @@ def _run(args):
     return int(bool(failed or interrupted or (args.require_coverage and (incomplete or excluded))))
 
 
-def _run_asset(tmp, config, host_env):
+def _run_asset(tmp, config, host_env, *, worker_python=None):
     from contextlib import ExitStack
 
     path, backend, timeout = config['path'], config['backend'], config['timeout']
@@ -210,7 +210,7 @@ def _run_asset(tmp, config, host_env):
                 stack.callback(host.close)
                 config = {**config, 'address': host.address}
             request.write_text(json.dumps(config))
-            command = [sys.executable, '-m', 'unienv_sim.assets._parity_runner', '--owner', str(os.getpid()),
+            command = [worker_python or sys.executable, '-m', 'unienv_sim.assets._parity_runner', '--owner', str(os.getpid()),
                        str(request), str(result)]
             with (tmp / 'worker.log').open('w+b') as log:
                 try:

@@ -189,6 +189,19 @@ def _read_progress(path, commit, backend, inputs):
     return rows
 
 
+def python_paths(values, backends):
+    paths = {}
+    for value in values:
+        backend, sep, executable = value.partition('=')
+        path = Path(executable).expanduser()
+        if (not sep or backend not in backends or backend in paths or not path.is_absolute()
+                or not path.is_file() or not os.access(path, os.X_OK)):
+            raise ValueError(f'Expected one BACKEND=/absolute/executable per selected backend, got {value!r}')
+        # Keep the configured path rather than resolving the environment's link.
+        paths[backend] = str(path)
+    return paths
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--out-dir', type=Path, required=True, help='output directory for this exact sweep plan')
@@ -197,6 +210,8 @@ def main():
     cli.add_argument('--package', type=Path, action='append', default=[])
     cli.add_argument('--pattern', action='append', default=[])
     cli.add_argument('--backends', nargs='+', choices=BACKENDS, default=BACKENDS)
+    cli.add_argument('--worker-python', action='append', default=[], metavar='BACKEND=PATH',
+                     help='run this backend in a dedicated interpreter; inherit the supervisor if omitted')
     cli.add_argument('--host-python', action='append', default=[], metavar='BACKEND=PATH')
     cli.add_argument('--gpu-index', type=int)
     cli.add_argument('--timeout', type=float, default=180.)
@@ -212,7 +227,11 @@ def main():
         os.environ.setdefault('OMNI_KIT_ACCEPT_EULA', 'YES')  # Approved for this verification launcher.
         if os.environ['OMNI_KIT_ACCEPT_EULA'].upper() != 'YES':
             cli.error('Kit is selected but NVIDIA’s EULA was explicitly declined')
-    hosted = dict(value.split('=', 1) for value in args.host_python)
+    try:
+        hosted = python_paths(args.host_python, args.backends)
+        workers = python_paths(args.worker_python, args.backends)
+    except ValueError as exc:
+        cli.error(str(exc))
     if {'isaaclab', 'isaaclab-newton'} & set(args.backends) - hosted.keys():
         cli.error('Provide an explicit --host-python for each Isaac backend')
     scope, limit = cgroup()
@@ -240,7 +259,7 @@ def main():
     plan = dict(commit=commit, backends=args.backends, inputs=inputs, source_revisions=sources,
                 manifest_sha256=manifests, command=sys.argv, python=sys.executable,
                 settings=dict(gpu=args.gpu_index, samples=args.samples, timeout=args.timeout, seed=args.seed,
-                              visuals=args.visuals, hosts=hosted, host_memory_bytes=limit))
+                              visuals=args.visuals, hosts=hosted, workers=workers, host_memory_bytes=limit))
     status = 0
     from unienv_sim.assets.cache_store import cache_home
 
@@ -266,7 +285,10 @@ def main():
                 card = probe()[gpu]
                 os.environ.update(card.environment())
             with reservation(gpu, Path(tmp)) as (keeper, free):
-                runner._run_asset = measured_pair(primary_run, scope, limit, gpu, keeper, free, commit)
+                def run_pair(tmp, cfg, host_env):
+                    return primary_run(tmp, cfg, host_env, worker_python=workers.get(backend))
+
+                runner._run_asset = measured_pair(run_pair, scope, limit, gpu, keeper, free, commit)
                 # The plan fixes the expected sources before switching cwd.
                 runner._files = lambda _: inputs
                 args_json = argparse.Namespace(**vars(args))

@@ -41,3 +41,16 @@ def test_only_a_single_revision_and_ordered_prefix_can_be_resumed(tmp_path):
     save(rows, commit='other')
     with pytest.raises(ValueError, match='refusing changed, mixed-revision'):
         sweep._read_progress(path, 'commit', 'mujoco', inputs)
+
+
+def test_backend_worker_paths_are_checked_without_resolving_environment_links(tmp_path):
+    import sys
+
+    python = tmp_path / 'env' / 'python'
+    python.parent.mkdir()
+    python.symlink_to(sys.executable)
+    assert sweep.python_paths([f'genesis={python}'], ['genesis', 'mjx']) == {'genesis': str(python)}
+    for bad in (['genesis=python'], ['genesis=/not-an-interpreter'], [f'mujoco={python}'],
+                [f'genesis={python}'] * 2):
+        with pytest.raises(ValueError, match='Expected one BACKEND'):
+            sweep.python_paths(bad, ['genesis', 'mjx'])
