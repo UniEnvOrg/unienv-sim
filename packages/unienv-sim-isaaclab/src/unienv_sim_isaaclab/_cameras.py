@@ -473,13 +473,10 @@ class CameraPass:
         if self.splats and "rgb" in outputs:
             import warp as wp
 
-            xp = w.backend
-            shape_ids = wp.to_torch(camera._render_data.outputs.shape_index_image)[:, 0]
-            # take supports wide unsigned storage; Torch advanced indexing does not.
-            chosen = shape_ids[select] if isinstance(select, slice) else xp.take(shape_ids, select, axis=0)
-            index = xp.astype(chosen, xp.int64)
+            # Signed storage avoids take's per-frame normalization and preserves the -1 miss sentinel.
+            index = wp.to_torch(camera._render_data.outputs.shape_index_image).view(torch.int32)[select, 0].long()
             gaussian_hit = (index >= 0) & (index < len(gaussian_shapes))
-            gaussian_hit &= gaussian_shapes[xp.clip(index, 0, len(gaussian_shapes) - 1)]
+            gaussian_hit &= gaussian_shapes[index.clamp(0, len(gaussian_shapes) - 1)]
         valid = depth = None
         if {"rgb", "depth", "normals"}.intersection(outputs):
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
