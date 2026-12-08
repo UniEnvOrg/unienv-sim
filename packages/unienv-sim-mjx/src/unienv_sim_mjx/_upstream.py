@@ -24,7 +24,7 @@ def derived_data(data, key):
     """
     if not _supported_data_layout():
         raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.0.1")
-    if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "ten_J"}:
+    if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "efc_type", "efc_D", "efc_pos", "efc_frictionloss", "ten_J"}:
         raise UnienvSimError(f"mjx: no verified accessor for derived field {key!r}")
     if key != "cfrc_int" and data.impl.value != "jax":
         raise UnienvSimError(f"mjx: {key!r} is only verified for JAX derived data")
@@ -103,7 +103,10 @@ def audit_active_contacts(data):
     from mujoco import mjtConstraint
     from ._jax import jax
 
-    kind, jac = (data_field(data, key) for key in ('efc_type', 'efc_J'))
+    try:
+        kind, jac = (data_field(data, key) for key in ('efc_type', 'efc_J'))
+    except (AttributeError, UnienvSimError):
+        return None
     if jac.size > 1024**2:
         return None
     kinds, jacobian = jax.device_get((kind, jac))

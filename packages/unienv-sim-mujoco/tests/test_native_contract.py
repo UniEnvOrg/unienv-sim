@@ -343,6 +343,8 @@ def test_attached_mesh_fit_preserves_child_compiler_and_frame(tmp_path):
         np.testing.assert_allclose(got.size, expected.size, atol=1e-12)
         np.testing.assert_allclose(got.pos, expected.pos, atol=1e-12)
         assert abs(got.quat @ expected.quat) == pytest.approx(1.)
+    finally:
+        world.close()
 
 
 @pytest.mark.parametrize('vertices', [6, 11])

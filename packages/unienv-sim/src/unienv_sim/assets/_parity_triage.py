@@ -119,7 +119,8 @@ def classify_build(backend, detail, *, imported=True):
         return 'unexplained'  # Import exclusions require source evidence, not exception text.
     if backend == 'mjx':
         if ('collisions not implemented' in text or 'scan across model with zero dofs unsupported' in text
-                or ('cannot lower composed scene to the jax implementation' in text
+                or (("cannot lower composed scene to impl='jax'" in text
+                      or 'cannot lower composed scene to the jax implementation' in text)
                     and ('non-finite normals in the upstream mjx mesh cooker:' in text
                          or ('mjtrn_body:' in text and 'not supported' in text)
                          or ('margin/gap not implemented' in text
