@@ -42,6 +42,12 @@ Both portable solvers bound the solution by the joint limits intersected with th
 
 By default the controller drives the position-actuated movable ancestors of the requested links, minus the gripper joints, and commands their actuators in canonical actuator order. Pass `joints=[...]` to choose a subset. Every controlled joint must be scalar and have a position actuator.
 
+## A gripper without an arm
+
+Use the asset-library mount part `robots/parts/mounts/floating_6dof` as the root of a `Composition`, and attach the EEF’s `mount` to its `child` frame. Place the composed robot with `RobotSpec(..., base_pose=..., fixed_base=True)`. The stage has no visual or collision geometry. Its six moving links have small positive mass and inertia, so the joint drives, downstream payload, and contact forces are simulated normally.
+
+Command the position actuators `x`, `y`, `z` (metres in the base frame) and `roll`, `pitch`, `yaw` (radians about successive **local** X, Y, and Z axes), or use `EEFPoseController` on the mounted EEF’s TCP. The authored travel is ±0.5 m on each linear axis, ±π on roll and yaw, and ±1.45 rad on pitch, inside the Euler singularities. For a different payload or timestep, retune the native defaults with `AssetOverrides` just as you would for an arm.
+
 ## Measurements
 
 [Control Validation](../design/control-validation.md) reports tracking of circles, lines and orientation sweeps on the reference backend and on MuJoCo with PD, gravity and contacts, for the FR3 and other arms and hands, with the commands to reproduce them. The conformance kit runs the same contract and a short tracking probe on every physics backend.
