@@ -1,6 +1,6 @@
 /* Asset Library cards. Colours come from the shared UniEnv theme tokens (--ue-*). */
 .md-typeset {
-  --av-stage: #c6c9cd;            /* close to the render backdrop, so placeholders match */
+  --av-stage: #aaabae;            /* the renders' background (linear .40 grey), in both themes */
   --av-ok: var(--ue-teal);
   --av-qualified: #b7791f;
   --av-refused: #8a6d9e;
@@ -8,7 +8,6 @@
   --av-radius: .7rem;
 }
 [data-md-color-scheme="slate"] .md-typeset {
-  --av-stage: #3a3e45;
   --av-qualified: #e0a84a;
   --av-refused: #b59ccc;
   --av-bad: #ef6f68;
@@ -46,8 +45,8 @@
 }
 .md-typeset .av-placeholder {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem;
-  color: color-mix(in srgb, var(--ue-ink) 55%, var(--av-stage)); font-size: .66rem;
-  background: repeating-linear-gradient(135deg, transparent 0 10px, color-mix(in srgb, var(--ue-ink) 4%, transparent) 10px 20px);
+  color: #3d4148; font-size: .66rem;
+  background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(21, 25, 31, .05) 10px 20px);
 }
 .md-typeset .av-placeholder svg { width: 1.8rem; height: 1.8rem; fill: currentColor; opacity: .55; }
 .md-typeset .av-placeholder code { background: none; border: 0; font-size: .58rem; color: inherit; opacity: .8; }
@@ -62,6 +61,7 @@
   transition: background .12s, color .12s;
 }
 .md-typeset .av-tabs button:hover { color: var(--ue-ink); background: var(--ue-panel); }
+.md-typeset .av-approx { margin-left: .15rem; font-weight: 700; color: var(--av-qualified); }
 .md-typeset .av-tabs button[aria-selected="true"] { color: var(--ue-blue); background: var(--ue-blue-soft); font-weight: 600; }
 .md-typeset .av-tabs button:focus-visible, .md-typeset .av-filters button:focus-visible, .md-typeset .av-copy:focus-visible {
   outline: 2px solid var(--ue-blue); outline-offset: 1px;

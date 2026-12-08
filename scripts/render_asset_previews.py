@@ -4,9 +4,9 @@ The store holds one still per (package content hash, renderer, render_epoch) and
 for assets with movable joints, one looping WebM per (content hash, renderer,
 render_epoch, MOTION_VERSION)::
 
-    <store>/<content hash>/<renderer>/epoch-<render_epoch>/still.webp
-    <store>/<content hash>/<renderer>/epoch-<render_epoch>/motion-v<MOTION_VERSION>.webm
-    <store>/<content hash>/<renderer>/epoch-<render_epoch>/<output>.json   (provenance)
+    <store>/<content hash>/<renderer>/epoch-<render_epoch>/env-<HDRI sha256[:12]>/still.webp
+    .../motion-v<MOTION_VERSION>.webm
+    .../<output>.json   (provenance: lighting, exposure, fallbacks, versions)
 
 An existing file is never regenerated or overwritten. Only bumping a renderer's
 ``render_epoch`` below (by hand, for a significant change to that renderer
@@ -26,6 +26,15 @@ Run it in the renderer's own environment, with the asset packages on
 ``--all`` renders each missing asset in its own subprocess. Videos need ``ffmpeg``
 with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
 asset's visual geometry over its whole motion, so it is the same for every renderer.
+
+Every renderer gets one portable studio rig through ``SceneSpec.lighting``: the
+pinned CC0 HDRI below as an invisible dome (image-based light and reflections),
+one soft key light, a uniform neutral background and a matte floor. Exposure is
+absolute: the background is a fixed fraction of the saturation luminance and the
+dome and key are scaled from the HDRI's measured mean radiance. A renderer that
+cannot realize part of the rig uses the core's reported fallback; those records
+are stored with each output and shown on the viewer tab. Download the HDRI once
+(``--hdri`` or ``UNIENV_SIM_ASSET_HDRI`` points at it; its SHA-256 is checked).
 """
 from __future__ import annotations
 
@@ -66,6 +75,16 @@ RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
 STORE_ENV = "UNIENV_SIM_ASSET_RENDERS"
+HDRI_ENV = "UNIENV_SIM_ASSET_HDRI"
+#: Pinned like any external; its digest is part of the render key.
+HDRI = {"name": "studio_small_09", "source": "https://polyhaven.com/a/studio_small_09", "license": "CC0-1.0",
+        "url": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/studio_small_09_2k.hdr",
+        "sha256": "36724313c0fc66dab126ff90f081b85a0b1ef47be65eda1417bd20b033f0573f"}
+EXPOSURE_EV100 = 9.0
+BACKGROUND = (.40, .405, .42)   # linear share of saturation (sRGB about #aaabae)
+KEY_LEVEL = .30   # share of saturation the key adds on a white diffuse surface facing it
+KEY_ANGLE_DEG, KEY_AZIMUTH_DEG, KEY_ELEVATION_DEG = 6.0, 50.0, 50.0  # azimuth relative to the camera
+FLOOR_ALBEDO = .72
 
 
 # ----------------------------------------------------------------- packages and keys
@@ -144,7 +163,18 @@ def store_root(store=None) -> Path | None:
 
 
 def render_dir(store: Path, digest: str, renderer: str) -> Path:
-    return store / digest / renderer / f"epoch-{RENDERERS[renderer].render_epoch}"
+    return store / digest / renderer / f"epoch-{RENDERERS[renderer].render_epoch}" / f"env-{HDRI['sha256'][:12]}"
+
+
+def hdri_path(value=None) -> Path:
+    """The local copy of the pinned HDRI, verified against its SHA-256."""
+    value = value or os.environ.get(HDRI_ENV)
+    if not value:
+        raise SystemExit(f"Download {HDRI['url']} and pass --hdri or set ${HDRI_ENV}")
+    path = Path(value).expanduser()
+    if sha256(path.read_bytes()).hexdigest() != HDRI["sha256"]:
+        raise SystemExit(f"{path} does not match the pinned {HDRI['name']} SHA-256")
+    return path
 
 
 def outputs(store: Path, digest: str, renderer: str, animated: bool) -> dict[str, Path]:
@@ -345,16 +375,54 @@ def framing(points):
 
 
 # ------------------------------------------------------------------------ rendering
-def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer):
-    from unienv_sim import Asset, CameraSpec, ObjectSpec, Pose, RobotSpec, SceneSpec
-    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
+def studio(hdri: Path):
+    """The shared rig and the numbers recorded with every output.
+
+    Option "studio": the HDRI as an invisible dome (image-based light and
+    reflections) behind a uniform background. A renderer that cannot hide a
+    textured dome or light from it selects "uniform-sky": a visible uniform dome
+    in the background's colour, so the background and the ambient level match
+    and only the HDRI's reflections are lost. The core picks per renderer
+    (fewest fallbacks) and reports what it approximated.
+    """
+    import numpy as np
+    from unienv_sim.scene.alternatives import Alternative, Alternatives
     from unienv_sim.scene.spec import (
         Background,
         DistantLight,
         DomeLight,
         Lighting,
-        PhysicsSpec,
+        Pose,
     )
+    from unienv_sim.world.light_texture import linear_texture
+
+    env = np.asarray(linear_texture(hdri), dtype=np.float64)[..., :3]
+    weight = np.sin((np.arange(env.shape[0]) + .5) / env.shape[0] * np.pi)[:, None]
+    mean = float(((env @ (.2126, .7152, .0722)) * weight).sum() / (weight.sum() * env.shape[1]))
+    saturation = 1.2 * 2 ** EXPOSURE_EV100  # nits that map to 1.0
+    az = np.radians(AZIMUTH_DEG + KEY_AZIMUTH_DEG)
+    el = np.radians(KEY_ELEVATION_DEG)
+    x, y, z = np.cos(el) * np.cos(az), np.cos(el) * np.sin(az), np.sin(el)  # toward the light
+    quat = np.array((1 + z, -y, x, 0.))  # rotates +Z onto that direction; the light shines along -Z
+    level = float(np.dot(BACKGROUND, (.2126, .7152, .0722)))  # the dome's share of saturation, as the sky
+    values = {"hdri": HDRI, "hdri_mean_radiance": round(mean, 4), "exposure_ev100": EXPOSURE_EV100,
+              "saturation_nits": saturation, "background_linear": BACKGROUND,
+              "dome_intensity": level * saturation / mean, "key_illuminance_lux": KEY_LEVEL * saturation * np.pi,
+              "key_angle_deg": KEY_ANGLE_DEG, "key_direction": (x, y, z), "floor_albedo": FLOOR_ALBEDO}
+    key = DistantLight("key", pose=Pose(quat=tuple(quat / np.linalg.norm(quat))),
+                       illuminance=values["key_illuminance_lux"], angle=KEY_ANGLE_DEG)
+    hdri_rig = Lighting(background=Background(color=BACKGROUND, intensity=saturation),
+                        dome=DomeLight(texture=str(hdri), intensity=values["dome_intensity"], visible=False),
+                        lights=(key,), exposure_ev100=EXPOSURE_EV100)
+    uniform = Lighting(background=None, dome=DomeLight(color=BACKGROUND, intensity=saturation, visible=True),
+                       lights=(key,), exposure_ev100=EXPOSURE_EV100)
+    return Alternatives(Alternative(100, hdri_rig, "studio"), Alternative(50, uniform, "uniform-sky")), values
+
+
+def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting):
+    from unienv_sim import Asset, CameraSpec, ObjectSpec, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, VisualGeom
+    from unienv_sim.scene.spec import PhysicsSpec
 
     base = Pose((0., 0., lift))
     if embodiment is not None:
@@ -364,24 +432,20 @@ def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer):
         robots, objects = [RobotSpec("asset", asset, base_pose=base)], []
     else:
         robots, objects = [], [ObjectSpec("asset", asset, pose=base, fixed=True)]
-    # A matte studio floor, visual only so it never touches the asset.
+    # A matte floor in the background's grey, visual only, to catch the contact shadow.
     floor = Box((40., 40., .02))
+    albedo = (*(FLOOR_ALBEDO * c / max(BACKGROUND) for c in BACKGROUND), 1.)
     floor_ir = AssetIR("floor", "base", (Link("base", visuals=(
-        VisualGeom("floor", floor, material=PBRMaterial(base_color=(.55, .56, .58, 1.), roughness=.9)),)),))
+        VisualGeom("floor", floor, material=PBRMaterial(base_color=albedo, roughness=1., metallic=0.)),)),))
     objects.append(ObjectSpec("floor", Asset(floor_ir), pose=Pose((0., 0., -.01)), fixed=True))
-    lighting = Lighting(
-        background=Background(color=(.62, .64, .67)),
-        dome=DomeLight(color=(1., 1., 1.), intensity=900., visible=False),
-        lights=(DistantLight("key", pose=Pose(quat=(0.8660254, -0.25, 0.4330127, 0.0)), illuminance=2600.),
-                DistantLight("fill", pose=Pose(quat=(0.8660254, 0.25, 0.4330127, 0.0)), illuminance=900.)),
-        exposure_ev100=9.0)
     camera = CameraSpec("preview", resolution=RESOLUTION, intrinsics=intrinsics, pose=camera_pose,
                         outputs={"rgb": renderer}, near=.01, far=100.)
     return SceneSpec(.02, robots=robots, objects=objects, cameras=[camera], lighting=lighting,
                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
 
 
-def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None) -> dict:
+def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
+               hdri: str | None = None) -> dict:
     """Render one asset with one renderer, writing only keys that do not exist yet."""
     import numpy as np
     from PIL import Image
@@ -396,9 +460,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     todo = {k: v for k, v in files.items() if not v.exists()}
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
+    lighting, studio_values = studio(hdri_path(hdri))
     pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory))
     started = time.time()
-    world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer),
+    world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
                        physics=physics or RENDERERS[renderer].physics, seed=0)
     try:
         initialize(world)
@@ -411,7 +476,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                 world.write_state({entity: {"joint_pos": q}})
             data = world.render_pipeline.render(["preview"])["preview"]
             frames.append(np.ascontiguousarray(host(data["rgb"])[0][..., :3]).astype(np.uint8))
-        meta_lighting = world.render_pipeline.output_metadata("preview", "rgb").get("lighting")
+        metadata = world.render_pipeline.output_metadata("preview", "rgb")
+        # The core's own records: the selected rig and every lighting fallback it applied.
+        meta_lighting = {"selection": metadata.get("lighting"),
+                         "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
     finally:
         world.close()
     with tempfile.TemporaryDirectory(dir=store) as scratch:
@@ -432,7 +500,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                   "render_epoch": RENDERERS[renderer].render_epoch, "motion_version": MOTION_VERSION,
                   "physics": physics or RENDERERS[renderer].physics, "frames": len(frames), "fps": FPS,
                   "resolution": RESOLUTION, "camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
-                  "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
+                  "studio": studio_values, "lighting": meta_lighting, "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(renderer)}
         for key in written:  # provenance next to each output: <output>.json
             (scratch / f"{key}.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
@@ -473,6 +541,7 @@ def main(argv=None):
     parser.add_argument("--store", help=f"render store root (default: ${STORE_ENV})")
     parser.add_argument("--physics", help="override the world that hosts the camera")
     parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
+    parser.add_argument("--hdri", help=f"local copy of the pinned HDRI (default: ${HDRI_ENV})")
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--ref", help="exact local ref of one staged package")
     what.add_argument("--all", action="store_true", help="every staged package, one subprocess each")
@@ -487,14 +556,15 @@ def main(argv=None):
             print(f"{ref:60s} {', '.join(missing) or 'complete'}")
         return 0
     if args.ref:
-        print(json.dumps(render_one(args.ref, args.renderer, store, args.ffmpeg, args.physics)), flush=True)
+        print(json.dumps(render_one(args.ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)), flush=True)
         return 0
     status = 0
     for ref, missing in plan(args.renderer, store):
         if not missing:
             continue
         cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store), "--ref", ref,
-               *(["--ffmpeg", args.ffmpeg] if args.ffmpeg else []), *(["--physics", args.physics] if args.physics else [])]
+               *(["--ffmpeg", args.ffmpeg] if args.ffmpeg else []), *(["--physics", args.physics] if args.physics else []),
+               *(["--hdri", args.hdri] if args.hdri else [])]
         rc = subprocess.run(cmd, check=False).returncode
         print(f"{ref} {args.renderer} exit={rc}", flush=True)
         status = status or rc

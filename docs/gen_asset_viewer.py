@@ -59,6 +59,9 @@ EMPTY = ("No asset package is published or staged in this build. Set `UNIENV_SIM
 FOOTER = ("Renders are made once per package content hash, renderer and renderer `render_epoch`, and never "
           "regenerated; see `scripts/render_asset_previews.py`. They are not stored in git.")
 GOOD = {"passed", "pass"}
+PLAIN = {"light.angle": "hard key shadow", "dome.texture": "HDRI reduced to ambient and a key",
+         "dome.visibility": "HDRI visible as the background", "background.color": "background colour dropped"}
+APPROXIMATE = {"approximated", "baked", "dropped", "refused"}  # "mapped" (EV100 exposure) matches exactly
 QUALIFIED = {"passed_with_approximation", "passed_with_documented_gaps", "approximated"}
 
 
@@ -181,11 +184,14 @@ def _media(package, digest, store, slug):
         files = previews.outputs(store, digest, name, animated=True) if store and digest else {}
         still, motion = files.get("still"), files.get("motion")
         active = ' aria-selected="true" tabindex="0"' if i == 0 else ' aria-selected="false" tabindex="-1"'
-        tabs.append(f'<button type="button" role="tab" id="{slug}-{i}" aria-controls="{slug}-p{i}" title="{escape(renderer.label)}"{active}>'
-                    f'{escape(renderer.tab)}</button>')
+        note = _lighting_note(still.with_suffix(".json")) if still is not None else ""
+        hover = renderer.label + (f" · {note}" if note else "")
+        mark = '<span class="av-approx" aria-hidden="true">≈</span>' if note else ""
+        tabs.append(f'<button type="button" role="tab" id="{slug}-{i}" aria-controls="{slug}-p{i}" title="{escape(hover)}"{active}>'
+                    f'{escape(renderer.tab)}{mark}</button>')
         hidden = "" if i == 0 else " hidden"
         if still is not None and still.is_file():
-            rel = MEDIA / digest / name / still.parent.name
+            rel = MEDIA / still.parent.relative_to(store)
             _copy(still, rel / still.name)
             body = (f'<img src="{_url(rel / still.name)}" loading="lazy" decoding="async" width="{previews.RESOLUTION[0]}" '
                     f'height="{previews.RESOLUTION[1]}" alt="{escape(title)} rendered with {escape(renderer.label)}">')
@@ -203,6 +209,20 @@ def _media(package, digest, store, slug):
     html = (f'<div class="av-media" data-av-media><div class="av-stage">{"".join(frames)}</div>'
             f'<div class="av-tabs" role="tablist" aria-label="Renderer">{"".join(tabs)}</div></div>')
     return html, missing
+
+
+def _lighting_note(record):
+    """Approximations the core reported when it built this renderer's lighting, if any."""
+    if not record.is_file():
+        return ""
+    lighting = json.loads(record.read_text(encoding="utf-8")).get("lighting") or {}
+    parts = []
+    if (lighting.get("selection") or {}).get("option") not in (None, "studio"):
+        parts.append("uniform sky in place of the HDRI environment")
+    for item in lighting.get("fallbacks") or []:
+        if item.get("category") in APPROXIMATE:
+            parts.append(PLAIN.get(item.get("feature"), f"{item.get('feature')}: {item.get('action')}"))
+    return "approx. lighting: " + "; ".join(dict.fromkeys(parts)) if parts else ""
 
 
 def _url(path):
