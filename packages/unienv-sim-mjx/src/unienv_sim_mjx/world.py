@@ -85,7 +85,8 @@ def _packed_count(values):
 @jax.jit
 def _device_row_ids(mask):
     size = mask.shape[0]
-    return jnp.nonzero(mask, size=size, fill_value=size)[0], jnp.count_nonzero(mask)
+    rows = jnp.arange(size, dtype=jnp.int32)
+    return jnp.sort(jnp.where(mask, rows, size)), jnp.count_nonzero(mask)
 
 
 @jax.jit
@@ -403,8 +404,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     def step_with_targets(self, commands, *, mask=None, fields=()):
         """Low-overhead physics tick with packed targets and full-batch observations.
 
-        Commands are ``(entity, kind, values, actuator_ids)``. All validation
-        finishes before publishing a new world state. This is a physics method:
+        Commands are ``(entity, kind, values, actuator_ids)``. Packed values
+        must match the mask; numeric contents are trusted. This is a physics method:
         it does not run environment nodes or recorder hooks.
         """
         commands = tuple(commands)
