@@ -338,6 +338,7 @@ _OPS = {
     "loaded_parity": _Op(Endpoint._loaded_parity, "physics"),
     "prepare": _Op(partial(_forward, "prepare"), "physics", True),
     "reload_envs": _Op(partial(_with_retained_sample, "reload_envs"), "physics", True),
+    "validate_reset_sample": _Op(partial(_with_sample, "_validate_reset_sample"), "physics"),
     "apply_reset_sample": _Op(partial(_with_retained_sample, "apply_reset_sample"), "physics", True),
     **{op: _Op(partial(_forward, op), "physics") for op in (
         "step", "state", "write_state", "set_actuator_targets", "seed_rng", "reset_envs",

@@ -164,6 +164,7 @@ class SoftScene:
         radii = {key: set() for key in configs}
         damping = {key: set() for key in configs}
         particle_bounds = {"mpm": [], "sph": []}
+        empty_mpm_bounds = []
         self._reset_mpm = {}
         hash_particles = {"pbd": 0, "sph": 0}
         for spec in world.scene.deformables:
@@ -197,8 +198,13 @@ class SoftScene:
             damping[model].add(spec.material.damping)
             if model in particle_bounds:
                 n = spec.initial_particles if spec.initial_particles is not None else len(rest.vertices)
+                bounds = _particle_bounds(rest.vertices[:n], poses)
                 if n or model == "sph":
-                    particle_bounds[model].append(_particle_bounds(rest.vertices[:n], poses))
+                    particle_bounds[model].append(bounds)
+                else:
+                    # Empty emitters locate the default grid only when there
+                    # are no active particles. They are not stencil inputs.
+                    empty_mpm_bounds.append(bounds)
                 if n and physics and model == "mpm" and spec.resample_on == "reset" and isinstance(spec.pose, Dist):
                     self._reset_mpm[spec.name] = rest.vertices[:n]
         for key in ("pbd", "sph", "mpm"):
@@ -230,6 +236,8 @@ class SoftScene:
             if n and "hash_grid_res" not in configs[key]:
                 configs[key]["hash_grid_res"] = default_hash_grid(key, n, configs[key])
         for key, bounds in particle_bounds.items():
+            if key == "mpm" and not bounds:
+                bounds = empty_mpm_bounds
             if bounds:
                 _set_domain_bounds(key, bounds, configs[key])
         if len(damping["fem"]) > 1 and "damping" not in configs["fem"]:

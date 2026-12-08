@@ -555,6 +555,16 @@ class RemoteSimWorld(_Remote, SimWorld):
         self._host_caches.drop()
         self._call("reset_envs", mask=mask)
 
+    def _validate_reset_sample(self, sample):
+        # Only Genesis distributed deformable placements need this preflight.
+        # The host owns the effective grid. Validate before the client merges
+        # the sample or sends a reset, not in the later mutation RPC.
+        if self.backend_name == "genesis" and self.scene.deformables:
+            from ..scene.dist import Dist
+
+            if any(isinstance(spec.pose, Dist) and spec.name in sample.values for spec in self.scene.deformables):
+                self._call("validate_reset_sample", pack_sample(sample))
+
     def apply_reset_sample(self, sample, mask=None):
         self._call("apply_reset_sample", pack_sample(sample), pack_sample(self.sampled_scene()), mask=mask)
 
