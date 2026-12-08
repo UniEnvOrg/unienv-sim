@@ -8744,7 +8744,7 @@
 <tr>
 <td><code>mjcf</code></td>
 <td><code>asset.xml</code></td>
-<td>A native MuJoCo 4 spec, compiled before writing: fixed tendons, sites, linear equalities, PBR texture layers. Mesh collision uses convex hulls; restitution is an approximation. Render-only MJCF stores the link hierarchy at its default pose without dynamic joints.</td>
+<td>A native MuJoCo 4 spec, compiled before writing: fixed tendons, sites, linear equalities, PBR texture layers. Mesh collision uses convex hulls; portable restitution maps to direct <code>solref</code> plus stiff <code>solimp</code> at the exported physics substep. Render-only MJCF stores the link hierarchy at its default pose without dynamic joints.</td>
 </tr>
 <tr>
 <td><code>urdf+glb</code></td>

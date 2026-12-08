@@ -10198,7 +10198,7 @@ environments, even though some physical properties can be varied per row.</p>
 </tr>
 </tbody>
 </table>
-<p>Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area <em>shapes</em> but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately; its native IBL does not cast shadows. <code>shadow_lights</code>, <code>texture_dome_shadows</code>, and <code>dome_background_coupled</code> describe these restrictions without adding parameters to scene specs.</p>
+<p>Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area <em>shapes</em> but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately. It approximates dome occlusion with screen-space ambient occlusion, not traced environment visibility. <code>shadow_lights</code>, <code>texture_dome_shadows</code>, and <code>dome_background_coupled</code> describe these restrictions without adding parameters to scene specs.</p>
 <p>Fallback table, applied only to the option step 3 chose (every row is a reported fallback item):</p>
 <table>
 <thead>
@@ -10405,7 +10405,7 @@ A recorded scene preserves the authored settings and the observed result. See
 </tr>
 <tr>
 <td>mapped</td>
-<td>Restitution to the MuJoCo damping model (<code>restitution</code>).</td>
+<td>Portable restitution to direct MuJoCo <code>solref</code> at the physics substep and stiff <code>solimp</code> (<code>restitution</code>); the MJX-JAX float32 solve is <code>approximated</code>.</td>
 </tr>
 <tr>
 <td>baked</td>
@@ -10739,7 +10739,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 <ul>
 <li>The <code>Deformables</code> and <code>Particles</code> components read and write the state above. See the generated support matrix for declared implementations; MuJoCo and MJWarp support rods, cloth and volume through flex, not particles.</li>
 <li><code>PointCloudNode</code> exposes canonical points and the optional particle activity mask. <code>DeformableKeypointsNode</code> selects stable IDs; <code>export_deformable_mesh</code> writes an OBJ from one environment.</li>
-<li>The viewer, MuJoCo GL/Filament, and Blender consume <code>vertex_pos</code>. The viewer can show particles as points; Blender can reconstruct an approximate liquid isosurface from canonical active particles or draw non-liquid particles as visual spheres. The MJWarp and Genesis Madrona renderers do not declare deformable surfaces; Genesis raster and Nyx do.</li>
+<li>The viewer, MuJoCo GL/Filament, MJWarp ray tracing, and Blender consume <code>vertex_pos</code>. The viewer can show particles as points; Blender can reconstruct an approximate liquid isosurface from canonical active particles or draw non-liquid particles as visual spheres. Genesis raster and Nyx also declare deformable surfaces; Genesis Madrona does not.</li>
 </ul>
 <p>The calibration CLI (<code>scripts/calibrate_deformables.py</code>) fits native overrides to fixed-time traces and writes a cached report with pre- and post-fit relative RMSE per channel. Volume fits also report held-out loads or release heights; <code>CalibrationResult.apply()</code> rejects any channel over the default 10% gate unless the caller explicitly accepts the approximation. MuJoCo is the reference for cloth and rods; Genesis is the reference for volume and particle cases; see its <a href="genesis-deformables/">reference measurements</a>. No fit changes authored SI parameters or claims overall solver equivalence.</p>
 <p><a id="obs"></a></p>
@@ -11307,7 +11307,7 @@ can force a documented path for verification.</p>
 </table>
 <p><a id="process"></a></p>
 <h2 id="11-processes-and-environments">11. Processes and environments<a class="headerlink" href="#11-processes-and-environments" title="Permanent link">&para;</a></h2>
-<p>These simulators can't share one Python environment: Isaac Sim pins its own Python, Blender's <code>bpy</code> wheel needs Python 3.13, and Genesis and MJWarp pin different CUDA and NumPy stacks. RoboVerse uses isolated Python environments and avoids mixing simulators. UniEnv already has <strong>remote execution</strong>, so mixing is the design:</p>
+<p>Some simulator combinations need different environments: Isaac Sim pins its own Python, and GPU packages can pin different CUDA and NumPy stacks. Others can run together: MuJoCo, MJWarp and MJX all support the Python 3.13 version required by the <code>bpy</code> 5.3 pip wheel. UniEnv can mix environments through <strong>remote execution</strong> when necessary:</p>
 <ul>
 <li>Each backend package runs in its own env, or Docker image, and can be hosted by a <code>RemoteServer</code>.</li>
 <li>The task process composes local and remote worlds, renderers and nodes: e.g. MJWarp physics locally and a remote Blender renderer.</li>
@@ -11804,7 +11804,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Different objects in different envs</td>
 <td>Native per-env assets, emulation, or user's choice</td>
-<td>Decided: slots with a user-chosen mode, <code>ObjectSlot("target", choices=[mug, bowl, can], mode=...)</code>, the choice drawn per env from the core's seeded streams. <code>"native"</code>: the backend's own support (for example Isaac multi-asset spawning, if masked choice changes are supported; Genesis heterogeneous entities fix that assignment at build). <code>"park"</code>: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart because backends sharing one model across worlds, like MJWarp, can't switch their collisions off per env). <code>"reload"</code>: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in native → park → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index.</td>
+<td>Decided: slots with a user-chosen mode, <code>ObjectSlot("target", choices=[mug, bowl, can], mode=...)</code>, the choice drawn per env from the core's seeded streams. <code>"native"</code>: the backend's own support (for example Isaac multi-asset spawning, if masked choice changes are supported; Genesis heterogeneous entities fix that assignment at build). <code>"park"</code>: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart even when a backend can filter their contacts per environment, for example via MJWarp’s batched geom margins). <code>"reload"</code>: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in native → park → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index.</td>
 </tr>
 <tr>
 <td>Collision filtering</td>

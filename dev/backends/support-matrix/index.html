@@ -9192,7 +9192,7 @@
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code></td>
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code></td>
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code>, <code>VisualMaterials</code></td>
-<td><code>BodyProperties</code>, <code>Contact</code></td>
+<td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code></td>
 <td><code>BodyProperties</code>, <code>Contact</code>, <code>Deformables</code>, <code>VisualMaterials</code></td>
 </tr>
 <tr>
@@ -9222,7 +9222,7 @@
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, VisualMaterials <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
-<td>World <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code></td>
+<td>World <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
 <td>World <code>&gt;=1,&lt;2</code>, Renderer <code>&gt;=1,&lt;2</code>, VisualMaterials <code>&gt;=1,&lt;2</code>, Contact <code>&gt;=1,&lt;2</code>, BodyProperties <code>&gt;=1,&lt;2</code>, Deformables <code>&gt;=1,&lt;2</code></td>
 </tr>
 <tr>
@@ -9328,7 +9328,7 @@
 <td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
-<td>❌ no</td>
+<td>✅ yes</td>
 <td>❌ no</td>
 <td>✅ yes</td>
 </tr>
@@ -9555,8 +9555,8 @@
 </tr>
 <tr>
 <td>Gaussian splat passes</td>
-<td><code>rgb</code></td>
-<td><code>rgb</code></td>
+<td><code>depth</code>, <code>rgb</code></td>
+<td><code>depth</code>, <code>rgb</code></td>
 <td>none</td>
 <td>none</td>
 <td>all declared outputs</td>
@@ -9634,7 +9634,7 @@
 <tr>
 <td>Draws with</td>
 <td><code>cycles</code>: <code>nvidia:cuda</code>, <code>nvidia:optix</code>, <code>cpu</code>, <code>amd:hip</code>, <code>intel:oneapi</code>, <code>apple:metal</code></td>
-<td><code>eevee</code>: <code>gpu:vulkan</code>, <code>gpu:opengl</code></td>
+<td><code>eevee</code>: <code>gpu:vulkan</code>, <code>gpu:opengl</code>, <code>gpu:metal</code></td>
 <td><code>opengl-egl</code>: <code>gpu:opengl</code> ✓†<br><code>opengl-osmesa</code>: <code>cpu</code></td>
 <td><code>madrona</code>: <code>nvidia:cuda</code> ✓†</td>
 <td><code>vulkan</code>: <code>nvidia:cuda</code> ✓†, <code>amd:hip</code></td>
@@ -9728,7 +9728,33 @@
 <td>❌ no</td>
 <td>❌ no</td>
 <td>❌ no</td>
-<td>❌ no</td>
+<td>✅ yes</td>
+</tr>
+<tr>
+<td>Emitter types with soft shadows</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td><code>distant</code></td>
+</tr>
+<tr>
+<td>Screen-space dome occlusion</td>
+<td>none</td>
+<td><code>texture</code></td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+<td>none</td>
+<td><code>texture</code>, <code>uniform</code></td>
 </tr>
 <tr>
 <td>Dome lighting</td>
@@ -9745,8 +9771,8 @@
 </tr>
 <tr>
 <td>Textured-dome occlusion</td>
-<td><code>always</code></td>
-<td><code>never</code></td>
+<td><code>toggle</code></td>
+<td><code>toggle</code></td>
 <td>—</td>
 <td>—</td>
 <td><code>always</code></td>
@@ -9754,7 +9780,7 @@
 <td>—</td>
 <td>—</td>
 <td>—</td>
-<td><code>never</code></td>
+<td><code>toggle</code></td>
 </tr>
 <tr>
 <td>Dome coupled to visible sky</td>
@@ -9987,8 +10013,8 @@
 </tr>
 <tr>
 <td>Scene splats: depth</td>
-<td><code>refused</code></td>
-<td><code>refused</code></td>
+<td><code>native</code></td>
+<td><code>native</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
 <td><code>refused</code></td>
@@ -10007,7 +10033,7 @@
 <td><code>native</code></td>
 <td><code>native</code></td>
 <td><code>dropped</code></td>
-<td><code>dropped</code></td>
+<td><code>mapped</code></td>
 <td><code>mapped</code></td>
 <td><code>native</code></td>
 </tr>
@@ -10046,7 +10072,7 @@
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>dropped</code></td>
-<td><code>dropped</code></td>
+<td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>exact</code></td>
 </tr>
@@ -10172,6 +10198,7 @@
 </tbody>
 </table>
 <h3 id="deformable-and-slot-policies">Deformable and slot policies<a class="headerlink" href="#deformable-and-slot-policies" title="Permanent link">&para;</a></h3>
+<p>MJX cells describe its default JAX implementation; see <a href="../mjx/">MJX</a> for the separate CUDA Warp option and its flex probes.</p>
 <table>
 <thead>
 <tr>
@@ -10235,7 +10262,7 @@
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
 <td><code>approximated</code></td>
-<td><code>approximated</code></td>
+<td><code>mapped</code></td>
 <td><code>refused</code></td>
 <td><code>mapped</code></td>
 </tr>
