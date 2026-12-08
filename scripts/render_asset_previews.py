@@ -63,13 +63,10 @@ class Renderer:
     render_epoch: int    # bump by hand only for a significant change to this integration
 
 
+#: One rasterizer and one ray tracer, so a card compares the two kinds of rendering.
 RENDERERS = {
-    "mujoco.filament": Renderer("MuJoCo Filament", "MuJoCo", "mujoco", 1),
-    "mjwarp.raytrace": Renderer("MJWarp ray tracer", "MJWarp", "mjwarp", 1),
-    "genesis.raster": Renderer("Genesis rasterizer", "Genesis", "genesis", 1),
-    "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", "Isaac RTX", "isaaclab", 1),
-    "isaaclab-newton.ovrtx": Renderer("OVRTX (Isaac Newton, Kit-less)", "OVRTX", "isaaclab-newton", 1),
-    "blender.cycles": Renderer("Blender Cycles", "Blender", "mujoco", 1),
+    "mujoco.filament": Renderer("MuJoCo Filament (PBR rasterizer)", "Rasterized", "mujoco", 1),
+    "isaaclab-newton.ovrtx": Renderer("OVRTX (RTX ray tracer, Isaac Newton)", "Ray traced", "isaaclab-newton", 1),
 }
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
@@ -532,9 +529,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
 def _versions(renderer):
     from importlib.metadata import PackageNotFoundError, version
 
-    names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
-             "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
-             "blender": ("bpy",)}[renderer.split(".")[0]]
+    names = {"mujoco": ("mujoco",), "isaaclab-newton": ("isaaclab", "newton", "ovrtx")}[renderer.split(".")[0]]
     found = {}
     for name in names:
         try:

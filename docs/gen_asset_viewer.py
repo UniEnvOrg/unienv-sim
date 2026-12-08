@@ -58,8 +58,8 @@ SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions
 REPOS = {"public": "UniEnvOrg/unienv-sim-assets", "nc": "UniEnvOrg/unienv-sim-assets-nc"}
 TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
              "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
-INTRO = ("Every asset package with its appearance under each renderer, its licences and its per-backend "
-         "loaded parity. Pick a renderer tab to compare; robots play a short kinematic showcase when in view.")
+INTRO = ("Every asset package rendered by a rasterizer (MuJoCo Filament) and a ray tracer (OVRTX), with its "
+         "licences and its per-backend loaded parity. Robots play a short kinematic showcase when in view.")
 EMPTY = ("No asset package is published or staged in this build. Set `UNIENV_SIM_ASSETS_LOCAL` to "
          "staged package roots and `UNIENV_SIM_ASSET_RENDERS` to a render store to preview them.")
 FOOTER = ("Renders are made once per package content hash, renderer and renderer `render_epoch`, and never "
@@ -68,6 +68,8 @@ GOOD = {"passed", "pass"}
 PLAIN = {"light.angle": "hard key shadow", "dome.texture": "HDRI reduced to ambient and a key",
          "dome.visibility": "HDRI visible as the background", "background.color": "background colour dropped"}
 APPROXIMATE = {"approximated", "baked", "dropped", "refused"}  # "mapped" (EV100 exposure) matches exactly
+#: Bakes the core reports that change no pixel: RTX's dome orientation is a lossless texel reindex.
+EXACT_BAKES = {"output.isaac.dome_latlong_orientation"}
 QUALIFIED = {"passed_with_approximation", "passed_with_documented_gaps", "approximated"}
 
 
@@ -270,7 +272,7 @@ def _lighting_note(record):
     if (lighting.get("selection") or {}).get("option") not in (None, "studio"):
         parts.append("uniform sky in place of the HDRI environment")
     for item in lighting.get("fallbacks") or []:
-        if item.get("category") in APPROXIMATE:
+        if item.get("category") in APPROXIMATE and item.get("rule_id") not in EXACT_BAKES:
             parts.append(PLAIN.get(item.get("feature"), f"{item.get('feature')}: {item.get('action')}"))
     return "approx. lighting: " + "; ".join(dict.fromkeys(parts)) if parts else ""
 
