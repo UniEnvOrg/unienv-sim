@@ -94,7 +94,8 @@ class BodyProperties(FamilyBodyProperties):
 
     def _groups(self, entity, rows):
         parts = self._parts(entity)
-        choices = self.world._choices[entity][rows] if len(parts) > 1 else None
+        slot = self.world.slot_specs.get(entity)
+        choices = self.world._choices[entity][rows] if len(parts) > 1 or (slot and slot.allow_empty) else None
         for i, part in enumerate(parts):
             take = np.flatnonzero(choices == i) if choices is not None else slice(None)
             selected = rows[take]
@@ -106,7 +107,9 @@ class BodyProperties(FamilyBodyProperties):
     def get(self, entity, prop, mask=None):
         parts = self._parts(entity)
         rows = self.world.env_ids(mask)
-        values = np.empty((len(rows), len(parts[0].ir.links)), np.float64)
+        slot = self.world.slot_specs.get(entity)
+        allocate = np.zeros if slot and slot.allow_empty else np.empty
+        values = allocate((len(rows), len(parts[0].ir.links)), np.float64)
         for bids, take, selected in self._groups(entity, rows):
             for j, bid in enumerate(bids):
                 values[take, j] = _get(self.world, selected, bid, prop)

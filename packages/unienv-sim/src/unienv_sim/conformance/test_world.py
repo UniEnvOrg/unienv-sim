@@ -372,9 +372,14 @@ def test_empty_slot_parks_every_choice_and_isolates_rows(create_world, physics):
                                        for name, data in parked.items()})
     world.write_state(parked)
     assert_equal(world.state()["slot"][f.SLOT_CHOICE], [0, -1, 0])
+    checkpoint = world.native_state() if world.capabilities.native_checkpoint else None
     world.write_state({"slot": {f.SLOT_CHOICE: [0]}}, mask=middle)
     assert_equal(world.state()["slot.box"][f.ACTIVE], [True, True, True])
     assert_close(world.state()["slot"][f.ROOT_POSE][1], parked["slot.box"][f.ROOT_POSE][1])
+    if checkpoint is not None:
+        world.write_native_state(checkpoint)
+        assert_equal(world.state()["slot"][f.SLOT_CHOICE], [0, -1, 0])
+        assert_equal(world.state()["slot.box"][f.ACTIVE], [True, False, True])
 
 
 def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, physics):
