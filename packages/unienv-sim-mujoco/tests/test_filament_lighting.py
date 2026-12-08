@@ -81,10 +81,12 @@ def test_filament_directional_bulb_softens_shadow_vulkan():
 
 @pytest.mark.parametrize("light_type", [PointLight, SpotLight])
 def test_filament_local_bulb_softens_shadow_vulkan(light_type):
-    caster = _object('block', Box((.45, .5, .12)), (0., 0., .85))
+    caster = _object('block', Box((.45, .5, .12)), (0., 0., .65))
 
     def scene(radius):
-        emitter = light_type('bulb', pose=Pose((-.65, .45, 1.9)), power=320., radius=radius)
+        # Point power is spread over the full sphere, unlike spot power.
+        emitter = light_type('bulb', pose=Pose((.75, .4, 2.)),
+                             power=4000. if light_type is PointLight else 2000., radius=radius)
         return Lighting(dome=None, lights=(emitter,))
 
     hard, _ = _draw(scene(.001), caster)
