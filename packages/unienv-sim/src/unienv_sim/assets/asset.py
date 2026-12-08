@@ -986,7 +986,7 @@ class AssetHandle:
         recipe = self._asset.composition
         if recipe is None:
             return None
-        from .composition import CompositionHandle, graft, require_part_constraints
+        from .composition import CompositionHandle, CompositionMismatch, graft, require_part_constraints
 
         attaches_converted = any(attaches_converted_parts(self._backend, self.role, target) for target in self._targets())
         parts = {name: asset.handle(self._backend, self.role, variant=self._variant) for name, asset in recipe.parts.items()}
@@ -1000,7 +1000,12 @@ class AssetHandle:
         if self.role == "physics":
             for name, part in parts.items():
                 if part._asset._permits_collision_variant(part._key, self.role):
-                    require_part_constraints(recipe.parts[name].ir, selected[name], self._consumer, name)
+                    try:
+                        require_part_constraints(recipe.parts[name].ir, selected[name], self._consumer, name)
+                    except CompositionMismatch as error:
+                        if not self._asset._replaying_composition:
+                            raise
+                        warnings.warn(f"{error}; replay physics differs from the recording", UserWarning, stacklevel=3)
         ir, names = graft(recipe, selected)
         def group_override(overrides):
             filt = overrides.collision_filter

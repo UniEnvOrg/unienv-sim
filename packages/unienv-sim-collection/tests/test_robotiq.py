@@ -12,7 +12,7 @@ from xml.etree import ElementTree as ET
 import numpy as np
 import pytest
 
-from unienv_sim import ObjectSpec, Pose, SceneSpec, make_world
+from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec, make_world
 from unienv_sim.assets._kinematics import compose, matrix
 from unienv_sim.assets.composition import CompositionMismatch
 from unienv_sim.conformance.scenes import host, initialize
@@ -190,6 +190,7 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     if native_options:
         _loaded_grasp(emb, backend, device, tmp_path, record_property)
     if backend == "mjx":
+        recorded = emb.asset.to_dict()
         broken = tmp_path / "missing-closure"
         shutil.copytree(library, broken)
         variant = broken / ROBOTIQ / "model_mjx.xml"
@@ -203,3 +204,11 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
             malformed.attach(world)
             with pytest.raises(CompositionMismatch, match="left_four_bar"):
                 initialize(world, seed=0)
+        # Compatible replay keeps the same available source and warns instead
+        # of substituting a source or changing the recorded state layout.
+        replay = Asset.from_dict(recorded)
+        handle = replay.handle(backend, "physics")
+        with pytest.warns(UserWarning, match="left_four_bar.*replay physics differs from the recording"):
+            selected = handle.composition
+        assert selected.parts["eef_arm"].input_path == variant
+        assert {c.name for c in selected.ir.loop_closures} == {"g_right_four_bar"}
