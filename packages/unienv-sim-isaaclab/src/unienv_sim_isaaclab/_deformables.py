@@ -1,5 +1,6 @@
 """Canonical meshes and nodal state through Isaac Lab's deformable asset API."""
 import math
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -236,6 +237,26 @@ def author_attachments(world, spec, cfg):
                 refuse(world.backend_name, spec, "attachment", "needs the registered OmniPhysicsVtxXformAttachment schema")
 
 
+@dataclass(frozen=True)
+class RenderMesh:
+    suffix: str
+    smooth_faces: np.ndarray | None
+
+
+def vertex_normals(vertices, faces):
+    """Area-weighted corner normals; a zero-area face contributes nothing."""
+    triangles = vertices[faces]
+    cross = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
+    normals = np.zeros_like(vertices)
+    for indices in faces.T:
+        np.add.at(normals, indices, cross)
+    length = np.linalg.norm(normals, axis=-1, keepdims=True)
+    valid = np.isfinite(length) & (length > 1.e-20)
+    np.divide(normals, length, out=normals, where=valid)
+    normals[~valid[:, 0]] = (0., 0., 1.)
+    return normals
+
+
 def author_render_mesh(world, spec, index, rest=None):
     from isaaclab.sim.spawners.materials import PreviewSurfaceCfg
     from isaaclab.sim.utils import bind_visual_material
@@ -262,12 +283,17 @@ def author_render_mesh(world, spec, index, rest=None):
     mesh.CreateFaceVertexIndicesAttr(rest.faces.ravel().tolist())
     mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
     mesh.CreateDoubleSidedAttr(spec.representation == "cloth")
+    smooth = world.render_options.get("deformable_shading") == "smooth"
+    if smooth:
+        mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+        normals = vertex_normals(points.astype(np.float32), rest.faces)
+        mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(normals))
     path = str(mesh.GetPath())
     visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])
     visual.func(path + "/visualMaterial", visual)
     bind_visual_material(path, path + "/visualMaterial", stage=stage)
     world._cameras.label_visual(spec.name, mesh.GetPrim(), "surface", "surface")
-    return suffix
+    return RenderMesh(suffix, rest.faces if smooth else None)
 
 
 def write_render_meshes(world, state, rows):
@@ -275,11 +301,13 @@ def write_render_meshes(world, state, rows):
 
     from ._visual_mirror import ENV
 
-    for name, suffix in world._soft_visuals.items():
+    for name, visual in world._soft_visuals.items():
         points = world._array(state[name][f.VERTEX_POS]).detach().cpu().numpy()
         for row, vertices in zip(rows.tolist(), points, strict=True):
-            mesh = UsdGeom.Mesh.Get(world.native.stage, ENV.format(row) + suffix)
+            mesh = UsdGeom.Mesh.Get(world.native.stage, ENV.format(row) + visual.suffix)
             mesh.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(vertices))
+            if visual.smooth_faces is not None:
+                mesh.GetNormalsAttr().Set(Vt.Vec3fArray.FromNumpy(vertex_normals(vertices, visual.smooth_faces)))
 
 
 class NodalBinding:

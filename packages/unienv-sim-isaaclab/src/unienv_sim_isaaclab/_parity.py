@@ -30,8 +30,12 @@ RENDER_RULES = ParityRules("output", (
     ParityRule("output.isaac.rtx_opacity_mask", "material.alpha_mode", "mapped", "author Preview Surface opacity threshold"),
     ParityRule("output.isaac.rtx_opacity_texture", "material.opacity_texture", "mapped", "sample Preview Surface opacity for alpha testing"),
     ParityRule("output.isaac.rtx_normal_texture", "material.normal_texture", "approximated", "evaluate tangent-space Preview Surface normal mapping"),
-    ParityRule("output.isaac.deformable_warp_material", "deformable.color", "dropped", "retain native Warp fallback shading"),
+    ParityRule("output.isaac.deformable_warp_material", "deformable.color", "dropped", "retain native Warp fallback shading on triangles"),
+    ParityRule("output.isaac.deformable_warp_cable_color", "deformable.color", "mapped", "author displayColor on native capsule labels"),
+    ParityRule("output.isaac.deformable_warp_opacity", "deformable.opacity", "dropped", "render Warp surfaces as opaque"),
     ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD meshes and capsules in Warp"),
+    ParityRule("output.isaac.deformable_warp_smooth", "deformable.shading", "refused", "Warp soft hits expose only face normals; capsules use native analytic normals"),
+    ParityRule("output.isaac.deformable_rtx_smooth", "deformable.shading", "mapped", "write area-weighted vertex normals to the RTX mirror"),
     ParityRule("output.isaac.deformable_mirror", "deformable.surface", "exact", "draw canonical boundary from nodal state"),
     ParityRule("output.isaac.splat.dc", "splat.rgb", "approximated", "composite degree-zero Gaussian color"),
 ))

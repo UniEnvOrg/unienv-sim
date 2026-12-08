@@ -49,13 +49,19 @@ def author_cable(world, spec, index):
                                                     spec.material.damping):
         refuse(world.backend_name, spec, "material", "needs NewtonCurvesDeformableMaterialAPI cable damping")
     if world._cameras and world._cameras.configs:
-        from pxr import UsdGeom
+        from pxr import Gf, Sdf, UsdGeom
 
         # Newton's ray tracer returns genuine capsule shape IDs; Lab resolves
         # semantics from these shape-label paths on the USD stage.
         for i in range(len(order) - 1):
             capsule = UsdGeom.Xform.Define(world.native.stage, ENV0 + suffix + f"/geometry/mesh_edge_capsule_{i}")
-            world._cameras.label_visual(spec.name, capsule.GetPrim(), "surface", "surface")
+            prim = capsule.GetPrim()
+            # Lab's public USD import reads displayColor on the generated
+            # shape-label prim (the tube's Preview Surface is on its sibling).
+            pv = UsdGeom.PrimvarsAPI(prim).CreatePrimvar("displayColor", Sdf.ValueTypeNames.Color3fArray,
+                                                       UsdGeom.Tokens.constant)
+            pv.Set([Gf.Vec3f(*spec.color[:3])])
+            world._cameras.label_visual(spec.name, prim, "surface", "surface")
     return CableObjectCfg(prim_path=REGEX + suffix, spawn=None)
 
 

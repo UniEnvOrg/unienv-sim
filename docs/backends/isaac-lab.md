@@ -132,10 +132,19 @@ dynamics across solvers.
   These targets do not replace a two-way attachment solver.
 - **Rendering:** RTX draws the portable boundary directly from state and supports
   labels. Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
-  requested deformable colour/opacity are dropped by the installed Warp path.
-  Labelled capsule paths provide rod segmentation. Cloth and volume hits have a
+  Warp drops cloth and volume colour and all deformable opacity. Native rod
+  capsules carry RGB colour and segmentation through their authored label prims.
+  Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.
   Split Warp deformable rendering remains refused.
+
+  Kit polygonal surfaces default to flat. For smooth RGB on cloth or volume, use
+  `render_options={"isaaclab": {"deformable_shading": "smooth"}}` in `make_world`;
+  `"flat"` requests the default explicitly. The smooth path computes area-weighted
+  vertex normals from the current positions on each render-mesh update. It does not
+  subdivide the mesh, change depth, or move labels. This extra work is opt-in.
+  Newton Warp accepts `"flat"` and refuses `"smooth"`: its soft-triangle ray path
+  has no live vertex-normal input. Rod capsules retain their analytic normals.
 
 ### Upstream checks at Isaac Lab 3.0.0
 

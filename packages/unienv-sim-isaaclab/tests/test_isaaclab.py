@@ -1056,6 +1056,86 @@ def test_deformable_fixed_attachment_pose_refused(isaac_backend, isaac_world):
     np.testing.assert_array_equal(host(world.state()["mount"]["root_pose"]), old)
 
 
+def test_deformable_vertex_normals():
+    pytest.importorskip("torch")
+    from unienv_sim_isaaclab._deformables import vertex_normals
+
+    # Orthogonal triangles have areas 1/2 and 1. Canonical volume arrays may
+    # also contain vertices that belong to no boundary triangle.
+    positions = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 2], [1, 1, 1]], np.float32)
+    normals = vertex_normals(positions, np.array([[0, 1, 2], [0, 3, 1], [4, 4, 4]]))
+    np.testing.assert_allclose(normals[:2], np.broadcast_to([0, 2, 1], (2, 3)) / np.sqrt(5), atol=1.e-7)
+    np.testing.assert_allclose(normals[2:], [[0, 0, 1], [0, 1, 0], [0, 0, 1]])
+
+
+def test_deformable_shading_option_validation():
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._graphics import setup
+
+    with pytest.raises(ValueError, match="deformable_shading must be smooth or flat"):
+        setup("isaaclab", {"rtx": None}, {"deformable_shading": "invalid"})
+    with pytest.raises(UnsupportedError, match="smooth deformable shading is unavailable") as exc:
+        setup("isaaclab-newton", {"warp": None}, {"deformable_shading": "smooth"})
+    assert exc.value.items[0].rule_id == "output.isaac.deformable_warp_smooth"
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_deformable_rtx_shading_pixels(isaac_backend, isaac_world):
+    from unienv_sim import (CameraSpec, ClothGrid, DeformableSpec, DistantLight, DomeLight, Intrinsics,
+                            Lighting, PhysicsSpec, Pose, SceneSpec)
+    from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim.state import fields as f
+
+    camera = CameraSpec("cam", (96, 88), Intrinsics(100, 100, 47.5, 43.5),
+                        pose=Pose((0, 0, 1.64), (0, 1, 0, 0)), outputs=dict.fromkeys(("rgb", "depth", "seg_entity")))
+    light = Lighting(lights=[DistantLight("angled", pose=Pose(quat=(.92387953, -.27059805, .27059805, 0)),
+                                         illuminance=1700., cast_shadows=False)], dome=DomeLight(intensity=120.))
+    cloth = DeformableSpec("cloth", "cloth", ClothGrid((.62, .58), (8, 8)), pose=Pose((0, 0, .7)),
+                           color=(.09, .46, .93, 1.))
+    scene = SceneSpec(.01, deformables=[cloth], cameras=[camera], lighting=light, physics=PhysicsSpec(gravity=(0, 0, 0)))
+    frames = []
+    for mode in (None, "flat", "smooth"):
+        settings = {"deformable_shading": mode} if mode else {}
+        world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2,
+                                       render_options={isaac_backend: settings}))
+        try:
+            mask = [False, True]
+            pos = host(world.state(mask=mask)["cloth"][f.VERTEX_POS]).copy()
+            x, y = pos[..., 0].copy(), pos[..., 1].copy()
+            pos[..., 2] += .092 * np.sin(12*x + .46) * np.cos(8*y - .31) + .035 * np.sin(17*y)
+            world.write_state({"cloth": {f.VERTEX_POS: pos}}, mask=mask)
+            images = world.render_pipeline.render(["cam"], mask=mask)["cam"]
+            frames.append({key: host(value)[0].copy() for key, value in images.items()})
+            from pxr import UsdGeom
+
+            mesh = UsdGeom.Mesh.Get(world.native.stage, "/World/envs/env_1/DeformableVisual0")
+            assert mesh.GetSubdivisionSchemeAttr().Get() == "none"
+            assert mesh.GetNormalsAttr().HasAuthoredValueOpinion() == (mode == "smooth")
+            shaded = [item for item in world.build_report()["isaac_parity"]
+                      if item["rule_id"] == "output.isaac.deformable_rtx_smooth"]
+            assert len(shaded) == (mode == "smooth")
+            if mode == "smooth":
+                normals = np.asarray(mesh.GetNormalsAttr().Get()).copy()
+                assert mesh.GetNormalsInterpolation() == "vertex" and np.ptp(normals[:, 0]) > .2
+                pos[..., 2] = .7
+                world.write_state({"cloth": {f.VERTEX_POS: pos}}, mask=mask)
+                world.render_pipeline.render(["cam"], mask=mask)
+                assert np.max(abs(np.asarray(mesh.GetNormalsAttr().Get())[:, :2])) < 1.e-5
+        finally:
+            world.close()
+    default, flat, smooth = frames
+    hit = flat["seg_entity"] != 0
+    assert hit.sum() > 1000
+    for frame in (default, smooth):
+        np.testing.assert_array_equal(frame["seg_entity"], flat["seg_entity"])
+        np.testing.assert_allclose(frame["depth"], flat["depth"], rtol=0, atol=1.e-5)
+    flat_rgb = flat["rgb"][hit].astype(float)
+    default_change = np.mean(abs(default["rgb"][hit] - flat_rgb))
+    smooth_change = np.mean(abs(smooth["rgb"][hit] - flat_rgb))
+    assert smooth_change > max(2., 2. * default_change), (default_change, smooth_change)
+
+
 @pytest.mark.gpu
 @pytest.mark.kit
 def test_deformable_rtx_volume_boundary(isaac_backend, isaac_world):
@@ -1104,7 +1184,7 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
 
     rest = {"cloth": ClothGrid((.2, .2), (3, 3)), "volume": VolumeGrid((.2, .2, .12), (3, 3, 3)),
             "rod": Rod(.22, 5)}[kind]
-    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), color=(1., 0., 0., 1.), material=DeformableMaterial(radius=.020))
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), color=(1., 0., 0., .4), material=DeformableMaterial(radius=.020))
     outputs = dict.fromkeys(("rgb", "depth", "normals", "seg_visual") if kind == "rod" else ("rgb", "depth", "normals"))
     camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs=outputs)
     lights = Lighting(background=Background(color=(0., 0., 0.)))
@@ -1127,10 +1207,15 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
     assert observed[0, y, 32] >= camera.far
     assert np.max(np.abs(rgb[0, y, x].astype(int) - rgb[0, y, 32])) > 8
     hit = rgb[0, y, x].astype(int)
-    assert hit[0] - max(hit[1:]) < 20, hit  # requested red isn't mapped by this renderer
-    material, = [row for row in world.build_report()["isaac_parity"]
-                 if row["rule_id"] == "output.isaac.deformable_warp_material"]
-    assert material["category"] == "dropped"
+    if kind == "rod":
+        assert hit[0] - max(hit[1:]) > 20, hit
+    else:
+        assert hit[0] - max(hit[1:]) < 20, hit  # synthetic particle hits have no material
+    rule = "deformable_warp_cable_color" if kind == "rod" else "deformable_warp_material"
+    material, = [row for row in world.build_report()["isaac_parity"] if row["rule_id"] == f"output.isaac.{rule}"]
+    assert material["category"] == ("mapped" if kind == "rod" else "dropped")
+    assert any(row["rule_id"] == "output.isaac.deformable_warp_opacity" and row["category"] == "dropped"
+               for row in world.build_report()["isaac_parity"])
     normals = host(images["normals"])
     assert np.isfinite(normals[0, y, x]).all() and np.isnan(normals[0, y, 32]).all()
     assert np.linalg.norm(normals[0, y, x]) == pytest.approx(1., abs=.05)

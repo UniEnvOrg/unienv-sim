@@ -171,29 +171,39 @@ def render_decisions(world, rows, variants, sample):
             rows.extend(_rtx_decisions(world, variant, sample))
         soft_outputs = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
                         for output, renderer in routes if renderer == variant]
+        rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
+                       if ("rgb", variant) in routes]
         if soft_outputs:
-            if variant == "rtx":
-                names, rule = world._soft_visuals, "deformable_mirror"
-            else:
-                names, rule = world._soft_cfgs, "deformable_warp"
+            names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
+                           else (world._soft_cfgs, "deformable_warp"))
+            deformables = {spec.name: spec for spec in world.scene.deformables}
             for name in names:
-                decision = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
-                                              consumer=f"{world.backend_name}.{variant}", role="render", subject=name)
-                rows.append({**decision.to_metadata(), "outputs": soft_outputs})
+                spec = deformables[name]
+
+                def record(rule, outputs, detail=""):
+                    item = RENDER_RULES.decide(f"output.isaac.{rule}", f"deformable/{name}",
+                                              consumer=f"{world.backend_name}.{variant}", role="render",
+                                              subject=name, detail=detail)
+                    rows.append({**item.to_metadata(), "outputs": outputs})
+
+                record(rule, soft_outputs)
+                if not rgb_outputs:
+                    continue
+                if variant == "rtx" and world._soft_visuals[name].smooth_faces is not None:
+                    record("deformable_rtx_smooth", rgb_outputs,
+                           "Software vertex normals change RGB shading, not boundary depth or labels")
                 if variant == "warp":
-                    rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
-                                   if ("rgb", variant) in routes]
-                    if rgb_outputs:
-                        dropped = RENDER_RULES.decide("output.isaac.deformable_warp_material", f"deformable/{name}",
-                                                     consumer=f"{world.backend_name}.{variant}", role="render", subject=name,
-                                                     detail="Requested RGB colour and opacity do not reach native soft shading")
-                        rows.append({**dropped.to_metadata(), "outputs": rgb_outputs})
-        affected = [output_id(camera, output) for camera, routes in world.render_plan.routes.items()
-                    for output, renderer in routes if output == "rgb" and renderer == variant]
-        if affected:
+                    if spec.representation == "rod":
+                        record("deformable_warp_cable_color", rgb_outputs)
+                    else:
+                        record("deformable_warp_material", rgb_outputs,
+                               "Synthetic soft-triangle hits cannot address native shape colours")
+                    if spec.color[3] != 1.:
+                        record("deformable_warp_opacity", rgb_outputs)
+        if rgb_outputs:
             for name in world._splats:
                 item = RENDER_RULES.decide("output.isaac.splat.dc", f"splat/{name}", subject=name,
                                           consumer=f"{world.backend_name}.{variant}", role="render",
                                           detail="degree-zero spherical harmonics, RGB only")
-                rows.append({**item.to_metadata(), "outputs": affected})
+                rows.append({**item.to_metadata(), "outputs": rgb_outputs})
     return rows

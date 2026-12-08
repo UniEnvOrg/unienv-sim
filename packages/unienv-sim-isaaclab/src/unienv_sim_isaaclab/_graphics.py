@@ -1,0 +1,20 @@
+"""Isaac camera-route options, validated before constructing a simulator."""
+from unienv_sim.errors import UnsupportedError
+from unienv_sim.plugins.torch_cuda import cuda_unavailable
+from unienv_sim.world.graphics import configure_graphics
+
+from ._parity import RENDER_RULES
+
+
+def setup(backend, variants, options):
+    shading = options.get("deformable_shading", "flat")
+    if shading not in ("flat", "smooth"):
+        raise ValueError(f"{backend}: deformable_shading must be smooth or flat")
+    if shading == "smooth" and "warp" in variants:
+        message = ("isaaclab-newton.warp: smooth deformable shading is unavailable; "
+                   "use deformable_shading='flat' or select Kit RTX for smooth cloth and volume")
+        item = RENDER_RULES.decide("output.isaac.deformable_warp_smooth", "deformable.surface",
+                                   consumer="isaaclab-newton.warp", role="render", detail=message)
+        raise UnsupportedError(message, items=(item,))
+    return configure_graphics(backend, variants, options, available=lambda *_: cuda_unavailable(),
+                              extra_options=("deformable_shading",))

@@ -56,11 +56,18 @@
   probe: test_isaaclab.py::test_deformable_warp_segmentation_refused
 - feature: render.warp.deformable_color
   rung: dropped
-  fallback: Use native fallback shading for RGB or select Kit RTX for authored surface appearance.
-  reason: The Isaac Lab 3.0.0 renderer concept does not advertise custom soft colours, and the installed Newton 1.6.1 renderer path did not transmit Preview Surface colour or opacity on these objects.
+  fallback: Use native neutral shading for cloth and volume RGB or select Kit RTX for authored appearance. Native rod capsules map displayColor separately.
+  reason: The Isaac Lab 3.0.0 renderer concept and release notes do not advertise custom soft colours. In installed Newton 1.6.1 the cloth/volume hit uses a synthetic triangle ID that never reads the per-shape albedo table. Capsules have real shape rows; the Lab cloner reads their displayColor. Neither route maps deformable opacity.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: The soft mesh and capsule render data provider transmits authored colour and opacity to Warp.
+  recheck_when: The soft triangle render data provider exposes per-surface albedo, or Warp implements opacity.
   probe: test_isaaclab.py::test_deformable_warp_rgb_depth
+- feature: render.warp.deformable_shading
+  rung: refused
+  fallback: Use flat face shading on cloth and volume, native analytic normals on rods, or Kit RTX for smooth cloth and volume RGB.
+  reason: The Isaac Lab 3.0.0 renderer concept, release notes and Newton SensorTiledCamera reference expose output normals, not soft surface shading normals. Installed Newton 1.6.1 interpolates vertex normals only for ordinary mesh shapes; soft triangle hits bypass that path and return face normals.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: SensorTiledCamera exposes vertex normals for a dynamic triangle surface without replacing the physics mesh.
+  probe: test_isaaclab.py::test_deformable_shading_option_validation
 - feature: deformable.rod
   rung: approximated
   fallback: Use CableObject for one open unwelded curve and map segment poses and velocities to canonical vertices.
