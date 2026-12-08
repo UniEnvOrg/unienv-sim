@@ -1813,6 +1813,7 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
 
     from unienv_sim import Asset, Choice, ObjectSpec, Pose, SceneSpec
     from unienv_sim.conformance.scenes import asset, contact_scene, host, initialize
+    from unienv_sim.errors import UnsupportedError
     from unienv_sim_isaaclab.components import BodyProperties
 
     scene = contact_scene()
@@ -1833,6 +1834,10 @@ def test_newton_solref_restitution_rebound(isaac_backend, isaac_world, source):
         np.testing.assert_allclose(host(props.get("box", "restitution"))[:, 0],
                                    world.sampled_scene().values["box"]["restitution"], atol=1e-6)
     if source != "geometry":
+        if source == "runtime":
+            device_input = world.backend.asarray([[.5], [.5]], device=world.device)
+            with pytest.raises(UnsupportedError, match="supplied on the CPU"):
+                props.set("box", "restitution", device_input)
         props.set("box", "restitution", [[0.], [0.]])
         props.set("box", "restitution", [[.9]], mask=[False, True])
         np.testing.assert_allclose(host(props.get("box", "restitution")), [[0.], [.9]], atol=1e-6)
