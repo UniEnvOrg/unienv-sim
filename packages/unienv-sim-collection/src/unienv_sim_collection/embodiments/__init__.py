@@ -355,11 +355,16 @@ def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="rob
     """
     from unienv_sim_assets.errors import PackageNotFound
 
+    for family in (left, right):
+        if family is not None and (family == "wuji" or not family.replace("_", "").isalnum()):
+            raise ValueError("Marvin requires a supported hand family name")
     if left is not None and left == right:
         try:
-            return Embodiment.from_assembled(f"robots/assembled/marvin_dual__{left}@^1", name=name)
+            packed = _load(f"robots/assembled/marvin_dual__{left}@^1")
         except PackageNotFound:
             pass
+        else:
+            return Embodiment.from_assembled(packed, name=name)
     body = _load("robots/assembled/marvin_dual@^1")
     selected, placements = {}, {}
     for side, family in (("left", left), ("right", right)):

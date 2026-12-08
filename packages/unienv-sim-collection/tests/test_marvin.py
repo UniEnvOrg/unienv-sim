@@ -10,7 +10,7 @@ import pytest
 
 from unienv_sim import Asset, CameraSpec, Intrinsics, Pose, SceneSpec, make_world
 from unienv_sim.assets._kinematics import matrix, quaternion
-from unienv_sim.assets.composition import Composition, Mount, eligible_pairs
+from unienv_sim.assets.composition import Mount, eligible_pairs
 from unienv_sim.assets.ir import Frame
 from unienv_sim.assets._loaded_model import array
 from unienv_sim.conformance.scenes import host, initialize
@@ -117,7 +117,8 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
     xyz = np.array([1.4, .85, .68])
     z = np.array([0., 0., -.25]) - xyz
     z /= np.linalg.norm(z)
-    x = np.cross(z, [0., 0., 1.]); x /= np.linalg.norm(x)
+    x = np.cross(z, [0., 0., 1.])
+    x /= np.linalg.norm(x)
     camera = CameraSpec("main", (225, 180), Intrinsics(165, 165, 112.5, 90),
                         Pose(tuple(xyz), quaternion(np.stack((x, np.cross(z, x), z), axis=1))),
                         outputs=dict.fromkeys(("rgb", "depth", "seg_link"), _ROUTES[backend]))
@@ -147,9 +148,25 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         record_property("ik_position_m", host(info["position_error"])[0].tolist())
         record_property("ik_rotation_rad", host(info["rotation_error"])[0].tolist())
 
-        # Render the baked native scene on the selected backend's real route.
-        world.step()
+        # Render the baked native scene at the second audited configuration.
+        # A solve tests the command at q, not convergence under contact/dynamics.
+        all_q = {**nested.ir.keyframes["home"], **q}
+        q_native = [[all_q[j.name] for j in nested.ir.movable_joints]]
+        world.write_state({entity: {f.JOINT_POS: np.asarray(q_native)}})
+        native = _matrix_poses(np.eye(4), tcp, _native_poses(world, entity))
+        # Compare the two live TCP surfaces and orientations, not only link origins.
+        tcp_error = max(float(np.max(np.abs(native[frame.name] - goals[frame.name]))) for frame in tcp)
+        assert tcp_error < 1e-4
+        record_property("native_tcp_max_matrix_error", tcp_error)
         pipeline = world.render_pipeline
+        variants = dict(pipeline._routed_visual_assets())
+        render_asset = variants[_ROUTES[backend]][entity]
+        leaves = list(render_asset.composition.leaves())
+        sources = [part.source_key for _, part in leaves if part.ir.name in
+                   {"tianji_stand", "marvin_base", "marvin_left", "marvin_right"}]
+        assert sources == ["*:render"] * 4
+        assert eligible_pairs(render_asset.ir) == eligible_pairs(nested.ir)
+        record_property("marvin_render_keys", sources)
         frame = pipeline.render([camera.name])[camera.name]
         seg, depth, rgb = (host(frame[k])[0] for k in ("seg_link", "depth", "rgb"))
         labels = pipeline.segmentation_labels(camera.name, "link")
