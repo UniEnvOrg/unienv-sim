@@ -82,6 +82,10 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                    if route is not None and route[0] == name and self.renderer_for_route(route) is instance)
                     for cam, outputs in self._routes.items()}
                 _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
+        # Ranked-source copies of a fused route keep its full-batch semantics.
+        self._masked_renderers = frozenset(self.renderer_for_route(route) for outputs in self._routes.values()
+            for route in outputs.values() if route is not None and
+            (self.renderers[route[0]] is not world or self.capabilities[route[0]].for_variant(route[1]).render_only))
         self._configure_runtime_control()
 
     def routed_variants(self, backend_name: str) -> frozenset[str]:
@@ -92,6 +96,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
     def renderer_for_route(self, route: tuple[str, str]) -> Renderer:
         """Return the renderer instance for a (backend name, variant) route."""
         return self._routed_renderers.get(route, self.renderers[route[0]])
+
+    def _uses_render_mask(self, route):
+        return self.renderer_for_route(route) in self._masked_renderers
 
     def _split_renderers(self):
         for name, renderer in self.renderers.items():
@@ -325,8 +332,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         groups, overlays = self._group_requests(outputs)
         snapshots = {}
         for (backend, renderer), requests in groups.items():
-            # Extra instances of the fused backend use the same rows as that backend.
-            split = self.renderers[backend] is not world
+            split = renderer in self._masked_renderers
             self._run_group(backend, renderer, requests, split, split_mask if split else mask,
                             split_ids if split else ids, snapshots, primitives, result, selected)
         if overlays:

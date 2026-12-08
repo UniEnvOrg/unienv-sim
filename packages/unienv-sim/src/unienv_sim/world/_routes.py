@@ -57,7 +57,8 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 refuse("output.instance.unsupported", camera, output, selector,
                        f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.for_variant(variant)
-            if backend == fused and fused_device is not None and fused_device not in caps.output_devices:
+            is_fused = backend == fused and not caps.render_only
+            if is_fused and fused_device is not None and fused_device not in caps.output_devices:
                 refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant} cannot return fused output arrays on {fused_device!r} "
                        f"for {camera.name!r}; offers {caps.output_devices}")
@@ -75,7 +76,7 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
             if output not in caps.outputs or (output == "rgb_debug" and not caps.debug_draw_separate_pass):
                 refuse("output.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant} does not support {output!r} for {camera.name!r}")
-            count = num_envs if backend == fused or split_count is None else split_count
+            count = num_envs if is_fused or split_count is None else split_count
             if count > 1 and not caps.batched:
                 refuse("output.batch.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant} does not support batched camera environments")
@@ -84,7 +85,7 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
                 if entity.representation != "particles" and not caps.draws_deformable(
-                        entity.representation, output, split=backend != fused):
+                        entity.representation, output, split=not is_fused):
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: {entity.representation} surface {output!r} needed by "
                            f"{entity.name!r} is unsupported on this route"

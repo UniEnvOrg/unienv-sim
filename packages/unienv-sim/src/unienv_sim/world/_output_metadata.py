@@ -80,7 +80,7 @@ class OutputMetadata:
 
     def _metadata_rows(self, routes, mask):
         rows = self.world.env_ids(mask)
-        if any(self.renderers[backend] is not self.world for backend, _ in routes):
+        if any(self._uses_render_mask(route) for route in routes):
             rows = np.intersect1d(rows, self.world.env_ids(self.render_mask), assume_unique=True)
         return rows
 

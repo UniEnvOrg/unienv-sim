@@ -9,7 +9,9 @@ import numpy as np
 import torch
 
 from unienv_sim.scene.spec import DistantLight, SpotLight
-from unienv_sim.world.light_texture import generated_texture, linear_texture
+from unienv_sim.world.light_texture import (
+    _artifact, _exr_module, _file_key, _source_digest, linear_texture, linear_to_srgb, sample_texture,
+)
 from unienv_sim.world.lighting import candela
 
 from .._graphics import nyx_vendor
@@ -50,20 +52,52 @@ def _nyx_white_texture():
     return str(path)
 
 
+def _latlong_from_cross(image):
+    # Match the angular sampling density of a cube face at its centre. Work
+    # in strips so even a large cross does not need a full direction grid.
+    size = image.shape[1] // 4
+    h = math.ceil(math.pi * size / 2)
+    w = 2 * h
+    longitude = -2 * np.pi * ((np.arange(w) + .5) / w - .5)
+    x, y = np.cos(longitude), np.sin(longitude)
+    rgb = np.empty((h, w, 3), dtype=np.float32)
+    for start in range(0, h, 32):
+        latitude = np.pi * ((np.arange(start, min(start + 32, h)) + .5) / h)
+        s = np.sin(latitude)[:, None]
+        directions = np.stack((s * x, s * y, np.broadcast_to(np.cos(latitude)[:, None], (len(s), w))), axis=-1)
+        rgb[start:start + len(s)] = sample_texture(image, directions, layout="cubemap")
+    return rgb
+
+
+def _nyx_dome_texture(texture, layout):
+    key = _file_key(texture)
+    suffix = Path(key[0]).suffix.lower()
+    hdr = suffix in {".exr", ".hdr", ".npy"}
+
+    def write(path):
+        rgb = linear_texture(key[0], layout)
+        rgb = rgb[:, ::-1] if layout == "latlong" else _latlong_from_cross(rgb)
+        if hdr:
+            _exr_module().File({}, {"RGB": np.ascontiguousarray(rgb)}).write(str(path))
+        else:
+            from PIL import Image
+
+            Image.fromarray(np.rint(linear_to_srgb(rgb) * 255).astype(np.uint8)).save(path)
+
+    return str(_artifact(("genesis-nyx-dome-v1", _source_digest(key), suffix, layout), ".exr" if hdr else ".png", write))
+
+
 def _nyx_environment(dome):
     from gs_nyx import nyx_py_sdk as nps
 
     env = nps.EnvironmentMapAsset()
-    if dome.texture is None:
-        env.texture = _nyx_white_texture()
-    elif Path(dome.texture).suffix.lower() == ".npy":
-        env.texture = generated_texture(linear_texture(dome.texture, dome.layout))
-    else:
-        env.texture = str(Path(dome.texture).expanduser().resolve(strict=True))
-    env.layout = nps.EEnvMapLayout.LongLat if dome.layout == "latlong" else nps.EEnvMapLayout.HorizontalCross
+    env.texture = _nyx_white_texture() if dome.texture is None else _nyx_dome_texture(dome.texture, dome.layout)
+    env.layout = nps.EEnvMapLayout.LongLat
     env.multiplier = dome.intensity
     env.tint = nps.float3(*dome.color)
-    env.rotation = math.degrees(dome.rotation)
+    # Nyx samples clockwise longitude. Reflect the texture once and negate
+    # the SDK yaw to keep the portable positive rotation about world +Z.
+    env.rotation = -math.degrees(dome.rotation)
     return env
 
 
