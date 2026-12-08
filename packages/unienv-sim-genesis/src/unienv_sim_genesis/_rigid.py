@@ -307,7 +307,7 @@ class RigidBinding:
         velocity = data.get(f.JOINT_VEL)
         root_free = len(self.root_dofs) != 0
         if root_pose is not None and not root_free:
-            n.set_pos(root_pose[:, :3], rows, zero_velocity=False, skip_forward=True)
+            n.set_pos(root_pose[:, :3], rows, zero_velocity=False)
             n.set_quat(root_pose[:, 3:], rows, zero_velocity=False)
         if root_pose is not None and root_free:
             if twist is None:

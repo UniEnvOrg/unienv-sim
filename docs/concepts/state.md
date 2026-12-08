@@ -86,7 +86,7 @@ limits. Keys containing `/` or `%` are escaped as `%2F` and `%25` for HDF5 path 
 | --- | --- |
 | MuJoCo, MJWarp | Bit-identical portable state and tested sensor outputs across processes. The checkpoint retains last-solve inputs and reconstructs kinematics independently. Later MJWarp resimulation is subject to GPU reduction order. |
 | MJX | Bit-identical L0/L1 restore across processes. Tested sensors and continuation were bitwise at the same batch width. A changed width can change floating-point reductions (1.9×10⁻¹⁵ N immediate contact residual, up to 9.4×10⁻⁴ rad/s next-step joint-speed residual in the independent probe). |
-| Genesis 1.4.6 | Exact for the tested rigid, slot-free, same-device, same-width batch. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. |
+| Genesis 1.5.0 | Exact for the tested rigid, slot-free, same-device, same-width batch. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. |
 | Isaac Lab Newton | **Approximated.** Records actual MJWarp warm starts and managed net contact/IMU samples on the verified rigid route. Fresh equal-origin restores matched L0/L1 and observations bitwise in the tested fixtures; continuation can vary at impact. A translated restore rounds on the destination float32 grid (for example 7.17×10⁻⁸ m immediately); the reviewer measured up to **1.8 mm** position error, **0.08 m/s** twist error and **15 m/s²** IMU error after a subsequent impact. These are measured residuals, not universal bounds. |
 | Isaac Lab Kit / PhysX | **Refused.** The installed tensor API has no supported restart for hidden state, unlike the Newton route that retains actual solver warm-start memory. The public L0/L1 probe matched within 2×10⁻⁷; that path intentionally invalidates last-contact observations until the next solve. RepX export does not restore a live tensor solver. |
 
@@ -109,8 +109,8 @@ See the [raw samples](../backends/data/native-state.json).
 | mjwarp | 475.94 → 470.12 | 647.17 | 1,227.72 | 364 | 1,493 → 1,493 |
 | mjx | 3,419.44 → 2,797.73 | 3,132.41 | 3,946.25 | 364 | 18,410 → 3,670 |
 | isaaclab-newton | 1,073.52 → 1,538.35 | 914.93 | 2,248.05 | 196 | 2,557 → 2,658 |
-| genesis (CPU) | 6,381.54 → 3,215.32 | 2,012.46 | 12,012.18 | 364 | 13,496 → 13,496 |
-| genesis (CUDA) | 10,720.24 → 3,491.41 | 1,854.07 | 11,267.25 | 364 | 13,496 → 13,496 |
+| genesis (CPU, 1.4.6 → 1.5.0) | 3,215.32 → 7,200.73 | 1,801.61 | 8,151.82 | 364 | 13,496.44 → 12,561.56 |
+| genesis (CUDA, 1.4.6 → 1.5.0) | 3,491.41 → 8,264.11 | 1,975.48 | 9,813.02 | 364 | 13,496.44 → 12,561.56 |
 
 On MuJoCo CPU the old capture cost came mainly from Python copying each row's ragged contact arena and
 calling `mj_contactForce` for each solved contact. Ordinary rigid `Contact` components can opt into the public dense `netforce` sensor at build (`native_force=True`). The
@@ -120,12 +120,10 @@ MJWarp's benchmark already used integration state and a dense contact reduction;
 its byte count is unchanged in this fixture. The new codec avoids copying empty buffers and does not include
 derived motion/wrench inputs unless a declared sensor needs them. MJX now stores the integration fields
 and the last-solve inputs used by observations, not the full `Data` PyTree. Restore runs a device-side
-forward pass, then overlays the saved last solve without changing the integration history. Genesis 1.4.6
-uses the fused upstream boundary read for eligible rigid batches, but keeps the entire upstream layout,
-including solver workspace. Capture is about 2× faster on CPU and 3× on CUDA than the unfused path in
-this fixture, and still slower than portable state. Its 431,886-byte packet is indivisible: bytes per
-environment is an amortized value. Restore uses the scene-level API that restores solver flags and
-refreshes sensor/recorder lifecycle, not a bare boundary tensor load.
+forward pass, then overlays the saved last solve without changing the integration history. Genesis keeps
+an indivisible checkpoint, so bytes per environment is an amortized value. The fast 1.4.6 boundary read
+could select all checkpoint data kinds. The 1.5.0 boundary read retains only state; it omits solver model
+and derived data needed for restart. Keep the full scene path (including solver flags and lifecycle refresh).
 
 On the current MuJoCo-family path, the same benchmark measured `write_native_state()` + `state()` at
 **1.23 ms** (MuJoCo CPU, default Contact), **1.33 ms** (dense Contact), **1.24 ms** (MJWarp CUDA) and

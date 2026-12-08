@@ -104,8 +104,8 @@ def _resolve_description(scene, morph, patch):
             return collisions, visuals
 
     rigid = scene.options.rigid
-    return Description.resolve([morph], gs.materials.Rigid(), gs.surfaces.Default(vis_mode="visual"),
-                               rigid, rigid.enable_mujoco_compatibility, name=patch.name)
+    return Description.resolve(gs.entities.Rigid(morph=morph, name=patch.name, vis=gs.options.EntityVisOptions()),
+                               gs.surfaces.Default(), rigid, rigid.enable_mujoco_compatibility)
 
 
 def _add_equalities(desc, ir, name, joints, special, scale):
@@ -157,7 +157,7 @@ def _add_description(scene, desc):
     from genesis.engine.entities.rigid_entity.description import RigidEntityDescription
 
     description = RigidEntityDescription(**{field.name: getattr(desc, field.name) for field in fields(desc)})
-    return scene._sim._add_entity(desc=description)
+    return scene.sim.add_entity(desc=description)
 
 
 # UPSTREAM(adapter.analytic_plane)
@@ -186,8 +186,8 @@ def add_plane_description(scene, morph, surface, name, root, scale, collider, su
             super()._resolve_link(l_info, j_infos, g_infos, morph, resolution)
 
     rigid = scene.options.rigid
-    desc = Description.resolve([morph], gs.materials.Rigid(), surface, rigid,
-                               rigid.enable_mujoco_compatibility, name=name)
+    desc = Description.resolve(gs.entities.Rigid(morph=morph, name=name, vis=gs.options.EntityVisOptions()),
+                               surface, rigid, rigid.enable_mujoco_compatibility)
     return _add_description(scene, desc)
 
 
@@ -244,18 +244,6 @@ def _canonical_entity_types():
             self._n_particles = len(self._particles)
             self._particle_mass = self._mass / self._n_particles
 
-        def _add_particles_to_solver(self):
-            super()._add_particles_to_solver()
-            self.active = True
-
-        def _add_vverts_to_solver(self):
-            # One canonical vertex is one physical particle. No nearest-neighbour skinning.
-            count = self.solver.n_vvert_supports
-            ids = np.repeat(np.arange(self.n_particles, dtype=gs.np_int)[:, None], count, axis=1)
-            self.solver.add_vverts(self._vvert_start, self._particle_start, self._vverts, self._particles,
-                                  np.zeros((self.n_particles, count - 1, 3), dtype=gs.np_float), ids)
-
-
     class _CanonicalVolume(FEMEntity):
         def __init__(self, verts, rest, **kwargs):
             self._canonical = verts, rest
@@ -266,8 +254,7 @@ def _canonical_entity_types():
             verts, rest = self._canonical
             # Core canonicalizes tetrahedron winding; retain every element and ID.
             self.instantiate(verts, np.array(rest.elements, dtype=gs.np_int))
-            self._vgeoms = gs.List([FEMVisGeom(self, self._vvert_start, self._vface_start,
-                _mesh(verts, rest.faces, self.surface), np.arange(len(verts), dtype=gs.np_int))])
+            self._vgeoms = gs.List([FEMVisGeom(self, _mesh(verts, rest.faces, self.surface), np.arange(len(verts), dtype=gs.np_int))])
 
 
     return _CanonicalCloth, _CanonicalVolume
@@ -281,23 +268,55 @@ def add_canonical_deformable(scene, spec, rest, points, model, material, surface
     # Nyx only exports mesh/primitive morphs for FEM and PBD.
     # The placeholder mesh is never used for simulation or drawing.
     morph = gs.morphs.Box(size=(1., 1., 1.), collision=False)
-    kw = dict(scene=scene, material=material, morph=morph,
-              surface=surface, idx=sim.n_entities, name=spec.name)
+    native_type = gs.entities.PBD if model == "pbd" else gs.entities.FEM
+    native_spec = native_type(morph=morph, material=material, name=spec.name,
+                              vis=gs.options.EntityVisOptions(debug_vis_mode="particle" if model == "pbd" else "tet"))
+    kw = dict(scene=scene, spec=native_spec, surface=surface, idx=sim.n_entities)
     if model == "pbd":
         s = sim.pbd_solver
         entity = _CanonicalCloth(points, rest, solver=s, particle_size=s.particle_size,
-            particle_start=s.n_particles, edge_start=s.n_edges, inner_edge_start=s.n_inner_edges,
-            vvert_start=s.n_vverts, vface_start=s.n_vfaces, **kw)
+            particle_start=s.n_particles, edge_start=s.n_edges, inner_edge_start=s.n_inner_edges, **kw)
     else:
         s = sim.fem_solver
-        if material not in s._mats:
-            s._mats.append(material)
-        material.idx = s._mats.index(material)
         entity = _CanonicalVolume(points, rest, solver=s, v_start=s.n_vertices, el_start=s.n_elements,
-            s_start=s.n_surfaces, vvert_start=s.n_vverts, vface_start=s.n_vfaces, **kw)
+            s_start=s.n_surfaces, **kw)
     s._entities.append(entity)
     sim._entities.append(entity)
+    if model == "pbd":
+        s._n_particles += entity.n_particles
+        s._n_edges += entity.n_edges
+        s._n_inner_edges += entity.n_inner_edges
+    else:
+        s._n_vertices += entity.n_vertices
+        s._n_elements += entity.n_elements
+        s._n_surfaces += entity.n_surfaces
     return entity
+
+
+# UPSTREAM(adapter.mpm_stress_packet)
+_MPM_FIELDS = ("C", "F", "Jp", "actu")
+
+
+def mpm_stress_arrays(state):
+    # SolverCheckpoint keeps the exact names from the installed solver. The
+    # MPM particle arrays are particle-major, with the row axis second.
+    return {key: state.arrays[f"mpm_state.particles.{key}"] for key in _MPM_FIELDS}
+
+
+def read_mpm_stress(solver, rows):
+    import torch
+
+    return {k: torch.as_tensor(v).transpose(0, 1)[rows]
+            for k, v in mpm_stress_arrays(solver.get_state()).items()}
+
+
+def write_mpm_stress(solver, rows, values):
+    import torch
+
+    state = solver.get_state()
+    for name, array in mpm_stress_arrays(state).items():
+        torch.as_tensor(array).transpose(0, 1)[rows] = values[name]
+    solver.set_state(state, envs_idx=rows)
 
 
 # UPSTREAM(adapter.cloth_rest_tags)
@@ -314,7 +333,7 @@ def set_cloth_rest_tags(scene, bindings):
     # touching layers collide. A single tag suppresses self-collision.
     if not any(b.mesh and b.model == "pbd" for b in bindings.values()):
         return
-    field = scene.sim.pbd_solver.particles_info.pos_rest
+    field = scene.sim.pbd_solver.pbd_info.particles.pos_rest
     data = qd_to_torch(field, copy=True)
     # Separate every tag by more than any one cloth's x extent. Keep
     # original world distances within a self-colliding connected patch.
@@ -342,23 +361,6 @@ def set_cloth_rest_tags(scene, bindings):
     qd_from_torch(field, data)
 
 
-# UPSTREAM(adapter.nonrigid_masked_reset)
-def reset_masked(scene, rows):
-    """Non-rigid native set_state ignores envs_idx. Merge its states before reset."""
-    sim = scene.sim
-    snapshot = scene.get_state()
-    for i, solver in enumerate(sim.solvers):
-        state, initial = snapshot.solvers_state[i], scene._init_state.solvers_state[i]
-        if solver not in (sim.pbd_solver, sim.sph_solver, sim.mpm_solver, sim.fem_solver) or state is None:
-            snapshot.solvers_state[i] = initial
-            continue
-        for key in ("pos", "vel", "C", "F", "Jp", "actu", "active", "pressure", "free"):
-            value = getattr(state, key, None)
-            if value is not None:
-                value[rows] = getattr(initial, key)[rows]
-    scene._reset(snapshot, envs_idx=rows, keep_init=True)
-
-
 # UPSTREAM(render.nyx.recon_slot)
 def install_nyx_recon(camera):
     renderer = camera._shared_metadata.renderer
@@ -372,11 +374,13 @@ def update_nyx_recon(renderer, slot, env_index):
     import numpy as np
     import torch
     from genesis.utils.particle import particles_to_mesh
+    from gs_nyx_plugin.nyx_recon_utils import particle_radius
 
     entity = slot.entity
     active = entity.get_particles_active(env_index).bool().reshape(-1)
     points = entity.get_particles_pos(env_index).reshape(-1, 3)[active].cpu().numpy()
-    mesh = particles_to_mesh(np.ascontiguousarray(points), slot.solver.particle_radius, entity.surface.recon_backend)
+    mesh = particles_to_mesh(np.ascontiguousarray(points, dtype=np.float32),
+                             particle_radius(slot.solver), slot.solver.options.vis.recon_backend)
     count = min(len(mesh.vertices), slot.max_vertices)
     faces = np.asarray(mesh.faces)
     if (len(mesh.vertices) > count or len(faces) > slot.max_triangles) and slot.entity.uid not in renderer._unienv_recon_warned:
@@ -410,7 +414,7 @@ def raster_metadata(scene, api):
 def patch_raster_env_active(scene):
     import numpy as np
 
-    # 1.4.6 sizes env_active by the largest instanced primitive.
+    # The raster JIT sizes env_active by the largest instanced primitive.
     # An all-soft scene has one uninstanced primitive per env and
     # would index a one-column array at env 1. Repair per scene.
     jit = scene.visualizer.context.jit
@@ -439,7 +443,7 @@ def fix_raster_materials(scene):
             factor = np.asarray(factor).copy()
             factor[:3] = linear_to_srgb(factor[:3])
             material.baseColorFactor = factor
-    # Genesis 1.4.6's offscreen JIT reads this spelling only when an
+    # The offscreen JIT reads this spelling only when an
     # occlusion map is bound. Install the alias on our scene materials,
     # not on Genesis's shared class or its global renderer state.
     for node in scene.visualizer.context._scene.mesh_nodes:
@@ -499,15 +503,14 @@ def nyx_render_device(camera):
     try:
         return camera._shared_metadata.renderer.device
     except AttributeError as exc:
-        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.10)") from exc
+        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.12)") from exc
 
 
 # UPSTREAM(render.nyx.live_lighting)
 def reload_nyx_lighting(camera, settings, envs):
     import torch
 
-    # gs-nyx 0.1.9 has no setter for a live light or environment asset.
-    # Reuse the exporter and geometry, and reload only the renderer's scene.
+    # Fixed-slot lights use the public setter. Rebuild only for a changed slot count or dome.
     meta = camera._shared_metadata
     exporter, renderer = meta.scene_exporter, meta.renderer
     lights = [camera._convert_light_dict_to_asset(light) for light in settings]
@@ -515,22 +518,30 @@ def reload_nyx_lighting(camera, settings, envs):
     asset.light_resize(len(lights))
     asset.env_map_resize(len(envs))
     exporter._lights, exporter._env_maps = lights, envs
+    camera._options.lights = tuple(settings)
     exporter._build_lights()
     exporter._build_env_maps()
-    path = renderer._scene_file_path
-    exporter.export_to_file(path)
-    # Wait for readers of the imported Vulkan images before freeing them.
-    # PyTorch uses torch.cuda on ROCm too; synchronize Nyx's device, not the
-    # physics device, since the renderer can pick a different GPU.
+    # Wait for readers before freeing imported Vulkan images. torch.cuda is
+    # the device namespace on ROCm too.
     torch.cuda.synchronize(nyx_render_device(camera))
     meta.image_cache.clear()
-    renderer._release_interop_buffers()
     renderer.unload_scene()
-    renderer._renderer.load_scene_from_file(path)
-    renderer._allocate_scene_buffers(exporter._entity_uuid_pairs)
+    if not renderer._renderer.load_scene(exporter.scene_asset, renderer._build_scene_desc(exporter._entity_uuid_pairs)):
+        raise RuntimeError("Genesis Nyx could not reload the scene lighting")
+    renderer._import_interop_buffers()
+    renderer._upload_static_deformable_data()
+    renderer._import_color_output()
+    renderer._import_dynamic_textures()
     for sensor in meta.sensors:
         meta.image_cache[sensor._idx] = renderer.camera_image(sensor._camera_idx)
+    invalidate_nyx(camera)
+
+
+def invalidate_nyx(camera):
+    meta = camera._shared_metadata
     meta.last_render_timestep = -1
+    for sensor in meta.sensors:
+        sensor._stale = True
 
 
 # UPSTREAM(render.nyx.per_env_pose)
@@ -538,10 +549,18 @@ def set_nyx_pose(camera, transforms):
     camera._apply_camera_transform(transforms)
 
 
+# UPSTREAM(lighting.madrona_runtime_rebuild)
+def reset_batch_geometry_retriever(renderer):
+    # Destroy resets the renderer but leaves the one-shot geometry retriever
+    # built. Use a fresh retriever rather than mutating its build flag or cache.
+    old = renderer._geom_retriever
+    renderer._geom_retriever = type(old)(old.rigid_solver, old.seg_level)
+
+
 # UPSTREAM(render.batch.segmentation_palette)
 def batch_palette(visualizer):
     retriever = visualizer.batch_renderer._geom_retriever
-    keys = [retriever.get_seg_key(vgeom) for vgeom in retriever.rigid_solver.vgeoms]
+    keys = [geom.seg_keys[2] for geom in retriever.geometries]
     return retriever, keys
 
 
@@ -681,54 +700,11 @@ def batch_checkpoint(scene, *, quiet):
 def checkpoint_arrays(saved):
     import torch
 
-    return {"steps": torch.as_tensor(saved.sim.steps),
+    steps = torch.as_tensor(saved.sim.steps)
+    modified = torch.as_tensor(tuple(saved.sim.solvers_is_modified.values()), dtype=torch.bool, device=steps.device)
+    return {"steps": steps, "modified": modified,
             "solvers": {name: {key: torch.as_tensor(a) for key, a in solver.arrays.items()}
                         for name, solver in saved.sim.solvers.items()}}
-
-
-# UPSTREAM(adapter.batch_checkpoint.boundary)
-# Rigid 1.4.6 boundary saves omit only these disabled, scalar placeholders.
-_BOUNDARY_INACTIVE = frozenset({
-    "dyn_state.dofs.acc_smooth_bw", "constraint_state.island.is_hibernated",
-    "constraint_state.island.hibernated_next_link",
-})
-
-
-class BoundaryCheckpoint:
-    def __init__(self, scene, layout):
-        self.scene, self.template, self.enabled = scene, layout, False
-        if not scene.options.sim.requires_grad:
-            self.enabled = self._capture(check_placeholders=True) is not None
-
-    def _capture(self, *, check_placeholders=False):
-        import torch
-        from genesis.utils.data import CHECKPOINT_KINDS
-
-        solvers = {}
-        for solver in self.scene.sim.active_solvers:
-            name = type(solver).__name__
-            if (name != "RigidSolver" or name not in self.template["solvers"]
-                    or self.scene.options.rigid.use_hibernation):
-                return None
-            template = self.template["solvers"][name]
-            record = solver.save_checkpoint(CHECKPOINT_KINDS, boundary_only=True)
-            arrays = {k: torch.as_tensor(a) for k, a in record.arrays.items()}
-            absent = template.keys() - arrays.keys()
-            if (arrays.keys() - template.keys()
-                    or any(template[k].shape != a.shape or template[k].dtype != a.dtype for k, a in arrays.items())
-                    or any(template[k].numel() and (k not in _BOUNDARY_INACTIVE or template[k].ndim
-                                                      or (check_placeholders and template[k].item() != 0))
-                           for k in absent)):
-                return None
-            solvers[name] = {k: arrays[k] if k in arrays else template[k].clone() for k in template}
-        return solvers if solvers.keys() == self.template["solvers"].keys() else None
-
-    def capture(self):
-        if self.enabled and (solvers := self._capture()) is not None:
-            return {"steps": self.scene.sim.steps.clone(), "solvers": solvers}
-        # This also handles unusual solver records without changing their exact
-        # full-scene restore or silently accepting a smaller boundary record.
-        return checkpoint_arrays(batch_checkpoint(self.scene, quiet=True))
 
 
 # UPSTREAM(adapter.batch_checkpoint.indices)
@@ -787,7 +763,9 @@ def restore_batch_checkpoint(scene, packet, template):
     from dataclasses import replace
 
     solvers = {name: replace(solver, arrays=packet["solvers"][name]) for name, solver in template.sim.solvers.items()}
-    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers, steps=packet["steps"])))
+    modified = dict(zip(template.sim.solvers_is_modified, packet["modified"].tolist(), strict=True))
+    scene.__setstate__(replace(template, sim=replace(template.sim, solvers=solvers, steps=packet["steps"],
+                                                    solvers_is_modified=modified)))
 
 
 # UPSTREAM(adapter.rod_beam_rest_positions)

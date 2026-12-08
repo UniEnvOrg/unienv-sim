@@ -3,7 +3,7 @@
 The `genesis` entry point provides rigid physics and cameras through one batched
 Genesis scene. Discovery does not import Genesis. Install the `sim` extra on
 Python 3.12+ in the process running the simulator; `batch` and `nyx` install the
-respective optional renderer dependencies. The adapter targets Genesis 1.4.6.
+respective optional renderer dependencies. The adapter targets Genesis 1.5.0.
 
 ```python
 from unienv_sim import make_env, make_world

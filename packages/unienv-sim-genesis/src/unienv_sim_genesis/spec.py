@@ -19,14 +19,12 @@ PHYSICS = PhysicsCapabilities(derived_sensors=frozenset({"IMU", "ForceTorque", "
                               native_batch_checkpoint=True,
                               deformables=frozenset({"cloth", "volume", "rod"}),
                               particles=frozenset({"liquid", "granular", "snow", "elastoplastic"}),
-                              deformable_self_collision=frozenset({"cloth"}),
+                              deformable_self_collision=frozenset({"cloth", "volume"}),
                               deformable_attachments=frozenset({"cloth", "volume", "rod", "particles"}),
                               loop_closure_kinds=frozenset({"point", "weld"}), tendon_kinds=None, body_properties_per_env=True,
                               actuator_kinds=frozenset({"position", "velocity", "effort"}),
                               adapter_rules=(("deformable", "rod", "deformable.rod.beam",
-                                              "Square sections preserve area; barycentric centreline. Static stiffness was 3.8x–22.8x the Euler–Bernoulli reference across seven geometries, depending on slenderness and keypoint count; no universal modulus factor"),
-                                             ("deformable", "volume", "refuse:self_collision",
-                                              "Genesis 1.4.6 SAP needs implicit FEM and process-wide f64 in a rigid+FEM-only scene")),
+                                              "Square sections preserve area; barycentric centreline. Static stiffness was 3.8x–22.8x the Euler–Bernoulli reference across seven geometries, depending on slenderness and keypoint count; no universal modulus factor"),),
                               per_env_overrides=frozenset(p.value for p in (
                                   P.LINK_MASS, P.LINK_COM, P.LINK_INERTIA, P.LINK_FRICTION, P.GEOM_FRICTION,
                                   P.JOINT_DAMPING, P.JOINT_ARMATURE, P.JOINT_FRICTION, P.JOINT_DEFAULT_POSITION,
@@ -68,7 +66,7 @@ BACKEND = BackendSpec(
     native_options_schema="unienv_sim_genesis:native_options_genesis.json",
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
     verified_with={
-        "genesis-world": "1.4.6", "quadrants": "1.4.0", "gs-madrona": "0.0.10",
-        "gs-nyx-plugin": "0.1.10", "gs-nyx": "0.1.9",
+        "genesis-world": "1.5.0", "quadrants": "1.4.0", "gs-madrona": "0.0.10",
+        "gs-nyx-plugin": "0.1.12", "gs-nyx": "0.1.12",
     },
 )

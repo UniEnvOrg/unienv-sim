@@ -99,7 +99,7 @@ class RenderScene:
             for name, link in parts:
                 pose = poses[:, names.index(name)]
                 pos = torch.where(visible[:, None], pose[:, :3], pose.new_tensor((1.e6, 1.e6, -1.e6)))
-                link.set_pos(pos, rows, skip_forward=True)
+                link.set_pos(pos, rows)
                 link.set_quat(pose[:, 3:], rows)
         if self._cameras:
             self._cameras.geometry_changed()

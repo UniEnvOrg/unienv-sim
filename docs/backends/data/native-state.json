@@ -153,33 +153,33 @@
       "steps": 250,
       "device": "cpu",
       "engine_versions": {
-        "genesis-world": "1.4.6",
+        "genesis-world": "1.5.0",
         "quadrants": "1.4.0",
         "torch": "2.14.1+cu130"
       },
-      "native_bytes": 13496.4375,
-      "native_batch_bytes": 431886,
+      "native_bytes": 12561.5625,
+      "native_batch_bytes": 401970,
       "portable_bytes": 364,
       "microseconds": {
-        "step_and_portable": 2012.46,
-        "step_and_native": 3215.32,
-        "restore_and_portable": 12012.18
+        "step_and_portable": 1801.61,
+        "step_and_native": 7200.73,
+        "restore_and_portable": 8151.82
       },
       "samples": {
         "step_and_portable": [
-          1826.1,
-          2246.67,
-          2012.46
+          1801.61,
+          1799.2,
+          1918.54
         ],
         "step_and_native": [
-          3092.99,
-          3284.16,
-          3215.32
+          6911.35,
+          7200.73,
+          7860.63
         ],
         "restore_and_portable": [
-          10137.78,
-          13700.74,
-          12012.18
+          8166.03,
+          7586.1,
+          8151.82
         ]
       }
     },
@@ -189,33 +189,33 @@
       "steps": 250,
       "device": "cuda:0",
       "engine_versions": {
-        "genesis-world": "1.4.6",
+        "genesis-world": "1.5.0",
         "quadrants": "1.4.0",
         "torch": "2.14.1+cu130"
       },
-      "native_bytes": 13496.4375,
-      "native_batch_bytes": 431886,
+      "native_bytes": 12561.5625,
+      "native_batch_bytes": 401970,
       "portable_bytes": 364,
       "microseconds": {
-        "step_and_portable": 1854.07,
-        "step_and_native": 3491.41,
-        "restore_and_portable": 11267.25
+        "step_and_portable": 1975.48,
+        "step_and_native": 8264.11,
+        "restore_and_portable": 9813.02
       },
       "samples": {
         "step_and_portable": [
-          1854.07,
-          1718.93,
-          2146.81
+          1975.48,
+          1905.58,
+          2010.52
         ],
         "step_and_native": [
-          3491.41,
-          3402.18,
-          3559.97
+          8169.47,
+          8608.2,
+          8264.11
         ],
         "restore_and_portable": [
-          12068.84,
-          11267.25,
-          11230.79
+          10079.13,
+          9570.57,
+          9813.02
         ]
       }
     },
@@ -496,6 +496,80 @@
           12858.73,
           12811.37,
           11774.7
+        ]
+      }
+    }
+  },
+  "before_genesis_1_5": {
+    "genesis-cpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cpu",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 2012.46,
+        "step_and_native": 3215.32,
+        "restore_and_portable": 12012.18
+      },
+      "samples": {
+        "step_and_portable": [
+          1826.1,
+          2246.67,
+          2012.46
+        ],
+        "step_and_native": [
+          3092.99,
+          3284.16,
+          3215.32
+        ],
+        "restore_and_portable": [
+          10137.78,
+          13700.74,
+          12012.18
+        ]
+      }
+    },
+    "genesis-gpu": {
+      "backend": "genesis",
+      "envs": 32,
+      "steps": 250,
+      "device": "cuda:0",
+      "engine_versions": {
+        "genesis-world": "1.4.6",
+        "quadrants": "1.4.0",
+        "torch": "2.14.1+cu130"
+      },
+      "native_bytes": 13496.4375,
+      "native_batch_bytes": 431886,
+      "portable_bytes": 364,
+      "microseconds": {
+        "step_and_portable": 1854.07,
+        "step_and_native": 3491.41,
+        "restore_and_portable": 11267.25
+      },
+      "samples": {
+        "step_and_portable": [
+          1854.07,
+          1718.93,
+          2146.81
+        ],
+        "step_and_native": [
+          3491.41,
+          3402.18,
+          3559.97
+        ],
+        "restore_and_portable": [
+          12068.84,
+          11267.25,
+          11230.79
         ]
       }
     }

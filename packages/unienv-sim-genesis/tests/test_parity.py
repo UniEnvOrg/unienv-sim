@@ -877,36 +877,6 @@ def test_native_checkpoint_refuses_unrecordable_physics_callback(world_factory):
     assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
 
 
-@pytest.mark.parametrize("change", ["shape", "dtype", "extra", "missing"])
-def test_boundary_checkpoint_compares_to_full_template(change, monkeypatch):
-    from types import SimpleNamespace as NS
-
-    import torch
-    from unienv_sim_genesis import _upstream as upstream
-
-    class RigidSolver:
-        def save_checkpoint(self, kinds, *, boundary_only):
-            assert boundary_only
-            return NS(arrays=self.arrays)
-
-    expected = torch.ones(2)
-    full = {"steps": torch.zeros(2), "solvers": {"RigidSolver": {"qpos": expected}}}
-    fallback = {**full, "steps": torch.ones(2)}
-    solver = RigidSolver()
-    solver.arrays = {"qpos": expected.clone()}
-    scene = NS(options=NS(sim=NS(requires_grad=False), rigid=NS(use_hibernation=False)),
-               sim=NS(active_solvers=[solver], steps=full["steps"]))
-    boundary = upstream.BoundaryCheckpoint(scene, full)
-    assert boundary.enabled
-    assert boundary.capture()["solvers"]["RigidSolver"]["qpos"] is solver.arrays["qpos"]
-    solver.arrays = {"shape": {"qpos": torch.ones(3)}, "dtype": {"qpos": expected.double()},
-                     "extra": {"qpos": expected, "extension": expected}, "missing": {}}[change]
-    monkeypatch.setattr(upstream, "batch_checkpoint", lambda native, *, quiet: fallback)
-    monkeypatch.setattr(upstream, "checkpoint_arrays", lambda record: record)
-    assert boundary.capture() is fallback
-    assert not upstream.BoundaryCheckpoint(scene, full).enabled
-
-
 def test_native_checkpoint_refuses_slots(world_factory):
     from unienv_sim.errors import UnsupportedError
 
@@ -916,3 +886,18 @@ def test_native_checkpoint_refuses_slots(world_factory):
     with pytest.raises(UnsupportedError, match="requires a rigid scene without slots") as exc:
         world.native_state()
     assert exc.value.items[0].rule_id == "world.native.batch_checkpoint"
+
+
+def test_solver_boundary_checkpoint_excludes_mutable_rigid_mass(genesis_device):
+    from unienv_sim.conformance.scenes import contact_scene
+    from unienv_sim_genesis._upstream import batch_checkpoint, checkpoint_arrays
+
+    world = make_world(contact_scene(), physics="genesis", device=genesis_device, num_envs=2)
+    try:
+        initialize(world)
+        full = checkpoint_arrays(batch_checkpoint(world.native, quiet=True))["solvers"]["RigidSolver"]
+        boundary = world.native.rigid_solver.save_checkpoint(boundary_only=True).arrays
+        assert "rigid_info.qpos" in boundary
+        assert {"dyn_info.links.inertial_mass", "dyn_info.links.inertial_i"} <= full.keys() - boundary.keys()
+    finally:
+        world.close()

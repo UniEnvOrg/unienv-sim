@@ -36,7 +36,7 @@ def add_plane(scene, name, physics, visual, pose, scale, fixed, batched):
                             plane_size=extent(collider if collider is not None else surface_geom),
                             collision=collider is not None, visualization=surface_geom is not None,
                             batch_fixed_verts=batched)
-    surface = gs.surfaces.Default(vis_mode="visual", **({"roughness": material.roughness,
+    surface = gs.surfaces.Default(**({"roughness": material.roughness,
         "metallic": material.metallic} if material is not None else {}))
 
     return add_plane_description(scene, morph, surface, name, ir.root, scale, collider, surface_geom, material, extent)

@@ -106,7 +106,7 @@ class ParkPlan:
                     pose = torch.cat((pose, bind.saved[f.JOINT_POS][rows]), dim=-1)
                 qpos[rows, qslice] = pose
                 velocity[rows, vslice] = 0.
-            solver.set_dofs_velocity(velocity, dofs, skip_forward=True)
+            solver.set_dofs_velocity(velocity, dofs)
             solver.set_qpos(qpos, qs)
             return
         for plan in self._plans.values():

@@ -14,7 +14,7 @@ from unienv_sim.world.lighting import candela
 
 from .._graphics import nyx_vendor
 from .._native_options import nyx_settings
-from .._upstream import install_nyx_recon, nyx_render_device, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
+from .._upstream import install_nyx_recon, invalidate_nyx, nyx_render_device, reload_nyx_lighting, set_nyx_light_units, set_nyx_pose
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
 
@@ -121,6 +121,7 @@ class Nyx(CameraAdapter):
         super().__init__(cameras, scene, sample)
         self._transforms = {}
         self._geometry_dirty = True
+        self._lighting = None
         self._splat_placements = _splat_placements(scene, sample, cameras.world.render_plan.backdrop_geometry.get("splat"))
 
     @staticmethod
@@ -146,11 +147,12 @@ class Nyx(CameraAdapter):
 
                 opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}[vendor]
             opts["lights"] = self._nyx_lights(rig)
+            self._lighting = rig
             if rig.dome is not None:
                 opts["env_maps"] = (_nyx_environment(rig.dome),)
             if self._splat_placements:
                 # Importing NyxCameraOptions registers SDK startup with Genesis;
-                # assigning a URI before that startup is unsafe in gs-nyx 0.1.9.
+                # assigning a URI before that startup is unsafe before the SDK starts.
                 opts["light_fields"] = _nyx_splats(self._splat_placements)
         cam = scene.add_sensor(NyxCameraOptions(**opts))
         set_nyx_light_units(cam)
@@ -172,8 +174,15 @@ class Nyx(CameraAdapter):
         install_nyx_recon(next(iter(self.native.values())))
 
     def apply_lighting(self, scene, rig):
-        envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
-        reload_nyx_lighting(next(iter(self.native.values())), self._nyx_lights(rig), envs)
+        camera = next(iter(self.native.values()))
+        lights = self._nyx_lights(rig)
+        if self._lighting.dome == rig.dome and len(self._lighting.lights) == len(lights):
+            for index, light in enumerate(lights):
+                camera.set_light(index, light)
+        else:
+            envs = [_nyx_environment(rig.dome)] if rig.dome is not None else []
+            reload_nyx_lighting(camera, lights, envs)
+        self._lighting = rig
 
     def geometry_changed(self):
         self._geometry_dirty = True
@@ -190,7 +199,7 @@ class Nyx(CameraAdapter):
             set_nyx_pose(self.native[name], current)
         if self._geometry_dirty:
             # Writes can change poses without advancing the native render tick.
-            cameras.world.native.visualizer.update_visual_states(force_render=True)
+            invalidate_nyx(next(iter(self.native.values())))
             self._geometry_dirty = False
         for name, _ in group:
             # A later lighting edit can release Nyx's imported Vulkan storage.

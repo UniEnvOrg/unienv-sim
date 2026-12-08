@@ -1,4 +1,4 @@
-"""Genesis 1.4 native sensor handlers (before Scene.build)."""
+"""Genesis native sensor handlers (before Scene.build)."""
 
 import numpy as np
 

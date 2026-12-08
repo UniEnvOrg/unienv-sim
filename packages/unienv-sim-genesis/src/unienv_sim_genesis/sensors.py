@@ -90,8 +90,31 @@ def motion(world, entity, link):
 def effort(world, entity, names):
     rigid = world._rigids[entity]
     ids = tuple(rigid.joint_dofs[name][0] for name in names)
-    return lambda: rigid.native.get_dofs_control_force(ids)
+    zeros = world._zeros((world.batch_size, len(ids)))
 
+    def measure():
+        return rigid.native.get_dofs_control_force(ids)
+
+    # 1.5 invalidates the last solve when a masked write or parking pass
+    # writes qpos. Keep the unaffected rows' last solved values lazily.
+    key = entity, ids
+    if key not in world._captures.efforts:
+        world._captures.efforts[key] = StepEffort(world, measure, zeros)
+    return world._captures.efforts[key].read
+
+
+class StepEffort:
+    def __init__(self, world, measure, zeros):
+        self.world, self.measure, self.zeros = world, measure, zeros
+        self.value = zeros
+
+    def capture(self):
+        if (value := self.measure()) is not None:
+            self.value = value
+
+    def read(self):
+        live = self.measure() if not self.world._has_park else None
+        return torch.where(self.world._valid_contacts[:, None], self.value if live is None else live, self.zeros)
 
 def tactile(world, entity, link, pose, size, shape, depth):
     rigid = world._rigids[entity].native
@@ -102,6 +125,8 @@ def tactile(world, entity, link, pose, size, shape, depth):
 
     def measure():
         contacts = rigid.get_contacts(is_padded=True, exclude_self_contact=False)
+        if contacts is None or contacts["force_a"] is None:
+            return None
         link_pose, _, _ = motion(world, entity, link)
         frame = compose_pose(link_pose, local, world.backend)
         point = inverse_rotate(frame[:, None, 3:], contacts["position"] - frame[:, None, :3], world.backend)
@@ -117,9 +142,6 @@ def tactile(world, entity, link, pose, size, shape, depth):
         bins.scatter_add_(1, (y * nx + x).clamp_(0, ny * nx - 1), pressure)
         return bins.reshape(world.batch_size, ny, nx)
 
-    if not world._has_park:
-        return lambda: torch.where(world._valid_contacts[:, None, None], measure(), torch.nan)
-
     key = (entity, link, tuple(pose.position), tuple(pose.quat), size, shape, depth)
     pad = world._captures.pads.get(key)
     if pad is None:
@@ -134,10 +156,12 @@ class TactilePad:
         self.world, self.measure, self.values = world, measure, values
 
     def capture(self):
-        self.values = self.measure()
+        if (values := self.measure()) is not None:
+            self.values = values
 
     def read(self):
-        return torch.where(self.world._valid_contacts[:, None, None], self.values, torch.nan)
+        live = self.measure() if not self.world._has_park else None
+        return torch.where(self.world._valid_contacts[:, None, None], self.values if live is None else live, torch.nan)
 
 
 class WrenchCut:
@@ -219,6 +243,7 @@ class StepCaptures:
         self.points = []
         self.cuts = {}
         self.pads = {}
+        self.efforts = {}
 
     def add_contact(self, observer):
         self.contacts.append(observer)
@@ -234,8 +259,17 @@ class StepCaptures:
             for cut in self.cuts.values():
                 cut.capture(contacts, valid)
         if world._has_park:
-            # Native qpos setters will invalidate contacts on repinned rows.
+            # Native qpos setters will invalidate the solve before readback.
+            self.before_state_write()
+        else:
             for observer in self.contacts:
-                observer.capture_forces()
-            for pad in self.pads.values():
-                pad.capture()
+                observer.clear_force_snapshot()
+
+    def before_state_write(self):
+        """Keep the last solve for unchanged rows across native invalidation."""
+        for observer in self.contacts:
+            observer.capture_forces()
+        for pad in self.pads.values():
+            pad.capture()
+        for effort in self.efforts.values():
+            effort.capture()

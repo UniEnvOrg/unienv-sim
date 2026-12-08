@@ -44,6 +44,26 @@ def test_alternative_liquid_solvers_keep_holes_and_reset_rows(model, genesis_dev
         world.close()
 
 
+@pytest.mark.parametrize("model", ["cloth", "volume", "sph"])
+def test_native_masked_soft_reset_preserves_other_rows(world_factory, model):
+    spec = (_particle("sph") if model == "sph" else
+            DeformableSpec("soft", model,
+                           ClothGrid((.15, .15), (3, 3)) if model == "cloth" else VolumeGrid((.1, .1, .1), (2, 2, 2)),
+                           pose=Pose((0., 0., .5))))
+    world = initialize(world_factory(SceneSpec(.004, deformables=[spec]), num_envs=2))
+    snapshot = lambda: {k: host(v).copy() for k, v in world.state()["soft"].items()}
+    start = snapshot()
+    for _ in range(4):
+        world.step()
+    moved = snapshot()
+    position = f.PARTICLE_POS if model == "sph" else f.VERTEX_POS
+    assert not np.array_equal(moved[position][1], start[position][1])
+    world.reset(mask=np.array([True, False]))
+    for key, value in snapshot().items():
+        np.testing.assert_array_equal(value[0], start[key][0], err_msg=f"{model} {key}: reset row")
+        np.testing.assert_array_equal(value[1], moved[key][1], err_msg=f"{model} {key}: untouched row")
+
+
 def test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched(genesis_device):
     torch = pytest.importorskip("torch")
     d = _particle("mpm")
@@ -289,19 +309,51 @@ def test_particle_attachment_preserves_link_offset(world_factory, model, rung):
                for i in world.build_report()["fallbacks"])
 
 
-def test_volume_self_contact_stays_refused_on_process_default_precision(world_factory):
+def test_volume_self_contact_is_opt_in_at_default_precision(world_factory, tmp_path):
+    from dataclasses import replace
+
     import genesis as gs
+    from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
     from unienv_sim.errors import UnsupportedError
 
-    # Public SAP actually exists, but 1.4.6 cannot use the adapter's process
-    # default precision. Never change gs.init precision for a scene request.
-    initialize(world_factory(SceneSpec(.002)))
-    with pytest.raises(gs.GenesisException, match="32bits precision"):
-        gs.Scene(coupler_options=gs.options.SAPCouplerOptions(enable_fem_self_tet_contact=True))
-    volume = DeformableSpec("sample", "volume", VolumeGrid((.1, .1, .1), (2, 2, 2)), self_collision=True)
-    with pytest.raises(UnsupportedError, match=r"volume self_collision.*process-wide f64.*rigid\+FEM") as error:
-        initialize(world_factory(SceneSpec(.002, deformables=[volume])))
+    grid = DeformableSpec("sample", "volume", VolumeGrid((.12, .12, .12), (2, 2, 2)),
+                          material=DeformableMaterial(youngs_modulus=20_000))
+    rest = rest_geometry(prepare_deformable_asset(grid).ir, "volume")
+    # Every tetrahedron spans a surface triangle and the interior node;
+    # the hydroelastic pressure field is nonzero in each tetrahedron.
+    cube = np.vstack([rest.vertices, np.zeros((1, 3))])
+    vertices = np.concatenate([cube + (x, 0., .5) for x in (-.063, .063)])
+    n = len(cube)
+    tets = np.column_stack([rest.faces, np.full(len(rest.faces), n - 1)])
+    source = tmp_path / "two_cubes.npz"
+    np.savez(source, vertices=vertices, tets=np.concatenate([tets, tets + n]))
+    volume = replace(grid, asset=str(source), self_collision=True)
+    scene = SceneSpec(.002, deformables=[volume], physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    with pytest.raises(UnsupportedError, match=r"volume self_collision.*sap_self_contact") as error:
+        initialize(world_factory(scene))
     assert error.value.items[0].category == "refused"
+    hull = replace(volume, asset=VolumeGrid((.1, .1, .1), (2, 2, 2)))
+    with pytest.raises(UnsupportedError, match="interior vertex"):
+        initialize(world_factory(SceneSpec(.002, deformables=[hull]), options={"sap_self_contact": True}))
+    world = initialize(world_factory(scene, options={"sap_self_contact": True}, num_envs=2))
+    assert gs.np_float == np.float32
+    assert isinstance(world.native.options.coupler, gs.options.SAPCouplerOptions)
+    assert world.native.options.coupler.enable_fem_self_collision
+    decision, = [i for i in world.build_report()["decisions"] if i["rule_id"] == "deformable.genesis.sap_self_contact"]
+    assert decision["category"] == "native" and decision["opted_in"]
+
+    velocities = np.zeros((1, 2 * n, 3), dtype=np.float32)
+    velocities[0, :n, 0], velocities[0, n:, 0] = 1., -1.
+    world.write_state({"sample": {f.VERTEX_VEL: velocities}}, mask=np.array([True, False]))
+    gap = []
+    for _ in range(15):
+        world.step()
+        pos = host(world.state()["sample"][f.VERTEX_POS])
+        gap.append(pos[:, n:, 0].min(axis=1) - pos[:, :n, 0].max(axis=1))
+    # Unconstrained cubes would interpenetrate by 54 mm. SAP's compliant
+    # response limits that penetration; the unforced row keeps its 6 mm gap.
+    assert -0.018 < min(x[0] for x in gap) < .005
+    np.testing.assert_allclose(np.asarray(gap)[:, 1], .006, atol=.0001, rtol=0)
 
 
 def test_sph_attachment_is_refused(world_factory):
@@ -331,7 +383,7 @@ def test_rod_large_bend_rotates_sections(world_factory):
     bent = before[:, :1] + radius * np.stack((np.sin(angles), np.zeros_like(angles), 1. - np.cos(angles)), -1)
     world.write_state({"sample": {f.VERTEX_POS: bent}})
     np.testing.assert_allclose(host(world.state()["sample"][f.VERTEX_POS]), bent, atol=3e-7, rtol=0)
-    pos = beam.native.get_state().pos
+    pos = beam.native.get_verts_pos()
     assert (host(_signed_volume(pos[:, beam.tets]) * beam.rest_sign) > 0).all()
 
 

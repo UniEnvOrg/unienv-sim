@@ -14,7 +14,7 @@ from unienv_sim.state.kinematics import rotate
 
 from ._rod import Beam
 from ._native_options import SOFT_GROUPS, option
-from ._upstream import add_canonical_deformable, set_cloth_rest_tags
+from ._upstream import _MPM_FIELDS, add_canonical_deformable, read_mpm_stress, set_cloth_rest_tags, write_mpm_stress
 
 
 def _material(spec):
@@ -26,7 +26,7 @@ def _material(spec):
         stiffness = overrides.pop("attachment_stiffness")  # consumed by the MPM attachment adapter
         if type(stiffness) not in (float, int) or not math.isfinite(stiffness) or stiffness <= 0:
             raise ValueError(f"Genesis {spec.name!r}: attachment_stiffness must be a finite positive number")
-    recon = overrides.pop("recon_backend", "levelset")
+    recon = overrides.pop("recon_backend", None)
     kwargs = {"rho": m.density}
     if kind == "cloth" and model in (None, "pbd"):
         model, mat = "pbd", gs.materials.PBD.Cloth
@@ -169,12 +169,21 @@ class SoftScene:
             poses = sample.values[spec.name]["pose"]
             mesh = spec.representation != "particles"
             model, material, recon = _material(spec)
+            refusal = None
             if physics and spec.attachments and model == "sph":
+                refusal = "Genesis 1.5 SPH has no particle attachment API; select PBD or MPM"
+            if (physics and model == "fem" and spec.representation == "volume" and spec.self_collision
+                    and world.options.get("sap_self_contact")):
+                on_surface = np.zeros(len(rest.vertices), dtype=bool)
+                on_surface[rest.faces] = True
+                if on_surface[rest.elements].all(axis=1).any():
+                    refusal = ("Genesis SAP volume self_collision needs an interior vertex in every tetrahedron "
+                               "for its hydroelastic pressure field")
+            if refusal:
                 from unienv_sim.world.build_report import DEFORMABLE_RULES
                 from unienv_sim.errors import unsupported
 
-                raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{spec.name}",
-                                  "Genesis 1.4.6 SPH has no particle attachment API; select PBD or MPM",
+                raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{spec.name}", refusal,
                                   subject=spec.name, consumer="genesis:physics", role="physics")
             first = _posed_points(rest.vertices, poses[:1])[0] if mesh else None
             self.entries.append(Entry(spec, rest, first, model, material, recon))
@@ -192,6 +201,25 @@ class SoftScene:
             if radii[key]:
                 configs[key].setdefault("particle_size", min(radii[key]))
         configs["pbd"].setdefault("lower_bound", (-100., -100., -100.))
+        for model in ("mpm", "sph", "pbd"):
+            particles = [e for e in self.entries if e.model == model and e.spec.representation == "particles"]
+            vis = dict(configs[model].get("vis", {}))
+            requested = {e.recon for e in particles if e.recon is not None}
+            if "recon_backend" in vis:
+                requested.add(vis["recon_backend"])
+            if len(requested) > 1:
+                raise ValueError(f"Genesis {model}: particle reconstruction is solver-wide; use one recon_backend")
+            if particles:
+                vis["recon_backend"] = next(iter(requested), "levelset")
+            if model == "pbd":
+                # 1.5's scoped render context always skins cloth. Every
+                # canonical vertex is already a physical particle, so do not
+                # ask its solver-wide neighbour search for more than exist.
+                sizes = [len(e.rest.vertices) for e in self.entries if e.model == model and e.spec.representation == "cloth"]
+                if sizes:
+                    vis["n_support_neighbors"] = min(min(sizes), vis.get("n_support_neighbors", 12))
+            if vis:
+                configs[model]["vis"] = vis
         for key, n in hash_particles.items():
             if n and "hash_grid_res" not in configs[key]:
                 configs[key]["hash_grid_res"] = default_hash_grid(key, n, configs[key])
@@ -203,7 +231,9 @@ class SoftScene:
         configs["fem"].setdefault("damping", next(iter(damping["fem"]), 0.))
         if any(entry.spec.representation == "rod" for entry in self.entries):
             configs["fem"].setdefault("use_implicit_solver", True)
-        configs["fem"]["enable_vertex_constraints"] = any(entry.spec.attachments and entry.model == "fem" for entry in self.entries)
+        constraints = sum(len(a.vertex_ids) * (4 if e.spec.representation == "rod" else 1)
+                          for e in self.entries if e.model == "fem" for a in e.spec.attachments)
+        configs["fem"]["max_vertex_constraints"] = max(constraints, configs["fem"].get("max_vertex_constraints", 64))
         self.options = {f"{model}_options": option(getattr(gs.options, SOFT_GROUPS[model]), configs[model], model)
                         for model in ("pbd", "sph", "mpm", "fem")}
 
@@ -214,11 +244,7 @@ class SoftScene:
             variants = cameras.variants if cameras else set()
             if not mesh and model == "pbd" and "nyx" in variants:
                 raise ValueError(f"genesis.nyx: PBD liquid {spec.name!r} does not have a Nyx surface; use SPH/MPM or raster")
-            # Raster and Nyx both have surface reconstruction for MPM/SPH.
-            # Use the same path for nonspherical grains when a surface is requested.
-            vis = "visual" if mesh else "recon" if variants else "particle"
-            surface = gs.surfaces.Default(color=spec.color, smooth=not mesh, double_sided=spec.representation == "cloth",
-                                          vis_mode=vis, recon_backend=entry.recon)
+            surface = gs.surfaces.Default(color=spec.color, smooth=not mesh, double_sided=spec.representation == "cloth")
             beam = None
             if spec.representation == "rod":
                 beam = Beam(spec, entry.rest, folder, entry.material, surface, scene, _posed_points)
@@ -246,8 +272,7 @@ class SoftBinding:
     def read(self, rows):
         n = self.native
         if self.model == "fem":
-            state = n.get_state()
-            pos, vel = state.pos[rows], state.vel[rows]
+            pos, vel = n.get_verts_pos(envs_idx=rows), n.get_verts_vel(envs_idx=rows)
             if self.beam:
                 pos, vel = self.beam.centreline(pos), self.beam.centreline(vel)
             return {f.VERTEX_POS: pos, f.VERTEX_VEL: vel}
@@ -258,7 +283,7 @@ class SoftBinding:
 
     def validate_write(self, rows, fields):
         if self.beam and len(rows) and f.VERTEX_POS in fields:
-            self.beam.lift(self.native.get_state().pos[rows], fields[f.VERTEX_POS])
+            self.beam.lift(self.native.get_verts_pos(envs_idx=rows), fields[f.VERTEX_POS])
         if self.model != "mpm" or not len(rows) or not fields.keys() & {f.PARTICLE_POS, f.PARTICLE_ACTIVE}:
             return
         n = self.native
@@ -281,10 +306,9 @@ class SoftBinding:
         n = self.native
         if self.model == "fem":
             if self.beam:
-                state = n.get_state()
-                fields = {key: mapper(old[rows], fields[key]) for key, old, mapper in
-                          ((f.VERTEX_POS, state.pos, self.beam.lift),
-                           (f.VERTEX_VEL, state.vel, self.beam.lift_velocity)) if key in fields}
+                fields = {key: fn(get(envs_idx=rows), fields[key]) for key, get, fn in
+                          ((f.VERTEX_POS, n.get_verts_pos, self.beam.lift),
+                           (f.VERTEX_VEL, n.get_verts_vel, self.beam.lift_velocity)) if key in fields}
             if f.VERTEX_POS in fields:
                 n.set_verts_pos(fields[f.VERTEX_POS], envs_idx=rows)
             if f.VERTEX_VEL in fields:
@@ -323,13 +347,8 @@ class SoftBinding:
                 self.native.fix_particles_to_link(link.idx, ids, envs_idx=rows)
 
 
-_MPM_FIELDS = ("C", "F", "Jp", "actu")
-
-
 def read_mpm_native(scene, rows):
-    solver = scene.sim.mpm_solver
-    state = solver.get_state(0)
-    return {key: getattr(state, key)[rows] for key in _MPM_FIELDS}
+    return read_mpm_stress(scene.sim.mpm_solver, rows)
 
 
 def stage_mpm_native(scene, rows, payload):
@@ -347,9 +366,6 @@ def stage_mpm_native(scene, rows, payload):
 
     def write():
         if len(rows):
-            state = solver.get_state(0)
-            for key, value in values.items():
-                getattr(state, key)[rows] = value
-            solver.set_state(0, state, rows)
+            write_mpm_stress(solver, rows, values)
 
     return write

@@ -1,4 +1,4 @@
-"""Opaque whole-batch Genesis 1.4.6 checkpoint."""
+"""Opaque whole-batch Genesis 1.5 checkpoint."""
 from importlib.metadata import version
 
 import torch
@@ -9,7 +9,6 @@ from ._upstream import (
     checkpoint_arrays,
     checkpoint_index_limits,
     checkpoint_template,
-    BoundaryCheckpoint,
     restore_batch_checkpoint,
 )
 
@@ -35,12 +34,9 @@ class GenesisCheckpoint(NativeCheckpoint):
     def __init__(self, world):
         self.world = world
         self.scene = world.native
-        if version("genesis-world") != "1.4.6":
-            world._require_native_state("the whole-batch checkpoint record has been verified only on Genesis 1.4.6")
         snapshot = batch_checkpoint(self.scene, quiet=True)
         self.template = checkpoint_template(snapshot)
         checkpoint_layout = checkpoint_arrays(snapshot)
-        self.boundary = BoundaryCheckpoint(self.scene, checkpoint_layout)
         self.index_limits = checkpoint_index_limits(self.scene, checkpoint_layout["solvers"].get("RigidSolver", {}))
         self.solver_layout = _map(checkpoint_layout, lambda a: a.unsqueeze(0))
         engines = {name: version(name) for name in ("genesis-world", "quadrants", "torch")}
@@ -76,7 +72,7 @@ class GenesisCheckpoint(NativeCheckpoint):
         return {"batch": batch}
 
     def capture(self):
-        arrays = self.boundary.capture()
+        arrays = checkpoint_arrays(batch_checkpoint(self.scene, quiet=True))
         adapter = _map(self._adapter(), lambda a: a.clone().unsqueeze(0))
         sensors = {k: r().clone().unsqueeze(0) for k, r in self.world._checkpoint_readings.items()}
         batch = {"scene": _map(arrays, lambda a: a.unsqueeze(0)),
