@@ -6,7 +6,6 @@ from unienv_interface.space import BinarySpace, BoxSpace, DictSpace
 
 from ..errors import NativeStateMismatch
 from ..state.fields import NATIVE
-from ..state.slots import slot_choice_out_of_range
 
 
 def _checkpoint_keys(tree):
@@ -101,7 +100,7 @@ class NativeCheckpoint:
     def valid_indices(self, path, array, packet):
         if path[0] == "choices":
             slot = self.world.slot_specs[path[-1]]
-            return ~slot_choice_out_of_range(array, len(slot.choices), allow_empty=slot.allow_empty)
+            return (array >= (-1 if slot.allow_empty else 0)) & (array < len(slot.choices))
         if path == ("last_solve", "contact", "geom"):
             return (array >= -1) & (array < self.world.host_model.ngeom)
         return None
