@@ -392,12 +392,7 @@ def _convex_polygon_count(hull):
     return len({root(i) for i in range(len(roots))})
 
 
-def _physx_hull_cap(source_geom, shape, canonical, loaded):
-    from .ir import Mesh
-
-    if (not isinstance(source_geom.geometry, Mesh) or source_geom.mesh_approximation in ('mesh', 'convex_decomposition')
-            or shape['type'] != 'convex_mesh' or 'canonical_slot' not in shape):
-        return None
+def _physx_hull_cap(canonical, loaded):
     n, m = len(canonical.vertices), len(loaded.vertices)
     if not 4 <= m < n or m > 64:
         return None
@@ -412,7 +407,46 @@ def _physx_hull_cap(source_geom, shape, canonical, loaded):
     return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_convex_cooking',
             'canonical_vertices': n, 'cooked_vertices': m,
             'canonical_polygons': faces, 'cooked_polygons': cooked_faces,
-            'gpu_vertex_cap': 64, 'gpu_polygon_cap': 64, 'native_shape': shape.get('shape_path')}
+            'gpu_vertex_cap': 64, 'gpu_polygon_cap': 64}
+
+
+def _physx_thin_hull(canonical, loaded):
+    # Separate the thin-hull cooker fallback from vertex/polygon reduction.
+    # Compare the projections in the *same* plane and normal, so a small
+    # ordinary hull or a different/misplaced collider cannot qualify on volume.
+    before, after = (h.points[h.vertices] for h in (canonical, loaded))
+    if len(before) > 64 or _convex_polygon_count(canonical) > 64 or len(after) > 64:
+        return None
+    _, _, axes = np.linalg.svd(before - before.mean(axis=0), full_matrices=False)
+    p, q = before @ axes.T, after @ axes.T
+    size, cooked = np.ptp(p, axis=0), np.ptp(q, axis=0)
+    offset = ((q.max(axis=0) + q.min(axis=0)) - (p.max(axis=0) + p.min(axis=0))) * .5
+    if not (0. < size[2] <= 1e-5 and min(size[:2]) >= 100. * size[2]
+            and 100. * size[2] <= cooked[2] <= .002 and abs(offset[2]) <= cooked[2] * .5
+            and np.all((cooked[:2] >= size[:2] * .5) & (cooked[:2] <= size[:2] * 2.))
+            and np.all(np.abs(offset[:2]) <= size[:2] * .25) and loaded.volume >= 10. * canonical.volume):
+        return None
+    return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_thin_convex_cooking',
+            'canonical_vertices': len(before), 'cooked_vertices': len(after), 'normal': axes[2].tolist(),
+            'canonical_extents_m': size.tolist(), 'cooked_extents_m': cooked.tolist(),
+            'bounds_center_offset_m': offset.tolist()}
+
+
+def _physx_cooking_loss(source_geom, shape, canonical, loaded):
+    from .ir import Mesh
+
+    if (not isinstance(source_geom.geometry, Mesh) or source_geom.mesh_approximation in ('mesh', 'convex_decomposition')
+            or shape['type'] != 'convex_mesh' or 'canonical_slot' not in shape):
+        return None
+    if evidence := _physx_hull_cap(canonical, loaded):
+        cause = 'physx_gpu_hull_cap'
+        detail = 'GPU convex cooking reduced a hull whose vertex or polygon count exceeds the cap'
+    elif evidence := _physx_thin_hull(canonical, loaded):
+        cause = 'physx_degenerate_hull_inflation'
+        detail = 'GPU convex cooking thickened a near-planar collider whose counts are below the GPU cap'
+    else:
+        return None
+    return cause, detail, dict(evidence, native_shape=shape.get('shape_path'))
 
 
 def _collisions(a, model, seed):
@@ -500,17 +534,17 @@ def _collisions(a, model, seed):
             metrics = (('volume', h1.volume, h2.volume, volume_gate, None),
                        ('signed_distance', 0., distance, a.tol.hull_distance_m,
                         '48 uniform probes plus up to 48 vertices from each convex hull'))
-            cap = None
+            cooking = None
             if (a.backend == 'isaaclab' and model.get('collision_source') == 'PhysX RepX'
                     and (abs(h1.volume - h2.volume) > volume_gate or distance > a.tol.hull_distance_m)):
-                cap = _physx_hull_cap(expected[i], native[j], h1, h2)
+                cooking = _physx_cooking_loss(expected[i], native[j], h1, h2)
             for metric, target, actual, atol, detail in metrics:
                 check = f'collision_geometry.{metric}'
-                if cap and abs(target - actual) > atol:
+                if cooking and abs(target - actual) > atol:
+                    cause, reason, evidence = cooking
                     a.item(check, subject, 'approximated', expected=target, actual=actual,
-                           tolerance={'absolute': atol, 'relative': 0.}, cause='physx_gpu_hull_cap',
-                           detail='GPU convex cooking reduced a hull whose vertex or polygon count exceeds the cap',
-                           explanation=dict(cap, canonical_volume_m3=h1.volume, cooked_volume_m3=h2.volume,
+                           tolerance={'absolute': atol, 'relative': 0.}, cause=cause, detail=reason,
+                           explanation=dict(evidence, canonical_volume_m3=h1.volume, cooked_volume_m3=h2.volume,
                                             signed_distance_m=distance, residual=actual-target))
                 else:
                     a.compare(check, subject, target, actual, atol=atol, detail=detail)

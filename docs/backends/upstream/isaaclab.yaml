@@ -133,6 +133,19 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The documented GPU per-hull face or vertex limit changes.
   probe: null
+- feature: asset_parity.physx_thin_convex_cooking
+  rung: approximated
+  fallback: Retain the canonical mesh. In the parity report compare the actual cooked hull at the ordinary tolerances and report thickness inflation separately from the GPU hull complexity cap.
+  reason: >-
+    The Kit 6.2 cooker reports adjusting thin meshes for GPU-compatible convex contacts. On Google Robot,
+    link_base_1_14.stl has a 1.18 µm minor-axis thickness and just 17 canonical hull vertices. The native
+    collider has six vertices and a volume of 3.74e-7 m³ rather than 1.17e-9 m³; sampled signed-distance
+    error is 10.38 mm against the 1 mm gate. Setting the public hull minThickness to zero did not
+    restore that source hull. The audit verifies that the native hull thickens along the canonical
+    sheet normal and remains near the authored footprint; an unmatched shape is not attributed to this.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The Kit convex cooker can preserve near-planar GPU collision meshes without inflation.
+  probe: null
 - feature: asset_parity.repx_extension_geometry
   rung: refused
   fallback: Compare the shape count and filter words, and leave geometry unavailable only for the affected records.
