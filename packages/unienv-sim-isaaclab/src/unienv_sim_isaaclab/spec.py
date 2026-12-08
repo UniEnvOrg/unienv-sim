@@ -123,3 +123,20 @@ KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", _RTX,
                validate="kit_scene", prepare="prepare_kit_assets")
 NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", _WARP,
                   validate="newton_scene", prepare="prepare_newton_assets")
+
+
+OVPHYSX = replace(
+    KIT, name="ovphysx", hosting=replace(KIT.hosting, extras="ovphysx"),
+    physics=replace(KIT.physics, world="unienv_sim_isaaclab.world:OvPhysxWorld",
+                    validate_scene="unienv_sim_isaaclab._validate:ovphysx_scene"),
+    render=replace(KIT.render, renderer="unienv_sim_isaaclab.world:OvPhysxWorld",
+                   capabilities=replace(NEWTON.render.capabilities.for_variant("ovrtx"),
+                                        deformable_outputs={kind: NEWTON.render.capabilities.outputs
+                                                            for kind in ("cloth", "volume")}),
+                   native_asset_features=frozenset()),
+    verified_with={"isaaclab": "3.0.0", "ovphysx": "0.6.4.72118723", "ovrtx": "0.5.1.385782",
+                   "ovstage": "0.2.1.385922", "warp-lang": "1.17.0"},
+    native_options_schema="unienv_sim_isaaclab:native_options_ovphysx.json",
+    prepare_assets="unienv_sim_isaaclab._runtime:prepare_ovphysx_assets",
+)
+register_transport_rules("ovphysx", "physics", "usd", partial(physics_transport, newton=False))

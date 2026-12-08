@@ -1,12 +1,13 @@
 # UniEnv Sim — Isaac Lab 3
 
-Two backends in the `isaac` asset-source family, spanning the Kit and kit-less runtimes. They are
+Three backends in the `isaac` asset-source family, spanning the Kit and kit-less runtimes. They are
 registered by one lightweight plugin; loading the spec does not load Torch,
 USD, Newton, or Kit.
 
 | Backend | Physics | Camera variant | Runtime |
 |---|---|---|---|
 | `isaaclab` | Isaac Sim PhysX, CUDA | `isaaclab.rtx` | Omniverse Kit, Isaac Sim 6.2 |
+| `ovphysx` | OvPhysX, CUDA | `ovphysx.ovrtx` | Kit-less |
 | `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default) or `isaaclab-newton.warp` | Kit-less |
 
 ## Install into dedicated environments
@@ -50,6 +51,10 @@ and Product Specific Terms for Omniverse apply to both wheels; see the `LICENSE`
 files packaged with them. `ovphysx` is not needed and is not pulled in by this
 extra. OVRTX needs a supported RTX GPU and [driver][ovrtx-driver]; it cannot run
 in the same process as Kit. Warp is an explicit selection, not a fallback.
+For `physics="ovphysx"`, use the `[ovphysx]` extra in the Kit-less install command
+above instead of `[newton]`; Isaac Lab also pins `ovphysx==0.6.4.72118723`.
+The same NVIDIA licences and index apply. OVRTX is the fused renderer for
+OvPhysX; the Warp ray tracer belongs to the Newton backend.
 
 Validated package versions: Python 3.12.16, Isaac Lab 3.0.0, Isaac Sim
 6.2.0.0 (Kit environment only), Newton 1.6.1, Torch 2.11.0+cu130,

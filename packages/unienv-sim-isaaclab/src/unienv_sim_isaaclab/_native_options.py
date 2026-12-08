@@ -12,7 +12,7 @@ PHYSX_LIMIT_OPTION = "fixed_tendon_limit_stiffness"
 
 
 def adapter_keys(name):
-    return ("timestep", "env_spacing", "fixed_tendon_limit_stiffness") if name == "isaaclab" else ("timestep", "env_spacing")
+    return ("timestep", "env_spacing", "fixed_tendon_limit_stiffness") if name in {"isaaclab", "ovphysx"} else ("timestep", "env_spacing")
 
 
 def _configure(cls, values, name, group):
@@ -34,7 +34,11 @@ def _configure(cls, values, name, group):
         raise ValueError(f'{name}: {group}: {exc}') from exc
 
 
-def configure(*, uses_kit, options=None, kit_pair_hint=None):
+def configure(*, uses_kit, options=None, kit_pair_hint=None, ovphysx=False):
+    if ovphysx:
+        from isaaclab_ov.physics import OvPhysxCfg
+
+        return _configure(OvPhysxCfg, (options or {}).get("ovphysx", {}), "ovphysx", "ovphysx")
     if uses_kit:
         from isaaclab_physx.physics import PhysxCfg
 
@@ -65,8 +69,8 @@ def validate_newton_sensors(options, native_plan):
 def observe(world, cfg, *, kit_clone_resources=None):
     name = world.backend_name
     check_versions(get_backend(name))
-    group = "physx" if world.uses_kit else "solver"
-    if not world.uses_kit and world.scene.deformables:
+    group = world.physics_options_group
+    if world.uses_newton and world.scene.deformables:
         entries = getattr(cfg.solver_cfg, "entries", ())
         vbd = entries[1].solver_cfg if entries else cfg.solver_cfg
         settings = {"solver_family": "mjwarp+vbd_proxy" if entries else "vbd", "num_substeps": cfg.num_substeps,
@@ -84,10 +88,10 @@ def observe(world, cfg, *, kit_clone_resources=None):
             settings["cable_default_shape_friction"] = cfg.default_shape_cfg.mu
         publish(world, "physics", settings)
         return
-    target = cfg if world.uses_kit else cfg.solver_cfg
+    target = cfg.solver_cfg if world.uses_newton else cfg
     _, groups = schema_fields(get_backend(name), "physics")
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
-    if world.uses_kit:
+    if not world.uses_newton:
         effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
     if kit_clone_resources is not None:
         effective["deformable_clone_resources"] = kit_clone_resources
@@ -99,6 +103,9 @@ def describe_native_options(name, describe_fields):
     if name == "isaaclab":
         from isaaclab_physx.physics import PhysxCfg as cls
         group, version_names = "physx", ["isaaclab", "isaacsim"]
+    elif name == "ovphysx":
+        from isaaclab_ov.physics import OvPhysxCfg as cls
+        group, version_names = "ovphysx", ["isaaclab", "ovphysx"]
     else:
         from isaaclab_newton.physics import MJWarpSolverCfg as cls
         group, version_names = "solver", ["isaaclab", "newton"]
@@ -141,7 +148,7 @@ def describe_native_options(name, describe_fields):
                 row["reserved"] = "Managed simulator device, actuator transmission or filesystem output."
         fields[key] = row
     sections = {"physics": {group: fields}}
-    if name == "isaaclab-newton":
+    if name in {"isaaclab-newton", "ovphysx"}:
         sections["render"] = {"ovrtx": {"async_rendering": {
             "default": False, "type": "boolean", "needs_rebuild": True,
             "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",

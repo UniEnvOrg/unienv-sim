@@ -1,13 +1,14 @@
 # Isaac Lab 3
 
-For native settings, see the generated [PhysX / Kit](native-options/isaaclab.md) and [Newton](native-options/isaaclab-newton.md) option reference. The Newton adapter requires `solver.update_data_interval=1` so indexed state writes take effect on the next step. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
+For native settings, see the generated [PhysX / Kit](native-options/isaaclab.md), [Newton](native-options/isaaclab-newton.md), and [OvPhysX](native-options/ovphysx.md) option reference. The Newton adapter requires `solver.update_data_interval=1` so indexed state writes take effect on the next step. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
 
-`unienv-sim-isaaclab` registers two stateful, CUDA-batched backends. They
+`unienv-sim-isaaclab` registers three stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:
 
 | Physics backend | Native solver | Default renderer | Runtime |
 | --- | --- | --- | --- |
 | `isaaclab` | PhysX | `isaaclab.rtx` | Isaac Sim / Omniverse Kit |
+| `ovphysx` | OvPhysX | `ovphysx.ovrtx` | Kit-less |
 | `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Kit-less; `isaaclab-newton.warp` is opt-in |
 
 Install Isaac Lab 3 in its own Python 3.12 environment. The Kit wheel and
@@ -64,11 +65,53 @@ Lab's camera setting and leaves the dome light intact. Independent texture and
 gradient backgrounds are reduced to a colour; per-row colours are not supported.
 
 
+## Kit-less PhysX
+
+```python
+world = make_world(scene, physics="ovphysx")  # OvPhysX + OVRTX
+```
+
+Install `unienv-sim-isaaclab[ovphysx]` in a separate Python 3.12 environment
+with `--extra-index-url https://pypi.nvidia.com` and a supported RTX driver.
+The extra uses Isaac Lab 3.0.0's `ovphysx` and `ovrtx` extras and their pinned
+wheels (`ovphysx==0.6.4.72118723`, `ovrtx==0.5.1.385782`,
+`ovstage==0.2.1.385922`). These packages carry the NVIDIA Software License
+Agreement and Product Specific Terms for Omniverse linked above. Do not load
+this route in a Kit process. No renderer silently takes OVRTX's place.
+
+OvPhysX uses `physics.backends.ovphysx.ovphysx` for `OvPhysxCfg` settings. It
+is not a drop-in replacement for `PhysxCfg`; in 3.0.0 the options are different,
+and `solver_type` is not a field of `OvPhysxCfg`. The adapter builds a native
+USD scene, including portable collisions and drives. Rigid assets use native
+clone replication; deformables load all authored clone meshes. OVRTX's
+intrinsics, RGB, metric depth and label formats are the same as on Newton.
+The normal pass derives camera-space geometric normals from depth. RGB need
+not match Kit: the two renderers use different lighting/exposure pipelines.
+
+The [Lab 3.0.0 OvPhysX concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/physics-backends/ovphysx.html),
+[renderer concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
+and [release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
+cover the Kit-less runtime, OVRTX, cloning, sensor and deformable paths. The
+installed `isaaclab_ov.physics.OvPhysxManager` publishes rigid poses and
+cloth/volume points through its scene-data provider. Its 3.0.0 build lacks
+`setup_deformable_body` for spawning Lab deformable property fragments, so the
+adapter uses the equivalent public `ovphysx.utils.deformable` USD utility for
+an already triangulated or tetrahedralized mesh and verifies the native rest
+mesh before exporting state. It does not depend on private simulator fields.
+
+A two-row conformance comparison at a 5 ms timestep transferred the initial
+Kit L0 packet to OvPhysX. The box drop's root poses/twists and net contact
+forces matched exactly in the 120-step sample, with a settled vertical force
+of 19.62 N per row. In a 200-step articulated-arm probe with opposing, varying
+position commands, maximum joint differences were 2.98e-8 rad and 1.43e-6 rad/s.
+This tests those scenes and settings; it does not establish solver equivalence.
+
+
 ## Deformables
 
-Both backends import the cached canonical cloth triangles and volume tetrahedra, and
+All three backends import the cached canonical cloth triangles and volume tetrahedra, and
 transfer `(N, V, 3)` position and velocity in portable world coordinates. Isaac Lab's
-clones use translated native origins; these do not enter state. Kit verifies native
+clones use translated native origins; these do not enter state. Kit and OvPhysX verify native
 simulation, collision and rest data against the authored mesh. Unexpected topology is
 refused, not silently re-tetrahedralized or compacted. This says nothing about matching
 dynamics across solvers.
@@ -78,6 +121,9 @@ dynamics across solvers.
 | PhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Exact, RTX state mirror |
 | PhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Exact, RTX state mirror |
 | PhysX | Rod | Refused | Refused | Refused | Refused | Refused |
+| OvPhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Approximated fused OVRTX RGB/depth/IDs and depth-derived normals (visibility) |
+| OvPhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Approximated fused OVRTX RGB/depth/IDs and depth-derived normals (visibility) |
+| OvPhysX | Rod | Refused | Refused | Refused | Refused | Refused |
 | Newton | Volume | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused |
 | Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused |
 | Newton | Rod | Approximated | Native position pins on fixed mounts | Native nonadjacent contact; disabling it alone is approximated | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |

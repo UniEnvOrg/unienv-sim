@@ -1,0 +1,98 @@
+- feature: runtime.ovphysx
+  rung: native
+  fallback: Build a Kit-less SimulationContext via Isaac Lab OvPhysxCfg and use its native CUDA rigid bodies, articulations, drives and contact sensors.
+  reason: The Isaac Lab 3.0.0 OvPhysX concept and release notes document the Kit-less backend. The installed OvPhysxManager and native Articulation use the OvPhysX wheel's rigid and articulated tensor views. Portable Kit initial state transferred exactly in the two-clone state/contact comparison.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: The Lab manager changes native rigid bindings, contact sensors, or its clone-plan contract.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: runtime.ovrtx_schema_order
+  rung: mapped
+  fallback: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.
+  reason: The Lab 3.0.0 renderer concept and release notes specify a Kit-less renderer. The installed OvrtxLauncher registers SDK paths, but the installed OvPhysxManager may first populate a separate OVStage USD registry. The OVRTX projection probe gave background at the expected box pixel before registration and passes with the published OpenCV pinhole schema registered first.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723', ovstage: '0.2.1.385922', ovrtx: '0.5.1.385782'}
+  recheck_when: Isaac Lab registers both USD schema registries before its first OVStage population, or the OVRTX and OvPhysX runtime merges its schema discovery paths.
+  probe: test_render.py::test_projection_metric_depth_and_labels
+- feature: deformable.topology
+  rung: exact
+  fallback: Bind canonical pre-authored simulation and collision topology without requesting volume cooking; validate native readback at build.
+  reason: Lab 3.0.0 OvPhysX concepts and release notes document the native cloth and volume assets. The installed manager lacks setup_deformable_body, so the adapter uses ovphysx.utils.deformable and authors the published rest-shape attributes. Asking the automatic volume cooker to generate tets changes the nodal count.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: Lab supplies canonical mesh fragments for OvPhysX, or OvPhysX no longer consumes author-supplied rest points or tetrahedron indices.
+  probe: test_deformables.py::test_deformable_l0_round_trip
+- feature: deformable.rod
+  rung: refused
+  fallback: Use isaaclab-newton for cable rods.
+  reason: The Isaac Lab 3.0.0 deformables concept and release notes document cable assets under Newton; OvPhysX documents surface and volume deformables only. Installed isaaclab_ov.assets has no CableObject and its deformable view dispatches only surface and volume.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: Isaac Lab publishes an OvPhysX cable asset and indexed segment state.
+  probe: test_isaaclab.py::test_deformable_rod_refusal
+- feature: sensor.raycast.dynamic_targets
+  rung: refused
+  fallback: For native range, name a static USD Mesh; use Newton's native raycaster for moving geometry.
+  reason: The Isaac Lab 3.0.0 OvPhysX concept lists explicit static USD targets for raycasting; the 3.0.0 release notes do not add dynamic OvPhysX targets. Installed RayCasterCfg parses USD mesh points for its Warp query rather than querying live OvPhysX colliders.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723', warp-lang: '1.17.0'}
+  recheck_when: Lab exposes a body-following or scene-query native OvPhysX raycaster.
+  probe: test_isaaclab.py::test_recordable_native_wrench_and_ray_caster
+- feature: render.ovrtx.normals
+  rung: approximated
+  fallback: Compute camera-space geometric normals from metric depth, keeping invalid pixels NaN; discontinuity footprints depend on resolution.
+  reason: The Isaac Lab 3.0.0 renderer concept and release notes describe OVRTX normal output, but installed OVRTXRenderer reads the Shader AOV and does not publish a separately declared geometric-normal AOV. The portable normal pass uses the calibrated pinhole and measured depth instead.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: The Lab OVRTX output explicitly distinguishes geometric from shading normals.
+  probe: test_render.py::test_geometric_normals
+- feature: joint.fixed_tendon.bounds_and_rest_interval
+  rung: refused
+  fallback: Supply either penalty bounds or a dead-band spring, or use Newton to supply both.
+  reason: The Lab 3.0.0 OvPhysX concept and release notes describe native articulation drives; installed OvPhysX Articulation offers one fixed-tendon position-limit pair, one limit stiffness and a scalar rest length. They cannot independently encode two different intervals.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: OvPhysX exposes an independent rest interval, or a second range and stiffness on one fixed tendon.
+  probe: test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze
+- feature: render.ovrtx.per_env_lighting
+  rung: refused
+  fallback: Author one shared lighting rig or select a renderer with verified clone-local lighting.
+  reason: Lab 3.0.0 renderer documentation and release notes describe camera partitions, not clone-local lights. The installed OVRTXRenderer clone path updates camera and geometry transforms; the adapter has not verified light partition isolation on OvPhysX and does not claim it.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: An OVRTX build passes clone-local sphere and distant light probes with independent masked updates.
+  probe: test_runtime_render.py::test_runtime_light_photometry
+- feature: render.ovrtx.ovstage_override
+  rung: refused
+  fallback: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE unset. Physics still uses its own OVStage through Isaac Lab.
+  reason: The Lab 3.0.0 renderer concept documents experimental OVStage rendering, and installed OVRTXRenderer uses distinct interfaces on attached and detached scenes. The adapter's photometric and render-history controls use the published detached OVRTX SDK, not its experimental attached-stage mode.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  recheck_when: Lab exposes common supported controls for ambient, camera history and lighting without accessing a particular SDK scene owner.
+  probe: test_isaaclab.py::test_ovrtx_ovstage_override_refused
+- feature: deformable.rigid_coupling
+  rung: native
+  fallback: Use the same PhysX scene for rigid link and deformable contact, including reaction on an articulated drive. This route does not supply one-way contact.
+  reason: Isaac Lab 3.0.0's OvPhysX concept and release notes describe native GPU deformables alongside rigid bodies. The installed OvPhysxManager loads them in the same stage and calls the same PhysX step. Both the cloth support and two-way gripper reaction probes pass.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: The loader splits materialized deformable assets into a different scene or introduces a one-way coupling flag.
+  probe: test_isaaclab.py::test_deformable_gripper_reaction
+- feature: deformable.link_attachment
+  rung: native
+  fallback: Author indexed vertex pins at the bind pose to a rigid or articulated link.
+  reason: The Isaac Lab 3.0.0 deformables concept and release notes list attachment schemas and native PhysX cloth/volume assets. Installed ovphysx supplies the codeless OmniPhysicsVtxXformAttachment schema and the link-motion probe passes with both representations. An indexed teleport of a fixed mount is not a bind-pose edit.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: OvPhysX accepts a fixed-mount edit as a deformable attachment target update without rebuilding the bind pose.
+  probe: test_isaaclab.py::test_deformable_attachment_to_articulated_link
+- feature: collision.clone_isolation
+  rung: mapped
+  fallback: Keep clone-local exclusion pairs and one native environment group per clone.
+  reason: The Isaac Lab 3.0.0 OvPhysX concept and release notes document native GPU clone IDs and materialization of soft environments. Installed OvPhysxManager uses native PhysX clone recipes for rigids and the full USD stage for deformables. Native nested CollisionGroup replication emits an unsupported-type diagnostic, so the adapter lowers portable exclusions to pairs before cloning.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: The native clone API supports overlapping CollisionGroup membership and can replicate arbitrary supplied groups.
+  probe: test_isaaclab.py::test_overlapping_clones_do_not_collide
+- feature: joint.fixed_tendon.limits
+  rung: approximated
+  fallback: Set the native limit position pair and stiffness, and flush the articulation tendon properties. Limits are penalty forces, not projection constraints.
+  reason: The Lab 3.0.0 OvPhysX concept and release notes describe native articulations. Installed isaaclab_ov.Articulation has the same fixed-tendon penalty writer interface as Kit PhysX, with one limit stiffness and one range. Static load deflection is approximately force divided by gain.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: OvPhysX exposes a hard bilateral limit instead of a penalty spring.
+  probe: test_isaaclab.py::test_physx_fixed_tendon_loaded_limit
+- feature: render.ovrtx.deformable_surface
+  rung: mapped
+  fallback: Use the fused OVRTX route for native authored colour, smooth normals at zero subdivision refinement, RGB, metric depth and segmentation.
+  reason: The Lab 3.0.0 renderer and OvPhysX concept pages and release notes describe native deformable rendering. The installed scene-data provider publishes deformable point arrays to the OVRTX mesh bindings; the adapter keeps canonical faces and uses native subdivision normals in RGB. Sensor geometric normals still derive from depth.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723', ovrtx: '0.5.1.385782'}
+  recheck_when: Lab switches OVRTX geometry publication or changes mesh refinement semantics.
+  probe: test_isaaclab.py::test_ovrtx_deformable_native_shading

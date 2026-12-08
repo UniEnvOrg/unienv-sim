@@ -29,7 +29,7 @@ def physics_decisions(world):
 
     for spec in world.scene.deformables:
         radius = None
-        if world.uses_kit:
+        if not world.uses_newton:
             # Report providers can also be loaded by a hosted renderer's
             # physics client, where neither Torch nor Isaac is required.
             from ._deformables import physx_contact_radius
@@ -37,7 +37,7 @@ def physics_decisions(world):
             radius = physx_contact_radius(spec)
         if spec.self_collision:
             detail = "non-adjacent capsule contact" if spec.representation == "rod" else "VBD scene-wide particle contact"
-            if world.uses_kit and spec.representation == "volume":
+            if not world.uses_newton and spec.representation == "volume":
                 yield soft(spec, "deformable.self_collision.physx_volume",
                            "PhysX volume self-contact can miss close rest surfaces; onset measured at about 5 radii "
                            f"({5 * radius:g} m here), with reliable separation at 8 radii in the probe")
@@ -47,13 +47,13 @@ def physics_decisions(world):
                 yield soft(spec, "deformable.self_collision.native", detail)
         if radius is not None:
             yield soft(spec, "deformable.contact.physx_offsets", f"rest={radius:g} m; contact={2 * radius:g} m")
-        if not world.uses_kit and spec.representation != "rod" and spec.attachments:
+        if world.uses_newton and spec.representation != "rod" and spec.attachments:
             driven = any(not world._rigids[pin.entity].fixed or world._rigids[pin.entity].joints for pin in spec.attachments)
             yield soft(spec, "deformable.attachment.driven_nodal_pin" if driven else "deformable.attachment.nodal_pin",
                        "Public kinematic nodal targets refreshed before each outer tick (no mount reaction); "
                        "loaded probes show about 1–2.5 mm of residual pin motion")
 
-    if not world.uses_kit:
+    if world.uses_newton:
         cfg = world.native.cfg.physics.solver_cfg
         if world.scene.deformables:
             native = world.native.cfg.physics
@@ -113,18 +113,18 @@ def physics_decisions(world):
                         yield item("drive_damping", subject, "equivalent SI force law, solved implicitly by PhysX")
                     else:
                         yield item(field, subject)
-            if not world.uses_kit and joint.type == "floating":
+            if world.uses_newton and joint.type == "floating":
                 yield item("floating.ball_chain", subject, "quaternion ball avoids the Euler singularity; three noncolliding 1e-6 kg translation links add inertia")
             speed = physical_speed_cap(joint)
-            if world.uses_kit and speed is not None and math.isfinite(speed):
+            if not world.uses_newton and speed is not None and math.isfinite(speed):
                 yield item("speed", subject)
-        if not world.uses_kit:
+        if world.uses_newton:
             mapped, sampled = world._restitution.get(name, ((), False))
             if sampled:
                 yield item("restitution.solref", entity, f"sampled restitution sets per-shape solref; {REBOUND_NOTE}")
             elif mapped:
                 yield item("restitution.solref", entity, f"authored per-shape solref on {', '.join(mapped)}; {REBOUND_NOTE}")
-        if world.uses_kit:
+        if not world.uses_newton:
             from ._tendons import physx_penalty
 
             for tendon in bind.ir.tendons:

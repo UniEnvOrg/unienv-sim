@@ -9,8 +9,11 @@ from unienv_sim.conformance.scenes import arm_scene, initialize
 def test_native_solver_values(isaac_backend, isaac_world):
     backend = isaac_backend
     scene = arm_scene()
-    group, values = (("physx", {"solver_type": "PGS", "min_position_iteration_count": 4}) if backend == "isaaclab"
-                     else ("solver", {"iterations": 21, "cone": "elliptic"}))
+    group, values = {
+        "isaaclab": ("physx", {"solver_type": "PGS", "min_position_iteration_count": 4}),
+        "isaaclab-newton": ("solver", {"iterations": 21, "cone": "elliptic"}),
+        "ovphysx": ("ovphysx", {"enable_enhanced_determinism": True, "enable_external_forces_every_iteration": False}),
+    }[backend]
     scene.physics = PhysicsSpec(backends={backend: {group: values}})
     world = isaac_world(scene, physics=backend)
     initialize(world)
@@ -22,6 +25,12 @@ def test_native_solver_values(isaac_backend, isaac_world):
         assert prim.GetAttribute("physxScene:solverType").Get() == "PGS"
         assert native.min_position_iteration_count == 4
         expected = {**values, "solver_type": 0}
+    elif backend == "ovphysx":
+        path = world.native.cfg.physics_prim_path
+        prim = world.native.stage.GetPrimAtPath(path)
+        assert prim.GetAttribute("physxScene:enableEnhancedDeterminism").Get()
+        assert not prim.GetAttribute("physxScene:enableExternalForcesEveryIteration").Get()
+        expected = values
     else:
         assert native.solver_cfg.iterations == 21 and native.solver_cfg.cone == "elliptic"
         expected = values
