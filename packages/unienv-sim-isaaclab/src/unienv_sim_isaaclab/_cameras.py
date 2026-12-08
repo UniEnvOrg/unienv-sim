@@ -133,7 +133,7 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, denoise_rgb=False, dome_mode=0):
+def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, denoise_rgb=False, dome_mode=0, background_color=None):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
@@ -190,6 +190,7 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     if {"normals", "rgb"} & set(outputs) and "depth" not in outputs:
         types.append(_OUTPUTS["depth"])
     return CameraCfg(prim_path=path, width=w, height=h, data_types=types, renderer_cfg=renderer,
+                          background_color=background_color,
                           update_period=0, spawn=PinholeCameraCfg(clipping_range=(spec.near, spec.far),
                                                                   distortion=lens))
 
@@ -234,6 +235,14 @@ class CameraPass:
         self.rtx_level = next((level for level in reversed(GEOMETRIC_LEVELS) if level in self.levels), None)
         if self.is_rtx:
             self.levels = {self.rtx_level} if self.rtx_level is not None else set()
+        background_color = None
+        if variant == "ovrtx" and self._rig is not None:
+            bg = self._rig.background
+            if bg is not None:
+                background_color = tuple(np.clip(np.asarray(bg.color) *
+                                                 radiance_gain(bg.intensity, self._rig.exposure_ev100), 0., 1.))
+            elif self._rig.dome is not None and not self._rig.dome.visible:
+                background_color = (0., 0., 0.)
         for i, spec in enumerate(scene.cameras):
             outputs = sorted(routes.get(spec.name, ()))
             if not outputs:
@@ -241,7 +250,7 @@ class CameraPass:
             level = self.rtx_level if self.is_rtx else next((k[4:] for k in outputs if k.startswith("seg_")), None)
             cfg = camera_config(spec, f"{prefix}/Camera_{variant}_{i}", outputs, variant, level, splats=self.splats,
                                 options=owner.render_plan.requested_options.get(variant, {}).get(variant),
-                                denoise_rgb=denoise_rgb, dome_mode=dome_mode)
+                                denoise_rgb=denoise_rgb, dome_mode=dome_mode, background_color=background_color)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -486,7 +495,7 @@ class CameraPass:
     def _color(self, data, rows, valid):
         w, rig = self.world, self._rig
         if self.variant == "ovrtx":
-            rgb = _encode(data.output["rgb_hdr"].torch[rows])
+            return _encode(data.output["rgb_hdr"].torch[rows])
         elif self.is_rtx:
             rgb = data.output["rgb"].torch[rows]
         else:
@@ -541,6 +550,14 @@ class Cameras:
     def update(self, sample, rows):
         for draw in self.passes.values():
             draw.update(sample, rows)
+
+    def reset(self):
+        # OVRTX queues complete tiled products. Lab drains them and primes
+        # the next capture, including when only one world row was reset.
+        if self.ovrtx_async:
+            for camera in self.passes["ovrtx"].cameras.values():
+                camera.reset()
+        self.invalidate()
 
     def invalidate(self):
         for draw in self.passes.values():

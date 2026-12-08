@@ -101,6 +101,7 @@ LIGHTING_ROWS = {
     "dome": "Dome lighting",
     "texture_dome_shadows": "Textured-dome occlusion",
     "dome_background_coupled": "Dome coupled to visible sky",
+    "native_dome_background": "Native dome sky with independent override",
     "background": "Independent background",
     "per_env": "Per-environment lighting",
 }

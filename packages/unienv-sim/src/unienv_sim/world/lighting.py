@@ -117,7 +117,9 @@ def _dome_kind(dome):
 
 def uses_coupled_dome_background(option, caps):
     """Whether the renderer handles the selected dome and background together."""
-    return bool(option.dome and _dome_kind(option.dome) in caps.dome and caps.dome_background_coupled)
+    return bool(option.dome and _dome_kind(option.dome) in caps.dome
+                and (caps.dome_background_coupled or
+                     (caps.native_dome_background and option.dome.visible and option.background is None)))
 
 
 def resolve_backdrop_source(option, caps):
@@ -281,7 +283,7 @@ def _rule_items(lighting, caps, rules, per_env, *, converted_row=None):
                 elif not key and "rotation" in varied:
                     block("dome", "dome", ["rotation is lost in ambient reduction"])
         else:
-            if rules.native_coupled and (not dome.visible or lighting.background is not None):
+            if caps.dome_background_coupled and rules.native_coupled and (not dome.visible or lighting.background is not None):
                 items.append(_item("dome.visibility", "dome", detail="native sky cannot be hidden"))
             mode = caps.texture_dome_shadows if kind == "texture" else caps.uniform_dome_shadows
             if (mode != "toggle" and dome.cast_shadows is not None

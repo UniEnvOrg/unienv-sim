@@ -192,6 +192,7 @@ def render_decisions(world, rows, variants, sample):
         if handle.role == "render":
             for _, items in handle.decisions.values():
                 rows.extend(item.to_metadata() for item in items)
+    camera_outputs = {camera.name: camera.outputs for camera in world.scene.cameras}
     for variant in variants:
         if variant == "rtx":
             rows.extend(_rtx_decisions(world, variant, sample))
@@ -199,6 +200,12 @@ def render_decisions(world, rows, variants, sample):
                         for output, renderer in routes if renderer == variant]
         rgb_outputs = [output_id(camera, "rgb") for camera, routes in world.render_plan.routes.items()
                        if ("rgb", variant) in routes]
+        if variant == "ovrtx":
+            # Geometric normals are a core-derived pass, not a native camera
+            # request. They inherit the visibility of their metric depth.
+            for camera, routes in world.render_plan.routes.items():
+                if ("depth", variant) in routes and "normals" in camera_outputs[camera]:
+                    soft_outputs.append(output_id(camera, "normals"))
         if soft_outputs:
             names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
                            else (world._soft_cfgs, f"deformable_{variant}"))
@@ -212,7 +219,13 @@ def render_decisions(world, rows, variants, sample):
                                               subject=name, detail=detail)
                     rows.append({**item.to_metadata(), "outputs": outputs})
 
-                record(rule, soft_outputs)
+                if variant == "ovrtx" and spec.representation in {"cloth", "volume"}:
+                    detail = ("Curved cloth: 20,915 vs 56,223 depth hits with Warp; "
+                              "volume: up to 0.197 m depth difference on shared hits. "
+                              "RGB, depth, labels and derived normals inherit the visibility loss.")
+                    record(rule, soft_outputs, detail)
+                else:
+                    record("deformable_ovrtx_rod" if variant == "ovrtx" else rule, soft_outputs)
                 if not rgb_outputs:
                     continue
                 if (variant in {"rtx", "ovrtx"} and spec.representation in {"cloth", "volume"}

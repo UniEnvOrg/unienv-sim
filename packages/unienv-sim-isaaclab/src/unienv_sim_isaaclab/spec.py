@@ -39,7 +39,8 @@ _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
 def _renderers(caps, rtx):
     if rtx:
         return caps
-    ovrtx = replace(caps, renderers=("ovrtx",), lighting=replace(_RTX, per_env=frozenset(), maps_exposure=True, uniform_dome_shadows="always"),
+    ovrtx = replace(caps, renderers=("ovrtx",), lighting=replace(_RTX, per_env=frozenset(), maps_exposure=True, uniform_dome_shadows="always",
+                                     dome_background_coupled=False, native_dome_background=True),
                     graphics=(Graphics("ovrtx", ("nvidia:rtx",), ("nvidia:rtx",)),),
                     material_channels=BASE_COLOR_CHANNELS,
                     depth_normals=True, deformable_surfaces=True, deformable_outputs={kind: caps.outputs for kind in caps.deformable_outputs},
@@ -104,7 +105,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           seg_levels=frozenset({"entity", "link", "visual"})), rtx),
                           ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ()),
-                          lighting_rules="unienv_sim_isaaclab._lighting:rules" if rtx else None),
+                          lighting_rules="unienv_sim_isaaclab._lighting:rules"),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
             "isaaclab": "3.0.0", "newton": "1.6.1", "newton-usd-schemas": "0.8.0", "mujoco": "3.12.0",
             "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",

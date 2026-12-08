@@ -801,6 +801,8 @@ class IsaacWorld(SimWorld, Renderer):
             asset.reset(env_ids=rows)
         for sensor in self._native_sensors:
             sensor.reset(env_ids=rows)
+        if self._cameras:
+            self._cameras.reset()
         self._checkpoint_contact_rows[rows] = False
         self._valid_contacts[rows] = False
         self._cache = None

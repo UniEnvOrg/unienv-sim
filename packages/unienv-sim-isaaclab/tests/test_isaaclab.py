@@ -1267,7 +1267,7 @@ def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
     soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)), color=(1., 0., 0., 1.), material=DeformableMaterial(radius=.020))
     outputs = dict.fromkeys(("rgb", "depth", "normals", "seg_visual"))
     camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs=outputs)
-    lights = Lighting(background=Background(color=(0., 0., 0.)))
+    lights = Lighting(background=Background(color=(.01, .02, .03), intensity=614.4))
     scene = SceneSpec(.01, deformables=[soft], cameras=[camera], lighting=lights)
     world = isaac_world(scene, physics=isaac_backend, num_envs=2)
     initialize(world)
@@ -1291,6 +1291,11 @@ def test_ovrtx_deformable_passes(isaac_backend, isaac_world, kind, depth):
     labels = host(images["seg_visual"])
     assert world.render_pipeline.segmentation_labels("cam", "visual")[int(labels[0, y, x])] == "soft/surface/surface"
     assert labels[0, y, 32] == 0
+    np.testing.assert_allclose(rgb[0, y, 32], [25, 39, 48], atol=2)
+    if kind != "rod":
+        for output in outputs:
+            assert any(item["rule_id"] == "output.isaac.deformable_ovrtx" and item["category"] == "approximated"
+                       for item in world.render_pipeline.output_metadata("cam", output)["fallbacks"]), output
     normals = host(images["normals"])
     assert np.isfinite(normals[0, y, x]).all()
     assert np.isnan(normals[0, y, 32]).all()
@@ -2026,6 +2031,18 @@ def test_rtx_sampled_dome_refuses_per_clone_lights():
                 world.close()
 
 
+    for dome in (None, DomeLight(intensity=0.), DomeLight(intensity=120.)):
+        for light in (DistantLight("key", illuminance=Uniform(850., 1700.)), PointLight("key")):
+            scene = SceneSpec(.02, cameras=[camera], lighting=Lighting(lights=[light], dome=dome))
+            world = make_world(scene, physics="isaaclab-newton", num_envs=2)
+            try:
+                with pytest.raises(SelectionError, match="shared distant light rig") as exc:
+                    world.freeze_scene()
+                assert any(item.rule_id == "output.isaac.ovrtx_shared_lighting" for item in exc.value.items)
+            finally:
+                world.close()
+
+
 @pytest.mark.gpu
 @pytest.mark.kit
 def test_rtx_limited_dome_keeps_clone_light_isolation(tmp_path, isaac_backend, isaac_world):
@@ -2151,7 +2168,7 @@ def test_ovrtx_async_latency(isaac_world):
 
     scene = replace(projection_scene(None, ("depth",)),
                     render=RenderSpec(backends={"isaaclab-newton": {"ovrtx": {"async_rendering": True}}}))
-    world = isaac_world(scene, physics="isaaclab-newton")
+    world = isaac_world(scene, physics="isaaclab-newton", num_envs=2)
     initialize(world)
     pipe = world.render_pipeline
 
@@ -2163,6 +2180,12 @@ def test_ovrtx_async_latency(isaac_world):
     np.testing.assert_array_equal(capture(), first)
     world.step()
     assert not np.array_equal(capture(), first)
+    world.reset(mask=[True, False])
+    fresh = capture()
+    np.testing.assert_array_equal(fresh[0], first[0])
+    assert not np.array_equal(fresh[1], first[1])
+    world.reset()
+    np.testing.assert_array_equal(capture(), first)
     assert pipe.output_metadata("camera", "depth")["latency_frames"] == 1
 
 
