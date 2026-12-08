@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, CameraSpec, Intrinsics, Pose, SceneSpec, make_world
+from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, Pose, SceneSpec, make_world
 from unienv_sim.assets._kinematics import matrix, quaternion
 from unienv_sim.assets.composition import Mount, eligible_pairs
 from unienv_sim.assets.ir import Frame
@@ -121,14 +121,23 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
     z /= np.linalg.norm(z)
     x = np.cross(z, [0., 0., 1.])
     x /= np.linalg.norm(x)
-    camera = CameraSpec("main", (225, 180), Intrinsics(165, 165, 112.5, 90),
-                        Pose(tuple(xyz), quaternion(np.stack((x, np.cross(z, x), z), axis=1))),
+    y = np.cross(z, x)
+    camera = CameraSpec("main", (320, 256), Intrinsics(235, 235, 160, 128),
+                        Pose(tuple(xyz), quaternion(np.stack((x, y, z), axis=1))),
                         outputs=dict.fromkeys(("rgb", "depth", "seg_link"), _ROUTES[backend]))
-    scene = SceneSpec(.02, cameras=[camera], physics=PhysicsSpec(gravity=(0., 0., 0.)))
+    # Exercise a normally lit scene with a key directed into the visible
+    # faces, and collect colour evidence at both audited configurations.
+    key_light = Pose(quat=quaternion(np.stack((x, -y, -z), axis=1)))
+    lighting = Lighting(lights=[DistantLight("key", pose=key_light, illuminance=1600.)])
+    scene = SceneSpec(.02, cameras=[camera], lighting=lighting, physics=PhysicsSpec(gravity=(0., 0., 0.)))
     with closing(make_world(scene, physics=backend, device=device, seed=0)) as world:
         entity = nested_emb.attach(world).entity
         initialize(world, seed=0)
         handle = world.physics_assets[entity]
+        pipeline = world.render_pipeline
+        home_image = pipeline.render([camera.name])[camera.name]
+        home_rgb_max = int(host(home_image["rgb"]).max())
+        record_property("home_rgb_max", home_rgb_max)
         record_property("realization", handle.composition.realization)
         record_property("reason", handle.composition.reason)
         tcp = tuple(nested.interface.frames[f"{side}_tcp"] for side in _SIDES)
@@ -160,7 +169,6 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         tcp_error = max(float(np.max(np.abs(native[frame.name] - goals[frame.name]))) for frame in tcp)
         assert tcp_error < 1e-4
         record_property("native_tcp_max_matrix_error", tcp_error)
-        pipeline = world.render_pipeline
         variants = dict(pipeline._routed_visual_assets())
         render_asset = variants[_ROUTES[backend]][entity]
         leaves = list(render_asset.composition.leaves())
@@ -178,7 +186,9 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         # Separate raster passes can disagree on silhouette edge pixels. Check
         # the co-registered interior and record the full overlap fraction.
         overlap = np.isfinite(depth[seg > 0]).mean()
-        assert overlap > .95 and rgb[seg > 0].any(), overlap
+        rgb_max = int(rgb[seg > 0].max())
         record_property("segmented_depth_overlap", float(overlap))
+        record_property("foreground_rgb_max", rgb_max)
+        assert overlap > .95 and rgb_max > 0, (overlap, rgb_max, home_rgb_max)
         record_property("render_links", sorted(seen))
         record_property("render_foreground_pixels", int((seg > 0).sum()))
