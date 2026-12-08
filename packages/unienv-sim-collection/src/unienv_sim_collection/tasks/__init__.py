@@ -37,7 +37,8 @@ class Task(TaskNode):
     """
     # Bind and evaluate after the ordinary observation and sensor setup hooks.
     after_reload_priorities = {-1}
-    post_environment_step_priorities = {-100}
+    post_environment_step_priorities = frozenset()
+    evaluate_at_control_boundary = True
     params: Mapping[str, Dist] = MappingProxyType({})
 
     def __init__(self, world, name="task", *, success_hold=1, success_terminates=True, max_episode_steps=None):
@@ -144,7 +145,7 @@ class Task(TaskNode):
             terminated = terminated | success
         return TaskSignals(reward, terminated, success, result.info)
 
-    def post_environment_step(self, dt, *, priority=0):
+    def control_step_finished(self):
         self._steps = self._steps + 1
         self._signals = self._read_signals(advance=True)
 

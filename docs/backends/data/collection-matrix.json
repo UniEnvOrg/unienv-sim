@@ -563,7 +563,8 @@
             true,
             true
           ]
-        ]
+        ],
+        "two_subupdate_final_reward": 0.5
       }
     },
     "mjwarp": {
@@ -661,7 +662,13 @@
             true,
             true
           ]
-        ]
+        ],
+        "cuda_sync": {
+          "torch_sync_debug_iterations": 20,
+          "cupti_scoped_samples": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0
+        }
       }
     },
     "isaaclab": {
@@ -723,7 +730,13 @@
             true,
             true
           ]
-        ]
+        ],
+        "cuda_sync": {
+          "torch_sync_debug_iterations": 20,
+          "cupti_scoped_samples": 10,
+          "host_waits": 0,
+          "host_to_device_copies": 0
+        }
       }
     },
     "ovphysx": {
