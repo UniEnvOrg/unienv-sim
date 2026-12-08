@@ -1,0 +1,304 @@
+{
+  "robots/parts/arms/fr3": {
+    "mujoco": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 145,
+        "gaps": [],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    },
+    "mjwarp": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 145,
+        "gaps": [],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    },
+    "mjx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 145,
+        "gaps": [],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    },
+    "genesis": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 145,
+        "gaps": [],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 91,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "fr3",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage"
+          }
+        ],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 145,
+        "gaps": [],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 7,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "model",
+            "subject": "fr3",
+            "detail": "No native inspection adapter for ovphysx",
+            "cause": "coverage"
+          }
+        ],
+        "shared_coverage": "arm_shared_coverage"
+      }
+    }
+  },
+  "robots/parts/eefs/allegro": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 476,
+        "gaps": []
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 476,
+        "gaps": []
+      }
+    },
+    "mjx": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 476,
+        "gaps": []
+      }
+    },
+    "genesis": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 476,
+        "gaps": []
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 202,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "allegro",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "allegro",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "passed",
+        "passed_checks": 476,
+        "gaps": []
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 17,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "model",
+            "subject": "allegro",
+            "detail": "No native inspection adapter for ovphysx",
+            "cause": "coverage"
+          }
+        ]
+      }
+    }
+  },
+  "robots/assembled/fr3__allegro": {
+    "mujoco": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 802,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+      }
+    },
+    "mjwarp": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 802,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+      }
+    },
+    "mjx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 802,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+      }
+    },
+    "genesis": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 802,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 306,
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__allegro",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__allegro",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage"
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 802,
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro."
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_status": "incomplete",
+        "passed_checks": 23,
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "model",
+            "subject": "fr3__allegro",
+            "detail": "No native inspection adapter for ovphysx",
+            "cause": "coverage"
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native home and articulated FK, flange/TCP/pads, and bound gains passed; see collection-matrix.json E3_allegro.",
+        "mitigation": "Collection acceptance read native link poses directly; the generic CLI snapshot is still unavailable."
+      }
+    }
+  },
+  "arm_shared_coverage": {
+    "package": "robots/parts/arms/fr3",
+    "check": "actuator_response",
+    "subject": "fr3_joint5",
+    "detail": "The default position perturbation predicts velocity below the loaded audit resolution with dry friction; the response is unverified.",
+    "cause": "coverage"
+  }
+}

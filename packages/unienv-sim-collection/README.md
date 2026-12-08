@@ -211,3 +211,29 @@ scene build stream, and resets use the scene reset stream only for selected
 rows. `success_hold` requires consecutive successful control steps per row;
 reading signals does not advance it, and a reset clears it only for the reset
 rows. Success, early termination and episode-step truncation are separate.
+
+### FR3 × right Allegro from the audited Menagerie pin
+
+The `fr3__allegro` recipe uses the right Wonik Allegro. Stage the packages from
+an existing Menagerie Git object store that contains
+`98a70c569c4c1b6da467a20012f766ee1f8dc521` and its `franka_fr3` and
+`wonik_allegro` blobs. The staging command does not fetch or publish:
+
+```sh
+python -m unienv_sim_collection.stage_allegro /path/to/mujoco_menagerie /tmp/allegro-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/allegro-library
+```
+
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__allegro@1.0.0")`.
+The part packages carry the original Apache-2.0 (FR3) and BSD-3-Clause (Allegro)
+licences, attribution and hashes for the exact staged resource closures. The
+assembled recipe preserves the legacy flange/palm transform and thumb home,
+maps the twelve contact pads, and sets the legacy `Kp=3`, `Kd=0.1` on the
+sixteen hand joints. No legacy mesh bytes are used in these packages.
+
+Run `test_allegro.py --collection-backend=<name>` with
+`UNIENV_SIM_E3_ALLEGRO_LIBRARY` pointing to the staged library, or set
+`UNIENV_SIM_E3_MENAGERIE` to stage from the local Git objects inside the test.
+The collection matrix records the native FK against two legacy goldens;
+separate G7 rows in `allegro-parity.json` preserve the raw audit statuses and
+explicit coverage limitations.

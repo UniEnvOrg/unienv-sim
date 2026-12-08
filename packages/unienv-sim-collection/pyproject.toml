@@ -17,5 +17,8 @@ assets = ["unienv-sim-assets==0.0.1"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+unienv_sim_collection = ["allegro-parity.json"]
+
 [tool.pytest.ini_options]
 markers = ["b7: policy tracking on a selected simulator backend"]
