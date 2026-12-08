@@ -1,0 +1,6 @@
+- route: isaaclab
+  what: Rescaling collision geometry and inertia requires a full stage rebuild and cooking, not a per-row transform edit.
+  impact: See isaaclab.rebuild in data/runtime-writes.json. A warm full build of the rigid fixture takes 2.2–5.8 s; this includes unchanged cached assets, not the cost of first-use cooking.
+  guidance: Set a fixed uniform scale per build. For row-local changes author several pre-scaled park choices instead of a scale distribution.
+  status: refused
+  evidence: test_scale.py::test_uniform_object_scale_collision_and_mass

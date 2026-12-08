@@ -1,5 +1,6 @@
 """Simulator-free Genesis adapter rules."""
 
+from collections import Counter
 from collections.abc import Mapping
 from math import inf
 
@@ -36,6 +37,23 @@ def _scalar_joint_names(ir):
 
 def _supports_coupling(coupling, scalar):
     return coupling.follower in scalar and (coupling.leader is None or coupling.leader in scalar)
+
+
+def native_drive(drive, counts, sampled_kp):
+    """The same criterion used by layout planning and the native binding."""
+    return (counts[drive.joint] == 1 and drive.effort_bias == 0
+            and (drive.kind != "velocity" or (drive.kp == 0 and drive.joint not in sampled_kp)))
+
+
+def writes_dof_info(ir, bindings):
+    if any(b.scope == "joint" and b.field != "default_position" for b in bindings):
+        return True
+    native_fields = {b.target for b in bindings if b.scope == "actuator" and b.field in {"kp", "kd", "effort_limit"}}
+    if not native_fields:
+        return False
+    sampled_kp = {b.target for b in bindings if b.scope == "actuator" and b.field == "kp"}
+    counts = Counter(drive.joint for drive in ir.actuators)
+    return any(drive.joint in native_fields and native_drive(drive, counts, sampled_kp) for drive in ir.actuators)
 
 
 def _extremes(value):

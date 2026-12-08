@@ -4,3 +4,9 @@
   guidance: Use a native authored material or a build-only draw. Set runtime_materials_on_cpu=True only when ad hoc component reads/writes are needed. Declare reset draws only for episodes that need them.
   status: opt-in
   evidence: test_components.py::test_body_properties
+- route: ovphysx.ovrtx
+  what: Asynchronous camera reset drains the whole render product even for one selected row.
+  impact: See ovphysx.camera-reset-async and ovphysx.camera-reset-sync in data/runtime-writes.json. At 1024 rows the masked reset took 6.27 ms async versus 5.98 ms sync; smaller differences varied in sign across fixtures.
+  guidance: Use synchronous capture for immediate frames and to avoid queue drains. The async reset is required for a fresh first observation.
+  status: opt-in
+  evidence: test_isaaclab.py::test_ovrtx_async_latency

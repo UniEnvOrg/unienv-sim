@@ -1,6 +1,6 @@
 - route: mjx
   what: Per-environment model edits batch only the declared parameter fields. Inertia edits recompute model constants; the Warp implementation does so through a CPU mj_setConst callback.
-  impact: See mjx.jax.mass, mjx.warp.mass and their baseline/enabled pairs in data/runtime-writes.json. A 1024-row mass edit is tens of steps on the Warp path. The default has no extra parameter arrays or batched model work for unset fields.
+  impact: See mjx.jax.mass, mjx.warp.mass and their baseline/enabled pairs in data/runtime-writes.json. A 1024-row Warp mass edit takes about 715 ms against about 20 ms for one step. The fixture uses 456 KiB of mutable model arrays with setter enablement, none without it.
   guidance: Use build-time draws or JAX for frequent mass, inertia and armature variation. On the Warp path, choose resample_on="reset" only when the constant refresh is acceptable. Build with runtime_body_properties=True before making ad hoc BodyProperties writes.
   status: opt-in
   evidence: test_mjx.py::test_mjx_warp_masked_mass_recomputes_only_edited_rows

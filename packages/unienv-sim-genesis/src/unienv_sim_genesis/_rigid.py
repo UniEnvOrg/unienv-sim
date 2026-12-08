@@ -14,6 +14,7 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
 
+from ._asset_parity import native_drive
 
 # These callers already share tensor rank: retain the single Torch cross kernel.
 rotate = partial(rotate_vectors, cross_product=torch.linalg.cross)
@@ -116,7 +117,7 @@ class RigidBinding:
             effort = limit(a.effort_limit, getattr(limits, "effort", None))
             vel = limit(a.velocity_limit, getattr(limits, "velocity", None))
             self._validate_bounds(a, vel)
-            simple = counts[a.joint] == 1 and a.effort_bias == 0 and (a.kind != "velocity" or (a.kp == 0 and a.joint not in sampled_kp))
+            simple = native_drive(a, counts, sampled_kp)
             if simple:
                 kp, kd = (a.kp, a.kd) if a.kind != "effort" else (0., 0.)
                 native.set_dofs_kp([kp], (dof,))

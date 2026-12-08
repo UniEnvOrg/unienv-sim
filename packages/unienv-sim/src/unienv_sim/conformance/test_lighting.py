@@ -1,5 +1,6 @@
 """Shared photometric targets and renderer-variant lighting provenance."""
 import math
+from contextlib import closing
 from dataclasses import replace
 
 import numpy as np
@@ -243,6 +244,7 @@ def test_direct_shadow_on_grey_card(sim_backend, variants, tmp_path):
 def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants):
     if "mujoco" not in get_backend(sim_backend).families:
         pytest.skip("MuJoCo-family HDR fallback")
+    from unienv_sim.errors import UnsupportedError
     from unienv_sim.world.light_texture import generated_texture
     from unienv_sim.world.lighting import direction
 
@@ -258,7 +260,9 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
     for variant, caps in variants.items():
         if "texture" in caps.dome:
             continue
-        dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False, runtime_control=True)
+        # A hidden dome uses only the cached reduction; its native light
+        # writes don't need the visible-sky opt-in.
+        dome = DomeLight(texture=tex, visible=False, intensity=12., cast_shadows=False)
         scene = SceneSpec(.02, cameras=[lighting_camera(f"{sim_backend}.{variant}")], lighting=Lighting(dome=dome, lights=()))
         world = initialize(_make_world(scene, sim_backend, num_envs=2))
         try:
@@ -277,3 +281,12 @@ def test_hdr_reduction_reports_integrated_ambient_and_key(sim_backend, variants)
                     [np.sin(theta)*np.cos(phi+rotation), np.sin(theta)*np.sin(phi+rotation), np.cos(theta)], atol=2e-6)
         finally:
             world.close()
+        route = f"{sim_backend}.{variant}"
+        if route in {"mujoco.gl", "mjwarp.raytrace"}:
+            visible = replace(scene, lighting=replace(scene.lighting, dome=replace(dome, visible=True)))
+            with closing(_make_world(visible, sim_backend)) as world:
+                initialize(world)
+                pipe = world.render_pipeline
+                with pytest.raises(UnsupportedError, match="runtime_control=True"):
+                    pipe.set_dome(rotation=np.pi/2)
+                np.testing.assert_array_equal(pipe.render_state()["options"]["0"]["dome"]["rotation"], [0.])

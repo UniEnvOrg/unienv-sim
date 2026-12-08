@@ -4,3 +4,9 @@
   guidance: Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.
   status: opt-in
   evidence: test_isaaclab.py::test_newton_solref_restitution_rebound
+- route: isaaclab-newton.ovrtx
+  what: An asynchronous camera queue drains and primes the whole render product on reset, even for a partial mask.
+  impact: See isaaclab-newton.camera-reset-async and isaaclab-newton.camera-reset-sync in data/runtime-writes.json. At 1024 rows the masked reset took 5.58 ms async versus 5.11 ms sync for the 32×32 depth fixture.
+  guidance: Keep synchronous capture for immediate frames. Async is opt-in; its reset cannot preserve a queued frame from before reset.
+  status: opt-in
+  evidence: test_isaaclab.py::test_ovrtx_async_latency

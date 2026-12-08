@@ -24,6 +24,7 @@ from unienv_sim import (
     ObjectSlot,
     ObjectSpec,
     Pose,
+    RenderSpec,
     Uniform,
     make_world,
 )
@@ -65,12 +66,18 @@ def fixture(case, backend, tmp):
                          for obj in scene.objects]
     elif case == "park":
         box = asset("box.urdf")
-        scene = replace(scene, slots=[ObjectSlot("pool", [ObjectSpec("a", box), ObjectSpec("b", box)], mode="park")])
+        scene = replace(scene, slots=[ObjectSlot("pool", [ObjectSpec("a", box), ObjectSpec("b", box)], mode="park",
+                                                  pose=Pose((.75, 0., .4)))])
+    elif case.startswith("camera-reset-"):
+        route = "ovphysx.ovrtx" if backend == "ovphysx" else "isaaclab-newton.ovrtx"
+        scene = replace(scene, cameras=[CameraSpec("cam", (32, 32), Intrinsics(25, 25, 16, 16),
+                                                pose=Pose((0., 0., 1.), (0., 1., 0., 0.)), outputs={"depth": route})],
+                        render=RenderSpec(backends={backend: {"ovrtx": {"async_rendering": case.endswith("-async")}}}))
     elif case.startswith(("light-", "dome-")):
         dome = case.startswith("dome-")
         route = case.split("-", 1)[1]
         texture = None
-        if route == "mujoco.filament":
+        if route in {"mujoco.gl", "mujoco.filament", "mjwarp.raytrace"}:
             from PIL import Image
 
             # An asymmetric 512x256 source so every new yaw really rebakes.
@@ -140,6 +147,24 @@ def run(args, result, tmp):
 
             time("setter_masked", alternating_setter(mask, int(mask.sum())))
             time("setter_all", alternating_setter(None, args.envs))
+        elif args.case == "park":
+            def switch(selected, n):
+                choice = 0
+
+                def edit():
+                    nonlocal choice
+                    choice = 1 - choice
+                    world.write_state({"pool": {"choice": np.full(n, choice, np.int32)}}, mask=selected)
+
+                return edit
+
+            time("setter_masked", switch(mask, int(mask.sum())))
+            time("setter_all", switch(None, args.envs))
+        elif args.case.startswith("camera-reset-"):
+            pipe = world.render_pipeline
+            pipe.render(["cam"])
+            time("reset_masked", lambda: world.reset(mask=mask))
+            time("reset_all", world.reset)
         elif args.case == "checkpoint":
             packet = world.native_state()
             time("restore_all", lambda: world.write_native_state(packet))
@@ -155,7 +180,7 @@ def run(args, result, tmp):
 
             def edit_and_capture():
                 nonlocal val
-                if args.case == "dome-mujoco.filament":
+                if args.case in {"dome-mujoco.gl", "dome-mujoco.filament", "dome-mjwarp.raytrace"}:
                     val += 1.
                     pipe.set_dome(rotation=val / 100.)
                 elif args.case.startswith("dome-"):
@@ -178,7 +203,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("backend")
     parser.add_argument("case", choices=("baseline", "enabled", "mass", "contact", "park", "checkpoint", "rebuild",
-                                 "light-genesis.batch", "dome-genesis.nyx", "dome-mujoco.filament"))
+                                 "light-genesis.batch", "dome-genesis.nyx", "dome-mujoco.filament", "dome-mujoco.gl",
+                                 "dome-mjwarp.raytrace", "camera-reset-sync", "camera-reset-async"))
     parser.add_argument("--envs", type=int, choices=(1, 64, 1024), required=True)
     parser.add_argument("--impl", choices=("jax", "warp"), help="MJX implementation")
     parser.add_argument("--device", default=None)

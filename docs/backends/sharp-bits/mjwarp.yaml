@@ -1,6 +1,6 @@
 - route: mjwarp
   what: Body mass, friction and restitution writes need independent model rows. Inertial edits recompute derived constants with mjwarp.set_const.
-  impact: See mjwarp.baseline, mjwarp.enabled and mjwarp.mass in data/runtime-writes.json. With no declared writes, the native model stores one shared row per unaffected field.
+  impact: See mjwarp.baseline, mjwarp.enabled and mjwarp.mass in data/runtime-writes.json. At 1024 rows the fixture uses 896 KiB of mutable model buffers with setter enablement, none without it. Other model fields stay shared.
   guidance: Author a distribution to allocate just its field group. For direct BodyProperties use without an authored property, build with runtime_body_properties=True. Keep resample_on="reset" only when new draws are needed every episode.
   status: opt-in
   evidence: test_checkpoint.py::test_native_checkpoint_branch
@@ -10,3 +10,9 @@
   guidance: Use a fixed build scale or pre-scaled park choices. Do not randomize scale.
   status: refused
   evidence: test_scale.py::test_uniform_object_scale_collision_and_mass
+- route: mjwarp.raytrace
+  what: A visible dome edit replaces the shared sky cubemap and invalidates just the ray contexts, not physics graphs.
+  impact: See mjwarp.dome-mjwarp.raytrace in data/runtime-writes.json. A fresh textured yaw adds roughly 164–168 ms to the next capture. A fixed sky does not invalidate the contexts.
+  guidance: Declare runtime_control=True before editing a visible dome. Use a separate fixed background for live lighting without a sky rebuild.
+  status: opt-in
+  evidence: test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key

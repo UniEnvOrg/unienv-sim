@@ -14,6 +14,7 @@ from unienv_sim.world._runtime_writes import (
 from unienv_sim.world.build_report import DEFORMABLE_RULES
 from unienv_sim.world.native_options import check_versions, publish, read_schema
 
+from ._asset_parity import writes_dof_info
 from .spec import BACKEND
 
 # Non-rigid solver groups to construct unless SoftScene supplied geometry defaults.
@@ -72,10 +73,11 @@ def scene_options(world, scene, physics, gs, options, soft):
         **source.get('sim', {}), 'dt': dt, 'substeps': world._substeps if physics else 1,
         'gravity': tuple(scene.physics.gravity)}, 'sim')
     rigid = source.get('rigid', {})
-    bindings = tuple(b for plan in world.physics_plan.override_bindings.values() for b in plan) if physics else ()
+    bindings = world.physics_plan.override_bindings if physics else {}
     needs_links = physics and (runtime_body_properties_option(world) or any(
-        obj.mass is not None for _, obj in object_specs(scene)) or any(b.scope == 'link' for b in bindings))
-    needs_dofs = any(b.scope in {'joint', 'actuator'} and b.field != 'default_position' for b in bindings)
+        obj.mass is not None for _, obj in object_specs(scene)) or
+        any(b.scope == 'link' for plan in bindings.values() for b in plan))
+    needs_dofs = any(plan and writes_dof_info(world.asset_ir(key), plan) for key, plan in bindings.items())
     opts['rigid_options'] = option(gs.options.RigidOptions, {
         'enable_neutral_collision': True, 'enable_adjacent_collision': True,
         **rigid, 'batch_links_info': bool(needs_links or rigid.get('batch_links_info')),

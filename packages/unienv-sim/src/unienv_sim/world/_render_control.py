@@ -69,6 +69,7 @@ class RuntimeRenderControl:
 
         # These routes retain mutable native resources only for author-declared emitters.
         self._rebuild_lighting = {}
+        warned = set()
         for index, plans in self._plans_by_option.items():
             rig = self._authored_options[index]
             for backend, variant, plan in plans:
@@ -81,16 +82,33 @@ class RuntimeRenderControl:
                 if ((backend, variant) == ("genesis", "nyx") and rig.dome is not None
                         and not rig.dome.runtime_control and self._draws_dome(plan)):
                     self._rebuild_lighting[index, "dome"] = "genesis.nyx"
-                if ((backend, variant) == ("mujoco", "filament") and rig.dome is not None
-                        and rig.dome.texture is not None and self._draws_dome(plan)):
-                    if rig.dome.runtime_control:
-                        warn("MuJoCo Filament textured dome yaw/tint builds and uploads a new image light on a "
-                             "cache miss (~0.21 s at one row for a 512×256 HDRI fixture); intensity alone can "
-                             "reuse the image light. See the backend’s Sharp bits.",
-                             RuntimeWriteWarning, stacklevel=3)
-                    else:
-                        for field in ("color", "rotation"):
-                            self._rebuild_lighting[index, "dome", field] = "mujoco.filament"
+                route = f"{backend}.{variant}"
+                if rig.dome is None or not self._draws_dome(plan):
+                    continue
+                sky = plan.backdrop_background is None and self._draws_dome_background(plan)
+                textured = rig.dome.texture is not None
+                fields = ()
+                if route == "mujoco.filament":
+                    # Filament's native sky shares the IBL intensity, so even an
+                    # independent background needs a newly compensated cubemap.
+                    has_background = sky or rig.background is not None or plan.backdrop_background is not None
+                    fields = ("color",) + (("rotation",) if textured else ()) + (("intensity",) if has_background else ())
+                    cost = "builds a new image light or uploads a cubemap (textured yaw costs ~0.21 s at one row)"
+                elif route == "mujoco.gl" and sky:
+                    fields = ("color", "intensity") + (("rotation",) if textured else ())
+                    cost = "projects and uploads a cubemap (textured yaw costs ~0.12 s at one row)"
+                elif route == "mjwarp.raytrace" and sky:
+                    fields = ("color", "intensity") + (("rotation",) if textured else ())
+                    cost = "projects a cubemap and rebuilds the ray context (~0.17 s for textured yaw)"
+                if not fields:
+                    continue
+                if not rig.dome.runtime_control:
+                    for field in fields:
+                        self._rebuild_lighting[index, "dome", field] = route
+                elif route not in warned:
+                    warned.add(route)
+                    warn(f"{route}: a new dome {', '.join(fields)} {cost}. See the backend’s Sharp bits.",
+                         RuntimeWriteWarning, stacklevel=3)
 
     def _lighting_rebuild_route(self, path):
         return self._rebuild_lighting.get(path[2:]) or self._rebuild_lighting.get(path[2:-1])
