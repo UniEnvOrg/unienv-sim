@@ -9171,8 +9171,13 @@ identity leaves do not match this array schema.</p>
 including the solver options, assets, sensors and controllers. The loader does not compare scene or model
 identity, engine versions, or physics values. Loading a packet into a different scene with the same
 array schema can succeed and gives undefined physics, not an error.</p>
-<p>The loader checks the packet's keys, array shapes, dtypes and indices used to address storage before
-writing. These errors raise <code>NativeStateMismatch</code>, with a <code>reason</code> and <code>path</code> for diagnosis. For
+<p>The loader checks the packet's keys, array shapes and dtypes before writing. MuJoCo and MJWarp
+also check slot choice indices when the packet supplies them on the host. Device contents are not
+validated. Restore only trusted snapshots, not hand-edited or untrusted native packets. Packet errors
+raise <code>NativeStateMismatch</code>, with a <code>reason</code> and <code>path</code> for diagnosis. Portable writes and actuator
+commands likewise expect valid numeric inputs; the device path does not check finite values or validate
+that a quaternion is nonzero. Fixed-root twist and reload topology
+fields can be echoed in snapshots, but they do not change a fixed velocity or reload choice. For
 row-addressable backends the destination may have a different batch size if the mask selects the
 same number of rows. Genesis exposes a single indivisible record with <code>whole_batch: true</code> and
 <code>batch_size</code> metadata; its arrays must fit the destination batch. Omit <code>mask</code> on native calls to Genesis.

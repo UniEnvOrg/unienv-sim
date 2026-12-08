@@ -519,17 +519,6 @@
   checked_with: {genesis-world: '1.5.0', quadrants: '1.4.0'}
   recheck_when: SceneCheckpoint layout changes or independent row restore is supported.
   probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
-- feature: adapter.batch_checkpoint.indices
-  rung: exact
-  fallback: Check the storage bounds of indices and counts in the rigid checkpoint before loading arrays.
-  reason: >-
-    [Genesis 1.5.0 checkpoint docs](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
-    document the scene-level load; the [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0)
-    retains solver snapshots. Installed 1.5.0 RigidSolver.save_checkpoint exposes flat array keys, including topology and
-    contact indices described in engine/solvers/rigid/{data.py,collider/data.py,constraint/data.py}. The adapter checks addressing bounds, not physics values or scene identity.
-  checked_with: {genesis-world: '1.5.0'}
-  recheck_when: Genesis provides checked array-level restore or changes the rigid checkpoint schema.
-  probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
 - feature: adapter.batch_checkpoint.boundary
   rung: mapped
   fallback: Capture STATE with the fused boundary API and also copy live INFO/DERIVED into the same full scene packet.

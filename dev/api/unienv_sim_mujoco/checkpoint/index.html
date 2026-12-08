@@ -8240,17 +8240,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;valid_indices
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -8994,17 +8983,6 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;valid_indices
-      
-    </span>
-  </a>
-  
-</li>
-        
       </ul>
     </nav>
   
@@ -9144,15 +9122,7 @@
               <td><code><a class="autorefs autorefs-internal" title="            validate (unienv_sim_mujoco.checkpoint.Checkpoint.validate)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.validate">validate</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Reject incompatible arrays or out-of-bound indices, not physics values.</p>
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            valid_indices (unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices)" href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices">valid_indices</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
+                  <p>Check packet metadata and optionally validate host leaves before conversion.</p>
                 </div>
               </td>
             </tr>
@@ -9381,30 +9351,12 @@
 
 
 <a href="#unienv_sim_mujoco.checkpoint.Checkpoint.validate" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">convert</span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">validate</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="n">layout</span><span class="p">,</span> <span class="n">convert</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">check_host_leaf</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>Reject incompatible arrays or out-of-bound indices, not physics values.</p>
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">valid_indices</span>
-
-
-<a href="#unienv_sim_mujoco.checkpoint.Checkpoint.valid_indices" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">valid_indices</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">array</span><span class="p">,</span> <span class="n">packet</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
+        <p>Check packet metadata and optionally validate host leaves before conversion.</p>
 
 
     </div>

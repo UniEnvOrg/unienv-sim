@@ -9699,8 +9699,9 @@ For example, with the two paths set by the caller:</p>
   The ledger and <code>isaac_restitution_reference</code> in the BuildReport identify
   these as fixture measurements, not a runtime restitution predictor. The
   compiled binding verifies that every body has a shape for body-wide edits;
-  runtime-only edits also record the approximation. Device inputs must satisfy
-  the <code>[0, 1]</code> restitution contract without a readback validation pass.
+  runtime-only edits also record the approximation. Supply restitution in
+  <code>[0, 1]</code>. Host values are checked before upload; device values go straight
+  to the device damping conversion without a validation readback.
   Time-varying USD restitution is
   refused: the <a href="https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html">3.0.0 Newton schema API</a>
   and installed <code>apply_mujoco_collision</code> write constant <code>mjc:solref</code> values;
@@ -9896,7 +9897,7 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>The Isaac Lab 3.0.0 deformable how-to exposes nodal setters, not a moving fixed-mount binding. Isaac Sim 6.2.0.0 GPU rigid-body tensors reject kinematic target writes, and a masked rigid pose write moved neither native attachment.</td>
 <td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
 <td>A public GPU rigid-pose/kinematic API moves the attachment, and the shared masked teleport test passes for both representations.</td>
-<td><code>test_isaaclab.py::test_deformable_fixed_attachment_pose_refused</code></td>
+<td><code>test_isaaclab.py::test_deformable_fixed_attachment_pose_is_immutable</code></td>
 </tr>
 <tr>
 <td><code>render.rtx.deformable_surfaces</code></td>
@@ -10044,7 +10045,7 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <tbody>
 <tr>
 <td><code>contact.rigid_restitution</code></td>
-<td><strong>approximated</strong>: Translate per-shape restitution to a 20 ms MuJoCo solref with the shared damping model; use PhysX if the native coefficient is required.</td>
+<td><strong>approximated</strong>: Translate authored or live per-shape restitution to a 20 ms MuJoCo solref with the shared damping model. Device-array coefficients are converted on-device without validation readback. Use PhysX when native restitution is required.</td>
 <td>The Newton 1.6.1 SolverMuJoCo reference lists shape_material_restitution as unsupported. The Isaac Lab 3.0.0 schema reference and installed MujocoCollisionCfg author mjc:solref. At 5 ms, a 0.6 m drop with request 0.9 measured effective e=0.170 (error 0.730), versus 0.134 at the old 10 ms constant and 0.268 on the reference MuJoCo path. Contact-pair mixing prevents an exact conversion; forcing solmix in the independent probe caused energy gain.</td>
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
 <td>The explicit-solref RAW mode or ModelFlags notification changes, or SolverMuJoCo consumes the native restitution scalar and passes a drop probe.</td>
