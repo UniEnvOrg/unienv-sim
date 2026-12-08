@@ -67,7 +67,7 @@ class RefFuncPolicy(FuncPolicy):
     Check callbacks are pure batched functions and must be defined for all rows, even when their
     phase is inactive. Poses, offsets and motion limits use metres, radians and seconds. Reset
     accepts a full observation batch, with a mask if only some rows start a new episode.
-    ``dt`` is in seconds; the per-row ``t`` and ``settled`` timers count int32 microseconds.
+    ``dt`` is in seconds (less than 2,147 s per step); ``t`` and ``settled`` count int32 microseconds.
     """
 
     def __init__(self, program, obs: ObsMap, action: ActionMap | None = None, *, observation_space,
@@ -298,7 +298,9 @@ class RefFuncPolicy(FuncPolicy):
         xp, program = self.backend, self.program
         p, t = state["phase"], state["t"]
         dt = xp.full_like(t, dt, dtype=self._dtype)
-        ticks = xp.astype(xp.round(dt * _TICKS_PER_SECOND), xp.int32, copy=False)
+        # Round up so rates like 30 Hz do not lose a fraction of a tick every step.
+        # The small bias absorbs float32 noise at whole-microsecond intervals.
+        ticks = xp.astype(xp.ceil(dt * (_TICKS_PER_SECOND * (1 - 4e-7))), xp.int32, copy=False)
         # Saturation keeps long-running phases from overflowing; the maximum is reserved.
         t = t + xp.minimum(ticks, _NO_DEADLINE - t)
         table = program.tables
