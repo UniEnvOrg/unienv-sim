@@ -68,6 +68,8 @@ class GeomOverride:
     restitution: Optional[Value[float]] = None
     groups: Optional[Tuple[str, ...]] = None
     enabled: Optional[bool] = None
+    #: Restrict this rule to collision geoms, even if a visual shares its name.
+    collision_only: Optional[bool] = None
 
 
 @dataclass
@@ -233,7 +235,9 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                 local_contact = dict(contact)
                 enabled = True
                 for patch in geom_rules[key]:
-                    values = _static(patch, "material", "enabled", "friction", "restitution", "groups")
+                    if kind == "visual" and patch.collision_only:
+                        continue
+                    values = _static(patch, "material", "enabled", "friction", "restitution", "groups", "collision_only")
                     props.update(values)
                     if patch.enabled is not None:
                         enabled = patch.enabled
