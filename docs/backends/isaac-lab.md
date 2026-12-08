@@ -23,6 +23,15 @@ The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/ma
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 
+## Massless fixed links in PhysX
+
+Tracked adapter gap: Kit and OvPhysX can assign a collider-free fixed link with
+no authored mass the default 1 kg and diagonal inertia 0.004 kg·m². This has
+been observed on the Dex3 assembly's `g_palm` TCP and on massless hand wrapper
+links in the FR3 and floating-6DoF assemblies. The shared follow-up is to author
+explicit minimal mass properties and verify native mass for those links in
+loaded parity. Newton did not add mass or inertia to Dex3's `g_palm`.
+
 ## Choose a Newton renderer
 
 ```python

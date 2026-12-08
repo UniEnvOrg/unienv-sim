@@ -273,3 +273,25 @@ Run `test_allegro.py --collection-backend=<name>` with
 The collection matrix records the native FK against two legacy goldens;
 separate G7 rows in `allegro-parity.json` preserve the raw audit statuses and
 explicit coverage limitations.
+
+### FR3 × right Unitree Dex3-1
+
+Stage `fr3__dex3` from a staged audited Menagerie FR3 arm package, a local
+Unitree `unitree_ros` Git object store containing
+`de7f712acbe0b9dde77ca4e1c35183396c2a9b82`, and the local legacy UniEnv checkout:
+
+```sh
+python -m unienv_sim_collection.stage_dex3 /tmp/allegro-library /path/to/unitree_ros /path/to/unienv-genesis /tmp/dex3-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/dex3-library
+```
+
+Load `Embodiment.from_assembled("local://robots/assembled/fr3__dex3@1.0.0")`.
+Staging checks every right-hand mesh and the upstream BSD-3-Clause notice
+against the pinned Git tree, and preserves the separate Apache-2.0
+LICENSE/NOTICE for the audited UniEnv MJCF conversion. The FR3 comes from
+Menagerie, not the legacy FR3 cache. The assembly preserves the legacy mount
+and palm frame, all three distal pads and the seven position-drive gains. It
+does not use the Tianji wrapper. Nothing is fetched or published by staging.
+
+Point `UNIENV_SIM_E3_DEX3_LIBRARY` at the stage to run
+`test_dex3.py --collection-backend=<name>` against the legacy FK goldens.

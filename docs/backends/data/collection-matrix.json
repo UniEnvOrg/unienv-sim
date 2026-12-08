@@ -1792,5 +1792,157 @@
         }
       }
     }
+  },
+  "E3_dex3": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo 4.1.0 (CPU); *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 1.0240156249341492e-07
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ]
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo Warp 4.1.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 3.744355957097101e-07
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ]
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MJX-JAX 4.1.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "home": 2.384185791015625e-07,
+          "articulated": 1.940766296559815e-07
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ]
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Genesis 1.5.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "generated",
+        "reason": "part 'body' has no role-selected native source",
+        "native_max_matrix_error": {
+          "home": 2.8271366847576473e-07,
+          "articulated": 3.1571048583756145e-07
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ]
+    },
+    "isaaclab": {
+      "status": "failed",
+      "variant": "Isaac Lab / Kit 6.2; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_max_matrix_error": {
+          "home": 7.841801361083931e-07,
+          "articulated": 1.6122881500157948e-06
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads passed; all 7 legacy drive gains and force limits checked. These checks do not validate the extra wrist payload.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        }
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ],
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab Newton / Newton 1.6.1; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_max_matrix_error": {
+          "home": 6.631371581855561e-07,
+          "articulated": 7.666015258700476e-07
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads. All 7 legacy drive gains and force limits checked. Loaded parity is recorded separately."
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ]
+    },
+    "ovphysx": {
+      "status": "failed",
+      "variant": "Isaac Lab OvPhysX; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_dex3.py::test_fr3_dex3",
+        "realization": "generated",
+        "reason": "cannot reference the part USDs: composition overrides need a single portable USD export",
+        "native_max_matrix_error": {
+          "home": 7.841801361083931e-07,
+          "articulated": 1.6122881500157948e-06
+        },
+        "scope": "Home and articulated native FK against legacy flange, palm TCP and 3 distal pads passed; all 7 legacy drive gains and force limits checked. These checks do not validate the extra wrist payload.",
+        "massless_fixed_link": {
+          "link": "g_palm",
+          "expected": "Massless, collider-free TCP frame welded to the hand; no authored inertial.",
+          "native_body_mass_kg": 1.0,
+          "native_body_inertia_diagonal_kg_m2": [
+            0.004,
+            0.004,
+            0.004
+          ],
+          "method": "Native body_mass/body_inertia readback from the loaded Dex3 assembly; Newton read back zero for both."
+        }
+      },
+      "attempts": [
+        "Canonical right hand and source-only recipe, with legacy position override; no backend-specific variant."
+      ],
+      "cause": "adapter_refusal",
+      "tracking": "docs/backends/isaac-lab.md#massless-fixed-links-in-physx"
+    }
   }
 }
