@@ -86,6 +86,27 @@ none is supplied. Pass `--scene-hdri=/path/to/studio.hdr --scene-frames=/path/to
 for RGB/depth evidence and optionally `--scene-renderer=genesis.nyx` (Nyx RGB with raster
 metric depth and IDs) or `--scene-renderer=blender.cycles` (split rendering).
 
+### Fixed table choices at reset
+
+```python
+from unienv_sim_collection.scenes import TableRecipe, TableSet
+
+support = TableSet(world, "table", [TableRecipe((0.9, 0.7, 0.75)), TableRecipe()])
+# After build/reset: world.state()[support.entity]["choice"] gives each row's index.
+# support.variants[index].top and .footprint describe that variant.
+```
+
+`TableSet` prebuilds each fixed compound and uses one park slot. Choices are
+uniform by default (`p=` sets probabilities), and masked resets choose only
+for the selected rows. The core parks and hides all inactive variants. No
+recompile is needed on reset. The variants share a base pose and support
+height; width, depth, thickness, leg width, and material can differ. Choose a
+common placement area for other entities that do not follow the slot choice.
+For a different height or a backend without park slots (such as MJX), build
+a fresh world with one recipe using `table(world, "table", recipe)` instead.
+An unsupported park slot is reported as `slot.unsupported`, not silently
+changed to a single batch-wide choice.
+
 ## Object catalogue
 
 `unienv-sim-collection[assets]` reads a collection's staged package metadata

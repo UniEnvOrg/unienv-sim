@@ -1,5 +1,6 @@
 """Z-up support regions and procedural tabletop fixtures."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from math import atan2, cos, hypot, isfinite, pi, sin
 from typing import Literal
@@ -15,7 +16,7 @@ from unienv_sim.assets.ir import (
     VisualGeom,
 )
 from unienv_sim.assets.overrides import AssetOverrides, GeomOverride
-from unienv_sim.scene import Alternatives, Dist, PlanarPose, Uniform, Value
+from unienv_sim.scene import Alternatives, Dist, ObjectSlot, PlanarPose, Uniform, Value
 
 _RANDOM_HEADING = Uniform(-pi, pi)
 _BASE = Pose()
@@ -122,12 +123,16 @@ _LEGS = PBRMaterial(base_color=(0.15, 0.16, 0.17, 1))
 _FLOOR = PBRMaterial(base_color=(0.52, 0.55, 0.58, 1))
 
 
-def table(world, name: str, recipe: TableRecipe = TableRecipe(), pose: Pose = _BASE, *, owner=None) -> TableHandle:
-    """Add one fixed compound of native boxes. The pose is at the centre of its base."""
+def _table_handle(name, recipe, pose):
     heading = _heading(pose)
     x, y, z = pose.position
     w, d, h = recipe.size
     top = Region(Pose((x, y, z + h), pose.quat), (w, d))
+    return TableHandle(name, top, Footprint((x, y), (w / 2, d / 2), heading))
+
+
+def _table_spec(name, recipe, pose):
+    w, d, h = recipe.size
     lh, t = h - recipe.top, recipe.leg
     alternatives = recipe.material if isinstance(recipe.material, Alternatives) else None
     material = recipe.material if isinstance(recipe.material, PBRMaterial) else _TOP
@@ -140,9 +145,38 @@ def table(world, name: str, recipe: TableRecipe = TableRecipe(), pose: Pose = _B
                 collisions=tuple(CollisionGeom(label, shape, origin) for label, shape, _, origin in pieces))
     asset = Asset(AssetIR(name, "base", (link,)))
     overrides = AssetOverrides(geoms={"base/top": GeomOverride(material=alternatives)}) if alternatives else None
-    world.scene.add_object(ObjectSpec(name, asset, pose=pose, fixed=True, overrides=overrides),
-                           owner="base" if owner is None else owner)
-    return TableHandle(name, top, Footprint((x, y), (w / 2, d / 2), heading))
+    return ObjectSpec(name, asset, pose=pose, fixed=True, overrides=overrides)
+
+
+def table(world, name: str, recipe: TableRecipe = TableRecipe(), pose: Pose = _BASE, *, owner=None) -> TableHandle:
+    """Add one fixed compound of native boxes. The pose is at the centre of its base."""
+    handle = _table_handle(name, recipe, pose)
+    world.scene.add_object(_table_spec(name, recipe, pose), owner="base" if owner is None else owner)
+    return handle
+
+
+class TableSet:
+    """Prebuild fixed tables at one support height and choose a variant on reset.
+
+    ``variants[i]`` describes the support for canonical ``state[entity]['choice'] == i``.
+    The ordinary scene sampler and park slot handle masked resets and inactive
+    variants; no component or action is needed. Use ``table`` in a fresh world
+    to change the support height or when the backend does not support park slots.
+    """
+
+    def __init__(self, world, name: str, recipes: Sequence[TableRecipe], pose: Pose = _BASE,
+                 *, p: Sequence[float] | None = None, owner=None):
+        recipes = tuple(recipes)
+        if not recipes:
+            raise ValueError("TableSet needs at least one table recipe")
+        if any(recipe.size[2] != recipes[0].size[2] for recipe in recipes):
+            raise ValueError("TableSet variants must share a support height; build a new world to change the height")
+        self.entity = name
+        self.variants = tuple(_table_handle(name, recipe, pose) for recipe in recipes)
+        # The slot carries the base pose; the S1 table compound is slot-local.
+        choices = tuple(_table_spec(f"variant{i}", recipe, _BASE) for i, recipe in enumerate(recipes))
+        slot = ObjectSlot(name, choices, mode="park", pose=pose, p=None if p is None else tuple(p))
+        world.scene.add_slot(slot, owner="base" if owner is None else owner)
 
 
 def plane(world, name: str = "floor", *, material: PBRMaterial | None = None, owner=None) -> str:
