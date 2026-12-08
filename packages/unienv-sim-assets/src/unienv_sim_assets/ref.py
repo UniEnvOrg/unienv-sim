@@ -65,12 +65,13 @@ def _package_id(value):
 
 @dataclass(frozen=True)
 class AssetRef:
-    """A short library selector or an ``hf://`` package reference."""
+    """A short library selector or an ``hf://`` or ``local://`` package reference."""
 
     id: str
     spec: str | None = None
     repo: str | None = None
     digest: str | None = None
+    local: bool = False
 
     def matches(self, version: Version) -> bool:
         """Match a version against the selector. Yank policy is separate."""
@@ -84,10 +85,10 @@ class AssetRef:
         return version.major == value.major and version.precedence >= value.precedence
 
     def __str__(self):
-        repo = f"hf://{self.repo}/" if self.repo is not None else ""
+        prefix = "local://" if self.local else f"hf://{self.repo}/" if self.repo is not None else ""
         spec = f"@{self.spec}" if self.spec is not None else ""
         digest = f"#{self.digest}" if self.digest is not None else ""
-        return f"{repo}{self.id}{spec}{digest}"
+        return f"{prefix}{self.id}{spec}{digest}"
 
 
 def parse_ref(text: str) -> AssetRef:
@@ -101,6 +102,7 @@ def parse_ref(text: str) -> AssetRef:
     if at:
         _version_spec(spec)
     repo = None
+    local = path.startswith("local://")
     if path.startswith("hf://"):
         head, _, tail = path[5:].partition("/")
         if head in _SHORT_REPOS:
@@ -112,4 +114,6 @@ def parse_ref(text: str) -> AssetRef:
                 raise ValueError(f"Invalid Hugging Face repo {repo!r}")
     elif hashmark:
         raise ValueError("A digest is only supported on an hf:// asset reference")
-    return AssetRef(_package_id(path), spec if at else None, repo, digest if hashmark else None)
+    if local:
+        path = path.removeprefix("local://")
+    return AssetRef(_package_id(path), spec if at else None, repo, digest if hashmark else None, local=local)

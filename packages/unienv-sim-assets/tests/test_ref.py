@@ -41,6 +41,11 @@ def test_documented_versions():
     assert parse_ref(f"{id}@^1").matches(release)
     assert parse_ref(f"hf://unienv-sim-assets/{id}").matches(release)
     assert parse_ref(f"{id}@1.2.3").matches(release)
+    local = parse_ref(f"local://{id}@^1.2")
+    assert local.local and local.repo is None and local.matches(release)
+    assert str(local) == f"local://{id}@^1.2"
+    with pytest.raises(ValueError):
+        parse_ref("local://../fr3@^1")
     prerelease = Version.parse("1.2.3-beta.11+build.009")
     assert str(prerelease) == "1.2.3-beta.11+build.009"
     assert Version.parse("1.2.3-beta.2").precedence < prerelease.precedence < release.precedence

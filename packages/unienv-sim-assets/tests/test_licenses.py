@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pytest
 
 from unienv_sim_assets.licenses import LicensePolicyError, file_license, license_tier, package_tier, read_denylist
@@ -31,7 +29,7 @@ def test_first_file_rule_wins():
 
 
 def test_legacy_wuji_is_denied_by_name_and_hash_not_wuji2():
-    denylist = read_denylist(Path(__file__).parents[1] / "library" / "denylist.toml")
+    denylist = read_denylist()
     with pytest.raises(LicensePolicyError, match="legacy name"):
         denylist.check("robots/eef/Tianji_Wuji_Left.xml", "0" * 64)
     digest = next(key for key, path in denylist.sha256.items() if path.endswith("eef/wuji.xml"))

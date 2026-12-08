@@ -191,10 +191,20 @@ def read_spec(path: Path) -> PackageSpec:
                        **tables, **optional)
 
 
+def _json_bytes(data) -> bytes:
+    return json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
+def package_json(spec: PackageSpec) -> bytes:
+    """Canonical metadata bytes written by stage before hashing the package."""
+    return _json_bytes({"id": spec.id, "version": str(spec.version), "kind": spec.kind, "variants": spec.variants,
+                        "licenses": spec.licenses, "attribution": spec.attribution, "parity": spec.parity,
+                        "metadata": spec.metadata})
+
+
 def package_digest(files: Mapping[str, str]) -> str:
     """Hash the sorted staged file map, including ``package.json`` with variant provenance."""
-    payload = json.dumps(files, sort_keys=True, separators=(",", ":"), allow_nan=False)
-    return "sha256:" + sha256(payload.encode("utf-8")).hexdigest()
+    return "sha256:" + sha256(_json_bytes(files)).hexdigest()
 
 
 def read_lock(path: Path) -> PackageLock:

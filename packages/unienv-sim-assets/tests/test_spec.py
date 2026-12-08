@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from unienv_sim_assets.spec import package_digest, read_lock, read_spec
+from unienv_sim_assets.spec import package_digest, package_json, read_lock, read_spec
 
 
 REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
@@ -105,12 +105,13 @@ def test_reject_invalid_variant(tmp_path, old, new, error):
 def test_lock_digest_covers_variant_provenance(tmp_path):
     path = tmp_path / "package.toml"
     path.write_text(SPEC)
-    variants = read_spec(path).variants
-    metadata = lambda value: sha256(json.dumps({"variants": value}, sort_keys=True).encode()).hexdigest()
-    before = package_digest({"manifest.json": HASH, "package.json": metadata(variants)})
-    assert before == package_digest({"package.json": metadata(variants), "manifest.json": HASH})
+    staged = package_json(read_spec(path))
+    assert json.loads(staged)["variants"]["ovphysx:physics"]["generated"]["params"] == {"max_vertices": 64}
+    metadata_hash = sha256(staged).hexdigest()
+    before = package_digest({"manifest.json": HASH, "package.json": metadata_hash})
+    assert before == package_digest({"package.json": metadata_hash, "manifest.json": HASH})
     path.write_text(SPEC.replace("max_vertices = 64", "max_vertices = 32"))
-    after = package_digest({"manifest.json": HASH, "package.json": metadata(read_spec(path).variants)})
+    after = package_digest({"manifest.json": HASH, "package.json": sha256(package_json(read_spec(path))).hexdigest()})
     assert after != before
 
 

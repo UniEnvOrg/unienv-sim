@@ -1,6 +1,7 @@
 """Build-time licence classification and publication denylist checks."""
 from dataclasses import dataclass
 from fnmatch import fnmatchcase
+from importlib.resources import files
 from pathlib import Path, PurePosixPath
 from typing import Iterable, Literal, Mapping
 
@@ -69,8 +70,10 @@ class Denylist:
             raise LicensePolicyError(f"Denylisted file {path!r} matches the SHA-256 of {source!r}")
 
 
-def read_denylist(path: Path) -> Denylist:
-    with Path(path).open("rb") as stream:
+def read_denylist(path: Path | None = None) -> Denylist:
+    """Read the installed publication denylist, or an explicitly supplied file."""
+    resource = files(__package__).joinpath("denylist.toml") if path is None else Path(path)
+    with resource.open("rb") as stream:
         data = tomllib.load(stream)
     names = data.get("names", [])
     if not isinstance(names, list):

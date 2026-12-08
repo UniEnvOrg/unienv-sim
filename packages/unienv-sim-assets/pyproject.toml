@@ -19,6 +19,9 @@ dependencies = [
 publish = ["unienv-sim[usd,mesh-decomposition]==0.0.1", "trimesh", "scipy"]
 dev = ["pytest", "hypothesis"]
 
+[tool.setuptools.package-data]
+unienv_sim_assets = ["denylist.toml"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
