@@ -8,6 +8,7 @@ from .. import store
 from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
+from .checks import privacy
 from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, public_only, staged, write
 from .pack import record
 from .parity import BACKENDS
@@ -27,6 +28,8 @@ def _release(index, reserved=()):
 
 def _verified(envelope, tier, parent):
     sidecar = store.read_json(envelope / SIDECAR)
+    if {"human_validated", "approver"} & sidecar.keys():
+        raise ValueError("Human-validation metadata is recorded at publish, not in staging")
     report = store.read_json(envelope / REPORT)
     if report["index_parent"] != parent:
         raise ValueError("Index race: verify again against the current repository snapshot")
@@ -55,7 +58,12 @@ def _verified(envelope, tier, parent):
     return sidecar
 
 
-def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None):
+def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
+            human_validated=False, approver=None):
+    if human_validated and (not isinstance(approver, str) or not approver.strip()):
+        raise ValueError("--human-validated requires --approver with a public name or role")
+    if approver is not None and not human_validated:
+        raise ValueError("--approver requires --human-validated")
     tier = catalog.tier
     if tier == "nc" and public_only():
         raise LicensePolicyError("public-only policy refuses the NC repo")
@@ -63,7 +71,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None)
     snapshot = catalog.snapshot(tier)
     index = deepcopy(snapshot.index)
     tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
-    changes, sidecars = {}, []
+    changes, sidecars, attestations = {}, [], {}
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
@@ -72,6 +80,11 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None)
         catalog.add(envelope, sidecar)
         id, version = sidecar["id"], sidecar["version"]
         base = f"packages/{id}/{version}"
+        ver = Version.parse(version)
+        if ver.major >= 1 and ver.minor == ver.patch == 0:
+            if not human_validated:
+                raise ValueError(f"{id}@{version} requires --human-validated and --approver")
+            attestations[id, version] = {"human_validated": True, "approver": approver.strip()}
         for name in (SIDECAR, *(row["name"] for row in sidecar["archives"])):
             changes[f"{base}/{name}"] = envelope / name
         index["packages"].setdefault(id, {})[version] = {
@@ -84,7 +97,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None)
         for value in sidecar["parts"].values():
             catalog.select(value)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
-                   "paths": [*sorted(changes), "index.json"], "packages": sidecars}
+                   "paths": [*sorted(changes), "index.json"],
+                   "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
     if dry_run:
         return description
     if approve is None or not approve(description):
@@ -105,6 +119,10 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None)
                 verified = next(s for s in sidecars if relative == f"packages/{s['id']}/{s['version']}/{SIDECAR}")
                 if store.read_json(dest) != verified:
                     raise ValueError(f"Sidecar changed during approval: {relative}")
+                if attestation := attestations.get((verified["id"], verified["version"])):
+                    # Approval is release metadata, not a mutation of the verified staging tree.
+                    write(dest, {**verified, **attestation})
+                    privacy(dest.parent, [SIDECAR])
             elif record(dest) != expected[relative]:
                 raise ValueError(f"Archive changed during approval: {relative}")
             changes[relative] = dest

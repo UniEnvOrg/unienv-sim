@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import bump, external, store
-from ..ref import AssetRef, Version, parse_ref
+from ..ref import INITIAL_VERSION, AssetRef, Version, parse_ref
 from ..resolver import _repo
 from ..spec import _variants, package_digest, package_json, read_lock, read_spec
 from . import checks, parity
@@ -87,10 +87,13 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
     versions = snapshot.index["packages"].get(spec.id, {})
     tolerances = bump.BumpTolerances(**spec.parity.get("tolerances", {}))
     if not versions:
-        if str(spec.version) != "1.0.0":
-            raise ValueError("First published version must be 1.0.0")
+        if spec.version != INITIAL_VERSION:
+            raise ValueError(f"First published version must be {INITIAL_VERSION}")
         return {"required": "none", "previous": None}
     old = max(versions, key=lambda v: (Version.parse(v).precedence, v))
+    previous_version = Version.parse(old)
+    if previous_version.major == 0 and spec.version.major > 0 and spec.version != Version(1, 0, 0):
+        raise ValueError("Leaving 0.x requires an explicit, human-validated 1.0.0 release")
     declared = checks.declared_bump(old, str(spec.version))
     ref = str(AssetRef(spec.id, old, REPOS[tier], versions[old]["digest"]))
     prior, metadata = catalog.locate(ref, work, published=True)
@@ -103,9 +106,10 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
 
         previous = Asset.load(catalog.recipe_tree(prior, metadata, work))
         result = asdict(bump.required_bump(previous, asset, tolerances=tolerances))
-    if bump._RANK[result["required"]] > bump._RANK[declared]:
-        raise ValueError(f"Needs {result['required']} bump from {old}, declared {declared}: {result['findings']}")
-    return {**result, "previous": ref, "declared": declared}
+    required = bump.release_bump(result["required"], previous_version)
+    if bump._RANK[required] > bump._RANK[declared]:
+        raise ValueError(f"Needs {required} bump from {old}, declared {declared}: {result['findings']}")
+    return {**result, "compatibility_required": result["required"], "required": required, "previous": ref, "declared": declared}
 
 
 def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None):

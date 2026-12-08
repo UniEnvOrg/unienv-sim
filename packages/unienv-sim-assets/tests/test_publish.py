@@ -51,14 +51,14 @@ class Project:
         write(output, payload)
         return payload
 
-    def author(self, *, id=ID, kind="object", xml=XML, version="1.0.0", license="MIT", name="model.xml",
+    def author(self, *, id=ID, kind="object", xml=XML, version="0.1.0", license="MIT", name="model.xml",
                extra="", attribution="", sources=None, file_extra=""):
         root = self.library / id
         root.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(xml)
+        version_line = f'version = "{version}"\n' if version is not None else ""
         (root / "package.toml").write_text(f'''id = "{id}"
-version = "{version}"
-kind = "{kind}"
+{version_line}kind = "{kind}"
 [sources]
 {sources if sources is not None else f'"*" = "{name}"'}
 [files]
@@ -129,10 +129,10 @@ def test_cli_dir_round_trip(project, monkeypatch):
     assert not p.target.exists()
     monkeypatch.setattr("builtins.input", lambda _: "yes")
     assert main(["publish", str(p.out), *target]) == 0
-    version = p.target / "packages" / ID / "1.0.0"
+    version = p.target / "packages" / ID / "0.1.0"
     assert {f.name for f in version.iterdir()} == {"sidecar.json", "package.zip"}
     sidecar = store.read_json(version / "sidecar.json")
-    report = store.read_json(p.out / ID / "1.0.0/verify-report.json")
+    report = store.read_json(p.out / ID / "0.1.0/verify-report.json")
     assert report["ok"] and report["digest"] == sidecar["digest"]
     assert report["parity"] == sidecar["parity"]
     assert sidecar["file_licenses"]["model.xml"] == "MIT"
@@ -140,9 +140,9 @@ def test_cli_dir_round_trip(project, monkeypatch):
     assert all(row["variant"] == "*" for row in sidecar["parity"].values())
     assert main(["publish", str(p.out), *target]) == 1
     before = {f.name: f.read_bytes() for f in version.iterdir()}
-    assert main(["yank", f"{ID}@1.0.0", "--reason", "superseded", *target]) == 0
+    assert main(["yank", f"{ID}@0.1.0", "--reason", "superseded", *target]) == 0
     index = store.read_json(p.target / "index.json")
-    assert index["packages"][ID]["1.0.0"]["yanked"]["reason"] == "superseded"
+    assert index["packages"][ID]["0.1.0"]["yanked"]["reason"] == "superseded"
     assert before == {f.name: f.read_bytes() for f in version.iterdir()}
 
 
@@ -164,7 +164,7 @@ def test_one_failing_fixture_per_gate(project, monkeypatch, gate):
         for row in p.rows:
             row["status"] = "failed"
     elif gate == "G8":
-        kwargs["version"] = "1.1.0"
+        kwargs["version"] = "0.2.0"
     elif gate == "G9":
         raw = fake_external(p, monkeypatch)
         kwargs["extra"] = external_spec()
@@ -175,7 +175,7 @@ def test_one_failing_fixture_per_gate(project, monkeypatch, gate):
         robot = "robots/assembled/test"
         p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
 root = "part"
-parts = {{ part = "{ID}@^1" }}
+parts = {{ part = "{ID}@^0.1" }}
 mounts = []
 ''')
         envelope = p.stage(ID, robot)[-1]
@@ -355,38 +355,40 @@ frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''')
     recipe = f'''[composition]
 root = "arm"
-parts = {{ arm = "{arm}@^1" }}
+parts = {{ arm = "{arm}@^0.1" }}
 mounts = []
 '''
     p.author(id=robot, kind="assembled", sources="", extra=recipe)
     # Intentionally request the composite before its part.
     _, recipe_path = p.stage(robot, arm)
     manifest = store.read_json(recipe_path / "tree/composition.json")
-    assert manifest["parts"]["arm"].startswith(f"hf://{REPOS['public']}/{arm}@1.0.0#sha256:")
+    assert manifest["parts"]["arm"].startswith(f"hf://{REPOS['public']}/{arm}@0.1.0#sha256:")
     assert all(r["ok"] for r in p.verify())
     with pytest.raises(FileNotFoundError, match="Part must be published"):
         p.publish(recipe_path)
     p.publish()
     newer = p.base / "newer"
-    p.author(id=robot, kind="assembled", sources="", extra=recipe, version="1.0.1")
+    p.author(id=robot, kind="assembled", sources="", extra=recipe, version="0.1.1")
     p.stage(robot, out=newer)
     rows = p.verify(newer)
     assert all(r["ok"] for r in rows), rows[0]["gates"]
-    assert rows[0]["gates"]["G8"]["evidence"]["previous"].startswith(f"hf://{REPOS['public']}/{robot}@1.0.0")
+    assert rows[0]["gates"]["G8"]["evidence"]["previous"].startswith(f"hf://{REPOS['public']}/{robot}@0.1.0")
 
 
-def test_g8_uses_required_bump_on_changed_physics(project):
+def test_g8_pre1_patch_covers_a_minor_physics_change(project):
     p = project
     p.author()
     p.stage()
     assert p.verify()[0]["ok"]
     p.publish()
     out = p.base / "newer"
-    p.author(xml=XML.replace('mass="1"', 'mass="2"'), version="1.0.1")
+    p.author(xml=XML.replace('mass="1"', 'mass="2"'), version="0.1.1")
     p.stage(out=out)
     report, = p.verify(out)
-    assert report["gates"]["G8"]["status"] == "failed"
-    assert "Needs minor bump" in report["gates"]["G8"]["detail"]
+    assert report["ok"], report["gates"]
+    evidence = report["gates"]["G8"]["evidence"]
+    assert evidence["compatibility_required"] == "minor"
+    assert evidence["required"] == evidence["declared"] == "revision"
 
 
 def test_nc_repo_and_public_only(project, monkeypatch):
@@ -548,7 +550,7 @@ def test_hf_transport_fake_auto_gates_and_resolver_reads_release(project, monkey
     assert hub.calls[3] == ("prepare", repo, "commit-2", set(plan["paths"]) - {"index.json"})
     assert hub.calls[4] == ("tag", repo, plan["release"])
     assert hub.calls[5] == ("commit", repo, "commit-2", set(plan["paths"]))
-    materialized = resolve(f"hf://{repo}/{ID}@1.0.0", strict=True)
+    materialized = resolve(f"hf://{repo}/{ID}@0.1.0", strict=True)
     assert materialized.tier == "nc" and materialized.release == plan["release"]
     assert (materialized.path / "model.xml").read_text() == XML
 
@@ -598,7 +600,7 @@ def test_directory_resumes_after_install_before_index_swap(project, monkeypatch)
         with pytest.raises(InterruptedError):
             p.publish()
     assert Directory("public", p.target).snapshot().parent is None
-    version = p.target / f"packages/{ID}/1.0.0"
+    version = p.target / f"packages/{ID}/0.1.0"
     inode = (version / "sidecar.json").stat().st_ino
     p.publish()
     assert (version / "sidecar.json").stat().st_ino == inode
@@ -648,7 +650,7 @@ frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''')
     p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
 root = "arm"
-parts = {{ arm = "{arm}@^1" }}
+parts = {{ arm = "{arm}@^0.1" }}
 mounts = []
 ''')
     part, recipe = p.stage(arm, robot)
@@ -691,12 +693,12 @@ frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''')
     p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
 root = "arm"
-parts = {{ arm = "{arm}@1.0.0" }}
+parts = {{ arm = "{arm}@0.1.0" }}
 mounts = []
 ''')
     _, recipe = p.stage(arm, robot)
     toml = recipe / "package.toml"
-    toml.write_text(toml.read_text().replace(f'"{arm}@1.0.0"', f'"{constraint}{arm}@1.0.0"'))
+    toml.write_text(toml.read_text().replace(f'"{arm}@0.1.0"', f'"{constraint}{arm}@0.1.0"'))
     report = next(r for r in p.verify() if r["id"] == robot)
     assert report["gates"]["G12"]["status"] == "failed"
     assert "does not match its authored selector" in report["gates"]["G12"]["detail"]
@@ -789,7 +791,7 @@ frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''')
     p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
 root = "arm"
-parts = {{ arm = "{arm}@1.0.0" }}
+parts = {{ arm = "{arm}@0.1.0" }}
 mounts = []
 strict = false
 ''')
@@ -853,11 +855,11 @@ frames.tcp = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''' + (provenance if alternate_eef else ""))
     if alternate_eef:
         (eef_part / "variant.urdf").write_text(_box_urdf(eef_width))
-    other = f', gripper = "{eef}@1.0.0"' if include_eef else ''
+    other = f', gripper = "{eef}@0.1.0"' if include_eef else ''
     mounts = '{ child = "gripper", parent = "arm", at = "flange", prefix = "g_" }' if include_eef else ''
     p.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
 root = "arm"
-parts = {{ arm = "{arm}@1.0.0"{other} }}
+parts = {{ arm = "{arm}@0.1.0"{other} }}
 mounts = [{mounts}]
 ''')
     p.stage(arm, eef, robot) if include_eef else p.stage(arm, robot)
@@ -900,13 +902,13 @@ mounts = [{mounts}]
         assert assembly["ok"] and row["status"] == expected and row["admissible"]
         used, = row["evidence"]["part_variants"]
         assert used["part"] == ["arm"] and used["variant"] == key and used["links"] == ["base"]
-        assert used["ref"].startswith(f"hf://{REPOS['public']}/{arm}@1.0.0#sha256:")
+        assert used["ref"].startswith(f"hf://{REPOS['public']}/{arm}@0.1.0#sha256:")
         assert used["provenance"]["generated"]["tool"] == "fixture"
         observed = row["evidence"]["selected_representation"]
         assert observed["selected"]["status"] == "passed"
         assert observed["canonical"]["status"] == ("failed" if scenario == "variant" else "passed")
         p.publish()
-        published = store.read_json(p.target / "packages" / robot / "1.0.0/sidecar.json")
+        published = store.read_json(p.target / "packages" / robot / "0.1.0/sidecar.json")
         assert published["parity"]["mjx"]["evidence"]["part_variants"] == [used]
     else:
         assert not assembly["ok"] and assembly["gates"]["G7"]["status"] == "failed" and not row["admissible"]
@@ -926,3 +928,50 @@ mounts = [{mounts}]
                 assert "non-empty graft links" in assembly["gates"]["G7"]["detail"]
                 with pytest.raises(ValueError, match="verification gates"):
                     p.publish()
+
+
+def test_major_release_requires_explicit_public_attestation(project, monkeypatch, capsys):
+    p = project
+    p.author(version=None)
+    envelope, = p.stage()
+    assert envelope.name == "0.1.0"
+    assert p.verify()[0]["ok"]
+    p.publish()
+    pre1 = p.target / f"packages/{ID}/0.1.0/sidecar.json"
+    assert "human_validated" not in store.read_json(pre1)
+
+    p.author(version="1.0.1")
+    skip = p.base / "skip-validation"
+    p.stage(out=skip)
+    assert "requires an explicit, human-validated 1.0.0" in p.verify(skip)[0]["gates"]["G8"]["detail"]
+
+    p.author(version="1.0.0")
+    stable = p.base / "stable"
+    envelope, = p.stage(out=stable)
+    assert p.verify(stable)[0]["ok"]
+    version = p.target / f"packages/{ID}/1.0.0/sidecar.json"
+    cmd = ["publish", str(stable), "--target", p.uri]
+    approval = ["--human-validated", "--approver", "UniEnvOrg maintainers"]
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("must refuse before confirmation"))
+    assert main(cmd) == 1
+    assert "requires --human-validated" in capsys.readouterr().err
+    assert main([*cmd, "--human-validated"]) == 1
+    assert not version.exists()
+    assert main([*cmd, *approval, "--dry-run"]) == 0
+    assert "UniEnvOrg maintainers" in capsys.readouterr().out
+    assert not version.exists()
+    monkeypatch.setattr("builtins.input", lambda _: "no")
+    assert main([*cmd, *approval]) == 1
+    assert not version.exists()
+    monkeypatch.setattr("builtins.input", lambda _: "yes")
+    assert main([*cmd, *approval]) == 0
+    assert store.read_json(version)["human_validated"] is True
+    assert store.read_json(version)["approver"] == "UniEnvOrg maintainers"
+    assert "approver" not in store.read_json(envelope / "sidecar.json")
+
+    p.author(version="2.0.0")
+    later = p.base / "later-major"
+    p.stage(out=later)
+    assert p.verify(later)[0]["ok"]
+    assert main(["publish", str(later), "--target", p.uri]) == 1
+    assert not (p.target / f"packages/{ID}/2.0.0").exists()

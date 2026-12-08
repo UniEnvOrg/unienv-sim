@@ -331,7 +331,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
 
 def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     """Resolve the packaged FR3 with its authored EEF, home and mounting frames."""
-    return Embodiment.from_assembled(f"robots/assembled/fr3__{eef}@^1", name=name, render=render)
+    return Embodiment.from_assembled(f"robots/assembled/fr3__{eef}@^0.1", name=name, render=render)
 
 
 def _marvin_eef_pose(side, family):
@@ -355,13 +355,7 @@ def _load_marvin_package(package):
         return _load(ref)
     except PackageNotFound:
         # Offline bare selectors search cached releases, not the local stage.
-        try:
-            return _load(f"local://{ref}")
-        except PackageNotFound:
-            # E3 hand staging predates the pre-validation release versions.
-            if package.startswith("robots/parts/eefs/"):
-                return _load(f"local://{package}@1.0.0")
-            raise
+        return _load(f"local://{ref}")
 
 
 def marvin(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:

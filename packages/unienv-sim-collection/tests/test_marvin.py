@@ -90,7 +90,7 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
     ref = f"local://{DUAL}@{VERSION}"
     assert resolve(ref).tier == "nc"
     body = Asset.load(ref)
-    hand = Asset.load("local://robots/parts/eefs/aloha_gripper@1.0.0")
+    hand = Asset.load("local://robots/parts/eefs/aloha_gripper@0.1.0")
     bare = marvin(left=None, right=None)
     assert bare.frames == {"left": "flange_left", "right": "flange_right"}
     mixed = marvin(left="aloha_gripper", right=None)

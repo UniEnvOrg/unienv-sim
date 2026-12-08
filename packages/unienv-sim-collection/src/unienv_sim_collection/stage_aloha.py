@@ -21,7 +21,7 @@ from .embodiments._profiles import EEFS
 ARM = "robots/parts/arms/fr3"
 HAND = "robots/parts/eefs/aloha_gripper"
 ASSEMBLY = "robots/assembled/fr3__aloha_gripper"
-VERSION = "1.0.0"
+VERSION = "0.1.0"
 MENAGERIE_REV = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 # Identifies the shared FR3 stage's complete content-hash manifest, including
 # model, geometry, interface and notices, not just a self-declared version.
@@ -51,7 +51,7 @@ def _check_arm(path):
     if (metadata["id"], metadata["version"], metadata["attribution"]["rev"], metadata["attribution"].get("url")) != (
         ARM, VERSION, MENAGERIE_REV, "https://github.com/google-deepmind/mujoco_menagerie"
     ):
-        raise ValueError("ALOHA requires the audited Menagerie FR3 arm package at version 1.0.0")
+        raise ValueError(f"ALOHA requires the audited Menagerie FR3 arm package at version {VERSION}")
 
 
 def _mjx_hulls(folder, doc):

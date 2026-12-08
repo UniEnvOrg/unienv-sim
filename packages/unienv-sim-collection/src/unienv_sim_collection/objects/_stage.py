@@ -96,7 +96,7 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
             shutil.copytree(incoming, payload)
             if (source / "LICENSE").is_file():
                 shutil.copyfile(source / "LICENSE", payload / "LICENSE")
-            record = {"id": id, "version": "1.0.0", "kind": "object", "metadata": metadata,
+            record = {"id": id, "version": "0.1.0", "kind": "object", "metadata": metadata,
                       "tier": package_tier(licenses.values()), "licenses": licenses}
             (payload / "package.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
             (payload / "manifest.json").write_text(json.dumps({"sources": {"*": model}}, indent=2) + "\n", encoding="utf-8")

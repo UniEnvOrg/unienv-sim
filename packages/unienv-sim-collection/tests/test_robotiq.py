@@ -123,7 +123,7 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
             prepare_newton_assets()
             if backend == "ovphysx":
                 prepare_ovphysx_assets()
-    emb = Embodiment.from_assembled(f"local://{ASSEMBLY}@1.0.0")
+    emb = Embodiment.from_assembled(f"local://{ASSEMBLY}@0.1.0")
     robot = emb.asset.ir
     assert {c.name for c in robot.loop_closures if c.kind == "point"} == {"g_left_four_bar", "g_right_four_bar"}
     assert len(robot.couplings) == 1
@@ -199,7 +199,7 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         equality.remove(equality.find("connect[@name='left_four_bar']"))
         xml.write(variant, encoding="utf-8")
         monkeypatch.setenv("UNIENV_SIM_ASSETS_LOCAL", str(broken))
-        malformed = Embodiment.from_assembled(f"local://{ASSEMBLY}@1.0.0")
+        malformed = Embodiment.from_assembled(f"local://{ASSEMBLY}@0.1.0")
         with closing(make_world(scene, physics=backend, device=device)) as world:
             malformed.attach(world)
             with pytest.raises(CompositionMismatch, match="left_four_bar"):

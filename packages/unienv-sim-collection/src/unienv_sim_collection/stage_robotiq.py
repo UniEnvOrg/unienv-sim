@@ -16,7 +16,7 @@ from unienv_sim.assets.composition import Composition, CompositionMismatch, Moun
 FR3 = "robots/parts/arms/fr3_legacy_local"
 ROBOTIQ = "robots/parts/eefs/robotiq_2f85"
 ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
-_VERSION = "1.0.0"
+_VERSION = "0.1.0"
 _LOCAL_LICENCE = "LicenseRef-Legacy-Local-Only"
 
 

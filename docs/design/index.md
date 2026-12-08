@@ -452,9 +452,13 @@ Package IDs are relative to `library/`: `robots/parts/{arms,eefs,mounts,bases}/<
 
 Kinematics covers joint and link names, the tree, joint types, axes, position limits and FK within floating-point tolerance. The shape tolerance is a two-sided Hausdorff distance of **max(1 cm, 2% of the link's size)** and a volume change of at most **5%**. These rules also apply to backend variants. A revision preserves visual element IDs; a minor can change them while retaining link IDs. Replay checks the actual state layout, not the package's version number.
 
+Before human validation, assets start at `0.1.0`. In `0.x`, a breaking change
+increments the minor and other changes that need a bump increment the patch.
+Promotion to `1.0.0` is explicit and requires the user's approval.
+
 #### Resolve, lock and work offline
 
-- `Asset.load("hf://unienv-sim-assets/robots/parts/arms/fr3@^1.2")` illustrates a Hub selector: `1.2` selects a `1.2.x` release, `^1.2` selects a compatible `1.x` release at or above `1.2`, and `1.2.4` selects an exact version. A short selector such as `robots/parts/arms/fr3@^1.2` is accepted by `unienv_sim_assets.load`; it searches the public repo, then the non-commercial repo if allowed, then local roots. `local://<id>@<spec>` reads the configured roots in `UNIENV_SIM_ASSETS_LOCAL` (or `library/`) in place.
+- `Asset.load("hf://unienv-sim-assets/robots/parts/arms/fr3@^0.1")` illustrates a Hub selector: `0.1` selects a `0.1.x` release, `^0.1.2` selects `0.1.x` at or above `0.1.2`, and `0.1.2` selects an exact version. On stable versions, `^1.2` still selects `1.x` at or above `1.2`. A short selector such as `robots/parts/arms/fr3@^0.1` is accepted by `unienv_sim_assets.load`; it searches the public repo, then the non-commercial repo if allowed, then local roots. `local://<id>@<spec>` reads the configured roots in `UNIENV_SIM_ASSETS_LOCAL` (or `library/`) in place.
 - `unienv_sim_assets.lock(refs)` resolves selectors from the index and release sidecars without fetching archives. Hub refs include the exact version and `#sha256:<digest>`; local refs get an exact version but no digest pin. Ranges skip yanked versions; exact pins may still resolve them. `UNIENV_SIM_ASSETS_POLICY=public-only` also checks the parts of an assembly. Non-commercial gated downloads require accepting the repo's terms and setting `HF_TOKEN`.
 - `resolve` verifies archive and file SHA-256 hashes, including pinned external files, before atomically installing the extracted version under `<cache>/packages/<repo>/<id>/<version>/`. It removes the downloaded archives. Online, a damaged cache entry can be repaired; offline, `resolve(..., offline=True)` (or `HF_HUB_OFFLINE=1`) uses only complete cached Hub versions and fails if the required package is unavailable. Explicit `local://` refs still work offline. `resolve(..., strict=True)` also hashes the cached files on reuse.
 

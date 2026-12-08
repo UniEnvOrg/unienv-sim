@@ -28,7 +28,8 @@ def test_prefix_and_caret(id, major, minor, patch):
     assert str(prefix) == f"{id}@{major}.{minor}"
     assert prefix.matches(Version(major, minor, patch))
     assert not prefix.matches(Version(major, minor + 1, patch))
-    assert caret.matches(Version(major, minor + 1, patch))
+    assert caret.matches(Version(major, minor + 1, patch)) is (major != 0)
+    assert caret.matches(Version(major, minor, patch))
     assert not caret.matches(Version(major + 1, minor, patch))
     if minor:
         assert not caret.matches(Version(major, minor - 1, patch))

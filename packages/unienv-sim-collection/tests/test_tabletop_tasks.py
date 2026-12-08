@@ -77,7 +77,7 @@ def _box_catalogue(root, monkeypatch):
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(root))
     monkeypatch.setenv('UNIENV_SIM_ASSETS_POLICY', 'public-only')
     monkeypatch.setenv('HF_HUB_OFFLINE', '1')
-    (part / 'package.json').write_text(json.dumps({'id': 'objects/fixture/block', 'version': '1.0.0',
+    (part / 'package.json').write_text(json.dumps({'id': 'objects/fixture/block', 'version': '0.1.0',
         'licenses': {'**': 'MIT'}, 'metadata': {'obb': [[0, 0, 0], [.025, .03, .03], [1, 0, 0, 0]]}}))
     (part / 'manifest.json').write_text('{"sources":{"*":"block.urdf"}}')
     (part / 'block.urdf').write_text('''<robot name="block"><link name="block">

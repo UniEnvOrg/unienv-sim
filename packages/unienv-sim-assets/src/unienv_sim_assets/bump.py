@@ -22,6 +22,9 @@ from unienv_sim.assets.source_selection import comparison_source
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.alternatives import Alternatives
 
+from .ref import Version
+
+
 Bump = Literal["none", "revision", "minor", "major"]
 _RANK = {"none": 0, "revision": 1, "minor": 2, "major": 3}
 _B7 = {
@@ -29,6 +32,17 @@ _B7 = {
     "genesis": "unienv-sim-genesis", "isaaclab": "unienv-sim-isaaclab",
     "isaaclab-newton": "unienv-sim-isaaclab", "ovphysx": "unienv-sim-isaaclab",
 }
+
+
+def release_bump(required: Bump, current: Version) -> Bump:
+    """Translate a compatibility finding into a release bump for this version line.
+
+    Before 1.0, a breaking change starts a new minor line, and a smaller
+    change increments the patch (``revision``). This never promotes 0.x to 1.0.
+    """
+    if current.major == 0:
+        return {"major": "minor", "minor": "revision"}.get(required, required)
+    return required
 
 
 class MissingBackendSpec(UnienvSimError):
@@ -433,7 +447,8 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
 
     Expects already materialized assets; performs no network access and opens
     no simulator worlds. A source or solid union that cannot be verified is
-    named in a major finding, not treated as evidence of compatibility.
+    named in a major finding, not treated as evidence of compatibility. Use
+    ``release_bump`` to apply the version line's release-numbering policy.
     """
     findings, seen = [], set()
     a, b = _canonical(old), _canonical(new)

@@ -231,7 +231,7 @@ python -m unienv_sim_collection.stage_robotiq "$UNIENV_SIM_LEGACY_GENESIS_ROBOTS
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/robotiq-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__robotiq_2f85@1.0.0")`.
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__robotiq_2f85@0.1.0")`.
 If loading in Kit, prepare Kit before opening the USD. Staging preserves both
 point closures and the coupled driver; one action commands the left driver,
 not two independent finger drives. MuJoCo and MJWarp use the original MJCF
@@ -242,7 +242,7 @@ legacy Robotiq mesh dependencies are **local-only**: the cleared Menagerie
 licence does not cover these unverified cached bytes. Before any publish, A6
 must source a licensed Robotiq dependency closure and rerun the acceptance
 against it. That pilot also stages the legacy arm as
-`local://robots/parts/arms/fr3_legacy_local@1.0.0`, not the audited Menagerie
+`local://robots/parts/arms/fr3_legacy_local@0.1.0`, not the audited Menagerie
 `robots/parts/arms/fr3`. Stage into a new directory if you have an older E2
 library. This command does not download or publish anything.
 
@@ -281,7 +281,7 @@ python -m unienv_sim_collection.stage_allegro /path/to/mujoco_menagerie /tmp/all
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/allegro-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__allegro@1.0.0")`.
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__allegro@0.1.0")`.
 The part packages carry the original Apache-2.0 (FR3) and BSD-2-Clause (Allegro)
 licences, attribution and hashes for the exact staged resource closures. The
 assembled recipe preserves the legacy flange/palm transform and thumb home,
@@ -306,7 +306,7 @@ python -m unienv_sim_collection.stage_dex3 /tmp/allegro-library /path/to/unitree
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/dex3-library
 ```
 
-Load `Embodiment.from_assembled("local://robots/assembled/fr3__dex3@1.0.0")`.
+Load `Embodiment.from_assembled("local://robots/assembled/fr3__dex3@0.1.0")`.
 Staging checks every right-hand mesh and the upstream BSD-3-Clause notice
 against the pinned Git tree, and preserves the separate Apache-2.0
 LICENSE/NOTICE for the audited UniEnv MJCF conversion. The FR3 comes from
@@ -386,7 +386,7 @@ python -m unienv_sim_collection.stage_aloha /tmp/allegro-library /path/to/mujoco
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/aloha-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__aloha_gripper@1.0.0")`.
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__aloha_gripper@0.1.0")`.
 Staging the MJX variant needs the core mesh tooling (`numpy`, `scipy` and
 `trimesh`). This stages the right gripper only. The six original meshes and
 the upstream terms on the derived MJCF are BSD-3-Clause (`LICENSE-Trossen`);
@@ -425,7 +425,7 @@ python -m unienv_sim_collection.stage_leap_v1 /tmp/allegro-library /path/to/mujo
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/leap-v1-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__leap_v1@1.0.0")`.
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__leap_v1@0.1.0")`.
 The ten mesh files are verbatim MIT-licensed Menagerie bytes (`LICENSE-Agarwal`),
 with pinned external references and per-file hashes. The authored MJCF supplies
 materials for the OBJs whose `mtllib` files are absent at the pin. UniEnv's
@@ -526,5 +526,5 @@ physics source uses the original two convex collision hulls rather than the
 static mesh cooker's decomposition; its render source stays unchanged.
 
 B7: set `UNIENV_SIM_MARVIN_LIBRARY` to the staged library, with the audited
-`robots/parts/eefs/aloha_gripper@1.0.0` available locally for the nested
+`robots/parts/eefs/aloha_gripper@0.1.0` available locally for the nested
 station fixture, and run `tests/test_marvin.py --collection-backend=<name>`.
