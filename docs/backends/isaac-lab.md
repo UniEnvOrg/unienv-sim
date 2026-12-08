@@ -33,11 +33,11 @@ dynamics across solvers.
 
 | Backend | Representation | State | Attachments | Self-collision | Two-way rigid contact | Rendering |
 | --- | --- | --- | --- | --- | --- | --- |
-| PhysX | Volume | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Exact, RTX state mirror |
+| PhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Exact, RTX state mirror |
 | PhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Exact, RTX state mirror |
 | PhysX | Rod | Refused | Refused | Refused | Refused | Refused |
-| Newton | Volume | Exact | Exact fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
-| Newton | Cloth | Exact | Exact fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
+| Newton | Volume | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
+| Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Mapped RGB/depth/normals; IDs refused |
 | Newton | Rod | Approximated | Native position pins on fixed mounts | Native nonadjacent contact; disabling it alone is approximated | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |
 
 - **PhysX:** explicit vertex IDs bind to an exposed rigid/robot link at its authored offset.
@@ -48,8 +48,13 @@ dynamics across solvers.
   Self-collision uses the native PhysX rest-neighbour filter. The rest offset is the
   requested radius (2 mm by default with self-collision enabled); the filter and
   contact offsets are twice the radius.
-  The fall-onto-layer probes distinguish collision from a static pair already in the
-  exclusion neighbourhood. Native PhysX replication does not copy these deformables;
+  **Volume self-contact is gap-limited.** For two 40 mm cubes at 2 mm radius,
+  starting 6 mm apart gave no response at 0.25 m/s, 10 mm gave partial contact,
+  and 16 mm (8 radii) passed a strict vertex-separation test at 0.25 and 0.5 m/s.
+  Contact onset was around five radii; this is a measured fixture limit, not a
+  general exclusion formula. Lowering the public rest/contact offsets and
+  self-collision filter distance did not recover the 6 mm case. Cloth is native.
+  Native PhysX replication does not copy these deformables;
   the adapter uses USD clones plus one inverted collision group per environment, as the
   authored PhysX Lift tasks do. Portable intra-asset exclusions remain per-shape pairs.
   A verbatim native USD asset with its own collision groups is refused in a
@@ -58,21 +63,25 @@ dynamics across solvers.
   describes how an inverted graph changes pair eligibility. The installed Lab
   3.0.0 cloner sets inversion scene-wide and authors a separate group for every
   environment; it does not preserve independently authored group graphs.
-  In one headless CUDA run per size, a two-link arm plus a 3×3 cloth per clone
-  built and stepped three times at 512 and 2,048 environments. Build time
-  (including Kit startup) was 14.34 s / 25.72 s; peak RSS was 8.51 / 9.30 GiB
-  and sampled process GPU memory was 6,636 / 7,584 MiB.
-  Before authoring batched deformables, the adapter estimates broadphase pair
-  capacity from the clone count, number of deformables, and authored rigid
-  colliders, rounds up to a power of two, and retains the native minimum default.
-  The 2,048-clone fixture gets 8,388,608 entries automatically. An explicit
-  `physics.backends.isaaclab.physx.gpu_found_lost_pairs_capacity` always wins;
-  the estimate is not a guarantee for arbitrary overlap or motion. The build
-  also raises the process's soft `RLIMIT_NOFILE` if needed (32,768 for this fixture),
-  logs the change, and never modifies the hard limit. A hard limit below the
-  estimate raises `UnsupportedError` before building the clones; increase the
-  shell or service's open-file limit and restart the process. Find the effective
-  capacity and FD limits under `native_options.physics.effective` in the BuildReport.
+  The adapter sizes the broadphase buffer quadratically in total deformables,
+  adds local-pair headroom, rounds up to a power of two, and retains the native
+  default as a floor. At 1,024 clones with 1–4 cloths each, low-buffer PhysX
+  diagnostics reported 0.53, 2.16, 4.91 and at least 8.78 million pairs; the
+  fourth also hit the upstream surface limit. A 1,024×3 scene gets 8,388,608
+  entries automatically; 2,048×1 gets 4,194,304. The automatic ceiling is
+  67,108,864 entries (about 2 GiB at the measured 32 bytes per entry). An
+  explicit `physics.backends.isaaclab.physx.gpu_found_lost_pairs_capacity`
+  wins if it meets the estimated minimum; smaller values are refused rather
+  than risking silent contact loss. If the estimate exceeds the automatic
+  ceiling, reduce the batch or supply a sufficient buffer explicitly after
+  checking GPU memory. The buffer won't raise the surface limit: the adapter
+  refuses 4,096 or more cloth instances in this Isaac Sim release.
+  The soft open-file estimate is 384 + 3 per deformable instance, fitted to
+  observed peaks of approximately 320 + 2 per instance. The build raises and
+  logs the process soft `RLIMIT_NOFILE` as needed, without changing the hard
+  limit. Increase the shell or service's hard limit only if the typed build
+  error requests it. Find the effective values and estimates under
+  `native_options.physics.effective` in the BuildReport.
 - **Materials:** PhysX volume uses Young's modulus and Poisson's ratio directly. PhysX
   cloth maps isotropic integrated membrane stiffness through thickness; independent
   stretch/shear combinations that cannot be represented are refused. Newton volume
@@ -119,7 +128,9 @@ dynamics across solvers.
   affect rigid shapes without an authored material. Installed PhysX has
   no `CableObject` implementation, and the upstream cable lift is Newton-only.
 - **Newton nodal pins:** cloth and volume use Lab's `write_nodal_kinematic_target_to_sim_index`
-  and `write_data_to_sim`. Static targets constrain the requested vertices exactly.
+  and `write_data_to_sim`. A stationary target is mapped, not exact: under load,
+  the fixed-pin probe drifted up to 1.3 mm vertically, and after a larger drive
+  the pin wandered up to 2.3 mm even after the mount stopped.
   Moving targets follow the link pose read at the start of each outer tick, without
   a pin reaction force. Both cloth and volume pins followed a 35 mm driven
   articulation slide within 0.07 mm. An abrupt 40 mm masked root teleport
@@ -141,7 +152,9 @@ concept and [deformable object how-to](https://isaac-sim.github.io/IsaacLab/v3.0
 cover the asset paths. The installed `isaaclab_physx.assets` has no cable asset,
 matching the concept table. PhysX self-contact uses the installed
 `PhysxDeformableBodyCfg.self_collision` and `self_collision_filter_distance` fields
-on Isaac Sim 6.2.0.0. The fixed mount test separately showed the
+on Isaac Sim 6.2.0.0. The [Omni Physics 110.1 deformable guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/deformables/deformable_bodies.html)
+describes the offset controls, but neither it nor the Lab 3.0.0 how-to promises
+close-rest volume self-contact. The fixed mount test separately showed the
 installed public GPU rigid-body view cannot write kinematic targets.
 
 The versioned [cable collision](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-collision)

@@ -28,15 +28,21 @@ def physics_decisions(world):
         radius = physx_contact_radius(spec) if world.uses_kit else None
         if spec.self_collision:
             detail = "non-adjacent capsule contact" if spec.representation == "rod" else "VBD scene-wide particle contact"
-            if radius is not None:
-                detail = f"PhysX filters rest-neighbour pairs within {2 * radius:g} m"
-            yield soft(spec, "deformable.self_collision.native", detail)
+            if world.uses_kit and spec.representation == "volume":
+                yield soft(spec, "deformable.self_collision.physx_volume",
+                           "PhysX volume self-contact can miss close rest surfaces; onset measured at about 5 radii "
+                           f"({5 * radius:g} m here), with reliable separation at 8 radii in the probe")
+            else:
+                if radius is not None:
+                    detail = f"PhysX filters rest-neighbour pairs within {2 * radius:g} m"
+                yield soft(spec, "deformable.self_collision.native", detail)
         if radius is not None:
             yield soft(spec, "deformable.contact.physx_offsets", f"rest={radius:g} m; contact={2 * radius:g} m")
         if not world.uses_kit and spec.representation != "rod" and spec.attachments:
             driven = any(not world._rigids[pin.entity].fixed or world._rigids[pin.entity].joints for pin in spec.attachments)
             yield soft(spec, "deformable.attachment.driven_nodal_pin" if driven else "deformable.attachment.nodal_pin",
-                       "Public kinematic nodal targets, refreshed before each outer tick (no reaction on the mount)")
+                       "Public kinematic nodal targets refreshed before each outer tick (no mount reaction); "
+                       "loaded probes show about 1–2.5 mm of residual pin motion")
 
     if not world.uses_kit:
         cfg = world.native.cfg.physics.solver_cfg

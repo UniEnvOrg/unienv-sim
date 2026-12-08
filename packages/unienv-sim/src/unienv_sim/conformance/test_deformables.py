@@ -213,8 +213,8 @@ def test_deformable_rod_cantilever_bends_without_stretching(create_world, physic
         record_property("parity", [claim("genesis:physics", "deformable.rod", "approximated")])
 
 
-@pytest.mark.parametrize("kind", ["cloth", "volume"])
-def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path, kind):
+@pytest.mark.parametrize(("kind", "speed"), [("cloth", .25), ("volume", .25), ("volume", .50)])
+def test_deformable_self_collision_separates_nearby_layers(create_world, physics, tmp_path, kind, speed):
     if kind not in physics.capabilities.deformable_self_collision:
         pytest.skip(f"{kind} self-collision not declared")
     from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
@@ -222,14 +222,15 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
     if kind == "cloth":
         first = np.array([[-.05, -.05, 0], [.05, -.05, 0], [.05, .05, 0], [-.05, .05, 0]])
         elements = np.array([[0, 1, 2], [0, 2, 3]])
-        # Close enough in XY for vertex-particle as well as surface contact,
-        # but outside the rest-neighbour filter before the impact.
-        offset, radius = (.001, .001, .010), .004
+        # Close enough in XY for vertex-particle as well as surface contact.
+        offset, radius, travel = (.001, .001, .010), .004, .044
     else:
-        cube_spec = DeformableSpec("cube", "volume", VolumeGrid((.04, .04, .04), (2, 2, 2)))
-        cube = rest_geometry(prepare_deformable_asset(cube_spec).ir, "volume")
-        first, elements = cube.vertices, cube.elements
-        offset, radius = (.005, .005, .046), .002
+        cube = DeformableSpec("cube", "volume", VolumeGrid((.04, .04, .04), (2, 2, 2)))
+        rest = rest_geometry(prepare_deformable_asset(cube).ir, "volume")
+        first, elements = rest.vertices, rest.elements
+        # A 16 mm surface gap (8 radii) starts outside PhysX's volume
+        # exclusion zone. Stop the test while the two cubes still overlap in XY.
+        offset, radius, travel = (.005, .005, .056), .002, .032
     second = first + offset
     path = tmp_path / "two_layers.npz"
     count = len(first)
@@ -243,21 +244,21 @@ def test_deformable_self_collision_separates_nearby_layers(create_world, physics
         try:
             initialize(world)
             velocity = np.zeros((world.batch_size, 2 * count, 3), dtype=np.float32)
-            # Slower impact on the thin layers lets the compliant flex contact
-            # resolve before they cross; the thicker solids can use 1 m/s.
-            velocity[:, count:, 2] = -.25 if kind == "cloth" else -1.
+            velocity[:, count:, 2] = -speed
             world.write_state({"sheet": {f.VERTEX_VEL: velocity}})
             samples = []
-            for _ in range(round((.176 if kind == "cloth" else .080) / world.world_timestep)):
+            for _ in range(round(travel / (speed * world.world_timestep))):
                 world.step()
                 z = host(world.state()["sheet"][f.VERTEX_POS])[0, :, 2]
-                samples.append(z[count:].mean() - z[:count].mean())
+                # Unlike mean height, this detects overlap between the layers.
+                samples.append(z[count:].min() - z[:count].max())
             gaps.append(samples)
         finally:
             world.close()
-    print(f"{kind} final layer gap: self-contact off={gaps[0][-1]:.6f} m, on={gaps[1][-1]:.6f} m")
+    print(f"{kind} at {speed:g} m/s: strict gap off final={gaps[0][-1]:.6f} m; "
+          f"on min={min(gaps[1]):.6f} m, final={gaps[1][-1]:.6f} m")
     assert gaps[0][-1] < -.005, gaps
-    assert gaps[1][-1] > .001 and gaps[1][-1] > gaps[0][-1] + .005, gaps
+    assert min(gaps[1]) > -radius and gaps[1][-1] > 0., gaps
 
 
 def test_deformable_volume_relaxes_after_compression(create_world, physics):

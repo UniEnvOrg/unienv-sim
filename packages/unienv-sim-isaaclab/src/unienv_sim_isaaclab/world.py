@@ -186,14 +186,17 @@ class IsaacWorld(SimWorld, Renderer):
                     if self.slot_modes[slot.name] != "reload" or int(sample.values[slot.name]["choice"][0]) == i:
                         names.append(slot_asset_key(slot.name, obj.name))
             if self.uses_kit and self.batch_size > 1:
-                from ._kit_capacity import PAIR_CAPACITY, ensure_fds, plan
+                from ._kit_capacity import PAIR_CAPACITY, check_capacity, ensure_fds, plan
 
                 shapes = sum(len(link.collisions) for name in names for link in physics_assets[name].ir.links)
-                capacity = plan(self.batch_size, shapes, len(scene.deformables), len(names) + len(scene.deformables))
+                capacity = plan(self.batch_size, shapes, len(scene.deformables))
+                override = self.options.get("physx", {}).get(PAIR_CAPACITY)
+                cloth_count = self.batch_size * sum(d.representation == "cloth" for d in scene.deformables)
+                check_capacity(capacity, override, cloth_count)
                 kit_pair_hint = capacity.pairs
                 kit_clone_resources = {"open_files": ensure_fds(capacity.fds), "pair_estimate": kit_pair_hint,
-                                       "pair_capacity_source": "user" if PAIR_CAPACITY in self.options.get("physx", {})
-                                       else "automatic"}
+                                       "minimum_pair_estimate": capacity.minimum_pairs,
+                                       "pair_capacity_source": "automatic" if override is None else "user"}
             elif not self.uses_kit:
                 from ._deformables import refuse as refuse_deformable
 
@@ -455,7 +458,18 @@ class IsaacWorld(SimWorld, Renderer):
                 for attachment in spec.attachments:
                     if spec.representation == "rod":
                         self._attachment_mounts[attachment.entity] = spec
-        self._sim.reset()
+        try:
+            self._sim.reset()
+        except RuntimeError as exc:
+            if (self.uses_kit and self._soft_cfgs
+                    and "PhysX deformable view does not cover the declared clone-plan entries" in str(exc)):
+                from ._kit_capacity import PAIR_OPTION, refuse_capacity
+
+                capacity = self._sim.cfg.physics.gpu_found_lost_pairs_capacity
+                raise refuse_capacity(f"PhysX did not initialize every deformable clone with {PAIR_OPTION}={capacity:,}. "
+                                      "Check the PhysX log for pair-buffer or surface-limit errors; raise the buffer "
+                                      "if it overflowed, otherwise reduce the clone or deformable count") from exc
+            raise
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
             return

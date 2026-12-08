@@ -78,10 +78,17 @@
   probe: test_deformables.py::test_deformable_surface_follows_state_and_labels
 - feature: deformable.self_collision
   rung: native
-  fallback: Use native surface/volume self-contact; nearby rest neighbours are filtered within the configured distance.
+  fallback: Use native cloth self-contact; nearby rest neighbours are filtered within the configured distance.
   reason: The installed PhysxDeformableBodyCfg sets the flag and distance on PhysxBaseDeformableBodyAPI. A downward velocity on a separate layer distinguishes contact from a resting pair.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The PhysX self-collision filter or native patch contact offsets change.
+  probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
+- feature: deformable.volume_self_collision
+  rung: approximated
+  fallback: Retain native volume contact when layers start far enough apart; use a verified alternative for close-rest volume folds.
+  reason: The Isaac Lab 3.0.0 deformable how-to and Omni Physics 110.1 guide describe offset controls. The installed PhysxDeformableBodyCfg and PhysxCollisionCfg expose the filter and rest/contact offsets, but varying them on Isaac Sim 6.2 did not recover a 6 mm starting gap at 2 mm radius. Strict separation passed at 16 mm in the 40 mm cube fixture.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX exposes a volume self-contact setting that also passes the strict gap probe at 6 mm with an authored 2 mm radius.
   probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
 - feature: deformable.clone_isolation
   rung: mapped
@@ -92,11 +99,18 @@
   probe: test_isaaclab.py::test_deformable_cloth_ignores_other_clone_support
 - feature: deformable.clone_capacity
   rung: mapped
-  fallback: Size the public PhysxCfg found/lost-pair buffer and raise the process soft FD limit before USD cloning; preserve explicit native options.
+  fallback: Size the public PhysxCfg found/lost-pair buffer quadratically, preserve sufficient explicit overrides, and raise the process soft FD limit before USD cloning.
   reason: Isaac Lab 3.0.0 documents 2048-environment PhysX Lift scenes and exposes gpu_found_lost_pairs_capacity in PhysxCfg. At this scale the default buffer overflowed and the process exhausted its soft file limit before the adapter sized them.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: USD clone descriptor usage or PhysX GPU broadphase capacity settings change.
   probe: test_isaaclab.py::test_deformable_kit_clone_scale
+- feature: deformable.clone_capacity_limits
+  rung: refused
+  fallback: Reduce total deformables or set gpu_found_lost_pairs_capacity explicitly above the automatic ceiling after checking GPU memory; a larger buffer cannot bypass the cloth instance limit.
+  reason: Lab 3.0.0 publishes the buffer setting but its deformable concept does not guarantee arbitrary batch size. At 4096 cloth instances the installed Isaac Sim 6.2 logs PX_MAX_NB_DEFORMABLE_SURFACE, and the installed Lab PhysX manager raises a generic incomplete-view error.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The public API reports capacity diagnostics and cloth instance limits or no longer overflows before clone filters apply.
+  probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
 - feature: deformable.native_usd_clone_groups
   rung: refused
   fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.

@@ -123,15 +123,16 @@ tradeoffs, and the original memory ablations.
 
 ### Batched cloth on Kit
 
-Run each size in a fresh Kit process and check GPU availability before each
-launch. No soft-limit or PhysX override is needed: the adapter raises the
+The 16-environment test runs by default. The 512–2,048-environment cases stay opt-in
+because they take tens of seconds per case and peak around 8 GiB GPU memory.
+Run each size in a fresh Kit process and check GPU availability before each launch. No soft-limit or PhysX override is needed: the adapter raises the
 soft FD limit up to its estimate and sizes the found/lost-pair buffer unless
-explicitly overridden. The 2,048 case requires a hard FD limit of at least
-32,768. Check `native_options.physics.effective` in each JSON report.
+explicitly overridden with a sufficient value. The 2,048×1 case needs a hard FD
+limit of 6,528; the 1,024×3 case needs 9,600. Check `native_options.physics.effective` in each JSON report.
 
 ```sh
 export UNIENV_ISAAC_CLONE_SCALE=1
-for n in 512 2048; do
+for n in 512 1024-three-cloths 2048; do
     run_isaac isaaclab -m pytest -p unienv_sim_conformance -s --backend isaaclab \
       --report "build/kit-cloth-$n.json" "$pkg/tests/test_isaaclab.py::test_deformable_kit_clone_scale[$n]" || exit "$?"
 done

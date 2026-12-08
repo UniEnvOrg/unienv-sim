@@ -8,23 +8,50 @@ from unienv_sim.world.build_report import DEFORMABLE_RULES
 
 log = logging.getLogger(__name__)
 PAIR_CAPACITY = "gpu_found_lost_pairs_capacity"
+PAIR_OPTION = f"physics.backends.isaaclab.physx.{PAIR_CAPACITY}"
+AUTO_PAIR_LIMIT = 2**26  # Measured allocation cost is about 32 bytes per entry.
+VERIFIED_CLOTH_LIMIT = 4095  # 4,096th surface rejected on Isaac Sim 6.2.
 
 
 class CloneCapacity(NamedTuple):
     pairs: int
+    minimum_pairs: int
     fds: int
 
 
-def plan(clones, rigid_shapes, deformables, asset_prototypes):
-    """Estimate setup work before clone filters cull broadphase reports.
+def refuse_capacity(detail):
+    message = f"isaaclab: {detail}"
+    item = DEFORMABLE_RULES.decide("deformable.clone_capacity.unsupported", "physics/isaaclab",
+                                  consumer="isaaclab:physics", role="physics", detail=message)
+    return UnsupportedError(message, items=(item,))
 
-    Reserve one pair per ordered clone pair per deformable, plus slack for
-    local shapes. This empirical estimate is not a bound on solver contacts.
-    """
-    pairs = clones * deformables * (clones + 16 * (rigid_shapes + deformables))
-    # Leave descriptors for the process and budget per clone for USD assets.
-    fds = 512 + clones * (8 + 2 * asset_prototypes)
-    return CloneCapacity(1 << (pairs - 1).bit_length(), 1 << (fds - 1).bit_length())
+
+def plan(clones, rigid_shapes, deformables):
+    """Estimate setup demand before the clone filters cull broadphase reports."""
+    bodies = clones * deformables
+    # At 1024 clones the K=1..4 measurements track choose(K*N, 2),
+    # plus local pairs. Use 25% headroom then round up for allocation.
+    all_pairs = bodies * (bodies - 1) // 2
+    local = max((6 * all_pairs + 99) // 100, 16 * bodies * (rigid_shapes + deformables))
+    minimum = all_pairs + local
+    safe = (5 * minimum + 3) // 4
+    # Observed peak was ~320 + 2 FDs per deformable across USD clones.
+    return CloneCapacity(1 << (safe - 1).bit_length(), minimum, 384 + 3 * bodies)
+
+
+def check_capacity(capacity, override, cloth_count):
+    if cloth_count > VERIFIED_CLOTH_LIMIT:
+        raise refuse_capacity(f"{cloth_count:,} cloth instances exceed the tested PhysX 6.2 limit "
+                              f"of {VERIFIED_CLOTH_LIMIT:,}; reduce clone or cloth count (raising {PAIR_OPTION} "
+                              "does not raise the PhysX surface limit)")
+    if override is None and capacity.pairs > AUTO_PAIR_LIMIT:
+        raise refuse_capacity(f"estimated {capacity.pairs:,} found/lost pairs exceed the automatic limit of "
+                              f"{AUTO_PAIR_LIMIT:,}; reduce clone or deformable count, or set {PAIR_OPTION} "
+                              f"explicitly to {capacity.pairs:,} if GPU memory permits")
+    if override is not None and override < capacity.minimum_pairs:
+        raise refuse_capacity(f"{PAIR_OPTION}={override:,} is below the estimated minimum of "
+                              f"{capacity.minimum_pairs:,} and may silently drop contacts; raise the value, "
+                              "omit it for automatic sizing, or reduce clone or deformable count")
 
 
 def ensure_fds(required):

@@ -68,9 +68,16 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', newton-usd-schemas: '0.8.0'}
   recheck_when: The public CableMaterialCfg exposes damping or Newton changes the USD schema fields.
   probe: test_isaaclab.py::test_newton_cable_damping_changes_trajectory
+- feature: deformable.nodal_pin
+  rung: mapped
+  fallback: Translate a fixed mount into indexed kinematic vertex targets with no mount reaction.
+  reason: The Isaac Lab 3.0.0 deformable how-to presents the target writer and the installed Newton implementation uses zero mobility. Measured state still drifts around 1–2.5 mm under load or after a drive stops.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: A public VBD attachment fixes vertex positions under load and passes the pin probe without residual motion.
+  probe: test_isaaclab.py::test_newton_nodal_pin_tracks_masked_mount
 - feature: deformable.driven_nodal_pin
   rung: approximated
-  fallback: Dispatch indexed kinematic targets once per outer tick; static targets hold exactly.
+  fallback: Dispatch indexed kinematic targets once per outer tick; moving pins have lag and no mount reaction.
   reason: The 3.0.0 deformable API publishes the nodal target writer. The installed Newton implementation zeroes particle mobility without a reaction term on the mount, unlike an inter-solver attachment.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: A public coupled deformable pin transfers reaction to the articulated link with verified solver parity.

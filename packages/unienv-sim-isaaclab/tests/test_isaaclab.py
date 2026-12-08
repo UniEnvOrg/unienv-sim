@@ -1206,6 +1206,9 @@ def test_newton_nodal_pin_tracks_masked_mount(isaac_backend, isaac_world, kind):
     displacement = host(world.state()["soft"]["vertex_pos"]) - start
     np.testing.assert_allclose(displacement[:, (0, 4)], [[[0., 0., 0.]]*2, [[.04, 0., 0.]]*2], atol=.01)
     assert displacement[0, -1, 2] < -.004
+    decision, = [item for item in world.build_report()["decisions"]
+                 if item["rule_id"] == "deformable.attachment.nodal_pin"]
+    assert decision["category"] == "mapped"
 
 
 def test_newton_coupled_contacts_refused(monkeypatch):
@@ -1281,35 +1284,49 @@ def test_newton_multiple_nodal_deformables(isaac_backend, isaac_world):
 
 @pytest.mark.gpu
 @pytest.mark.kit
-@pytest.mark.parametrize("num_envs", [512, 2048])
-def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs):
+@pytest.mark.parametrize(("num_envs", "layers", "expected_capacity"), [
+    (16, 3, 2**21), (512, 1, 2**21), (1024, 3, 2**23), (2048, 1, 2**22),
+], ids=["small", "512", "1024-three-cloths", "2048"])
+def test_deformable_kit_clone_scale(isaac_backend, isaac_world, num_envs, layers, expected_capacity):
     import os
     import resource
     import time
 
-    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec, Pose
-    from unienv_sim.conformance.scenes import arm_scene, host, initialize
+    from unienv_sim import ClothGrid, DeformableMaterial, DeformableSpec, ObjectSpec, Pose
+    from unienv_sim.conformance.scenes import arm_scene, asset, host, initialize
 
-    if not os.environ.get("UNIENV_ISAAC_CLONE_SCALE"):
-        pytest.skip("opt-in Kit scale probe; see the Isaac Lab validation guide")
+    if num_envs > 16 and not os.environ.get("UNIENV_ISAAC_CLONE_SCALE"):
+        pytest.skip("large Kit scale case is opt-in; see the Isaac Lab validation guide")
     scene = arm_scene()
-    scene.deformables = (DeformableSpec("cloth", "cloth", ClothGrid((.16, .16), (3, 3)),
-                                       pose=Pose((.15, 0., 1.5)), material=DeformableMaterial(radius=.002)),)
+    scene.deformables = tuple(DeformableSpec(f"cloth{i}", "cloth", ClothGrid((.16, .16), (3, 3)),
+                                            pose=Pose((.15, .32*i, 1.5)), material=DeformableMaterial(radius=.002))
+                              for i in range(layers))
+    # Give each patch an in-env support; accelerate just one row onto it.
+    # The 1024×3 case must keep real cloth/rigid interactions, not only build a view.
+    scene.objects = [ObjectSpec(f"support{i}", asset("box.urdf"), fixed=True,
+                                pose=Pose((.15, .32*i, 1.38)), scale=1.3) for i in range(layers)]
     start = time.monotonic()
     world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=num_envs, options={"env_spacing": 2.}))
     setup = time.monotonic() - start
     report = world.build_report()["native_options"]["physics"]["effective"]
     capacity = report["physx"]["gpu_found_lost_pairs_capacity"]
-    assert capacity == (2**23 if num_envs == 2048 else 2**21)
+    assert capacity == expected_capacity
     resources = report["deformable_clone_resources"]
     assert resources["pair_capacity_source"] == "automatic"
-    assert resources["open_files"]["required"] == (32768 if num_envs == 2048 else 8192)
+    assert resources["open_files"]["required"] == 384 + 3 * num_envs * layers
     soft, _ = resource.getrlimit(resource.RLIMIT_NOFILE)
     assert soft == resource.RLIM_INFINITY or soft >= resources["open_files"]["required"]
-    print(f"Kit capacity: {capacity} found/lost pairs; {resources['open_files']}")
-    for _ in range(3):
+    mask = np.arange(num_envs) == num_envs - 1
+    velocity = np.zeros((1, 9, 3), dtype=np.float32)
+    velocity[..., 2] = -2.
+    world.write_state({f"cloth{i}": {"vertex_vel": velocity} for i in range(layers)}, mask=mask)
+    for _ in range(5):
         world.step()
-    positions = host(world.state()["cloth"]["vertex_pos"])
-    assert positions.shape == (num_envs, 9, 3) and np.isfinite(positions).all()
-    print(f"Kit cloth scale: environments={num_envs}; setup={setup:.2f} s; peak RSS="
+    state = world.state()
+    for i in range(layers):
+        positions = host(state[f"cloth{i}"]["vertex_pos"])
+        assert positions.shape == (num_envs, 9, 3) and np.isfinite(positions).all()
+        assert positions[-1, :, 2].min() >= 1.48  # support top is 1.497 m
+    print(f"Kit cloth scale: environments={num_envs}; cloths per env={layers}; pairs={capacity}; "
+          f"FDs={resources['open_files']}; setup={setup:.2f} s; peak RSS="
           f"{resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 2**20:.2f} GiB")

@@ -86,10 +86,28 @@ def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
 def test_kit_clone_capacity_scales_with_scene():
     from unienv_sim_isaaclab._kit_capacity import plan
 
-    small, large = (plan(n, rigid_shapes=2, deformables=1, asset_prototypes=2) for n in (512, 2048))
-    assert (small.fds, large.fds, large.pairs) == (8192, 32768, 2**23)
-    dense = plan(2048, rigid_shapes=8, deformables=3, asset_prototypes=4)
-    assert dense.pairs > large.pairs and dense.fds > large.fds
+    small, large = (plan(n, rigid_shapes=2, deformables=1) for n in (512, 2048))
+    assert (small.fds, large.fds, large.pairs) == (1920, 6528, 2**22)
+    # Peak native demands for K=1..4 measured at 1024 clones.
+    for k, demand in enumerate((532993, 2163713, 4938070, 8830807), 1):
+        capacity = plan(1024, rigid_shapes=2, deformables=k)
+        assert demand <= capacity.minimum_pairs < capacity.pairs
+        assert capacity.pairs == (2**20, 2**22, 2**23, 2**24)[k - 1]
+
+
+@pytest.mark.parametrize("clones, deformables, cloth_count, override, reason", [
+    (1024, 3, 3072, 2**22, "may silently drop contacts"),
+    (1024, 4, 4096, 2**24, "surface limit"),
+    (8192, 2, 0, None, "automatic limit"),
+])
+def test_kit_clone_pair_budget_refuses(clones, deformables, cloth_count, override, reason):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab._kit_capacity import check_capacity, plan
+
+    with pytest.raises(UnsupportedError, match=reason) as caught:
+        check_capacity(plan(clones, 2, deformables), override, cloth_count)
+    assert "gpu_found_lost_pairs_capacity" in str(caught.value)
+    assert caught.value.items[0].rule_id == "deformable.clone_capacity.unsupported"
 
 
 @pytest.mark.parametrize("limits, expected", [((1024, 65536), (32768, 65536)), ((65536, 65536), None), ((-1, -1), None)])
