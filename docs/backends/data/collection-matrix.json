@@ -965,5 +965,296 @@
         "compensated_max_arm_drift_rad": 0.0
       }
     }
+  },
+  "E2": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo 4.1.0 (CPU); verbatim",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.002,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "Original MJCF with unnamed point closures: C9 read-back refused mismatched equality names.",
+        "Named the original constraints before attach; FK, anchors and native dynamics retained."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "verbatim",
+        "realization_reason": "Verbatim native MJCF: both point equalities, actuator, coupling and passive dynamics retained.",
+        "closure_anchor_tolerance_mm": 0.1,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.63953594370541,
+          69.75042103745373,
+          46.061918563408355,
+          20.783239498633893,
+          4.001922080846591,
+          90.56417434056718
+        ],
+        "worst_pad_symmetry_mm": 0.0015954245037000752,
+        "worst_closure_mm": 0.004292522293776932
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo Warp 4.1.0 (CUDA); verbatim",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.002,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "Inherited the original MJCF naming blocker and correction from the shared MuJoCo importer/attach path.",
+        "Ran the corrected authored MJCF unchanged through native MJWarp."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "verbatim",
+        "realization_reason": "Verbatim native MJCF: both point equalities, actuator, coupling and passive dynamics retained.",
+        "closure_anchor_tolerance_mm": 0.1,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.63952074856896,
+          69.75056143006168,
+          46.06202897750162,
+          20.783291408583025,
+          4.001880869387131,
+          90.56418213062258
+        ],
+        "worst_pad_symmetry_mm": 0.0016209409989239145,
+        "worst_closure_mm": 0.004277466255705566
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "approximated",
+      "variant": "MJX-JAX 4.1.0 (CUDA); mjx (strict=false): inscribed collision hull variant",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.002,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "Enclosing boxes ran but introduced spurious contacts and stopped closing at 46.659 mm.",
+        "Inscribed 46–54 vertex collision hulls ran with full travel, preserving the point joints and coupling; final 0.7 s hold sweep passed."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "verbatim",
+        "realization_reason": "Verbatim MJCF with simplified EEF collision hulls only; point equalities, coupling and actuation unchanged.",
+        "closure_anchor_tolerance_mm": 0.7,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.63955279641687,
+          69.74987951485988,
+          46.06129801016416,
+          20.782588450091108,
+          4.001858037925868,
+          90.55613318830744
+        ],
+        "worst_pad_symmetry_mm": 0.0013271848315423768,
+        "worst_closure_mm": 0.004448991683765103
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "approximated",
+      "variant": "Genesis 1.5.0 (CUDA); generated",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.002,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "Audited generated MJCF with both point equalities and the canonical coupled driver; opening and symmetry fit without an additional backend variant."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "generated",
+        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
+        "closure_anchor_tolerance_mm": 0.7,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.87814620219092,
+          70.00908306555873,
+          46.32098751227367,
+          21.027124267197898,
+          4.0066410505025445,
+          90.79668513187792
+        ],
+        "worst_pad_symmetry_mm": 0.00785114679993228,
+        "worst_closure_mm": 0.008024030397128517
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "approximated",
+      "variant": "Isaac Lab / Kit 6.2 (CUDA); supplied",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.005,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "First attempt staged USD in the simulation process before Kit startup; refused due to the already-loaded standalone USD.",
+        "Staged offline in a separate process, registered the Kit schema before loading assets, and verified both loop joints and the driven sweep on the supplied USD."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "supplied",
+        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
+        "closure_anchor_tolerance_mm": 0.7,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.87809418550896,
+          70.00994129285209,
+          46.322270214718245,
+          21.028607531998922,
+          3.999443975772135,
+          90.80163958515273
+        ],
+        "worst_pad_symmetry_mm": 0.0019695951455784423,
+        "worst_closure_mm": 0.0002001125158777134
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "approximated",
+      "variant": "Isaac Lab Newton / Newton 1.6.1 (CUDA); supplied",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.002,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "Opening the standalone USD before Newton schema registration failed to resolve the mimic; registered schemas before loading.",
+        "Read native link poses since regular portable state does not include all closure links.",
+        "Initial 5 ms / 0.35 s sweep passed opening but left a 1.328 mm reopening anchor gap.",
+        "2 ms / 0.7 s settled opening, symmetry and both closure anchors passed; this does not assert transient parity.",
+        "Intentionally removed g_left_four_bar from supplied USD: C10 refused with CompositionMismatch at initialize, naming the missing equality."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "supplied",
+        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
+        "closure_anchor_tolerance_mm": 0.7,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.87839298838196,
+          70.01573602844141,
+          46.328375339509414,
+          21.03463236280221,
+          4.015966231807652,
+          90.76940001982966
+        ],
+        "worst_pad_symmetry_mm": 0.011455834096157287,
+        "worst_closure_mm": 0.015842193399149183
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "approximated",
+      "variant": "Isaac Lab OvPhysX (CUDA); supplied",
+      "tuning": {
+        "control_dt_s": 0.02,
+        "world_timestep_s": 0.005,
+        "hold_s_per_target": 0.7,
+        "gravity": "zero to isolate gripper closure",
+        "normalized_targets": [
+          -1.0,
+          -0.5,
+          0.0,
+          0.5,
+          1.0,
+          -1.0
+        ]
+      },
+      "attempts": [
+        "First load without schema bootstrap could not resolve the mimic; registered Newton and OvPhysX schemas before loading.",
+        "Read native link poses and verified the two loop anchors and swept opening on the supplied USD."
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "legacy FR3 arm and Robotiq 2F-85 (staged locally, no Hub)",
+        "realization": "supplied",
+        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
+        "closure_anchor_tolerance_mm": 0.7,
+        "pad_symmetry_tolerance_mm": 0.5,
+        "pad_centers_mm": [
+          90.87816775848431,
+          70.01014145286821,
+          46.322268968546716,
+          21.028698246422596,
+          3.999621822863217,
+          90.80146687921396
+        ],
+        "worst_pad_symmetry_mm": 0.0014049908493370046,
+        "worst_closure_mm": 0.00017524218460448904
+      }
+    }
   }
 }

@@ -194,7 +194,7 @@ def _joint_dynamics(prim, joint, *, newton):
         # Checked SI friction is written through the indexed articulation view.
 
 
-def _couplings(ir, prims):
+def _couplings(ir, prims, consumer):
     # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
         follower, leader = prims[c.follower], prims[c.leader]
@@ -203,7 +203,8 @@ def _couplings(ir, prims):
         # fallback authored a follower that stayed still in Kit 6.2.
         follower.AddAppliedSchema("NewtonMimicAPI")
         if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
-            raise NotImplementedError("NewtonMimicAPI unavailable in the installed USD runtime")
+            refuse(consumer, "physics.isaac.coupling.unsupported", str(follower.GetPath()),
+                   f"{consumer}: cannot preserve {c.follower!r} coupling; NewtonMimicAPI is unavailable")
         follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
         offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
         follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float).Set(offset)
@@ -453,7 +454,7 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
         UsdPhysics.ArticulationRootAPI.Apply(root)
 
 
-def _author_drives(stage, root, prims, handle, newton, overrides):
+def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
     joints, joint_prims = {}, {}
     servos = drive_plan(handle.ir, overrides)
     drive_damped = set() if newton else physx_drive_damping(handle.ir, servos, overrides)
@@ -490,7 +491,7 @@ def _author_drives(stage, root, prims, handle, newton, overrides):
             drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
     if set(joints) != {j.name for j in handle.ir.movable_joints}:
         raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-    _couplings(handle.ir, joint_prims)
+    _couplings(handle.ir, joint_prims, consumer)
     if handle.ir.tendons:
         author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
     return joints
@@ -593,7 +594,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
 
                 raise CompositionMismatch(f"{consumer}: {handle.ir.name!r}: {'; '.join(differences)}")
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, ovphysx=consumer == "ovphysx")
-        joints = _author_drives(stage, root, prims, handle, newton, overrides)
+        joints = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
     else:
         _finalize_rigid(canonical_root, links, roots, fixed)
         joints = {}

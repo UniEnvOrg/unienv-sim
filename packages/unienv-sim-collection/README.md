@@ -167,6 +167,29 @@ It checks the authored home, gripper widths and masked reset, and tracks the
 12 control ticks per target at 20 ms, no gain tuning).
 
 
+### Locally staged FR3 × Robotiq 2F-85
+
+With the local resolver installed and the MJCF, USD and mesh tooling available,
+stage into a **new** local library directory:
+
+```sh
+python -m unienv_sim_collection.stage_robotiq "$UNIENV_SIM_LEGACY_GENESIS_ROBOTS" /tmp/robotiq-library
+export UNIENV_SIM_ASSETS_LOCAL=/tmp/robotiq-library
+```
+
+Use `Embodiment.from_assembled("local://robots/assembled/fr3__robotiq_2f85@1.0.0")`.
+If loading in Kit, prepare Kit before opening the USD. Staging preserves both
+point closures and the coupled driver; one action commands the left driver,
+not two independent finger drives. MuJoCo and MJWarp use the original MJCF
+physics, MJX selects the `strict=false` collision-hull variant, and the Isaac
+family selects the supplied USD with explicit loop joints and driver mimic.
+The stage copies only local legacy data, records variant provenance, and is
+marked local-only; nothing is downloaded or published.
+
+`test_robotiq.py --collection-backend=<name>` checks actual loaded pad poses and
+loop gaps across the open/close sweep. Set `UNIENV_SIM_E2_STAGED_LIBRARY` to
+reuse an existing stage across runtime processes.
+
 ## Task state and success
 
 Declare a task's inputs with `Task.leaves()`: for example,
