@@ -110,8 +110,13 @@ class Contact(ContactContract):
                     directions = self._native_sample()[chosen]
                     force = rotate(bind.native.get_links_quat(tuple(int(i) for i in local), envs_idx=chosen), directions)
                 else:
-                    force = (bind.native.get_links_net_contact_force(envs_idx=chosen)[:, local]
-                             if snapshot is None else snapshot[chosen])
+                    if snapshot is None:
+                        force = bind.native.get_links_net_contact_force(envs_idx=chosen)
+                        if force is None:  # Genesis has no force sample before its first solve.
+                            continue
+                        force = force[:, local]
+                    else:
+                        force = snapshot[chosen]
                 if bind.last_parked is not None:
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force
@@ -121,9 +126,15 @@ class Contact(ContactContract):
             output["points"] = self._points(rows)
         return output
 
+    def clear_force_snapshot(self):
+        self._forces.clear()
+
     def capture_forces(self):
-        self._forces = {bind: bind.native.get_links_net_contact_force()[:, local]
-                        for bind, (local, _, _) in self._observed_links.items()}
+        if self._native_force is not None:
+            return
+        for bind, (local, _, _) in self._observed_links.items():
+            if (force := bind.native.get_links_net_contact_force()) is not None:
+                self._forces[bind] = force[:, local]
 
     def capture_points(self, data, valid):
         """Retain capped contacts for the observed bodies before a park clears native buffers."""
@@ -156,7 +167,7 @@ class Contact(ContactContract):
         return torch.where(self.world._valid_contacts[rows, None, None, None], self._snapshot[rows], float("nan"))
 
 
-_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.4.6) has no rigid-rigid restitution coefficient; "
+_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.5) has no rigid-rigid restitution coefficient; "
                       "coup_restitution applies only to the legacy rigid/non-rigid coupler")
 
 

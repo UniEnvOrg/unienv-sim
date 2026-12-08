@@ -9,6 +9,7 @@ from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim.world.lighting import candela, diffuse_gain, direction
 from unienv_sim.world.segmentation import SEG_OUTPUTS
 
+from .._upstream import reset_batch_geometry_retriever
 from ._pinhole import Pinhole
 from .raster import LIVE_EGL_RASTERS
 
@@ -58,6 +59,7 @@ class Batch(Pinhole):
         # Madrona 0.0.10 takes lights only at initialization. Rebuild the
         # renderer's native buffers while keeping Genesis physics and cameras.
         renderer = scene.visualizer.batch_renderer
+        reset_batch_geometry_retriever(renderer)
         renderer.destroy()
         for light in self._batch_lights(rig):
             renderer.add_light(**light)

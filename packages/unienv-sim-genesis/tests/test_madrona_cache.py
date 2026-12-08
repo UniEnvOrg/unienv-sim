@@ -61,7 +61,12 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
         assert (path / 'build.lock').is_file()
         built.append(kwargs)
 
-    renderer = SimpleNamespace(destroy=lambda: None, reset=lambda: None, build=build)
+    class Retriever:
+        def __init__(self, rigid_solver, seg_level):
+            self.rigid_solver, self.seg_level = rigid_solver, seg_level
+
+    renderer = SimpleNamespace(destroy=lambda: None, reset=lambda: None, build=build,
+                               _geom_retriever=Retriever(object(), 'geom'))
     scene = SimpleNamespace(visualizer=SimpleNamespace(batch_renderer=renderer), build=build)
     world = SimpleNamespace(_scene=scene, _cameras=SimpleNamespace(variants={'batch'}), device='cuda:0', batch_size=2)
     class CameraOwner:
@@ -73,7 +78,10 @@ def test_madrona_runtime_rebuild_scopes_cache_and_warns_once(tmp_path, monkeypat
     rig = SimpleNamespace(lights=())
     GenesisWorld._build_native_scene(world)
     for _ in range(_MADRONA_REBUILD_WARN_AFTER + 2):
+        before = renderer._geom_retriever
         batch.apply_lighting(scene, rig)
+        assert renderer._geom_retriever is not before
+        assert vars(renderer._geom_retriever) == vars(before)
         assert os.environ[cache._CACHE_ENV] == '/legacy'
     assert built == [{'n_envs': 2}] + [{}] * (_MADRONA_REBUILD_WARN_AFTER + 2)
     warnings = [r.message for r in caplog.records if 'runtime lighting rebuilds' in r.message]

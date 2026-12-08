@@ -2,7 +2,9 @@
 from collections.abc import Mapping
 from enum import Enum
 
+from unienv_sim.errors import unsupported
 from unienv_sim.plugins import get_backend
+from unienv_sim.world.build_report import DEFORMABLE_RULES
 from unienv_sim.world.native_options import check_versions, publish, read_schema
 
 from .spec import BACKEND
@@ -16,6 +18,8 @@ def validate_world_keys(values):
     supported = set(schema["physics_adapter_keys"]) | schema["physics"].keys()
     if unknown := values.keys() - supported:
         raise ValueError(f"Unknown Genesis options: {sorted(unknown)}")
+    if type(values.get("sap_self_contact", False)) is not bool:
+        raise ValueError("Genesis sap_self_contact must be a boolean")
     tuning = values.get("mesh_collision", {})
     if not isinstance(tuning, Mapping):
         raise ValueError("Genesis mesh_collision tuning must be a mapping")
@@ -54,6 +58,8 @@ def scene_options(world, scene, physics, gs, options, soft):
         key = f'{group}_options'
         if not soft or key not in opts or group == 'coupler':
             opts[key] = option(getattr(gs.options, cls), source.get(group, {}), group)
+    if physics:
+        _volume_self_contact(scene, source, gs, opts)
     dt = world.world_timestep if physics else scene.control_dt
     opts['sim_options'] = option(gs.options.SimOptions, {
         **source.get('sim', {}), 'dt': dt, 'substeps': world._substeps if physics else 1,
@@ -64,6 +70,33 @@ def scene_options(world, scene, physics, gs, options, soft):
             b.scope in {'joint', 'actuator'} and b.field != 'default_position'
             for plan in world.physics_plan.override_bindings.values() for b in plan)}, 'rigid')
     return opts
+
+
+def _volume_self_contact(scene, source, gs, opts):
+    volumes = [part for part in scene.deformables if part.representation == "volume"]
+    requested = [part for part in volumes if part.self_collision]
+    enabled = source.get("sap_self_contact", False)
+    if not requested and not enabled:
+        return
+
+    def refuse(detail):
+        name = (requested or volumes)[0].name if requested or volumes else "sap"
+        raise unsupported(DEFORMABLE_RULES, "deformable.unsupported", f"deformable/{name}",
+                          f"Genesis volume self_collision: {detail}",
+                          subject=name, consumer="genesis:physics", role="physics")
+
+    if not enabled or not requested:
+        refuse("requires matching volume requests and explicit adapter option sap_self_contact=True")
+    if len(requested) != len(scene.deformables):
+        refuse("SAP self-contact is scene-wide; requires rigid bodies and only volumes requesting self-contact")
+    if source.get("sim", {}).get("requires_grad"):
+        refuse("the SAP coupler does not support gradient simulation")
+    if source.get("coupler"):
+        refuse("legacy coupler options cannot be combined with SAP self-contact")
+    if source.get("fem", {}).get("use_implicit_solver") is False:
+        refuse("the SAP coupler requires implicit FEM")
+    opts["fem_options"] = opts["fem_options"].model_copy(update={"use_implicit_solver": True})
+    opts["coupler_options"] = gs.options.SAPCouplerOptions(enable_fem_self_collision=True)
 
 
 def observe(world):

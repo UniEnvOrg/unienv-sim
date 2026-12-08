@@ -42,7 +42,7 @@ from ._rng import preserve_rng, snapshot_rng
 from ._segmentation import source_visuals
 from ._soft import SoftScene
 from ._state import StatePacking
-from ._upstream import is_initialized, reset_masked
+from ._upstream import is_initialized
 from .components import apply_sampled_overrides, apply_sampled_properties
 from .sensors import StepCaptures, effort, motion, tactile, wrench
 from .spec import BACKEND, PHYSICS
@@ -396,6 +396,8 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
         key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
         bind = self._rigids[key]
         rows = self._rows(mask)
+        if 0 < len(rows) < self.batch_size:
+            self._captures.before_state_write()
         self._park(bind, slot, choice, rows, capture=bind.saved is None, pose=pose)
         self._state_changed(rows)
 
@@ -410,10 +412,9 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def reset_envs(self, mask: Mask = None) -> None:
         rows = self._rows(mask)
         if len(rows):
-            if self._soft and len(rows) < self.batch_size:
-                reset_masked(self._scene, rows)
-            else:
-                self._scene.reset(envs_idx=rows if mask is not None else None)
+            if len(rows) < self.batch_size:
+                self._captures.before_state_write()
+            self._scene.reset(envs_idx=rows if mask is not None else None)
             for bind in self._rigids.values():
                 if bind.last_parked is not None:
                     bind.last_parked[rows] = False

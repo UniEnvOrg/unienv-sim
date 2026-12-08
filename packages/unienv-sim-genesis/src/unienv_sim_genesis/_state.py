@@ -174,9 +174,9 @@ class StatePacking:
         if "physics" not in self.roles or self.hosted_physics or not self._compiled:
             self._require_native_state(implemented=False)
         if mask is not None and len(self._rows(mask)) != self.batch_size:
-            detail = "requires all rows: Genesis 1.4.6 Scene.__setstate__ has no environment selector"
+            detail = "requires all rows: Genesis 1.5 Scene.__setstate__ has no environment selector"
         elif self.scene.slots or self._soft:
-            detail = "requires a rigid scene without slots: Genesis 1.4.6 cannot export soft entities or restore adapter slot metadata"
+            detail = "requires a rigid scene without slots: Genesis 1.5 cannot export soft entities or restore adapter slot metadata"
         elif any(not element.recordable for element, _, role, _, _ in self.native_inputs.bindings if role == "physics"):
             detail = "cannot capture effects of unrecordable physics callbacks"
         else:
@@ -227,6 +227,8 @@ class StatePacking:
             return
         changes = self._resolve_slot_changes(updates, rows)
         self._check_fixed_twists(updates, changes)
+        if len(rows) < self.batch_size:
+            self._captures.before_state_write()
         self._apply_updates(updates, changes, rows, mask)
         if write_native:
             write_native()

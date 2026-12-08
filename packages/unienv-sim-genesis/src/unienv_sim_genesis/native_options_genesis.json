@@ -90,13 +90,6 @@
         "needs_rebuild": true,
         "reserved": "Derived from the scene control period and top-level timestep/substeps."
       },
-      "enable_vertex_constraints": {
-        "default": false,
-        "description": "Genesis FEMOptions.enable_vertex_constraints.",
-        "needs_rebuild": true,
-        "reserved": "Core derives this from batching, overrides or attachment requirements.",
-        "type": "boolean"
-      },
       "gravity": {
         "anyOf": [
           {
@@ -132,6 +125,12 @@
         "needs_rebuild": true,
         "type": "number"
       },
+      "max_vertex_constraints": {
+        "default": 64,
+        "description": "Genesis FEMOptions.max_vertex_constraints.",
+        "needs_rebuild": true,
+        "type": "integer"
+      },
       "n_linesearch_iterations": {
         "default": 0,
         "description": "Genesis FEMOptions.n_linesearch_iterations.",
@@ -158,17 +157,35 @@
         "type": "number"
       },
       "pcg_threshold": {
-        "default": 1e-06,
+        "anyOf": [
+          {
+            "exclusiveMinimum": 0,
+            "type": "number"
+          },
+          {
+            "enum": [
+              null
+            ]
+          }
+        ],
+        "default": null,
         "description": "Genesis FEMOptions.pcg_threshold.",
-        "exclusiveMinimum": 0,
-        "needs_rebuild": true,
-        "type": "number"
+        "needs_rebuild": true
       },
       "use_implicit_solver": {
         "default": false,
         "description": "Genesis FEMOptions.use_implicit_solver.",
         "needs_rebuild": true,
         "type": "boolean"
+      },
+      "vis": {
+        "additionalProperties": false,
+        "default": {
+          "constraints": false
+        },
+        "description": "Options configuring the markers of the FEM solver, which the interactive viewer and the debug cameras draw.\n\nParameters\n----------\nconstraints : bool, optional\n    Whether to draw the vertex constraints, as a point at each constrained vertex and a line to its target. Their\n    state is read back at each frame drawn. Defaults to False.",
+        "needs_rebuild": true,
+        "type": "object"
       }
     },
     "mpm": {
@@ -268,6 +285,17 @@
         "minItems": 3,
         "needs_rebuild": true,
         "type": "array"
+      },
+      "vis": {
+        "additionalProperties": false,
+        "default": {
+          "boundary": false,
+          "n_support_neighbors": 12,
+          "recon_backend": "splashsurf"
+        },
+        "description": "Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.\n\nParameters\n----------\nboundary : bool, optional\n    Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the\n    debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one\n    renderer to the next. Defaults to False.\nrecon_backend : str, optional\n    How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'\n    extracts a smooth surface from the density of the particles, but requires all of them to share the same radius.\n    'levelset' wraps the union of the spheres of the particles, which supports a radius per particle at the cost of\n    a bumpier surface. 'openvdb' is a deprecated alias of 'levelset'. Defaults to 'splashsurf'.\nn_support_neighbors : int, optional\n    The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM\n    or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of\n    skinning it at each frame drawn. Defaults to 12.",
+        "needs_rebuild": true,
+        "type": "object"
       }
     },
     "pbd": {
@@ -411,6 +439,18 @@
         "minItems": 3,
         "needs_rebuild": true,
         "type": "array"
+      },
+      "vis": {
+        "additionalProperties": false,
+        "default": {
+          "boundary": false,
+          "constraints": false,
+          "n_support_neighbors": 12,
+          "recon_backend": "splashsurf"
+        },
+        "description": "Options configuring how the entities of the PBD solver are drawn.\n\nParameters\n----------\nboundary : bool, optional\n    See ``ParticleVisOptions``.\nrecon_backend : str, optional\n    See ``ParticleVisOptions``.\nn_support_neighbors : int, optional\n    See ``ParticleVisOptions``.\nconstraints : bool, optional\n    Whether to draw the particles fixed in place or to a rigid link as markers, which the interactive viewer and\n    the debug cameras draw. Their state is read back at each frame drawn. Defaults to False.",
+        "needs_rebuild": true,
+        "type": "object"
       }
     },
     "rigid": {
@@ -810,6 +850,18 @@
         "description": "Genesis RigidOptions.use_hibernation.",
         "needs_rebuild": true,
         "type": "boolean"
+      },
+      "vis": {
+        "additionalProperties": false,
+        "default": {
+          "constraints": false,
+          "contact_force_scale": 0.01,
+          "link_frame_size": 0.2,
+          "link_frames": false
+        },
+        "description": "Options configuring the markers of the rigid solver, which the interactive viewer and the debug cameras draw.\n\nParameters\n----------\nlink_frames : bool, optional\n    See ``KinematicVisOptions``.\nlink_frame_size : float, optional\n    See ``KinematicVisOptions``.\nconstraints : bool, optional\n    Whether to draw the equality constraints between links and joints, as a line joining the two points each one\n    binds (the anchors of a connect constraint, the origins of the links or of the joints otherwise). Their poses\n    are read back at each frame drawn. Defaults to False.\ncontact_force_scale : float, optional\n    The length of the arrow of a contact force per newton, in meters, e.g. the arrow of a 10 N force is 0.1 m long\n    at 0.01 (see ``gs.options.Geom.visualize_contact``). A larger scale shows small forces at the cost of long\n    arrows crossing the scene under heavy loads. Defaults to 0.01.",
+        "needs_rebuild": true,
+        "type": "object"
       }
     },
     "sim": {
@@ -942,7 +994,7 @@
         "type": "array"
       },
       "max_density_error_percent": {
-        "default": 0.05,
+        "default": 0.01,
         "description": "Genesis SPHOptions.max_density_error_percent.",
         "exclusiveMinimum": 0,
         "needs_rebuild": true,
@@ -974,16 +1026,6 @@
         "needs_rebuild": true,
         "type": "number"
       },
-      "pressure_solver": {
-        "default": "WCSPH",
-        "description": "Genesis SPHOptions.pressure_solver.",
-        "enum": [
-          "WCSPH",
-          "DFSPH"
-        ],
-        "needs_rebuild": true,
-        "type": "string"
-      },
       "upper_bound": {
         "default": [
           100.0,
@@ -998,6 +1040,17 @@
         "minItems": 3,
         "needs_rebuild": true,
         "type": "array"
+      },
+      "vis": {
+        "additionalProperties": false,
+        "default": {
+          "boundary": false,
+          "n_support_neighbors": 12,
+          "recon_backend": "splashsurf"
+        },
+        "description": "Options configuring how the entities of a particle solver (MPM, SPH or PBD) are drawn.\n\nParameters\n----------\nboundary : bool, optional\n    Whether to draw the edges of the box confining the particles as a marker, which the interactive viewer and the\n    debug cameras draw. The box of a large domain clutters the view, and its thin edges render unevenly from one\n    renderer to the next. Defaults to False.\nrecon_backend : str, optional\n    How the surface of the entities whose material draws one is reconstructed from their particles. 'splashsurf'\n    extracts a smooth surface from the density of the particles, but requires all of them to share the same radius.\n    'levelset' wraps the union of the spheres of the particles, which supports a radius per particle at the cost of\n    a bumpier surface. 'openvdb' is a deprecated alias of 'levelset'. Defaults to 'splashsurf'.\nn_support_neighbors : int, optional\n    The number of particles whose positions place each vertex of a visual mesh skinned on the particles of an MPM\n    or PBD entity. More neighbors deform the mesh more smoothly, at the cost of the memory and of the time of\n    skinning it at each frame drawn. Defaults to 12.",
+        "needs_rebuild": true,
+        "type": "object"
       }
     }
   },
@@ -1006,11 +1059,12 @@
     "mesh_collision",
     "nyx_denoise",
     "nyx_spp",
+    "sap_self_contact",
     "substeps",
     "timestep"
   ],
   "schema_version": 1,
   "versions": {
-    "genesis-world": "1.4.6"
+    "genesis-world": "1.5.0"
   }
 }

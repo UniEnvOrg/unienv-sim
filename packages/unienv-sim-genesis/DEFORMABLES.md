@@ -1,6 +1,6 @@
 # Genesis deformables and particles
 
-The adapter targets Genesis 1.4.6. State is in world coordinates and uses the
+The adapter targets Genesis 1.5.0. State is in world coordinates and uses the
 shared canonical vertex order or fixed-capacity particle slots. The backend
 preserves cloth and volume simulation topology and particle numbering; rods use a separate FEM beam mesh. A repack into
 native frame buffers for masked reset does not change unselected rows.
@@ -26,18 +26,18 @@ native frame buffers for masked reset does not change unselected rows.
   MPM particles (including MPM liquid) use critically damped springs and report
   an approximation. Set `material.overrides["genesis"]["attachment_stiffness"]`
   in N/m (default 1000); moving links can lead the particles. SPH has no link
-  attachment API in 1.4.6. Choose PBD or MPM explicitly; the adapter does not
+  attachment API in 1.5.0. Choose PBD or MPM explicitly; the adapter does not
   change the liquid solver behind the caller's back.
-- **SAP volume self-contact remains refused in this adapter under the current
-  mode.** Native 1.4.6 supports it with implicit FEM,
-  `SAPCouplerOptions(enable_fem_self_tet_contact=True)` and process-global
-  `gs.init(precision="64")`. SAP is rigid+FEM only and changes the contact model
-  for the entire scene. The audit's two stacked FEM blocks settled at a combined
-  height of 0.1989 m with SAP versus 0.1006 m with the legacy coupler. A repeat
-  with public `Mesh` morphs and 100 kPa FEM measured 0.19794 m versus 0.09933 m.
-  A per-volume
-  `self_collision=True` cannot opt into those process and scene changes. Recheck
-  a separate opt-in with 1.4.7 (fp32 SAP), not as the default.
+- **Volume self-contact is opt-in.** Set `self_collision=True` on every volume
+  and `PhysicsSpec(backends={"genesis": {"adapter": {"sap_self_contact": True}}})`.
+  The adapter uses implicit FEM and `SAPCouplerOptions(enable_fem_self_collision=True)`.
+  It stays in the current precision (fp32 is supported). The flag is scene-wide and
+  requires only rigid bodies and volumes with at least one interior vertex in every tetrahedron; no
+  gradients, cloth or particles. The legacy coupler remains the default. A native
+  two-row fp32 probe reduced the minimum gap of opposing mesh islands from −54.00
+  to −3.72 mm without changing the untouched row; contact is compliant.
+- Native `Scene.reset(envs_idx=...)` resets selected non-rigid rows; the adapter
+  reapplies those rows' sampled state and link attachments. This is not masked L2.
 - Rod transfer writes interpolate canonical centreline displacements while
   retaining the current section offsets. Reset rebuilds the posed rest beam.
   L0/L1 has no section twist or cross-sectional deformation state; do not treat
@@ -67,8 +67,10 @@ native frame buffers for masked reset does not change unselected rows.
   across position writes. It does not transfer to another model or simulator
   and does not capture other solvers, contact caches or all state needed for
   bitwise continuation. Whole-batch `state(include_native=True)` also includes
-  a native checkpoint for the same live compiled rigid scene without slots. The packet includes controller, actuator target and drive override data. Partial checkpoint restore is refused; ordinary masked and MPM writes are unchanged. Default
-  recording does not include either packet.
+  a native checkpoint for matching rigid, slot-free builds at the same batch width and device family, including separate processes.
+  The packet includes controller, actuator target and drive override data.
+  Partial checkpoint restore is refused; ordinary masked and MPM writes are unchanged.
+  Default recording does not include either packet.
 
 ## Rendering
 

@@ -105,9 +105,12 @@ def test_native_pd_units_and_actuator_order(reset):
     mask = np.array([False, True, False])
     w.set_actuator_targets("arm", "position", [[.04]], actuator_ids=[0], mask=mask)
     w.set_actuator_targets("arm", "velocity", [[.21]], actuator_ids=[1], mask=mask)
+    read_effort = w.bind_joint_effort_reader("arm", ("extend", "tip"))
     w.step()
-    np.testing.assert_allclose(as_np(bind.native.get_dofs_control_force(i)).ravel(), [0, 6., 0], atol=1e-5)
-    np.testing.assert_allclose(as_np(bind.native.get_dofs_control_force(j)).ravel(), [0, .21, 0], atol=1e-5)
+    # The park pass invalidates Genesis 1.5 step forces. The portable reader
+    # must still expose the forces from the integration, not the next target.
+    assert bind.native.get_dofs_control_force((i[0], j[0])) is None
+    np.testing.assert_allclose(as_np(read_effort()), [[0, 0], [6., .21], [0, 0]], atol=1e-5)
     np.testing.assert_allclose(as_np(w.state()["arm"]["actuator_target_vel"]), [[0, 0], [0, .21], [0, 0]])
 
 

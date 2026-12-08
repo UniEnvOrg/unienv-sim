@@ -20,7 +20,7 @@ planner_python="/path/to/planner/python"
 "$planner_python" -m pip install -e ../XBArray -e '../UniEnvPy[network]' \
   -e 'packages/unienv-sim[conformance]' -e 'packages/unienv-sim-mujoco[sim]' \
   -e 'packages/unienv-sim-mjwarp[sim]' -e 'packages/unienv-sim-genesis[sim]' \
-  -e 'packages/unienv-sim-mjx[sim]' 'mujoco==4.0.1' 'genesis-world==1.4.6' 'jax[cuda13]==0.12.0.1'
+  -e 'packages/unienv-sim-mjx[sim]' 'mujoco==4.0.1' 'genesis-world==1.5.0' 'jax[cuda13]==0.12.0.1'
 "$planner_python" -m pip check
 ```
 

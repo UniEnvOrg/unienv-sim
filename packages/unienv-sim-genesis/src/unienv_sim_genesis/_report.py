@@ -8,6 +8,11 @@ from unienv_sim.scene.parity import ParityRule, ParityRules
 from ._asset_parity import PHYSICS_ADAPTER_RULES
 from ._logging import AMD_PHYSICS_DETAIL
 
+_SOFT_RULES = ParityRules("deformable", (
+    ParityRule("deformable.genesis.sap_self_contact", "deformable.volume.self_collision", "native",
+               "use scene-wide SAP tetrahedral self-contact", requires_opt_in=True),
+))
+
 _NYX_RULES = ParityRules("render", (
     ParityRule("render.nyx.gpu_backends", "render.nyx.gpu_backends", "native", "draw using upstream Nyx Vulkan interop"),
 ))
@@ -22,7 +27,7 @@ class WorldReports:
 
     def build_report(self):
         report = super().build_report()
-        if self._soft:
+        if report["status"] == "built" and self._soft:
             grids = {}
             for model in sorted({bind.model for bind in self._soft.values()} & {"pbd", "sph"}):
                 solver = getattr(self._scene.sim, f"{model}_solver")
@@ -45,6 +50,11 @@ class WorldReports:
         items = []
         args = dict(subject=entity, consumer=f"{self.backend_name}:physics", role="physics")
         subject = f"deformable/{entity}"
+        if bind.spec.representation == "volume" and bind.spec.self_collision and self.options.get("sap_self_contact"):
+            row.update(coupler="sap", self_collision="native")
+            items.append(_SOFT_RULES.decide("deformable.genesis.sap_self_contact", subject,
+                detail="Implicit FEM, rigid+volume scene only, scene-wide opt-in; fp32 supported",
+                accepted=("deformable.genesis.sap_self_contact",), **args))
         if bind.beam:
             row.update(topology="approximated", vertex_map=bind.beam.record())
         if bind.spec.attachments:

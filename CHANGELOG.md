@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Breaking: requires Genesis 1.5**. The Genesis adapter targets `genesis-world>=1.5.0,<1.6`, Nyx SDK/plugin 0.1.12 and Madrona 0.0.10 (as required by Genesis on Linux x86-64). No 1.4.x API compatibility; Genesis L2 packets need to be recorded again, not converted. Non-rigid masked resets now use the native API. Volume self-contact is an explicit scene-wide SAP opt-in in fp32; legacy coupling remains the default. Nyx fixed-slot shared lights update in place. Portable DynamicTexture edits are a follow-up.
 - **Warp contact conditioning and diagnostics:** MJWarp and MJX-Warp warn at build about low mixed sliding friction with float32 pyramidal Newton. Neither backend changes the solver or refuses the scene. Opt in to `debug_checks` to diagnose non-finite canonical state without adding work to default steps or reads. MJX-Warp compiles net-contact sensors only for requested bodies; contact capacity remains the caller's responsibility. Drain earlier JAX work before Warp capture and recompute reference inertia constants only for edited rows.
 - **Segmentation labels**: camera observation-space `metadata["labels"]` now uses integer keys, like the render pipeline. Use `labels[int(id)]` rather than a string key.
 - **Remote batching**: `make_env` batches compatible remote component calls by default. Disable it with `remote_batching=False`; simulator control-interval fusion is unchanged.
