@@ -72,7 +72,7 @@ def _config():
 
 def _title(package_id):
     words = package_id.rsplit("/", 1)[-1].split("__")
-    pretty = lambda w: " ".join(t.upper() if any(c.isdigit() for c in t) and len(t) <= 5 else t.capitalize()
+    pretty = lambda w: " ".join(t.upper() if any(c.isdigit() for c in t) else t.capitalize()
                                 for t in w.split("_"))
     return " × ".join(map(pretty, words))
 
