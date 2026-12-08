@@ -36,16 +36,21 @@ def _check_inputs(envelope, inputs, inventory, *, when="since verification"):
     store._verify(envelope / "tree", inventory.hashes)
 
 
+def _read_verified_sidecar(path, expected, error):
+    payload = path.read_bytes()
+    if {"sha256": sha256(payload).hexdigest(), "size": len(payload)} != expected:
+        raise ValueError(error)
+    return store.parse_json(payload)
+
+
 def _verified(envelope, tier, parent):
-    payload = (envelope / SIDECAR).read_bytes()
-    sidecar = store.parse_json(payload)
-    if {"human_validated", "approver"} & sidecar.keys():
-        raise ValueError("Human-validation metadata is recorded at publish, not in staging")
     report = store.read_json(envelope / REPORT)
     if type(report.get("schema")) is not int or report["schema"] != VERIFY_REPORT_SCHEMA:
         raise ValueError("Unsupported verify report schema; rerun verify before publishing")
-    if {"sha256": sha256(payload).hexdigest(), "size": len(payload)} != report["inputs"][SIDECAR]:
-        raise ValueError(f"Staged {SIDECAR} changed since verification")
+    sidecar = _read_verified_sidecar(envelope / SIDECAR, report["inputs"][SIDECAR],
+                                    f"Staged {SIDECAR} changed since verification")
+    if {"human_validated", "approver"} & sidecar.keys():
+        raise ValueError("Human-validation metadata is recorded at publish, not in staging")
     if report["index_parent"] != parent:
         raise ValueError("Index race: verify again against the current repository snapshot")
     for key in ("id", "version", "tier", "digest", "parity", "licenses", "file_licenses", "parts", "kind", "physics_class"):
@@ -91,12 +96,12 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         base = f"packages/{id}/{version}"
         ver = Version.parse(version)
         version_transition(snapshot.index["packages"].get(id, {}), ver)
-        catalog.add(envelope, sidecar)
+        catalog.add(envelope, deepcopy(sidecar))
         if ver.major >= 1 and ver.minor == ver.patch == 0:
             if not human_validated:
                 raise ValueError(f"{id}@{version} requires --human-validated and --approver")
             attestations[id, version] = {"human_validated": True, "approver": approver.strip()}
-        for name in (SIDECAR, *(row["name"] for row in sidecar["archives"])):
+        for name in (SIDECAR, *inventory.archives):
             changes[f"{base}/{name}"] = envelope / name
         index["packages"].setdefault(id, {})[version] = {
             "release": tag, "digest": sidecar["digest"], "kind": sidecar["kind"], "licenses": sidecar["licenses"],
@@ -126,22 +131,22 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         import shutil
 
         work = Path(tmp)
-        expected = {f"packages/{s['id']}/{s['version']}/{row['name']}": {k: row[k] for k in ("size", "sha256")}
-                    for s in sidecars for row in s["archives"]}
         for relative, source in changes.items():
             dest = work / relative
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, dest)
-            if relative.endswith("/sidecar.json"):
-                sidecar, report, _ = verified[source.parent]
-                if record(dest) != report["inputs"][SIDECAR]:
-                    raise ValueError(f"Sidecar changed during approval: {relative}")
+            _, report, inventory = verified[source.parent]
+            if source.name == SIDECAR:
+                sidecar = _read_verified_sidecar(dest, report["inputs"][SIDECAR],
+                                                f"Sidecar changed during approval: {relative}")
                 if attestation := attestations.get((sidecar["id"], sidecar["version"])):
                     # Approval is release metadata, not a mutation of the verified staging tree.
                     write(dest, {**sidecar, **attestation})
                     privacy(dest.parent, [SIDECAR])
-            elif record(dest) != expected[relative]:
-                raise ValueError(f"Archive changed during approval: {relative}")
+            else:
+                expected = inventory.archives[source.name]
+                if record(dest) != {"size": expected.size, "sha256": expected.sha256}:
+                    raise ValueError(f"Archive changed during approval: {relative}")
             changes[relative] = dest
         write(work / "index.json", index)
         changes["index.json"] = work / "index.json"

@@ -17,7 +17,7 @@ from unienv_sim_assets.cli import main
 from unienv_sim_assets.ref import Version
 from unienv_sim_assets.publish import checks, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
-from unienv_sim_assets.publish.common import REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, write
+from unienv_sim_assets.publish.common import REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
 
 ID = "objects/ycb/test"
@@ -1015,8 +1015,8 @@ def test_publish_refuses_legacy_report_and_rechecks_current_index(project, monke
     assert not (p.target / f"packages/{ID}/{proposed}").exists()
 
 
-@pytest.mark.parametrize("mutate_staging", ["none", "sidecar", "sidecar_and_report"])
-def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutate_staging):
+@pytest.mark.parametrize("mutation", ["plan", "catalog", "sidecar", "sidecar_and_report"])
+def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutation):
     p = project
     credit = 'text = "Original attribution"'
     p.author(attribution=credit)
@@ -1030,29 +1030,36 @@ def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutate
     envelope, = p.stage(out=stable)
     assert p.verify(stable)[0]["ok"]
 
+    catalog = p.catalog()
+    before = (envelope / SIDECAR).read_bytes()
+    mutate_staging = mutation in {"sidecar", "sidecar_and_report"}
+
     def approve(plan):
         candidate, = plan["packages"]
+        if mutation == "catalog":
+            _, candidate = catalog.locate(exact(candidate), p.base)
         candidate["attribution"]["text"] = "Replacement attribution"
-        if mutate_staging != "none":
+        if mutate_staging:
             sidecar = store.read_json(envelope / SIDECAR)
             write(envelope / SIDECAR, {**sidecar, "attribution": candidate["attribution"]})
-        if mutate_staging == "sidecar_and_report":
+        if mutation == "sidecar_and_report":
             report = store.read_json(envelope / REPORT)
             report["inputs"][SIDECAR] = record(envelope / SIDECAR)
             report["attribution"] = candidate["attribution"]
             write(envelope / REPORT, report)
         return True
 
-    publish = lambda: release.publish(stable, catalog=p.catalog(), approve=approve,
+    publish = lambda: release.publish(stable, catalog=catalog, approve=approve,
                                       human_validated=True, approver="UniEnvOrg maintainers")
     version = p.target / f"packages/{ID}/1.0.0/{SIDECAR}"
-    if mutate_staging != "none":
+    if mutate_staging:
         with pytest.raises(ValueError, match=r"sidecar\.json changed during approval"):
             publish()
         assert not version.exists()
         assert p.catalog().snapshot("public").parent == parent
     else:
         plan = publish()
+        assert (envelope / SIDECAR).read_bytes() == before
         sidecar = store.read_json(version)
         assert sidecar["attribution"] == plan["packages"][0]["attribution"] == {"text": "Original attribution"}
         assert sidecar["approver"] == "UniEnvOrg maintainers" and sidecar["human_validated"] is True
