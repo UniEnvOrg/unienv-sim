@@ -10,7 +10,6 @@ import pytest
 from unienv_sim import Pose, SceneSpec, make_world
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.state import fields
-from unienv_sim_assets import LicensePolicyError
 from unienv_sim_collection.objects import ObjectEntry, ObjectSet, load_catalog
 from unienv_sim_collection.objects._stage import stage_catalogue
 
@@ -47,12 +46,16 @@ def test_catalogue_filters_and_round_trips(catalogue, monkeypatch):
     nc = ObjectSet.from_catalog("abo", tier="nc")
     (abo,) = nc
     assert "shelf" in abo.tags and not abo.graspable
+    assert nc.spec(0, "stand").asset == abo.ref
+    assert [choice.asset for choice in tools.slot("tool").choices] == [entry.ref for entry in tools]
     with monkeypatch.context() as public_only:
         public_only.setenv("UNIENV_SIM_ASSETS_POLICY", "public-only")
-        with pytest.raises(LicensePolicyError, match="public-only refuses nc"):
-            nc.spec(0, "stand")
+        assert not ObjectSet.from_catalog("abo", tier="nc")
+        assert not load_catalog("abo", tier=None)
     gso = load_catalog("gso")["2_of_jenga_classic_game"]
     assert gso.graspable and "consumer_goods" in gso.tags
+    assert gso.mass == 1.2
+    assert gso.radius == pytest.approx(.057392, abs=1e-6)
     drill = tools[1]
     assert drill.language_annotations == ("tool", "drill", "power drill")
     s = np.sqrt(.5)

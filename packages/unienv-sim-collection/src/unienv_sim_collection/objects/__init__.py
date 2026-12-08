@@ -4,7 +4,6 @@ from dataclasses import dataclass
 
 from unienv_sim import ObjectSpec, Pose
 from unienv_sim.scene import ObjectSlot
-from unienv_sim_assets import load
 
 from .catalog import ObjectEntry, load_catalog
 
@@ -41,11 +40,11 @@ class ObjectSet:
                          if (ids is None or key in ids) and tags <= entry.tags)[:limit])
 
     def spec(self, i: int, name: str, **kw) -> ObjectSpec:
-        """Load the selected local package as an object; apply scene overrides here."""
+        """Describe the selected object; its local ref is resolved at scene build."""
         entry = self.entries[i]
         params = dict(scale=entry.scale, mass=entry.mass, pose=entry.standing[0] if entry.standing else Pose())
         params.update(kw)
-        return ObjectSpec(name, load(entry.ref), **params)
+        return ObjectSpec(name, entry.ref, **params)
 
     def slot(self, name: str, *, mode=None, allow_empty=False, pose=Pose()) -> ObjectSlot:
         """Return an ordinary core slot; selection and parking stay in the backend."""

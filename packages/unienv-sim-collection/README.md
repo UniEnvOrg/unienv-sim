@@ -92,8 +92,9 @@ metric depth and IDs) or `--scene-renderer=blender.cycles` (split rendering).
 under `objects/<collection>` in `UNIENV_SIM_ASSETS_LOCAL`. Tag filtering requires
 all requested tags, uses sorted package IDs, and does not read meshes or talk to
 the Hub. The default tier is `public`; explicitly select `tier="nc"` to list
-non-commercial objects. A2's public-only policy still applies when loading an
-object for the scene.
+non-commercial objects when not in public-only mode. `spec()` and `slot()`
+carry refs and placement defaults only; scene build loads them through A2 and
+reapplies the active licence policy.
 
 ```python
 from unienv_sim import Pose
@@ -123,6 +124,8 @@ export UNIENV_SIM_ASSETS_LOCAL=/tmp/object-pkgs
 The same staging utility supports available GSO and ABO objects by their
 case-sensitive legacy IDs. YCB retains its MIT source licence, GSO models carry
 CC BY 4.0 for the meshes/textures and MIT for the MJCF, and ABO entries carry
-CC BY-NC 4.0 (never public). No third-party asset payload is included here.
+a local CC BY-NC 4.0 hold (never public). GSO staging keeps the legacy mass
+table and measures bounds from the MJCF-referenced collision hulls. No
+third-party asset payload is included here.
 Run `test_objects.py --collection-backend=<name>` with `UNIENV_SIM_LEGACY_GENESIS`
 pointing to that checkout for the acceptance; it stages into its own scratch root.

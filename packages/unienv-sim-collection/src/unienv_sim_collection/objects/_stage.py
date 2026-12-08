@@ -6,11 +6,13 @@ catalogue metadata and derived geometry are written to staged package.json.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 from pathlib import Path
 import re
 import shutil
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
 
 from unienv_sim_assets.licenses import package_tier
 
@@ -23,11 +25,9 @@ _DATASETS = {
 }
 
 
-def _geometry(path):
+def _geometry(mesh):
     import numpy as np
-    import trimesh
 
-    mesh = trimesh.load(path, force="mesh")
     # The legacy bounds query is axis-aligned; express the same bounds as
     # center, full dimensions, identity rotation; legacy footprint_radius
     # is half of that box's local XY diagonal about its center.
@@ -37,16 +37,34 @@ def _geometry(path):
             "radius": float(np.linalg.norm(extents[:2]) / 2)}
 
 
+def _gso_masses(legacy):
+    # Read literal constants from the pinned checkout without importing the
+    # legacy simulator or duplicating its curated table.
+    source = legacy / "unienv_genesis_collection/objects/hub_objects/gso_object.py"
+    keys = ("GSO_MASSES", "GSO_MASS_DENSITY", "GSO_MASS_BOUNDS")
+    literals = {}
+    for node in ast.parse(source.read_text(encoding="utf-8")).body:
+        targets = node.targets if isinstance(node, ast.Assign) else (node.target,) if isinstance(node, ast.AnnAssign) else ()
+        for target in targets:
+            if isinstance(target, ast.Name) and target.id in keys:
+                literals[target.id] = ast.literal_eval(node.value)
+    return tuple(literals[key] for key in keys)
+
+
 def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[str]):
     """Stage named objects from an e8d0530 local checkout, preserving their licence tier."""
     if collection not in _DATASETS:
         raise ValueError(f"No local migration recipe for {collection!r}")
+    import trimesh
+
     mesh, licenses = _DATASETS[collection]
     source = legacy / "unienv_genesis_collection/assets/objects" / collection
     catalogue = json.loads((source / "catalog.json").read_text(encoding="utf-8"))
     if collection != "ycb":
         labels = legacy / "scripts/data" / f"{collection}_graspable.json"
         graspable = set(json.loads(labels.read_text(encoding="utf-8")))
+    if collection == "gso":
+        curated, density, (low, high) = _gso_masses(legacy)
     for raw in ids:
         # Keep the legacy spelling when selecting the intake, but package IDs
         # in A2 are lowercase. Never let the name select a path outside intake.
@@ -59,10 +77,19 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
             raise FileExistsError(f"Already staged: {target}")
         metadata = dict(catalogue[raw])
         metadata["graspable"] = GRASPABLE in metadata["tags"] if collection == "ycb" else raw in graspable
-        metadata.update(_geometry(incoming / mesh))
         model = {"ycb": f"{raw}.urdf", "gso": "model_freejoint.xml", "abo": mesh}[collection]
         if not (incoming / model).is_file():
             raise FileNotFoundError(incoming / model)
+        paths = [incoming / mesh]
+        if collection == "gso":
+            mjcf = ElementTree.parse(incoming / model)
+            hulls = {element.get("file") for element in mjcf.iter("mesh") if element.get("file")}
+            paths = [incoming / name for name in sorted(hulls)
+                     if Path(name).name.startswith("model_collision_")] or paths
+        geometry = trimesh.util.concatenate([trimesh.load(path, force="mesh") for path in paths])
+        metadata.update(_geometry(geometry))
+        if collection == "gso":
+            metadata["mass"] = curated[raw] if raw in curated else min(max(float(geometry.volume) * density, low), high)
         target.parent.mkdir(parents=True, exist_ok=True)
         with TemporaryDirectory(prefix=".stage-", dir=target.parent) as staging:
             payload = Path(staging) / "package"

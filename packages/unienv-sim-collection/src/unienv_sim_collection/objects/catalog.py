@@ -89,6 +89,7 @@ def load_catalog(collection: str, *, tier: Tier | None = "public") -> dict[str, 
         raise ValueError(f"Invalid object collection {collection!r}")
     if tier not in (None, "public", "nc", "local"):
         raise ValueError(f"Invalid object catalogue tier {tier!r}")
+    public_only = os.environ.get("UNIENV_SIM_ASSETS_POLICY") == "public-only"
     found = {}
     roots = os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep)
     for name in (*filter(None, roots), "library"):
@@ -109,4 +110,5 @@ def load_catalog(collection: str, *, tier: Tier | None = "public") -> dict[str, 
             if not version.prerelease and (path.name not in found or version.precedence > found[path.name][0].precedence):
                 found[path.name] = (version, package_tier(licenses.values()), metadata)
     return {name: ObjectEntry.from_metadata(name, f"local://objects/{collection}/{name}@{version}", metadata)
-            for name, (version, license_tier, metadata) in sorted(found.items()) if tier is None or license_tier == tier}
+            for name, (version, license_tier, metadata) in sorted(found.items())
+            if (not public_only or license_tier == "public") and (tier is None or license_tier == tier)}
