@@ -52,7 +52,8 @@ def checked_state(world, fields, rows, checks):
                     raise ValueError(message)
                 _require(host, checks, ~torch.isfinite(array).all(), message)
             if key == f.SLOT_CHOICE:
-                _require(host, checks, slot_choice_out_of_range(array, len(world.slot_specs[name].choices)).any(),
+                _require(host, checks, slot_choice_out_of_range(
+                    array, len(world.slot_specs[name].choices), allow_empty=world.slot_specs[name].allow_empty).any(),
                          f"Invalid slot choice for {name!r}")
             if (key == f.ROOT_TWIST and name not in world._choices and name not in world._variant_names
                     and world._rigids[name].fixed):
@@ -80,8 +81,10 @@ def checked_state(world, fields, rows, checks):
 def pack_slots(world, rows, cache):
     for name, choices in world._choices.items():
         space = world._space[name]
-        alias = empty_slot_alias(space, lambda shape: world._zeros(*shape))
-        for i, obj in enumerate(world.slot_specs[name].choices):
+        slot = world.slot_specs[name]
+        alias = empty_slot_alias(space, lambda shape: world._zeros(*shape), allow_empty=slot.allow_empty,
+                                 ir=world.asset_ir(name) if slot.allow_empty and name not in world.split_slots else None)
+        for i, obj in enumerate(slot.choices):
             key = slot_asset_key(name, obj.name)
             active = choices == i
             bind = world._rigids.get(key)

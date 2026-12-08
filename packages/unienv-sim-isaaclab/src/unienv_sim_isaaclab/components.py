@@ -16,12 +16,14 @@ from ._upstream import SOLREF_RAW, newton_solref, write_newton_solref
 class Contact(ContactContract):
     after_reload_priorities = {0}
 
-    def __init__(self, world, name, entity, bodies=None):
-        self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
+    def __init__(self, world, name, entity, bodies=None, *, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
         selectors = (bodies,) if isinstance(bodies, str) else None if bodies is None else list(bodies)
         self._element = native_sensor_prefix(name) + "contact"
-        element = NativeElement(self._element, f"{world.backend_name}:physics", "sensor",
-                                {"type": "contact_group", "entity": entity, "bodies": selectors})
+        fields = {"type": "contact_group", "entity": entity, "bodies": selectors}
+        if self.partner is not None:
+            fields["partner"] = self.partner
+        element = NativeElement(self._element, f"{world.backend_name}:physics", "sensor", fields)
         if not (world.scene.owners.get(self._element) == self.name and element in world.scene.native_elements):
             world.scene.add_native_element(element, owner=self)
 
@@ -35,17 +37,23 @@ class Contact(ContactContract):
 
     def get_observation(self, mask=None):
         rows = self.world._rows(mask)
-        return {"net_force": _contact_sample(self.world, self._element, self._sensors, rows)}
+        return {"net_force": _contact_sample(self.world, self._element, self._sensors, rows,
+                                             filtered=self.partner is not None)}
 
 
-def _contact_sample(world, name, sensors, rows):
+def _contact_sample(world, name, sensors, rows, *, filtered=False):
     n = len(rows)
     if not n or not sensors or not world._did_step:
         force = torch.full((n, len(sensors), 3), torch.nan, device=world.device)
+    elif filtered:
+        xp = world.backend
+        force = xp.concat(tuple(xp.sum(sensor.data.force_matrix_w.torch[rows], axis=2) if sensor is not None
+                                else xp.zeros((n, 1, 3), dtype=xp.float32, device=world.device)
+                                for sensor in sensors), axis=1)
     else:
         force = torch.cat([sensor.data.net_forces_w.torch[rows] for sensor in sensors], dim=1)
     if name in world._checkpoint_contacts:
-        _, saved = world._checkpoint_contacts[name]
+        _, _, saved = world._checkpoint_contacts[name]
         force = torch.where(world._checkpoint_contact_rows[rows, None, None], saved[rows], force)
     force[~world._valid_contacts[rows]] = torch.nan
     return force

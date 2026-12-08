@@ -13,6 +13,7 @@ from unienv_sim.scene import NativeElement
 from .contacts import (
     FamilyBodyProperties,
     FamilyContact,
+    declare_partner_sensor,
     body_contact_geoms,
     contact_geoms,
     read_restitution,
@@ -20,8 +21,11 @@ from .contacts import (
 
 
 class Contact(FamilyContact):
-    def __init__(self, world, name, entity, bodies=None, *, native_force=False):
-        super().__init__(world, name, entity, bodies)
+    def __init__(self, world, name, entity, bodies=None, *, native_force=False, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
+        if self.partner is not None:
+            self._channel = declare_partner_sensor(world, name, entity, self.bodies, self.partner)
+            return
         self._channel = f"_contact_{name.encode().hex()}"
         if not native_force or world.scene_frozen or world.scene.deformables:
             return
@@ -37,10 +41,13 @@ class Contact(FamilyContact):
     def after_reload(self, *, priority=-50, mask=None):
         if self.entity in self.world.split_slots:
             raise ValueError("mujoco: use an explicit slot choice for Contact on a split slot")
-        try:
+        if self.partner is not None:
             self._dense = self.world.native_element(self._channel)
-        except KeyError:
-            self._dense = None
+        else:
+            try:
+                self._dense = self.world.native_element(self._channel)
+            except KeyError:
+                self._dense = None
         # Last-solve snapshots are needed only by the ragged component path,
         # not by cameras, tactile, wrench, or a dense contact channel.
         self.world._enable_contacts()
@@ -60,15 +67,21 @@ class Contact(FamilyContact):
         rows = world.env_ids(mask)
         result = np.empty((len(rows), len(self._indices), 3), np.float32)
         if self._dense is not None:
-            data = world.sensor_field("sensordata")[rows]
-            result.fill(0)
-            for j, sl in enumerate(self._dense):
-                if sl is not None:
-                    result[:, j] = -data[:, sl]
+            if self.partner is not None:
+                result[:] = self._dense(lambda: world.sensor_field("sensordata"), rows)
+            else:
+                data = world.sensor_field("sensordata")[rows]
+                result.fill(0)
+                for j, sl in enumerate(self._dense):
+                    if sl is not None:
+                        result[:, j] = -data[:, sl]
             result[~world._contact_valid[rows]] = np.nan
             return {"net_force": result}
         for i, row in enumerate(rows):
             part = world._part_at(self.entity, row)
+            if part is None:
+                result[i] = 0.
+                continue
             bids = [part.index.native_body_ids[j] for j in self._indices]
             forces = world._contact_forces(row) if part.present else None
             if forces is None:
@@ -91,7 +104,8 @@ class BodyProperties(FamilyBodyProperties):
 
     def _groups(self, entity, rows):
         parts = self._parts(entity)
-        choices = self.world._choices[entity][rows] if len(parts) > 1 else None
+        slot = self.world.slot_specs.get(entity)
+        choices = self.world._choices[entity][rows] if len(parts) > 1 or (slot and slot.allow_empty) else None
         for i, part in enumerate(parts):
             take = np.flatnonzero(choices == i) if choices is not None else slice(None)
             selected = rows[take]
@@ -103,7 +117,9 @@ class BodyProperties(FamilyBodyProperties):
     def get(self, entity, prop, mask=None):
         parts = self._parts(entity)
         rows = self.world.env_ids(mask)
-        values = np.empty((len(rows), len(parts[0].ir.links)), np.float64)
+        slot = self.world.slot_specs.get(entity)
+        allocate = np.zeros if slot and slot.allow_empty else np.empty
+        values = allocate((len(rows), len(parts[0].ir.links)), np.float64)
         for bids, take, selected in self._groups(entity, rows):
             for j, bid in enumerate(bids):
                 values[take, j] = _get(self.world, selected, bid, prop)

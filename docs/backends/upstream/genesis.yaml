@@ -709,3 +709,26 @@
   checked_with: {genesis-world: '1.5.0', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
   recheck_when: Nyx selects deformable normals from the public surface settings.
   probe: test_deformables.py::test_nyx_refuses_flat_deformable_shading
+- feature: physics.contact_partner_filter
+  rung: native
+  fallback: Omit native_force=True to use the native rigid solver query for a partner.
+  reason: >-
+    Installed `RigidEntity.get_contacts(with_entity=..., is_padded=True)` selects the counterpart and
+    exposes solved world forces for both sides with global link IDs and a device validity mask. The
+    padded query avoids a host contact count with zero-copy enabled. `gs.sensors.ContactForce` does expose
+    `filter_link_idx` (a deny-list of counterpart links), but calls the unpadded collider query in
+    `engine/sensors/contact_force.py`. On CUDA, that reads `n_contacts.max().item()` and synchronizes,
+    so UniEnv refuses `partner` with `native_force=True`. Optional `points` remain unfiltered.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: ContactForce can use padded contact data without a host count, or Genesis changes the rigid query.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: physics.contact_partner_filter.slots
+  rung: refused
+  fallback: Use distinct ordinary rigid entities as the measured and partner endpoints.
+  reason: >-
+    `adapter_refusal` (`world.contact_partner.slot`): the shared Contact validator does not bind slot aliases
+    or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation.
+    Tracked for T2 grasp tasks, which need pad contact against a slotted object.
+  checked_with: {genesis-world: '1.5.0'}
+  recheck_when: The T2 adapters support variant-aware contact partner bindings.
+  probe: null

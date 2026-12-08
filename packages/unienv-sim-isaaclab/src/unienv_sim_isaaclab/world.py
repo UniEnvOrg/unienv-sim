@@ -218,9 +218,15 @@ class IsaacWorld(SimWorld, Renderer):
             elif not self.uses_kit:
                 from ._deformables import refuse as refuse_deformable
 
-                if any(role == "physics" and element.kind == "sensor"
-                       and element.data.get("type") in {"contact_group", "contact_force"}
-                       for element, _, role, _, _ in self.native_inputs.bindings):
+                for element, owner, role, _, _ in self.native_inputs.bindings:
+                    if (role != "physics" or element.kind != "sensor"
+                            or element.data.get("type") not in {"contact_group", "contact_force"}):
+                        continue
+                    if element.data.get("partner") is not None:
+                        from unienv_sim.components.contracts import refuse_contact_partner
+
+                        refuse_contact_partner(self.backend_name, owner or element.name,
+                                               "Newton's coupled rigid/deformable solver has no contact sensor")
                     refuse_deformable(self.backend_name, scene.deformables[0], "rigid_coupling",
                                       "cannot use contact sensors with experimental Newton coupling")
                 proxy_bodies = [f"{_REGEX}/Entity{i}" for i, name in enumerate(names)
@@ -573,7 +579,7 @@ class IsaacWorld(SimWorld, Renderer):
             space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
             space[f.SLOT_CHOICE] = slot_choice_space((obj.name for obj in slot.choices), self.batch_size,
                                                      backend=self.backend, device=self.device, dtype=torch.int32,
-                                                     semantic=False)
+                                                     semantic=False, allow_empty=slot.allow_empty)
             if split:
                 self._index[slot.name] = EntityIndex((), (slot.name,), (), ())
             for obj in slot.choices:

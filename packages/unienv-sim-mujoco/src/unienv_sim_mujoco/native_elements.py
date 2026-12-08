@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 
 import numpy as np
+from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, select_contact_bodies, validate_contact_endpoints
 from unienv_sim.nodes.generic import resolve_names
 from unienv_sim.scene import AfterCompile
 
@@ -58,6 +59,18 @@ def _address(world, name):
 def sensor(context, element):
     data, spec = element.data, context.builder
     kind = data.get("type")
+    if kind == "partner_net_contact":
+        fields(data, required={"type", "entity", "bodies", "partner"})
+        entity = data["entity"]
+        partner = contact_partner(entity, data["partner"])
+        if partner is None:
+            raise ValueError("partner_net_contact requires a partner selector")
+        validate_contact_endpoints(context.backend, element.name, contact_entity_kinds(context.world.scene), entity, partner)
+        observed = contact_body_names(part_for(context, entity), data["bodies"])
+        partners = contact_body_names(part_for(context, partner[0]), partner[1])
+        groups = add_partner_sensors(spec, element.name, observed, partners)
+        return AfterCompile(lambda world: partner_reader(world.host_model, groups, world.backend, world.device,
+                                                        world.batch_size))
     if kind == "body_net_contact" and context.backend == "mujoco":
         return _body_net_contact(context, element)
     if kind not in _SITE_TYPES | _JOINT_TYPES:
@@ -105,6 +118,56 @@ def sensor(context, element):
             # are unmaterialed. Keep the table nonempty without editing geoms.
             spec.add_material(name="__unienv_mjx_ray_sentinel")
     return AfterCompile(lambda world: _address(world, name_in_model))
+
+
+def contact_body_names(part, names):
+    authored = tuple(link.name for link in part.ir.links)
+    return tuple(part.body_name(name) for name in select_contact_bodies(part.entity, authored, names))
+
+
+def add_partner_sensors(spec, prefix, observed, partners):
+    # `body1` is the counterpart and `body2` the measured side. The engine
+    # matches in both geom orders and returns the force on body2 in world axes.
+    mask = 1 << int(mj.mjtConDataField.mjCONDATA_FORCE)
+    paired = {g for p in spec.pairs for g in (p.geomname1, p.geomname2)}
+
+    def collidable(name):
+        body = spec.body(name)
+        return body is not None and any(g.contype or g.conaffinity or g.name in paired for g in body.geoms)
+    partners = tuple(dict.fromkeys(name for name in partners if collidable(name)))
+    result = []
+    for i, body in enumerate(observed):
+        sensors = []
+        if collidable(body):
+            for j, partner in enumerate(partners):
+                if partner == body:
+                    continue  # Both forces act on the very same body and cancel.
+                name = f"__unienv_sensor:{prefix}:{i}:{j}"
+                spec.add_sensor(name=name, type=mj.mjtSensor.mjSENS_CONTACT,
+                                objtype=mj.mjtObj.mjOBJ_BODY, objname=partner,
+                                reftype=mj.mjtObj.mjOBJ_BODY, refname=body, intprm=[mask, 3, 1])
+                sensors.append(name)
+        result.append(tuple(sensors))
+    return tuple(result)
+
+
+def partner_reader(model, groups, xp, device, batch_size):
+    width = max(map(len, groups), default=0)
+    indices = np.full((len(groups), width, 3), -1, dtype=np.int32)
+    for i, names in enumerate(groups):
+        for j, name in enumerate(names):
+            indices[i, j] = int(model.sensor_adr[model.sensor(name).id]) + np.arange(3)
+    columns = xp.asarray(np.maximum(indices, 0), device=device)
+    valid = xp.asarray(indices >= 0, device=device)
+
+    def read(data, rows):
+        all_rows = isinstance(rows, slice)
+        if not width:
+            return xp.zeros((batch_size if all_rows else len(rows), len(groups), 3), dtype=xp.float32, device=device)
+        force = data()[rows, columns] if all_rows else data()[rows[:, None, None, None], columns]
+        return xp.sum(xp.where(valid, force, 0.), axis=2)
+
+    return read
 
 
 def _body_net_contact(context, element):

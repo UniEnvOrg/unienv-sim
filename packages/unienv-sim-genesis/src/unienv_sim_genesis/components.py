@@ -12,6 +12,7 @@ from scipy.spatial.transform import Rotation
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
+from unienv_sim.components.contracts import refuse_contact_partner, select_contact_bodies
 from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
@@ -40,8 +41,11 @@ class Contact(ContactContract):
 
     after_reload_priorities = frozenset({0})
 
-    def __init__(self, world, name, entity, bodies=None, *, points=0, native_force=False):
-        self.world, self.name, self.entity, self.bodies = world, name, entity, bodies
+    def __init__(self, world, name, entity, bodies=None, *, points=0, native_force=False, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
+        if self.partner is not None and native_force:
+            refuse_contact_partner(world.backend_name, name,
+                                   "Genesis ContactForce uses an unpadded contact query that synchronizes on CUDA; omit native_force")
         if type(points) is not int or points < 0:
             raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
         self.max_points = points
@@ -75,6 +79,14 @@ class Contact(ContactContract):
         self._observed_links = {bind: (bind.body_ids[self._ids], bind.body_ids[self._ids] + bind.native.link_start,
                                        tuple(bind.links[i].idx for i in self._ids))
                                 for bind, _ in self.world._bindings(self.entity, self.world._rows(None))}
+        if self.partner is not None:
+            other, bodies = self.partner
+            self._contact_bind = self.world._rigids[self.entity]
+            self._partner_bind = self.world._rigids[other]
+            other_names = self.world.index[other].body_names
+            other_ids = [other_names.index(b) for b in select_contact_bodies(other, other_names, bodies)]
+            self._partner_links = self.backend.asarray([self._partner_bind.links[i].idx for i in other_ids],
+                                                       dtype=self.backend.int32, device=self.device)
         dtype = self.world.state_space[self.entity]["root_pose"].dtype
         body_names = [names[i] for i in self._ids]
         shape = (self.world.batch_size, len(self._ids))
@@ -100,6 +112,22 @@ class Contact(ContactContract):
 
     def get_observation(self, mask: Mask = None) -> dict[str, torch.Tensor]:
         rows = self.world._rows(mask)
+        forces = self._unfiltered_forces(rows) if self.partner is None else self._read_partner_forces(rows)
+        output = {"net_force": forces}
+        if self.max_points:
+            output["points"] = self._points(rows)
+        return output
+
+    def _read_partner_forces(self, rows):
+        xp = self.backend
+        force = self._forces.get(self._contact_bind)
+        if force is None:
+            force = self._partner_forces(self._contact_bind)
+        forces = 0. if force is None else force[rows]
+        valid = self.world._valid_contacts[rows, None, None]
+        return xp.broadcast_to(xp.where(valid, forces, float("nan")), (len(rows), len(self._ids), 3))
+
+    def _unfiltered_forces(self, rows):
         forces = self.world._zeros((len(rows), len(self._ids), 3))
         for bind, selector in self.world._bindings(self.entity, rows):
             chosen = rows[selector]
@@ -121,10 +149,26 @@ class Contact(ContactContract):
                     force = torch.where(bind.last_parked[chosen, None, None], 0.0, force)
                 forces[selector] = force
         forces[~self.world._valid_contacts[rows]] = float("nan")
-        output = {"net_force": forces}
-        if self.max_points:
-            output["points"] = self._points(rows)
-        return output
+        return forces
+
+    def _partner_forces(self, bind):
+        data = bind.native.get_contacts(with_entity=self._partner_bind.native, is_padded=True)
+        if data is None or data["force_a"] is None:
+            return None
+        xp = self.backend
+        # Resolve exact canonical link IDs at build, then select forces for
+        # both orientations of each contact (including intra-entity contacts).
+        observed = self._observed_links[bind][1]
+        valid = data["valid_mask"]
+
+        def reduce(side, other):
+            links = data[f"link_{side}"][:, None, :]
+            target = data[f"link_{other}"][:, :, None]
+            hits = xp.any(target == self._partner_links, axis=-1) & valid
+            weights = (links == observed[None, :, None]) & hits[:, None]
+            return xp.sum(xp.where(weights[..., None], data[f"force_{side}"][:, None], 0.), axis=2)
+
+        return reduce("a", "b") + reduce("b", "a")
 
     def clear_force_snapshot(self):
         self._forces.clear()
@@ -133,8 +177,11 @@ class Contact(ContactContract):
         if self._native_force is not None:
             return
         for bind, (local, _, _) in self._observed_links.items():
-            if (force := bind.native.get_links_net_contact_force()) is not None:
-                self._forces[bind] = force[:, local]
+            if self.partner is None:
+                if (force := bind.native.get_links_net_contact_force()) is not None:
+                    self._forces[bind] = force[:, local]
+            elif (force := self._partner_forces(bind)) is not None:
+                self._forces[bind] = force
 
     def capture_points(self, data, valid):
         """Retain capped contacts for the observed bodies before a park clears native buffers."""

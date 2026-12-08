@@ -14,6 +14,34 @@ from unienv_sim.state.compat import check_compatible, select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
 
+def test_eef_speed_caps_position_commands_not_measured_joints():
+    class FixedIK:
+        def setup(self, ir, links, joints):
+            pass
+
+        def solve(self, target_poses, q_init, mask=None, **kwargs):
+            return np.broadcast_to([.8, .4], q_init.shape)
+
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(_branches()))])
+    world = make_world(scene, physics="reference", num_envs=2)
+    ctrl = EEFPoseController(world, "pick", "arm", ("left_tcp", "right"), gripper_joints=("finger",),
+                             solver=FixedIK(), max_joint_speed=.4)
+    with make_env(world, [ctrl]) as env:
+        env.reset()
+        assert ctrl.action_space.metadata["max_joint_speed"] == .4
+        previous = np.array([[.02, -.2, .5], [.07, .45, .87]], dtype=np.float32)
+        world.write_state({"arm": {f.ACTUATOR_TARGET_POS: previous}})
+        action = np.zeros((2, 13), dtype=np.float32)
+        action[:, -1] = .05
+        ctrl.set_next_action(action)
+        ctrl.pre_environment_step(scene.control_dt)
+        target = world.state()["arm"][f.ACTUATOR_TARGET_POS]
+        delta = target.astype(np.float64) - previous
+        assert np.all(np.abs(delta) <= .4 * scene.control_dt)
+        np.testing.assert_allclose(delta, [[.008, .008, .008], [-.008, -.008, -.008]], atol=1e-7)
+        assert ctrl.get_info()["unreachable"].all()
+
+
 def test_controller_contract_on_reference():
     cases = check_controller_contract(lambda scene: make_world(scene, physics="reference", num_envs=2),
                                       MemoryAsset, solver_factory=NumpyDampedLeastSquaresIK)

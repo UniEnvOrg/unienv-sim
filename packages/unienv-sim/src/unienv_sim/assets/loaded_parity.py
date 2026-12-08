@@ -946,16 +946,19 @@ def _kit_probe_sensors(enabled):
                           {'type': 'contact_group', 'entity': 'asset', 'bodies': None}),) if enabled else ()
 
 
-def _pinned_actuator_probe(a, backend, *, device, host, seed):
+def _pinned_actuator_probe(a, asset, backend, *, device, host, seed):
     """An independent pinned build, never a mutation of the main parity world."""
     from .. import Asset, PhysicsSpec, RobotSpec, SceneSpec, make_world
     from ..conformance.scenes import initialize
     from ..remote.launch import HostCallUncertain
 
     ir = a.ir.with_pinned_scene_base()
+    # An isolated base is already an entity placement coordinate. Fixing the
+    # entity pins it without re-exporting the asset or losing native settings.
+    pinned = asset if a.ir.scene_base is None else Asset(ir)
     probe = Audit(backend, ir, a.tol)
     kit_contacts = backend == 'isaaclab' and len(ir.links) <= 96
-    scene = SceneSpec(.01, robots=[RobotSpec('asset', Asset(ir))], physics=PhysicsSpec(gravity=(0., 0., 0.)),
+    scene = SceneSpec(.01, robots=[RobotSpec('asset', pinned)], physics=PhysicsSpec(gravity=(0., 0., 0.)),
                       native_elements=_kit_probe_sensors(kit_contacts))
     audit_world = None
     a.evidence['actuator_probe_pin'] = {'joint': a.ir.scene_base, 'mode': 'separate_fixed_base_build',
@@ -1014,7 +1017,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     # Disposable Kit RepX is terminal. Take the additional observation before
     # opening the main world so the hosted simulator owns just one lease.
     if pin:
-        _pinned_actuator_probe(a, backend, device=device, host=host, seed=seed)
+        _pinned_actuator_probe(a, asset, backend, device=device, host=host, seed=seed)
     world = None
     try:
         probe_options = _rigid_probe_options(backend, asset.ir)

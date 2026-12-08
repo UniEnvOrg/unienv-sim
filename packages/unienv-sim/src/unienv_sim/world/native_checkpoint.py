@@ -99,7 +99,8 @@ class NativeCheckpoint:
 
     def valid_indices(self, path, array, packet):
         if path[0] == "choices":
-            return (array >= 0) & (array < len(self.world.slot_specs[path[-1]].choices))
+            slot = self.world.slot_specs[path[-1]]
+            return (array >= (-1 if slot.allow_empty else 0)) & (array < len(slot.choices))
         if path == ("last_solve", "contact", "geom"):
             return (array >= -1) & (array < self.world.host_model.ngeom)
         return None

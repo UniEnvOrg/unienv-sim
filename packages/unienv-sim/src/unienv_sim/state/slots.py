@@ -1,5 +1,6 @@
 """Backend-neutral operations on already packed slot state."""
-from .fields import SLOT_CHOICE
+from .fields import BODY_POSE, JOINT_POS, ROOT_POSE, SLOT_CHOICE
+from .layout import quaternion_slices
 
 
 def validate_slot_rows(value, expected_shape, *, backend, name, activity=False):
@@ -11,9 +12,9 @@ def validate_slot_rows(value, expected_shape, *, backend, name, activity=False):
         raise ValueError(f"Slot {name!r}: {'activity must be boolean' if activity else 'choice must use an integer dtype'}")
 
 
-def slot_choice_out_of_range(choice, num_choices):
+def slot_choice_out_of_range(choice, num_choices, *, allow_empty=False):
     """Return the invalid-row mask after ``validate_slot_rows``; no device reduction."""
-    return (choice < 0) | (choice >= num_choices)
+    return (choice < (-1 if allow_empty else 0)) | (choice >= num_choices)
 
 
 def assign_active_choices(choice, active_rows, *, assign, explicit_rows=None, conflict_message=None):
@@ -47,9 +48,22 @@ def assign_choice_in_place(choice, rows, index):
     return choice
 
 
-def empty_slot_alias(space, zeros):
-    """Allocate the ordinary alias fields, excluding the selected choice ID."""
-    return {field: zeros(space[field].shape) for field in space.keys() if field != SLOT_CHOICE}
+def set_empty_slot_pose(alias, ir):
+    """Set quaternion scalar components to one in zero-initialized empty slot fields."""
+    for field in (ROOT_POSE, BODY_POSE):
+        if field in alias:
+            alias[field][..., 3] = 1
+    if JOINT_POS in alias:
+        for coords in quaternion_slices(ir):
+            alias[JOINT_POS][..., coords.start] = 1
+
+
+def empty_slot_alias(space, zeros, *, ir=None, allow_empty=False):
+    """Allocate alias fields with valid identity quaternions for empty rows when enabled."""
+    alias = {field: zeros(space[field].shape) for field in space.keys() if field != SLOT_CHOICE}
+    if allow_empty:
+        set_empty_slot_pose(alias, ir)
+    return alias
 
 
 def merge_slot_alias(alias, fields, active, *, where=None):

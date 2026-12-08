@@ -4,6 +4,7 @@ from functools import partial
 import numpy as np
 import torch
 
+from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, select_contact_bodies, validate_contact_endpoints
 from unienv_sim.nodes.sensors import normalized_sensor_pose
 from unienv_sim.scene import Pose
 
@@ -145,9 +146,13 @@ def _contact_group(context, element_name, data):
     from isaaclab.utils import instantiate
 
     world = context.world
-    if context.role != "physics" or data.keys() != {"type", "entity", "bodies"}:
+    required = {"type", "entity", "bodies"}
+    if context.role != "physics" or required - data.keys() or data.keys() - (required | {"partner"}):
         raise ValueError("Contact group requires entity and bodies in the physics role")
     entity = data["entity"]
+    partner = contact_partner(entity, data.get("partner"))
+    if partner is not None:
+        validate_contact_endpoints(context.backend, element_name, contact_entity_kinds(world.scene), entity, partner)
     paths = world.sensor_paths(entity)
     if paths is None:
         raise ValueError(f"Contact on {entity!r} requires an ordinary rigid entity")
@@ -160,13 +165,26 @@ def _contact_group(context, element_name, data):
         if not matches:
             raise ValueError(f"Unknown contact body {pattern!r} for {entity!r}")
         selected.update(matches)
+    filtered = partner is not None
+    if filtered:
+        other, names = partner
+        targets = world.sensor_paths(other)
+        names = select_contact_bodies(other, targets, names)
     result = {}
     for name, path in paths.items():
-        if name in selected:
-            if world.uses_kit:
-                world.activate_contact(path)
-            result[name] = world.track_native_sensor(instantiate(ContactSensorCfg(prim_path=path)))
+        if name not in selected:
+            continue
+        filters = [targets[target] for target in names if targets[target] != path] if filtered else []
+        if filtered and not filters:
+            result[name] = None  # no other body can contribute a force on this one
+            continue
+        if world.uses_kit:
+            world.activate_contact(path)
+        # Newton's body expressions resolve to the native counterpart shape
+        # tables; Kit resolves the prim filters in its PhysX tensor view.
+        cfg = ContactSensorCfg(prim_path=path, filter_prim_paths_expr=filters)
+        result[name] = world.track_native_sensor(instantiate(cfg))
     if not world.uses_kit:
-        world._checkpoint_contacts[element_name] = (tuple(result.values()),
+        world._checkpoint_contacts[element_name] = (tuple(result.values()), filtered,
             world._zeros(world.batch_size, len(result), 3))
     return result

@@ -69,7 +69,7 @@ class NewtonCheckpoint(NativeCheckpoint):
                'unloaded': w._unloaded,
                'bindings': {},
                'solver': self.solver,
-               'contacts': {k: saved for k, (_, saved) in w._checkpoint_contacts.items()},
+               'contacts': {k: saved for k, (_, _, saved) in w._checkpoint_contacts.items()},
                'solved_sensors': {k: saved for k, (_, saved) in w._checkpoint_imus.items()},
                'contact_valid': w._valid_contacts}
         for key, binding in w._rigids.items():
@@ -94,8 +94,8 @@ class NewtonCheckpoint(NativeCheckpoint):
         layout.pop('contacts')
         layout.pop('solved_sensors')
         payload = copy(layout)
-        payload['contacts'] = {k: _contact_sample(self.world, k, sensors, rows)
-                               for k, (sensors, _) in self.world._checkpoint_contacts.items()}
+        payload['contacts'] = {k: _contact_sample(self.world, k, sensors, rows, filtered=filtered)
+                               for k, (sensors, filtered, _) in self.world._checkpoint_contacts.items()}
         retained = self.world._checkpoint_contact_rows[rows, None, None]
         payload['solved_sensors'] = {k: torch.where(retained, saved[rows], read(rows))
                                      for k, (read, saved) in self.world._checkpoint_imus.items()}

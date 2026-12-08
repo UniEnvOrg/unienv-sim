@@ -111,6 +111,8 @@ class FuncActuatorTargetNode(_Node):
 
         def read():
             keys = ((f.JOINT_POS, binding.command_field) if action is None else (binding.reference_field,))
+            if binding.rate_limited and action is not None:
+                keys = (*keys, binding.command_field)
             return self._read(world_state, *keys)
 
         if action is not None:

@@ -51,6 +51,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
+            contact_partner_filter=True,
             deformables=kinds, deformable_self_collision=kinds, adapter_rules=_deformable_rules(rtx),
             deformable_attachments=kinds,
             deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),

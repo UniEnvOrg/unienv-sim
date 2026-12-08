@@ -71,6 +71,7 @@ PHYSICS_ROWS = {
     "deformable_one_way": "One-way deformable coupling",
     "particles": "Particles",
     "body_properties_per_env": "Per-env body properties",
+    "contact_partner_filter": "Contact partner filtering (ordinary rigid entities)",
     "derived_sensors": "Derived sensor nodes",
 }
 RENDER_ROWS = {

@@ -198,6 +198,9 @@ def test_isolated_free_robot_is_pinned_only_in_actuator_probe(tmp_path, monkeypa
 
     def capture(scene, **options):
         base_mobility.append(scene.robots[0].fixed_base)
+        # Pinning the root is a scene option, not an IR export: the probe
+        # must keep native stiffness and impedance from the selected source.
+        assert scene.robots[0].asset is asset
         return make_world(scene, **options)
 
     monkeypatch.setattr(sim, 'make_world', capture)

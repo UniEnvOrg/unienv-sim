@@ -34,7 +34,7 @@ BACKEND = BackendSpec(
     "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         _WORLD,
-        PhysicsCapabilities(actuator_kinds=frozenset({"position", "velocity", "effort"}),
+        PhysicsCapabilities(contact_partner_filter=True, actuator_kinds=frozenset({"position", "velocity", "effort"}),
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             adapter_rules=(
                                 ("deformable", "rod", "deformable.rod.axial",

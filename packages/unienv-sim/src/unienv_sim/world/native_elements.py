@@ -1,5 +1,6 @@
 """Resolve native contributions without importing a simulator; materialize them per build."""
 
+from ..errors import UnsupportedError
 from ..plugins.registry import plugin_entries, load_symbol, select_provider
 from ..plugins.spec import NATIVE_ELEMENTS_GROUP
 from ..scene.native import AfterCompile, NativeBuildContext, NativeElement
@@ -63,6 +64,8 @@ def apply_native(world):
             context = NativeBuildContext(world.backend_name, role, world.native, world, owner, variant)
             contribution = NativeElement(element.name, element.backend, element.kind, element.data, element.callback)
             result[element.name] = handler(context, contribution)
+        except UnsupportedError:
+            raise
         except Exception as exc:
             raise ValueError(f"Native element {element.name!r} (owner {owner!r}): {exc}") from exc
     return result

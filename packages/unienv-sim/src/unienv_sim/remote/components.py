@@ -7,15 +7,23 @@ from ..components import BodyProperties, Contact, Deformables, Particles
 class HostedContact(Contact):
     after_reload_priorities = {-50}
 
-    def __init__(self, world, name, entity, bodies=None, *, provider=None):
-        self.world, self.name, self.entity = world, name, entity
+    def __init__(self, world, name, entity, bodies=None, *, provider=None, partner=None):
+        super().__init__(world, name, entity, bodies, partner=partner)
         self.bodies = None if bodies is None else tuple(bodies)
         self._provider = provider
+        if self.partner is not None:
+            # Installed hosted Contact providers may author native build inputs.
+            # This runs the same declaration as the local MuJoCo component.
+            from ..plugins.registry import resolve_component
+
+            cls = resolve_component(world.backend_name, "Contact", impl=provider)
+            cls(world, name, entity, self.bodies, partner=self.partner)
 
     def after_reload(self, *, priority=0, mask=None):
         args = self.entity, self.bodies, self._provider
-        self.observation_space = self.world._call("contact_bind", self.name, *args, mask)
-        self.world._bound_contacts[self.name] = args
+        kwargs = {"partner": self.partner} if self.partner is not None else {}
+        self.observation_space = self.world._call("contact_bind", self.name, *args, mask, **kwargs)
+        self.world._bound_contacts[self.name] = args, kwargs
 
     def get_observation(self, mask=None):
         return self.world._call("contact_read", self.name, mask)
@@ -66,14 +74,15 @@ class HostComponents:
         self.world, self.spec = world, spec
         self.contacts, self.body_properties = {}, {}
 
-    def _new(self, kind, provider, *args):
+    def _new(self, kind, provider, *args, **kwargs):
         _check(self.spec, kind)
         from ..plugins.registry import resolve_component
 
-        return resolve_component(self.spec.name, kind, impl=provider)(self.world, *args)
+        return resolve_component(self.spec.name, kind, impl=provider)(self.world, *args, **kwargs)
 
-    def contact_bind(self, name, entity, bodies, provider, mask):
-        node = self._new("Contact", provider, name, entity, bodies)
+    def contact_bind(self, name, entity, bodies, provider, mask, *, partner=None):
+        kwargs = {"partner": partner} if partner is not None else {}
+        node = self._new("Contact", provider, name, entity, bodies, **kwargs)
         for priority in sorted(node.after_reload_priorities, reverse=True):
             node.after_reload(priority=priority, mask=mask)
         self.contacts[name] = node

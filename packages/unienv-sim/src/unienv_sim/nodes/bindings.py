@@ -14,6 +14,7 @@ from unienv_interface.space import BoxSpace
 
 from ..errors import UnienvSimError
 from ..state import fields as f
+from ._target_rate import limit_target
 
 
 class NotBoundError(UnienvSimError, RuntimeError):
@@ -45,6 +46,7 @@ class ActuatorTargetBinding:
     command_field: str
     reference_field: str
     _map: Any = field(repr=False, compare=False)
+    rate_limited: bool = False
 
     def physical_target(self, action, read_state):
         """Map an action to physical targets using this snapshot and the caller's state."""
@@ -71,8 +73,11 @@ class _ActuatorTargetLayout:
         space = self.space
         inputs["space"] = BoxSpace(backend, low=copy(space.low), high=copy(space.high), shape=space.shape,
                                    dtype=space.dtype, device=device)
+        rate_limited = inputs.get("max_change") is not None
+        if rate_limited:
+            inputs["max_change"] = copy(inputs["max_change"])
         return ActuatorTargetBinding(self.kind, self.columns, inputs["command_field"], inputs["reference"],
-                                     partial(_map_action, **inputs))
+                                     partial(self.mapper.func, **inputs), rate_limited)
 
 
 def _map_action(action, read_state, *, backend, space, device, kind, mode, reference, command_field,
@@ -93,3 +98,10 @@ def _map_action(action, read_state, *, backend, space, device, kind, mode, refer
                 raise ValueError(f"Delta {kind} targets require {reference!r} in state")
             action = base[:, reference_ids] + action
     return backend.clip(action, low, high)
+
+
+def _map_rate_limited_action(action, read_state, *, max_change, **inputs):
+    state = read_state()
+    target = _map_action(action, lambda: state, **inputs)
+    previous = state[inputs["command_field"]][:, inputs["command_ids"]]
+    return limit_target(inputs["backend"], target, previous, max_change)

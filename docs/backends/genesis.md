@@ -104,6 +104,13 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 
 Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_targets=("urdf+glb",)`), so it keeps the declared PBR channels on its rasterizer. An entity-wide `mesh_approximation` request is **mapped** to `FileMorph`: `mesh` disables convexification, `convex_hull` disables decomposition, and `convex_decomposition` decomposes when the hull differs from the mesh. `options={"mesh_collision": {...}}` can supply Genesis's `decompose_object_error_threshold`, `decompose_robot_error_threshold` or a `coacd_options` mapping for the decomposition path. Mixed or partly unspecified requests retain default cooking and report an approximation; the adapter does not change individual geoms through parser internals.
 
+### Physics sharp bits
+
+- **Partner contact with zero-copy disabled.** In `genesis-world==1.5.0`, setting `GS_ENABLE_ZEROCOPY=0`
+  makes even the padded partner query synchronize on CUDA: the fallback copies `n_contacts` to the host
+  before sizing its buffers (`engine/solvers/rigid/collider/collider.py`). Leave zero-copy enabled (the default)
+  to avoid this synchronization. The adapter does not block the opt-out.
+
 ## Rendering
 
 | Variant | Outputs | Materials | Outputs on | Draws with |

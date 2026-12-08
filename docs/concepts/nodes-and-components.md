@@ -53,18 +53,28 @@ A backend can replace a generic node with a native version for speed, registered
 
 ## Components
 
-Contracts are in `unienv_sim.components`, all at version 1.0:
+Contracts are in `unienv_sim.components`:
 
 | Component | Role | Contract |
 | --- | --- | --- |
-| `Contact` | physics | Observation `net_force` (N, B, 3) per selected body, world frame; NaN until the first physics step after a build, reset or state write |
+| `Contact` (1.1) | physics | Observation `net_force` (N, B, 3) per selected body, world frame; NaN until the first physics step after a build, reset or state write |
 | `IMU` | physics | `lin_acc`, `ang_vel`, `quat` of a frame |
 | `BodyProperties` | physics | `get(entity, prop)` / `set(entity, prop, values)` for `mass`, `friction`, `restitution`, per canonical body |
 | `Deformables` | physics | Material parameters of deformable entities at run time |
 | `Particles` | physics | Emitting particles within a fixed capacity |
 | `VisualMaterials` | render | Per-environment material and texture changes |
 
-On `main`, the MuJoCo, MuJoCo Warp and Genesis backends provide `Contact` and `BodyProperties`; no backend provides the others yet. Whether body-property edits may differ per environment is the `body_properties_per_env` capability (MuJoCo: yes, by copying only the edited rows' models). Get a backend's implementation with `resolve_component(backend, kind)`, which imports only the selected class and checks its contract version:
+`Contact(..., partner=("floor", None))` measures only the force exerted by `floor` on the observed bodies.
+Use `("floor", ["base"])` to select exact canonical body names instead of the whole entity. Omit `partner`
+for the total force. The filter binds at build time, does not affect collisions, and does not filter optional
+contact points. A solved pair that does not touch contributes exactly zero; before a solve the sample is NaN.
+The `contact_partner_filter` capability applies to two **distinct ordinary rigid entities**. Every
+adapter rejects a slot or slot choice at either endpoint, regardless of slot mode. This is an
+`adapter_refusal` tracked for T2 grasp tasks, not an upstream engine limitation. See the
+[support matrix](../backends/support-matrix.md) for other solver limits.
+
+Whether body-property edits may differ per environment is the `body_properties_per_env` capability.
+`resolve_component(backend, kind)` imports only the selected implementation and checks its contract version:
 
 ```python
 --8<-- "examples/components.py"
@@ -73,7 +83,7 @@ On `main`, the MuJoCo, MuJoCo Warp and Genesis backends provide `Contact` and `B
 Output:
 
 ```text
-Contact 1.0
+Contact 1.1
 after reset: [[nan nan nan]]
 resting:     [[0.   0.   1.96]]
 mass: [0.2 0.2]

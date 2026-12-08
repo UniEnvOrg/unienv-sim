@@ -181,6 +181,34 @@ class SceneSampler:
             self._runtime_counts[path][ids] += np.uint64(1)
         return result
 
+    def _phase_keys(self, phase, ids, episodes):
+        return _mix(self._seeds[ids] ^ _mix(ids.astype(np.uint64) ^ _field_id(("env",)))
+                    ^ _mix(episodes ^ _field_id(("episode", phase))))
+
+    def _draw_keys(self, scope, mask, phase):
+        ids = mask_ids(mask, self.num_envs)
+        episodes = self._counts[_PHASES[phase], ids]
+        # sample() advances only the selected rows. Nodes read the episode
+        # just sampled, or preview episode zero before the first sample.
+        episodes -= episodes != 0
+        return self._phase_keys(phase, ids, episodes) ^ _field_id(("user_draw", scope))
+
+    def draw(self, dist: Dist, scope: str, mask=None, *, phase: ResampleOn = "reset") -> np.ndarray:
+        """Draw packed distribution values for the selected environments.
+
+        The scope identifies the stream within a phase episode. Repeating a
+        call in that episode returns the same values, independent of other
+        streams or of the mask, and does not advance any counters. Before the
+        first sample of a phase, draws preview that phase's first episode.
+        ``Choice`` returns the selected values, as in scene fields.
+        """
+        keys = self._draw_keys(scope, mask, phase)
+        return _draw(dist, keys, len(keys))
+
+    def uniform(self, scope: str, shape: tuple[int, ...], mask=None, *, phase: ResampleOn = "reset") -> np.ndarray:
+        """Draw a packed ``(n, *shape)`` array of uniforms on ``[0, 1)`` in the phase episode."""
+        return _uniform01(self._draw_keys(scope, mask, phase), shape)
+
     def sample(self, phase: ResampleOn, mask: Optional[np.ndarray] = None) -> SceneSample:
         """Build draws everything; reload also redraws reset fields; reset draws only reset fields."""
         if phase not in _PHASES:
@@ -191,8 +219,7 @@ class SceneSampler:
             return result
         values = result.values
         counter = self._counts[_PHASES[phase]]
-        base = _mix(self._seeds[ids] ^ _mix(ids.astype(np.uint64) ^ _field_id(("env",)))
-                    ^ _mix(counter[ids] ^ _field_id(("episode", phase))))
+        base = self._phase_keys(phase, ids, counter[ids])
         batch_slot_draw = phase == "build" or (phase == "reload" and mask is None)
         batch_base = None
 
