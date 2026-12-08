@@ -59,7 +59,7 @@ sim = ["mujoco==4.1.0"]   # the simulator itself: only where it is hosted
 | Experiments without packaging | `unienv_sim.plugins.register(spec)` at runtime, with the same checks; listed as `unregistered` |
 | Disabling a plugin | `UNIENV_SIM_DISABLE=name,distribution`; nothing from it is imported, not even its spec module |
 
-The core's contract versions on `main` are all `1.0`: `World`, `Renderer`, and one per component kind (`Contact`, `IMU`, `BodyProperties`, `Deformables`, `Particles`, `VisualMaterials`).
+The core uses `Contact` contract `1.1`. `World`, `Renderer`, and the other component contracts (`IMU`, `BodyProperties`, `Deformables`, `Particles`, `VisualMaterials`) are at `1.0`.
 
 ## Inspecting installed plugins
 

@@ -4,6 +4,7 @@ from functools import partial
 import numpy as np
 import torch
 
+from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, select_contact_bodies, validate_contact_endpoints
 from unienv_sim.nodes.sensors import normalized_sensor_pose
 from unienv_sim.scene import Pose
 
@@ -149,6 +150,9 @@ def _contact_group(context, element_name, data):
     if context.role != "physics" or required - data.keys() or data.keys() - (required | {"partner"}):
         raise ValueError("Contact group requires entity and bodies in the physics role")
     entity = data["entity"]
+    partner = contact_partner(entity, data.get("partner"))
+    if partner is not None:
+        validate_contact_endpoints(context.backend, element_name, contact_entity_kinds(world.scene), entity, partner)
     paths = world.sensor_paths(entity)
     if paths is None:
         raise ValueError(f"Contact on {entity!r} requires an ordinary rigid entity")
@@ -161,18 +165,11 @@ def _contact_group(context, element_name, data):
         if not matches:
             raise ValueError(f"Unknown contact body {pattern!r} for {entity!r}")
         selected.update(matches)
-    partner = data.get("partner")
     filtered = partner is not None
     if filtered:
-        from unienv_sim.components.contracts import contact_partner
-
-        other, names = contact_partner(partner)
+        other, names = partner
         targets = world.sensor_paths(other)
-        if targets is None:
-            raise ValueError(f"Contact partner {other!r} requires an ordinary rigid entity")
-        names = tuple(targets) if names is None else names
-        if unknown := set(names) - targets.keys():
-            raise ValueError(f"Unknown contact partner bodies for {other!r}: {sorted(unknown)}")
+        names = select_contact_bodies(other, targets, names)
     result = {}
     for name, path in paths.items():
         if name not in selected:

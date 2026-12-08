@@ -172,9 +172,6 @@ def declare_partner_sensor(world, name, entity, bodies, partner):
     from unienv_sim.components.contracts import refuse_contact_partner
     from unienv_sim.scene import NativeElement
 
-    ordinary = {item.name for item in (*world.scene.robots, *world.scene.objects)}
-    if entity not in ordinary or partner[0] not in ordinary:
-        refuse_contact_partner(world.backend_name, name, "Contact partner needs two ordinary rigid selectors (not slots or deformables)")
     channel = f"_contact_partner_{name.encode().hex()}"
     element = NativeElement(channel, f"{world.backend_name}:physics", "sensor", {
         "type": "partner_net_contact", "entity": entity, "bodies": bodies, "partner": partner,

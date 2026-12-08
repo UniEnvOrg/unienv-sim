@@ -5,7 +5,9 @@ from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import metadata
 from unienv_interface.world import FuncWorldNode
 from unienv_sim.errors import UnienvSimError
-from unienv_sim.components.contracts import contact_partner, refuse_contact_partner
+from unienv_sim.components.contracts import (
+    contact_partner, refuse_contact_partner, select_contact_bodies, validate_contact_endpoints,
+)
 from unienv_sim.assets.exporters.mjcf import (
     DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
 )
@@ -23,7 +25,10 @@ from .functional import put_properties
 def _part(world, entity):
     if entity in world.aliases:
         raise ValueError("mjx: use a qualified slot choice for components on a split slot")
-    return world.entities[entity]
+    try:
+        return world.entities[entity]
+    except KeyError:
+        raise ValueError(f"mjx: unknown rigid entity {entity!r}") from None
 
 
 def _contact_space(world, names, dtype):
@@ -36,7 +41,7 @@ def _contact_space(world, names, dtype):
 def declare_contact(world, entity, bodies=None, *, partner=None):
     """Reserve Warp contact sensors before a functional rollout is compiled."""
     bodies = None if bodies is None else tuple(bodies)
-    partner = contact_partner(partner)
+    partner = contact_partner(entity, partner)
     if not getattr(world, "scene_frozen", True):
         world.bind_on_freeze(lambda backend: backend.declare_contact(entity, bodies, partner=partner))
     else:
@@ -48,18 +53,20 @@ class FuncContact(FuncWorldNode):
 
     def __init__(self, world, name, entity, bodies=None, *, partner=None):
         self.world, self.name = world, name
-        self.partner = contact_partner(partner)
+        self.partner = contact_partner(entity, partner)
+        if self.partner is not None:
+            validate_contact_endpoints("mjx", name, world.contact_entity_kinds, entity, self.partner)
+            other, links = self.partner
+            q = _part(world, other)
+            partner_names = select_contact_bodies(other, q.index.body_names, links)
         p = _part(world, entity)
-        names = p.index.body_names if bodies is None else tuple(bodies)
+        names = select_contact_bodies(entity, p.index.body_names, bodies)
         self.ids = np.asarray([p.index.native_body_ids[p.index.body_names.index(b)] for b in names], dtype=int)
         self.observation_space = _contact_space(world, names, world.model.qpos0.dtype)
         if not world._warp:
             self._net_contact = world._contacts
             if self.partner is not None:
-                other, links = self.partner
-                q = _part(world, other)
-                names = q.index.body_names if links is None else links
-                bids = [q.index.native_body_ids[q.index.body_names.index(b)] for b in names]
+                bids = [q.index.native_body_ids[q.index.body_names.index(b)] for b in partner_names]
                 geoms = jax.device_put(np.isin(world.host_template.geom_bodyid, bids), world.device)
                 self._net_contact = jax.jit(jax.vmap(lambda data: world._net_contact(data, geoms)))
         elif self.partner is not None:

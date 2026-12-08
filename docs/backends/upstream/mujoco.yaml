@@ -196,3 +196,13 @@
   checked_with: {mujoco: '4.1.0'}
   recheck_when: MuJoCo changes contact matching or net-force reduction.
   probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: physics.contact_partner_filter.slots
+  rung: refused
+  fallback: Use distinct ordinary rigid entities as the measured and partner endpoints.
+  reason: >-
+    `adapter_refusal` (`world.contact_partner.slot`): the shared Contact validator does not bind slot aliases
+    or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation.
+    Tracked for T2 grasp tasks, which need pad contact against a slotted object.
+  checked_with: {mujoco: '4.1.0'}
+  recheck_when: The T2 adapters support variant-aware contact partner bindings.
+  probe: null

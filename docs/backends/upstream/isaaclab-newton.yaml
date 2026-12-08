@@ -225,3 +225,13 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: Isaac Lab supports native contact sensors in the coupled Newton solver.
   probe: null
+- feature: physics.contact_partner_filter.slots
+  rung: refused
+  fallback: Use distinct ordinary rigid entities as the measured and partner endpoints.
+  reason: >-
+    `adapter_refusal` (`world.contact_partner.slot`): the shared Contact validator does not bind slot aliases
+    or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation.
+    Tracked for T2 grasp tasks, which need pad contact against a slotted object.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  recheck_when: The T2 adapters support variant-aware contact partner bindings.
+  probe: null

@@ -38,6 +38,8 @@ OUTPUT_RULES = ParityRules("output", (
 ))
 WORLD_RULES = ParityRules("world", (
     ParityRule("world.contact_partner.unsupported", "physics.contact_partner_filter", "refused", "reject unavailable partner filter"),
+    ParityRule("world.contact_partner.slot", "physics.contact_partner_filter.slots", "refused",
+               "reject a slot endpoint until the adapter can bind variants (T2)", refusal_code="adapter_refusal"),
     ParityRule("world.native.batch_checkpoint", "physics.native_batch_checkpoint", "refused", "require whole-batch checkpoint support"),
     ParityRule("world.native.state", "physics.native_state", "refused", "native state unavailable"),
     ParityRule("world.native.binding", "physics.native_binding", "refused", "native binding unavailable"),

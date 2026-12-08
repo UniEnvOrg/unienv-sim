@@ -15,6 +15,7 @@ from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
 from unienv_sim.assets.asset import Assets
+from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, validate_contact_endpoints
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
@@ -209,11 +210,12 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         The stateful Contact component declares its targets automatically.
         A compiled MJX model cannot add sensors without a full reload.
         """
+        partner = contact_partner(entity, partner)
+        if partner is not None:
+            validate_contact_endpoints("mjx", entity, contact_entity_kinds(self.scene), entity, partner)
         if self.impl != "warp":
             return
-        from unienv_sim.components.contracts import contact_partner
-
-        request = (entity, None if bodies is None else tuple(bodies), contact_partner(partner))
+        request = (entity, None if bodies is None else tuple(bodies), partner)
         if self.is_built and request not in self._contact_requests:
             raise UnienvSimError("mjx-warp: declare Contact before compiling the world (or before a full reload)")
         self._contact_requests.add(request)
@@ -247,10 +249,6 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             entity, bodies, partner = request
             if partner is None:
                 continue
-            if entity not in self._ordinary or partner[0] not in self._ordinary:
-                from unienv_sim.components.contracts import refuse_contact_partner
-
-                refuse_contact_partner("mjx", entity, "native Warp partner sensors require ordinary rigid entities")
             sources = contact_body_names(self._ordinary[entity], bodies)
             targets = contact_body_names(self._ordinary[partner[0]], partner[1])
             partner_groups[request] = add_partner_sensors(self._spec, f"mjx_partner_{len(partner_groups)}", sources, targets)
@@ -284,6 +282,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                                            params, self.device, self._substeps, capacity=self._capacity,
                                            flexes=self._flexes, contact_sensors=net_forces,
                                            debug_checks=self._debug_checks)
+        self.func_world.contact_entity_kinds = contact_entity_kinds(self.scene)
         self.func_world.contact_partners = {request: partner_reader(host, groups, self.backend, self.device, self.batch_size)
                                            for request, groups in partner_groups.items()}
         self.func_world.index = self.index

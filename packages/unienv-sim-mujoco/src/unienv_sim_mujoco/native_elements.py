@@ -3,6 +3,7 @@
 from dataclasses import dataclass, replace
 
 import numpy as np
+from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, select_contact_bodies, validate_contact_endpoints
 from unienv_sim.nodes.generic import resolve_names
 from unienv_sim.scene import AfterCompile
 
@@ -60,10 +61,13 @@ def sensor(context, element):
     kind = data.get("type")
     if kind == "partner_net_contact":
         fields(data, required={"type", "entity", "bodies", "partner"})
-        part = part_for(context, data["entity"])
-        other = part_for(context, data["partner"][0])
-        observed = contact_body_names(part, data["bodies"])
-        partners = contact_body_names(other, data["partner"][1])
+        entity = data["entity"]
+        partner = contact_partner(entity, data["partner"])
+        if partner is None:
+            raise ValueError("partner_net_contact requires a partner selector")
+        validate_contact_endpoints(context.backend, element.name, contact_entity_kinds(context.world.scene), entity, partner)
+        observed = contact_body_names(part_for(context, entity), data["bodies"])
+        partners = contact_body_names(part_for(context, partner[0]), partner[1])
         groups = add_partner_sensors(spec, element.name, observed, partners)
         return AfterCompile(lambda world: partner_reader(world.host_model, groups, world.backend, world.device,
                                                         world.batch_size))
@@ -118,10 +122,7 @@ def sensor(context, element):
 
 def contact_body_names(part, names):
     authored = tuple(link.name for link in part.ir.links)
-    names = authored if names is None else names
-    if unknown := set(names) - set(authored):
-        raise ValueError(f"Unknown contact bodies on {part.entity!r}: {sorted(unknown)}")
-    return tuple(part.body_name(name) for name in names)
+    return tuple(part.body_name(name) for name in select_contact_bodies(part.entity, authored, names))
 
 
 def add_partner_sensors(spec, prefix, observed, partners):

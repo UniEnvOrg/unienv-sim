@@ -68,9 +68,10 @@ Contracts are in `unienv_sim.components`:
 Use `("floor", ["base"])` to select exact canonical body names instead of the whole entity. Omit `partner`
 for the total force. The filter binds at build time, does not affect collisions, and does not filter optional
 contact points. A solved pair that does not touch contributes exactly zero; before a solve the sample is NaN.
-The `contact_partner_filter` capability describes rigid partner support; check the
-[support matrix](../backends/support-matrix.md) for solver and selector limits. Filtered native declarations
-in this release bind ordinary rigid entities, not deformable or slot-choice selectors.
+The `contact_partner_filter` capability applies to two **distinct ordinary rigid entities**. Every
+adapter rejects a slot or slot choice at either endpoint, regardless of slot mode. This is an
+`adapter_refusal` tracked for T2 grasp tasks, not an upstream engine limitation. See the
+[support matrix](../backends/support-matrix.md) for other solver limits.
 
 Whether body-property edits may differ per environment is the `body_properties_per_env` capability.
 `resolve_component(backend, kind)` imports only the selected implementation and checks its contract version:

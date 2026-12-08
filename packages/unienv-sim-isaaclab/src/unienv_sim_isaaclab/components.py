@@ -18,12 +18,6 @@ class Contact(ContactContract):
 
     def __init__(self, world, name, entity, bodies=None, *, partner=None):
         super().__init__(world, name, entity, bodies, partner=partner)
-        if self.partner is not None:
-            from unienv_sim.components.contracts import refuse_contact_partner
-
-            ordinary = {item.name for item in (*world.scene.robots, *world.scene.objects)}
-            if entity not in ordinary or self.partner[0] not in ordinary:
-                refuse_contact_partner(world.backend_name, name, "Contact partner requires ordinary rigid entities")
         selectors = (bodies,) if isinstance(bodies, str) else None if bodies is None else list(bodies)
         self._element = native_sensor_prefix(name) + "contact"
         fields = {"type": "contact_group", "entity": entity, "bodies": selectors}

@@ -12,6 +12,7 @@ from scipy.spatial.transform import Rotation
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim.components.contracts import Contact as ContactContract, BodyProperties as BodyPropertiesContract
+from unienv_sim.components.contracts import refuse_contact_partner, select_contact_bodies
 from unienv_sim.scene import NativeElement
 from unienv_sim.state.layout import slot_asset_key
 from unienv_sim.assets.runtime_overrides import checked_draw, inertia_tensor
@@ -42,14 +43,9 @@ class Contact(ContactContract):
 
     def __init__(self, world, name, entity, bodies=None, *, points=0, native_force=False, partner=None):
         super().__init__(world, name, entity, bodies, partner=partner)
-        if self.partner is not None:
-            from unienv_sim.components.contracts import refuse_contact_partner
-
-            ordinary = {item.name for item in (*world.scene.robots, *world.scene.objects)}
-            if entity not in ordinary or self.partner[0] not in ordinary:
-                refuse_contact_partner(world.backend_name, name, "Genesis partner filtering requires ordinary rigid entities")
-            if native_force:
-                refuse_contact_partner(world.backend_name, name, "Genesis ContactForce sensor does not support a counterpart; omit native_force")
+        if self.partner is not None and native_force:
+            refuse_contact_partner(world.backend_name, name,
+                                   "Genesis ContactForce uses an unpadded contact query that synchronizes on CUDA; omit native_force")
         if type(points) is not int or points < 0:
             raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
         self.max_points = points
@@ -88,7 +84,7 @@ class Contact(ContactContract):
             self._contact_bind = self.world._rigids[self.entity]
             self._partner_bind = self.world._rigids[other]
             other_names = self.world.index[other].body_names
-            other_ids = range(len(other_names)) if bodies is None else [other_names.index(b) for b in bodies]
+            other_ids = [other_names.index(b) for b in select_contact_bodies(other, other_names, bodies)]
             self._partner_links = self.backend.asarray([self._partner_bind.links[i].idx for i in other_ids],
                                                        dtype=self.backend.int32, device=self.device)
         dtype = self.world.state_space[self.entity]["root_pose"].dtype

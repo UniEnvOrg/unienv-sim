@@ -35,8 +35,8 @@ def add_net_contact_sensors(spec, body_names, capacity, *, constraints=512):
 
 
 def size_contact_sensors(spec, capacity, constraints):
-    # Any row may use the entire global buffer. A contact needs at least one
-    # solver constraint to exert force; njmax bounds useful matches per sensor.
+    # Allow one row to draw on the global contact allocation, capped by the
+    # constraint capacity. Under solver overflow, candidate matches can exceed it.
     matches = min(capacity, constraints)
     limit = spec.numeric("contact_sensor_maxmatch")
     if limit is None:
