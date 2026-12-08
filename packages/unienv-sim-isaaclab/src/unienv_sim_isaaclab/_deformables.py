@@ -236,17 +236,6 @@ def author_attachments(world, spec, cfg):
                 refuse(world.backend_name, spec, "attachment", "needs the registered OmniPhysicsVtxXformAttachment schema")
 
 
-def filter_deformable_clones(world):
-    """Use Isaac Lab's authored PhysX scene route: USD clones + env groups."""
-    from isaaclab.cloner import filter_collisions
-
-    from ._visual_mirror import ENV
-
-    if world.batch_size > 1:
-        filter_collisions(world.native.stage, world.native.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
-                          [ENV.format(row) for row in range(world.batch_size)])
-
-
 def author_render_mesh(world, spec, index, rest=None):
     from isaaclab.sim.spawners.materials import PreviewSurfaceCfg
     from isaaclab.sim.utils import bind_visual_material

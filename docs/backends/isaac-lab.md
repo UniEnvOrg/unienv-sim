@@ -57,12 +57,6 @@ dynamics across solvers.
   Native PhysX replication does not copy these deformables;
   the adapter uses USD clones plus one inverted collision group per environment, as the
   authored PhysX Lift tasks do. Portable intra-asset exclusions remain per-shape pairs.
-  A verbatim native USD asset with its own collision groups is refused in a
-  batched deformable scene rather than rewriting those group policies. The
-  [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering)
-  describes how an inverted graph changes pair eligibility. The installed Lab
-  3.0.0 cloner sets inversion scene-wide and authors a separate group for every
-  environment; it does not preserve independently authored group graphs.
   The adapter sizes the broadphase buffer quadratically in total deformables,
   adds local-pair headroom, rounds up to a power of two, and retains the native
   default as a floor. At 1,024 clones with 1–4 cloths each, low-buffer PhysX
@@ -243,6 +237,17 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 | Newton rod | `stretch_stiffness=20000,1000,1000000`, `bend_stiffness=20000,100,1000000`; [MuJoCo cantilever report](../design/data/isaac-deformables/isaaclab-newton-rod.json) |
 
 ## Kit / PhysX parity
+
+- **Clone collision isolation (mapped):** Kit parses the authored USD clones
+  and uses one inverted collision group per environment. This also avoids
+  a failure observed in Isaac Sim 6.2: after closing a tiled RTX stage,
+  opening a new stage with native PhysX replication and two groups on the
+  same collider could disable within-environment contact. Portable asset
+  exclusions use `PhysicsFilteredPairsAPI`. Verbatim USD with its own group
+  graph is refused when batched; use a single environment or express the
+  exclusions in portable IR. The [Omni Physics collision-group guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering)
+  explains inversion, and the installed Isaac Lab 3.0.0 `filter_collisions`
+  sets it for the whole scene.
 
 - **Lighting (mapped):** the RTX camera partition token also isolates direct
   lights. Distant and sphere lights were tested with a masked edit to one

@@ -75,6 +75,7 @@ PHYSICS_ROWS = {
 }
 RENDER_ROWS = {
     "outputs": "Camera outputs",
+    "depth_normals": "Geometric normals derived from depth",
     "seg_levels": "Segmentation levels",
     "batched": "Batched cameras",
     "pbr": "PBR materials (summary)",

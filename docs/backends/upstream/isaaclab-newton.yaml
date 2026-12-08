@@ -1,7 +1,7 @@
 - feature: contact.rigid_restitution
   rung: approximated
   fallback: Translate per-shape restitution to MuJoCo `solref` damping; use PhysX if the native coefficient is required.
-  reason: SolverMuJoCo ignores Newton's restitution scalar. Isaac Lab 3.0.0 `MujocoCollisionCfg` authors explicit `mjc:solref`; masked runtime edits use Newton 1.6.1 custom shape attributes through the public ArticulationView in `_upstream.py`. A drop probe measured 0.420 m/s after a masked 0.9 request, versus 0.159 m/s in the zero-restitution clone.
+  reason: The Newton 1.6.1 SolverMuJoCo reference lists `shape_material_restitution` as unsupported. The Isaac Lab 3.0.0 schema reference and installed `MujocoCollisionCfg` author explicit `mjc:solref`; masked runtime edits use Newton 1.6.1 custom shape attributes through the public ArticulationView in `_upstream.py`. A drop probe measured 0.420 m/s after a masked 0.9 request, versus 0.159 m/s in the zero-restitution clone.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: The explicit-solref RAW mode or ModelFlags notification changes, or SolverMuJoCo consumes the native restitution scalar and passes a drop probe.
   probe: test_isaaclab.py::test_newton_solref_restitution_rebound
@@ -15,7 +15,7 @@
 - feature: joint.internal_floating
   rung: approximated
   fallback: Use a six-axis D6 internally and expose canonical translation, quaternion and twist.
-  reason: Native FREE joints are top-level only. Intrinsic XYZ Euler coordinates under a parent reproduce floating forward kinematics, but lose one independent angular-velocity direction at gimbal lock.
+  reason: Newton 1.6.1 documents FREE as root-only and D6 with three linear and three angular axes. The installed Newton USD importer and SolverMuJoCo compile the six-axis D6 under a parent in an intrinsic XYZ chart, which loses one independent angular-velocity direction at gimbal lock.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: SolverMuJoCo supports an internal quaternion-based joint with all six independent velocities.
   probe: test_isaaclab.py::test_newton_internal_floating_d6
@@ -180,7 +180,7 @@
 - feature: lighting.warp.shadows
   rung: dropped
   fallback: Use RTX for portable cast shadows; Warp retains the per-env Lambertian lighting without occlusion.
-  reason: The Isaac Lab v3.0.0 renderer API and installed NewtonWarpRendererCfg expose enable_shadows for the one native default directional light. The v3.0.0 release notes do not document per-clone light sets, and the installed Newton 1.6.1 sensor exposes no public per-light/per-clone visibility pass for the adapter's independent sampled and masked light rigs.
+  reason: The Isaac Lab v3.0.0 renderer API and installed NewtonWarpRendererCfg expose enable_shadows for the one native default directional light. The v3.0.0 release notes do not document per-clone light sets. The installed Newton 1.6.1 API shares that light across worlds and returns a shaded image with a 30% shadow floor, not per-light visibility that the adapter could combine with masked directions and portable light intensities.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The Warp camera exposes a light visibility pass for independent clone light directions or a public per-clone multi-light scene.
   probe: test_isaaclab.py::test_warp_masked_light_edit_keeps_neighbor_pixels

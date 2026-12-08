@@ -61,6 +61,11 @@ def test_normal_in_camera_frame(isaac_backend, isaac_world):
     np.testing.assert_allclose(normal[0, 32, 32], [0, 0, -1], atol=.015)
     assert np.isnan(normal[0, 0, 0]).all()
     np.testing.assert_allclose(host(images["depth"])[0, 32, 32], .91, atol=.001)
+    if backend == "isaaclab":
+        # A rendered Kit stage used to leave later replicated stages with
+        # disabled same-clone contacts. Exercise the sequence in one process.
+        world.close()
+        _assert_fixed_box_teleport_moves_collision(backend, isaac_world)
 
 
 @pytest.mark.parametrize("split", [False, True])
@@ -103,7 +108,10 @@ def test_overlapping_clones_do_not_collide(isaac_backend, isaac_world):
 
 @pytest.mark.gpu
 def test_fixed_box_teleport_moves_collision(isaac_backend, isaac_world):
-    backend = isaac_backend
+    _assert_fixed_box_teleport_moves_collision(isaac_backend, isaac_world)
+
+
+def _assert_fixed_box_teleport_moves_collision(backend, isaac_world):
     from unienv_sim import ObjectSpec, Pose, SceneSpec
     from unienv_sim.conformance.scenes import asset, host, initialize
 
@@ -122,6 +130,31 @@ def test_fixed_box_teleport_moves_collision(isaac_backend, isaac_world):
     np.testing.assert_allclose(host(settled["support"]["root_twist"]), 0.)
     z = host(settled["drop"]["root_pose"])[:, 2]
     assert .16 < z[0] < .24 and z[1] < -.5, z
+
+
+@pytest.mark.gpu
+@pytest.mark.kit
+def test_kit_verbatim_collision_groups_refused_when_batched(tmp_path, isaac_backend, isaac_world):
+    from unienv_sim import Asset, ObjectSpec, SelectionError, SceneSpec
+    from unienv_sim.assets.exporters.usd import USDExporter
+    from unienv_sim.conformance.scenes import asset, initialize
+    from unienv_sim_isaaclab._runtime import prepare_kit_assets
+
+    prepare_kit_assets()
+    from pxr import Usd, UsdPhysics
+
+    path = USDExporter().export(asset("box.urdf").ir, tmp_path, role="physics").path
+    stage = Usd.Stage.Open(str(path))
+    collider = next(p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI))
+    group = UsdPhysics.CollisionGroup.Define(stage, "/World/AuthoredGroup")
+    group.GetCollidersCollectionAPI().CreateIncludesRel().SetTargets([collider.GetPath()])
+    stage.GetRootLayer().Save()
+    model = Asset.load({"*": path, "isaaclab:physics": path})
+    scene = SceneSpec(.02, objects=[ObjectSpec("support", model, fixed=True)])
+    with pytest.raises(SelectionError, match="cannot preserve native USD collision groups") as exc:
+        initialize(isaac_world(scene, physics=isaac_backend, num_envs=2))
+    assert exc.value.items[0].rule_id == "physics.isaac.clone_groups.unsupported"
+    initialize(isaac_world(scene, physics=isaac_backend, num_envs=1))
 
 
 @pytest.mark.gpu
@@ -469,7 +502,7 @@ def test_warp_masked_light_edit_keeps_neighbor_pixels(tmp_path, isaac_backend, i
                       cameras=[CameraSpec("camera", (32, 32), Intrinsics(32., 32., 16., 16.),
                                           pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs={"rgb": None})],
                       lighting=Lighting(dome=None, lights=[DistantLight("sun", illuminance=450., angle=0.,
-                                                                        cast_shadows=False)]))
+                                                                        cast_shadows=True)]))
     world = isaac_world(scene, physics="isaaclab-newton", num_envs=2)
     initialize(world)
     pipe = world.render_pipeline
@@ -478,6 +511,8 @@ def test_warp_masked_light_edit_keeps_neighbor_pixels(tmp_path, isaac_backend, i
     after = host(pipe.render(["camera"])["camera"]["rgb"])
     np.testing.assert_array_equal(after[0], before[0])
     assert after[1, 15:17, 15:17].mean() > before[1, 15:17, 15:17].mean() + 20
+    assert any(row["rule_id"] == "lighting.shadows" and row["category"] == "dropped"
+               for row in pipe.output_metadata("camera", "rgb")["fallbacks"])
 
 
 @pytest.mark.gpu
@@ -1433,7 +1468,7 @@ def test_rtx_textured_card_channels(tmp_path, isaac_backend, isaac_world, channe
         objects.append(ObjectSpec(f"card{i}", Asset(AssetIR(f"card{i}", "card", (link,))),
                                   Pose(((-1 if not i else 1) * .53, 0, 0)), fixed=True))
     camera = CameraSpec("camera", (96, 96), Intrinsics(96, 96, 48, 48), pose=Pose((0, 0, 2.5), (0, 1, 0, 0)),
-                        outputs={"rgb": None})
+                        outputs={"rgb": None, "normals": None} if normal else {"rgb": None})
     lights = ([DistantLight("right", pose=Pose(quat=(.8660254, 0, .5, 0)), illuminance=2300., cast_shadows=False),
                DistantLight("left", pose=Pose(quat=(.8660254, 0, -.5, 0)), illuminance=0., cast_shadows=False)] if normal
               else [DistantLight("key", illuminance=1500., cast_shadows=False)])
@@ -1451,6 +1486,8 @@ def test_rtx_textured_card_channels(tmp_path, isaac_backend, isaac_world, channe
         pipe.set_light("left", illuminance=2300.)
         pipe.set_light("right", illuminance=0.)
         second = render()
+        normals = host(pipe.render(["camera"])["camera"]["normals"])
+        np.testing.assert_allclose(normals[0, 48, [27, 69]], [[0., 0., -1.]] * 2, atol=.015)
         print(f"Normal map, opposite lights: {first}, {second}")
         assert abs(first[0] - first[1]) > 35
         assert abs(second[0] - second[1]) > 35

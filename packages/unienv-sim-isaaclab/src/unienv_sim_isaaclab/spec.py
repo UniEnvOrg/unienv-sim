@@ -88,8 +88,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           depth_normals=rtx, material_alpha_test=rtx,
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
-                          outputs=frozenset({"rgb", "depth", "seg_entity", "seg_link", "seg_visual", "seg_class"}
-                                           | {"normals"}),
+                          outputs=frozenset({"rgb", "depth", "normals", "seg_entity", "seg_link", "seg_visual", "seg_class"}),
                           seg_levels=frozenset({"entity", "link", "visual"})),
                           ("usd",), graphics_setup="unienv_sim.plugins.torch_cuda:configure_cuda_graphics",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ())),

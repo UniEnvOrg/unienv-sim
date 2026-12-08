@@ -22,7 +22,7 @@
 - feature: joint.fixed_tendon.limits
   rung: approximated
   fallback: Map the range to PhysX position limits with a limit stiffness of 500, not a hard projection.
-  reason: The public Articulation position-limit and limit-stiffness setters, followed by the fixed-tendon property write, produce a penalty force outside both bounds.
+  reason: The Isaac Lab 3.0.0 PhysX Articulation API documents the position-limit and limit-stiffness setters. The installed articulation.py exposes a separate fixed-tendon property flush, and the probe measures a penalty force outside both bounds.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The native fixed-tendon tensor writers change or PhysX exposes hard length constraints.
   probe: test_isaaclab.py::test_physx_fixed_tendon_soft_limit
@@ -57,7 +57,7 @@
 - feature: render.rtx.geometric_normals
   rung: approximated
   fallback: Reconstruct camera-space normals from the native batched depth buffer.
-  reason: Replicator's normals annotator returns shading normals (which can include normal maps), not the portable geometric output. Depth differentiation is less reliable at discontinuities.
+  reason: The Isaac Lab 3.0.0 renderer guide describes the RTX surface-normal output but does not guarantee unperturbed geometric normals. Installed Isaac Sim 6.2 Replicator reads the RTX normal buffer, which can include normal-map perturbation. Differentiating depth leaves the geometric output independent of the material but is less reliable at discontinuities.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: Replicator exposes geometric, non-normal-map surface normals.
   probe: test_render.py::test_geometric_normals
@@ -139,13 +139,20 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The public API reports capacity diagnostics and cloth instance limits or no longer overflows before clone filters apply.
   probe: test_isaac_native_options.py::test_kit_clone_pair_budget_refuses
-- feature: deformable.native_usd_clone_groups
+- feature: physics.clone_isolation
+  rung: mapped
+  fallback: Use USD cloning with one inverted group per environment; lower portable intra-asset group exclusions to shape pairs.
+  reason: The Isaac Lab 3.0.0 InteractiveScene PhysX path documents scene-level filtering. The installed PhysX cloner skips PhysicsCollisionGroup objects during native replication. In Isaac Sim 6.2, after rendering a tiled RTX frame, the next replicated scene with duplicate groups lost within-clone contact. USD clones with a single group preserve contact and clone isolation.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: Native PhysX replication supports collision groups and preserves same-clone contact after reopening a rendered stage.
+  probe: test_isaaclab.py::test_normal_in_camera_frame
+- feature: physics.native_usd_clone_groups
   rung: refused
   fallback: Use one environment, or express asset-local exclusions in portable IR so they can be lowered to shape pairs.
   reason: The Omni Physics collision guide documents opt-in versus opt-out group behaviours. The installed Isaac Lab 3.0.0 cloner enables inversion scene-wide and assigns an environment group to each collider, so a separate authored group graph is not preserved by this path.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The public cloner offers env-local filtering that preserves arbitrary native USD group rules.
-  probe: null
+  probe: test_isaaclab.py::test_kit_verbatim_collision_groups_refused_when_batched
 - feature: deformable.physx_mesh_audit
   rung: exact
   fallback: Compare the authored ID space against the PhysX asset's public tensor view of its rest, simulation and collision meshes; reject a mismatch.

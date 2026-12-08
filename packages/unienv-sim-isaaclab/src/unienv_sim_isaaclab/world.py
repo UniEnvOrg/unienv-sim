@@ -23,7 +23,7 @@ from unienv_sim.world.index import EntityIndex
 from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
-                           author_render_mesh, filter_deformable_clones, write_render_meshes)
+                           author_render_mesh, write_render_meshes)
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch
@@ -316,7 +316,7 @@ class IsaacWorld(SimWorld, Renderer):
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         links, joints, mapped_restitution = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=not self.uses_kit,
-            isolate_clones=bool(self.uses_kit and self.scene.deformables and self.batch_size > 1),
+            isolate_clones=self.uses_kit and self.batch_size > 1,
             overrides=self.physics_plan.override_bindings.get(name, ()))
         self._restitution[name] = mapped_restitution, "restitution" in values
         articulated = bool(joints)
@@ -430,11 +430,6 @@ class IsaacWorld(SimWorld, Renderer):
         # The Newton cloner imports only the prototype, then replicates native bodies.
         usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
         self._clone_plan = plan
-        if self.uses_kit and self.batch_size > 1 and self._entries and not self._soft_cfgs:
-            from isaaclab.cloner import filter_collisions
-
-            filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
-                              [_ENV.format(i) for i in range(self.batch_size)])
 
     def compile(self):
         try:
@@ -449,9 +444,16 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.cloner import replicate
 
         # Build-scoped native contributions have now registered their Newton sites.
-        replicate(self._clone_plan, replicate_physics=not (self.uses_kit and self._soft_cfgs))
+        # Kit already has USD clones. Parse them with a single inverted group per
+        # environment: native replication skips collision groups and has lost
+        # within-clone contacts after a preceding RTX stage in Isaac Sim 6.2.
+        replicate(self._clone_plan, replicate_physics=not self.uses_kit)
+        if self.uses_kit and self.batch_size > 1 and (self._entries or self._soft_cfgs):
+            from isaaclab.cloner import filter_collisions
+
+            filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
+                              [_ENV.format(i) for i in range(self.batch_size)])
         if self.uses_kit and self._soft_cfgs:
-            filter_deformable_clones(self)
             for spec in self.scene.deformables:
                 if spec.attachments:
                     author_attachments(self, spec, self._soft_cfgs[spec.name])
