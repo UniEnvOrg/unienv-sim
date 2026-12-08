@@ -4,7 +4,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from unienv_sim import PhysicsSpec, Pose, make_env, make_world
+from unienv_sim import NativeStateMismatch, PhysicsSpec, Pose, Uniform, make_env, make_world
 from unienv_sim.errors import UnsupportedError
 from unienv_sim.nodes import IMUNode
 from unienv_sim.plugins import resolve_component
@@ -15,11 +15,12 @@ from .scenes import arm_scene, contact_scene, host
 
 
 def main(mode, path, device):
-    scene = replace(contact_scene(), robots=arm_scene().robots)
+    arm = replace(arm_scene().robots[0], base_pose=Uniform(Pose((0., 0., .5)), Pose((.09, 0., .5))))
+    scene = replace(contact_scene(), robots=[arm])
     if mode == "different_model":
         scene = replace(scene, physics=PhysicsSpec(gravity=(0., 0., -8.)))
     if mode == "different_mount":
-        scene = replace(scene, robots=[replace(scene.robots[0], base_pose=Pose((4., 0., 0.)))])
+        scene = replace(scene, robots=[replace(scene.robots[0], fixed_base=False)])
     source = mode == "capture"
     size = 3 if mode == "different_batch" else 2
     world = make_world(scene, physics="genesis", device=device, num_envs=size, seed=41 if source else 19)
@@ -90,6 +91,19 @@ def main(mode, path, device):
             raise AssertionError("Genesis accepted a foreign layout token")
         assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
         token[0, 0] ^= 1
+        rigid = data["native"][f.NATIVE]["genesis"]["batch"]["scene"]["solvers"]["RigidSolver"]
+        for field, corrupt in (("rigid_info.qpos", np.nan), ("dyn_info.links.inertial_mass", -1.)):
+            leaf = rigid[field]
+            old = leaf.flat[-1].copy()
+            leaf.flat[-1] = corrupt
+            try:
+                world.write_native_state(data["native"])
+            except NativeStateMismatch as exc:
+                assert exc.reason == "values" and exc.path.endswith(field)
+            else:
+                raise AssertionError(f"Genesis accepted invalid {field}")
+            assert all(v.tobytes() == before[k].tobytes() for k, v in _flatten(world.state()))
+            leaf.flat[-1] = old
         world.write_native_state(data["native"])
         for label in ("current", *(f"step_{i}" for i in range(8))):
             want = dict(_flatten(data[label]))

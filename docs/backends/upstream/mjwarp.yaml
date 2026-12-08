@@ -79,4 +79,4 @@
     and simulation guide likewise distinguish persistent sleep data from integration state.
   checked_with: {mujoco: '4.0.1', mujoco-warp: '4.0.1'}
   recheck_when: A portable sleeping checkpoint layout is verified.
-  probe: null
+  probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping

@@ -85,8 +85,8 @@ def test_contact_force_sign_and_world_frame_on_tilted_plane():
                  ObjectSpec("box", asset("box.urdf"), pose=Pose(tuple(.12*normal), quat))])
     world = make_world(scene, physics="mujoco")
     contact = resolve_component("mujoco", "Contact")
-    box = contact(world, "box_touch", "box")
-    plane = contact(world, "plane_touch", "floor")
+    box = contact(world, "box_touch", "box", native_force=True)
+    plane = contact(world, "plane_touch", "floor", native_force=True)
     env = make_env(world, [box, plane])
     try:
         env.reset()

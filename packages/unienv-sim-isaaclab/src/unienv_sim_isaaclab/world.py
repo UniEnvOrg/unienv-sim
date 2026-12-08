@@ -295,6 +295,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._native_asset_digests = {}
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._checkpoint_contacts = {}
+        self._checkpoint_imus = {}
         self._checkpoint_contact_rows = torch.zeros_like(self._valid_contacts)
 
     def _scale_asset(self, handle, scale, name):

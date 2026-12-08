@@ -84,11 +84,11 @@
   probe: test_checkpoint.py::test_native_checkpoint_cross_process
 - feature: sensor.contact.dense_net_force
   rung: mapped
-  fallback: Use one native netforce contact sensor per selected ordinary rigid body; invert its direction to report the force on the body.
+  fallback: Opt into one native netforce contact sensor per selected ordinary rigid body with native_force=True; invert its direction to report the force on the body.
   reason: >-
     The [MuJoCo 4.0.1 contact sensor](https://mujoco.readthedocs.io/en/4.0.1/XMLreference.html#sensor-contact) documents the netforce world-frame reduction and body1/body2 direction.
     Installed 4.0.1 MjSpec parses the selector and reduction; Batch exposes the result through dense sensordata, so native capture need not read the ragged contact arena.
-    Slots, flex and post-build bindings without a compiled sensor continue to use the existing ragged reducer.
+    The default uses the existing lazy ragged reducer and does not add work to step. Slots, flex and post-build bindings also use it.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: The public Batch API can bind ragged contacts or the contact sensor's matching semantics change.
   probe: test_native_contract.py::test_contact_force_sign_and_world_frame_on_tilted_plane
@@ -104,4 +104,4 @@
     do not introduce a portable packed snapshot of either resource.
   checked_with: {mujoco: '4.0.1'}
   recheck_when: MuJoCo documents a transferable fixed-size checkpoint for plugins and sleeping trees.
-  probe: test_checkpoint.py::test_native_checkpoint_branch
+  probe: test_checkpoint.py::test_native_checkpoint_refuses_sleeping

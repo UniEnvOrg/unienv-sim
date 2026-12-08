@@ -138,13 +138,17 @@
   rung: refused
   fallback: Record L0/L1 with StateReplay, or capture on a backend that exposes a native checkpoint.
   reason: >-
-    Isaac Sim 6.2.0.0 ships omni.physics.tensors 110.4.4: installed api.py exposes ArticulationView/RigidBodyView setters for state
-    and targets and RigidContactView contact getters, but no contact-history or warm-start setters.
-    The [Omniverse tensor API](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/latest/extensions/runtime/source/omni.physics.tensors/docs/api/python.html),
-    [PhysX GitHub releases](https://github.com/NVIDIA-Omniverse/PhysX/releases), and
-    [Isaac Sim release notes](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/overview/release_notes.html)
-    document no public tensor checkpoint. In the fresh-process contact probe, L1 restored bitwise but a recorded 19.62 N
-    contact sample was unavailable until step, and subsequent linear velocity differed by up to 2.06e-6 m/s.
+    Installed Isaac Sim 6.2.0.0 omni.physics.tensors 110.4.4 (omni/physics/tensors/api.py) exposes state and target
+    setters and contact getters but no replayable solver/contact memory. The 110.4.4 omni.physx _physx.pyi exposes
+    save_scene_to_repx, an export, not a live tensor restore. The [PhysX serialization guide](https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/Serialization.html)
+    also excludes serialization while simulation is running. Isaac Lab 3.0.0 InteractiveScene.get_state/reset_to carry
+    public state/targets only. The [Omniverse tensor method list](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/latest/extensions/runtime/source/omni.physics.tensors/docs/api/python.html),
+    [PhysX releases](https://github.com/NVIDIA-Omniverse/PhysX/releases), [Isaac Lab 3.0.0 changelog](https://github.com/isaac-sim/IsaacLab/blob/v3.0.0/source/isaaclab/docs/CHANGELOG.rst)
+    and [Isaac Sim 6.2 release notes](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/overview/release_notes.html)
+    do not add a supported checkpoint. L0/L1 matched within 2e-7 in the contact probe. Its 19.62 N contact can be
+    observed after a solve; portable writes mark it invalid until then. The observed 2.06e-6 m/s next-step difference
+    is descriptive, not isolated solver-memory error. Newton's approximated L2 retains actual warm-start memory;
+    adding a saved contact observation to Kit L1 would not meet that bar.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: A supported same-model PhysX tensor checkpoint includes solver and contact history.
   probe: test_isaaclab.py::test_native_state_public_restore

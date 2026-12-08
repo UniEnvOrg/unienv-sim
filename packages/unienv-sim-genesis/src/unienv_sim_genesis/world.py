@@ -288,7 +288,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             self._finish_render_only(sample)
 
     def _add_rigid_entities(self, sample, physics_assets, visual_assets, folder):
-        self._checkpoint_build_poses = {}
         for i, (key, spec, values, owner) in enumerate(self._iter_entities(sample)):
             handle = physics_assets[key]
             restitution = _restitution(key, spec)
@@ -298,7 +297,6 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
             visual = visual_assets[key] if self._cameras and self._cameras.variants else None
             scale = self.built_asset_scales[key]
             pose = values.get("base_pose", values.get("pose"))[0]
-            self._checkpoint_build_poses[key] = tuple(float(value) for value in pose)
             fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
             name = slot_entity(owner, spec.name) if owner else key
             native = add_plane(self._scene, name, ir, visual.ir if visual is not None else None,

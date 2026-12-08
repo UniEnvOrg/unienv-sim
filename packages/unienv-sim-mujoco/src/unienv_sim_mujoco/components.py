@@ -16,10 +16,10 @@ from .contacts import (
 
 
 class Contact(FamilyContact):
-    def __init__(self, world, name, entity, bodies=None):
+    def __init__(self, world, name, entity, bodies=None, *, native_force=False):
         super().__init__(world, name, entity, bodies)
         self._channel = f"_contact_{name.encode().hex()}"
-        if world.scene_frozen or world.scene.deformables:
+        if not native_force or world.scene_frozen or world.scene.deformables:
             return
         if not any(spec.name == entity for spec in (*world.scene.robots, *world.scene.objects)):
             return

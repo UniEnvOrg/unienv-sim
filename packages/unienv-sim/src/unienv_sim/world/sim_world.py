@@ -305,6 +305,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def _finish_build(self, *, full=True):
         self._compiled = True
+        if full:
+            self._native_build_generation = object()
         items = self._record_build_decisions(full=full)
         self._parity.status = "built"
         return items

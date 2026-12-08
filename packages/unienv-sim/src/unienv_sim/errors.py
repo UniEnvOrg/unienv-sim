@@ -11,6 +11,15 @@ class UnienvSimError(Exception):
     """Base for runtime-specific errors; input validation also uses built-in exceptions."""
 
 
+class NativeStateMismatch(UnienvSimError, ValueError):
+    """A native packet does not match the destination or contains invalid values."""
+
+    def __init__(self, reason, message, *, path=None):
+        super().__init__(message)
+        self.reason = reason
+        self.path = path
+
+
 class SelectionError(UnienvSimError, ValueError):
     """No option can be used, with the refused decisions available for reporting."""
 

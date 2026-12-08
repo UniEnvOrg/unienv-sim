@@ -119,6 +119,61 @@ def test_native_checkpoint_branch(create_world, sim_backend, physics):
     assert np.max(np.abs(host(world.state()["arm"][f.JOINT_VEL]) - expected_velocity)) > 1e-6
 
 
+def test_native_checkpoint_refuses_sleeping(create_world, sim_backend):
+    if sim_backend not in {"mujoco", "mjwarp"}:
+        pytest.skip("MuJoCo-family sleeping checkpoint refusal")
+    from unienv_sim.errors import UnsupportedError
+
+    world = initialize(create_world(arm_scene(), num_envs=2, options={"option": {"enableflags": ["sleep"]}}))
+    with pytest.raises(UnsupportedError, match="sleeping") as refused:
+        world.native_state()
+    assert refused.value.items[0].rule_id == "world.native.state"
+
+
+def test_mjwarp_native_checkpoint_fingerprints_capacity(create_world, sim_backend):
+    if sim_backend != "mjwarp":
+        pytest.skip("MJWarp capacity options")
+    from unienv_sim import NativeStateMismatch
+    from .scenes import contact_scene
+
+    with_capacity = initialize(create_world(contact_scene(), num_envs=2, options={"njmax": 6}))
+    default = initialize(create_world(contact_scene(), num_envs=2))
+    assert with_capacity.native_state_space.metadata["fingerprint"] != default.native_state_space.metadata["fingerprint"]
+    before = default.state()
+    with pytest.raises(NativeStateMismatch) as refused:
+        default.write_native_state(with_capacity.native_state())
+    assert refused.value.reason == "fingerprint"
+    _assert_tree(default.state(), before)
+
+
+def test_native_checkpoint_rejects_invalid_values(create_world, sim_backend, physics):
+    if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
+        pytest.skip("MuJoCo-family native leaves")
+    from dataclasses import replace
+    from unienv_sim import NativeStateMismatch, ObjectSlot, ObjectSpec
+    from .scenes import asset
+
+    slot = ObjectSlot("options", [ObjectSpec("a", asset("box.urdf")), ObjectSpec("b", asset("box.urdf"))],
+                      p=[1., 0.], mode="reload" if sim_backend == "mjx" else "park")
+    world = initialize(create_world(replace(arm_scene(), slots=[slot]), num_envs=2))
+    before = world.state()
+    for path, replacement in ((("integration",), np.nan) if sim_backend == "mujoco" else
+                              (("integration", "qpos"), np.nan),
+                              (("parameters", "body_mass"), -1.), (("parameters", "geom_friction"), -.5),
+                              (("parameters", "body_inertia"), -1.)) + ((("choices", "options"), 99),) * (sim_backend != "mjx"):
+        packet = world.native_state()
+        group = packet[f.NATIVE][sim_backend]
+        for part in path[:-1]:
+            group = group[part]
+        edit = host(group[path[-1]]).copy()
+        edit.flat[-1] = replacement
+        group[path[-1]] = edit
+        with pytest.raises(NativeStateMismatch) as refused:
+            world.write_native_state(packet)
+        assert refused.value.reason == "values" and refused.value.path.endswith(".".join(path))
+        _assert_tree(world.state(), before)
+
+
 def test_native_checkpoint_cross_process(sim_backend, physics, tmp_path):
     if "mujoco" not in get_backend(sim_backend).families or not physics.capabilities.native_checkpoint:
         pytest.skip("native checkpoint process fixture uses MuJoCo-family sensors")

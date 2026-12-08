@@ -5,7 +5,7 @@ from pathlib import Path
 
 import numpy as np
 
-from unienv_sim import ObjectSlot, ObjectSpec, Pose, make_env, make_world
+from unienv_sim import ObjectSlot, ObjectSpec, Pose, Uniform, make_env, make_world
 from unienv_sim.nodes import IMUNode
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import fields as f
@@ -49,9 +49,11 @@ def main(mode, backend, path):
     # distinct topology of reload for this test's moving object.
     park = backend != "mjx"
     slot = ObjectSlot("fixture_slot", choices, p=[1, 0], mode="park" if park else "reload")
-    scene = replace(tactile_scene, robots=arm_scene().robots, slots=[slot])
+    pose = Uniform(Pose((0., 0., .5)), Pose((.09, 0., .5)))
+    arm = replace(arm_scene().robots[0], base_pose=pose)
+    scene = replace(tactile_scene, robots=[arm], slots=[slot])
     size = 2 if mode in ("capture", "ablate") else 3
-    world = make_world(scene, physics=backend, num_envs=size)
+    world = make_world(scene, physics=backend, num_envs=size, seed=11 if mode in ("capture", "ablate") else 93)
     imu = IMUNode(world, "imu", mount=("box", "box"))
     touch = resolve_component(backend, "Contact")(world, "touch", "box")
     tactile = CASES["Tactile"](world, "pad", impl="generic", **tactile_params)

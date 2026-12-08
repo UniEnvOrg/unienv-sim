@@ -20,6 +20,7 @@ def nbytes(state):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('backend', choices=['mujoco', 'mjwarp', 'mjx', 'isaaclab-newton', 'genesis'])
+    parser.add_argument('--native-contact', action='store_true', help='Use the MuJoCo opt-in dense contact sensor')
     parser.add_argument('--device', help='Override the backend physics device (for example cpu or cuda)')
     parser.add_argument('--num-envs', default=32, type=int)
     parser.add_argument('--steps', default=250, type=int)
@@ -27,7 +28,10 @@ def main():
     args = parser.parse_args()
     scene = replace(contact_scene(), robots=arm_scene().robots)
     world = make_world(scene, physics=args.backend, num_envs=args.num_envs, device=args.device)
-    touch = resolve_component(args.backend, 'Contact')(world, 'touch', 'box')
+    if args.native_contact and args.backend != 'mujoco':
+        parser.error('--native-contact is the MuJoCo opt-in')
+    touch = resolve_component(args.backend, 'Contact')(world, 'touch', 'box',
+                                                      **({'native_force': True} if args.native_contact else {}))
     env = make_env(world, [touch])
 
     def sync(last=None):

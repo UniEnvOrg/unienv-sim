@@ -439,6 +439,19 @@
   checked_with: {genesis-world: '1.4.6', quadrants: '1.4.0'}
   recheck_when: SceneCheckpoint layout changes or independent row restore is supported.
   probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
+- feature: adapter.batch_checkpoint.boundary
+  rung: exact
+  fallback: Use fused RigidSolver.save_checkpoint with boundary_only=True when the full-scene schema matches; use Scene.__setstate__ for restore.
+  reason: >-
+    The [Checkpoints guide](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html)
+    and [1.4.6 release changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6) describe checkpoint
+    and differentiable replay. Installed 1.4.6 base_solver.py documents boundary-only saves and fused device copies.
+    Match INFO, STATE and DERIVED against a full local record and allow only verified unused placeholders. The fused load
+    path does not send state-change notifications or restart the simulator, recorders and sensor caches as Scene.__setstate__
+    does, so retain the scene restore and full-record fallback rather than calling those private restart hooks.
+  checked_with: {genesis-world: '1.4.6'}
+  recheck_when: A scene checkpoint can use the fused restore while retaining its lifecycle and sensor invalidation.
+  probe: test_checkpoint.py::test_genesis_native_checkpoint_cross_process
 - feature: adapter.batch_checkpoint.recording
   rung: refused
   fallback: Use a one-environment Genesis world for L2 per-env recording, use L0/L1, or store the whole-batch packet separately.

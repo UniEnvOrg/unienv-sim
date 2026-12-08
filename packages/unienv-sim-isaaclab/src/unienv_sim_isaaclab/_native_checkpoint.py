@@ -40,19 +40,22 @@ class NewtonCheckpoint(NativeCheckpoint):
         first = len(joint_types) // self.n
         free = [int(starts[i]) for i, kind in enumerate(joint_types[:first]) if kind == int(JointType.FREE)]
         self.free = world._ids_tensor([i + j for i in free for j in range(3)]).reshape(-1, 3)
-        self.solver = checkpoint_solver_arrays(self.manager, self.n)
+        self.solver, capacities = checkpoint_solver_arrays(self.manager, self.n)
+        if not self.solver:
+            raise ValueError("Newton checkpoint needs the verified rigid MJWarp warm-start path")
         layout = self.layout()
         engines = {k: version(k) for k in ('isaaclab', 'newton', 'mujoco', 'mujoco-warp', 'warp-lang')}
         signature = {
             "engines": engines, "simulator": world.backend_name, "assets": asset_digests,
-            "dt": world.world_timestep, "options": world.options, "layout": native_layout_signature(layout),
+            "dt": world.world_timestep, "options": world.options, "capacities": capacities,
+            "layout": native_layout_signature(layout),
             "bindings": [(k, b.fixed, asdict(b.index), [asdict(a) for a in b.ir.actuators])
                          for k, b in world._rigids.items()],
             "slots": world.slot_modes,
             "sensors": [(e.name, e.kind, e.data) for e in world.scene.native_elements if e.recordable],
         }
         digest = sha256(json.dumps(signature, sort_keys=True, separators=(',', ':')).encode()).digest()
-        super().__init__(world, digest, engines, format_version=2, rung='approximated')
+        super().__init__(world, digest, engines, format_version=3, rung='approximated')
 
     def _replicated(self, array):
         owners = wp.to_torch(array) if array.size else torch.empty(0, device=self.world.device)
@@ -81,6 +84,7 @@ class NewtonCheckpoint(NativeCheckpoint):
                'bindings': {},
                'solver': self.solver,
                'contacts': {k: saved for k, (_, saved) in w._checkpoint_contacts.items()},
+               'solved_sensors': {k: saved for k, (_, saved) in w._checkpoint_imus.items()},
                'contact_valid': w._valid_contacts}
         for key, binding in w._rigids.items():
             data = out['bindings'][key] = {'pose': binding.pose, 'targets': binding.targets,
@@ -102,9 +106,13 @@ class NewtonCheckpoint(NativeCheckpoint):
         # Contact data are public observations. Retain them by sensor group
         # rather than changing upstream's lazy sensor or collision buffers.
         layout.pop('contacts')
+        layout.pop('solved_sensors')
         payload = copy(layout)
         payload['contacts'] = {k: _contact_sample(self.world, k, sensors, rows)
                                for k, (sensors, _) in self.world._checkpoint_contacts.items()}
+        retained = self.world._checkpoint_contact_rows[rows, None, None]
+        payload['solved_sensors'] = {k: torch.where(retained, saved[rows], read(rows))
+                                     for k, (read, saved) in self.world._checkpoint_imus.items()}
         return self.pack(payload, len(rows))
 
     def restore(self, fields, rows, mask):

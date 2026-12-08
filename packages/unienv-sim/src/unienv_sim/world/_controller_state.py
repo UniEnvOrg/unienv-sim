@@ -11,8 +11,10 @@ class ControllerState:
         self.world = world
         self.spaces = {}
         self.values = {}
+        self.revision = 0
 
     def register(self, entity, name, space, value):
+        self.revision += 1
         self.spaces.setdefault(entity, {})[name] = space
         self.values.setdefault(entity, {})[name] = value
 

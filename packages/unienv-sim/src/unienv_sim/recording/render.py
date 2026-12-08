@@ -118,7 +118,6 @@ class EpisodeRenderer:
     def _physics_packet(self, packet):
         if self.native_replay is None:
             return _array_tree(packet["physics"], NP, None, batch=True)
-        self.native_replay.preflight()
         self.native_replay._restore_packet(packet)
         return {entity: {key: to_numpy(v) for key, v in fields.items() if not isinstance(v, Mapping)}
                 for entity, fields in self.native_replay.state().items()}

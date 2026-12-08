@@ -14,7 +14,7 @@ from .model import mj
 class Checkpoint(NativeCheckpoint):
     """Fingerprint the model before applying row-specific randomization."""
 
-    def __init__(self, world, model, layout):
+    def __init__(self, world, model, layout, *, capacities=None):
         backend = world.backend_name
         engine_versions = {"mujoco": mj.__version__}
         if backend != "mujoco":
@@ -28,10 +28,10 @@ class Checkpoint(NativeCheckpoint):
         mj.mj_saveModel(model, buffer=buffer)
         digest = sha256(buffer)
         digest.update(json.dumps({
-            "format": 3, "backend": backend, "engines": engine_versions,
-            "substeps": world._substeps, "slot_modes": sorted(world.slot_modes.items()),
+            "format": 4, "backend": backend, "engines": engine_versions,
+            "substeps": world._substeps, "capacities": capacities or {}, "slot_modes": sorted(world.slot_modes.items()),
             "parts": [(key, asdict(part.index) if part.present else None, [asdict(a) for a in part.ir.actuators])
                       for key, part in world._parts.items()],
             "schema": native_layout_signature(layout),
         }, sort_keys=True, separators=(",", ":")).encode())
-        super().__init__(world, digest.digest(), engine_versions, format_version=3, immutable_arrays=backend == "mjx")
+        super().__init__(world, digest.digest(), engine_versions, format_version=4, immutable_arrays=backend == "mjx")

@@ -6,13 +6,15 @@ from os import environ
 import numpy as np
 from unienv_sim import make_env, make_world
 from unienv_sim.conformance.scenes import arm_scene, contact_scene, host
+from unienv_sim.nodes import IMUNode
 from unienv_sim.plugins import resolve_component
 
 mode, backend, fname = sys.argv[1:]
 scene = replace(contact_scene(), robots=arm_scene().robots)
 world = make_world(scene, physics=backend, num_envs=1)
 touch = resolve_component(backend, 'Contact')(world, 'touch', 'box')
-env = make_env(world, [touch])
+imu = IMUNode(world, 'imu', mount=('box', 'box')) if backend == 'isaaclab-newton' else None
+env = make_env(world, [touch, imu] if imu is not None else [touch])
 
 def flatten(tree):
     return {f'{entity}/{key}':host(v).copy() for entity,fields in tree.items() for key,v in fields.items()}
@@ -32,6 +34,8 @@ try:
             save = {}
         save.update({f'portable/{k}':v for k,v in flatten(world.state()).items()})
         save['sensor'] = host(touch.get_observation()['net_force']).copy()
+        if imu is not None:
+            save.update({f'imu/{k}': host(v).copy() for k, v in imu.get_observation().items()})
         assert save['sensor'][0,0,2] > 0
         world.step()
         save.update({f'next/{k}':v for k,v in flatten(world.state()).items()})
@@ -57,7 +61,12 @@ try:
                 assert (warm != 0).any()
                 if environ.get('UNIENV_NEWTON_ABLATE_WARMSTART'):
                     native['_native'][backend]['solver']['qacc_warmstart'] = np.zeros_like(warm)
+                # Make the destination sensor history deliberately different.
+                for _ in range(3):
+                    world.step()
                 world.write_native_state(native)
+                for key, value in imu.get_observation().items():
+                    assert host(value).tobytes() == file['imu/' + key].tobytes(), key
             else:
                 from unienv_sim.errors import UnsupportedError
 

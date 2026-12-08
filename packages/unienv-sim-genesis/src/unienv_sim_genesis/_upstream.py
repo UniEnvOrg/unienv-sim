@@ -686,6 +686,51 @@ def checkpoint_arrays(saved):
                         for name, solver in saved.sim.solvers.items()}}
 
 
+# UPSTREAM(adapter.batch_checkpoint.boundary)
+# Rigid 1.4.6 boundary saves omit only these disabled, scalar placeholders.
+_BOUNDARY_INACTIVE = frozenset({
+    "dyn_state.dofs.acc_smooth_bw", "constraint_state.island.is_hibernated",
+    "constraint_state.island.hibernated_next_link",
+})
+
+
+class BoundaryCheckpoint:
+    def __init__(self, scene, layout):
+        self.scene, self.template, self.enabled = scene, layout, False
+        if not scene.options.sim.requires_grad:
+            self.enabled = self._capture(check_placeholders=True) is not None
+
+    def _capture(self, *, check_placeholders=False):
+        import torch
+        from genesis.utils.data import CHECKPOINT_KINDS
+
+        solvers = {}
+        for solver in self.scene.sim.active_solvers:
+            name = type(solver).__name__
+            if (name != "RigidSolver" or name not in self.template["solvers"]
+                    or self.scene.options.rigid.use_hibernation):
+                return None
+            template = self.template["solvers"][name]
+            record = solver.save_checkpoint(CHECKPOINT_KINDS, boundary_only=True)
+            arrays = {k: torch.as_tensor(a) for k, a in record.arrays.items()}
+            absent = template.keys() - arrays.keys()
+            if (arrays.keys() - template.keys()
+                    or any(template[k].shape != a.shape or template[k].dtype != a.dtype for k, a in arrays.items())
+                    or any(template[k].numel() and (k not in _BOUNDARY_INACTIVE or template[k].ndim
+                                                      or (check_placeholders and template[k].item() != 0))
+                           for k in absent)):
+                return None
+            solvers[name] = {k: arrays[k] if k in arrays else template[k].clone() for k in template}
+        return solvers if solvers.keys() == self.template["solvers"].keys() else None
+
+    def capture(self):
+        if self.enabled and (solvers := self._capture()) is not None:
+            return {"steps": self.scene.sim.steps.clone(), "solvers": solvers}
+        # This also handles unusual solver records without changing their exact
+        # full-scene restore or silently accepting a smaller boundary record.
+        return checkpoint_arrays(batch_checkpoint(self.scene, quiet=True))
+
+
 def checkpoint_environment_layout(saved):
     from dataclasses import asdict
 

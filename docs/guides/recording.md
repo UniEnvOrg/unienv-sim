@@ -72,6 +72,8 @@ with Episode(path) as ep:
         image = renderer.seek(0)["front"]["rgb"][0]
 ```
 
+A different initial rigid-pose draw or seed does not by itself change the model. Build-time topology, flex rest placement,
+solver capacities, compiled visuals and sensor declarations can still change it.
 `NativeReplay` checks the recorded backend, model fingerprint, versions, and native field schema before
 restoring a frame. Rebuild the same observation declarations: they identify the last-solve fields
 that must be preserved instead of recomputed. The last solver sample is available to sensors when the backend's

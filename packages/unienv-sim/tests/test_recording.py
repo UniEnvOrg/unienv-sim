@@ -514,7 +514,12 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             # implement every declared core-controller leaf.
             template = target.state_space["arm"]["actuator_target_pos"]
             target._controller_state.register("arm", "extra", template, np.zeros(template.shape, dtype=template.dtype))
-            with pytest.raises(ValueError, match=r"native replay schema at _native\.mujoco\.controllers"):
-                NativeReplay(target, episode, env_index=2)
+            from unienv_sim import NativeStateMismatch
+
+            with pytest.raises(NativeStateMismatch, match=r"native replay schema at _native\.mujoco\.controllers") as mismatch:
+                replay.seek(0)
+            assert mismatch.value.reason == "schema"
+            initialize(target)
+            replay.seek(0)  # full rebuild creates a valid schema again
     finally:
         target.close()

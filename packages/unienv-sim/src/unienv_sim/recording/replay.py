@@ -8,6 +8,8 @@ import numpy as np
 from unienv_interface.backends import serialize_dtype
 from unienv_interface.space import DictSpace, TupleSpace
 
+from ..errors import NativeStateMismatch
+from ..scene.contributions import SceneOpenError
 from ..state import fields as f
 from ..state.compat import check_compatible
 from .episode import NP, numpy_tree, singleton_space
@@ -104,41 +106,55 @@ def _check_native_schema(source, target, path="_native"):
         src_dtype, dst_dtype = (serialize_dtype(x.backend, x.dtype) or str(x.dtype) for x in (source, target))
         if source.shape == target.shape and src_dtype == dst_dtype:
             return
-    raise ValueError(f"Incompatible native replay schema at {path}")
+    raise NativeStateMismatch("schema", f"Incompatible native replay schema at {path}", path=path)
 
 
 class NativeReplay(StateReplay):
     """Seek a native episode in a compiled same-backend world without stepping."""
 
     def preflight(self):
+        world = self.world
+        try:
+            key = (getattr(world, "_native_build_generation", None),
+                   getattr(getattr(world, "_controller_state", None), "revision", None))
+        except SceneOpenError:
+            key = (None, None)  # native_state_space supplies the typed refusal
+        if key[0] is not None and world.is_built and getattr(self, "_native_preflight", None) == key:
+            return self._native_space
         expected = self.episode.metadata.get("native_state")
         if expected is None:
-            raise ValueError("Episode has no native L2 recording")
-        space = self.world.native_state_space
-        if expected != space.metadata.to_dict():
-            raise ValueError("Native replay backend, engine version or compiled model fingerprint differs")
+            raise NativeStateMismatch("schema", "Episode has no native L2 recording")
+        space = world.native_state_space
+        metadata = space.metadata.to_dict()
+        for field, reason in (("backend", "backend"), ("engine_versions", "engine_version"),
+                              ("whole_batch", "layout"), ("batch_size", "batch"), ("fingerprint", "fingerprint")):
+            if expected.get(field) != metadata.get(field):
+                raise NativeStateMismatch(reason, f"Native replay {field} differs", path=field)
         _check_native_schema(self.episode.buffer.single_space["state"]["native"][f.NATIVE], singleton_space(space)[f.NATIVE])
         self._check_sources()
+        self._native_space, self._native_preflight = space, key
+        return space
 
     def seek(self, index):
-        self.preflight()
         frame = None if index is None else self.episode.frame(index)
         self._restore_packet(self.episode.initial if frame is None else frame["state"])
         return frame
 
     def _restore_packet(self, packet):
         world = self.world
+        space = self.preflight()
 
         def groups(value, space):
             # HDF5 may omit empty groups. Only restore those declared by the schema.
             if not isinstance(space, DictSpace):
                 return _array_tree(value, world.backend, world.device, batch=True)
-            if not isinstance(value, Mapping) or value.keys() - space.keys():
-                raise ValueError("Native episode packet does not match its declared schema")
+            if (not isinstance(value, Mapping) or value.keys() - space.keys()
+                    or any(k not in value and not isinstance(space[k], DictSpace) for k in space.keys())):
+                raise NativeStateMismatch("schema", "Native episode packet does not match its declared schema")
             return {k: groups(value.get(k, {}) if isinstance(space[k], DictSpace) else value[k], space[k])
                     for k in space.keys()}
 
-        target = {"native": groups(packet["native"], world.native_state_space)}
+        target = {"native": groups(packet["native"], space)}
         if self.restore_render and "render" in packet:
             target["render"] = _array_tree(packet["render"], NP, None, batch=True)
         world.write_record_state(target, mask=self.mask)
