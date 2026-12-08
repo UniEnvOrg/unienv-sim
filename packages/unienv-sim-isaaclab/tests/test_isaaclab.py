@@ -2249,3 +2249,71 @@ def test_ovrtx_splats_points_to_warp():
     with pytest.raises(UnsupportedError, match=r"isaaclab-newton\.ovrtx.*select isaaclab-newton\.warp"):
         plan_routes(scene, caps, NEWTON.name, 1, fused=NEWTON.name)
     assert plan_routes(scene, caps, f"{NEWTON.name}.warp", 1, fused=NEWTON.name)["cam"]["rgb"] == (NEWTON.name, "warp")
+
+
+@pytest.mark.gpu
+@pytest.mark.parametrize("supplied", [False, True], ids=["part-usds", "composed-usd"])
+def test_fr3_hand_usd_composition(isaac_backend, isaac_world, tmp_path, supplied):
+    """Check the FR3 pilot's native GPU stage, not only the portable recipe."""
+    from dataclasses import replace
+    import os
+    from pathlib import Path
+
+    from unienv_sim import Asset, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets import Frame
+    from unienv_sim.assets.composition import Composition, Mount, PartInterface, eligible_pairs
+    from unienv_sim.conformance.scenes import initialize, host
+
+    directory = os.environ.get("UNIENV_SIM_LEGACY_GENESIS_ROBOTS")
+    if not directory:
+        pytest.skip("set UNIENV_SIM_LEGACY_GENESIS_ROBOTS to the e8d0530 collection assets/robots")
+    pytest.importorskip("mujoco")
+    root = Path(directory)
+    arm = Asset.load(root / "franka_fr3_arm/fr3_arm.xml")
+    hand = Asset.load(root / "eef/hand.xml")
+    arm._interface = PartInterface("arm", {"flange": Frame(
+        "flange", "fr3_link7", Pose((0, 0, .107), (.9238795325112867, 0, 0, -.3826834323650898)))})
+    hand._interface = PartInterface("eef", {"mount": Frame("mount", "hand"),
+                                           "tcp": Frame("tcp", "hand", Pose((0, 0, .1114)))})
+    recipe = Composition("arm", {"arm": arm, "hand": hand}, (Mount("hand", "arm", "flange", prefix="g_"),))
+    asset = Asset.compose(recipe, name="fr3_hand")
+    if supplied:
+        # Kit must own the USD ABI before any pxr import, including fixture export.
+        if isaac_backend == "isaaclab":
+            from unienv_sim_isaaclab._runtime import prepare_kit_assets
+
+            prepare_kit_assets(device="cuda:0")
+        source = asset.export("usd", tmp_path / "supplied", role="physics").path
+        asset = Asset.compose(replace(recipe, sources={f"{isaac_backend}:physics": source}), name=asset.name)
+    world = initialize(isaac_world(SceneSpec(.02, robots=[RobotSpec("arm_hand", asset, fixed_base=True)]),
+                                   physics=isaac_backend, device="cuda:0"))
+    from pxr import Usd, UsdPhysics
+    from unienv_sim.assets.importers.usd import read_stage
+    from unienv_sim_isaaclab._usd import find_links
+
+    handle = world.physics_assets["arm_hand"]
+    assert handle.composition.realization == ("supplied" if supplied else "verbatim")
+    assert handle.consistency_passed
+    stage = world.native.stage
+    base = stage.GetPrimAtPath("/World/envs/env_0/Entity0")
+    roots = [prim for prim in Usd.PrimRange(base) if prim.HasAPI(UsdPhysics.ArticulationRootAPI)]
+    assert len(roots) == 1
+    if isaac_backend == "ovphysx":
+        assert roots[0] == base
+    model = base.GetChild("Asset")
+    links = find_links(stage, model, handle)
+    paths = {prim.GetPath(): name for name, prim in links.items()}
+    mounted = [joint for prim in Usd.PrimRange(model) if (joint := UsdPhysics.FixedJoint(prim))
+               and [paths.get(path) for path in joint.GetBody0Rel().GetTargets()] == ["fr3_link7"]
+               and [paths.get(path) for path in joint.GetBody1Rel().GetTargets()] == ["g_world"]]
+    assert len(mounted) == 1
+    if not supplied:
+        sources = [prim for prim in Usd.PrimRange(model) if prim.GetName() in {"Source0", "Source1"}]
+        assert len(sources) == 2 and all(prim.HasAuthoredReferences() for prim in sources)
+        authoring = [spec.apiSchemas for p in Usd.PrimRange(model) for spec in p.GetPrimStack()
+                     if spec.HasInfo("apiSchemas")]
+        assert any("PhysicsArticulationRootAPI" in op.deletedItems for op in authoring)
+    actual = read_stage(stage, root=links[handle.ir.root], subtree=model)
+    assert eligible_pairs(actual) == eligible_pairs(handle.ir) and len(eligible_pairs(actual)) == 45
+    world.step()
+    assert np.isfinite(host(world.state()["arm_hand"]["joint_pos"])).all()

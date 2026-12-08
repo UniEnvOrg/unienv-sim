@@ -371,13 +371,13 @@ def validate_newton_usd(source, asset):
                         refuse("isaaclab-newton", "physics.isaac.speed.unsupported", str(p.GetPath()), f"{NEWTON_SPEED_CAP}: {source}:{p.GetPath()}")
 
 
-def _prepare_asset_prim(stage, base, handle, pose, newton):
+def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None):
     # Core's USD exporter also reaches into compute backend initialization.
     # Keep that dependency off the stage-reader/preflight import path.
     from unienv_sim.assets.exporters.usd import transform
 
-    source, asset = open_asset(handle)
-    if newton and handle.supplied:
+    source, asset = resolved if resolved is not None else open_asset(handle)
+    if newton and handle.supplied and resolved is None:
         validate_newton_usd(source, asset)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
     transform(prim, Pose(tuple(pose[:3]), tuple(pose[3:])))
@@ -405,8 +405,7 @@ def _newton_restitution(prims):
                 yield str(prim.GetPath())
 
 
-def _tune_newton_colliders(stage, links, prims, ir):
-    _lower_collision_groups(stage, links, prims, ir)
+def _tune_newton_colliders(prims):
     for p in prims:
         api = UsdPhysics.MeshCollisionAPI(p)
         if not api or api.GetApproximationAttr().Get() != "convexHull" or p.HasAPI("NewtonMeshCollisionAPI"):
@@ -517,22 +516,22 @@ def _hide_physics_visuals(prims):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
-def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False, replicate_rigids=False, overrides=(), consumer="isaaclab"):
-    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton)
+def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
+                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None):
+    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved)
     canonical_root = links[handle.ir.root]
     articulated = bool(handle.ir.movable_joints)
     prims = list(Usd.PrimRange(root))
-    if newton and not handle.native:
-        _tune_newton_colliders(stage, links, prims, handle.ir)
-    if isolate_clones or replicate_rigids:
-        if not handle.native:
-            _lower_collision_groups(stage, links, prims, handle.ir)
-        elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
-            reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
-                      if consumer == "ovphysx" else "the clone-local filter cannot preserve native groups")
-            refuse(consumer, "physics.isaac.clone_groups.unsupported", base,
-                   f"{consumer}: cannot preserve native USD collision groups ({reason}); "
-                   "use one environment or express the exclusions in portable IR")
+    if newton and (not handle.native or resolved is not None):
+        _tune_newton_colliders(prims)
+    if not handle.native and (newton or isolate_clones or replicate_rigids):
+        _lower_collision_groups(stage, links, prims, handle.ir)
+    elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
+        reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
+                  if consumer == "ovphysx" else "the clone-local filter cannot preserve native groups")
+        refuse(consumer, "physics.isaac.clone_groups.unsupported", base,
+               f"{consumer}: cannot preserve native USD collision groups ({reason}); "
+               "use one environment or express the exclusions in portable IR")
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     if articulated:
         _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, ovphysx=consumer == "ovphysx")

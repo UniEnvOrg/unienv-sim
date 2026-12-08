@@ -90,6 +90,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths, self._splats, self._splat_poses = {}, {}, {}
         self._scales = {}
         self._scaled_handles = []
+        self._composed_usd = {}
         self._restitution = {}
         self._replicated_groups = {}
         self._index, self._space = {}, None
@@ -149,6 +150,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def _drop(self):
         self._built_visual_assets = {}
+        self._composed_usd = {}
         if self._sim is None:
             return
         sim, self._sim = self._sim, None
@@ -316,6 +318,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._sensor_paths = {}
         self._build_sample = sample
         self._scaled_handles = []
+        self._composed_usd = {}
         self._restitution = {}
         self._replicated_groups = {}
         self._splats = {}
@@ -346,11 +349,19 @@ class IsaacWorld(SimWorld, Renderer):
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
         batched_kit = self.uses_kit and self.batch_size > 1
+        resolved = None
+        if handle.composition is not None:
+            from ._composition import composed_stage
+
+            key = id(handle)
+            if key not in self._composed_usd:
+                self._composed_usd[key] = composed_stage(handle, consumer=self.backend_name, newton=self.uses_newton)
+            resolved = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
         links, joints, mapped_restitution, mapped_groups = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
-            overrides=self.physics_plan.override_bindings.get(name, ()))
+            overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved)
         self._restitution[name] = mapped_restitution, "restitution" in values
         if mapped_groups:
             self._replicated_groups[name] = mapped_groups

@@ -20,7 +20,7 @@ from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection
 from ..scene.spec import AssetSourceValue
 from . import export_cache
 from ._consistency import compare_cached, compare_features
-from .loss_policy import ASSET_RULES, transport_rules, verbatim_asset, verbatim_composition
+from .loss_policy import ASSET_RULES, attaches_converted_parts, transport_rules, verbatim_asset, verbatim_composition
 from .source_selection import (AssetSelection, collision_variant, comparison_source, consumer_keys,
                                diagnostic_fallbacks, dynamics_differences, installed_keys, loss_fallbacks,
                                native_differences)
@@ -873,6 +873,7 @@ class AssetHandle:
             return None
         from .composition import CompositionHandle, graft
 
+        attaches_converted = any(attaches_converted_parts(self._backend, self.role, target) for target in self._targets())
         parts = {name: asset.handle(self._backend, self.role, variant=self._variant) for name, asset in recipe.parts.items()}
         for part in parts.values():
             part._composition_part = self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf")
@@ -884,6 +885,9 @@ class AssetHandle:
                     any(geom.groups is not None for geom in overrides.geoms.values()))
 
         def non_verbatim(name, part):
+            if attaches_converted:
+                # The adapter can reference a per-part export as well as native input.
+                return None
             if part.composition is not None and part.composition.realization == "verbatim":
                 return None
             if not part.native or not verbatim_composition(self._backend, self.role, part.selected_target):
@@ -896,12 +900,13 @@ class AssetHandle:
 
         if self._key is not None:
             realization, reason = "supplied", f"selected composed source {self._key!r}"
-        elif group_override(self.overrides):
+        elif not attaches_converted and group_override(self.overrides):
             realization, reason = "generated", "composition overrides change the shared collider groups"
         elif (reason := next((why for name, part in parts.items() if (why := non_verbatim(name, part))), None)) is not None:
             realization = "generated"
         else:
-            realization, reason = "verbatim", "all parts can be attached from their selected native sources"
+            realization, reason = "verbatim", ("reference each selected part USD in an anonymous stage" if attaches_converted else
+                                               "all parts can be attached from their selected native sources")
         raw = replace_ir(ir, name=self._asset.name)
         ir, _ = apply_overrides(raw, self.overrides)
         composition = CompositionHandle(MappingProxyType(parts), MappingProxyType(names), ir, realization,
@@ -910,6 +915,14 @@ class AssetHandle:
         if realization == "generated" and self.role == "physics" and verbatim_composition(self._backend, self.role, "mjcf"):
             composition.require_exact_imports(self._consumer)
         return composition
+
+    def generate_composition(self, reason):
+        """Use the complete portable graft when the native attachment path does not apply."""
+        composition = self.composition
+        composition.require_exact_imports(self._consumer)
+        self._composition_handle = replace(composition, realization="generated", reason=reason)
+        self._reports.clear()
+        self.prepare()
 
     def selected_part_ir(self):
         """The role-selected part IR, including overrides and native aliases."""
