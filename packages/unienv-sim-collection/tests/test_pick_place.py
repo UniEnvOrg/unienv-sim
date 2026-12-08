@@ -88,7 +88,12 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
     emb = _embodiment(variant, backend, request, tmp_path, monkeypatch)
     gripper = emb.eefs['arm'].gripper
     table = Asset(AssetIR('table', 'base', (Link('base', collisions=(CollisionGeom('top', Box((.65, .65, .05))),)),)))
-    physics = PhysicsSpec(backends={'mjwarp': {'adapter': {'njmax': 256}}})
+    # Use the native Warp MJX implementation for the full contact model; the
+    # pure-JAX compiler can take many minutes with these collision meshes.
+    # E2 already verifies the closed-chain gripper with Newton at a 2 ms step.
+    physics = PhysicsSpec(backends={'mjwarp': {'adapter': {'njmax': 256}},
+                                    'mjx': {'adapter': {'impl': os.environ.get('UNIENV_SIM_P3_MJX_IMPL', 'warp')}},
+                                    'isaaclab-newton': {'adapter': {'timestep': .002}}})
     scene = SceneSpec(DT, objects=[ObjectSpec('table', table, Pose((.55, 0, -.025)), fixed=True),
                                    objects.spec(0, 'cube', pose=Pose(START[0]))], physics=physics)
     with closing(make_world(scene, physics=backend, num_envs=len(SEEDS), seed=SEEDS[0],
@@ -109,7 +114,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
             provider = GraspCache(GeometryGraspProvider(), gripper).table(objects, xp=xp, device=env.device)
             reach = ReachScorer.from_embodiment(emb, xp=xp, device=env.device)
             graph = pick_place(('priv', 'object'), provider, gripper=gripper, goal=Obs(('task', 'goal')),
-                               max_lin=.4, max_ang=2., pos_tol=.01, rot_tol=.12, settle=.04, timeout=6.,
+                               max_lin=.25, max_ang=2., pos_tol=.01, rot_tol=.12, settle=.04, timeout=6.,
                                grasp_options=dict(pad_force=('task', 'pad_force'), reach=reach,
                                                   joint_pos=('priv', 'q'),
                                                   filter=tabletop_filter(gripper, table_z=0., prefer_top_down=True)))
