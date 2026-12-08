@@ -9332,6 +9332,7 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <p>For software rasterization request <code>render_options={"genesis": {"graphics": "opengl-osmesa"}}</code> in a fresh process with <code>libOSMesa</code> installed. CPU output or CPU physics does not imply software rasterization. A requested path that cannot run raises an error.</p>
 <ul>
 <li><strong>Lighting.</strong> Raster has up to four distant or point lights, a uniform dome, and a color background. Hard distant shadows work when every direct light is distant and requests them; the GL shadow switch is shared. Madrona batch supports distant, point and spot lights with shadows, but no adjustable dome or background. Madrona preserves the spot cutoff but not the authored smooth falloff. Nyx supports distant, point and spot lights and uniform or textured domes. Its dome illuminates the scene and is visible as the sky; it cannot be hidden or given an independent background, and dome occlusion remains on. The Nyx Python SDK does not expose authored area-emitter dimensions. Lighting is shared across Genesis environments; use <a href="../../concepts/lighting-and-alternatives/">ranked alternatives</a> to choose per variant.</li>
+<li><strong>Nyx visuals and domes.</strong> Nyx uses a separate render copy, synchronized from canonical poses when drawing. For URDF and MJCF assets, it fuses same-material visuals in the link frame and puts different materials on fixed visual-only children; the physics and raster/Madrona segmentation layouts are unchanged. Nyx maps HDRI lighting and the sky to the portable +X meridian and positive +Z yaw. It caches the oriented texture, not a per-frame image flip. Old Nyx HDR files and angles can be reused to keep the view along +X; other headings now follow the portable handedness.</li>
 <li><strong>Gaussian splats.</strong> Use <code>SplatSpec</code> with standard 3DGS PLY or SPZ (v2 verified). The local asset and world pose use Z-up, with metres and wxyz quaternions. A cloud is shared across environments and Nyx cameras for the life of the build. Differing per-env poses are rejected; splats have no physics state or collisions. Nyx reads opacity logits and log-scales in 3DGS PLY and evaluates authored SH colors (degrees 0, 1 and 3 verified).</li>
 <li><strong>Backdrops.</strong> All three variants can draw ranked mesh backdrops without adding physics or state. Nyx can draw ranked PLY or SPZ splats as a backdrop; choose a mesh or no backdrop as a fallback for other variants.</li>
 <li><strong>Materials.</strong> Each routed variant resolves authored and replacement channels before import. Reports distinguish lossless packing, texture averages, baked occlusion, opt-in emission baking and dropped channels. The raster GLB path restores texcoords even for an occlusion-only map. See <a href="../../guides/asset-overrides/">asset overrides</a>.</li>
@@ -9727,6 +9728,38 @@ was found in those engine/docs trees). The latest docs include features from
 <td><code>gs-nyx-plugin 0.1.12</code>, <code>gs-nyx 0.1.12</code></td>
 <td>NyxCameraData exposes depth or IDs, ideally including Gaussian fields.</td>
 <td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
+</tr>
+<tr>
+<td><code>render.nyx.multiple_link_visuals</code></td>
+<td><strong>mapped</strong>: Fuse same-material geometry in each link frame and put each additional material on a massless, collisionless fixed child in the Nyx render copy.</td>
+<td><a href="https://github.com/Genesis-Embodied-AI/genesis-nyx/issues/23">Nyx #23</a>: the installed plugin's nyx_entity_utils.py:133-147 selects whole-entity export for URDF, and nyx_scene_exporter.py:269-278 hands the URDF to the SDK, which draws only the first visual per link. The adapter writes one GLB per material group, using the core primitive tessellation, UVs and local poses. Batched and slotted proxies use the existing render-time pose sync. Canonical and native state, sensors, and the separate raster and Madrona visual IDs do not see the proxy hierarchy. A two-row brush probe restored the wooden grip and separately textured bristles; all 172 compared state, native-packet, raster-depth and raster-ID arrays matched with and without Nyx.</td>
+<td><code>genesis-world 1.5.0</code>, <code>gs-nyx-plugin 0.1.12</code>, <code>gs-nyx 0.1.12</code></td>
+<td>Nyx fixes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>render.nyx.unnamed_mjcf_bodies</code></td>
+<td><strong>exact</strong>: Keep canonical path-derived body names when lowering MJCF visuals to independent URDF link proxies.</td>
+<td><a href="https://github.com/Genesis-Embodied-AI/genesis-nyx/issues/25">Nyx #25</a>: native MJCF node keys derive from link name and geom index (installed nyx_scene_utils.py:107-117), so repeated empty names collide within an instance. The MJCF importer assigns deterministic names from the compiled depth-first body index, avoiding authored name collisions. The Nyx URDF scene keeps those canonical names and poses. Two unnamed bodies per entity appeared in their distinct locations in the brush scene probe, including with two copies of the naming pattern.</td>
+<td><code>genesis-world 1.5.0</code>, <code>gs-nyx-plugin 0.1.12</code>, <code>gs-nyx 0.1.12</code></td>
+<td>Nyx fixes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>render.nyx.mjcf_albedo_export</code></td>
+<td><strong>mapped</strong>: Pass a URDF referencing a content-addressed GLB with embedded albedo, not a native MJCF morph.</td>
+<td><a href="https://github.com/Genesis-Embodied-AI/genesis-nyx/issues/22">Nyx #22</a>: installed nyx_scene_utils.py:99-104 always sends native MJCF meshes through the in-memory path; nyx_scene_exporter.py:323-333,398-404 gives the OBJ a unique name but leaves its material.mtl and material_0.png sidecar names to trimesh in a shared export directory. Path and material names in MJCF do not change that exporter call. Canonical URDF proxies instead refer to uniquely named GLBs per entity and link. Two distinct textured MJCF entities kept their red and green albedos in the same frame, with no plugin patch.</td>
+<td><code>genesis-world 1.5.0</code>, <code>gs-nyx-plugin 0.1.12</code>, <code>gs-nyx 0.1.12</code></td>
+<td>Nyx fixes</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>render.nyx.dome_orientation</code></td>
+<td><strong>mapped</strong>: Reflect lat-long texel columns once in the derived cache and negate yaw passed to the public SDK. Convert a horizontal cube cross to the same reflected lat-long layout.</td>
+<td>Nyx 0.1.12 LongLat samples file longitude as -azimuth - native yaw; the portable convention samples azimuth - portable yaw, with +X at the central meridian and +Z up. The SDK EnvironmentMapAsset exposes yaw, not longitude reflection. At 0 and +90 degrees, an asymmetric four-sector probe on +X,+Y,-X,-Y gave red/green/blue/yellow and yellow/red/green/blue for both portable layouts. Raster reduces texture domes to lighting and a flat background, and Madrona has no texture sky. Legacy Nyx angles can be reused with unmodified HDR files to preserve the sampled column at +X only; other views adopt the portable handedness.</td>
+<td><code>genesis-world 1.5.0</code>, <code>gs-nyx-plugin 0.1.12</code>, <code>gs-nyx 0.1.12</code>, <code>gs-madrona 0.0.10</code></td>
+<td>Nyx exposes a public conversion to the portable orientation, or changes its environment-map orientation or yaw convention.</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>render.nyx.per_env_splat_pose</code></td>
