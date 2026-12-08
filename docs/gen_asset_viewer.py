@@ -183,11 +183,16 @@ def _parity(rows, label, note=""):
     return f'<div class="av-parity"><div class="av-label">{escape(label)}{note}</div><ul>{"".join(chips)}</ul></div>'
 
 
+def _caret(version):
+    """The widest compatible selector: ``^0.<minor>`` before 1.0 (minors may break), else ``^<major>``."""
+    parsed = Version.parse(version)
+    return f"^0.{parsed.minor}" if parsed.major == 0 else f"^{parsed.major}"
+
+
 def _snippet(package, tier, published):
     pid, version = package.metadata["id"], package.metadata["version"]
-    major, minor, _ = version.split(".", 2)
     assembled = package.metadata.get("kind") == "assembled"
-    head, tail = f"hf://{REPOS[tier]}/", f"{pid}@^{major}.{minor}"
+    head, tail = f"hf://{REPOS[tier]}/", f"{pid}@{_caret(version)}"
     note = "" if published else f"Not published yet; until then load <code>local://{escape(pid)}@{escape(version)}</code>."
     # Split the ref over two string literals so it fits a card; Python joins them.
     call, name = ("Embodiment.from_assembled", "robot") if assembled else ("Asset.load", "asset")
