@@ -6,6 +6,7 @@ from unienv_sim.errors import UnsupportedError
 
 
 def test_native_binding_exposes_local_model_and_canonical_index():
+    pytest.importorskip('mujoco', reason='arm_scene uses an MJCF fixture')
     scene = arm_scene()
     name = scene.robots[0].name
     world = make_world(scene, physics='reference', num_envs=2)
