@@ -64,6 +64,15 @@ its sky when no separate background is requested. A fixed solid background uses
 Lab's camera setting and leaves the dome light intact. Independent texture and
 gradient backgrounds are reduced to a colour; per-row colours are not supported.
 
+Kit RTX and OVRTX use the portable latitude–longitude convention: +X at the
+central meridian, +Z at the north pole, and positive rotation about +Z. The
+native dome reflects longitude relative to that convention, so at build the
+adapter reindexes the texels into a separate losslessly compressed EXR. RGB's
+build ledger records this as **baked**; the dome's sky, lighting, and rotation
+still run natively. The source HDRI is not modified, even when another renderer
+uses it in the same scene. The Kit and OVRTX installation extras include
+`unienv-sim[hdr]` for the conversion. This change does not alter cubemap handling.
+
 
 ## Kit-less PhysX
 

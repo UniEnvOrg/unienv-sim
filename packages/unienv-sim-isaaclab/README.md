@@ -27,7 +27,7 @@ From the unienv-sim checkout root:
 : "${KIT_PYTHON:?Absolute path to Kit Python}"
 for python in "$NEWTON_PYTHON" "$KIT_PYTHON"; do
   "$python" -m pip install uv==0.13.13
-  "$python" -m pip install -e 'packages/unienv-sim[mesh]' pytest
+  "$python" -m pip install -e 'packages/unienv-sim[hdr,mesh]' pytest
   "$python" -m pip install --no-deps -e packages/unienv-sim-isaaclab
 done
 

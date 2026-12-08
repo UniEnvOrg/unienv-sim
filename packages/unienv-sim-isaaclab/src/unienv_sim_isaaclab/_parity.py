@@ -35,6 +35,8 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.speed.unsupported", "joint.velocity_limit", "refused", "reject unsupported physical velocity cap"),
 ))
 RENDER_RULES = ParityRules("output", (
+    ParityRule("output.isaac.dome_latlong_orientation", "lighting.dome.orientation", "baked",
+               "reindex the source lat-long texels for RTX's native sky and image-based lighting"),
     ParityRule("output.isaac.rtx_rgb_denoising", "render.rtx.rgb_denoising", "mapped",
                "use native DLAA with two subframes and clear history between captures"),
     ParityRule("output.isaac.rtx_rgb_denoising_small", "render.rtx.rgb_denoising", "dropped",
