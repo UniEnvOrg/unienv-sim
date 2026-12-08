@@ -43,7 +43,7 @@ if _TYPE_CHECKING:
 _exports = {
     name: f"{module}:{name}"
     for module, names in {
-        ".scene": """Dist Fixed Uniform Normal Choice Value ResampleOn Pose AssetSource RobotSpec ObjectSpec
+        ".scene": """Dist Fixed Uniform Normal Choice Value ResampleOn PlanarPose Pose AssetSource RobotSpec ObjectSpec
             ObjectSlot DeformableRepresentation ParticleKind Rod ClothGrid VolumeGrid ParticleBlock
             DeformableSource DeformableMaterial Attachment DeformableSpec CameraOutput SegmentationLevel
             Intrinsics CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
