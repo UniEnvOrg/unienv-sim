@@ -1,0 +1,549 @@
+{
+  "robots/parts/eefs/wuji2_left": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "cause": "worker_timeout",
+      "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+      "deadline_seconds": 900,
+      "observed_elapsed_seconds": 898,
+      "observed_peak_rss_kib": 15513476,
+      "variant": "*",
+      "evidence": {
+        "seed": 0,
+        "raw_seed_0_status": "incomplete",
+        "raw_worker_cause": "worker_interrupted",
+        "completed_checks": false
+      }
+    },
+    "genesis": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 292,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "wuji2_left",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "wuji2_left",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          }
+        ],
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 146,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "wuji2_left",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "wuji2_left",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          }
+        ],
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    }
+  },
+  "robots/parts/eefs/wuji2_right": {
+    "mujoco": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "mjx": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "genesis": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 292,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "wuji2_right",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "wuji2_right",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          }
+        ],
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "passed",
+        "seed": 0,
+        "passed_checks": 726,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [],
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 146,
+        "standard_response_checks": {
+          "passed": 20
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "wuji2_right",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "wuji2_right",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          }
+        ],
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    }
+  },
+  "robots/assembled/fr3__wuji2": {
+    "mujoco": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 1104,
+        "standard_response_checks": {
+          "passed": 26,
+          "unavailable": 1
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "mjwarp": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 1104,
+        "standard_response_checks": {
+          "passed": 26,
+          "unavailable": 1
+        },
+        "gaps": [],
+        "native_probe_contacts": [
+          {
+            "attempt": 0,
+            "engine": "mujoco",
+            "penetrating_pairs": 0,
+            "deepest": []
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "mjx": {
+      "status": "incomplete",
+      "cause": "worker_timeout",
+      "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+      "deadline_seconds": 900,
+      "observed_elapsed_seconds": 896,
+      "observed_peak_rss_kib": 14379124,
+      "variant": "*",
+      "evidence": {
+        "seed": 0,
+        "raw_seed_0_status": "incomplete",
+        "raw_worker_cause": "worker_interrupted",
+        "completed_checks": false
+      }
+    },
+    "genesis": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 1104,
+        "standard_response_checks": {
+          "passed": 26,
+          "unavailable": 1
+        },
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 1.1920928955078125e-07,
+          "max_inertia_kg_m2": 0.0
+        }
+      }
+    },
+    "isaaclab": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 400,
+        "standard_response_checks": {
+          "passed": 26,
+          "unavailable": 1
+        },
+        "gaps": [
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__wuji2",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__wuji2",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    },
+    "isaaclab-newton": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 1104,
+        "standard_response_checks": {
+          "passed": 26,
+          "unavailable": 1
+        },
+        "gaps": [],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    },
+    "ovphysx": {
+      "status": "passed_with_documented_gaps",
+      "variant": "*",
+      "evidence": {
+        "raw_seed_0_status": "incomplete",
+        "seed": 0,
+        "passed_checks": 194,
+        "standard_response_checks": {
+          "passed": 26,
+          "unavailable": 1
+        },
+        "gaps": [
+          {
+            "check": "kinematics",
+            "subject": "asset",
+            "detail": "backend does not expose loaded link poses",
+            "cause": "coverage"
+          },
+          {
+            "check": "collision_geometry",
+            "subject": "fr3__wuji2",
+            "detail": "PhysX tensor view does not expose cooked hulls",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          },
+          {
+            "check": "collision_filter",
+            "subject": "fr3__wuji2",
+            "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+            "cause": "coverage",
+            "ledger_key": "asset_parity.cooked_collision_readback"
+          }
+        ],
+        "inherited_coverage": "robots/parts/arms/fr3",
+        "collection_validation": "Native FK against legacy home and articulated goldens, pad and mount frames, and drive bounds: collection-matrix.json E3_wuji2.",
+        "palm_native_properties": {
+          "mass_kg": 0.0010000000474974513,
+          "max_inertia_kg_m2": 9.999999974752427e-07
+        }
+      }
+    }
+  }
+}

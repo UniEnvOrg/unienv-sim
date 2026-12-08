@@ -473,9 +473,9 @@ Set `UNIENV_SIM_E3_WUJI2_LIBRARY=/tmp/wuji2-library` and run
 `test_wuji2.py --collection-backend=<name>` for B7 legacy FK, home, pad,
 mount, gains and limit acceptance. The collection matrix records the right
 FR3 assembly and the bare left hand. `wuji2-parity.json` records standard
-seed-0 loaded parity for all three packages. The MJX-JAX assembly passes
-native FK acceptance, but its loaded-parity JIT exceeded the 900 s worker
-deadline; no collision variant is shipped for compilation time alone.
+seed-0 loaded parity for all three packages. MJX-JAX passes native FK
+acceptance, but its loaded-parity JIT can exceed the 900 s worker deadline.
+No collision variant is shipped for compilation time alone.
 
 ## Grasp candidates and ranked reset rows
 

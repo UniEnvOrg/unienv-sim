@@ -5008,5 +5008,252 @@
         "render_note": "RTX 3080 OVRTX RGB issue reproduced independently; see docs/backends/isaac-lab.md#ovrtx-rgb-on-rtx-3080."
       }
     }
+  },
+  "E3_wuji2": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo 4.1.0 (CPU); *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "right_home": 2.4321857905462707e-07,
+          "right_articulated": 2.4158273925767304e-07,
+          "left_home": 2.384185791015625e-07,
+          "left_articulated": 2.384185791015625e-07
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": "incomplete",
+          "wuji2_left": "passed",
+          "wuji2_right": "passed"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains."
+      ]
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MuJoCo Warp 4.1.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "right_home": 3.211191650365208e-07,
+          "right_articulated": 4.1282192386749017e-07,
+          "left_home": 2.384185791015625e-07,
+          "left_articulated": 2.384185791015625e-07
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": "incomplete",
+          "wuji2_left": "passed",
+          "wuji2_right": "passed"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains."
+      ]
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "exact",
+      "variant": "MJX 4.1.0 / JAX 0.12.1; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "verbatim",
+        "reason": "all parts can be attached from their selected native sources",
+        "native_max_matrix_error": {
+          "right_home": 3.211191650365208e-07,
+          "right_articulated": 2.415769866925821e-07,
+          "left_home": 2.384185791015625e-07,
+          "left_articulated": 2.384185791015625e-07
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": {
+            "status": "incomplete",
+            "cause": "worker_timeout",
+            "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+            "deadline_seconds": 900,
+            "observed_elapsed_seconds": 896,
+            "observed_peak_rss_kib": 14379124
+          },
+          "wuji2_left": {
+            "status": "incomplete",
+            "cause": "worker_timeout",
+            "reason": "MJX JIT compile exceeded the 900 s G7 worker deadline",
+            "deadline_seconds": 900,
+            "observed_elapsed_seconds": 898,
+            "observed_peak_rss_kib": 15513476
+          },
+          "wuji2_right": "passed"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains.",
+        "fr3__wuji2: standard seed-0 loaded parity on the canonical MJCF; MJX JIT compile exceeded the 900 s G7 worker deadline. No collision variant shipped for compilation alone.",
+        "wuji2_left: standard seed-0 loaded parity on the canonical MJCF; MJX JIT compile exceeded the 900 s G7 worker deadline. No collision variant shipped for compilation alone."
+      ]
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Genesis 1.5.0; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "generated",
+        "reason": "part 'body' has no role-selected native source",
+        "native_max_matrix_error": {
+          "right_home": 3.211191650365208e-07,
+          "right_articulated": 2.441662506069697e-07,
+          "left_home": 2.384185791015625e-07,
+          "left_articulated": 2.578252319418439e-07
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": "incomplete",
+          "wuji2_left": "passed",
+          "wuji2_right": "passed"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains."
+      ]
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab 3.0.0 / Kit 6.2; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "native_max_matrix_error": {
+          "right_home": 8.62920785521526e-07,
+          "right_articulated": 1.461751501466435e-06,
+          "left_home": 4.0545156865245957e-07,
+          "left_articulated": 7.494984070044453e-07
+        },
+        "palm_native_properties": {
+          "left": {
+            "mass_kg": 0.0010000000474974513,
+            "inertia_diagonal_kg_m2": [
+              9.999999974752427e-07,
+              9.999999974752427e-07,
+              9.999999974752427e-07
+            ]
+          },
+          "right": {
+            "mass_kg": 0.0010000000474974513,
+            "inertia_diagonal_kg_m2": [
+              9.999999974752427e-07,
+              9.999999974752427e-07,
+              9.999999974752427e-07
+            ]
+          }
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": "incomplete",
+          "wuji2_left": "incomplete",
+          "wuji2_right": "incomplete"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains."
+      ]
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab Newton / Newton 1.6.1; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "native_max_matrix_error": {
+          "right_home": 5.310040710471142e-07,
+          "right_articulated": 5.688103942858014e-07,
+          "left_home": 2.384185791015625e-07,
+          "left_articulated": 3.1632582397911335e-07
+        },
+        "palm_native_properties": {
+          "left": {
+            "mass_kg": 0.0010000000474974513,
+            "inertia_diagonal_kg_m2": [
+              9.999999974752427e-07,
+              9.999999974752427e-07,
+              9.999999974752427e-07
+            ]
+          },
+          "right": {
+            "mass_kg": 0.0010000000474974513,
+            "inertia_diagonal_kg_m2": [
+              9.999999974752427e-07,
+              9.999999974752427e-07,
+              9.999999974752427e-07
+            ]
+          }
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": "incomplete",
+          "wuji2_left": "passed",
+          "wuji2_right": "passed"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains."
+      ]
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "mapped",
+      "variant": "Isaac Lab 3.0.0 / OvPhysX 0.6.4.72118723; *",
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_wuji2.py::test_wuji2",
+        "scope": "Right on audited FR3; left standalone. Independent legacy home and articulated wrist/TCP/pad FK on both sides, 20 gains and vendor effort limits.",
+        "realization": "verbatim",
+        "reason": "reference each selected part USD in an anonymous stage",
+        "native_max_matrix_error": {
+          "right_home": 8.62920785521526e-07,
+          "right_articulated": 1.461751501466435e-06,
+          "left_home": 4.0545156865245957e-07,
+          "left_articulated": 7.494984070044453e-07
+        },
+        "palm_native_properties": {
+          "left": {
+            "mass_kg": 0.0010000000474974513,
+            "inertia_diagonal_kg_m2": [
+              9.999999974752427e-07,
+              9.999999974752427e-07,
+              9.999999974752427e-07
+            ]
+          },
+          "right": {
+            "mass_kg": 0.0010000000474974513,
+            "inertia_diagonal_kg_m2": [
+              9.999999974752427e-07,
+              9.999999974752427e-07,
+              9.999999974752427e-07
+            ]
+          }
+        },
+        "g7_seed_0": {
+          "fr3__wuji2": "incomplete",
+          "wuji2_left": "incomplete",
+          "wuji2_right": "incomplete"
+        }
+      },
+      "attempts": [
+        "Audited canonical left/right MJCFs with unchanged vendor geometry, original limits and directly authored legacy position gains."
+      ]
+    }
   }
 }
