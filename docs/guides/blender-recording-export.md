@@ -118,7 +118,9 @@ bpy.ops.render.render(write_still=True)
 ```
 
 Or use `blender -b preview.blend -o /absolute/path/preview- -F PNG -f 20`.
-Save normally or use Save As to preserve the original. `verify_blend` reads
+Exports open as ordinary Blender projects with the recording scene active.
+Export stages the final save in an isolated Blender process, so it does not open
+or replace the caller's project. Save normally or use Save As to preserve the original. `verify_blend` reads
 the saved file, even when it is open in the current Blender session. It checks
 baked transforms, visibility, light types, channels and links, point samples,
 and scene timing.
@@ -130,7 +132,10 @@ appearance, camera optics or arbitrary production edits.
 
 The default is a single movable `.blend` with local images and native
 [packed Geometry Nodes bakes](https://developer.blender.org/docs/release_notes/4.3/geometry_nodes/#packed-bakes)
-for deformable surfaces and particle positions/activity. The samples survive
+for deformable surfaces and particle positions/activity. Smooth shading is the
+default for cloth, volume surfaces, rods and particle-reconstructed surfaces.
+Blender recomputes normals from the evaluated geometry at each frame. To inspect
+the facets, pass `export_blend(..., deformable_shading="flat")`. The samples survive
 ordinary saves and reopen without scripts, sidecars, or a recovery step.
 For very large caches, use `pack_caches=False`: keep the native
 `preview-cache/` directory next to `preview.blend` when moving or sharing it.
@@ -188,7 +193,8 @@ cameras retain ordinary per-environment placement and masks.
 Blender 5.3, CPU baking without rendering. Rigid rows hold one moving box and
 one camera; the 256-row case has no direct lights. The cloth cases add a
 40 × 40 vertex surface per environment. These timings include scene setup,
-baking and save, but not generating the recording.
+baking and the original library write, but not generating the recording or
+starting the isolated process now used for the final project save.
 
 | Rows × frames | Contents | Seconds | .blend | External cache | ms / env-frame | Total bytes / env-frame |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |

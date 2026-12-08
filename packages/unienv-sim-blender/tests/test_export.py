@@ -202,6 +202,7 @@ for frame in map(int, frames):
     result = subprocess.run([sys.executable, '-c', script, str(path), str(target), *map(str, frames)],
                             capture_output=True, text=True, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
+    assert 'Library file, loading empty scene' not in result.stdout + result.stderr
     from PIL import Image
 
     return [np.asarray(Image.open(target / f'{frame}.png').convert('RGB')) for frame in frames]
@@ -660,5 +661,45 @@ def test_verify_rejects_light_linking_and_light_edits(bpy, tmp_path, edit):
         bpy.data.libraries.write(str(changed), {scene, *dst.texts}, fake_user=True)
         with pytest.raises(BlendMismatch, match='light linking|light type|color'):
             verify_blend(changed, episodes)
+    finally:
+        bpy.data.scenes.remove(scene)
+
+
+@pytest.mark.parametrize('shading', [None, 'flat'])
+def test_deformed_cloth_keeps_shading_in_baked_frames(bpy, tmp_path, shading):
+    from unienv_sim import ClothGrid, DeformableSpec
+    from unienv_sim.recording.render import EpisodeRenderer
+    from unienv_sim_blender.export import verify_blend
+
+    cloth = DeformableSpec('cloth', 'cloth', ClothGrid((.54, .52), (8, 8)),
+                           pose=Pose((0., 0., .78)), color=(.04, .38, .74, 1.))
+    episode, = _record(deformables=[cloth], lighting=Lighting(), resolution=(160, 144), focal=165.,
+                       camera_pose=Pose((0, 0, 1.64), (0, 1, 0, 0)))
+    for index, packet in enumerate([episode.initial, *episode.frames]):
+        pos = packet['physics']['cloth'][f.VERTEX_POS].copy()
+        pos[:, 2] = .76 + .085 * np.sin(10. * pos[:, 0] + index) * np.cos(8. * pos[:, 1])
+        packet['physics']['cloth'][f.VERTEX_POS] = pos
+    opt = {'deformable_shading': shading} if shading else {}
+    path = tmp_path / 'drape.blend'
+    export_blend(episode, path, **opt)
+    assert verify_blend(path, episode)
+    baked = _draw_export(path, tmp_path, 1, 3)
+    opt['device'] = {'cycles': 'cpu'}
+    with EpisodeRenderer(episode, 'blender.cycles', render_options={'blender': opt}, local=True) as playback:
+        for index, actual in zip((None, 1), baked):
+            live = playback.seek(index)['main']['rgb'][0]
+            delta = np.abs(actual.astype(float) - live)
+            assert delta.mean() < 1.2 and np.quantile(delta, .99) < 10
+    with bpy.data.libraries.load(str(path)) as (src, dst):
+        dst.scenes = src.scenes
+    scene, = dst.scenes
+    try:
+        cloth_obj = next(o for o in scene.objects if o.get('unienv_path') == 'cloth/surface')
+        with bpy.context.temp_override(scene=scene, view_layer=scene.view_layers[0]):
+            for frame in (1, 3):
+                scene.frame_set(frame)
+                mesh = cloth_obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+                assert len(mesh.polygons) > 50
+                assert all(poly.use_smooth == (shading is None) for poly in mesh.polygons)
     finally:
         bpy.data.scenes.remove(scene)

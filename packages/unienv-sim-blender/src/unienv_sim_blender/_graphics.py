@@ -45,4 +45,4 @@ def setup(backend, variants, options):
             return f"Blender's process graphics backend is {actual}; select it when starting the host"
         return None
 
-    return configure_graphics(backend, variants, options, available=available, extra_options=('overview',))
+    return configure_graphics(backend, variants, options, available=available, extra_options=('overview', 'deformable_shading'))

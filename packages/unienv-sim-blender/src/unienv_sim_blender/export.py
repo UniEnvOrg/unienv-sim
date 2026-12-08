@@ -4,6 +4,7 @@ import json
 import math
 import os
 import subprocess
+import sys
 from collections.abc import Mapping
 from contextlib import ExitStack
 from dataclasses import asdict, dataclass
@@ -239,8 +240,11 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
             _pack_local_assets(scene)
             if any(obj.library or (obj.data and obj.data.library) for obj in scene.objects):
                 raise ValueError('The export contains non-local Blender objects or geometry')
-            output = folder / path.name
-            bpy.data.libraries.write(str(output), {scene, manifest}, path_remap='NONE', compress=True, fake_user=True)
+            with NamedTemporaryFile(suffix='.blend', dir=folder, delete=False) as staging:
+                library = Path(staging.name)
+            bpy.data.libraries.write(str(library), {scene, manifest}, path_remap='NONE', fake_user=True)
+        output = folder / path.name
+        _save_project(bpy, library, output)
         with ExitStack() as rollback:
             if directory is not None and directory.is_dir():
                 cache_bytes = sum(x.stat().st_size for x in directory.rglob('*') if x.is_file())
@@ -252,6 +256,23 @@ def export_blend(episode_or_batch, path, envs=None, layout='grid', *, spacing=2.
             _publish(output, path)
             rollback.pop_all()
     return BlendExport(path, ids, frames, perf_counter() - start, path.stat().st_size, cache_bytes)
+
+
+def _save_project(bpy, library, output):
+    # libraries.write lacks active Scene/Screen pointers in its file-global
+    # header. A normal Save As fills them in. Do it out of process so neither
+    # opening nor saving affects the caller's data, path or UI.
+    script = Path(__file__).with_name('_save_blend.py')
+    executable = bpy.app.binary_path
+    if executable:  # Standalone Blender supplies its binary; the bpy module reports an empty path.
+        command = [executable, '--background', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1',
+                   '--python', str(script), '--']
+    else:
+        command = [sys.executable, str(script)]
+    proc = subprocess.run([*command, str(library), str(output)], capture_output=True, text=True)
+    if proc.returncode or not output.is_file():
+        raise RuntimeError(f'Blender could not save the recording project ({proc.returncode}):\n'
+                           f'{(proc.stdout + proc.stderr)[-8192:]}')
 
 
 def _publish(source, destination):

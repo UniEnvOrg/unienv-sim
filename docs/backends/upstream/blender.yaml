@@ -87,3 +87,15 @@
   checked_with: {bpy: '5.3.0'}
   recheck_when: Blender supports more linking sets or per-environment World shaders.
   probe: test_export.py::test_export_pixels_match_the_live_blender_renderer
+- feature: deformable.smooth_display_normals
+  rung: mapped
+  fallback: Use native smooth faces by default in live scenes and packed or external Geometry Nodes bakes.
+  reason: >-
+    The Blender 5.3 [Mesh API](https://docs.blender.org/api/5.3/bpy.types.Mesh.html) and
+    [Set Shade Smooth manual](https://docs.blender.org/manual/en/5.3/modeling/geometry_nodes/mesh/write/set_shade_smooth.html)
+    apply smooth shading to the evaluated surface without changing its indexed topology.
+    Installed bpy 5.3.0 uses `Mesh.from_pydata(shade_flat=False)` for deformable meshes and
+    `GeometryNodeSetShadeSmooth` after particle reconstruction. Positions are baked; normals follow each evaluated frame.
+  checked_with: {bpy: '5.3.0'}
+  recheck_when: Blender changes smooth-face evaluation across baking or particle reconstruction.
+  probe: test_export.py::test_deformed_cloth_keeps_shading_in_baked_frames

@@ -72,4 +72,9 @@ The separate `scripts/benchmark_blender_placement.py` microbenchmark used 32 lin
 
 ## Recording export and overview
 
+Blender smooth-shades deformable meshes and particle surfaces by default. Normals
+follow the current deformed vertices; changing the shading does not change the
+mesh topology, UV seams or physics. For a facet view, use
+`render_options={"blender": {"deformable_shading": "flat"}}`.
+
 See [Edit a recording in Blender](../guides/blender-recording-export.md) for `.blend` baking, verification, preview rendering, and the optional live grid camera.

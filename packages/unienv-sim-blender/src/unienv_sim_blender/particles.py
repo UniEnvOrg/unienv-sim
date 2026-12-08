@@ -82,7 +82,7 @@ def make_particle_surface(bpy, obj, material, capacity, radius, liquid, *, smoot
 
 
 def cached_particle_activity(bpy, target):
-    """Read the per-frame active flag by index from a companion PC2 mesh."""
+    """Read the per-frame active flag by index from a companion baked mesh."""
     mesh = bpy.data.meshes.new('UniEnv Particle Selection')
     mesh.vertices.add(len(target.data.vertices))
     mask = bpy.data.objects.new(target.name + '/activity', mesh)
