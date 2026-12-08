@@ -9251,6 +9251,22 @@ through those attributes.</p>
 <td>The native renderer verifies the projection model and portable cameras carry matching unprojection.</td>
 <td>—</td>
 </tr>
+<tr>
+<td><code>physics.contact_partner_filter</code></td>
+<td><strong>native</strong>: Use Contact(partner=(entity, None)) for all rigid bodies of the counterpart, or list exact body names.</td>
+<td>MuJoCo's <a href="https://mujoco.readthedocs.io/en/4.1.0/XMLreference.html#sensor-contact">contact sensor</a> matches contacts between exact <code>body1</code> and <code>body2</code> geoms and reduces solved forces in world axes with <code>reduce="netforce"</code>. UniEnv builds the requested body pairs into the model; untouched pairs return zero after a solve.</td>
+<td><code>mujoco 4.1.0</code></td>
+<td>MuJoCo changes contact matching or net-force reduction.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.slots</code></td>
+<td><strong>refused</strong>: Use distinct ordinary rigid entities as the measured and partner endpoints.</td>
+<td><code>adapter_refusal</code> (<code>world.contact_partner.slot</code>): the shared Contact validator does not bind slot aliases or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation. Tracked for T2 grasp tasks, which need pad contact against a slotted object.</td>
+<td><code>mujoco 4.1.0</code></td>
+<td>The T2 adapters support variant-aware contact partner bindings.</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 

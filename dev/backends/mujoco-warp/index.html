@@ -9408,6 +9408,22 @@ stay unchanged.</p>
 <td>The native batched constant recomputation scheme or its exposed groups change.</td>
 <td>—</td>
 </tr>
+<tr>
+<td><code>physics.contact_partner_filter</code></td>
+<td><strong>native</strong>: Set nconmax and njmax for the expected contact load, as for unfiltered Contact.</td>
+<td>The installed <code>mujoco_warp/_src/sensor.py</code> implements both body sides in <code>_contact_match_builder</code> and world-frame <code>netforce</code> in <code>_sensor_contact</code>. UniEnv authors body-pair sensors and sizes the native match buffer from <code>min(naconmax, njmax)</code> at build. This is not a worst-case bound on candidate matches if the constraint solver overflows. Only the selected counterpart shapes contribute.</td>
+<td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code>, <code>warp-lang 1.19.0</code></td>
+<td>Warp changes its body-pair matching, net-force reduction or match buffer.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.slots</code></td>
+<td><strong>refused</strong>: Use distinct ordinary rigid entities as the measured and partner endpoints.</td>
+<td><code>adapter_refusal</code> (<code>world.contact_partner.slot</code>): the shared Contact validator does not bind slot aliases or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation. Tracked for T2 grasp tasks, which need pad contact against a slotted object.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
+<td>The T2 adapters support variant-aware contact partner bindings.</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 

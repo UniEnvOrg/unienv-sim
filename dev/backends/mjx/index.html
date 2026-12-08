@@ -8910,7 +8910,9 @@ differentiable in the tested arm case. Contact changes are nonsmooth.</p>
   through these body operations. Warp <code>Contact</code> reads native world-frame
   <code>&lt;contact reduce="netforce"&gt;</code> sensors. Create the <code>Contact</code> component before
   the first build; for <code>FuncContact</code>, call <code>declare_contact(world, entity, bodies=None)</code>
-  from <code>unienv_sim_mjx.components</code> before compilation. Only requested bodies
+  from <code>unienv_sim_mjx.components</code> before compilation. Pass the same <code>partner=(entity, bodies)</code>
+  to both <code>declare_contact</code> and <code>FuncContact</code> when filtering on Warp. On JAX, <code>FuncContact</code> builds a
+  geom mask over solved contact arrays and needs no declaration. Only requested bodies
   get sensors. <code>contact_sensor_maxmatch</code> is sized from the solver capacities.
   As in stock MJX, size the global <code>naconmax</code> and per-world <code>njmax</code> adapter
   options for your workload. Forces are returned as reported by upstream,
@@ -9124,6 +9126,30 @@ For measured throughput, first-call compilation, render sync and drift, see
 <td>Both installed MJX implementations match native MuJoCo on the 4.1 release's idler elbow and winch at three joint angles (under 1 µm), and on slack, extending and shortening pull-only cable cases (under 1 µN for the probe). The Warp code vendored by <code>mujoco-mjx</code> is not the solver in the standalone <code>mujoco-warp</code> wheel. This is native MJCF asset support, not a portable spatial-tendon declaration.</td>
 <td><code>mujoco 4.1.0</code>, <code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
 <td>MJX changes its native tendon geometry or cable solver.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.warp</code></td>
+<td><strong>native</strong>: Declare the partner before building the functional world, just as for unfiltered FuncContact on Warp.</td>
+<td>The installed <code>mujoco/mjx/third_party/mujoco_warp/_src/sensor.py</code> implements the native exact body-pair match and <code>netforce</code> reduction. <code>FuncContact</code> and the stateful component read the same sensor values on device. Match capacity is sized from <code>min(naconmax, njmax)</code>; candidate matches can exceed that if constraints overflow.</td>
+<td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
+<td>MJX-Warp changes contact matching, capacity or public sensor output.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.jax</code></td>
+<td><strong>exact</strong>: For a native pair sensor instead of filtering solved contact arrays, select impl=warp on CUDA.</td>
+<td>Installed <code>mujoco/mjx/_src/io.py::_put_model_jax</code> rejects CONTACT with BODY matching and separately rejects <code>netforce</code>. UniEnv instead gathers the opposite geom with a build-time mask before summing the same solved MJX contact-force vectors used by unfiltered <code>Contact</code>. This exact-derived route uses the existing version-pinned private <code>data._impl.contact</code> and <code>data._impl.efc_force</code> via <code>unienv_sim_mjx/_upstream.py</code>. It changes neither collisions nor forces.</td>
+<td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
+<td>MJX changes the private solved-contact fields or adds native BODY matching with netforce.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.slots</code></td>
+<td><strong>refused</strong>: Use distinct ordinary rigid entities as the measured and partner endpoints.</td>
+<td><code>adapter_refusal</code> (<code>world.contact_partner.slot</code>): the shared Contact validator does not bind slot aliases or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation. Tracked for T2 grasp tasks, which need pad contact against a slotted object.</td>
+<td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
+<td>The T2 adapters support variant-aware contact partner bindings.</td>
 <td>—</td>
 </tr>
 </tbody>

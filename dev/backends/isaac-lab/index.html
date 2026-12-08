@@ -9709,6 +9709,22 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>A supported same-model PhysX tensor checkpoint includes solver and contact history.</td>
 <td><code>test_isaaclab.py::test_native_state_public_restore</code></td>
 </tr>
+<tr>
+<td><code>physics.contact_partner_filter</code></td>
+<td><strong>native</strong>: Use a separate sensor per selected measured body to retain the native one-to-many prim filtering.</td>
+<td>The installed Isaac Lab PhysX <code>ContactSensor</code> uses <code>filter_prim_paths_expr</code> to create a native filtered contact view. <code>ContactSensorData.force_matrix_w</code> in Isaac Sim 6.2 supplies total force (normal plus friction) for each matched shape; UniEnv sums the counterpart columns. The 6.1 normal-only fallback is not the verified route.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>PhysX changes the shape-filter view or the filtered total-force API.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.slots</code></td>
+<td><strong>refused</strong>: Use distinct ordinary rigid entities as the measured and partner endpoints.</td>
+<td><code>adapter_refusal</code> (<code>world.contact_partner.slot</code>): the shared Contact validator does not bind slot aliases or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation. Tracked for T2 grasp tasks, which need pad contact against a slotted object.</td>
+<td><code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code></td>
+<td>The T2 adapters support variant-aware contact partner bindings.</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
 <h3 id="isaaclab-newton"><code>isaaclab-newton</code><a class="headerlink" href="#isaaclab-newton" title="Permanent link">&para;</a></h3>
@@ -9924,6 +9940,30 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
 <td>The Warp camera exposes a light visibility pass for independent clone light directions or a public per-clone multi-light scene.</td>
 <td><code>test_isaaclab.py::test_warp_reports_dropped_cast_shadow</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter</code></td>
+<td><strong>native</strong>: Use an ordinary rigid scene with the Newton solver's native contact sensors.</td>
+<td>Installed Isaac Lab <code>NewtonManager.add_contact_sensor</code> supplies <code>counterpart_bodies</code> to Newton's <code>SensorContact</code>. Installed <code>newton/_src/sensors/sensor_contact.py</code> assigns the counterpart shapes to per-world columns and accumulates both normal and friction forces. UniEnv sums the selected columns.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
+<td>Isaac Lab changes the body-to-shape filters or Newton changes counterpart force output.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.coupled</code></td>
+<td><strong>refused</strong>: Remove deformables to use the rigid Newton solver, or select a backend with filtered rigid queries in mixed scenes.</td>
+<td>Installed Isaac Lab <code>NewtonManager.add_contact_sensor</code> refuses its coupled solver because contact forces live in per-entry buffers. UniEnv refuses the partner setup at freeze rather than interpreting an incomplete force buffer.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
+<td>Isaac Lab supports native contact sensors in the coupled Newton solver.</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.slots</code></td>
+<td><strong>refused</strong>: Use distinct ordinary rigid entities as the measured and partner endpoints.</td>
+<td><code>adapter_refusal</code> (<code>world.contact_partner.slot</code>): the shared Contact validator does not bind slot aliases or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation. Tracked for T2 grasp tasks, which need pad contact against a slotted object.</td>
+<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
+<td>The T2 adapters support variant-aware contact partner bindings.</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>

@@ -8871,6 +8871,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.components.Contact.partner" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;partner
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -9145,7 +9156,7 @@
             <td><code><a class="autorefs autorefs-internal" title="unienv_sim.components.contracts" href="contracts/#unienv_sim.components.contracts">contracts</a></code></td>
             <td>
               <div class="doc-md-description">
-                <p>Component contracts (version 1.0). Backends subclass these; generic code and tasks depend only on them.</p>
+                <p>Versioned component contracts. Backends subclass these; generic code and tasks depend only on them.</p>
               </div>
             </td>
           </tr>
@@ -9893,7 +9904,14 @@ Inertia scales with mass. A property the backend lacks raises, naming the backen
 
 
 <a href="#unienv_sim.components.Contact" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Contact</span><span class="p">(</span><span class="n">world</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            SimWorld (unienv_sim.world.sim_world.SimWorld)" href="../world/sim_world/#unienv_sim.world.sim_world.SimWorld">SimWorld</a></span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="o">**</span><span class="n">config</span><span class="p">:</span> <span class="n"><span title="typing.Any">Any</span></span><span class="p">)</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">Contact</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">world</span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">name</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">entity</span><span class="p">:</span> <span class="n"><span title="str">str</span></span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">bodies</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">partner</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -9905,6 +9923,10 @@ Inertia scales with mass. A property the backend lacks raises, naming the backen
         <p>Physics. Observation: <code>net_force</code> (N, B, 3), the net contact force on each of the selected
 bodies of <code>entity</code> in the world frame; optional <code>points</code> (contact positions and normals, per body
 frame). Values are NaN until the first physics step after a build / reset / state write.</p>
+<p><code>partner=(entity, bodies)</code> restricts only <code>net_force</code> to another ordinary rigid entity's
+canonical bodies. Neither endpoint can be a slot or slot choice. <code>bodies=None</code> selects all
+partner bodies. After a solve, a selected pair that does not touch contributes zero. The binding
+is fixed for the build and does not affect collisions.</p>
 
 
 
@@ -9977,6 +9999,21 @@ frame). Values are NaN until the first physics step after a build / reset / stat
               </div>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            partner
+
+
+  
+      instance-attribute
+   (unienv_sim.components.Contact.partner)" href="#unienv_sim.components.Contact.partner">partner</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -10026,7 +10063,7 @@ frame). Values are NaN until the first physics step after a build / reset / stat
   </span>
 
 <a href="#unienv_sim.components.Contact.contract_version" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">contract_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'1.0'</span>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">contract_version</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="s1">'1.1'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -10050,6 +10087,28 @@ frame). Values are NaN until the first physics step after a build / reset / stat
 
 <a href="#unienv_sim.components.Contact.role" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">role</span> <span class="o">=</span> <span class="s1">'physics'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.components.Contact.partner" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">partner</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.components.Contact.partner" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">partner</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="            contact_partner (unienv_sim.components.contracts.contact_partner)" href="contracts/#unienv_sim.components.contracts.contact_partner">contact_partner</a></span><span class="p">(</span><span class="n"><span title="unienv_sim.components.contracts.Contact(entity)">entity</span></span><span class="p">,</span> <span class="n"><span title="unienv_sim.components.contracts.Contact(partner)">partner</span></span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

@@ -1861,6 +1861,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Physics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#physics-sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physics sharp bits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -8886,6 +8903,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Physics">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#physics-sharp-bits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Physics sharp bits
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -9191,6 +9225,13 @@ an editable-install path mismatch; the coherent rerun is shown. See the
 <li>Geometry scale accepts a positive scalar or equal XYZ triple, fixed at build; scale distributions are refused. It preserves density; <code>ObjectSpec.mass</code> sets the final mass in kilograms. Scaled joint defaults and named camera mounts use the selected choice’s scaled canonical frames, including in split and hosted rendering.</li>
 </ul>
 <p>Genesis loads URDF + GLB exports, generated from the canonical IR (<code>asset_targets=("urdf+glb",)</code>), so it keeps the declared PBR channels on its rasterizer. An entity-wide <code>mesh_approximation</code> request is <strong>mapped</strong> to <code>FileMorph</code>: <code>mesh</code> disables convexification, <code>convex_hull</code> disables decomposition, and <code>convex_decomposition</code> decomposes when the hull differs from the mesh. <code>options={"mesh_collision": {...}}</code> can supply Genesis's <code>decompose_object_error_threshold</code>, <code>decompose_robot_error_threshold</code> or a <code>coacd_options</code> mapping for the decomposition path. Mixed or partly unspecified requests retain default cooking and report an approximation; the adapter does not change individual geoms through parser internals.</p>
+<h3 id="physics-sharp-bits">Physics sharp bits<a class="headerlink" href="#physics-sharp-bits" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Partner contact with zero-copy disabled.</strong> In <code>genesis-world==1.5.0</code>, setting <code>GS_ENABLE_ZEROCOPY=0</code>
+  makes even the padded partner query synchronize on CUDA: the fallback copies <code>n_contacts</code> to the host
+  before sizing its buffers (<code>engine/solvers/rigid/collider/collider.py</code>). Leave zero-copy enabled (the default)
+  to avoid this synchronization. The adapter does not block the opt-out.</li>
+</ul>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -10162,6 +10203,22 @@ was found in those engine/docs trees). The latest docs include features from
 <td><code>genesis-world 1.5.0</code>, <code>gs-nyx-plugin 0.1.12</code>, <code>gs-nyx 0.1.12</code></td>
 <td>Nyx selects deformable normals from the public surface settings.</td>
 <td><code>test_deformables.py::test_nyx_refuses_flat_deformable_shading</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter</code></td>
+<td><strong>native</strong>: Omit native_force=True to use the native rigid solver query for a partner.</td>
+<td>Installed <code>RigidEntity.get_contacts(with_entity=..., is_padded=True)</code> selects the counterpart and exposes solved world forces for both sides with global link IDs and a device validity mask. The padded query avoids a host contact count with zero-copy enabled. <code>gs.sensors.ContactForce</code> does expose <code>filter_link_idx</code> (a deny-list of counterpart links), but calls the unpadded collider query in <code>engine/sensors/contact_force.py</code>. On CUDA, that reads <code>n_contacts.max().item()</code> and synchronizes, so UniEnv refuses <code>partner</code> with <code>native_force=True</code>. Optional <code>points</code> remain unfiltered.</td>
+<td><code>genesis-world 1.5.0</code></td>
+<td>ContactForce can use padded contact data without a host count, or Genesis changes the rigid query.</td>
+<td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
+</tr>
+<tr>
+<td><code>physics.contact_partner_filter.slots</code></td>
+<td><strong>refused</strong>: Use distinct ordinary rigid entities as the measured and partner endpoints.</td>
+<td><code>adapter_refusal</code> (<code>world.contact_partner.slot</code>): the shared Contact validator does not bind slot aliases or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation. Tracked for T2 grasp tasks, which need pad contact against a slotted object.</td>
+<td><code>genesis-world 1.5.0</code></td>
+<td>The T2 adapters support variant-aware contact partner bindings.</td>
+<td>—</td>
 </tr>
 </tbody>
 </table>

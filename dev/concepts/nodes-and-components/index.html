@@ -8911,7 +8911,7 @@
 <h2 id="overrides-of-generic-nodes">Overrides of generic nodes<a class="headerlink" href="#overrides-of-generic-nodes" title="Permanent link">&para;</a></h2>
 <p>A backend can replace a generic node with a native version for speed, registered under <code>PhysicsRole.overrides</code> (for example <code>{"LinkPose": "my_backend.nodes:FastLinkPose"}</code>) or under the <code>"&lt;backend&gt;:&lt;Kind&gt;"</code> key of the <code>unienv_sim.components</code> entry-point group. Constructing the generic class returns the override automatically; <code>impl="generic"</code> forces the generic version, which helps when debugging a mismatch. Override kinds on <code>main</code>: <code>JointState</code>, <code>LinkPose</code>, <code>RootPose</code>, <code>ActuatorTarget</code>, <code>EEFPoseController</code>. MuJoCo Warp registers native <code>LinkPose</code> and <code>JointState</code> overrides that read its GPU arrays directly, and Genesis registers a native <code>EEFPoseController</code> (batched Genesis IK).</p>
 <h2 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h2>
-<p>Contracts are in <code>unienv_sim.components</code>, all at version 1.0:</p>
+<p>Contracts are in <code>unienv_sim.components</code>:</p>
 <table>
 <thead>
 <tr>
@@ -8922,7 +8922,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>Contact</code></td>
+<td><code>Contact</code> (1.1)</td>
 <td>physics</td>
 <td>Observation <code>net_force</code> (N, B, 3) per selected body, world frame; NaN until the first physics step after a build, reset or state write</td>
 </tr>
@@ -8953,7 +8953,16 @@
 </tr>
 </tbody>
 </table>
-<p>On <code>main</code>, the MuJoCo, MuJoCo Warp and Genesis backends provide <code>Contact</code> and <code>BodyProperties</code>; no backend provides the others yet. Whether body-property edits may differ per environment is the <code>body_properties_per_env</code> capability (MuJoCo: yes, by copying only the edited rows' models). Get a backend's implementation with <code>resolve_component(backend, kind)</code>, which imports only the selected class and checks its contract version:</p>
+<p><code>Contact(..., partner=("floor", None))</code> measures only the force exerted by <code>floor</code> on the observed bodies.
+Use <code>("floor", ["base"])</code> to select exact canonical body names instead of the whole entity. Omit <code>partner</code>
+for the total force. The filter binds at build time, does not affect collisions, and does not filter optional
+contact points. A solved pair that does not touch contributes exactly zero; before a solve the sample is NaN.
+The <code>contact_partner_filter</code> capability applies to two <strong>distinct ordinary rigid entities</strong>. Every
+adapter rejects a slot or slot choice at either endpoint, regardless of slot mode. This is an
+<code>adapter_refusal</code> tracked for T2 grasp tasks, not an upstream engine limitation. See the
+<a href="../../backends/support-matrix/">support matrix</a> for other solver limits.</p>
+<p>Whether body-property edits may differ per environment is the <code>body_properties_per_env</code> capability.
+<code>resolve_component(backend, kind)</code> imports only the selected implementation and checks its contract version:</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""Components: per-backend features behind versioned contracts (here MuJoCo's Contact and BodyProperties)."""</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -8992,7 +9001,7 @@
 <a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a><span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Output:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Contact 1.0
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>Contact 1.1
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>after reset: [[nan nan nan]]
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>resting:     [[0.   0.   1.96]]
 <a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>mass: [0.2 0.2]

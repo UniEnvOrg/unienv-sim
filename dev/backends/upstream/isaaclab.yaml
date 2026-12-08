@@ -245,3 +245,23 @@
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: A supported same-model PhysX tensor checkpoint includes solver and contact history.
   probe: test_isaaclab.py::test_native_state_public_restore
+- feature: physics.contact_partner_filter
+  rung: native
+  fallback: Use a separate sensor per selected measured body to retain the native one-to-many prim filtering.
+  reason: >-
+    The installed Isaac Lab PhysX `ContactSensor` uses `filter_prim_paths_expr` to create a native filtered
+    contact view. `ContactSensorData.force_matrix_w` in Isaac Sim 6.2 supplies total force (normal plus friction)
+    for each matched shape; UniEnv sums the counterpart columns. The 6.1 normal-only fallback is not the verified route.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX changes the shape-filter view or the filtered total-force API.
+  probe: test_components.py::test_contact_lifecycle_space_and_mask
+- feature: physics.contact_partner_filter.slots
+  rung: refused
+  fallback: Use distinct ordinary rigid entities as the measured and partner endpoints.
+  reason: >-
+    `adapter_refusal` (`world.contact_partner.slot`): the shared Contact validator does not bind slot aliases
+    or choices to variant-specific pair filters, regardless of slot mode. This is not an upstream limitation.
+    Tracked for T2 grasp tasks, which need pad contact against a slotted object.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The T2 adapters support variant-aware contact partner bindings.
+  probe: null
