@@ -67,28 +67,40 @@ def _flanges(asset, prefix=""):
             _flanges(child, prefix + local).items()} if asset.composition else {}
 
 
-def _tcps(asset, path=(), prefix=""):
-    """Collect TCP exports from the inside out, tracking their EEF owner."""
-    exports = _interface_frames(asset, "eef", "tcp")
+def _tcps(asset, path=(), prefix="", side=None):
+    """Walk TCP ownership outward; an ancestor may re-export its child's TCP."""
+    interface = asset.interface
+    links = {prefix + link.name for link in asset.ir.links}
     if asset.composition is None:
-        return [(path, prefix + "tcp", {prefix + link.name for link in asset.ir.links}, None)] if exports else []
-    rows = [row for part, child, local in _children(asset) for row in _tcps(child, (*path, part), prefix + local)]
-    if "tcp" in exports:
+        return [(path, prefix + "tcp", links, side)] if interface is not None and interface.role == "eef" else []
+    mounts = {m.child: m for m in asset.composition.mounts}
+    rows = []
+    for part, child, local in _children(asset):
+        child_side = side
+        if child.interface.role == "eef" and part in mounts:
+            child_side = _side(mounts[part].at)
+        rows.extend(_tcps(child, (*path, part), prefix + local, child_side))
+
+    interface_exports = {} if interface is None else interface.frames
+    if interface is not None and interface.role == "eef":
         if len(rows) != 1:
             raise ValueError(f"EEF {asset.name!r} must expose one hand or gripper profile")
-        return [(rows[0][0], prefix + "tcp", {prefix + link.name for link in asset.ir.links}, None)]
+        return [(rows[0][0], prefix + "tcp", links, side)]
+
+    exports = {f.name: f for f in asset.composition.frames}
     result = []
-    for owner, tcp, links, side in rows:
-        aliases = [f.name for f in asset.composition.frames if (f.name == "tcp" or f.name.endswith("_tcp"))
-                   and (len(rows) == 1 or prefix + f.link in links)]
-        if "tcp" in aliases:
-            aliases = ["tcp"]
-        if len(aliases) > 1:
-            raise ValueError(f"Multiple TCP exports for {tcp!r} in {asset.name!r}")
-        if aliases:
-            alias, = aliases
-            tcp, side = prefix + alias, "arm" if alias == "tcp" else alias.removesuffix("_tcp")
-        result.append((owner, tcp, links, side))
+    for owner, tcp, owned_links, target_side in rows:
+        # Only semantic names determined by the mounting interface are eligible.
+        # A free-standing frame (e.g. fixture_tcp) is not an EEF export.
+        key = f"{target_side}_tcp" if target_side and target_side != "arm" else "tcp"
+        names = ("tcp", key) if len(rows) == 1 and key != "tcp" else (key,)
+        for name in names:
+            explicit = interface_exports.get(name)
+            exported = explicit or exports.get(name)
+            if exported is not None and (prefix + exported.link in owned_links or explicit is not None and len(rows) == 1):
+                tcp = prefix + name
+                break
+        result.append((owner, tcp, owned_links, target_side))
     return result
 
 
