@@ -51,8 +51,8 @@ bitwise guarantee.
 
 Portable scalar metallic and roughness map to the ray tracer's Phong specular and shininess. Plain base-color materials use the same mapping with portable defaults (metallic 0, roughness 1), so they do not inherit MJCF's glossy defaults. Native MJCF materials keep their authored settings. Emission uses the peak RGB factor times the material's base color (an approximation, not independent colored emission). Opt-in emissive texture baking still works. The renderer does not use reflectance or evaluate full normal/ORM shading.
 
-Native MJCF with consecutive cylinder idlers, spools, or damped pull-only cables
-(`springlength="0 L"`) is refused during model build on the standalone 4.1.0 wheel.
+Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
+(`springlength="0 L"`) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.
 
 ## Rendering

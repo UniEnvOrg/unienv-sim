@@ -21,13 +21,14 @@ def _model(*args, **kwargs):
     return mj.MjModel.from_xml_string(_xml(*args, **kwargs))
 
 
-def _cable(attributes=''):
-    return f'''<spatial name="rope" springlength="0 2" stiffness="10" {attributes}>
+def _cable(attributes='', *, stiffness='10'):
+    return f'''<spatial name="rope" springlength="0 2" stiffness="{stiffness}" {attributes}>
       <site site="a"/><site site="b"/></spatial>'''
 
 
 @pytest.mark.parametrize(('tendon', 'actuator', 'match'), [
     (_cable('damping="2"'), '', 'damped pull-only cables'),
+    (_cable(stiffness='1 -3 1'), '', 'compressive stiffness region'),
     (_cable(), '<actuator><motor tendon="rope" damping="2"/></actuator>', 'damped pull-only cables'),
     ('''<spatial name="rope"><site site="a"/><geom geom="left" sidesite="left_side"/>
          <geom geom="right" sidesite="right_side"/><site site="b"/></spatial>''', '', 'consecutive cylinder idlers'),
@@ -47,6 +48,7 @@ def test_standalone_warp_accepts_elastic_cable_and_idlers_with_intermediate_site
     from unienv_sim_mjwarp.tendons import validate_spatial_tendons
 
     validate_spatial_tendons(_model(_cable()))
+    validate_spatial_tendons(_model(_cable(stiffness='1 -2 1')))
     validate_spatial_tendons(_model(_cable('damping="2"'), option='<option><flag damper="disable"/></option>'))
     validate_spatial_tendons(_model('''<spatial name="rope">
       <site site="a"/><geom geom="left" sidesite="left_side"/><site site="mid"/>

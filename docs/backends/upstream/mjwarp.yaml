@@ -128,7 +128,8 @@
     cylinder idlers, spools and pull-only cables. The standalone 4.1.0 wheel lacks these laws: with the release's
     idler elbow at zero angle native Warp computed 3.0383/3.2035 m instead of 1.7747/1.7747 m; the winch
     failed with `mjWRAP_SPOOL` unsupported. A damped cable returned -2 N when slack and +19 N when shortening
-    under tension; MuJoCo returned 0 N and -0.00125 N respectively. Reject these compiled models before translating them.
+    under tension; MuJoCo returned 0 N and -0.00125 N respectively. Cables whose stiffness could push are
+    also refused because standalone Warp does not clamp the spring. Reject these compiled models before translating them.
   checked_with: {mujoco: '4.1.0', mujoco-warp: '4.1.0'}
   recheck_when: The standalone wheel implements the extended spatial tendon geometry and cable damping law.
   probe: test_tendons.py::test_standalone_warp_refuses_unsupported_spatial_law
