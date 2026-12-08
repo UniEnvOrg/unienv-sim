@@ -10,7 +10,7 @@ from ..embodiments import EmbodimentHandle, _frames
 from ..scenes import Region
 from ..state import Leaf
 from . import Task, TaskSignals
-from .predicates import at_rest, dist, grasped, within
+from .predicates import at_rest, dist, within
 
 
 def _eef(world, robot, side):
@@ -38,10 +38,10 @@ class _PoseTask(Task):
             raise TypeError(f"{key} must be a Region or a pose distribution")
         self.params = {key: distribution}
 
-    def _parameter_space(self, key, draw):
-        if draw.shape != (self.world.batch_size, 7) or key not in self._poses:
-            raise ValueError(f"{key} must draw world-frame Pose values")
-        return super()._parameter_space(key, draw)
+    def _draw(self, phase, host_mask=None):
+        # These parameters are poses by contract, even for custom Dist types.
+        return {key: self.world.sampler.draw(dist, f"{self.name}.{key}", host_mask, phase=phase, pose=True)
+                for key, dist in self._distributions.items()}
 
 
 class ReachTask(_PoseTask):
@@ -131,9 +131,14 @@ class ObjectRelocateTask(_PoseTask):
         xp = self.backend
         p, g = state["object_pose"][:, :3], self.parameters["goal"][:, :3]
         distance = dist(xp, p, g)
-        holding = grasped(xp, self._contact.get_observation()["net_force"], self._min_force)
+        force = self._contact.get_observation()["net_force"]
+        known = xp.all(xp.isfinite(force), axis=-1)
+        squared = xp.sum(force * force, axis=-1)
+        threshold = self._min_force * self._min_force
+        holding = xp.any(known & (squared > threshold), axis=-1)
         success = within(xp, p, g, self._place_tol) & at_rest(xp, state["object_twist"], self._linear_tol, self._angular_tol)
         if self._require_release:
-            success = success & ~holding
+            # An unavailable pad reading is not evidence of release.
+            success = success & xp.all(known & (squared < threshold), axis=-1)
         bonus = xp.where(holding, self._grasp_bonus, 0.)
         return TaskSignals(bonus - distance, xp.zeros_like(success), success)
