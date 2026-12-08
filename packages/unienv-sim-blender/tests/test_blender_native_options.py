@@ -17,7 +17,7 @@ def test_hosted_cycles_and_view_options_reach_rna(blender_host):
     try:
         initialize(world)
         build_report = world.build_report()
-        assert build_report['version'] == 3
+        assert build_report['version'] == 4
         report = build_report['native_options']['render']
         assert report['sections'] == {'blender': 'applied', 'blender.cycles': 'applied', 'blender.eevee': 'not applied'}
         settings = report['variants']['blender.cycles']['effective']
