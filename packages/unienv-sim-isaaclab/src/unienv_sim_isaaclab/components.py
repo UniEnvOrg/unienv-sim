@@ -4,6 +4,7 @@ import torch
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim import NativeElement
+from unienv_sim.errors import unsupported
 from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
@@ -157,9 +158,10 @@ class BodyProperties(BodyPropertiesContract):
         if prop == "restitution" and w.uses_newton:
             if not (isinstance(values, (list, tuple, np.ndarray))
                     or isinstance(values, torch.Tensor) and values.device.type == "cpu"):
-                refuse(w.backend_name, "physics.isaac.restitution.unsupported", f"entity/{entity}",
-                       "isaaclab-newton: restitution coefficients must be supplied on the CPU; "
-                       "author restitution in the scene or pass a host array in [0, 1].")
+                raise unsupported(PHYSICS_RULES, "physics.isaac.restitution.unsupported", f"entity/{entity}",
+                                  "isaaclab-newton: restitution coefficients must be supplied on the CPU; "
+                                  "author restitution in the scene or pass a host array in [0, 1].",
+                                  consumer=f"{w.backend_name}:physics", role="physics")
             host_values = np.asarray(values)
             if not np.all(np.isfinite(host_values) & (host_values >= 0.) & (host_values <= 1.)):
                 raise ValueError("isaaclab-newton: restitution must lie in [0, 1]")

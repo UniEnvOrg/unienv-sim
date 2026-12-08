@@ -12,7 +12,7 @@ class UnienvSimError(Exception):
 
 
 class NativeStateMismatch(UnienvSimError, ValueError):
-    """A native packet has an incompatible array schema or an out-of-range index."""
+    """A native packet has an incompatible array schema or replay contract."""
 
     def __init__(self, reason, message, *, path=None):
         super().__init__(message)
