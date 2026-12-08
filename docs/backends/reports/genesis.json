@@ -1,7 +1,7 @@
 {
   "kind": "conformance-suite",
   "backend": "genesis",
-  "source_revision": "7a9a9f2c60df601fd5b7eb042915d57d18fb0880",
+  "source_revision": "14ec802b9b421918588dbfbfb8ea7a4c838c0a9a",
   "schema_version": 1,
   "core_version": "0.0.1",
   "exit_code": 0,
@@ -505,19 +505,19 @@
       },
       "counts": {
         "passed": 84,
-        "skipped": 38
+        "skipped": 39
       }
     }
   },
   "counts": {
     "passed": 95,
-    "skipped": 40
+    "skipped": 41
   },
   "results": [
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py::test_velocity_target_tracks_analytic_response[genesis]",
       "outcome": "passed",
-      "seconds": 11.638012200011872,
+      "seconds": 14.333795115991961,
       "backend": "genesis",
       "assets": [
         {
@@ -538,7 +538,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/4a313edde9583a2b19e82baa2c4dc52cd3dc81a6804604729744000acd52ee09/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/4a313edde9583a2b19e82baa2c4dc52cd3dc81a6804604729744000acd52ee09/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -638,7 +638,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py::test_l1_replay_multiple_drives_per_joint[genesis]",
       "outcome": "passed",
-      "seconds": 1.1284245270071551,
+      "seconds": 1.1272635830100626,
       "backend": "genesis",
       "assets": [
         {
@@ -662,7 +662,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/c46614cd03a791321d80bec3fdb4580d011d0dd60bb34c452db370685baf8a7d/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/c46614cd03a791321d80bec3fdb4580d011d0dd60bb34c452db370685baf8a7d/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -846,7 +846,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[genesis]",
       "outcome": "passed",
-      "seconds": 1.5698722540983,
+      "seconds": 4.445303857035469,
       "backend": "genesis",
       "source_selections": [
         {
@@ -858,10 +858,10 @@
           "role": "physics",
           "source_key": "*",
           "target": "urdf+glb",
-          "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+          "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
           "native": false,
           "canonical": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -869,7 +869,7 @@
             "mesh": null
           },
           "source": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -881,7 +881,7 @@
           "considered": [
             {
               "option": "authored",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+              "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
               "fallback_items": []
             }
           ]
@@ -895,10 +895,10 @@
           "role": "render",
           "source_key": "*",
           "target": null,
-          "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/portable.urdf",
+          "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/portable.urdf",
           "native": false,
           "canonical": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
             "source_format": "urdf",
             "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
             "importer": "urdf",
@@ -906,7 +906,7 @@
             "mesh": null
           },
           "source": {
-            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/portable.urdf",
+            "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/portable.urdf",
             "source_format": "urdf",
             "source_hash": "741bcb7b542b04701aa1e07b217d91c0c0bd9e135ceab099fdfb2d39085b2a80",
             "importer": "urdf",
@@ -918,7 +918,7 @@
           "considered": [
             {
               "option": "authored",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+              "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
               "fallback_items": [
                 {
                   "feature": "asset.texture",
@@ -938,7 +938,7 @@
             },
             {
               "option": "portable",
-              "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/portable.urdf",
+              "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/portable.urdf",
               "fallback_items": []
             }
           ]
@@ -959,10 +959,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+            "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -970,7 +970,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
               "source_format": "urdf",
               "source_hash": "24314058a34539ddb1e2c9bacd66c6817575ffebaf1e4aee5df1a6f786f8e346",
               "importer": "urdf",
@@ -982,7 +982,7 @@
             "considered": [
               {
                 "option": "authored",
-                "path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_sources_reach_phys0/authored.urdf",
+                "path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_sources_reach_phys0/authored.urdf",
                 "fallback_items": []
               }
             ]
@@ -993,7 +993,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_ranked_material_reaches_the_render_role[genesis]",
       "outcome": "passed",
-      "seconds": 11.635258958907798,
+      "seconds": 16.028560803039,
       "backend": "genesis",
       "material_selections": {
         "raster": {
@@ -1075,10 +1075,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/cc4ca1ac86b3ec81de4492e8c244506e40514be29ab86a4dd6214ac56fdf504f/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/53f27eeef399a76c433655ec83041f6f9fbc1f97e133e995d5806a7d5f2cbdcc/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1086,7 +1086,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1142,10 +1142,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/cc4ca1ac86b3ec81de4492e8c244506e40514be29ab86a4dd6214ac56fdf504f/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/53f27eeef399a76c433655ec83041f6f9fbc1f97e133e995d5806a7d5f2cbdcc/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1153,7 +1153,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1179,10 +1179,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/5e603f1a109b4c2ffd92826caf5c7cf785c615487dbc10a6d17872a95dbd2ffd/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/48917381913c1ae4db18ed5aa7a2110b70cebf76e0acb51d9c7d19cc177201ae/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1190,7 +1190,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
@@ -1207,7 +1207,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[genesis]",
       "outcome": "passed",
-      "seconds": 6.287105698953383,
+      "seconds": 8.543870551045984,
       "backend": "genesis",
       "material_channels": {
         "raster": {
@@ -1384,7 +1384,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1407,7 +1407,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1430,7 +1430,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/91d4661b406da16e6a1618897c0d3c83487b8baa9a2eac7f872297ae55016731/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/d42ec71d149a80394a423911a2a914fa6d777a5c2fd089c91ea4c5d9de99de35/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1455,7 +1455,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/91d4661b406da16e6a1618897c0d3c83487b8baa9a2eac7f872297ae55016731/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/d42ec71d149a80394a423911a2a914fa6d777a5c2fd089c91ea4c5d9de99de35/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1508,7 +1508,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/97bdd790c37329512d154a0e5d140d737dabf1023dcf04fea3db0b4bd1621b2c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/8a1bc128c43b9860ac12935b8a2733fcb219eb678c094bbb94d1290b3daff79e/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1533,7 +1533,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/97bdd790c37329512d154a0e5d140d737dabf1023dcf04fea3db0b4bd1621b2c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/8a1bc128c43b9860ac12935b8a2733fcb219eb678c094bbb94d1290b3daff79e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1586,7 +1586,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/433fc3c8e2dc612914c8739d49512499af6b21444e0677d15b9dcfbf2a29bdb3/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/62ef2b190ae72153fb675a2263cfa615cc085417ec1c2a1f49d44f3804d4f811/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1611,7 +1611,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/433fc3c8e2dc612914c8739d49512499af6b21444e0677d15b9dcfbf2a29bdb3/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/62ef2b190ae72153fb675a2263cfa615cc085417ec1c2a1f49d44f3804d4f811/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1664,7 +1664,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2a32f1ff961794a26f7daaa0f77493c0d4fef0a9b105322812567bc894fb075/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/2fb562f0f58bd65f01d2dd3dff82fa24c0b7236d9080ac9bdfb7d4f67d6ae71b/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1689,7 +1689,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2a32f1ff961794a26f7daaa0f77493c0d4fef0a9b105322812567bc894fb075/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/2fb562f0f58bd65f01d2dd3dff82fa24c0b7236d9080ac9bdfb7d4f67d6ae71b/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1742,7 +1742,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/a7005be9510c608f07d6fd0e51ce3878a68faf7e9845f9084471487b122dfa98/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/d0277e964a26b0a083f8dcab70238e488dd2dcee55229faf0cdae2dff32b1f0a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1767,7 +1767,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/492350cfd72d7033a9539a1ebe31236918f1c21d2e0e1a60d2bade931d2be733/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/9a6632fe1b9454d96dee1d7d65248c578734f7c5f1eebc467ef24acbf232a692/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1820,7 +1820,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/c6ea54344485a4c4f4d02112a09176fa4e32d8cc8eb0ec42d0a5e0b4beb2d27c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/c6ea54344485a4c4f4d02112a09176fa4e32d8cc8eb0ec42d0a5e0b4beb2d27c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1845,7 +1845,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/4b365c91e9e64aa66d28102e4d07f0b27d3e55821b4a0d8410bbf9be2a2cc7ad/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/5bb7dea48c5f7eb2d3f1a65fe30359e6c285c7330ec9700a327869e087664467/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1900,7 +1900,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/6054783fbb44000f5cdb07ab3596797e7aca8a9174b27bca110df9457963ef68/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e9845d4da4102613ada375201ac54d944d15256e248ab688d871b3a17b89d2ef/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -1955,7 +1955,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b262f43210c95a44dff9f63390b138cd1673279324c5a71dea6a7a887d522c3e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/3b03994b8323729d6c71c9aa5ecbaee94d82c21a6ef3dfe31e2fcfee053987d0/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2008,7 +2008,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/f0d31cfaca9a1916c727968439f80389fad3cc37afa7120f4498414fba7e9e3e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/f0d31cfaca9a1916c727968439f80389fad3cc37afa7120f4498414fba7e9e3e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2031,7 +2031,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/d59530a60fe35666d3878a1926b1ece864eae040a310d5cdcf58844f26c5d9b8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/d59530a60fe35666d3878a1926b1ece864eae040a310d5cdcf58844f26c5d9b8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2054,7 +2054,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2079,7 +2079,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/91d4661b406da16e6a1618897c0d3c83487b8baa9a2eac7f872297ae55016731/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/d42ec71d149a80394a423911a2a914fa6d777a5c2fd089c91ea4c5d9de99de35/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2134,7 +2134,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/6412379ff94eae4dd738e8b4c7f6ef554c03b024f704431ed5eb3d62bc3c33f7/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/d9b2aa0c4f677d5311d7ad07cc6afec22f0f975a65e6cc866740081ea8c67cc3/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2189,7 +2189,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/740cac651fdaafcfd9b854c8a6b7bb46bac15a175214471d30385b27b3cc02ac/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0b65139db808980adcf9184a74e0cfbb908ee1c750b916c0d9b2655fa279d68c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2242,7 +2242,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/89488c40d04974e695e14f483ca990790e4651eb6d33caba8938f4e032ac450c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/89488c40d04974e695e14f483ca990790e4651eb6d33caba8938f4e032ac450c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2265,7 +2265,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/53b1a01f20638d350351e6e8c21d7aa15dcdb0207d334a274e93f9a9bf52e34e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/53b1a01f20638d350351e6e8c21d7aa15dcdb0207d334a274e93f9a9bf52e34e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -2279,7 +2279,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_tendon_and_coupling[genesis]",
       "outcome": "passed",
-      "seconds": 2.0019337860285304,
+      "seconds": 2.5527166769606993,
       "backend": "genesis",
       "assets": [
         {
@@ -2306,7 +2306,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/a3306b7e87f602a57584d67c6a53602ebe1185f71dd2e2933bd3ad08602a4292/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/a3306b7e87f602a57584d67c6a53602ebe1185f71dd2e2933bd3ad08602a4292/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/finger.xml",
@@ -2581,13 +2581,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_declared_extensions_have_probes[genesis]",
       "outcome": "passed",
-      "seconds": 0.003994382976088673,
+      "seconds": 0.004789731989149004,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[genesis-point]",
       "outcome": "passed",
-      "seconds": 2.027599245950114,
+      "seconds": 8.680336442077532,
       "backend": "genesis",
       "assets": [
         {
@@ -2616,7 +2616,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/92526847df87d992c490caf2466eff3ddae18e35b808c5eb96b392faf2c8f97b/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/92526847df87d992c490caf2466eff3ddae18e35b808c5eb96b392faf2c8f97b/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/loop.xml",
@@ -2947,7 +2947,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_loop_closure[genesis-weld]",
       "outcome": "passed",
-      "seconds": 1.1123343009967357,
+      "seconds": 1.1749685449758545,
       "backend": "genesis",
       "assets": [
         {
@@ -2976,7 +2976,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/9cb1f0ded1e79368df14190b3773625c67d405e082d8ffb34e367cf74bb46e24/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/9cb1f0ded1e79368df14190b3773625c67d405e082d8ffb34e367cf74bb46e24/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/loop.xml",
@@ -3307,7 +3307,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_mjwarp_rigid_override_matches_generic[genesis-JointState]",
       "outcome": "skipped",
-      "seconds": 0.0062023408827371895,
+      "seconds": 0.006960035010706633,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
@@ -3315,7 +3315,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py::test_mjwarp_rigid_override_matches_generic[genesis-LinkPose]",
       "outcome": "skipped",
-      "seconds": 0.005515830998774618,
+      "seconds": 0.006511647079605609,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 79, 'Skipped: requires an MJWarp CUDA node override')",
       "skip_reason": "requires an MJWarp CUDA node override"
@@ -3323,7 +3323,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_branch[genesis]",
       "outcome": "skipped",
-      "seconds": 0.005373207968659699,
+      "seconds": 0.006326936010736972,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 26, 'Skipped: native checkpoints not claimed')",
       "skip_reason": "native checkpoints not claimed"
@@ -3331,39 +3331,39 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_refuses_sleeping[genesis]",
       "outcome": "skipped",
-      "seconds": 0.001011962944176048,
+      "seconds": 0.0008811169536784291,
       "backend": "genesis",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 124, 'Skipped: MuJoCo-family sleeping checkpoint refusal')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 120, 'Skipped: MuJoCo-family sleeping checkpoint refusal')",
       "skip_reason": "MuJoCo-family sleeping checkpoint refusal"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_mjwarp_native_checkpoint_fingerprints_capacity[genesis]",
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_validates_schema_and_indices[genesis]",
       "outcome": "skipped",
-      "seconds": 0.000834357924759388,
+      "seconds": 0.005822326056659222,
       "backend": "genesis",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 135, 'Skipped: MJWarp capacity options')",
-      "skip_reason": "MJWarp capacity options"
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 131, 'Skipped: MuJoCo-family native leaves')",
+      "skip_reason": "MuJoCo-family native leaves"
     },
     {
-      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_rejects_invalid_values[genesis]",
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema[genesis]",
       "outcome": "skipped",
-      "seconds": 0.005385048978496343,
+      "seconds": 0.0008819240611046553,
       "backend": "genesis",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 151, 'Skipped: MuJoCo-family native leaves')",
-      "skip_reason": "MuJoCo-family native leaves"
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 174, 'Skipped: MJWarp capacity options')",
+      "skip_reason": "MJWarp capacity options"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_checkpoint_cross_process[genesis]",
       "outcome": "skipped",
-      "seconds": 0.005722732923459262,
+      "seconds": 0.0059941179933957756,
       "backend": "genesis",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 179, 'Skipped: native checkpoint process fixture uses MuJoCo-family sensors')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 185, 'Skipped: native checkpoint process fixture uses MuJoCo-family sensors')",
       "skip_reason": "native checkpoint process fixture uses MuJoCo-family sensors"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_native_batch_checkpoint[genesis]",
       "outcome": "passed",
-      "seconds": 1.6804601160110906,
+      "seconds": 1.7916226289817132,
       "backend": "genesis",
       "parity": [
         {
@@ -3403,7 +3403,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -3858,7 +3858,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/floor.xml",
@@ -3946,7 +3946,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -3974,7 +3974,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py::test_genesis_native_checkpoint_cross_process[genesis]",
       "outcome": "passed",
-      "seconds": 86.26187850197311,
+      "seconds": 82.62363501504296,
       "backend": "genesis",
       "parity": [
         {
@@ -3987,7 +3987,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_contact_lifecycle_space_and_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.1830900489585474,
+      "seconds": 1.3635435570031404,
       "backend": "genesis",
       "assets": [
         {
@@ -4007,7 +4007,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/floor.xml",
@@ -4095,7 +4095,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -4123,7 +4123,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_body_properties[genesis]",
       "outcome": "passed",
-      "seconds": 1.3414995479979552,
+      "seconds": 2.602296701981686,
       "backend": "genesis",
       "assets": [
         {
@@ -4143,7 +4143,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/floor.xml",
@@ -4231,7 +4231,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -4259,7 +4259,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_components.py::test_body_restitution_changes_bounce[genesis]",
       "outcome": "passed",
-      "seconds": 2.2292988640256226,
+      "seconds": 3.4002106340485625,
       "backend": "genesis",
       "restitution": {
         "supported": false,
@@ -4283,7 +4283,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/36003f23aeec62eba1a5b42bf32b740fff07a4691092576976cc306e620729fe/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/floor.xml",
@@ -4371,7 +4371,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -4399,7 +4399,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_action_contract[genesis]",
       "outcome": "passed",
-      "seconds": 9.885415877972264,
+      "seconds": 12.695873281918466,
       "backend": "genesis",
       "controller": {
         "action_contract": [
@@ -4498,7 +4498,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0e09f3d773b9fdcaf492fc4c9d7c5dbcd367d2d2d8797cd0b5dde1837a68cc57/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0e09f3d773b9fdcaf492fc4c9d7c5dbcd367d2d2d8797cd0b5dde1837a68cc57/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -5102,7 +5102,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_tracks_reference_paths[genesis]",
       "outcome": "passed",
-      "seconds": 14.451780502975453,
+      "seconds": 16.127242603048217,
       "backend": "genesis",
       "controller": {
         "tracks_reference_paths": {
@@ -5111,21 +5111,21 @@
             "max_position_m": 0.0020232221577316523,
             "rms_rotation_rad": 2.497602658024789e-08,
             "max_rotation_rad": 6.940632601981633e-08,
-            "mean_step_ms": 25.499732662865426
+            "mean_step_ms": 26.331222837325186
           },
           "line": {
             "rms_position_m": 0.00030689130653627217,
             "max_position_m": 0.0003926685021724552,
             "rms_rotation_rad": 1.74525904839129e-09,
             "max_rotation_rad": 2.706393997797818e-09,
-            "mean_step_ms": 23.93147456277802
+            "mean_step_ms": 28.279124443724868
           },
           "orientation_sweep": {
             "rms_position_m": 0.0,
             "max_position_m": 0.0,
             "rms_rotation_rad": 7.977792847668752e-05,
             "max_rotation_rad": 8.469820022583008e-05,
-            "mean_step_ms": 25.17959424330911
+            "mean_step_ms": 28.653887281325296
           }
         }
       },
@@ -5166,7 +5166,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0e09f3d773b9fdcaf492fc4c9d7c5dbcd367d2d2d8797cd0b5dde1837a68cc57/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0e09f3d773b9fdcaf492fc4c9d7c5dbcd367d2d2d8797cd0b5dde1837a68cc57/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -5770,7 +5770,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py::test_eef_optional_l1_replay[genesis]",
       "outcome": "passed",
-      "seconds": 1.1826510949176736,
+      "seconds": 1.3581723339739256,
       "backend": "genesis",
       "assets": [
         {
@@ -5809,7 +5809,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0e09f3d773b9fdcaf492fc4c9d7c5dbcd367d2d2d8797cd0b5dde1837a68cc57/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0e09f3d773b9fdcaf492fc4c9d7c5dbcd367d2d2d8797cd0b5dde1837a68cc57/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -6413,49 +6413,49 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-rod]",
       "outcome": "passed",
-      "seconds": 1.257546768989414,
+      "seconds": 2.3600360809941776,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-cloth]",
       "outcome": "passed",
-      "seconds": 1.171399453014601,
+      "seconds": 1.997227638901677,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-volume]",
       "outcome": "passed",
-      "seconds": 0.9802938690409064,
+      "seconds": 1.241560596972704,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-liquid]",
       "outcome": "passed",
-      "seconds": 1.25003572111018,
+      "seconds": 4.131032117991708,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-granular]",
       "outcome": "passed",
-      "seconds": 1.7082508959574625,
+      "seconds": 3.9167336309328675,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-snow]",
       "outcome": "passed",
-      "seconds": 1.3983313320204616,
+      "seconds": 2.1874670980032533,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_l0_round_trip[genesis-elastoplastic]",
       "outcome": "passed",
-      "seconds": 1.4674138360423967,
+      "seconds": 2.013363257981837,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[genesis-rod]",
       "outcome": "passed",
-      "seconds": 1.9263537339284085,
+      "seconds": 6.888680798001587,
       "backend": "genesis",
       "assets": [
         {
@@ -6472,7 +6472,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -6500,7 +6500,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[genesis-cloth]",
       "outcome": "passed",
-      "seconds": 1.1210913939285092,
+      "seconds": 1.636823880020529,
       "backend": "genesis",
       "assets": [
         {
@@ -6517,7 +6517,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -6545,7 +6545,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_attachment_follows_link[genesis-volume]",
       "outcome": "passed",
-      "seconds": 1.1241066239890642,
+      "seconds": 1.3267306659836322,
       "backend": "genesis",
       "assets": [
         {
@@ -6562,7 +6562,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -6590,13 +6590,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[genesis-fused]",
       "outcome": "passed",
-      "seconds": 1.054275105940178,
+      "seconds": 1.3198207350214943,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_surface_follows_state_and_labels[genesis-split]",
       "outcome": "skipped",
-      "seconds": 0.007129631994757801,
+      "seconds": 0.006256669003050774,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 105, 'Skipped: split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer')",
       "skip_reason": "split flex probe uses CPU MuJoCo physics and the MJWarp ray tracer"
@@ -6604,7 +6604,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_cloth_collides_with_rigid_support[genesis]",
       "outcome": "passed",
-      "seconds": 1.4397675770451315,
+      "seconds": 2.7983850110322237,
       "backend": "genesis",
       "assets": [
         {
@@ -6621,7 +6621,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -6649,7 +6649,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[genesis]",
       "outcome": "passed",
-      "seconds": 1.3974151639849879,
+      "seconds": 1.6051772210048512,
       "backend": "genesis",
       "parity": [
         {
@@ -6673,7 +6673,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/c18a836f0110b00b2b0c40f1acc67679d3ec00448081d19e7cf30f276f2b45dd/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/c18a836f0110b00b2b0c40f1acc67679d3ec00448081d19e7cf30f276f2b45dd/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -6687,33 +6687,33 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_self_collision_separates_nearby_layers[genesis]",
       "outcome": "passed",
-      "seconds": 1.9260876889456995,
+      "seconds": 2.243995547061786,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py::test_deformable_volume_relaxes_after_compression[genesis]",
       "outcome": "passed",
-      "seconds": 0.891647431999445,
+      "seconds": 0.9721038830466568,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.0038220969727262855,
+      "seconds": 0.005559086101129651,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 89, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_drift.py::test_report_only_drift[box_drop-drift_box_drop_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.003339972987305373,
+      "seconds": 0.004975097021088004,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 89, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-base_color_texture]",
       "outcome": "skipped",
-      "seconds": 0.0035267769708298147,
+      "seconds": 0.005227502959314734,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6721,7 +6721,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-emissive_texture]",
       "outcome": "skipped",
-      "seconds": 0.0036680360208265483,
+      "seconds": 0.005187625996768475,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6729,7 +6729,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-normal_texture]",
       "outcome": "skipped",
-      "seconds": 0.00346922199241817,
+      "seconds": 0.005160603963304311,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6737,7 +6737,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-occlusion_texture]",
       "outcome": "skipped",
-      "seconds": 0.0034656180068850517,
+      "seconds": 0.005110845027957112,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6745,7 +6745,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py::test_filament_texture_changes_shading[genesis-metallic_roughness_texture]",
       "outcome": "skipped",
-      "seconds": 0.0034514139988459647,
+      "seconds": 0.0051491010817699134,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -6753,7 +6753,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_card_photometry[genesis]",
       "outcome": "passed",
-      "seconds": 12.714623923006002,
+      "seconds": 14.750573241035454,
       "backend": "genesis",
       "brightness": {
         "genesis.raster": {
@@ -6848,10 +6848,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b663547adebbb131c006ebe598d050eb61e34fb5a8f936c4de08ef43109a05a5/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6859,7 +6859,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6915,10 +6915,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b663547adebbb131c006ebe598d050eb61e34fb5a8f936c4de08ef43109a05a5/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6926,7 +6926,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6952,10 +6952,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b663547adebbb131c006ebe598d050eb61e34fb5a8f936c4de08ef43109a05a5/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6963,7 +6963,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -6989,10 +6989,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b663547adebbb131c006ebe598d050eb61e34fb5a8f936c4de08ef43109a05a5/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/afd61c4d635b00512ae7f07bd102fc4b7cab297d6bc7130df396e91488c44b21/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7000,7 +7000,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_card_photometry_genesis_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_card_photometry_genesis_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7017,7 +7017,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_spot_axis_and_cone[genesis]",
       "outcome": "passed",
-      "seconds": 11.498665103979874,
+      "seconds": 12.072690599947236,
       "backend": "genesis",
       "assets": [
         {
@@ -7036,10 +7036,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/58194077dfd3b0d029ab012d7c7fc62f791422d16d5ef733906e69b1a4391d4d/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/3d0ce653b9476d0d3defe98ebe4f215f9b13653d7959f229e8dfd226a3f41bce/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7047,7 +7047,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7103,10 +7103,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/58194077dfd3b0d029ab012d7c7fc62f791422d16d5ef733906e69b1a4391d4d/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/3d0ce653b9476d0d3defe98ebe4f215f9b13653d7959f229e8dfd226a3f41bce/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7114,7 +7114,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7140,10 +7140,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/58194077dfd3b0d029ab012d7c7fc62f791422d16d5ef733906e69b1a4391d4d/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/3d0ce653b9476d0d3defe98ebe4f215f9b13653d7959f229e8dfd226a3f41bce/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7151,7 +7151,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_spot_axis_and_cone_genesi0/spot-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_spot_axis_and_cone_genesi0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7168,7 +7168,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_ranked_rigs_variants_and_pins[genesis]",
       "outcome": "passed",
-      "seconds": 8.643918166053481,
+      "seconds": 8.770347049983684,
       "backend": "genesis",
       "lighting": {
         "genesis.raster": {
@@ -7241,10 +7241,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/04111ea69402f76f122aeea0d9e7a9faad7fa51f4b874cc484503e9d6bdcec59/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/322f6761c2e8e9de0d539eb808c080a40fd9c4ff381f21bb57504486330636cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7252,7 +7252,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7308,10 +7308,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/04111ea69402f76f122aeea0d9e7a9faad7fa51f4b874cc484503e9d6bdcec59/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/322f6761c2e8e9de0d539eb808c080a40fd9c4ff381f21bb57504486330636cb/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7319,7 +7319,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -7336,13 +7336,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_blocking_item[genesis]",
       "outcome": "passed",
-      "seconds": 0.010149812034796923,
+      "seconds": 0.012369698961265385,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_per_env_sampled_light_reaches_native_rows[genesis]",
       "outcome": "skipped",
-      "seconds": 0.003987218951806426,
+      "seconds": 0.006291591038461775,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 197, 'Skipped: renderer lights are shared or absent')",
       "skip_reason": "renderer lights are shared or absent"
@@ -7350,7 +7350,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_direct_shadow_on_grey_card[genesis]",
       "outcome": "skipped",
-      "seconds": 0.006186937040183693,
+      "seconds": 0.008925217029172927,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 202, 'Skipped: MuJoCo-family shadow paths')",
       "skip_reason": "MuJoCo-family shadow paths"
@@ -7358,7 +7358,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0058073740801773965,
+      "seconds": 0.0056241610436700284,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 230, 'Skipped: MuJoCo-family HDR fallback')",
       "skip_reason": "MuJoCo-family HDR fallback"
@@ -7366,7 +7366,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[genesis]",
       "outcome": "passed",
-      "seconds": 1.3455183000769466,
+      "seconds": 1.5298046059324406,
       "backend": "genesis",
       "assets": [
         {
@@ -7387,7 +7387,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b40fdee6b7f7a237488566dd6ed6e1e01104c4256fc39020153d67f40f1bb2cf/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/b40fdee6b7f7a237488566dd6ed6e1e01104c4256fc39020153d67f40f1bb2cf/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -7487,7 +7487,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_drive_and_joint_dynamics[genesis]",
       "outcome": "passed",
-      "seconds": 4.323638111993205,
+      "seconds": 19.273808094090782,
       "backend": "genesis",
       "assets": [
         {
@@ -7508,7 +7508,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/6bae7595e443978f6b85311a1955898db38ad9fddc4befb755890a4ee8cc46a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/6bae7595e443978f6b85311a1955898db38ad9fddc4befb755890a4ee8cc46a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -7608,7 +7608,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[genesis]",
       "outcome": "passed",
-      "seconds": 2.2737850199919194,
+      "seconds": 2.278911933011841,
       "backend": "genesis",
       "assets": [
         {
@@ -7629,7 +7629,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b40fdee6b7f7a237488566dd6ed6e1e01104c4256fc39020153d67f40f1bb2cf/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/b40fdee6b7f7a237488566dd6ed6e1e01104c4256fc39020153d67f40f1bb2cf/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -7729,7 +7729,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[genesis]",
       "outcome": "passed",
-      "seconds": 3.3689223830006085,
+      "seconds": 11.62437401805073,
       "backend": "genesis",
       "assets": [
         {
@@ -7750,7 +7750,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/30967a3576a10aaa6a16c26b5587eb142f3afbf2ef7b104d59d88f11bc084e51/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/30967a3576a10aaa6a16c26b5587eb142f3afbf2ef7b104d59d88f11bc084e51/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -7850,7 +7850,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[genesis]",
       "outcome": "passed",
-      "seconds": 1.2481500100693665,
+      "seconds": 1.351674196019303,
       "backend": "genesis",
       "assets": [
         {
@@ -7867,7 +7867,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/bf656f4e2be9c6d36483166f675ee0161a215e142da14afde80e973f551caa4f/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/bf656f4e2be9c6d36483166f675ee0161a215e142da14afde80e973f551caa4f/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -7881,7 +7881,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[genesis]",
       "outcome": "passed",
-      "seconds": 1.257161388930399,
+      "seconds": 1.30223156203283,
       "backend": "genesis",
       "assets": [
         {
@@ -7902,7 +7902,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/26e30c131c63d6b402546d9a5a9f7533c11a2f25df4472a9d9d88d75974f2252/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/26e30c131c63d6b402546d9a5a9f7533c11a2f25df4472a9d9d88d75974f2252/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -8002,7 +8002,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.mass]",
       "outcome": "skipped",
-      "seconds": 0.006143000966403633,
+      "seconds": 0.006104404979851097,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.mass probe')",
       "skip_reason": "MuJoCo-family link.mass probe"
@@ -8010,7 +8010,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.com]",
       "outcome": "skipped",
-      "seconds": 0.005587389983702451,
+      "seconds": 0.005527743021957576,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.com probe')",
       "skip_reason": "MuJoCo-family link.com probe"
@@ -8018,7 +8018,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.inertia]",
       "outcome": "skipped",
-      "seconds": 0.005685225944034755,
+      "seconds": 0.005487403948791325,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.inertia probe')",
       "skip_reason": "MuJoCo-family link.inertia probe"
@@ -8026,7 +8026,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.friction]",
       "outcome": "skipped",
-      "seconds": 0.00554769899463281,
+      "seconds": 0.005579953023698181,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.friction probe')",
       "skip_reason": "MuJoCo-family link.friction probe"
@@ -8034,7 +8034,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-link.restitution]",
       "outcome": "skipped",
-      "seconds": 0.005570634035393596,
+      "seconds": 0.005438096937723458,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family link.restitution probe')",
       "skip_reason": "MuJoCo-family link.restitution probe"
@@ -8042,7 +8042,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-geom.friction]",
       "outcome": "skipped",
-      "seconds": 0.005451923934742808,
+      "seconds": 0.005411335965618491,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family geom.friction probe')",
       "skip_reason": "MuJoCo-family geom.friction probe"
@@ -8050,7 +8050,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-geom.restitution]",
       "outcome": "skipped",
-      "seconds": 0.0055611999705433846,
+      "seconds": 0.005436229985207319,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family geom.restitution probe')",
       "skip_reason": "MuJoCo-family geom.restitution probe"
@@ -8058,7 +8058,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.damping]",
       "outcome": "skipped",
-      "seconds": 0.0055675930343568325,
+      "seconds": 0.005387740035075694,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.damping probe')",
       "skip_reason": "MuJoCo-family joint.damping probe"
@@ -8066,7 +8066,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.armature]",
       "outcome": "skipped",
-      "seconds": 0.005550725967623293,
+      "seconds": 0.005609604995697737,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.armature probe')",
       "skip_reason": "MuJoCo-family joint.armature probe"
@@ -8074,7 +8074,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.friction]",
       "outcome": "skipped",
-      "seconds": 0.005527714034542441,
+      "seconds": 0.005466480914037675,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.friction probe')",
       "skip_reason": "MuJoCo-family joint.friction probe"
@@ -8082,7 +8082,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-joint.default_position]",
       "outcome": "skipped",
-      "seconds": 0.005477938044350594,
+      "seconds": 0.005416041996795684,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family joint.default_position probe')",
       "skip_reason": "MuJoCo-family joint.default_position probe"
@@ -8090,7 +8090,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.kp]",
       "outcome": "skipped",
-      "seconds": 0.0055423189769499,
+      "seconds": 0.0053915519383735955,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.kp probe')",
       "skip_reason": "MuJoCo-family actuator.kp probe"
@@ -8098,7 +8098,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.kd]",
       "outcome": "skipped",
-      "seconds": 0.00544763304060325,
+      "seconds": 0.0053938329801894724,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.kd probe')",
       "skip_reason": "MuJoCo-family actuator.kd probe"
@@ -8106,7 +8106,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.effort_limit]",
       "outcome": "skipped",
-      "seconds": 0.005468696996103972,
+      "seconds": 0.005399979010690004,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.effort_limit probe')",
       "skip_reason": "MuJoCo-family actuator.effort_limit probe"
@@ -8114,7 +8114,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py::test_family_override_path_independently[genesis-actuator.ctrl_range]",
       "outcome": "skipped",
-      "seconds": 0.005496081023011357,
+      "seconds": 0.005456151033286005,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 186, 'Skipped: MuJoCo-family actuator.ctrl_range probe')",
       "skip_reason": "MuJoCo-family actuator.ctrl_range probe"
@@ -8122,7 +8122,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_planning.py::test_curobo_plan_executes_without_contacts[genesis]",
       "outcome": "skipped",
-      "seconds": 0.000730337982531637,
+      "seconds": 0.0006862140726298094,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "genesis"
@@ -8130,7 +8130,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_planning.py::test_curobo_mpc_receding_horizon[genesis]",
       "outcome": "skipped",
-      "seconds": 0.0006968550151214004,
+      "seconds": 0.0006615100428462029,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "genesis"
@@ -8138,7 +8138,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_recording.py::test_record_and_replay_task[genesis]",
       "outcome": "passed",
-      "seconds": 9.159306400979403,
+      "seconds": 10.51059068494942,
       "backend": "genesis",
       "task_portability": {
         "task": "recording/reach",
@@ -8184,7 +8184,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -8627,7 +8627,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_recording.py::test_native_node_task_is_marked_nonportable[genesis]",
       "outcome": "passed",
-      "seconds": 1.0245449239737354,
+      "seconds": 1.035536564013455,
       "backend": "genesis",
       "task_portability": {
         "task": "recording/native-fixture",
@@ -8676,7 +8676,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -9119,7 +9119,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis.raster/opengl-egl/gpu:opengl]",
       "outcome": "passed",
-      "seconds": 2.6147364960052073,
+      "seconds": 2.4780004009371623,
       "backend": "genesis",
       "graphics_path": {
         "renderer": "genesis.raster",
@@ -9168,7 +9168,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9205,7 +9205,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9233,7 +9233,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis.batch/madrona/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 6.6931810899986885,
+      "seconds": 6.542603650072124,
       "backend": "genesis",
       "graphics_path": {
         "renderer": "genesis.batch",
@@ -9282,7 +9282,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9319,7 +9319,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9347,7 +9347,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_projection_metric_depth_and_labels[genesis.nyx/vulkan/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 7.601378473977093,
+      "seconds": 6.3087220710585825,
       "backend": "genesis",
       "graphics_path": {
         "renderer": "genesis.nyx",
@@ -9398,7 +9398,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9435,7 +9435,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9463,7 +9463,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_pass_does_not_contaminate_rgb[genesis]",
       "outcome": "passed",
-      "seconds": 1.5978654030477628,
+      "seconds": 1.6196088910801336,
       "backend": "genesis",
       "parity": [
         {
@@ -9487,7 +9487,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9524,7 +9524,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9552,7 +9552,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_depth_tested_debug_overlay[genesis]",
       "outcome": "passed",
-      "seconds": 4.93949091603281,
+      "seconds": 4.543383187032305,
       "backend": "genesis",
       "assets": [
         {
@@ -9569,7 +9569,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9606,7 +9606,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9643,7 +9643,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9671,7 +9671,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_geometric_normals[genesis]",
       "outcome": "passed",
-      "seconds": 4.832178443029989,
+      "seconds": 4.316999085014686,
       "backend": "genesis",
       "assets": [
         {
@@ -9688,7 +9688,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9725,7 +9725,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9762,7 +9762,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9790,7 +9790,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_env_map_illuminates_geometry[genesis]",
       "outcome": "passed",
-      "seconds": 3.2730060309404507,
+      "seconds": 3.0491014369181357,
       "backend": "genesis",
       "assets": [
         {
@@ -9809,10 +9809,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b4ab6b95a2c4287acc7496876a576a45933520b565c9d06a56a9fd534eff8351/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/f3f23e621635f1e0199fb09cc5b6e442c88613714b5f9c1d4077764d0bb9d97e/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9820,7 +9820,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9876,10 +9876,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b4ab6b95a2c4287acc7496876a576a45933520b565c9d06a56a9fd534eff8351/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/f3f23e621635f1e0199fb09cc5b6e442c88613714b5f9c1d4077764d0bb9d97e/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9887,7 +9887,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -9904,7 +9904,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[genesis-native]",
       "outcome": "passed",
-      "seconds": 1.3523933899705298,
+      "seconds": 1.512065363000147,
       "backend": "genesis",
       "assets": [
         {
@@ -9921,7 +9921,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9958,7 +9958,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -9986,7 +9986,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_debug_arrow_projection[genesis-overlay]",
       "outcome": "passed",
-      "seconds": 4.411710933025461,
+      "seconds": 3.9462034510215744,
       "backend": "genesis",
       "assets": [
         {
@@ -10003,7 +10003,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10040,7 +10040,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10077,7 +10077,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10105,7 +10105,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[genesis-default]",
       "outcome": "passed",
-      "seconds": 8.86274188302923,
+      "seconds": 8.788654191070236,
       "backend": "genesis",
       "parity": [
         {
@@ -10204,7 +10204,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10234,7 +10234,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10264,7 +10264,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10301,7 +10301,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10338,7 +10338,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10368,7 +10368,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10396,7 +10396,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_native_and_derived[genesis-split]",
       "outcome": "passed",
-      "seconds": 8.937899735989049,
+      "seconds": 9.076112438982818,
       "backend": "genesis",
       "parity": [
         {
@@ -10495,7 +10495,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10525,7 +10525,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10562,7 +10562,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10592,7 +10592,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10620,7 +10620,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 4.516834161884617,
+      "seconds": 4.220644032000564,
       "assets": [
         {
           "asset": "known_box",
@@ -10636,7 +10636,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10666,7 +10666,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10703,7 +10703,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/713e5f3acd5bfbba0ba183c16761cd2276259bffa349cf9c7a658ae9e034bd73/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10733,7 +10733,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10761,57 +10761,57 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0052983739878982306
+      "seconds": 0.005196793063078076
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004702573001850396
+      "seconds": 0.004870624048635364
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004582899040542543
+      "seconds": 0.0046562571078538895
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004541237954981625
+      "seconds": 0.004497381974942982
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004723147954791784
+      "seconds": 0.004620952066034079
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0045541650033555925
+      "seconds": 0.004459586984012276
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004743118013720959
+      "seconds": 0.004622570006176829
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004386516928207129
+      "seconds": 0.004309195035602897
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.004346447065472603
+      "seconds": 0.004277512023691088
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.004572898964397609
+      "seconds": 0.0044453589944168925
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_render.py::test_gaussian_splats[genesis]",
       "outcome": "passed",
-      "seconds": 2.4763046340667643,
+      "seconds": 4.373468446079642,
       "backend": "genesis",
       "parity": [
         {
@@ -10824,7 +10824,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[genesis-fused]",
       "outcome": "passed",
-      "seconds": 9.313787473016419,
+      "seconds": 9.495580175949726,
       "backend": "genesis",
       "assets": [
         {
@@ -10841,7 +10841,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10878,7 +10878,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10906,7 +10906,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_camera_projection[genesis-split]",
       "outcome": "passed",
-      "seconds": 12.827005116967484,
+      "seconds": 10.416039470001124,
       "backend": "genesis",
       "assets": [
         {
@@ -10923,7 +10923,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -10951,7 +10951,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[genesis-fused]",
       "outcome": "passed",
-      "seconds": 16.33459579607006,
+      "seconds": 19.0898845269694,
       "backend": "genesis",
       "runtime_brightness": {
         "batch": {
@@ -11017,10 +11017,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e7226132c0f1ef3cc45b841a9cdf8d456be64bd4f06ca0e64a1e850263043d1a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/87533c2428d36d6d75cd07a58f76e96aa060697bf573834a3ad8aa66d8833846/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11028,7 +11028,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11084,10 +11084,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e7226132c0f1ef3cc45b841a9cdf8d456be64bd4f06ca0e64a1e850263043d1a/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/87533c2428d36d6d75cd07a58f76e96aa060697bf573834a3ad8aa66d8833846/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11095,7 +11095,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11121,10 +11121,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e7226132c0f1ef3cc45b841a9cdf8d456be64bd4f06ca0e64a1e850263043d1a/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/87533c2428d36d6d75cd07a58f76e96aa060697bf573834a3ad8aa66d8833846/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11132,7 +11132,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_0/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_0/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11149,7 +11149,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_light_photometry[genesis-split]",
       "outcome": "passed",
-      "seconds": 18.738476733095013,
+      "seconds": 17.367454032006208,
       "backend": "genesis",
       "runtime_brightness": {
         "batch": {
@@ -11213,10 +11213,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/1a39aeeb6aaac9aaf6714223708f539e92d6c7641507f35e0d0d425aa3ec34ce/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/8aa0d100f786fb5fc171a15cd3ff023192ce806ec93815ef2838b245b63e8953/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11224,7 +11224,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11250,10 +11250,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/1a39aeeb6aaac9aaf6714223708f539e92d6c7641507f35e0d0d425aa3ec34ce/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/8aa0d100f786fb5fc171a15cd3ff023192ce806ec93815ef2838b245b63e8953/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11261,7 +11261,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11278,7 +11278,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_dome_tint[genesis]",
       "outcome": "passed",
-      "seconds": 6.21341140801087,
+      "seconds": 6.950045472069178,
       "backend": "genesis",
       "assets": [
         {
@@ -11297,10 +11297,10 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/3eaf407fc81e46fe00888d94f6837e128e9b7d988c85460635237c01c59b5c5c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/c12fa26b2e159f0330e9fe3a9b7888301915315262f5349cc4f1a140f86267f9/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11308,7 +11308,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11364,10 +11364,10 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/3eaf407fc81e46fe00888d94f6837e128e9b7d988c85460635237c01c59b5c5c/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/c12fa26b2e159f0330e9fe3a9b7888301915315262f5349cc4f1a140f86267f9/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11375,7 +11375,7 @@
               "mesh": null
             },
             "source": {
-              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2768/test_runtime_dome_tint_genesis0/dome-card.urdf",
+              "source_path": "/tmp/pytest-of-quantumcookie/pytest-2887/test_runtime_dome_tint_genesis0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
@@ -11392,7 +11392,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_material_base_color_is_row_local[genesis]",
       "outcome": "skipped",
-      "seconds": 0.005214697972405702,
+      "seconds": 0.004174422065261751,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 181, 'Skipped: VisualMaterials not claimed')",
       "skip_reason": "VisualMaterials not claimed"
@@ -11400,7 +11400,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py::test_runtime_lighting_reports_applied_rows[genesis]",
       "outcome": "skipped",
-      "seconds": 0.00650363095337525,
+      "seconds": 0.006040059030056,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 206, 'Skipped: MuJoCo-family lighting limits')",
       "skip_reason": "MuJoCo-family lighting limits"
@@ -11408,7 +11408,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_uniform_object_scale_collision_and_mass[genesis]",
       "outcome": "passed",
-      "seconds": 1.9939400589792058,
+      "seconds": 1.9791553859831765,
       "backend": "genesis",
       "assets": [
         {
@@ -11425,7 +11425,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -11453,7 +11453,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_scale.py::test_scaled_object_rendered_size[genesis]",
       "outcome": "passed",
-      "seconds": 4.710861343017314,
+      "seconds": 4.574933776049875,
       "backend": "genesis",
       "assets": [
         {
@@ -11470,7 +11470,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/dc4fe978c53ae133480b66fc74c5d469f1a406cca14f19d6f7e5ac4d6baa4f4a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/dc4fe978c53ae133480b66fc74c5d469f1a406cca14f19d6f7e5ac4d6baa4f4a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -11500,7 +11500,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/dc4fe978c53ae133480b66fc74c5d469f1a406cca14f19d6f7e5ac4d6baa4f4a/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/dc4fe978c53ae133480b66fc74c5d469f1a406cca14f19d6f7e5ac4d6baa4f4a/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -11530,7 +11530,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/dc4fe978c53ae133480b66fc74c5d469f1a406cca14f19d6f7e5ac4d6baa4f4a/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/dc4fe978c53ae133480b66fc74c5d469f1a406cca14f19d6f7e5ac4d6baa4f4a/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -11551,7 +11551,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-IMU]",
       "outcome": "passed",
-      "seconds": 1.683176140068099,
+      "seconds": 1.6393212409457192,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -11845,7 +11845,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -11939,7 +11939,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -11953,7 +11953,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-ForceTorque]",
       "outcome": "skipped",
-      "seconds": 0.004505387973040342,
+      "seconds": 0.004565177019685507,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 41, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -11961,7 +11961,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-JointTorque]",
       "outcome": "skipped",
-      "seconds": 0.003938128997106105,
+      "seconds": 0.003855141985695809,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 41, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -11969,7 +11969,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-Range]",
       "outcome": "passed",
-      "seconds": 2.9604341050144285,
+      "seconds": 3.402746492996812,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -12337,7 +12337,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -12357,7 +12357,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": {
                 "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/sensor-wall.xml",
@@ -12467,7 +12467,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -12493,7 +12493,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/sensor-wall.xml",
@@ -12579,7 +12579,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-native-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.004393193987198174,
+      "seconds": 0.004210091021377593,
       "backend": "genesis",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 41, 'Skipped: no native contract implementation declared')",
       "skip_reason": "no native contract implementation declared"
@@ -12587,7 +12587,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-IMU]",
       "outcome": "passed",
-      "seconds": 1.2664896060014144,
+      "seconds": 1.1598784900270402,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -12890,7 +12890,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -12984,7 +12984,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/8af639016f8ef9e42bce141c5339ad73e90d02e5b6c829569fc84d0aea00225c/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -12998,7 +12998,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-ForceTorque]",
       "outcome": "passed",
-      "seconds": 1.4237578259781003,
+      "seconds": 1.2922938240226358,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -13335,7 +13335,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/431520516987eb811ab2435518f48fc596a7e970c9391bb62b769aad27e839bc/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/431520516987eb811ab2435518f48fc596a7e970c9391bb62b769aad27e839bc/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -13373,7 +13373,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/431520516987eb811ab2435518f48fc596a7e970c9391bb62b769aad27e839bc/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/431520516987eb811ab2435518f48fc596a7e970c9391bb62b769aad27e839bc/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -13387,7 +13387,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-JointTorque]",
       "outcome": "passed",
-      "seconds": 1.7680497499532066,
+      "seconds": 1.6778778619482182,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -13709,7 +13709,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b7857eb54a37b033b32e5da00c2b8646742f872c9b9341a1c50c728f3a9bcd66/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/b7857eb54a37b033b32e5da00c2b8646742f872c9b9341a1c50c728f3a9bcd66/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -13779,7 +13779,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/b7857eb54a37b033b32e5da00c2b8646742f872c9b9341a1c50c728f3a9bcd66/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/b7857eb54a37b033b32e5da00c2b8646742f872c9b9341a1c50c728f3a9bcd66/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -13823,7 +13823,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-Range]",
       "outcome": "passed",
-      "seconds": 1.4027484660036862,
+      "seconds": 1.3896333239972591,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -14199,7 +14199,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -14219,7 +14219,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": {
                 "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/sensor-wall.xml",
@@ -14329,7 +14329,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e12af73b3eba1dfe20ae520585084bbe7e67c4a562e20bbfe370420cb00e47a4/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -14355,7 +14355,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/00b1afc624f4f44b1ed3243051a345cf89448c90577e71b597b3a31ad29dc82a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/sensor-wall.xml",
@@ -14441,7 +14441,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_sensor_analytics[genesis-derived-Tactile]",
       "outcome": "passed",
-      "seconds": 2.0810928869177587,
+      "seconds": 2.4438828449929133,
       "backend": "genesis",
       "sensor_build": {
         "version": 3,
@@ -14753,7 +14753,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e4791730094d5d179716ab2b74fb4af3ff7eb3fd604ebb6951ee291141c80460/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/e4791730094d5d179716ab2b74fb4af3ff7eb3fd604ebb6951ee291141c80460/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -14770,7 +14770,7 @@
               "role": "physics",
               "source_key": "*",
               "target": "urdf+glb",
-              "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e0335e1d4b9d013b3869582bfd777f6d73df5519bbe77db6e73cd1cc9cc78f1a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+              "path": "~/.cache/unienv_sim/exports/e0335e1d4b9d013b3869582bfd777f6d73df5519bbe77db6e73cd1cc9cc78f1a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
               "native": false,
               "canonical": null,
               "source": null,
@@ -14808,7 +14808,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e4791730094d5d179716ab2b74fb4af3ff7eb3fd604ebb6951ee291141c80460/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e4791730094d5d179716ab2b74fb4af3ff7eb3fd604ebb6951ee291141c80460/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -14831,7 +14831,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e0335e1d4b9d013b3869582bfd777f6d73df5519bbe77db6e73cd1cc9cc78f1a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e0335e1d4b9d013b3869582bfd777f6d73df5519bbe77db6e73cd1cc9cc78f1a/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -14845,7 +14845,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py::test_native_sensor_scene_recording[genesis]",
       "outcome": "passed",
-      "seconds": 3.603366677998565,
+      "seconds": 7.74190344393719,
       "backend": "genesis",
       "assets": [
         {
@@ -14865,7 +14865,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/18acf35dd194a47e1deb16911b03ef6826c9ba4d7006658378232e620ba1f394/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/18acf35dd194a47e1deb16911b03ef6826c9ba4d7006658378232e620ba1f394/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/sensor-wall.xml",
@@ -14944,13 +14944,13 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_viz.py::test_disabled_viz_does_not_touch_arguments[genesis]",
       "outcome": "passed",
-      "seconds": 0.006678448000457138,
+      "seconds": 0.006601497007068247,
       "backend": "genesis"
     },
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes[genesis-fused]",
       "outcome": "passed",
-      "seconds": 3.0654514670022763,
+      "seconds": 2.8460934279719368,
       "backend": "genesis",
       "assets": [
         {
@@ -14978,7 +14978,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
@@ -15294,7 +15294,7 @@
             "role": "render",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-render-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
@@ -15401,7 +15401,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_generic_nodes[genesis-split]",
       "outcome": "passed",
-      "seconds": 2.8530338459531777,
+      "seconds": 2.6243729279376566,
       "backend": "genesis",
       "assets": [
         {
@@ -15429,7 +15429,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
@@ -15732,7 +15732,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_park_slots[genesis]",
       "outcome": "passed",
-      "seconds": 1.3378607720369473,
+      "seconds": 1.2967358549358323,
       "backend": "genesis",
       "assets": [
         {
@@ -15760,7 +15760,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
@@ -16072,7 +16072,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -16100,7 +16100,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_canonical_order_fk_and_actuator_mask[genesis]",
       "outcome": "passed",
-      "seconds": 1.2116205439670011,
+      "seconds": 1.3142474500345998,
       "backend": "genesis",
       "assets": [
         {
@@ -16133,7 +16133,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -16576,7 +16576,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_state_mapping_is_not_the_world_cache[genesis]",
       "outcome": "passed",
-      "seconds": 1.144627982052043,
+      "seconds": 1.1802578030037694,
       "backend": "genesis",
       "assets": [
         {
@@ -16609,7 +16609,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -17052,7 +17052,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_state_transfer_and_reload_stages[genesis]",
       "outcome": "passed",
-      "seconds": 3.7038755439571105,
+      "seconds": 3.6218009839067236,
       "backend": "genesis",
       "assets": [
         {
@@ -17085,7 +17085,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -17528,7 +17528,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_seed_and_determinism[genesis]",
       "outcome": "passed",
-      "seconds": 2.5792042849352583,
+      "seconds": 2.510582984017674,
       "backend": "genesis",
       "assets": [
         {
@@ -17561,7 +17561,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/0818461f7b167f71f690d018f2d70d241278b178443ede4ce720606897e4b5cb/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/arm.xml",
@@ -18004,7 +18004,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_planar_initial_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.1766849959967658,
+      "seconds": 1.1659216310363263,
       "backend": "genesis",
       "assets": [
         {
@@ -18021,7 +18021,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/c6107c38a7a7012b0f1748f137d9747839ec7da120920e69620cd80a21bf2ef7/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/c6107c38a7a7012b0f1748f137d9747839ec7da120920e69620cd80a21bf2ef7/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": null,
             "source": null,
@@ -18035,7 +18035,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_root_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.3888275449862704,
+      "seconds": 1.2051074270857498,
       "backend": "genesis",
       "assets": [
         {
@@ -18055,7 +18055,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/9f0770dfcefb6dbf86e89236a3087a5546b191fa8914bd027024c26fffd8c6f5/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/9f0770dfcefb6dbf86e89236a3087a5546b191fa8914bd027024c26fffd8c6f5/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/free_base.xml",
@@ -18134,7 +18134,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_floating_internal_coordinates[genesis]",
       "outcome": "passed",
-      "seconds": 1.1750144889811054,
+      "seconds": 1.1389810119871981,
       "backend": "genesis",
       "assets": [
         {
@@ -18154,7 +18154,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/2696596811b2241f49af35ae3acd2c551886bb3929e7fae2b80056886d8581ff/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/2696596811b2241f49af35ae3acd2c551886bb3929e7fae2b80056886d8581ff/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/free_joint.xml",
@@ -18238,9 +18238,17 @@
       ]
     },
     {
+      "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_randomized_slot_and_choice_pose_build[genesis]",
+      "outcome": "skipped",
+      "seconds": 0.006269671896006912,
+      "backend": "genesis",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 316, 'Skipped: MuJoCo-family shared assembly')",
+      "skip_reason": "MuJoCo-family shared assembly"
+    },
+    {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[genesis]",
       "outcome": "passed",
-      "seconds": 3.414431736979168,
+      "seconds": 3.5285404620226473,
       "backend": "genesis",
       "assets": [
         {
@@ -18257,7 +18265,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -18285,7 +18293,7 @@
     {
       "id": "packages/unienv-sim/src/unienv_sim/conformance/test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[genesis]",
       "outcome": "passed",
-      "seconds": 1.8068405959638767,
+      "seconds": 1.9518195849959739,
       "backend": "genesis",
       "assets": [
         {
@@ -18313,7 +18321,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/98587a4c77f5df0da18658a7196764bfb19fee61f7e5c88380c8b870d81a3409/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/ball.xml",
@@ -18625,7 +18633,7 @@
             "role": "physics",
             "source_key": "*",
             "target": "urdf+glb",
-            "path": "/tmp/genesis-upgrade-scout/cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
+            "path": "~/.cache/unienv_sim/exports/e2925f56392b0596bbfcb291246928a1aa249efdfb3abe9f1681d331f6fa2fd8/p3-urdf+glb-7-physics-62bf6fa62782bbce/asset.urdf",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
@@ -18659,10 +18667,10 @@
     "backend_names": [
       "genesis"
     ],
-    "collected": 135,
+    "collected": 136,
     "fingerprints": {
-      "unienv-sim": "77f9e419a581585b8471b4473ceb7043f4e213892915df3cc06358ac47258727",
-      "unienv-sim-genesis": "a7a504c2c1b01035a8ca9ace624f44d1f2a64c81cfed6d9b1b05b8076c5ec510"
+      "unienv-sim": "d5d306755bfd2fa5e0ed330c4616aa15d6dd623ec51e922d20e28625052144c9",
+      "unienv-sim-genesis": "7b8f45931e6d105ed755edee77ddd6516cb1fc65874f8f31edd058e1f0d92c7e"
     }
   },
   "graphics_paths": [
