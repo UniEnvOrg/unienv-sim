@@ -9,6 +9,7 @@ from unienv_sim.assets.ir import (
     AssetIR,
     Box,
     CollisionGeom,
+    Joint,
     Link,
     PBRMaterial,
     Plane,
@@ -131,13 +132,22 @@ def table(world, name: str, recipe: TableRecipe = TableRecipe(), pose: Pose = _B
     lh, t = h - recipe.top, recipe.leg
     alternatives = recipe.material if isinstance(recipe.material, Alternatives) else None
     material = recipe.material if isinstance(recipe.material, PBRMaterial) else _TOP
-    visuals = [VisualGeom("top", Box((w, d, recipe.top)), Pose((0, 0, h - recipe.top / 2)), material)]
+
+    def piece(link, label, shape, color, origin=_BASE):
+        return Link(link, visuals=(VisualGeom(label, shape, origin, color),),
+                    collisions=(CollisionGeom(label, shape, origin),))
+
+    # Name the legs as welded links. This also preserves their transforms on
+    # renderers that identify imported URDF geometry by its link node name.
+    links = [piece("base", "top", Box((w, d, recipe.top)), material, Pose((0, 0, h - recipe.top / 2)))]
+    joints = []
     for ns, sy in (("s", -1), ("n", 1)):
         for ew, sx in (("w", -1), ("e", 1)):
+            leg = f"leg_{ns}{ew}"
             origin = Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))
-            visuals.append(VisualGeom(f"leg_{ns}{ew}", Box((t, t, lh)), origin, _LEGS))
-    collisions = tuple(CollisionGeom(g.name, g.geometry, g.origin) for g in visuals)
-    asset = Asset(AssetIR(name, "base", (Link("base", visuals=tuple(visuals), collisions=collisions),)))
+            links.append(piece(leg, leg, Box((t, t, lh)), _LEGS))
+            joints.append(Joint(f"weld_{leg}", "fixed", "base", leg, origin))
+    asset = Asset(AssetIR(name, "base", tuple(links), tuple(joints)))
     overrides = AssetOverrides(geoms={"base/top": GeomOverride(material=alternatives)}) if alternatives else None
     world.scene.add_object(ObjectSpec(name, asset, pose=pose, fixed=True, overrides=overrides),
                            owner="base" if owner is None else owner)
