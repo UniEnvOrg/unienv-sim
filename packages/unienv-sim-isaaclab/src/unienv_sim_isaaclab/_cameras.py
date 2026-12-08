@@ -27,7 +27,7 @@ def _label_type(level):
     return f"unienv_{level}"
 
 
-def author_dome(stage, rig, dome_textures):
+def author_dome(stage, rig, dome_texture):
     """Shared native RTX rig. Scene EV sets the gain relative to the default EV9."""
     # Match the camera's linear EV9 grey-card response; only the scene EV
     # changes this reference gain. Use the same exposure for native UsdLux types.
@@ -42,9 +42,7 @@ def author_dome(stage, rig, dome_textures):
         if dome_cfg.texture is None:
             dome.GetTextureFileAttr().Clear()
         else:
-            source = str(dome_cfg.texture)
-            path = dome_textures[source] if dome_cfg.layout == "latlong" else source
-            dome.CreateTextureFileAttr(Sdf.AssetPath(path))
+            dome.CreateTextureFileAttr(Sdf.AssetPath(dome_texture or str(dome_cfg.texture)))
             dome.CreateTextureFormatAttr("latlong" if dome_cfg.layout == "latlong" else "cross")
             authored = UsdGeom.Xformable(dome.GetPrim())
             rotation = authored.GetRotateZOp() or authored.AddRotateZOp()
@@ -226,15 +224,14 @@ class CameraPass:
         self._authored_direct = {}
         self._authored_ovrtx_rigs = ()
         self._set_rig(sample)
-        self._dome_textures = {}
-        if self.is_rtx and owner.render_plan.lighting:
-            from ._dome_texture import prepare_rtx_dome_textures
-
-            self._dome_textures = prepare_rtx_dome_textures(owner.lighting(variant).selection.value.dome,
-                                                           self._rig.dome if self._rig is not None else None)
         routes = {name: {key for key, renderer in outputs if renderer == variant and key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
         has_rgb = any("rgb" in keys for keys in routes.values())
+        self._dome_texture = None
+        if self.is_rtx and has_rgb and self._rig is not None:
+            from ._dome_texture import prepare_rtx_dome_texture
+
+            self._dome_texture = prepare_rtx_dome_texture(self._rig.dome)
         self.splats = bool(variant == "warp" and scene.splats and has_rgb)
         # Lab applies one RTX configuration to all tiled cameras in a process.
         denoise_rgb = variant == "rtx" and has_rgb
@@ -279,7 +276,7 @@ class CameraPass:
         stage = self.world._sim.stage
         dome_key = self._rig.dome, self._rig.exposure_ev100
         if self._authored_dome != dome_key:
-            author_dome(stage, self._rig, self._dome_textures)
+            author_dome(stage, self._rig, self._dome_texture)
             self._authored_dome = dome_key
         if self.variant == "ovrtx":
             previous = self._authored_direct.get(0)
