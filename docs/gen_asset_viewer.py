@@ -109,7 +109,43 @@ def _parity(rows, label, note=""):
                      f'<span class="av-dot" aria-hidden="true"></span>{escape(name)}'
                      f'<span class="av-sr"> {escape(text)}</span></li>')
     note = f' <span class="av-muted">{escape(note)}</span>' if note else ""
-    return f'<div class="av-parity"><div class="av-label">{escape(label)}{note}</div><ul>{"".join(chips)}</ul></div>'
+    return (f'<div class="av-parity"><div class="av-label">{escape(label)}{note}</div><ul>{"".join(chips)}</ul>'
+            f'{_notes(rows)}</div>')
+
+
+def _tracking(value):
+    """A tracking reference as a link when it is a web URL or a page of these docs, else as code."""
+    if value.startswith(("https://", "http://")):
+        return f'<a href="{escape(value)}">{escape(value)}</a>'
+    path, _, anchor = value.partition("#")
+    if path.startswith("docs/") and path.endswith(".md") and ".." not in path and ":" not in path:
+        page = path.removeprefix("docs/").removesuffix(".md")
+        page = page.removesuffix("index") if page == "index" or page.endswith("/index") else page + "/"
+        return f'<a href="../{escape(page)}{"#" + escape(anchor) if anchor else ""}">{escape(value)}</a>'
+    return f"<code>{escape(value)}</code>"
+
+
+def _notes(rows):
+    """Each backend's status and notes as readable text, in a block that starts closed. A plain pass
+    with nothing to add is listed on one line."""
+    items, plain = [], []
+    for key, name in BACKENDS.items():
+        row = rows.get(key) or {}
+        css, text = _status_class(row)
+        fields = [(field, str(row[field])) for field in ("variant", "rung", "cause", "tracking")
+                  if row.get(field) and not (field == "variant" and row[field] == "*")]
+        if css == "ok" and not fields:
+            plain.append(name)
+            continue
+        detail = " · ".join(f'<span class="av-muted">{field}</span> '
+                            f'{_tracking(value) if field == "tracking" else escape(value)}' for field, value in fields)
+        detail = f'<span class="av-note-detail">{detail}</span>' if detail else ""
+        items.append(f'<li class="av-note--{css}"><span class="av-note-head"><span class="av-dot" aria-hidden="true">'
+                     f'</span><span class="av-note-name">{escape(name)}</span> {escape(text)}</span>{detail}</li>')
+    passed = (f'<p class="av-note--ok av-notes-plain"><span class="av-dot" aria-hidden="true"></span>'
+              f'Passed, no notes: {escape(", ".join(plain))}</p>' if plain else "")
+    listed = f'<ul class="av-notes-list">{"".join(items)}</ul>' if items else ""
+    return f'<details class="av-details av-notes"><summary>Notes per backend</summary>{listed}{passed}</details>'
 
 
 def _snippet(card):
