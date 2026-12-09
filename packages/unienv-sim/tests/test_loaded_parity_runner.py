@@ -703,6 +703,49 @@ def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monk
     assert wrong['checks']['equality_parameters'] == {'unavailable': 1}
     assert wrong['checks']['actuator_response'] == {'unavailable': 1}
 
+    # A static branch leaves nq/nv and the source root's immediate placement
+    # unchanged. Inject it only in the adapter's pinned scene, not the MJCF.
+    compile_scene = MujocoWorld.compile
+
+    def extra_scaffold(self, location):
+        part = self._parts['asset']
+        if part.fixed:
+            body = self._spec.worldbody
+            if location == 'wrapper':
+                body = self._spec.body(part.wrapper)
+            if location != 'world_geom':
+                body = body.add_body(name='not_from_source', pos=(1., 0., 0.))
+            body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
+        return compile_scene(self)
+
+    for location in ('wrapper', 'world', 'world_geom'):
+        with monkeypatch.context() as patch:
+            patch.setattr(MujocoWorld, 'compile', lambda w: extra_scaffold(w, location))
+            wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+        assert wrong['checks']['equality_parameters'] == {'unavailable': 1}, wrong['items']
+        assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+
+    # Inject the sibling in a fresh host process too. The client must honor
+    # the actual worker's refusal; its declared scene has no extra geometry.
+    import os
+
+    (tmp_path / 'sitecustomize.py').write_text('''from unienv_sim_mujoco.world import MujocoWorld
+_compile = MujocoWorld.compile
+def compile(self):
+    part = self._parts['asset']
+    if part.fixed:
+        wrapper = self._spec.body(part.wrapper)
+        body = wrapper.add_body(name='not_from_source', pos=(1., 0., 0.))
+        body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
+    return _compile(self)
+MujocoWorld.compile = compile
+''')
+    with monkeypatch.context() as patch:
+        patch.setenv('PYTHONPATH', str(tmp_path) + os.pathsep + os.environ.get('PYTHONPATH', ''))
+        wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu', host=HostConfig())
+    assert wrong['checks']['equality_parameters'] == {'unavailable': 1}, wrong['items']
+    assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+
     def wrong_equality(self, native):
         if native.nmocap:
             native.eq_solref[0, 0] *= 2

@@ -224,7 +224,7 @@ def _pin_source_root(mj, spec, root):
     return removed
 
 
-def _loaded_root_pin(part, host, model):
+def _loaded_root_pin(mj, part, host, model, equalities):
     """Observe the rebuilt model, not just the requested fixed-base flag."""
     if not part.fixed:
         return None
@@ -249,6 +249,35 @@ def _loaded_root_pin(part, host, model):
             or mocap[wrapper] < 0 or mocap[root] >= 0
             or not np.allclose(pose(root), identity, rtol=0, atol=1e-7)
             or not np.allclose(pose(wrapper), identity, rtol=0, atol=1e-7)):
+        return None
+    # In the isolated probe every other native body belongs to the source
+    # subtree. An unrelated static body need not change nq/nv, but can still
+    # participate in contacts. Read the solver topology, not the scene spec.
+    subtree = {root}
+    for body_id in range(1, len(parent)):
+        if body_id in (root, wrapper):
+            continue
+        if parent[body_id] not in subtree or mocap[body_id] >= 0:
+            return None
+        subtree.add(body_id)
+    for field in ('geom_bodyid', 'jnt_bodyid', 'site_bodyid'):
+        if not set(get(field)).issubset(subtree):
+            return None
+
+    # A constraint or a transmission can involve the wrapper/world without
+    # owning a body. Read the runtime targets as well. Fixed tendon wraps have
+    # already been covered by the joint/geom/site ownership checks.
+    for kind, objtype, first, second in zip(*(equalities[k] for k in
+            ('eq_type', 'eq_objtype', 'eq_obj1id', 'eq_obj2id'))):
+        if kind in (int(mj.mjtEq.mjEQ_JOINT), int(mj.mjtEq.mjEQ_TENDON)):
+            continue
+        if objtype == mj.mjtObj.mjOBJ_BODY:
+            if first not in subtree or second not in subtree:
+                return None
+        elif objtype != mj.mjtObj.mjOBJ_SITE:
+            return None
+    if not set(get('actuator_trntype')).issubset({int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT),
+                                                   int(mj.mjtTrn.mjTRN_TENDON)}):
         return None
     return {'body': host.body(root).name.removeprefix(part.prefix), 'nq': int(model.nq), 'nv': int(model.nv)}
 
@@ -336,7 +365,8 @@ def loaded_equalities(adapter, entity):
     else:
         native['eq_active'] = adapter.native_snapshot(0)[1].eq_active
     return {'scene_options': options, 'fixed': part.fixed, 'scale': part.scale,
-            'root_pin': _loaded_root_pin(part, got, runtime), 'equalities': _signature(got, native, mj, prefix=part.prefix, wrapper=part.wrapper, root=part.ir.root)}
+            'root_pin': _loaded_root_pin(mj, part, got, runtime, native),
+            'equalities': _signature(got, native, mj, prefix=part.prefix, wrapper=part.wrapper, root=part.ir.root)}
 
 
 def _check_equalities(expected, actual, *, point_atol=None):
