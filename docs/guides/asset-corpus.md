@@ -197,6 +197,19 @@ signed distances directly from the live GPU solver, including interior/exterior
 points. The tuned 384-voxel probe reduced the Spot surface residual to 0.575 mm,
 but the signed-distance residual remained 1.573 mm; the default is unchanged.
 
+For a packaged MJCF articulation with a measured GPU convex-cooking error,
+Kit alone can opt into a one-to-one SDF overlay. A hashed `package.json`
+`attribution.kit_sdf` table maps `link/collider` to the SHA-256 of the
+canonical outward hull triangles in the float32 USD transport. The adapter
+checks the pinned MJCF closure and the selected USD collider's hull and pose
+before changing its representation. It retains collider identities, contact
+materials and filter declarations. Arbitrary USD SDF opinions are not given
+this exception. G7 checks each local signed field against the hull with
+inside/outside controls and a paired Sobol occupancy estimate; 1 mm distance
+and 5% volume limits are unchanged. This is sampled evidence, not a global
+bound on the field. G7 still reports the missing cooked eligible-pair table as
+`incomplete/coverage` under `asset_parity.cooked_collision_pair_table`.
+
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;
 these counts overlap if an asset has multiple missing observations. The

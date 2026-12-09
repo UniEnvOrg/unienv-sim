@@ -293,8 +293,9 @@ def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tm
     resolved = composed_stage(handle, consumer='isaaclab', newton=False)
     assert handle.composition.realization == 'supplied' and handle.consistency_passed
     live = Usd.Stage.CreateInMemory()
-    links, _, _, _, _, paths = spawn_physics(live, '/Env/Entity0', handle, (0, 0, 0, 1, 0, 0, 0), True,
+    links, _, _, _, _, paths, sdf = spawn_physics(live, '/Env/Entity0', handle, (0, 0, 0, 1, 0, 0, 0), True,
                                              resolved=resolved)
+    assert not sdf  # Arbitrary USD sources do not opt into the locked overlay.
     assert supplied.read_bytes() == original_bytes
     for g in next(link for link in handle.ir.links if link.name == 'arm').collisions:
         assert g.source.file == str(arm_path)  # The graft deliberately retains its leaf locations.

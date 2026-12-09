@@ -29,7 +29,7 @@ def _pose(node, tag):
     return pose
 
 
-def _shape(node, meshes):
+def _shape(node, meshes, *, sdf=False):
     from unienv_sim.assets._loaded_model import geometry
     from unienv_sim.assets.importers.primitives import rotation
     from unienv_sim.state.kinematics import compose_pose
@@ -37,6 +37,8 @@ def _shape(node, meshes):
     fields = node.findall('./Geometry/*')
     pose = _pose(node, 'LocalPose')
     if not fields:
+        if sdf:
+            raise ValueError('RepX did not identify an active SDF triangle mesh')
         # Kit serializes the native shape and filter words but omits the
         # geometry for some extension geometries (e.g. the ANYmal cylinders).
         out = geometry('repx_unserialized', pose[:3], pose[3:])
@@ -49,7 +51,14 @@ def _shape(node, meshes):
     if geom.tag in ('PxConvexMeshGeometry', 'PxTriangleMeshGeometry'):
         kind = 'convex_mesh' if geom.tag == 'PxConvexMeshGeometry' else 'mesh'
         reference = 'ConvexMesh' if kind == 'convex_mesh' else 'TriangleMesh'
-        vertices = meshes[geom.findtext(reference)]
+        identifier = geom.findtext(reference)
+        if kind == 'mesh' and sdf and identifier in meshes and meshes[identifier] is None:
+            # RepX omits SDF triangle bytes. The caller must already have a
+            # live SDF witness for this active shape identity, never a proxy.
+            return geometry('repx_unserialized', pose[:3], pose[3:])
+        vertices = meshes[identifier]
+        if vertices is None:
+            raise ValueError(f'RepX did not serialize mesh {identifier}')
         scale = _values(geom, 'Scale/Scale', 3)
         axis = rotation(_values(geom, 'Scale/Rotation', 4)[[3, 0, 1, 2]])
         vertices = (vertices @ axis.T * scale) @ axis  # PxMeshScale is R^T diag(s) R.
@@ -69,7 +78,7 @@ def _shape(node, meshes):
     return geometry(kind, pose[:3], pose[3:], size=size, vertices=vertices)
 
 
-def read_shapes(path, owners, *, static_links=None):
+def read_shapes(path, owners, *, static_links=None, sdf_shapes=()):
     """Read named simulation shapes; ownership is known before exporting RepX."""
     if path.stat().st_size > _MAX_REPX_BYTES:
         raise ValueError('RepX snapshot exceeds audit budget')
@@ -87,7 +96,8 @@ def read_shapes(path, owners, *, static_links=None):
         if identifier in used:
             if identifier in meshes:
                 raise ValueError(f'Duplicate RepX mesh id {identifier}')
-            meshes[identifier] = _values(node, 'points', None).reshape(-1, 3)
+            meshes[identifier] = (None if node.tag != 'PxConvexMesh' and node.findtext('points') is None
+                                  else _values(node, 'points', None).reshape(-1, 3))
     from unienv_sim.state.kinematics import compose_pose, relative_pose
 
     static_links = static_links or {}
@@ -113,11 +123,11 @@ def read_shapes(path, owners, *, static_links=None):
         for node in actor.findall('./Shapes/PxShape'):
             if 'eSIMULATION_SHAPE' not in node.findtext('Flags', '').replace('|', ' ').split():
                 continue
-            shape = _shape(node, meshes)
+            name = node.findtext('Name')
+            shape = _shape(node, meshes, sdf=name in sdf_shapes)
             if static_pose is not None:
                 pose = compose_pose(static_pose, np.r_[shape['position'], shape['quaternion']])
                 shape['position'], shape['quaternion'] = pose[:3].tolist(), pose[3:].tolist()
-            name = node.findtext('Name')
             words = _values(node, 'SimulationFilterData', 4, int).tolist()
             shape['filter_words'] = words
             shape['shape_path'] = name
@@ -278,11 +288,16 @@ def snapshot_disposable_kit_world(world, entity):
                 continue
             q = quaternion(rot)
             welded[str(p.GetPath())] = (label, np.r_[np.asarray(local.ExtractTranslation()), q], source.GetName())
+    sdf_witness = {}
+    if overlays := world._sdf_paths.get(entity):
+        from ._sdf import observe
+
+        sdf_witness = observe(stage, overlays)
     with TemporaryDirectory(prefix='unienv-repx-') as directory:
         path = Path(directory) / 'snapshot.repx'
         if not get_physx_interface().save_scene_to_repx(str(path)):
             raise RuntimeError('PhysX failed to save the disposable scene to RepX')
-        observed = read_shapes(path, owners, static_links=static_links)
+        observed = read_shapes(path, owners, static_links=static_links, sdf_shapes=sdf_witness)
     from unienv_sim.assets.exporters.primitives import usd_identifier
     from unienv_sim.state.kinematics import compose_pose
 
@@ -317,4 +332,26 @@ def snapshot_disposable_kit_world(world, entity):
                 slot = shape['canonical_slot'] = expected[short_name]
                 if shape['shape_path'] in filters:
                     filters[shape['shape_path']]['canonical_slot'] = slot
+    if sdf_witness:
+        from unienv_sim.assets.importers.primitives import rotation
+
+        # Require both the live SDF view and the terminal active simulation
+        # shape under its canonical owner. A USD triangle mesh alone is not
+        # evidence that the GPU field was loaded.
+        matched = set()
+        for link, shapes in observed['geoms'].items():
+            for shape in shapes:
+                path = shape['shape_path']
+                if path not in sdf_witness:
+                    continue
+                (owner, geom), _, pose = overlays[path]
+                if (owner != link or path in matched or shape['type'] not in ('mesh', 'repx_unserialized')
+                        or not np.allclose(shape['position'], pose.position, atol=1e-5, rtol=0)
+                        or not np.allclose(rotation(shape['quaternion']), rotation(pose.quat), atol=1e-5, rtol=0)):
+                    raise ValueError(f'Kit SDF: terminal shape does not match its active collider at {path}')
+                matched.add(path)
+                shape['sdf_witness'] = sdf_witness[path]
+                shape['sdf_collider'] = [link, geom]
+        if matched != sdf_witness.keys():
+            raise ValueError('Kit SDF: terminal RepX did not observe every active SDF simulation shape')
     return dict(observed, **declared)

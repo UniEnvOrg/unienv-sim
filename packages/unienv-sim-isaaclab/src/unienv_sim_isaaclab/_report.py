@@ -28,6 +28,8 @@ def physics_decisions(world):
                                       consumer=consumer, role="physics", detail=detail)
 
     for name, binding in world._rigids.items():
+        for (link, geom), digest, _ in world._sdf_paths.get(name, {}).values():
+            yield item("sdf.mapped", f"entity/{name}/{link}/{geom}", f"Kit GPU SDF of canonical hull SHA-256 {digest}")
         for constraint in (*binding.ir.couplings, *binding.ir.loop_closures):
             if params := constraint.solver_parameters:
                 subject = getattr(constraint, "name", None) or constraint.follower

@@ -649,7 +649,7 @@ def _compare_pair_ids(a, check, rows, observed, detail):
     a.item(check, a.ir.name, 'passed' if want == got else 'failed', detail=detail, expected=want, actual=got)
 
 
-def _collisions(a, model, seed, *, losses=(), asset=None):
+def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None):
     canonical_pairs = ()
     if asset is not None and 'explicit_pairs' in model:
         try:
@@ -720,7 +720,14 @@ def _collisions(a, model, seed, *, losses=(), asset=None):
         # Match any unavailable native representation by its original geom
         # identity before assigning other hulls geometrically. Otherwise an
         # omitted shape can steal the correspondence of a measurable one.
-        canonical_slots = {g['canonical_slot']: j for j, g in enumerate(native) if 'canonical_slot' in g}
+        slots = {geom.name: i for i, (_, geom, _) in enumerate(expected)}
+        canonical_slots = {}
+        for j, shape in enumerate(native):
+            if (sdf_id := shape.get('sdf_collider')) is not None and sdf is not None:
+                if sdf_id[0] == name and sdf_id[1] in slots:
+                    canonical_slots[slots[sdf_id[1]]] = j
+            elif 'canonical_slot' in shape:
+                canonical_slots[shape['canonical_slot']] = j
         decided = [(i, canonical_slots[i]) for i in range(len(expected)) if i in canonical_slots]
         used_i, used_j = ({i for i, _ in decided}, {j for _, j in decided})
         unmatched_i = [i for i in range(len(want)) if i not in used_i]
@@ -731,6 +738,22 @@ def _collisions(a, model, seed, *, losses=(), asset=None):
         for i,j in decided:
             u,v = want[i],got[j]
             subject, geom, pose = expected[i]
+            if sdf is not None and (name, geom.name) in sdf:
+                from ._kit_sdf import bounded_witness
+
+                row = native[j].get('sdf_witness')
+                if row is not None and native[j].get('sdf_collider') == [name, geom.name]:
+                    row = dict(row, shape=native[j]['shape_path'])
+                    a.evidence.setdefault('kit_sdf', {})[subject] = row
+                okay = (row is not None and native[j].get('sdf_collider') == [name, geom.name]
+                        and bounded_witness(row, sdf[name, geom.name], a.tol.hull_distance_m, a.tol.hull_volume_rtol))
+                a.item('collision_geometry.sdf', subject, 'passed' if okay else 'failed',
+                       detail='signed distances and paired volume from the live GPU SDF of the pinned convex hull',
+                       expected=sdf[name, geom.name], actual=row)
+                continue
+            if native[j].get('sdf_witness') is not None:
+                a.item('collision_geometry.sdf', subject, 'failed', detail='unexpected native Kit SDF collider')
+                continue
             limitation = native[j].get('observation_limit')
             if limitation:
                 a.item('collision_geometry', subject, 'unavailable', cause='upstream_observation_unavailable',
@@ -1568,7 +1591,10 @@ def _audit_kit_repx(a, adapter, host, seed, *, losses=(), handle=None):
                         'original_name': g.get('original_name')} for g in shapes]
                 for link, shapes in observed['geoms'].items()
             }
-        _collisions(a, observed, seed, losses=losses)
+        from ._kit_sdf import authored_hulls
+
+        sdf = authored_hulls(handle._asset) if handle is not None else {}
+        _collisions(a, observed, seed, losses=losses, sdf=sdf)
         _kit_stage_pairs(a, observed)
         if handle is not None and 'geoms' in observed:
             # Retain the worker's realization from the nonterminal snapshot;

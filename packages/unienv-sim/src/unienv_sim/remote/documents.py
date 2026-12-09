@@ -70,6 +70,16 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               consistency_passed=bool(consistency is not None and consistency.ok),
                               source_key=handle.source_key, source_path=str(handle.source_path.absolute()) if handle.source_path else None,
                               joint_map=dict(handle.joint_map), body_map=dict(handle.body_map), overrides=handle.overrides.to_dict())
+            if spec.name == "isaaclab" and role == "physics" and handle._asset.manifest is not None:
+                from ..assets._kit_sdf import authored_hulls
+
+                if authored_hulls(handle._asset):
+                    # A file-backed hosted handle can revalidate the same
+                    # package pin rather than trusting unbound geometry over RPC.
+                    from ..assets.ir import file_hash
+
+                    path = handle._asset.manifest.path
+                    docs[name]["kit_sdf_manifest"] = (str(path), file_hash(path))
             by_handle[id(handle)] = docs[name]
     return archive
 
@@ -108,6 +118,20 @@ class FileHandle:
     @cached_property
     def ir(self):
         return self._load_ir(self._doc["ir"])
+
+    @cached_property
+    def kit_sdf_asset(self):
+        if record := self._doc.get("kit_sdf_manifest"):
+            from ..assets.ir import file_hash
+
+            path, digest = Path(record[0]), record[1]
+            if file_hash(path) != digest:
+                raise ValueError("Hosted Kit SDF manifest differs from the client's verified pin")
+            asset = Asset.load(path)
+            if file_hash(path) != digest:
+                raise ValueError("Hosted Kit SDF manifest changed during load")
+            return asset
+        return None
 
     def file(self, target):
         try:

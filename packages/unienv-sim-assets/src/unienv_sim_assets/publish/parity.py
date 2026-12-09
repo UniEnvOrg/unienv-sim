@@ -658,6 +658,42 @@ def _part_geometry_items(items, links, asset):
     return True
 
 
+def _kit_sdf_evidence(backend, asset, evidence, checks):
+    """An overlay is never admitted on the ordinary RepX coverage gap alone."""
+    witnessed = evidence.get("kit_sdf", {})
+    if backend != "isaaclab" or asset is None:
+        return not witnessed
+    from unienv_sim.assets._kit_sdf import authored_hulls, bounded_witness, canonical_hull, triangle_hash
+    from unienv_sim.assets.loaded_parity import ParityTolerances
+
+    try:
+        locked = authored_hulls(asset)
+        if not locked:
+            return not witnessed
+        if (not isinstance(witnessed, dict) or witnessed.keys() != {f"{a}/{b}" for a, b in locked}
+                or checks.get("collision_geometry.sdf") != {"passed": len(locked)}
+                or checks.get("collision_filter.stage_declarations", {}).get("passed", 0) < 1):
+            return False
+        tol = ParityTolerances()
+        geometry = {(link.name, geom.name): geom for link in asset.ir.links for geom in link.collisions}
+        shapes = evidence.get("physx_repx", {}).get("shapes", {})
+        seen = set()
+        for (link, geom), digest in locked.items():
+            row = witnessed[f"{link}/{geom}"]
+            if (not bounded_witness(row, digest, tol.hull_distance_m, tol.hull_volume_rtol)
+                    or triangle_hash(*canonical_hull(asset.ir, geometry[link, geom])) != digest):
+                return False
+            path = row.get("shape")
+            if (not isinstance(path, str) or not path.startswith("/") or path in seen
+                    or sum(shape.get("shape") == path and shape.get("type") in {"mesh", "repx_unserialized"}
+                           for shape in shapes.get(link, ())) != 1):
+                return False
+            seen.add(path)
+        return True
+    except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError):
+        return False
+
+
 def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, locked=None, resolve_part=None):
     """Normalize measured and explicitly bound administrative rows."""
     variants, errors = _variant_findings(spec.variants, asset, locked or {})
@@ -712,7 +748,9 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         if spec.composition is not None:
             realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
             evidence["realization"] = realization
-        invalid_evidence = False
+        invalid_evidence = not _kit_sdf_evidence(backend, asset, evidence, report.get("checks", {}))
+        if invalid_evidence:
+            errors.append(f"{backend}: pinned canonical Kit SDF lacks complete in-tolerance native evidence")
         if measured.get("source_key") not in (None, key):
             errors.append(f"{backend}: selection and measured variant sources disagree")
             invalid_evidence = True

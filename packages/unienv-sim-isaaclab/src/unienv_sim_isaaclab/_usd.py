@@ -797,7 +797,15 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    return links, joints, mapped, groups, empty_frames, collider_paths
+    sdf_paths = {}
+    if consumer == "isaaclab":
+        from ._sdf import author
+
+        try:
+            sdf_paths = author(handle, stage, links, collider_paths)
+        except (ValueError, RuntimeError, OSError) as exc:
+            refuse(consumer, "physics.isaac.sdf.unsupported", handle.ir.name, str(exc))
+    return links, joints, mapped, groups, empty_frames, collider_paths, sdf_paths
 
 
 def _copy_material_binding(stage, file, source, target):
