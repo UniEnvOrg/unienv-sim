@@ -194,10 +194,62 @@ def _give_up(value):
                     for attempt in attempts))
 
 
+def _collider_pairs(ir):
+    """Compare eligible shape pairs, not whether *any* two shapes on a link pair can touch."""
+    from itertools import combinations
+
+    from unienv_sim.assets.exporters.primitives import collision_groups_exclude, groups_for
+
+    filt = ir.collision_filter
+    excluded = {frozenset(pair) for pair in filt.exclude_pairs}
+    if not filt.parent_child_collisions:
+        excluded.update(frozenset((j.parent, j.child)) for j in ir.joints)
+    colliders = [((link.name, geom.name), groups_for(filt, link.name, geom))
+                 for link in ir.links for geom in link.collisions]
+    return {frozenset((a, b)) for (a, ga), (b, gb) in combinations(colliders, 2)
+            if a[0] != b[0] and frozenset((a[0], b[0])) not in excluded
+            and not collision_groups_exclude(filt.group_exclusions, ga, gb)}
+
+
+def _require_auditable_usd_contact(path):
+    """Refuse vendor-native contact opinions not checked by the portable import."""
+    from pxr import Usd, UsdPhysics
+
+    stage = Usd.Stage.Open(str(path))
+    if not stage:
+        raise ValueError("cannot open supplied USD to inspect native collision and contact opinions")
+    # These native opinions are checked as joint/rigid-body data, not contact
+    # settings. The equality/shape tuning namespaces otherwise fail closed.
+    mimic = {"newton:mimicCoef0", "newton:mimicCoef1", "newton:mimicJoint"}
+    springs = {"mjc:stiffness", "mjc:springref", "mjc:actuatorgravcomp"}
+    rigid = {"mjc:gravcomp", "physxRigidBody:disableGravity"}
+    prefixes = ("mjc", "mujoco", "physx", "newton", "omni:physx")
+    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        allowed = (mimic | springs if prim.IsA(UsdPhysics.Joint) else
+                   rigid if prim.HasAPI(UsdPhysics.RigidBodyAPI) else set())
+        schemas = prim.GetMetadata("apiSchemas")
+        # Raw composed tokens also include APIs unknown to this USD installation.
+        for name in schemas.GetAppliedItems() if schemas is not None else ():
+            if name.lower().startswith(prefixes) and not (name == "NewtonMimicAPI" and prim.IsA(UsdPhysics.Joint)):
+                raise ValueError(f"unverified native collision/contact API {name!r} at {prim.GetPath()}")
+        for prop in prim.GetAuthoredProperties():
+            name = prop.GetName()
+            if ((":" in name and name.lower().startswith(prefixes) and name not in allowed)
+                    or name in {"physics:simulationOwner", "physics:frictionCombineMode", "physics:restitutionCombineMode"}):
+                raise ValueError(f"unverified native collision/contact opinion {name!r} at {prim.GetPath()}")
+
+
+def _require_exact_collision(entries):
+    for entry in entries:
+        if (entry.collision_exact is False or entry.category != "exact" and entry.feature.startswith(
+                ("collision", "contact_parameter", "usd_collision", "usd_filtered_pair"))):
+            raise ValueError(f"cannot certify collision equivalence: {entry.feature} at {entry.item}: {entry.detail}")
+
+
 def _realization_finding(asset, source, declaration):
     from unienv_sim.assets._resources import native_source_hashes
     from unienv_sim.assets.asset import _read
-    from unienv_sim.assets.composition import eligible_pairs
+    from unienv_sim.assets._probe_configurations import _blocking_source_losses
     from unienv_sim.assets.convert import get_exporter
     from unienv_sim.assets.export_cache import export_cached
 
@@ -209,12 +261,18 @@ def _realization_finding(asset, source, declaration):
             for name in expected):
         raise ValueError("declared realization files or licenses do not match the supplied USD closure")
     canonical = export_cached(asset.ir, get_exporter("usd"), "physics", False)
-    if any(entry.feature.startswith("collision") and entry.category != "exact" for entry in canonical.loss.entries):
-        raise ValueError("cannot certify collision equivalence: canonical USD export changes collision data")
-    a, b = (_read(path, cached=True).ir for path in (canonical.path, source))
+    # The reference is the canonical *USD transport*: native MJCF contact
+    # tuning with no UsdPhysics counterpart is separately reported as loss.
+    _require_exact_collision((*_blocking_source_losses(asset), *(entry for entry in canonical.loss.entries
+                              if entry.feature != "contact_parameter" or entry.collision_exact is False)))
+    _require_auditable_usd_contact(source)
+    imported = tuple(_read(path, cached=True) for path in (canonical.path, source))
+    for result in imported:
+        _require_exact_collision(result.loss.entries)
+    a, b = (result.ir for result in imported)
     left = {(link.name, g.name): g for link in a.links for g in link.collisions}
     right = {(link.name, g.name): g for link in b.links for g in link.collisions}
-    if (left.keys() != right.keys() or eligible_pairs(a) != eligible_pairs(b)
+    if (left.keys() != right.keys() or _collider_pairs(a) != _collider_pairs(b)
             or any(not _geometry_equal(a, b, geom, right[key]) or geom.contact != right[key].contact
                    for key, geom in left.items())):
         raise ValueError("supplied USD changes canonical collider geometry, contact parameters, or pair eligibility")

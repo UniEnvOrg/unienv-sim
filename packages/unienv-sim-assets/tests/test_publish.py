@@ -1404,20 +1404,30 @@ def test_supervisor_cannot_supply_a_launcher_or_accept_rows_after_a_stop(project
     assert "stopped its child" in result["gates"]["G7"]["detail"] and "g7_run" not in result
 
 
-@pytest.mark.parametrize("scenario", ["strict", "no_declaration", "wrong_lock", "wrong_worker", "changed_collision", "bad_response"])
+@pytest.mark.parametrize("scenario", ["strict", "no_declaration", "wrong_lock", "wrong_worker", "changed_collision", "changed_pair",
+                                      "ignored_filter", "native_geom", "native_material", "bad_response"])
 def test_g7_strict_supplied_usd_requires_locked_worker_proof(project, monkeypatch, scenario):
     pytest.importorskip("pxr")
     import json
     from hashlib import sha256
 
-    from pxr import Usd, UsdGeom
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
     from unienv_sim.assets import Asset
     from unienv_sim.assets.composition import Composition
 
     p = project
     arm, robot = "robots/parts/arms/test", "robots/assembled/test"
     key = "ovphysx:physics"
-    part = p.author(id=arm, kind="arm", name="model.urdf", xml=_box_urdf(.04), extra='''[interface]
+    extra_box = '<collision name="other"><origin xyz="0 .15 0"/><geometry><box size=".04 .04 .04"/></geometry></collision>'
+    base = _box_urdf(.04).replace('</link></robot>', extra_box + '</link>')
+    tip = _box_urdf(.04).split('<link name="base">', 1)[1].replace('</robot>', '')
+    # Use siblings so the pair is eligible even with the default adjacent-link filter.
+    urdf = base.replace('<robot name="test">', '<robot name="test"><link name="root"/>')
+    urdf += '<link name="tip">' + tip + ''.join(
+        f'<joint name="slide_{link}" type="prismatic"><parent link="root"/><child link="{link}"/>'
+        f'<origin xyz="0 0 {z}"/><axis xyz="1 0 0"/><limit lower="-.3" upper=".3"/></joint>'
+        for link, z in (("base", 0), ("tip", .15))) + '</robot>'
+    part = p.author(id=arm, kind="arm", name="model.urdf", xml=urdf, extra='''[interface]
 role = "arm"
 frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
 ''')
@@ -1425,11 +1435,23 @@ frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
         "role": "arm", "frames": {"flange": {"link": "base"}}}}))
     asset = Asset.compose(Composition("arm", {"arm": Asset.load(part)}, ()), name="test")
     usd = asset.export("usd", p.base / "supplied", role="physics").path
+    stage = Usd.Stage.Open(str(usd))
+    shapes = [prim for prim in stage.Traverse() if prim.HasAPI(UsdPhysics.CollisionAPI)]
+    assert len(shapes) == 3
     if scenario == "changed_collision":
-        stage = Usd.Stage.Open(str(usd))
-        shape = next(UsdGeom.Cube(prim) for prim in stage.Traverse() if prim.IsA(UsdGeom.Cube))
-        shape.GetSizeAttr().Set(shape.GetSizeAttr().Get() * 2)
-        stage.GetRootLayer().Save()
+        cube = UsdGeom.Cube(shapes[0])
+        cube.GetSizeAttr().Set(cube.GetSizeAttr().Get() * 2)
+    elif scenario in {"changed_pair", "ignored_filter"}:
+        target = shapes[2].GetPath() if scenario == "changed_pair" else Sdf.Path("/NoCollider")
+        UsdPhysics.FilteredPairsAPI.Apply(shapes[0]).CreateFilteredPairsRel().AddTarget(target)
+    elif scenario == "native_geom":
+        shapes[0].AddAppliedSchema("MjcGeomAPI")
+        shapes[0].CreateAttribute("mjc:solref", Sdf.ValueTypeNames.Double2, custom=False).Set((-.05, -.02))
+    elif scenario == "native_material":
+        material = UsdShade.Material.Define(stage, "/NativeContactMaterial")
+        material.GetPrim().CreateAttribute("physxMaterial:frictionCombineMode", Sdf.ValueTypeNames.Token).Set("multiply")
+        UsdShade.MaterialBindingAPI.Apply(shapes[0]).Bind(material, materialPurpose="physics")
+    stage.GetRootLayer().Save()
     files = {"asset.usda": sha256(usd.read_bytes()).hexdigest()}
     digest = "0" * 64 if scenario == "wrong_lock" else files["asset.usda"]
     declaration = '' if scenario == "no_declaration" else f'''
@@ -1483,5 +1505,9 @@ mounts = []
             'wrong_lock': 'do not match the supplied USD closure',
             'wrong_worker': 'lacks matching native proof',
             'changed_collision': 'changes canonical collider geometry',
+            'changed_pair': 'changes canonical collider geometry, contact parameters, or pair eligibility',
+            'ignored_filter': 'cannot certify collision equivalence: usd_filtered_pair',
+            'native_geom': 'unverified native collision/contact API',
+            'native_material': 'unverified native collision/contact opinion',
             'bad_response': 'failed (unexplained) is not admissible',
         }[scenario] in report['gates']['G7']['detail']
