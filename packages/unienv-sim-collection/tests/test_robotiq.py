@@ -137,6 +137,8 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     np.testing.assert_allclose(matrix(frames["g_mount_face"])[:3, 2], matrix(frames["flange"])[:3, 2], atol=1e-9)
     drive, = hand.ir.actuators
     assert (drive.joint, drive.kp, drive.kd, drive.effort_limit) == ("left_driver_joint", 100., 10., 5.)
+    assert drive.tendon == "split"
+    assert next(a.tendon for a in robot.actuators if a.name == "g_fingers_actuator") == "g_split"
     assert {c.name for c in robot.loop_closures if c.kind == "point"} == {"g_left_four_bar", "g_right_four_bar"}
     assert len(robot.couplings) == 1
     spring_names = {f"g_{side}_spring_link_joint" for side in ("left", "right")}
@@ -186,6 +188,17 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         if backend in _ISAAC:
             assert realization == "supplied" and selection.provenance.native and selection.consistency.ok
             assert selection.input_path.name == "asset.usda"
+        if backend == "isaaclab-newton":
+            from newton.solvers import SolverMuJoCo
+
+            model = world.native.physics_manager.get_model()
+            native = model.mujoco
+            driven = np.flatnonzero(native.actuator_trntype.numpy() == int(SolverMuJoCo.TrnType.TENDON))
+            assert len(driven) == num_envs
+            assert all(native.actuator_target_label[i].endswith("/UniEnvFixedTendon_0") for i in driven)
+            np.testing.assert_allclose(native.actuator_gainprm.numpy()[driven, 0], .3137255)
+            np.testing.assert_allclose(native.actuator_biasprm.numpy()[driven, 1:3], [[-100., -10.]] * num_envs)
+            assert any(row["rule_id"] == "physics.isaac.tendon.drive" for row in report["decisions"])
         if backend in ("mujoco", "mjwarp", "mjx"):
             assert realization == "verbatim" and part.native and selection.consistency.ok
 

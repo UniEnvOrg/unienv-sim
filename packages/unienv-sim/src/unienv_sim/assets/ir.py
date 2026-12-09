@@ -245,6 +245,8 @@ class Actuator:
     #: Constant generalized effort added by the drive, after applying gear.
     effort_bias: float = 0.0
     source: Optional[SourceLocation] = field(default=None, compare=False)
+    #: Original fixed-tendon transmission, when imported alongside its scalar reduction.
+    tendon: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -294,6 +296,13 @@ class Tendon:
     #: Rest-length interval (a point for an ordinary spring).
     spring_length: Optional[Tuple[float, float]] = None
     source: Optional[SourceLocation] = field(default=None, compare=False)
+
+    def joint_terms(self) -> Mapping[str, float]:
+        """Sum repeated axes and omit exact cancellations, in authored order."""
+        terms: dict[str, float] = {}
+        for name, coefficient in self.joints:
+            terms[name] = terms.get(name, 0.) + coefficient
+        return {name: coefficient for name, coefficient in terms.items() if coefficient}
 
 
 @dataclass(frozen=True)
@@ -377,7 +386,7 @@ class AssetIR:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
                         continue  # keep canonical hashes when neither optional limit is authored
-                    if f.name == "solver_parameters" and item is None:
+                    if f.name in ("solver_parameters", "tendon") and item is None:
                         continue  # maintain old hashes for equalities without tuning
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")

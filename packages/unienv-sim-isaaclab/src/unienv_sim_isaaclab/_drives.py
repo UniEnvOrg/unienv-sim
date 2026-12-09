@@ -6,13 +6,18 @@ import math
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 
 
-def drive_plan(ir, overrides=()):
+def native_tendon_drives(ir):
+    """Bind a position command to its imported native fixed tendon on Newton."""
+    return {i: a for i, a in enumerate(ir.actuators) if a.tendon is not None and a.kind == "position"}
+
+
+def drive_plan(ir, overrides=(), *, skip=()):
     """Use implicit drives for ordinary servo joints; keep independent limits for compound drives."""
     count = Counter(a.joint for a in ir.actuators)
     # Newton chooses gain-dependent target topology at model compile. An
     # explicit portable servo allows draws to cross zero without a rebuild.
     explicit = {draw.target for draw in overrides if draw.scope == "actuator" and draw.field in {"kp", "kd"}}
-    return {a.joint: a for a in ir.actuators if a.joint not in explicit and count[a.joint] == 1 and a.kind != "effort"
+    return {a.joint: a for i, a in enumerate(ir.actuators) if i not in skip and a.joint not in explicit and count[a.joint] == 1 and a.kind != "effort"
             and (a.kind != "velocity" or not a.kp) and not a.effort_bias}
 
 
