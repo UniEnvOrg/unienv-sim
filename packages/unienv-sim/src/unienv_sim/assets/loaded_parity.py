@@ -655,6 +655,11 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             elif abs(expected) <= resolution < abs(actual):
                 a.item('actuator_response', d.name, 'failed', expected=expected, actual=actual,
                        tolerance={'resolution': resolution}, detail='resolved native response against a subresolution canonical prediction')
+            elif abs(expected) > resolution and not np.isclose(expected, actual, atol=resolution, rtol=a.tol.response_rtol):
+                # Resolve an out-of-tolerance discrepancy before treating a
+                # weak native measurement as a coverage limit. In particular,
+                # a dead drive must fail a sufficiently strong prediction.
+                a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
             elif abs(actual) <= resolution:
                 deadband = measured_deadband(before, effort() if before is not None else None, i, gain * delta,
                                              friction[i], expected, baseline_velocity[i], observed[i])

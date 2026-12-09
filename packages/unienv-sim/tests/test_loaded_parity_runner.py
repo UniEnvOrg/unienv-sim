@@ -258,6 +258,7 @@ def test_loaded_probe_deadband_requires_native_effort_and_rest(tmp_path, bias, c
 @pytest.mark.parametrize('mass,canonical_gain,native_gain,cap,canonical_friction,native_friction,expected', [
     (1.4, 2000, 2000, 12, .763, 2., 'unavailable'),
     (4., 50, 5000, 100, 0., 0., 'failed'),
+    (1.4, 2000, 1, 12, .763, .763, 'failed'),
 ])
 def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, canonical_gain, native_gain, cap,
                                                                canonical_friction, native_friction, expected):
@@ -280,7 +281,9 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
     item, = [item for item in report['items'] if item['check'] == 'actuator_response']
     assert item['status'] == expected
     threshold = report['tolerances']['response_velocity']
-    if expected == 'unavailable':
-        assert abs(item['actual']) < threshold < abs(item['expected'])
-    else:
+    if native_gain > canonical_gain:
         assert abs(item['expected']) < threshold < abs(item['actual'])
+    else:
+        assert abs(item['actual']) < threshold < abs(item['expected'])
+        if expected == 'failed':
+            assert item['actual'] == pytest.approx(0., abs=1e-6)
