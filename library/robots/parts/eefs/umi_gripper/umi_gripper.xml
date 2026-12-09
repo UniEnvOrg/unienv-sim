@@ -1,0 +1,110 @@
+<mujoco model="umi_gripper">
+  <!-- Derived from MIT umi_gripper/umi_gripper.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; fixed-root normalization follows the UniEnv Genesis UMI extraction. -->
+  <compiler angle="radian" autolimits="true" />
+  <option integrator="implicitfast" />
+  <default>
+    <default class="umi_umi_gripper">
+      <joint frictionloss="0.1" armature="0.1" />
+      <default class="umi_screw">
+        <geom type="cylinder" size="0.0035 0.0035 0.01" material="umi_black" contype="0" conaffinity="0" />
+      </default>
+      <default class="umi_finger_slide">
+        <joint type="slide" damping="10.1" range="0 0.042" />
+      </default>
+      <default class="umi_visual">
+        <geom type="mesh" contype="0" conaffinity="0" density="0" group="2" />
+      </default>
+      <default class="umi_collision">
+        <geom type="mesh" group="3" />
+      </default>
+      <default class="umi_marker">
+        <geom type="box" size="0.009 0.009 0.00001" material="umi_white" contype="0" conaffinity="0" mass="0.0" />
+      </default>
+    </default>
+  </default>
+  <asset>
+    <mesh file="assets/base_link.stl" name="umi_base_link" />
+    <mesh file="base_link_collision.obj" name="umi_base_link_collision" />
+    <mesh file="gopro_collision.obj" name="umi_gopro_collision" />
+    <mesh file="assets/left_finger_holder.stl" name="umi_left_finger_holder" />
+    <mesh file="assets/left_finger.stl" name="umi_left_finger" />
+    <mesh file="assets/right_finger_holder.stl" name="umi_right_finger_holder" />
+    <mesh file="assets/right_finger.stl" name="umi_right_finger" />
+    <mesh file="assets/gopro.stl" name="umi_gopro" />
+    <texture name="umi_right_aruco_sticker" type="2d" file="assets/right_aruco_sticker.png" />
+    <texture name="umi_left_aruco_sticker" type="2d" file="assets/left_aruco_sticker.png" />
+    <material name="umi_Right_Aruco_Base_Sticker" texture="umi_right_aruco_sticker" />
+    <material name="umi_Left_Aruco_Base_Sticker" texture="umi_left_aruco_sticker" />
+    <material name="umi_mirror" rgba="0 0 0 1" texrepeat="5 5" reflectance="1.0" />
+    <material name="umi_white" rgba="1 1 1 1" />
+    <material name="umi_gray" rgba="0.15 0.15 0.15 1" />
+    <material name="umi_light_gray" rgba="0.6 0.6 0.6 1" />
+    <material name="umi_orange" rgba="0.92 0.68 0.24 1" />
+    <material name="umi_black" rgba="0 0 0 1" />
+  </asset>
+  <worldbody>
+    <body name="umi_gripper">
+      <!-- Inertia compiled from the unreduced legacy base + GoPro collision meshes. -->
+      <inertial mass="1.55958746728" pos=".00159734957452 .00351171099577 .022885786041"
+        quat=".753391939724 -.00616344452656 .0236308404265 -.657118087173"
+        diaginertia=".00272321814514 .00409095728514 .00553033022473" />
+      <camera name="gripper_gopro" pos="0 -0.092 0.04" quat="0 1 0 0" mode="fixed" fovy="155" />
+      <geom name="linear_guide_rail" type="box" pos="0 -0.002 0.062" size="0.08 0.003 0.004" material="umi_light_gray" class="umi_visual" />
+      <geom name="left_mirror" type="box" pos="-0.069 -0.057 0.04" size="0.03 0.0187 0.0001" quat="0.828 0 0.5605 0" material="umi_mirror" class="umi_visual" />
+      <geom name="right_mirror" type="box" pos="0.069 -0.057 0.04" size="0.03 0.0187 0.0001" quat="0.828 0 -0.5605 0" material="umi_mirror" class="umi_visual" />
+      <geom mesh="umi_base_link" class="umi_visual" material="umi_white" />
+      <geom mesh="umi_base_link_collision" class="umi_collision" name="body_collision_0" />
+      <geom name="left_center_base_screw" pos="-0.076 -0.018 0.036" quat="-1 1 0 0" class="umi_screw" />
+      <geom name="right_center_base_screw" pos="0.076 -0.018 0.036" quat="-1 1 0 0" class="umi_screw" />
+      <geom pos="0.01965 -0.07875 -0.0187" quat="0 0 -1 1" mesh="umi_gopro" class="umi_visual" material="umi_gray" />
+      <geom pos="0.01965 -0.07875 -0.0187" quat="0 0 -1 1" mesh="umi_gopro_collision" class="umi_collision" name="body_collision_1" />
+      <body name="left_finger_holder" quat="1 1 0 0">
+        <geom name="left_screw_back_outside" pos="-0.0515 0.07 0.012" class="umi_screw" />
+        <geom name="left_screw_back_inside" pos="-0.0615 0.07 0.012" class="umi_screw" />
+        <geom name="left_screw_middle_outside" pos="-0.0768 0.0835 0.012" class="umi_screw" />
+        <geom name="left_screw_middle_inside" pos="-0.047 0.0835 0.012" class="umi_screw" />
+        <geom name="left_screw_front" pos="-0.0764 0.119 0.012" class="umi_screw" />
+        <geom name="left_rail_block" type="box" pos="-0.051 0.063 0.006" size="0.009 0.012 0.004" material="umi_gray" class="umi_visual" />
+        <geom name="left_marker" pos="-0.062 0.088 0.0164" material="umi_Left_Aruco_Base_Sticker" class="umi_marker" />
+        <inertial pos="-0.0613355 0.104073 -0.0013157" quat="0.49913 0.411547 -0.543302 0.53509" mass="0.080081" diaginertia="0.000104597 0.000102992 1.90532e-05" />
+        <joint name="left_finger_joint" axis="1 0 0" class="umi_finger_slide" />
+        <geom mesh="umi_left_finger_holder" class="umi_visual" material="umi_white" />
+        <geom mesh="umi_left_finger_holder" class="umi_collision" name="left_finger_holder_collision_0" />
+        <geom pos="-0.041722 0.0779 -0.0159" quat="0 0 -1 1" mesh="umi_left_finger" class="umi_visual" material="umi_orange" />
+        <geom pos="-0.041722 0.0779 -0.0159" quat="0 0 -1 1" mesh="umi_left_finger" class="umi_collision" name="left_finger_holder_collision_1" />
+      </body>
+      <body name="right_finger_holder" quat="1 1 0 0">
+        <geom name="right_screw_back_outside" pos="0.0515 0.07 0.012" class="umi_screw" />
+        <geom name="right_screw_back_inside" pos="0.0615 0.07 0.012" class="umi_screw" />
+        <geom name="right_screw_middle_outside" pos="0.0764 0.0835 0.012" class="umi_screw" />
+        <geom name="right_screw_middle_inside" pos="0.047 0.0835 0.012" class="umi_screw" />
+        <geom name="right_screw_front" pos="0.0764 0.119 0.012" class="umi_screw" />
+        <geom name="right_rail_block" type="box" pos="0.051 0.063 0.006" size="0.009 0.012 0.004" material="umi_gray" class="umi_visual" />
+        <geom name="right_marker" pos="0.062 0.088 0.0164" material="umi_Right_Aruco_Base_Sticker" class="umi_marker" />
+        <inertial pos="0.0613353 0.104073 -0.00131574" quat="0.535092 0.543308 -0.41154 0.499127" mass="0.080081" diaginertia="0.000104597 0.000102992 1.90532e-05" />
+        <joint name="right_finger_joint" axis="-1 0 0" class="umi_finger_slide" />
+        <geom mesh="umi_right_finger_holder" class="umi_visual" material="umi_white" />
+        <geom mesh="umi_right_finger_holder" class="umi_collision" name="right_finger_holder_collision_0" />
+        <geom pos="0.041722 0.0779 0.0099" quat="1 1 0 0" mesh="umi_right_finger" class="umi_visual" material="umi_orange" />
+        <geom pos="0.041722 0.0779 0.0099" quat="1 1 0 0" mesh="umi_right_finger" class="umi_collision" name="right_finger_holder_collision_1" />
+      </body>
+      <body name="palm" pos="0 0.003 0.2013" quat="0.707107 0 0 -0.707107">
+        <site name="palm_site" size="0.005" rgba="1 0.5 0 0.5" group="4" />
+      </body>
+    </body>
+  </worldbody>
+  <contact>
+    <exclude body1="umi_gripper" body2="left_finger_holder" />
+    <exclude body1="umi_gripper" body2="right_finger_holder" />
+  </contact>
+  <equality>
+    <joint name="symmetric_fingers" joint1="left_finger_joint" joint2="right_finger_joint" solimp=".95 .99 .001" solref=".005 1" />
+  </equality>
+  <actuator>
+    <position name="left_finger_joint_actuator" joint="left_finger_joint" kp="100" kv="10" ctrlrange="0 0.042" forcerange="-50 50" />
+    <position name="right_finger_joint_actuator" joint="right_finger_joint" kp="100" kv="10" ctrlrange="0 0.042" forcerange="-50 50" />
+  </actuator>
+  <keyframe>
+    <key name="home" qpos="0 0" />
+  </keyframe>
+</mujoco>

@@ -1,0 +1,33 @@
+id = "robots/parts/mounts/umi_gripper_fr3_adapter"
+version = "0.1.0"
+kind = "mount"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "adapter.xml"
+
+[interface]
+role = "mount"
+frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0.0252, 0.0, 0.023899999999999998, 0.5, -0.5, -0.5, 0.5] } }
+
+[files]
+"adapter.xml" = "repo:adapter.xml"
+"detail.obj" = "repo:detail.obj"
+"LICENSE" = "repo:LICENSE"
+"hull_0.obj" = "repo:hull_0.obj"
+"hull_1.obj" = "repo:hull_1.obj"
+"hull_2.obj" = "repo:hull_2.obj"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original UniEnv geometry authored in Blender using tools/scripts/build_fr3_mounts.py. A50 to the two rear bosses on the simulated Menagerie UMI hand-held housing, not the WSG-50. See FR3-mount-audit.md for sources and fit limitations."
+notices = ["LICENSE"]
+
+[attribution.materials]
+aluminium = { metallic = 0.78, roughness = 0.35, rationale = "UniEnv satin aluminium estimate; no vendor texture." }
