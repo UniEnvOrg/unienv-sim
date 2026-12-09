@@ -3,6 +3,7 @@
 import json
 import os
 from contextlib import closing
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -77,7 +78,12 @@ def _embodiment(variant, backend, request, root, monkeypatch):
             prepare_newton_assets()
             if backend == 'ovphysx':
                 prepare_ovphysx_assets()
-    return Embodiment.from_assembled(f'local://{ASSEMBLY}@0.1.0')
+    asset = Asset.load(f'local://{ASSEMBLY}@0.1.0')
+    if backend == 'ovphysx':
+        # The cloned rigid route refuses nested collision groups in supplied
+        # USD. Generate this same recipe from its canonical portable rules.
+        asset = Asset.compose(replace(asset.composition, sources={}), name=asset.ir.name)
+    return Embodiment.from_assembled(asset)
 
 
 @pytest.mark.b7
@@ -94,7 +100,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
     # Its default broadphase capacity overflowed during the loaded transfer.
     newton = {'adapter': {'timestep': .002}}
     if variant == 'robotiq_2f85':
-        newton['solver'] = {'nconmax': 96}
+        newton['solver'] = {'nconmax': 96, 'cone': 'elliptic', 'impratio': 10.}
     physics = PhysicsSpec(backends={'mjwarp': {'adapter': {'njmax': 256}},
                                     'mjx': {'adapter': {'impl': os.environ.get('UNIENV_SIM_P3_MJX_IMPL', 'warp')}},
                                     'isaaclab-newton': newton})
