@@ -259,17 +259,26 @@ export UNIENV_SIM_ASSETS_LOCAL=/tmp/robotiq-library
 Load `Embodiment.from_assembled("local://robots/assembled/fr3__robotiq_2f85@0.1.0")`.
 The original `robotiq_2f85` (not `robotiq_2f85_v4`) is designed by Robotiq and
 redistributed under ROS-Industrial's BSD-2-Clause notice. The eight vendor
-STLs are pinned external resources with per-file hashes. The FR3 carries its
-separate Apache-2.0 and mesh notices. The stage neither downloads nor publishes
-anything and does not use the unverified legacy mesh cache. Restage into a new
-library; do not put a retired legacy stage on the same resolver path.
+STLs are pinned external resources with per-file hashes. The assembly's USD
+contains the Apache-2.0 FR3 geometry and retains both upstream notices. The
+Robotiq visual materials retain the vendor base colours and add scalar PBR
+estimates for the satin metal, matte black housing and elastomer pads. No
+finer, redistributable visual source for this hardware revision was verified;
+the v4 model is a different revision. No textures or physics geometry were
+changed by the material pass. The stage
+neither downloads nor publishes anything. Restage into a new library; do not
+put a retired legacy stage on the same resolver path.
 
 The assembly keeps both four-bar point closures and the 1:1 driver equality.
 One action commands the tendon coordinate with the original 100/10 drive gains
 and the vendor's 0–0.8 rad driver range. MuJoCo/MJWarp use the canonical MJCF;
 MJX selects a `strict=false` collision-only variant, and Kit, Newton and OvPhysX
-select the supplied physics USD. Prepare Kit before opening the USD in that
-runtime. The E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
+select supplied physics USDs. Newton keeps the pinned knee preload with native
+passive DOF attributes (no extra actuators). Prepare Kit before opening its USD.
+Kit, OvPhysX and unmodified Genesis build both point loops, but stop at about
+35–37 mm between pad centres instead of about 9 mm on MuJoCo. The standard B7
+fixture records these as `gave_up` for full travel, not as build refusals. The
+E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
 `impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
 `PhysicsSpec.backends[backend]["option"]` to reproduce the loaded-grasp fixture.
 

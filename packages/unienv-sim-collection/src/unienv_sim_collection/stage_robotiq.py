@@ -121,7 +121,7 @@ def _hand(root, repo, parity):
     licenses = dict.fromkeys(sorted(_resources(folder, model, variant) | {"LICENSE-Robotiq"}), BSD)
     metadata = {"id": ROBOTIQ, "version": VERSION, "kind": "eef", "licenses": licenses, "parity": parity,
                 "attribution": {"url": MENAGERIE, "rev": REV, "path": VENDOR, "designer": "Robotiq",
-                                "copyright": "Copyright (c) 2013, ROS-Industrial",
+                                "copyright": "Copyright (c) 2013, ROS-Industrial", "notices": ["LICENSE-Robotiq"],
                                 "source_sha256": {SOURCE: sha256(source).hexdigest(), "LICENSE": sha256(notice).hexdigest()},
                                 "changes": author_note.strip(), "visual_materials": materials},
                 "external": [{"name": "menagerie-robotiq-2f85", "url": MENAGERIE, "rev": REV, "path": VENDOR,
@@ -284,11 +284,15 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     }, "mounts": [asdict(mount)], "frames": [asdict(frame)]})
     (directory / "LICENSE-FR3").write_bytes((arm_path / "LICENSE").read_bytes())
     (directory / "LICENSE-Robotiq").write_bytes((root / ROBOTIQ / "LICENSE-Robotiq").read_bytes())
+    # The combined USD derivative includes Apache-licensed FR3 geometry.
+    # Distribute it under Apache-2.0 and retain the separate BSD notice for
+    # the included Robotiq material, as BSD-2-Clause permits.
     licenses = {"composition.json": APACHE, "LICENSE-FR3": APACHE, "LICENSE-Robotiq": BSD,
-                **dict.fromkeys(sorted(_resources(directory, *(directory / usd for usd in sources.values()))), BSD)}
+                **dict.fromkeys(sorted(_resources(directory, *(directory / usd for usd in sources.values()))), APACHE)}
     _json(directory / "package.json", {"id": ASSEMBLY, "version": VERSION, "kind": "assembled", "licenses": licenses,
                                        "attribution": {"parts": [FR3, ROBOTIQ], "menagerie_rev": REV, "designer": "Robotiq",
                                                        "contact_options": CONTACT_OPTIONS,
+                                                       "notices": ["LICENSE-FR3", "LICENSE-Robotiq"],
                                                        "native_realizations": {"isaaclab-newton:physics": {
                                                            "source": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link",
                                                            "reason": "Retain knee preload omitted by portable IR",

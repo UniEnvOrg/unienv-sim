@@ -47,6 +47,14 @@ contact pair and configuration. Keep the raw result; a diagnostic rerun does
 not replace it. The tracked fix is deterministic contact-free sampling for
 all assets in the standard probe, rather than picking a new seed per asset.
 
+### Loaded parity for closed chains
+
+The standard small-signal actuator oracle requires a scalar joint tree. For an
+asset with loop closures it reports `incomplete` with cause `coverage`; that
+is not evidence that its actuators passed or failed. Record any separate
+loaded travel, symmetry and loop-anchor tests alongside that result, without
+replacing the standard probe row.
+
 ## Refreshing the reports on this site
 
 Use the GPU verification entry point on the verification host. It needs no
