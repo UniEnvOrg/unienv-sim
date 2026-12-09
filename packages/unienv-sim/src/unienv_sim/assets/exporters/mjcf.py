@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "21"  # preserve passive joint springs
+    version = "22"  # track collision transport exactness
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -305,7 +305,7 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
                 if any((ta & ab) or (tb & aa) for ta, aa in collision_geoms[a] for tb, ab in collision_geoms[b]):
                     out.loss("collision_welded_island", "/".join(sorted((a, b))),
                              "MuJoCo suppresses contacts within one welded body island even with filterparent disabled",
-                             "approximated")
+                             "approximated", collision_exact=False)
         for a, b in excluded:
             if bodies[a] != bodies[b]:
                 spec.add_exclude(bodyname1=bodies[a].name, bodyname2=bodies[b].name)
@@ -392,7 +392,8 @@ def collision_masks(out):
         if checks == {True}:
             excluded.add(tuple(sorted((a, b))))
         elif len(checks) > 1 and tuple(sorted((a, b))) not in excluded:
-            out.loss("collision_filter", f"{a}/{b}", "too many mask signatures; mixed geom exclusions not encoded")
+            out.loss("collision_filter", f"{a}/{b}", "too many mask signatures; mixed geom exclusions not encoded",
+                     collision_exact=False)
     return dict.fromkeys(signatures, (1, 1)), sorted(excluded)
 
 
@@ -494,7 +495,8 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None, mesh
     key = None
     if collision:
         if mesh_approximation != "convex_hull":
-            out.loss("mesh_collision", item, "MuJoCo collision uses the mesh convex hull", "approximated")
+            out.loss("mesh_collision", item, "MuJoCo collision uses the mesh convex hull", "approximated",
+                     collision_exact=False)
         if isinstance(shape, Mesh):
             src = resolve(out.ir, shape.path)
             key = ("mj_collision", src, tuple(shape.scale), shape.reference, mode)
@@ -502,7 +504,7 @@ def geom_fields(spec, out, shape, *, collision=False, mesh=None, item=None, mesh
                 fields, approximation = out.memo[key]
                 out.memo["mj_mesh_inputs"][fields["meshname"]][1].add(item)
                 if approximation:
-                    out.loss("mesh_collision", item, approximation, "approximated")
+                    out.loss("mesh_collision", item, approximation, "approximated", collision_exact=False)
                 return fields
             suffix = src.suffix.lower()
             if suffix in (".obj", ".msh") or (suffix == ".stl" and _native_stl(src)):
@@ -528,7 +530,7 @@ def _mesh_fields(spec, out, path, mode, kwargs, *, key, item, collision, shape, 
     if key is not None:
         out.memo[key] = fields, approximation
     if approximation:
-        out.loss("mesh_collision", item, approximation, "approximated")
+        out.loss("mesh_collision", item, approximation, "approximated", collision_exact=False)
     return fields
 
 
@@ -586,7 +588,8 @@ def _repair_native_collision(spec, out, exc, repaired):
         mesh.file = path.relative_to(out.root).as_posix()
         repaired.add(name)
         return True
-    if "mesh volume is too small" in message:
+    inertia_only = "mesh volume is too small" in message
+    if inertia_only:
         mesh.inertia = mj.mjtMeshInertia.mjMESH_INERTIA_SHELL
         detail = "used shell rather than volume integration for a collision mesh with insufficient enclosed volume"
     elif "coplanar vertices" in message or "at least 4 vertices required" in message:
@@ -602,7 +605,8 @@ def _repair_native_collision(spec, out, exc, repaired):
         return False
     repaired.add(name)
     for item in sorted(items):
-        out.loss("mesh_collision", item, detail, "approximated")
+        # Switching only the mass integration mode does not change the collider.
+        out.loss("mesh_collision", item, detail, "approximated", collision_exact=inertia_only)
         source = out.memo["mj_collision_sources"].get(item)
         out.diagnostics.append(Diagnostic.at("warning", "MJCF_COLLISION_MESH_REPAIRED", detail, source, element=item,
                                              hint="Supply a non-degenerate closed collision hull to avoid this approximation.",

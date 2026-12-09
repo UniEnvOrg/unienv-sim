@@ -177,3 +177,120 @@ def test_canonical_collision_reference_preserves_both_coupled_slide_coordinates(
     assert collision(np.array([[0., 0.]]))['active_pairs'] == 1
     assert collision(np.array([[-.1, -.1]]))['active_pairs'] == 0
     assert asset.ir.couplings == (JointCoupling('b', 'a'),) and len(asset.ir.actuators) == 1
+
+
+@pytest.mark.parametrize('approximation', ('boundingSphere', 'convexHull'))
+def test_canonical_collision_screen_checks_usd_mesh_approximation(tmp_path, approximation):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    from unienv_sim.assets._probe_configurations import CanonicalContacts, ProbeUnavailable
+    from unienv_sim.assets.composition import Composition, PartInterface
+    from unienv_sim.assets import Frame
+
+    path = tmp_path / 'slide.usda'
+    path.write_text('''#usda 1.0
+(
+    defaultPrim = "Robot"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Xform "Robot" {
+    def Xform "Base" (prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]) {
+        float physics:mass = 1
+        float3 physics:diagonalInertia = (.1, .1, .1)
+        def Mesh "Collider" (prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI"]) {
+            token physics:approximation = "APPROXIMATION"
+            uniform token subdivisionScheme = "none"
+            point3f[] points = [(-.05,-.5,-.05),(.05,-.5,-.05),(.05,.5,-.05),(-.05,.5,-.05),
+                                (-.05,-.5,.05),(.05,-.5,.05),(.05,.5,.05),(-.05,.5,.05)]
+            int[] faceVertexCounts = [4,4,4,4,4,4]
+            int[] faceVertexIndices = [0,3,2,1,4,5,6,7,0,1,5,4,2,3,7,6,0,4,7,3,1,2,6,5]
+        }
+    }
+    def Xform "Slider" (prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]) {
+        float physics:mass = 1
+        float3 physics:diagonalInertia = (.1, .1, .1)
+        def Sphere "Tip" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+            double radius = .04
+        }
+    }
+    def PhysicsPrismaticJoint "Slide" {
+        rel physics:body0 = </Robot/Base>
+        rel physics:body1 = </Robot/Slider>
+        uniform token physics:axis = "X"
+        bool physics:collisionEnabled = true
+        float physics:lowerLimit = -2
+        float physics:upperLimit = 2
+    }
+}
+'''.replace('APPROXIMATION', approximation))
+    asset = Asset.load(path)
+    # A bounding sphere enclosing the source vertices reaches at least .5 m
+    # along X, but the triangle-mesh substitute reaches only .05 m.
+    if approximation == 'boundingSphere':
+        with pytest.raises(ProbeUnavailable, match='usd_collision_approximation'):
+            CanonicalContacts(asset, asset.ir)
+        asset._interface = PartInterface('arm', {'flange': Frame('flange', 'Slider')})
+        composed = Asset.compose(Composition('arm', {'arm': asset}, ()), name='composed')
+        with pytest.raises(ProbeUnavailable, match='usd_collision_approximation'):
+            CanonicalContacts(composed, composed.ir)
+    else:
+        screen = CanonicalContacts(asset, asset.ir)
+        for x, contacts in ((.30, 0), (.05, 1)):
+            q = np.asarray([[x if j.type == 'prismatic' else 0. for j in asset.ir.movable_joints]])
+            assert screen(q)['active_pairs'] == contacts
+
+
+def test_canonical_collision_screen_refuses_convexification_of_usd_primitive(tmp_path):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    from unienv_sim.assets._probe_configurations import CanonicalContacts, ProbeUnavailable
+
+    path = tmp_path / 'cylinder.usda'
+    path.write_text('''#usda 1.0
+(metersPerUnit = 1)
+def Cylinder "Roller" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+    uniform token axis = "X"
+    double radius = 0.05
+    double height = 0.3
+}
+''')
+    asset = Asset.load(path)
+    with pytest.raises(ProbeUnavailable, match='usd_primitive_transform'):
+        CanonicalContacts(asset, asset.ir)
+    # The exported mesh is also identified as inexact independently of the USD loss.
+    with pytest.raises(ProbeUnavailable, match='mesh_collision'):
+        CanonicalContacts(Asset(asset.ir), asset.ir)
+
+
+def test_canonical_collision_screen_preserves_mjcf_convex_hull(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets._probe_configurations import CanonicalContacts
+
+    (tmp_path / 'tetra.obj').write_text('''v 0 0 0
+v .1 0 0
+v 0 .1 0
+v 0 0 .1
+f 1 3 2
+f 1 2 4
+f 1 4 3
+f 2 3 4
+''')
+    model = tmp_path / 'hull.xml'
+    model.write_text('''<mujoco>
+      <asset><mesh name="tetra" file="tetra.obj"/></asset>
+      <worldbody>
+        <body name="base"><geom type="mesh" mesh="tetra"/>
+          <body name="tip" pos="0.02 0.02 0.02">
+            <joint name="slide" type="slide" axis="1 0 0" range="-.2 .2"/>
+            <geom size=".01"/>
+          </body>
+        </body>
+      </worldbody>
+    </mujoco>''')
+    asset = Asset.load(model)
+    native = CanonicalContacts(asset, asset.ir)
+    converted = CanonicalContacts(Asset(asset.ir), asset.ir)
+    assert converted.source == 'canonical_ir_to_mjcf'
+    for q, expected in [(0., 1), (.16, 0)]:
+        assert native(np.array([[q]]))['active_pairs'] == converted(np.array([[q]]))['active_pairs'] == expected

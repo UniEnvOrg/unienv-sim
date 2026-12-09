@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "5"  # read scalar passive joint springs
+    version = "6"  # track collision transport exactness
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -167,9 +167,10 @@ class _Reader:
         self.geom_contacts = {}
         self.articulations = set()
 
-    def loss(self, prim, feature, message, *, action="dropped"):
+    def loss(self, prim, feature, message, *, action="dropped", collision_exact=None):
         self.f.loss("UNSUPPORTED_ELEMENT", feature, message, _loc(prim),
-                    "Use a supported UsdPhysics/UsdPreviewSurface representation or the original USD stage.", action=action)
+                    "Use a supported UsdPhysics/UsdPreviewSurface representation or the original USD stage.",
+                    action=action, collision_exact=collision_exact)
 
     def affine(self, prim):
         return self.to_si @ np.asarray(self.transforms.GetLocalToWorldTransform(prim)).T
@@ -336,7 +337,8 @@ class _Reader:
         basis = _orthogonal(local[:3, :3])
         residual = basis.T @ local[:3, :3]
         pose = self.pose(local)
-        shape = self.geometry(prim, residual)
+        collision = prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
+        shape = self.geometry(prim, residual, collision_exact=False if collision else None)
         if shape is None:
             return
         visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
@@ -344,14 +346,15 @@ class _Reader:
         if visible:
             name = name_for(_name(prim), self.used_geo_names[owner, "visual"], self.geo_suffixes[owner, "visual"])
             self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))
-        if prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get():
+        if collision:
             name = name_for(_name(prim), self.used_geo_names[owner, "collision"], self.geo_suffixes[owner, "collision"])
             approx = None
             if prim.HasAPI(p.MeshCollisionAPI):
                 token = str(p.MeshCollisionAPI(prim).GetApproximationAttr().Get())
                 approx = {"convexHull": "convex_hull", "convexDecomposition": "convex_decomposition"}.get(token)
                 if token not in ("none", "convexHull", "convexDecomposition"):
-                    self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}", action="approximated")
+                    self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}",
+                              action="approximated", collision_exact=False)
             bound, _ = self.s.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")
             contact = ContactParams()
             if bound and bound.GetPrim().HasAPI(p.MaterialAPI):
@@ -363,16 +366,17 @@ class _Reader:
             self.collisions[owner].append((path, CollisionGeom(name, shape, pose, contact, mesh_approximation=approx,
                                                              source=self.f.source(_loc(prim)))))
 
-    def geometry(self, prim, linear):
+    def geometry(self, prim, linear, *, collision_exact):
         g = self.g
         if prim.IsA(g.Mesh):
-            return self.triangle_mesh(prim, linear)
+            return self.triangle_mesh(prim, linear, collision_exact=collision_exact)
         if not np.allclose(linear, np.diag(np.diag(linear)), atol=1e-10):
-            self.loss(prim, "usd_primitive_transform", "sheared primitive cannot be represented in the rigid IR")
+            self.loss(prim, "usd_primitive_transform", "sheared primitive cannot be represented in the rigid IR",
+                      collision_exact=collision_exact)
             return None
         x, y, z = np.abs(np.diag(linear))
         if min(x, y, z) <= 0:
-            self.loss(prim, "usd_primitive_transform", "zero-scale primitive was omitted")
+            self.loss(prim, "usd_primitive_transform", "zero-scale primitive was omitted", collision_exact=collision_exact)
             return None
         if prim.IsA(g.Cube):
             extent = float(g.Cube(prim).GetSizeAttr().Get())
@@ -398,22 +402,25 @@ class _Reader:
                              "Y": ((1, 0, 0), (0, 0, 1), (0, -1, 0)), "Z": np.eye(3)}[axis]
                 vertices = (mesh.vertices - center) @ np.asarray(rotation_).T @ linear.T
                 faces = mesh.faces[:, ::-1] if np.linalg.det(linear) < 0 else mesh.faces
-                self.loss(prim, "usd_primitive_transform", "analytic primitive tessellated to preserve its transform", action="approximated")
+                self.loss(prim, "usd_primitive_transform", "analytic primitive tessellated to preserve its transform",
+                          action="approximated", collision_exact=collision_exact)
                 return TriangleMesh(tuple(map(vec, vertices)), tuple(tuple(map(int, f)) for f in faces))
             except ImportError:
-                self.loss(prim, "usd_primitive_transform", "transformed primitive needs the mesh extra to tessellate")
+                self.loss(prim, "usd_primitive_transform", "transformed primitive needs the mesh extra to tessellate",
+                          collision_exact=collision_exact)
                 return None
-        self.loss(prim, "usd_geometry", f"unsupported USD geometry type {prim.GetTypeName()!s}")
+        self.loss(prim, "usd_geometry", f"unsupported USD geometry type {prim.GetTypeName()!s}",
+                  collision_exact=collision_exact)
         return None
 
-    def triangle_mesh(self, prim, linear):
+    def triangle_mesh(self, prim, linear, *, collision_exact):
         g = self.g
         mesh = g.Mesh(prim)
         points = mesh.GetPointsAttr().Get(self.time)
         counts = mesh.GetFaceVertexCountsAttr().Get(self.time)
         indices = mesh.GetFaceVertexIndicesAttr().Get(self.time)
         if points is None or counts is None or indices is None or len(points) == 0:
-            self.loss(prim, "usd_mesh", "missing mesh points or face topology")
+            self.loss(prim, "usd_mesh", "missing mesh points or face topology", collision_exact=collision_exact)
             return None
         counts, indices = np.asarray(counts), np.asarray(indices)
         if (np.any(counts < 0) or counts.sum(dtype=np.int64) != len(indices)
@@ -447,7 +454,8 @@ class _Reader:
                 polygon = indices[start:offset]
                 triangles = _triangles(verts[polygon])
                 if triangles is None:
-                    self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted")
+                    self.loss(prim, "usd_mesh_face", f"face {face} could not be triangulated and was omitted",
+                              collision_exact=collision_exact)
                     continue
                 for tri in triangles:
                     tri = tri[::-1] if flip else tri
@@ -455,7 +463,7 @@ class _Reader:
                     corners.append(tuple(start+i for i in tri))
                     face_ids.append(face)
         if not len(faces):
-            self.loss(prim, "usd_mesh", "no usable mesh triangles")
+            self.loss(prim, "usd_mesh", "no usable mesh triangles", collision_exact=collision_exact)
             return None
 
         def interpolate(values, mode):
@@ -778,7 +786,8 @@ class _Reader:
                         if a and b:
                             exclusions.add(tuple(sorted((a, b))))
                         else:
-                            self.loss(prim, "usd_filtered_pair", f"filtered pair targets no imported collider: {target}")
+                            self.loss(prim, "usd_filtered_pair", f"filtered pair targets no imported collider: {target}",
+                                      collision_exact=False)
         return CollisionFilter(groups, tuple(sorted(exclusions)), tuple(sorted(excludes)), True), members
 
 
