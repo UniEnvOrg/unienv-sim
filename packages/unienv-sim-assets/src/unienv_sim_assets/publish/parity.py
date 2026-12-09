@@ -3,6 +3,7 @@ import os
 import signal
 import subprocess
 import sys
+from collections import Counter
 from time import monotonic, sleep
 
 from dataclasses import dataclass, fields, replace
@@ -90,7 +91,6 @@ class SupervisedRunner:
         return runner
 
     def run(self, tree, output, *, backends=(), host_env=()):
-        from collections import Counter
         from tempfile import TemporaryDirectory
         from .common import write
 
@@ -350,23 +350,81 @@ def _variant_findings(declarations, asset, locked):
     return findings, errors
 
 
-def _nonpass(status, cause, items, evidence, report, authored):
+_TRIAGE_REFERENCE = {"upstream": "reference", "adapter_refusal": "tracking"}
+
+
+def _item_triage(authored):
+    """Index explicit attribution by check and subject, without wildcard rules."""
+    rules = authored.get("items", [])
+    if not isinstance(rules, list) or ("items" in authored and authored.get("check") is not None):
+        raise ValueError("parity triage items must be a list, separate from the legacy single check")
+    by_item = {}
+    for rule in rules:
+        if not isinstance(rule, dict) or not all(_described(rule.get(key)) for key in ("check", "subject", "cause")):
+            raise ValueError("parity triage item requires check, subject and cause")
+        field = _TRIAGE_REFERENCE.get(rule["cause"])
+        if field is None or not _described(rule.get(field)):
+            raise ValueError("parity triage item requires an upstream reference or adapter refusal tracker")
+        key = rule["check"], rule["subject"]
+        if key in by_item:
+            raise ValueError(f"duplicate parity triage item {key!r}")
+        by_item[key] = {k: rule[k] for k in ("check", "subject", "cause", field)}
+    return by_item
+
+
+def _failed_items_complete(report, items):
+    checks = report.get("checks")
+    if not isinstance(checks, dict):
+        return False
+    expected = {}
+    for name, counts in checks.items():
+        if not isinstance(counts, dict):
+            return False
+        n = counts.get("failed", 0)
+        if type(n) is not int or n < 0:
+            return False
+        if n:
+            expected[name] = n
+    return expected == Counter(item.get("check") for item in items if item.get("status") == "failed")
+
+
+def _nonpass(status, cause, items, evidence, report, authored, item_triage):
     """Require separate triage for each blocking item; never upgrade infrastructure."""
     if status not in {"failed", "refused"}:
         return False, cause
     active = items or [{"cause": cause}]
+    # An explicit row-level cause is authoritative. It can be absent in a
+    # stock report with individual findings; those must still name a cause.
+    can_attribute = report.get("cause") in (None, "unexplained") and cause in (None, "unexplained")
+    counts = Counter((item.get("check"), item.get("subject")) for item in report.get("items", ())) if item_triage else {}
+    attributed, reasons = [], set()
     for item in active:
         why = item.get("cause", cause)
+        key = item.get("check"), item.get("subject")
+        if (can_attribute and item.get("cause") == "unexplained" and item.get("status") == "failed"
+                and (rule := item_triage.get(key))):
+            if counts[key] != 1:
+                return False, cause
+            attributed.append(rule)
+            reasons.add(rule["cause"])
+            continue
         if why == "unexplained" and authored.get("check") is not None and authored["check"] == item.get("check") and (
                 len(active) == 1 or authored.get("subject") is not None and authored["subject"] == item.get("subject")):
             why = authored.get("cause", why)
-        kind = {"upstream": "reference", "adapter_refusal": "tracking"}.get(why)
+        kind = _TRIAGE_REFERENCE.get(why)
         if kind is None:
             return False, cause
         value = item.get(kind) or report.get(kind) or authored.get(kind) or evidence.get(kind)
         if not _described(value):
             return False, cause
         evidence[kind] = value
+        reasons.add(why)
+    if attributed:
+        if not _failed_items_complete(report, items):
+            return False, cause
+        evidence["item_triage"] = attributed
+        if cause in (None, "unexplained") and len(reasons) == 1:
+            cause = next(iter(reasons))
     return True, cause
 
 
@@ -584,6 +642,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
     if missing:
         errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
     triage = spec.parity.get("triage", {})
+    item_triage = {backend: _item_triage(authored) for backend, authored in triage.items()}
     rows, exercised = {}, set()
     expected_parts = dict(_recipe_links(asset, {link.name: link.name for link in asset.ir.links})) if resolve_part else {}
     strict_diffs = {key: list(result.problems) for key, result in asset.consistency.items()
@@ -730,7 +789,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                 if admissible:
                     evidence["package"] = package
         else:
-            admissible, cause = _nonpass(status, cause, items, evidence, report, authored)
+            admissible, cause = _nonpass(status, cause, items, evidence, report, authored, item_triage.get(backend, {}))
         if admissible and key in variants and (status in PASS or realization_route and status == "incomplete"):
             # Verified PhysX observation gaps do not prevent proving that an
             # equivalent realization was exercised. They still are not passes.
