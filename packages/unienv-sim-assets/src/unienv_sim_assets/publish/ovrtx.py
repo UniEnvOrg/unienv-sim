@@ -15,18 +15,6 @@ METADATA = 'reports/ovrtx.json'
 INPUTS = (STILL, METADATA)
 
 
-def disposition(rows):
-    """A valid OvPhysX no-usable-USD disposition also names the render refusal."""
-    from .parity import NO_USABLE_USD
-
-    ov = rows.get('ovphysx', {})
-    if ov.get('status') == 'gave_up' and ov.get('admissible'):
-        reason = (ov.get('give_up') or {}).get('reason', {})
-        if reason.get('kind') == NO_USABLE_USD:
-            return {'status': 'gave_up', 'reason': reason}
-    return None
-
-
 def render_key(sidecar, catalog, work):
     """Use the same content/part key as A8, following exact catalogue pins."""
     keys = {}
@@ -82,14 +70,6 @@ def bind(render_store, envelope, sidecar, catalog, work):
                 shutil.copyfile(target / Path(name).name, envelope / name)
         return {name: record(envelope / name) for name in INPUTS}
     raise ValueError(f'No OVRTX still in the render store for render key {key}')
-
-
-def needs_still(report):
-    waiver = disposition(report['parity'])
-    recorded = report['gates']['G7'].get('evidence', {}).get('ovrtx')
-    if waiver != recorded or waiver and set(INPUTS) & report['inputs'].keys():
-        raise ValueError('OVRTX gave_up must match the bound OvPhysX no-usable-USD disposition')
-    return waiver is None
 
 
 def check_inputs(envelope, inputs):

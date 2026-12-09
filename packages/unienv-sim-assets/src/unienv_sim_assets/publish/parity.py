@@ -20,7 +20,7 @@ from .checks import scrub
 BACKENDS = tuple(_B7)
 RELEASE_BACKENDS = ('mujoco', 'ovphysx')
 PASS = {"passed", "passed_with_approximation"}
-NO_USABLE_USD = "no_usable_usd"
+UNSUPPORTED_PHYSICS = "unsupported_physics"
 DOCUMENTED_GAPS = "passed_with_documented_gaps"
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
@@ -260,7 +260,7 @@ def _give_up(value, *, explicit=False):
     if not isinstance(value, dict):
         return False
     reason, attempts = value.get("reason"), value.get("attempts")
-    kinds = ("upstream", "unknown", NO_USABLE_USD) if explicit else ("upstream", "unknown")
+    kinds = ("upstream", "unknown", UNSUPPORTED_PHYSICS) if explicit else ("upstream", "unknown")
     return (isinstance(reason, dict) and reason.get("kind") in kinds
             and _specific_reason(reason.get("detail"))
             and (reason["kind"] != "upstream" or _described(reason.get("reference")))
@@ -293,8 +293,14 @@ def validate_disposition(row, package):
     give_up = row.get("give_up")
     if not _give_up(give_up, explicit=True):
         raise ValueError("gave_up requires a reason and evidenced attempts; the reason must be specific and non-empty")
-    if give_up["reason"]["kind"] == NO_USABLE_USD and row["backend"] != "ovphysx":
-        raise ValueError("no_usable_usd is an OvPhysX disposition only")
+    reason = give_up["reason"]
+    if reason["kind"] == UNSUPPORTED_PHYSICS:
+        feature, elements = reason.get("feature"), reason.get("elements")
+        detail = reason["detail"].casefold()
+        if (not _specific_reason(feature) or not isinstance(elements, list) or not elements
+                or not all(_described(element) for element in elements)
+                or any(name.strip().casefold() not in detail for name in (feature, *elements))):
+            raise ValueError("unsupported_physics reason detail must name the feature and its source elements")
     if any(attempt.get("backend") not in BACKENDS or attempt["backend"] != row["backend"]
            for attempt in give_up["attempts"]):
         raise ValueError("Every gave_up attempt must name the same stock backend as the row")

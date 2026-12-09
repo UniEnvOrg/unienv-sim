@@ -105,7 +105,7 @@ def _verified(envelope, tier, parent):
     if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
         raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
     if report.get("gates", {}).get("G7", {}).get("status") == "deferred":
-        raise ValueError("G7 is deferred; publish requires release parity and an OVRTX still or no-usable-USD disposition")
+        raise ValueError("G7 is deferred; publish requires release parity and an OVRTX still")
     ver = Version.parse(sidecar["version"])
     frame_status = "skipped" if sidecar["kind"] in frame.NO_FRAME else "passed" if frame.required(ver) else "reported"
     if report.get("gates", {}).get("G13", {}).get("status") != frame_status:
@@ -129,8 +129,7 @@ def _verified(envelope, tier, parent):
                 or any(not rows[b]['admissible'] for b in parity.RELEASE_BACKENDS)
                 or not parity.has_release_pass(rows)):
             raise ValueError("Publish requires at least one measured pass among MuJoCo and OvPhysX")
-        if ovrtx.needs_still(report):
-            ovrtx.check_inputs(envelope, report['inputs'])
+        ovrtx.check_inputs(envelope, report['inputs'])
     inventory = store.Inventory.read(sidecar)
     layout = sidecar["kind"] == "layout"
     _check_inputs(envelope, report["inputs"], inventory, layout=layout)
@@ -215,7 +214,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # another envelope in this release regardless of staging traversal order.
     for envelope, (sidecar, report, inventory) in verified.items():
         _check_dispositions(envelope, sidecar, report, inventory, catalog)
-        if sidecar['kind'] not in NO_PHYSICS and ovrtx.needs_still(report):
+        if sidecar['kind'] not in NO_PHYSICS:
             ovrtx.check(envelope, sidecar, report['inputs'], catalog)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
@@ -236,7 +235,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     for envelope, (sidecar, report, inventory) in verified.items():
         smoke = set(report['backends']) != set(parity.BACKENDS)
         _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtimes.get(smoke))
-        if sidecar['kind'] not in NO_PHYSICS and ovrtx.needs_still(report):
+        if sidecar['kind'] not in NO_PHYSICS:
             ovrtx.check_inputs(envelope, report['inputs'])
         _check_inputs(envelope, report["inputs"], inventory, layout=report["kind"] == "layout", when="during approval")
         if store.read_json(envelope / REPORT) != report:
