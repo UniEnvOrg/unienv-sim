@@ -10265,5 +10265,2804 @@
         ]
       }
     }
+  },
+  "X1_clutter": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo CPU; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        }
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:00:04.974645+00:00",
+        "elapsed_s": 86.821,
+        "exit_code": 0,
+        "timeout_s": 400.0,
+        "stop": null,
+        "gpu_index": null,
+        "gpu_preflight_free_mib": null,
+        "max_sampled_rss_bytes": 2149216256,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "a27d3a4449b73173817dfa627a5cf36e9d0aabffec92c94a0fbfa6774d2d5020",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/mujoco/cluttered_table_fr3_robotiq/",
+        "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 204,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=mujoco",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "MuJoCo CPU; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0
+              }
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:24:37.324586+00:00",
+              "elapsed_s": 93.909,
+              "exit_code": 0,
+              "timeout_s": 600.0,
+              "stop": null,
+              "gpu_index": null,
+              "gpu_preflight_free_mib": null,
+              "max_sampled_rss_bytes": 2465697792,
+              "max_sampled_vram_bytes": 0,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "d2b7f4bd11cd6f8180ecce2fbb1836034ea5a63851f1ccc027f3291d49ff0658",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mujoco/cluttered_table_fr3_robotiq/",
+              "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 204,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10",
+                  "short_box": "b89327c08952ee9366ec3dbfa54e322e81b6a65a388778916ce9abec6cc26a71",
+                  "tall_box": "28ecb787d7bc455709fb8b16beb0dfdd8607e6fd797aef3e4067168eaf660d31"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJWarp CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0,
+          "nconmax": 192,
+          "nccdmax": 192,
+          "njmax": 768
+        },
+        "deterministic": true
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-warp": "4.1.0",
+          "warp-lang": "1.19.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:14:47.851929+00:00",
+        "elapsed_s": 80.095,
+        "exit_code": 0,
+        "timeout_s": 550.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 3945406464,
+        "max_sampled_vram_bytes": 494927872,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "1614e5d40169768284de57b522d524b80a71bc71ca751a82f9040f3d04847777",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/mjwarp/cluttered_table_fr3_robotiq/",
+        "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 204,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=mjwarp",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "MJWarp CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0,
+                "nconmax": 192,
+                "nccdmax": 192,
+                "njmax": 768
+              },
+              "deterministic": false
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0",
+                "mujoco-warp": "4.1.0",
+                "warp-lang": "1.19.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:25:26.233688+00:00",
+              "elapsed_s": 93.65,
+              "exit_code": 1,
+              "timeout_s": 900.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 4233867264,
+              "max_sampled_vram_bytes": 452984832,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "0ddc8d2f7c270135c4df4df51a770dbe4f320b642f284a67cf4e555a8a1efe4e",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mjwarp/cluttered_table_fr3_robotiq/",
+              "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": false,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10",
+                  "short_box": "b89327c08952ee9366ec3dbfa54e322e81b6a65a388778916ce9abec6cc26a71",
+                  "tall_box": "28ecb787d7bc455709fb8b16beb0dfdd8607e6fd797aef3e4067168eaf660d31"
+                }
+              }
+            },
+            "code": "replay_disagreement"
+          },
+          {
+            "label": "deterministic",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "MJWarp CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0,
+                "nconmax": 192,
+                "nccdmax": 192,
+                "njmax": 768
+              },
+              "deterministic": true
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0",
+                "mujoco-warp": "4.1.0",
+                "warp-lang": "1.19.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "42d34aa31943c2cbdacc232ccf38119284a364f1",
+              "start_utc": "2026-12-09T12:42:27.678982+00:00",
+              "elapsed_s": 104.707,
+              "exit_code": 0,
+              "timeout_s": 850.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 4015153152,
+              "max_sampled_vram_bytes": 494927872,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "fab3569ceb2f57144ed21c618dbafc9291db207155a1b6e3db240927fcb595e9",
+              "audit": "unienv-sim-audits/x1-traces/42d34aa3/deterministic/mjwarp/cluttered_table_fr3_robotiq/",
+              "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 204,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10",
+                  "short_box": "b89327c08952ee9366ec3dbfa54e322e81b6a65a388778916ce9abec6cc26a71",
+                  "tall_box": "28ecb787d7bc455709fb8b16beb0dfdd8607e6fd797aef3e4067168eaf660d31"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "mjx": {
+      "status": "refused",
+      "rung": "direct",
+      "variant": "MJX-Warp CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0,
+          "naconmax": 192,
+          "njmax": 768
+        }
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-mjx": "4.1.0",
+          "jax": "0.12.1",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:14:39.800988+00:00",
+        "elapsed_s": 7.699,
+        "exit_code": 1,
+        "timeout_s": 280.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 656101376,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "4b47f542ebebeb2494939c4d52fb7c998898ec88203c53659cb1ce3f3c7cccee",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/mjx/cluttered_table_fr3_robotiq/",
+        "outcome": "Backend 'mjx': slot 'clutter0' has allow_empty=True, which requires park or native mode, not reload Backend 'mjx': slot 'clutter1' has allow_empty=True, which requires park or native mode, not reload Backend 'mjx': slot 'clutter2' has allow_empty=True, which requires park or native mode, not reload",
+        "refusals": [
+          {
+            "rule_id": "slot.unsupported",
+            "detail": "Backend 'mjx': slot 'clutter0' has allow_empty=True, which requires park or native mode, not reload"
+          },
+          {
+            "rule_id": "slot.unsupported",
+            "detail": "Backend 'mjx': slot 'clutter1' has allow_empty=True, which requires park or native mode, not reload"
+          },
+          {
+            "rule_id": "slot.unsupported",
+            "detail": "Backend 'mjx': slot 'clutter2' has allow_empty=True, which requires park or native mode, not reload"
+          }
+        ],
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=mjx",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "The fixture genuinely needs reset-time empties for its random clutter count. Both public MJX implementations expose reload slots, not park/native empties; replacing the clutter with fixed geometry would change the example."
+      },
+      "code": "slot.unsupported"
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "genesis-world": "1.5.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:22:02.774456+00:00",
+        "elapsed_s": 168.851,
+        "exit_code": 0,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 4275933184,
+        "max_sampled_vram_bytes": 2020519936,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "60255128eeede5fccdd17a67778b06e3ac63b790ea2a22112f61c47e67336b72",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/genesis/cluttered_table_fr3_robotiq/",
+        "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 204,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=genesis",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "Genesis CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": "Native defaults"
+            },
+            "evidence": {
+              "runtime": {
+                "genesis-world": "1.5.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:38:24.733128+00:00",
+              "elapsed_s": 242.132,
+              "exit_code": 0,
+              "timeout_s": 900.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 4646363136,
+              "max_sampled_vram_bytes": 754974720,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "bd303ca9424b9150bedf13eee97083a0dcb7bdf087138fa71aac2ff5f3b1d836",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/genesis/cluttered_table_fr3_robotiq/",
+              "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 204,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10",
+                  "short_box": "b89327c08952ee9366ec3dbfa54e322e81b6a65a388778916ce9abec6cc26a71",
+                  "tall_box": "28ecb787d7bc455709fb8b16beb0dfdd8607e6fd797aef3e4067168eaf660d31"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab PhysX Kit CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:02:28.840379+00:00",
+        "elapsed_s": 344.013,
+        "exit_code": 0,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 11519643648,
+        "max_sampled_vram_bytes": 7379910656,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "08f7e5d627afdfe044b4b5923e9484b92c5056cd9e783e8583db0fcfa2587ded",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/isaaclab/cluttered_table_fr3_robotiq/",
+        "outcome": "205 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 205,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=isaaclab",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "current",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "Isaac Lab PhysX Kit CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": "Native defaults"
+            },
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "isaacsim": "6.2.0.0",
+                "torch": "2.11.0+cu130"
+              },
+              "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+              "start_utc": "2026-12-09T12:56:45.107635+00:00",
+              "elapsed_s": 29.405,
+              "exit_code": 1,
+              "timeout_s": 900.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97177,
+              "max_sampled_rss_bytes": 8166129664,
+              "max_sampled_vram_bytes": 3318054912,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "e4b4cd71bb28faeb7814da29e66dd87a84c2eed5f947677cf87cd65acea40cdc",
+              "audit": "unienv-sim-audits/x1-traces/89caf63b/current/isaaclab/cluttered_table_fr3_robotiq/",
+              "outcome": "NotImplementedError: A welded multi-link object cannot use the single-body dynamic path",
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10",
+                  "short_box": "b89327c08952ee9366ec3dbfa54e322e81b6a65a388778916ce9abec6cc26a71",
+                  "tall_box": "28ecb787d7bc455709fb8b16beb0dfdd8607e6fd797aef3e4067168eaf660d31"
+                }
+              }
+            },
+            "code": "acceptance"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Isaac Lab Newton CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "nconmax": 192,
+          "njmax": 768,
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "deterministic": false
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "newton": "1.6.1",
+          "warp-lang": "1.17.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:30:39.463129+00:00",
+        "elapsed_s": 193.844,
+        "exit_code": 1,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 2770116608,
+        "max_sampled_vram_bytes": 794820608,
+        "pytest_outcome": "failure",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "e6663411a8fa1065a6b3d3a770988c418c1daae5479cdd54abfb446f4bf311d7",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/isaaclab-newton/cluttered_table_fr3_robotiq/",
+        "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+        "repeat_trace_metrics": {
+          "agree": false,
+          "steps": [
+            204,
+            204
+          ],
+          "success": [
+            true,
+            true
+          ],
+          "success_trace_agrees": true,
+          "reward_max_abs": 0.00013976730406284332,
+          "mismatches": {
+            "robot/joint_vel": {
+              "first_tick": 8,
+              "worst_tick": 173,
+              "max_abs": 1.513161540031433
+            },
+            "cube/root_twist": {
+              "first_tick": 138,
+              "worst_tick": 173,
+              "max_abs": 0.3820216190069914
+            },
+            "robot/joint_pos": {
+              "first_tick": 52,
+              "worst_tick": 172,
+              "max_abs": 0.021916687488555908
+            },
+            "cube/root_pose": {
+              "first_tick": 153,
+              "worst_tick": 172,
+              "max_abs": 0.001764864195138216
+            }
+          },
+          "diagnostic_receipt": "unienv-sim-audits/x1-traces/773de344/drift-probe/isaaclab-newton/cluttered_table_fr3_robotiq/"
+        },
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": false,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=isaaclab-newton",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "Default contact-heavy execution repeated with different trajectories. The first public run-to-run opt-in used the Newton Hessian solver, whose deterministic sort/reduce attempted a 4,004,470,271-byte 1-D workspace and hit Warp’s int32 dimension limit before rollout. The public CG solver with the same deterministic request and unchanged capacities did not finish its first graph capture within 900 seconds; no replay was measured.",
+        "other_attempts": [
+          {
+            "label": "newton-deterministic",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "Isaac Lab Newton CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "nconmax": 192,
+                "njmax": 768,
+                "cone": "elliptic",
+                "impratio": 10.0
+              },
+              "deterministic": true
+            },
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "newton": "1.6.1",
+                "warp-lang": "1.17.0",
+                "torch": "2.11.0+cu130"
+              },
+              "measured_at_commit": "426ed9b1a2b810edc3fb97a4089bc97ee7cb4c90",
+              "start_utc": "2026-12-09T13:54:16.619213+00:00",
+              "elapsed_s": 716.782,
+              "exit_code": 1,
+              "timeout_s": 1050.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 95963,
+              "max_sampled_rss_bytes": 4530667520,
+              "max_sampled_vram_bytes": 2680160256,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "b21420b2b985e1b587fc7cfb1178cc45864bb92b1fb0d1e9af762d2ebaaf7b08",
+              "audit": "unienv-sim-audits/x1-traces/426ed9b1/newton-deterministic/isaaclab-newton/cluttered_table_fr3_robotiq/",
+              "outcome": "ValueError: Array shapes must not exceed the maximum representable value of a signed 32-bit integer, got 4004470271 in dimension 0.",
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+                  "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+                  "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+                }
+              }
+            },
+            "code": "acceptance"
+          },
+          {
+            "label": "newton-deterministic-cg",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "Isaac Lab Newton CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "nconmax": 192,
+                "njmax": 768,
+                "cone": "elliptic",
+                "impratio": 10.0,
+                "solver": "cg"
+              },
+              "deterministic": true
+            },
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "newton": "1.6.1",
+                "warp-lang": "1.17.0",
+                "torch": "2.11.0+cu130"
+              },
+              "measured_at_commit": "25d786a8ce49e0bcc44930f101fc76c8f6e34a7c",
+              "start_utc": "2026-12-09T14:34:34.047597+00:00",
+              "elapsed_s": 900.84,
+              "exit_code": -15,
+              "timeout_s": 900.0,
+              "stop": "worker_timeout",
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 5139079168,
+              "max_sampled_vram_bytes": 377487360,
+              "pytest_outcome": null,
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "5291e277dce3d20222e355dc307ea5ae17a895e0e957e97e02fdf199b4243cef",
+              "audit": "unienv-sim-audits/x1-traces/25d786a8/newton-deterministic-cg/isaaclab-newton/cluttered_table_fr3_robotiq/",
+              "outcome": "Supervisor stopped this acceptance attempt: worker_timeout.",
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+                  "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+                  "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+                }
+              }
+            },
+            "code": "worker_timeout"
+          }
+        ]
+      },
+      "code": "replay_disagreement"
+    },
+    "ovphysx": {
+      "status": "refused",
+      "rung": "direct",
+      "variant": "Isaac Lab OvPhysX CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "ovphysx": "0.6.4.72118723",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:39:04.581218+00:00",
+        "elapsed_s": 15.321,
+        "exit_code": 1,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96017,
+        "max_sampled_rss_bytes": 1599119360,
+        "max_sampled_vram_bytes": 710934528,
+        "pytest_outcome": "failure",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "0f9ca2fee9f2801bdb5474df22ccf220076b841e052f03736d2567fee5cdead8",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/ovphysx/cluttered_table_fr3_robotiq/",
+        "outcome": "ovphysx: cannot preserve native USD collision groups (the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter); use one environment or express the exclusions in portable IR",
+        "refusals": [
+          {
+            "rule_id": "physics.isaac.clone_groups.unsupported",
+            "detail": "ovphysx: cannot preserve native USD collision groups (the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter); use one environment or express the exclusions in portable IR"
+          }
+        ],
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[cluttered_table_fr3_robotiq] --collection-backend=ovphysx",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8",
+            "short_box": "4066caba3ac79b2f7a41ba596ead0c977c0f36be157d91f76894bf60490c1c50",
+            "tall_box": "3e5272fe886e2656f11196ce00502eba07c952433c23e845242d8cd6b5dc809c"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 650,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "The exact public Robotiq assembly has native nested USD collision groups. OvPhysX cannot clone those for the required batch-2 isolation probe; a one-environment grasp is not evidence for this cell."
+      },
+      "code": "physics.isaac.clone_groups.unsupported"
+    }
+  },
+  "X1_pickplace": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo CPU; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        }
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:01:31.961059+00:00",
+        "elapsed_s": 34.364,
+        "exit_code": 0,
+        "timeout_s": 400.0,
+        "stop": null,
+        "gpu_index": null,
+        "gpu_preflight_free_mib": null,
+        "max_sampled_rss_bytes": 2077511680,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "c76d2f42c10a695ac509fd30c11127270169216d0471baba53a3200a8e57b809",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/mujoco/pickplace_fr3_robotiq/",
+        "outcome": "346 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 346,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=mujoco",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "MuJoCo CPU; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0
+              }
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:26:11.235316+00:00",
+              "elapsed_s": 34.397,
+              "exit_code": 0,
+              "timeout_s": 600.0,
+              "stop": null,
+              "gpu_index": null,
+              "gpu_preflight_free_mib": null,
+              "max_sampled_rss_bytes": 2066042880,
+              "max_sampled_vram_bytes": 0,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "d0346e1ef8dd0536b8dbc6373fd74ff89cb598c322d6c63af8adf273a9094353",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mujoco/pickplace_fr3_robotiq/",
+              "outcome": "346 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 346,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJWarp CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0,
+          "nconmax": 192,
+          "nccdmax": 192,
+          "njmax": 768
+        },
+        "deterministic": true
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-warp": "4.1.0",
+          "warp-lang": "1.19.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:18:47.279041+00:00",
+        "elapsed_s": 138.371,
+        "exit_code": 0,
+        "timeout_s": 550.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 4433403904,
+        "max_sampled_vram_bytes": 824180736,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "c9e0ad036b456e446ba46342b41d7329c4cee25cb274f5516d1216b977b140ff",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/mjwarp/pickplace_fr3_robotiq/",
+        "outcome": "346 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 346,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=mjwarp",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "MJWarp CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0,
+                "nconmax": 192,
+                "nccdmax": 192,
+                "njmax": 768
+              },
+              "deterministic": false
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0",
+                "mujoco-warp": "4.1.0",
+                "warp-lang": "1.19.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:27:00.181052+00:00",
+              "elapsed_s": 92.59,
+              "exit_code": 1,
+              "timeout_s": 900.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 4123721728,
+              "max_sampled_vram_bytes": 450887680,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "b1a62c4110b6afaf0c4d575c8d70dcfcb4d13acf53d9fbfcc71088b4ae890dfb",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mjwarp/pickplace_fr3_robotiq/",
+              "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": false,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10"
+                }
+              }
+            },
+            "code": "replay_disagreement"
+          },
+          {
+            "label": "deterministic",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "MJWarp CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0,
+                "nconmax": 192,
+                "nccdmax": 192,
+                "njmax": 768
+              },
+              "deterministic": true
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0",
+                "mujoco-warp": "4.1.0",
+                "warp-lang": "1.19.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "42d34aa31943c2cbdacc232ccf38119284a364f1",
+              "start_utc": "2026-12-09T12:44:12.538939+00:00",
+              "elapsed_s": 105.128,
+              "exit_code": 0,
+              "timeout_s": 850.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 3765760000,
+              "max_sampled_vram_bytes": 452984832,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "b359c9037e38ec024edab6245040e2453597ec8ae82223c7545b2d4a063f9184",
+              "audit": "unienv-sim-audits/x1-traces/42d34aa3/deterministic/mjwarp/pickplace_fr3_robotiq/",
+              "outcome": "346 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 346,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "mjx": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "MJX-Warp CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0,
+          "naconmax": 192,
+          "njmax": 768
+        }
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-mjx": "4.1.0",
+          "jax": "0.12.1",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T14:06:13.770877+00:00",
+        "elapsed_s": 1186.417,
+        "exit_code": 1,
+        "timeout_s": 3000.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95443,
+        "max_sampled_rss_bytes": 3754000384,
+        "max_sampled_vram_bytes": 1210056704,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "71f233dd9ea32e4931df9c3d635f8d112c6e0a0362c1a1c5a036ab9ea3b7b15f",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/mjx/pickplace_fr3_robotiq/",
+        "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": false,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=mjx",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "The default MJX-Warp 4.1.0 route solved on replay and the no-op failed, but repeats disagreed at the same gate. The Warp determinism knob is internal to MJX; no private option was used."
+      },
+      "code": "replay_disagreement"
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "genesis-world": "1.5.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:24:51.965386+00:00",
+        "elapsed_s": 133.269,
+        "exit_code": 0,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 3944558592,
+        "max_sampled_vram_bytes": 2018422784,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "fc8bac88de008534f1d60bfef8bd593027e4d571d409be99c3bddb199cab1194",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/genesis/pickplace_fr3_robotiq/",
+        "outcome": "348 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 348,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=genesis",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "current",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "Genesis CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": "Native defaults"
+            },
+            "evidence": {
+              "runtime": {
+                "genesis-world": "1.5.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+              "start_utc": "2026-12-09T12:53:22.052471+00:00",
+              "elapsed_s": 201.15,
+              "exit_code": 0,
+              "timeout_s": 900.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97195,
+              "max_sampled_rss_bytes": 4269600768,
+              "max_sampled_vram_bytes": 2018422784,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "6dcba8fbf8a93588421748cb2202d8af8ed9679d1aff871a468adc8b8edf1925",
+              "audit": "unienv-sim-audits/x1-traces/89caf63b/current/genesis/pickplace_fr3_robotiq/",
+              "outcome": "348 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 348,
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab PhysX Kit CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:08:14.253137+00:00",
+        "elapsed_s": 381.255,
+        "exit_code": 0,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 11462844416,
+        "max_sampled_vram_bytes": 6713016320,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "81a6bfbfe013a3af1d9a0de1dfdc061c40f16c90afce5f3f0f40d227e9a68b8c",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/isaaclab/pickplace_fr3_robotiq/",
+        "outcome": "348 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 348,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=isaaclab",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "current",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "Isaac Lab PhysX Kit CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": "Native defaults"
+            },
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "isaacsim": "6.2.0.0",
+                "torch": "2.11.0+cu130"
+              },
+              "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+              "start_utc": "2026-12-09T12:57:14.832486+00:00",
+              "elapsed_s": 21.535,
+              "exit_code": 1,
+              "timeout_s": 900.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97195,
+              "max_sampled_rss_bytes": 7901765632,
+              "max_sampled_vram_bytes": 3558899712,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "5c7c3ddc9187d525b26e20847662957ba0cffdee437d2c751be55b0bb957baf5",
+              "audit": "unienv-sim-audits/x1-traces/89caf63b/current/isaaclab/pickplace_fr3_robotiq/",
+              "outcome": "NotImplementedError: A welded multi-link object cannot use the single-body dynamic path",
+              "fixture": {
+                "packages": {
+                  "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+                  "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+                  "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+                },
+                "analytic_mjcf_sha256": {
+                  "cube": "a896b30375d472045ae7038aed5cfe25e9706456985e01a0faad9d01b3bbfa10"
+                }
+              }
+            },
+            "code": "acceptance"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Isaac Lab Newton CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "nconmax": 192,
+          "njmax": 768,
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "deterministic": false
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "newton": "1.6.1",
+          "warp-lang": "1.17.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:33:53.681920+00:00",
+        "elapsed_s": 159.256,
+        "exit_code": 1,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 2930663424,
+        "max_sampled_vram_bytes": 792723456,
+        "pytest_outcome": "failure",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "b5a4c66abb059e558a312750eaaf9678f595fbe6d9bd52aead4040f6f09ba041",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/isaaclab-newton/pickplace_fr3_robotiq/",
+        "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+        "repeat_trace_metrics": {
+          "agree": false,
+          "steps": [
+            348,
+            348
+          ],
+          "success": [
+            true,
+            true
+          ],
+          "success_trace_agrees": true,
+          "reward_max_abs": 3.2275915145874023e-05,
+          "mismatches": {
+            "robot/joint_vel": {
+              "first_tick": 19,
+              "worst_tick": 173,
+              "max_abs": 2.645894706249237
+            },
+            "cube/root_twist": {
+              "first_tick": 138,
+              "worst_tick": 172,
+              "max_abs": 0.33827272802591324
+            },
+            "robot/joint_pos": {
+              "first_tick": 123,
+              "worst_tick": 172,
+              "max_abs": 0.022845417261123657
+            },
+            "cube/root_pose": {
+              "first_tick": 152,
+              "worst_tick": 174,
+              "max_abs": 0.002048330847173929
+            }
+          },
+          "diagnostic_receipt": "unienv-sim-audits/x1-traces/773de344/drift-probe/isaaclab-newton/pickplace_fr3_robotiq/"
+        },
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": false,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=isaaclab-newton",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      },
+      "code": "replay_disagreement"
+    },
+    "ovphysx": {
+      "status": "refused",
+      "rung": "direct",
+      "variant": "Isaac Lab OvPhysX CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "ovphysx": "0.6.4.72118723",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "773de3441f6ba4c5868bb1b3e610296dc0414225",
+        "start_utc": "2026-12-09T13:39:20.245765+00:00",
+        "elapsed_s": 8.762,
+        "exit_code": 1,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96017,
+        "max_sampled_rss_bytes": 1519230976,
+        "max_sampled_vram_bytes": 710934528,
+        "pytest_outcome": "failure",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "39ddb9bd3d2fa280a775c64976e19ccb0bad2755edaca381ca734cab81e780b5",
+        "audit": "unienv-sim-audits/x1-traces/773de344/free-boxes/ovphysx/pickplace_fr3_robotiq/",
+        "outcome": "ovphysx: cannot preserve native USD collision groups (the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter); use one environment or express the exclusions in portable IR",
+        "refusals": [
+          {
+            "rule_id": "physics.isaac.clone_groups.unsupported",
+            "detail": "ovphysx: cannot preserve native USD collision groups (the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter); use one environment or express the exclusions in portable IR"
+          }
+        ],
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[pickplace_fr3_robotiq] --collection-backend=ovphysx",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe"
+          },
+          "analytic_mjcf_sha256": {
+            "cube": "d1937528245fa97d19fe0e7f1c86e49bf9db694631cfd3ed64384a7bfe787fc8"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 800,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "The exact public Robotiq assembly has native nested USD collision groups. OvPhysX cannot clone those for the required batch-2 isolation probe; a one-environment placement is not evidence for this cell."
+      },
+      "code": "physics.isaac.clone_groups.unsupported"
+    }
+  },
+  "X1_drawer": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo CPU; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        }
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0"
+        },
+        "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+        "start_utc": "2026-12-09T12:26:45.634181+00:00",
+        "elapsed_s": 33.246,
+        "exit_code": 0,
+        "timeout_s": 600.0,
+        "stop": null,
+        "gpu_index": null,
+        "gpu_preflight_free_mib": null,
+        "max_sampled_rss_bytes": 2209972224,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "1768d98a5e73570079fdaab0eb6277bb2a679bdf2867023f3cced121bb2bda3f",
+        "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mujoco/room_open_drawer_fr3/",
+        "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 204,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=mujoco",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJWarp CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0,
+          "nconmax": 192,
+          "nccdmax": 192,
+          "njmax": 768
+        },
+        "deterministic": true
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-warp": "4.1.0",
+          "warp-lang": "1.19.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "42d34aa31943c2cbdacc232ccf38119284a364f1",
+        "start_utc": "2026-12-09T12:45:57.829542+00:00",
+        "elapsed_s": 69.817,
+        "exit_code": 0,
+        "timeout_s": 850.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 3925118976,
+        "max_sampled_vram_bytes": 452984832,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "fecb0c02c8a2857f330d2ca60ff32e1164cad5f247dd32d5bac66a2166c0a14d",
+        "audit": "unienv-sim-audits/x1-traces/42d34aa3/deterministic/mjwarp/room_open_drawer_fr3/",
+        "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 204,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=mjwarp",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "pass",
+            "rung": "direct",
+            "variant": "MJWarp CUDA; headless physics",
+            "tuning": {
+              "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+              "controller": "Portable world-frame EEFPoseController and canonical gripper",
+              "contact": {
+                "integrator": "implicitfast",
+                "cone": "elliptic",
+                "impratio": 10.0,
+                "nconmax": 192,
+                "nccdmax": 192,
+                "njmax": 768
+              },
+              "deterministic": false
+            },
+            "evidence": {
+              "runtime": {
+                "mujoco": "4.1.0",
+                "mujoco-warp": "4.1.0",
+                "warp-lang": "1.19.0",
+                "torch": "2.14.1+cu130"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:37:20.543603+00:00",
+              "elapsed_s": 63.895,
+              "exit_code": 0,
+              "timeout_s": 850.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 3834068992,
+              "max_sampled_vram_bytes": 450887680,
+              "pytest_outcome": "passed",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "298793c17ac687414078684b6200f79b0e467976323bb1b0caf8cc75798e8cb1",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mjwarp/room_open_drawer_fr3/",
+              "outcome": "204 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+              "deterministic_reset": true,
+              "mask_isolation": true,
+              "passed": true,
+              "demonstrations": 1,
+              "success_rate": 1.0,
+              "noop_success_rate": 0.0,
+              "repeated_agreement": true,
+              "threshold": 1.0,
+              "licenses": [
+                "Apache-2.0",
+                "BSD-2-Clause"
+              ],
+              "frames": 204
+            }
+          }
+        ]
+      }
+    },
+    "mjx": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "MJX-Warp CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0,
+          "naconmax": 192,
+          "njmax": 768
+        }
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-mjx": "4.1.0",
+          "jax": "0.12.1",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:41:28.734275+00:00",
+        "elapsed_s": 764.71,
+        "exit_code": 1,
+        "timeout_s": 3000.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95999,
+        "max_sampled_rss_bytes": 3711770624,
+        "max_sampled_vram_bytes": 1480589312,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "44ea89d756db6b0369f2a3c6b420602b5d4d9d6e9373523415a09e29a05f6683",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/mjx/room_open_drawer_fr3/",
+        "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": false,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=mjx",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "The default MJX-Warp route has no public determinism flag in 4.1.0. The 204-frame demonstration solved the drawer and the no-op replay failed, but two source-backend repeats did not agree at the shared gate."
+      },
+      "code": "replay_disagreement"
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "genesis-world": "1.5.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:27:05.591595+00:00",
+        "elapsed_s": 91.239,
+        "exit_code": 0,
+        "timeout_s": 900.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 3600281600,
+        "max_sampled_vram_bytes": 2018422784,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "0f0f4242a209ca84c851c44bd68ecc14017eba9fd38048d94bf29c710d39c95c",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/genesis/room_open_drawer_fr3/",
+        "outcome": "207 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 207,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=genesis",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab PhysX Kit CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T12:57:36.708713+00:00",
+        "elapsed_s": 291.715,
+        "exit_code": 0,
+        "timeout_s": 900.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 12683833344,
+        "max_sampled_vram_bytes": 6713016320,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "1a49eaead4d63d9cc44dd99f48dd5526949e4213fecd95286cbd81b06e84d5e7",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/isaaclab/room_open_drawer_fr3/",
+        "outcome": "203 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0",
+          "BSD-2-Clause"
+        ],
+        "frames": 203,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=isaaclab",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "isaaclab-newton": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Isaac Lab Newton CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": {
+          "nconmax": 192,
+          "njmax": 768,
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "deterministic": false
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "newton": "1.6.1",
+          "warp-lang": "1.17.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:36:33.291131+00:00",
+        "elapsed_s": 148.674,
+        "exit_code": 1,
+        "timeout_s": 900.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 2934710272,
+        "max_sampled_vram_bytes": 792723456,
+        "pytest_outcome": "failure",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "6cdb92887abe8304e09d550f32a095395c0b2e9c5b931189256636ad7fd89458",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/isaaclab-newton/room_open_drawer_fr3/",
+        "outcome": "AssertionError: ReplayGateResult(passed=False, demonstrations=1, success_rate=1.0, noop_success_rate=0.0, repeated_agreement=False, threshold=1.0)",
+        "repeat_trace_metrics": {
+          "agree": false,
+          "steps": [
+            212,
+            212
+          ],
+          "success": [
+            true,
+            true
+          ],
+          "success_trace_agrees": true,
+          "reward_max_abs": 0.00022584199905395508,
+          "mismatches": {
+            "robot/joint_vel": {
+              "first_tick": 2,
+              "worst_tick": 199,
+              "max_abs": 0.8041876554489136
+            },
+            "drawer/joint_vel": {
+              "first_tick": 155,
+              "worst_tick": 199,
+              "max_abs": 0.0055166929960250854
+            },
+            "robot/joint_pos": {
+              "first_tick": 19,
+              "worst_tick": 198,
+              "max_abs": 0.00424426794052124
+            },
+            "drawer/joint_pos": {
+              "first_tick": 198,
+              "worst_tick": 198,
+              "max_abs": 5.646049976348877e-05
+            }
+          },
+          "diagnostic_receipt": "unienv-sim-audits/x1-traces/89caf63b/drift-probe/isaaclab-newton/room_open_drawer_fr3/"
+        },
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": false,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=isaaclab-newton",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      },
+      "code": "replay_disagreement"
+    },
+    "ovphysx": {
+      "status": "refused",
+      "rung": "direct",
+      "variant": "Isaac Lab OvPhysX CUDA; headless physics",
+      "tuning": {
+        "gains": "Public FR3 0.1.1 and Robotiq 0.1.0 drives",
+        "controller": "Portable world-frame EEFPoseController and canonical gripper",
+        "contact": "Native defaults"
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "ovphysx": "0.6.4.72118723",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:39:29.340168+00:00",
+        "elapsed_s": 12.033,
+        "exit_code": 1,
+        "timeout_s": 900.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96017,
+        "max_sampled_rss_bytes": 1579118592,
+        "max_sampled_vram_bytes": 710934528,
+        "pytest_outcome": "failure",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "624270a5494f6a6ac512695b338cb0be746271471f311461feb5b9bffa71d30e",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/ovphysx/room_open_drawer_fr3/",
+        "outcome": "ovphysx: cannot preserve native USD collision groups (the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter); use one environment or express the exclusions in portable IR",
+        "refusals": [
+          {
+            "rule_id": "physics.isaac.clone_groups.unsupported",
+            "detail": "ovphysx: cannot preserve native USD collision groups (the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter); use one environment or express the exclusions in portable IR"
+          }
+        ],
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[room_open_drawer_fr3] --collection-backend=ovphysx",
+        "fixture": {
+          "packages": {
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "sha256:59f24b3af41ef34a24bde6f8521a0645824414e1e71db1a8f008da48d7b66b2e",
+            "robots/parts/arms/fr3@0.1.1": "sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "sha256:d627ca7db09784d9bd807116420d6f3b9de4598e51c6997c809664a818ce8bbe",
+            "layouts/drawer_room@0.1.0": "sha256:3fc04fd6cf9822094ff59dc236937145ff589fb3b2aab21c1486434ad75e0aaa",
+            "fixtures/drawer@0.1.1": "sha256:adbe79f68ea038eed63fc26eeb82502febf1a185c650f2509025f0f262e1de10",
+            "scenes/room_shell@0.1.0": "sha256:d6f509f2fc1f367337a8afaf0f48a0989fe35d5d3de2f7695f3eeb300221580e"
+          },
+          "analytic_mjcf_sha256": {}
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 900,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "diagnosis": "The exact public Robotiq assembly has native nested USD collision groups. OvPhysX cannot clone those for the required batch-2 isolation probe; a one-environment pull is not evidence for this cell."
+      },
+      "code": "physics.isaac.clone_groups.unsupported"
+    }
+  },
+  "X1_keypoints": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MuJoCo CPU + mujoco.filament (CPU Vulkan llvmpipe)",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "keypoint_depth_tolerance_m": 0.02
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0"
+        },
+        "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+        "start_utc": "2026-12-09T12:27:18.882311+00:00",
+        "elapsed_s": 3.83,
+        "exit_code": 0,
+        "timeout_s": 600.0,
+        "stop": null,
+        "gpu_index": null,
+        "gpu_preflight_free_mib": null,
+        "max_sampled_rss_bytes": 333520896,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "25d75b9da8d6969debd0d9e9959eb82dfbb546a748001e1f50b27682c847b401",
+        "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/mujoco/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=mujoco",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJWarp CUDA + mjwarp.raytrace",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "deterministic": true,
+        "keypoint_depth_tolerance_m": 0.02
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-warp": "4.1.0",
+          "warp-lang": "1.19.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "42d34aa31943c2cbdacc232ccf38119284a364f1",
+        "start_utc": "2026-12-09T12:47:07.812404+00:00",
+        "elapsed_s": 56.232,
+        "exit_code": 0,
+        "timeout_s": 850.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 2118934528,
+        "max_sampled_vram_bytes": 464519168,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "9699d4f8da9894731ca45fa81d935a1cb772b9ee2460c65a842da9c0d06fbca2",
+        "audit": "unienv-sim-audits/x1-traces/42d34aa3/deterministic/mjwarp/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=mjwarp",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "MJX-JAX CUDA + mujoco.filament (CPU Vulkan llvmpipe)",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "keypoint_depth_tolerance_m": 0.02
+      },
+      "evidence": {
+        "runtime": {
+          "mujoco": "4.1.0",
+          "mujoco-mjx": "4.1.0",
+          "jax": "0.12.1",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:39:43.441301+00:00",
+        "elapsed_s": 74.363,
+        "exit_code": 0,
+        "timeout_s": 1500.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96017,
+        "max_sampled_rss_bytes": 2200535040,
+        "max_sampled_vram_bytes": 1340080128,
+        "pytest_outcome": "passed",
+        "jax_platforms": null,
+        "pytest_log_sha256": "528dcd5495ca0dc88684abd4f53c4c58e74310f00d1de04c3c09c07115b61d8a",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/mjx/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=mjx",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Genesis CUDA + genesis.raster",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "keypoint_depth_tolerance_m": 0.02
+      },
+      "evidence": {
+        "runtime": {
+          "genesis-world": "1.5.0",
+          "torch": "2.14.1+cu130"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:21:05.998452+00:00",
+        "elapsed_s": 56.435,
+        "exit_code": 0,
+        "timeout_s": 900.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 2905251840,
+        "max_sampled_vram_bytes": 2034151424,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "42cf1bb3d265508eb17613dfd1a04fa10bd33815eb3602c33e86f81d9710eda4",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/genesis/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=genesis",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab PhysX Kit CUDA + isaaclab.rtx",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "keypoint_depth_tolerance_m": 0.06
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "fcaa33a572259e8b6b28aedb05cb9d285636ee98",
+        "start_utc": "2026-12-09T12:35:35.587914+00:00",
+        "elapsed_s": 45.872,
+        "exit_code": 0,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 10291449856,
+        "max_sampled_vram_bytes": 6663667712,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "fff3a5412b121699ad38577722bebc4b6648f136293fb35b5ac9efdae3faf757",
+        "audit": "unienv-sim-audits/x1-traces/fcaa33a5/record-schema/isaaclab/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=isaaclab",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "Isaac Lab PhysX Kit CUDA + isaaclab.rtx",
+            "tuning": {
+              "gains": "Authored rail drives",
+              "controller": "Canonical joint position targets",
+              "contact": "Native defaults",
+              "keypoint_depth_tolerance_m": 0.06
+            },
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "isaacsim": "6.2.0.0",
+                "torch": "2.11.0+cu130"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:29:17.655201+00:00",
+              "elapsed_s": 305.524,
+              "exit_code": 1,
+              "timeout_s": 1200.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97177,
+              "max_sampled_rss_bytes": 15627526144,
+              "max_sampled_vram_bytes": 5959024640,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "e5d81d307abf09aa8e072b37d80a1be31b985b7b78464860e820005252703bf0",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/isaaclab/keypoint_tracking_demo/",
+              "outcome": "AssertionError: Backend mismatch: pytorch != numpy"
+            },
+            "code": "recording_schema"
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab Newton CUDA + isaaclab-newton.warp",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "deterministic": false,
+        "keypoint_depth_tolerance_m": 0.02
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "newton": "1.6.1",
+          "warp-lang": "1.17.0",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "89caf63b0ea58c4381a94f8a8b75935f359d0cab",
+        "start_utc": "2026-12-09T13:28:37.189279+00:00",
+        "elapsed_s": 121.912,
+        "exit_code": 0,
+        "timeout_s": 900.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95891,
+        "max_sampled_rss_bytes": 2895089664,
+        "max_sampled_vram_bytes": 790626304,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "104988ece1beca9de5a17dd602558dafba7676751454c8f0e93d33572883e8db",
+        "audit": "unienv-sim-audits/x1-traces/89caf63b/current/isaaclab-newton/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=isaaclab-newton",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance."
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Isaac Lab OvPhysX CUDA + ovphysx.ovrtx",
+      "tuning": {
+        "gains": "Authored rail drives",
+        "controller": "Canonical joint position targets",
+        "contact": "Native defaults",
+        "keypoint_depth_tolerance_m": 0.06
+      },
+      "evidence": {
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "ovphysx": "0.6.4.72118723",
+          "torch": "2.11.0+cu130"
+        },
+        "measured_at_commit": "fcaa33a572259e8b6b28aedb05cb9d285636ee98",
+        "start_utc": "2026-12-09T12:34:46.634332+00:00",
+        "elapsed_s": 48.795,
+        "exit_code": 0,
+        "timeout_s": 1200.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 97195,
+        "max_sampled_rss_bytes": 8979828736,
+        "max_sampled_vram_bytes": 5857837056,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "71c22bca8555ab416556c14b74917dd5e7bc851821a08b85e75ee4f21af922f9",
+        "audit": "unienv-sim-audits/x1-traces/fcaa33a5/record-schema/ovphysx/keypoint_tracking_demo/",
+        "outcome": "8 recorded frames; masked reset isolated; both replays agreed and succeeded, no-op failed.",
+        "deterministic_reset": true,
+        "mask_isolation": true,
+        "passed": true,
+        "demonstrations": 1,
+        "success_rate": 1.0,
+        "noop_success_rate": 0.0,
+        "repeated_agreement": true,
+        "threshold": 1.0,
+        "licenses": [
+          "Apache-2.0"
+        ],
+        "frames": 8,
+        "test": "packages/unienv-sim-collection/tests/test_examples.py::test_example_replay[keypoint_tracking_demo] --collection-backend=ovphysx",
+        "fixture": {
+          "packages": {},
+          "analytic_mjcf_sha256": {
+            "rail_boxes": "576e7ead22993f52b137bac76d244143e39cba4713ab2fba3d105fa0b0baebf6"
+          }
+        },
+        "seed": 83,
+        "reset_envs": 2,
+        "replay_envs": 1,
+        "mask_probe_steps": 40,
+        "step_limit": 100,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "replay_atol": 1e-06,
+        "replay_rtol": 1e-05,
+        "protocol": "Two seeded resets; exact untouched row after masked reset; one capture, two action replays and one no-op replay in fresh worlds; verify recorded licence provenance.",
+        "other_attempts": [
+          {
+            "label": "stock",
+            "status": "failed",
+            "rung": "direct",
+            "variant": "Isaac Lab OvPhysX CUDA + ovphysx.ovrtx",
+            "tuning": {
+              "gains": "Authored rail drives",
+              "controller": "Canonical joint position targets",
+              "contact": "Native defaults",
+              "keypoint_depth_tolerance_m": 0.06
+            },
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "ovphysx": "0.6.4.72118723",
+                "torch": "2.11.0+cu130"
+              },
+              "measured_at_commit": "8bf4a8c689c43f397bedb0b37e3108f52f8acd3d",
+              "start_utc": "2026-12-09T12:28:35.207676+00:00",
+              "elapsed_s": 42.299,
+              "exit_code": 1,
+              "timeout_s": 1200.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97195,
+              "max_sampled_rss_bytes": 8577216512,
+              "max_sampled_vram_bytes": 5858754560,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "80833ba20d724ca6b306a53b7521fb4142ad076fee593f49b5d2ddb416689bbd",
+              "audit": "unienv-sim-audits/x1-traces/8bf4a8c6/stock/ovphysx/keypoint_tracking_demo/",
+              "outcome": "AssertionError: Backend mismatch: pytorch != numpy"
+            },
+            "code": "recording_schema"
+          }
+        ]
+      }
+    }
   }
 }
