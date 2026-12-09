@@ -34,7 +34,7 @@ def test_repx_supervisor_uses_fresh_host_and_preserves_original_report(tmp_path,
         cfg = json.loads(Path(command[-2]).read_text())
         address = cfg['address']
         assert live == {address}
-        assert 0 < timeout <= 60
+        assert 0 < timeout <= 300  # Shared Kit deadline, including cold startup and any surrogate.
         events.append(('worker', address, cfg['surrogate_only']))
         if cfg['surrogate_only']:
             assert not cfg['disposable'] and not cfg.get('defer_surrogate')
