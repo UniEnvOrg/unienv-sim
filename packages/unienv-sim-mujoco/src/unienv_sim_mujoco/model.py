@@ -10,6 +10,7 @@ from unienv_sim.assets.importers.mjcf import is_virtual_link, read_spec
 from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_damping
 from .segmentation import canonical_geom_name
 import numpy as np
+from unienv_sim.scene.alternatives import SelectionError
 from unienv_sim.state.kinematics import compose_pose, relative_pose
 from unienv_sim.state.layout import joint_slices
 from unienv_sim.world import EntityIndex
@@ -231,6 +232,40 @@ def _materialize_parent_excludes(spec):
                 spec.add_exclude(bodyname1=first, bodyname2=second)
 
 
+def _materialize_mesh_fits(child, parent):
+    """Preserve source-local primitive fits when the parent uses another fit rule."""
+    if bool(child.compiler.fitaabb) == bool(parent.compiler.fitaabb):
+        return
+    fitted = [geom for geom in child.geoms if geom.meshname and geom.type in (
+        mj.mjtGeom.mjGEOM_SPHERE, mj.mjtGeom.mjGEOM_CAPSULE, mj.mjtGeom.mjGEOM_ELLIPSOID,
+        mj.mjtGeom.mjGEOM_CYLINDER, mj.mjtGeom.mjGEOM_BOX)]
+    if not fitted:
+        return
+    # MuJoCo uses the parent compiler's fitaabb when recompiling an attached
+    # spec. Compile the rare affected child once and preserve its native fit.
+    compiled = child.compile()
+    for geom in fitted:
+        native = compiled.geom(geom.name)
+        pos, quat = native.pos.copy(), native.quat.copy()
+        # Compiled poses are in the parent body frame, whereas an authored
+        # geom can be nested in a frame. Undo the accumulated frame transform
+        # instead of moving the geom, so attached frame identity stays intact.
+        frame = geom.frame
+        if frame is not None:
+            frames = []
+            while frame is not None:
+                frames.append(np.r_[frame.pos, child.resolve_orientation(frame.compiler.degree,
+                                                                         frame.compiler.eulerseq, frame.alt)
+                                    if frame.alt.type != mj.mjtOrientation.mjORIENTATION_QUAT else frame.quat])
+                frame = frame.frame
+            for pose in reversed(frames):
+                local = relative_pose(pose, np.r_[pos, quat])
+                pos, quat = local[:3], local[3:]
+        geom.meshname = ""
+        geom.alt.type = mj.mjtOrientation.mjORIENTATION_QUAT
+        geom.pos, geom.quat, geom.size = pos, quat, native.size.copy()
+
+
 def _merge_part(spec, child, frame, prefix, world_name):
     first_exclude, first_eq = len(spec.excludes), len(spec.equalities)
     spec.attach(child, prefix=prefix, frame=frame)
@@ -443,9 +478,22 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
     part.generated_geom_names = path is not None and path != handle.source_path
     if child.flexes or child.skins:
         raise ValueError(f"mujoco: flex/skin in {part.key!r} is not supported by this backend")
+    mocaps = [body.name for body in child.bodies if body.mocap]
+    if mocaps:
+        # Native MJCF requires mocap bodies immediately below the world.
+        # Composition would reparent them under the movable entity wrapper.
+        # Refuse rather than baking a potentially driven body as a fixed link.
+        from unienv_sim.assets.loss_policy import ASSET_RULES
+
+        consumer = f"{backend}:physics"
+        detail = f"{consumer}: embedded mocap bodies must remain direct children of the native world: {mocaps}"
+        raise SelectionError(detail, items=tuple(ASSET_RULES.decide(
+            "asset.mocap.unsupported", f"entity/{part.key}/{body}", subject=body, detail=detail,
+            role="physics", consumer=consumer) for body in mocaps))
     if parent.option.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
         _materialize_parent_excludes(child)
     scale_spec(child, part.scale, part.key)
+    _materialize_mesh_fits(child, parent)
     part.body_map = {canonical: source for source, canonical in handle.body_map.items()
                      if child.body(source) is not None and child.body(canonical) is None}
     part.joint_map = {canonical: source for source, canonical in handle.joint_map.items()

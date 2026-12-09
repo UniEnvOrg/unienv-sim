@@ -103,7 +103,7 @@ def test_overlay_carries_all_entry_point_groups(tmp_path, monkeypatch):
 
     installed = {d.metadata["Name"]: d for d in distributions(path=[str(paths[0])])}
     handlers = {e.name for e in installed["unienv-sim-isaaclab"].entry_points if e.group == group}
-    assert handlers == {"isaaclab.sensor", "isaaclab-newton.sensor"}
+    assert handlers == {"isaaclab.sensor", "isaaclab-newton.sensor", "ovphysx.sensor"}
 
 
 def test_execute_records_timeout_and_defers_busy_gpu(tmp_path, monkeypatch):

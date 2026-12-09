@@ -13,7 +13,7 @@ def test_asset_interruption_does_not_leak_previous_result_or_stop_sweep(tmp_path
     requests = []
 
     def fake_process(command, log, timeout):
-        assert timeout == 2
+        assert 0 < timeout <= 2
         from pathlib import Path
 
         request, result = map(Path, command[-2:])
@@ -329,6 +329,18 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert hosted['status'] == 'passed', hosted['items']
     assert hosted['evidence']['transient_oracle']['construction'] == 'plain_mujoco_pinned_files'
     assert hosted['checks']['equality_parameters'] == {'passed': 1}
+
+    # The independent soft oracle does not authorize a contact-contaminated
+    # transient, even if the same-q canonical and native screens are empty.
+    from unienv_sim.assets import loaded_parity
+    with monkeypatch.context() as patch:
+        patch.setattr(loaded_parity, 'stepped_contact_evidence',
+                      lambda *_: {'engine': 'mujoco', 'active_contacts': 1})
+        contact = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert contact['status'] == 'incomplete', contact['items']
+    assert contact['checks']['actuator_response'] == {'unavailable': 1}
+    assert contact['checks']['equality_parameters'] == {'passed': 1}
+    assert any(item['cause'] == 'coverage' and 'baseline step' in item['detail'] for item in contact['items'])
 
     # Change the loader shared by the runtime attachment paths, upstream of
     # the compiled model. The pinned files and imported IR have not changed.

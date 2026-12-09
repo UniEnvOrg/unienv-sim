@@ -17,7 +17,7 @@ from ..assets.runtime_overrides import (
 from ..errors import UnsupportedError
 from ..plugins.registry import load_symbol
 from ..scene.alternatives import SelectionError, check_override_keys
-from ..state.layout import slot_entity, split_slot_assets
+from ..state.layout import slot_asset_key, slot_entity, split_slot_assets
 from .build_report import OVERRIDE_RULES
 from .backdrop import BACKDROP, BackdropPlan, instance_backdrop, resolve_backdrop
 
@@ -180,7 +180,8 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     for entity, handle in handles[physics][0].items():
         asset = assets[entity]
         if simulate and (asset.has_alternatives or not spec.physics.asset_targets
-                         or asset._permits_collision_variant(handle.source_key, "physics")):
+                         or asset._permits_collision_variant(handle.source_key, "physics")
+                         or handle.needs_physics_preflight()):
             try:
                 handle.prepare()
             except SelectionError as exc:
@@ -219,17 +220,24 @@ def _plan_backdrops(scene, render):
     return backdrop_plans
 
 
-def _check_physics_assets(spec, handles):
+def _check_physics_assets(spec, handles, scene):
     physics = spec.name
     def refuse_asset(feature, entity, message):
         item = ASSET_RULES.decide(f"asset.{feature}.unsupported", f"entity/{entity}", subject=entity,
                                   detail=message, consumer=f"{physics}:physics", role="physics")
         raise UnsupportedError(message, items=(item,))
 
+    fixed = {e.name: e.fixed_base for e in scene.robots}
+    fixed.update((e.name, e.fixed) for e in scene.objects)
+    fixed.update((slot_asset_key(slot.name, choice.name), choice.fixed) for slot in scene.slots for choice in slot.choices)
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
         caps = spec.physics.capabilities
-        missing = sorted({joint.type for joint in ir.movable_joints} & caps.unsupported_internal_joints)
+        if ir.scene_base is not None and not fixed.get(entity, True):
+            refuse_asset('joint_type', entity, f'{entity!r}: the scene wrapper must have an anchored world root (fixed_base=True)')
+        missing = sorted({joint.type for joint in ir.movable_joints
+                          if not (caps.scene_base_lowering and joint.name == ir.scene_base)}
+                         & caps.unsupported_internal_joints)
         if missing:
             refuse_asset("joint_type", entity,
                          f"Backend {physics!r}: unsupported internal joint coordinates {missing} in {entity!r}")
@@ -260,7 +268,7 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
                                                       caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
-    _check_physics_assets(spec, handles)
+    _check_physics_assets(spec, handles, scene)
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()} if simulate else {}
     split = split_slot_assets(scene, handles[physics][0])

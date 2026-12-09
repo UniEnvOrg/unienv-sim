@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "12"  # visual meshes without authored normals keep hard edges (crease-limited normals)
+    version = "13"  # separate anchored scene geometry from a free articulated base
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -123,11 +123,13 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
     paths, shape_groups = {}, {}
     # Rigid body xforms are siblings: USD rigid bodies must not nest. Render-only
     # exports instead author the hierarchy as nested local transforms.
-    articulated = bool(ir.movable_joints) and out.physics
+    scene = ir.scene_base_joint
+    mobile = ir.mobile_links if scene is not None else None
+    articulated = any(joint is not scene for joint in ir.movable_joints) and out.physics
     joint_paths = base + "/Joints"
     if out.physics:
         UsdGeom.Scope.Define(stage, joint_paths)
-        if articulated and not fixed:
+        if scene is None and articulated and not fixed:
             UsdPhysics.ArticulationRootAPI.Apply(xf.GetPrim())
     for i, link in enumerate(ir.links):
         joint = by_child.get(link.name)
@@ -142,11 +144,24 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
             link_pose = compose(inverse(poses[joint.parent]), link_pose)
         transform(prim, link_pose)
         if out.physics:
-            if articulated or not fixed:
+            if scene is not None:
+                if link.name == ir.root:
+                    prim.SetCustomDataByKey('unienvSimSceneRoot', True)
+                elif joint is scene or link.name not in mobile:
+                    # Store graph identity for portable reimport; these are
+                    # placement/static transforms, not native constraints.
+                    prim.SetCustomDataByKey('unienvSimSceneParent', joint.parent)
+                    prim.SetCustomDataByKey('unienvSimSceneJoint', joint.name)
+                    if joint is scene:
+                        prim.SetCustomDataByKey('unienvSimSceneBase', True)
+            dynamic = (articulated or not fixed) if mobile is None else link.name in mobile
+            if dynamic:
                 UsdPhysics.RigidBodyAPI.Apply(prim)
             if link.gravity_compensation:
                 prim.CreateAttribute("mjc:gravcomp", Sdf.ValueTypeNames.Float, custom=False).Set(link.gravity_compensation)
-            if link.inertial:
+            if scene is not None and articulated and link.name == scene.child:
+                UsdPhysics.ArticulationRootAPI.Apply(prim)
+            if link.inertial and (scene is None or dynamic):
                 inertial = link.inertial
                 mass = UsdPhysics.MassAPI.Apply(prim)
                 principal, axes = np.linalg.eigh(tensor(inertial.inertia))
@@ -157,7 +172,8 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
                 mass.CreateDiagonalInertiaAttr(vector(principal))
                 mass.CreatePrincipalAxesAttr(quat(quaternion(axes)))
             for g, geom in enumerate(link.collisions):
-                geo = collision_geometry(stage, out, f"{path}/C{g}_{usd_identifier(geom.name)}", geom)
+                geo = collision_geometry(stage, out, f"{path}/C{g}_{usd_identifier(geom.name)}", geom,
+                                         analytic_plane=scene is not None and link.name not in mobile)
                 shape_groups[geo.GetPath()] = groups_for(ir.collision_filter, link.name, geom)
         if out.visual:
             for g, geom in enumerate(link.visuals):
@@ -174,17 +190,21 @@ def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=No
         for j in ir.movable_joints:
             out.loss("render_joint_projection", j.name, "render hierarchy is authored at the requested configuration", "approximated")
         return paths
-    if articulated and fixed:
+    if scene is None and articulated and fixed:
         fixed_joint = UsdPhysics.FixedJoint.Define(stage, joint_paths + "/FixedBase")
         set_joint(fixed_joint, None, paths[ir.root], pose, Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(fixed_joint.GetPrim())
     for i, j in enumerate(ir.joints):
+        if scene is not None and (j is scene or j.child not in mobile):
+            continue  # the transforms of anchored links already carry their fixed edges
         make_joint(stage, out, f"{joint_paths}/J{i}_{usd_identifier(j.name)}", paths, j, (initial_positions or {}).get(j.name))
     for i, closure in enumerate(ir.loop_closures):
         cls = UsdPhysics.SphericalJoint if closure.kind == "point" else UsdPhysics.FixedJoint
         joint = cls.Define(stage, f"{joint_paths}/Loop{i}_{usd_identifier(closure.name)}")
         joint.CreateExcludeFromArticulationAttr(True)
         joint.GetPrim().SetDisplayName(closure.name)
+        # When one endpoint is scenery it has no rigid-body API. UsdPhysics
+        # resolves this as a static endpoint; retain its frame and link path.
         set_joint(joint, paths[closure.link_a], paths[closure.link_b], closure.anchor_a, closure.anchor_b, collision=True)
     for t in ir.tendons:
         out.loss("tendon", t.name, "no standard UsdPhysics tendon")
@@ -368,7 +388,7 @@ def mesh_prim(stage, path, data, *, textured=False):
     return mesh
 
 
-def collision_geometry(stage, out, path, geom):
+def collision_geometry(stage, out, path, geom, *, analytic_plane=False):
     from pxr import UsdGeom, UsdPhysics, UsdShade
 
     shape = geom.geometry
@@ -380,6 +400,11 @@ def collision_geometry(stage, out, path, geom):
     elif isinstance(shape, Sphere):
         geo = UsdGeom.Sphere.Define(stage, path)
         geo.CreateRadiusAttr(shape.radius)
+    elif analytic_plane and isinstance(shape, Plane):
+        geo = UsdGeom.Plane.Define(stage, path)
+        geo.CreateAxisAttr('Z')
+        geo.CreateWidthAttr(float(shape.size[0]))
+        geo.CreateLengthAttr(float(shape.size[1]))
     elif isinstance(shape, (Cylinder, Capsule)):
         cls = UsdGeom.Cylinder if isinstance(shape, Cylinder) else UsdGeom.Capsule
         geo = cls.Define(stage, path)

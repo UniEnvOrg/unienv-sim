@@ -26,7 +26,7 @@ def _fixture():
               body_link_pose_w=np.asarray([[[11., 22., 33., 0., 0., -q[3], -q[0]]]]))
     placement = Pose((1., 2., 3.), q)
     world = NS(batch_size=1, _origins=np.asarray([[10., 20., 30.]]))
-    bind = NS(ir=ir, index=NS(body_names=('world', 'child'), native_body_ids=(0, 0), joint_names=()),
+    bind = NS(ir=ir, index=NS(body_names=('world', 'child'), native_body_ids=(0, 0), joint_names=(), native_joint_ids=()),
               native=NS(data=data))
     return world, bind, placement
 
@@ -90,7 +90,7 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
     masses = bind.native.data.body_mass.reshape(1, 1).copy()
     if fault == 'mass':
         masses[0, 0] *= .35
-    bind.welded_static = True
+    bind.fixed, bind.welded_static, bind.scene_base = True, True, None
     bind.empty_frames = ()
     world.index, world._rigids, world.native_assets = ({'peg': x} for x in (bind.index, bind, bind.native))
     world._sensor_paths = {'peg': {'world': root}}
@@ -124,7 +124,11 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
     audit = Audit(backend, bind.ir, ParityTolerances())
     _static(audit, model, placement)
     result = audit.result()
-    assert result['checks']['collision_geometry'] == result['checks']['collision_filter'] == {'unavailable': 1}
+    if backend == 'isaaclab':
+        # Geometry and filter membership are collected later by terminal RepX.
+        assert 'collision_geometry' not in result['checks'] and 'collision_filter' not in result['checks']
+    else:
+        assert result['checks']['collision_geometry'] == result['checks']['collision_filter'] == {'unavailable': 1}
     if fault == 'wrong_path':
         assert 'welded_body' not in model and result['checks']['inertia'] == {'unavailable': 1}
     else:
@@ -132,7 +136,8 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
         assert result['checks']['kinematics.position'] == result['checks']['kinematics.orientation'] == {'passed': 1}
         assert result['checks']['inertia.com'] == result['checks']['inertia.tensor'] == {'passed': 1}
         assert result['checks']['inertia.mass'] == {('failed' if fault == 'mass' else 'passed'): 1}
-        assert result['status'] == ('failed' if fault == 'mass' else 'incomplete')
+        assert result['status'] == ('failed' if fault == 'mass' else
+                                    'passed' if backend == 'isaaclab' else 'incomplete')
 
 
 @pytest.mark.parametrize('backend', ['isaaclab', 'isaaclab-newton', 'ovphysx'])

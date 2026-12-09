@@ -8,9 +8,10 @@ import numpy as np
 
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose
-from ..state.layout import joint_reference_position, joint_slices
+from ..state.layout import joint_reference_position, joint_slices, quaternion_slices
 from ._actuator_probe import larger_command, measured_deadband, native_effort
-from ._loaded_model import array, contact_evidence, link_poses, snapshot
+from ._loaded_model import (array, contact_evidence, link_poses, neutralize_unprobed_drives, snapshot,
+                            stepped_contact_evidence)
 from .importers.primitives import rotation
 from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 
@@ -34,27 +35,41 @@ class Audit:
     def __init__(self, backend, ir, tolerances):
         self.backend, self.ir, self.tol = backend, ir, tolerances
         self.items, self.counts, self.evidence = [], Counter(), {}
+        self.missing_coverage = False
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
-    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None,
-             category=None, cause=None, ledger_key=None):
+    def item(self, check, subject, status, *, detail=None, expected=None, actual=None, tolerance=None, category=None,
+             cause=None, decision=None, explanation=None, limitation=None, ledger_key=None):
+        if limitation is not None and status != 'unavailable':
+            raise ValueError('Documented observation limits apply only to unavailable observations')
+        self.missing_coverage |= status == 'unavailable' and limitation is None
         self.counts[check, status] += 1
         if status != 'passed':
-            self.items.append(dict(check=check, subject=subject, status=status, cause=cause or
-                                   ('unexplained' if status == 'failed' else 'coverage' if status == 'unavailable' else 'not_applicable'),
-                                   category=category or ('approximated' if status == 'failed' and check != 'native_build' else 'refused'),
-                                   detail=detail, expected=expected, actual=actual, tolerance=tolerance,
-                                   source=self.source.get(subject)))
+            # A failed comparison has not established a fallback. Reserve the
+            # approximated rung for a measured, independently explained result.
+            default_category = 'approximated' if status == 'approximated' else 'refused'
+            row = dict(check=check, subject=subject, status=status, cause=cause or
+                       ('unexplained' if status in ('failed', 'unavailable') else 'not_applicable'),
+                       category=category or default_category, detail=detail, expected=expected, actual=actual,
+                       tolerance=tolerance, source=self.source.get(subject))
+            if limitation is not None:
+                row.update(coverage='documented_limitation', limitation=limitation)
             if ledger_key is not None:
-                self.items[-1]['ledger_key'] = ledger_key
+                row['ledger_key'] = ledger_key
+            if decision is not None:
+                row['decision'] = decision.to_metadata()
+            if explanation is not None:
+                row['explanation'] = explanation
+            self.items.append(row)
 
-    def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None, category=None, cause=None):
+    def compare(self, check, subject, expected, actual, *, atol=0., rtol=0., detail=None, category=None, cause=None, canonical_rtol=False):
         if expected is None or actual is None or (isinstance(expected, str) or isinstance(actual, str)):
             close = expected == actual
         else:
             a, b = np.asarray(expected), np.asarray(actual)
-            close = a.shape == b.shape and np.isfinite(a).all() and np.isfinite(b).all() and np.allclose(a, b, atol=atol, rtol=rtol)
+            lhs, rhs = (b, a) if canonical_rtol else (a, b)
+            close = a.shape == b.shape and np.isfinite(a).all() and np.isfinite(b).all() and np.allclose(lhs, rhs, atol=atol, rtol=rtol)
         self.item(check, subject, 'passed' if close else 'failed', detail=detail, expected=expected, actual=actual,
                   tolerance={'absolute': atol, 'relative': rtol}, category=category, cause=cause)
 
@@ -63,7 +78,9 @@ class Audit:
                    for name in sorted({check for check, _ in self.counts})}
         return {'backend': self.backend, 'asset': self.ir.name,
                 'status': 'failed' if any(status == 'failed' for _, status in self.counts) else
-                          'incomplete' if any(status == 'unavailable' for _, status in self.counts) else 'passed',
+                          'incomplete' if self.missing_coverage else
+                          'passed_with_documented_gaps' if any('limitation' in i for i in self.items) else
+                          'passed_with_approximation' if any(i['status'] == 'approximated' for i in self.items) else 'passed',
                 'tolerances': asdict(self.tol), 'checks': summary, 'items': self.items, 'evidence': self.evidence}
 
 
@@ -104,8 +121,21 @@ def _angle(a, b):
     return 4 * np.arctan2(min(np.linalg.norm(a-b), np.linalg.norm(a+b)), max(np.linalg.norm(a-b), np.linalg.norm(a+b)))
 
 
-def _kinematics(a, world, entity, state, samples, seed, observe, sites):
+def _align_quaternion_signs(expected, observed, slices):
+    """Compare packed position coordinates in the closest quaternion hemisphere."""
+    if observed.shape != expected.shape:
+        return observed
+    aligned = observed.copy()
+    for part in slices:
+        if expected[part] @ aligned[part] < 0.:
+            aligned[part] *= -1
+    return aligned
+
+
+def _kinematics(a, world, entity, state, samples, seed, observe, model):
+    sites = model.get('sites')
     ir = a.ir
+    orientations = tuple(quaternion_slices(ir))
     for n, config in enumerate(_configs(ir, samples, seed)):
         if config.size:
             world.write_state({entity: {f.JOINT_POS: config}})
@@ -114,13 +144,21 @@ def _kinematics(a, world, entity, state, samples, seed, observe, sites):
         if poses is None:
             poses = observe()
             if poses is None:
-                a.item('kinematics', entity, 'unavailable', detail='backend does not expose loaded link poses')
+                welded = model.get('unavailable_cause', {}).get('inertia') == 'native_welded_ownership'
+                a.item('kinematics', entity, 'unavailable',
+                       cause='native_welded_ownership' if welded else
+                       'coverage' if a.backend == 'ovphysx' else 'native_observation_unavailable',
+                       detail=('fixed assembly is welded to the scene; no native per-link poses' if welded
+                               else 'backend does not expose loaded link poses'))
                 return
             poses = np.asarray(poses)
         q = actual.get(f.JOINT_POS, config)
         expected = body_poses_from_joints(ir, state[f.ROOT_POSE], config)
         if config.size:
-            a.compare('joint_state', str(n), config[0].tolist(), q[0].tolist(), atol=a.tol.limits)
+            want, measured = config[0], q[0]
+            aligned = _align_quaternion_signs(want, measured, orientations) if orientations else measured
+            a.compare('joint_state', str(n), want.tolist(), aligned.tolist(), atol=a.tol.limits,
+                      detail='equivalent quaternion signs are aligned before comparison' if orientations else None)
         links = {link.name: i for i, link in enumerate(ir.links)}
         rows = [(name, expected[:, i], poses[:, i]) for name, i in links.items()]
         for fr in ir.frames:
@@ -161,6 +199,35 @@ def _massless_inertia(a, name, observed):
                   0 <= actual <= maximum + atol else 'failed')
         a.item(f'inertia.{field}', name, status, detail='native massless link must not exceed the inertial floor',
                expected={'maximum': maximum}, actual=actual, tolerance={'absolute': atol})
+def _newton_inertia_approximation(model, link, reference, native):
+    """Match the observed tensor to documented Newton 1.6.1 import rules."""
+    if (model.get('newton_version') != '1.6.1' or native.shape != reference.shape or not np.isfinite(native).all()
+            or not np.isfinite(reference).all()):
+        return None
+    lo, _, hi = np.linalg.eigvalsh(reference)
+    threshold = max(1e-6 * hi, 1e-10)
+    if lo > 0. and lo < threshold:
+        corrected = reference + np.eye(3) * (threshold - lo + 1e-6)
+        if np.allclose(native, corrected, atol=3e-12, rtol=1e-5):
+            return ('native_inertia_regularization',
+                    'Newton adds (max(1e-6 Imax, 1e-10) - Imin + 1e-6) to each principal moment',
+                    {'prediction': corrected.tolist(), 'residual': (native - corrected).tolist(),
+                     'canonical_residual': (native - reference).tolist(),
+                     'tolerance': {'absolute': 3e-12, 'relative': 1e-5}})
+    return None
+
+
+def _unspecified_usd_inertia(model, link, reference, native):
+    # USD MassAPI defines zero diagonal inertia as unspecified. On a fixed
+    # root a new tensor is observable, but no trajectory can validate it.
+    if (model.get('usd_mass_api') and not reference.any() and link.name in model.get('fixed_links', ())
+            and link.inertial.mass > 0. and link.collisions and native.shape == reference.shape
+            and np.isfinite(native).all() and np.allclose(native, native.T, atol=1e-12, rtol=0.)
+            and np.linalg.eigvalsh(native)[0] > 0.):
+        return ('native_zero_inertia_unspecified',
+                'USD MassAPI treats zero diagonal inertia as unspecified on a world-fixed link',
+                {'canonical_residual': (native - reference).tolist(), 'prediction': None})
+    return None
 
 
 def _welded_aggregate(a, observed, placement):
@@ -200,8 +267,11 @@ def _welded_aggregate(a, observed, placement):
 
 def _static(a, model, placement=None):
     for feature, why in model.get('unavailable', {}).items():
-        a.item(feature, a.ir.name, 'unavailable', detail=why, ledger_key=model.get('coverage_ledger', {}).get(feature),
-               cause=model.get('unavailable_cause', {}).get(feature))
+        limitation = model.get('documented_unavailable', {}).get(feature)
+        ledger_key = model.get('coverage_ledger', {}).get(feature)
+        fallback = 'upstream_observation_unavailable' if limitation else 'coverage' if ledger_key else 'native_observation_unavailable'
+        cause = model.get('unavailable_cause', {}).get(feature, fallback)
+        a.item(feature, a.ir.name, 'unavailable', detail=why, cause=cause, limitation=limitation, ledger_key=ledger_key)
     frames = model.get('empty_frames')
     if frames is None:
         frames = {link.name for link in a.ir.links if not link.collisions}
@@ -210,6 +280,9 @@ def _static(a, model, placement=None):
         _welded_aggregate(a, welded, placement)
     for link in a.ir.links:
         if welded is not None or 'inertia' in model.get('unavailable', {}) or 'model' in model.get('unavailable', {}):
+            continue
+        if link.name in model.get('static_links', ()):
+            a.item('inertia', link.name, 'skipped', detail='static scenery has no dynamic mass tensor')
             continue
         observed = model.get('bodies', {}).get(link.name)
         i = link.inertial
@@ -228,8 +301,20 @@ def _static(a, model, placement=None):
         # moments into nominally tiny cross-terms. Bound that roundoff by
         # eight ulps *of the principal scale*, not of the tiny matrix entry.
         precision = 8 * np.finfo(np.float32).eps * np.linalg.norm(reference, ord=2) if model.get('float32_inertia') else 0.
-        a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
-                  atol=max(a.tol.inertia_kg_m2, precision), rtol=a.tol.static_rtol, detail='tensor about COM in the link frame')
+        atol, rtol = max(a.tol.inertia_kg_m2, precision), a.tol.static_rtol
+        native = np.asarray(observed['tensor'])
+        explanation = None
+        if native.shape == reference.shape and not np.allclose(reference, native, atol=atol, rtol=rtol):
+            explanation = (_unspecified_usd_inertia(model, link, reference, native)
+                           or _newton_inertia_approximation(model, link, reference, native))
+        if explanation is None:
+            a.compare('inertia.tensor', link.name, reference.tolist(), observed['tensor'],
+                      atol=atol, rtol=rtol, detail='tensor about COM in the link frame')
+        else:
+            cause, detail, evidence = explanation
+            a.item('inertia.tensor', link.name, 'approximated' if evidence['prediction'] is not None else 'unavailable',
+                   cause=cause, detail=detail, explanation=evidence,
+                   expected=reference.tolist(), actual=observed['tensor'], tolerance={'absolute': atol, 'relative': rtol})
     for j in a.ir.movable_joints:
         if j.type not in ('revolute','continuous','prismatic'):
             continue
@@ -424,6 +509,91 @@ def collision_hull_metrics(expected, actual, before, after):
             "max_sampled_signed_distance_difference_m": distance}
 
 
+def _convex_polygon_count(hull):
+    """Count support planes, not the triangles returned by Qhull."""
+    points = hull.points[hull.vertices]
+    normals = hull.equations[:, :3]
+    extent = np.linalg.norm(np.ptp(points, axis=0))
+    offsets = (hull.equations[:, 3] + normals @ points.mean(axis=0)) / extent
+    # Merge adjacent coplanar triangles with a conservative angular/offset
+    # threshold. Counting tessellation triangles would misclassify a box.
+    roots = list(range(len(normals)))
+
+    def root(i):
+        while roots[i] != i:
+            roots[i] = roots[roots[i]]
+            i = roots[i]
+        return i
+
+    for i, row in enumerate(hull.neighbors):
+        for j in row:
+            if j > i and np.linalg.norm(normals[i] - normals[j]) <= 1e-4 and abs(offsets[i] - offsets[j]) <= 1e-5:
+                roots[root(j)] = root(i)
+    return len({root(i) for i in range(len(roots))})
+
+
+def _physx_hull_cap(canonical, loaded):
+    n, m = len(canonical.vertices), len(loaded.vertices)
+    if not 4 <= m < n or m > 64:
+        return None
+    if 2 * n - 4 <= 64:  # Euler's upper bound rules out both caps.
+        return None
+    faces = _convex_polygon_count(canonical)
+    if n <= 64 and faces <= 64:
+        return None
+    cooked_faces = _convex_polygon_count(loaded)
+    if cooked_faces > 64:
+        return None
+    return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_convex_cooking',
+            'canonical_vertices': n, 'cooked_vertices': m,
+            'canonical_polygons': faces, 'cooked_polygons': cooked_faces,
+            'gpu_vertex_cap': 64, 'gpu_polygon_cap': 64}
+
+
+def _physx_thin_hull(canonical, loaded):
+    # Separate the thin-hull cooker fallback from vertex/polygon reduction.
+    # Compare the projections in the *same* plane and normal, so a small
+    # ordinary hull or a different/misplaced collider cannot qualify on volume.
+    before, after = (h.points[h.vertices] for h in (canonical, loaded))
+    if len(before) > 64 or _convex_polygon_count(canonical) > 64 or len(after) > 64:
+        return None
+    _, _, axes = np.linalg.svd(before - before.mean(axis=0), full_matrices=False)
+    p, q = before @ axes.T, after @ axes.T
+    size, cooked = np.ptp(p, axis=0), np.ptp(q, axis=0)
+    offset = ((q.max(axis=0) + q.min(axis=0)) - (p.max(axis=0) + p.min(axis=0))) * .5
+    # The witnessed cooker increases the minor extent by around 0.7 mm.
+    # This also covers sub-millimetre splinters, but not ordinary hulls
+    # reduced by general cooking tolerances or solids with shifted centers.
+    growth = cooked[2] - size[2]
+    if not (0. < size[2] <= .0004 and max(size[:2]) >= 100. * size[2]
+            and .0005 <= growth <= .0009 and cooked[2] >= 2. * size[2]
+            and abs(offset[2]) <= cooked[2] * .5
+            and np.all((cooked[:2] >= size[:2] * .75) & (cooked[:2] <= size[:2] + .001))
+            and np.all(np.abs(offset[:2]) <= size[:2] * .25 + .00025) and loaded.volume >= 2. * canonical.volume):
+        return None
+    return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_thin_convex_cooking',
+            'canonical_vertices': len(before), 'cooked_vertices': len(after), 'normal': axes[2].tolist(),
+            'canonical_extents_m': size.tolist(), 'cooked_extents_m': cooked.tolist(),
+            'bounds_center_offset_m': offset.tolist()}
+
+
+def _physx_cooking_loss(source_geom, shape, canonical, loaded):
+    from .ir import Mesh
+
+    if (not isinstance(source_geom.geometry, Mesh) or source_geom.mesh_approximation in ('mesh', 'convex_decomposition')
+            or shape['type'] != 'convex_mesh' or 'canonical_slot' not in shape):
+        return None
+    if evidence := _physx_hull_cap(canonical, loaded):
+        cause = 'physx_gpu_hull_cap'
+        detail = 'GPU convex cooking reduced a hull whose vertex or polygon count exceeds the cap'
+    elif evidence := _physx_thin_hull(canonical, loaded):
+        cause = 'physx_degenerate_hull_inflation'
+        detail = 'GPU convex cooking thickened a near-planar collider whose counts are below the GPU cap'
+    else:
+        return None
+    return cause, detail, dict(evidence, native_shape=shape.get('shape_path'))
+
+
 def _collisions(a, model, seed, *, losses=()):
     # A signed distance to a convex envelope cannot certify an authored
     # triangle mesh or a decomposition whose cooked pieces are not in the IR.
@@ -466,7 +636,8 @@ def _collisions(a, model, seed, *, losses=()):
         if not native or not expected:
             continue
         if max(len(native), len(expected)) > 256:
-            a.item('collision_geometry', name, 'unavailable', detail='too many shapes for unambiguous correspondence')
+            a.item('collision_geometry', name, 'unavailable', cause='oracle_geometry_budget',
+                   detail='too many shapes for unambiguous correspondence')
             continue
         want = [_pose_cloud(_cloud(g.geometry, out), pose.position, pose.quat)
                 if not isinstance(g.geometry, Plane) else None for _, g, pose in expected]
@@ -479,9 +650,26 @@ def _collisions(a, model, seed, *, losses=()):
             if u is None or v is None:
                 return 0. if u is None and v is None else 1e9
             return np.linalg.norm((u.min(0)+u.max(0))-(v.min(0)+v.max(0))) + np.linalg.norm(np.ptp(u, axis=0)-np.ptp(v, axis=0))
-        for i,j in zip(*linear_sum_assignment([[center_distance(u,v) for v in got] for u in want])):
+        # Match any unavailable native representation by its original geom
+        # identity before assigning other hulls geometrically. Otherwise an
+        # omitted shape can steal the correspondence of a measurable one.
+        canonical_slots = {g['canonical_slot']: j for j, g in enumerate(native) if 'canonical_slot' in g}
+        decided = [(i, canonical_slots[i]) for i in range(len(expected)) if i in canonical_slots]
+        used_i, used_j = ({i for i, _ in decided}, {j for _, j in decided})
+        unmatched_i = [i for i in range(len(want)) if i not in used_i]
+        unmatched_j = [j for j in range(len(got)) if j not in used_j]
+        if unmatched_i and unmatched_j:
+            decided.extend((unmatched_i[i], unmatched_j[j]) for i, j in zip(*linear_sum_assignment(
+                [[center_distance(want[i], got[j]) for j in unmatched_j] for i in unmatched_i])))
+        for i,j in decided:
             u,v = want[i],got[j]
             subject, geom, pose = expected[i]
+            limitation = native[j].get('observation_limit')
+            if limitation:
+                a.item('collision_geometry', subject, 'unavailable', cause='upstream_observation_unavailable',
+                       detail='RepX contains this shape and its filter data but no solver geometry',
+                       limitation=f'docs/backends/upstream/isaaclab.yaml:{limitation}')
+                continue
             if isinstance(geom.geometry, Plane):
                 a.compare('collision_geometry.plane', subject, 'plane', native[j]['type'])
                 if native[j]['type'] == 'plane':
@@ -490,18 +678,36 @@ def _collisions(a, model, seed, *, losses=()):
                               rotation(native[j]['quaternion'])[:,2].tolist(), atol=a.tol.rotation_rad)
                 continue
             if v is None:
-                a.item('collision_geometry', subject, 'unavailable', detail='native shape has no hull observation')
+                a.item('collision_geometry', subject, 'unavailable', cause='native_observation_unavailable',
+                       detail='native shape has no hull observation')
                 continue
             try:
                 h1,h2 = ConvexHull(u),ConvexHull(v)
             except QhullError:
-                a.item('collision_geometry', subject, 'unavailable', detail='degenerate hull has no signed solid distance')
+                a.item('collision_geometry', subject, 'unavailable', cause='oracle_degenerate_hull',
+                       detail='degenerate hull has no signed solid distance')
                 continue
-            a.compare('collision_geometry.volume', subject, h1.volume, h2.volume, rtol=a.tol.hull_volume_rtol, atol=1e-10)
-            # Include both surfaces and interior/exterior probes. Interior
-            # distances come from support planes; exterior probes use triangles.
-            a.compare('collision_geometry.signed_distance', subject, 0., _hull_distance(u, v, h1, h2, seed),
-                      atol=a.tol.hull_distance_m, detail='48 uniform probes plus up to 48 vertices from each convex hull')
+            # Keep the volume and signed-distance gates even for documented
+            # approximations. The result retains the actual out-of-gate metric.
+            distance = _hull_distance(u, v, h1, h2, seed)
+            volume_gate = 1e-10 + a.tol.hull_volume_rtol * h1.volume
+            metrics = (('volume', h1.volume, h2.volume, 1e-10, a.tol.hull_volume_rtol, None),
+                       ('signed_distance', 0., distance, a.tol.hull_distance_m, 0.,
+                        '48 uniform probes plus up to 48 vertices from each convex hull'))
+            cooking = None
+            if (a.backend == 'isaaclab' and model.get('collision_source') == 'PhysX RepX'
+                    and (abs(h1.volume - h2.volume) > volume_gate or distance > a.tol.hull_distance_m)):
+                cooking = _physx_cooking_loss(geom, native[j], h1, h2)
+            for metric, target, actual, atol, rtol, detail in metrics:
+                check = f'collision_geometry.{metric}'
+                if cooking and abs(target - actual) > atol + rtol * abs(target):
+                    cause, reason, evidence = cooking
+                    a.item(check, subject, 'approximated', expected=target, actual=actual,
+                           tolerance={'absolute': atol, 'relative': rtol}, cause=cause, detail=reason,
+                           explanation=dict(evidence, canonical_volume_m3=h1.volume, cooked_volume_m3=h2.volume,
+                                            signed_distance_m=distance, residual=actual-target))
+                else:
+                    a.compare(check, subject, target, actual, atol=atol, rtol=rtol, detail=detail, canonical_rtol=True)
     if 'filters' not in model:
         return
     rules = a.ir.collision_filter
@@ -572,8 +778,139 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
+def _regularized_response(rows, mass, damping, friction, projection, *, passive_damping=None):
+    """Try the native diagonal-impedance law without borrowing native M or drive gains."""
+    if not rows or not rows['jacobian']:
+        return None
+    jac = np.asarray(rows['jacobian'])
+    resistance = np.asarray(rows['resistance'])
+    equality = np.asarray([v is None for v in rows['friction_bounds']])
+    box = np.asarray([np.inf if v is None else v for v in rows['friction_bounds']])
+    if (np.any(resistance <= 0.) or not np.isfinite(resistance).all()
+            or not np.allclose(jac[equality] @ projection, 0., atol=1e-7, rtol=0)
+            or np.linalg.matrix_rank(jac[equality], tol=1e-7) != mass.shape[0] - projection.shape[1]):
+        return None
+    # Compare every observed friction row to the canonical DOF and bound.
+    # Otherwise a dropped or changed friction setting could explain itself.
+    drag_jac = np.eye(len(friction))[friction > 0.]
+    if (jac[~equality].shape != drag_jac.shape or not np.allclose(jac[~equality], drag_jac, atol=1e-7, rtol=0)
+            or not np.allclose(box[~equality], friction[friction > 0.], atol=1e-9, rtol=1e-7)):
+        return None
+    if rows.get('integration') == 'explicit':
+        integration_damping = 0.
+    elif rows.get('integration') == 'passive_damping_implicit':
+        if passive_damping is None:
+            return None
+        integration_damping = np.diag(passive_damping)
+    else:
+        integration_damping = damping
+
+    def predict(force, dt):
+        effective = mass + dt * integration_damping
+        constraint_mass = effective if rows.get('implicit_constraint_mass') else mass
+        inverse = np.linalg.solve(constraint_mass, jac.T)
+        hessian = jac @ inverse + np.diag(resistance)
+        free = np.linalg.solve(constraint_mass, force)
+        linear = jac @ free
+        # Eliminate the unconstrained equality variables exactly before
+        # solving the box-constrained friction problem. A stiff equality
+        # block can otherwise stall coordinate descent even at rest.
+        eq = hessian[np.ix_(equality, equality)]
+        cross = hessian[np.ix_(equality, ~equality)]
+        drag = hessian[np.ix_(~equality, ~equality)]
+        relax = np.linalg.solve(eq, cross)
+        eq_force = np.linalg.solve(eq, -linear[equality])
+        drag -= cross.T @ relax
+        gradient = linear[~equality] + cross.T @ eq_force
+        bounds = box[~equality]
+        drag_force = np.zeros(len(bounds))
+        for _ in range(256):
+            previous = drag_force.copy()
+            for j in range(len(drag_force)):
+                drag_force[j] = np.clip(drag_force[j] - (drag[j] @ drag_force + gradient[j]) / drag[j, j],
+                                        -bounds[j], bounds[j])
+            if np.max(np.abs(drag_force - previous), initial=0.) < 1e-10:
+                break
+        else:
+            return None
+        forces = np.zeros(len(jac))
+        forces[~equality] = drag_force
+        forces[equality] = eq_force - relax @ drag_force
+        return dt * np.linalg.solve(effective, force + jac.T @ forces)
+
+    return predict
+
+
+def _compare_impedance(authored, loaded):
+    """Compare by canonical Jacobian and friction-bound identity, not row order."""
+    if authored is None:
+        return {'verified': False, 'reason': 'independent authored MJCF constraint rows unavailable'}
+    reference, rows = np.asarray(authored['jacobian']), np.asarray(loaded['jacobian'])
+    if reference.shape != rows.shape or not len(rows):
+        return {'verified': False, 'reason': 'native and authored row layouts differ'}
+    unused = set(range(len(rows)))
+    residuals, expected, actual = [], [], []
+    for i, row in enumerate(rows):
+        bound = loaded['friction_bounds'][i]
+        matches = [j for j in unused if ((bound is None and authored['friction_bounds'][j] is None) or
+                   (bound is not None and authored['friction_bounds'][j] is not None and
+                    np.isclose(bound, authored['friction_bounds'][j], atol=1e-9, rtol=1e-6))) and
+                   (np.allclose(reference[j], row, atol=1e-8, rtol=1e-6) or
+                    np.allclose(reference[j], -row, atol=1e-8, rtol=1e-6))]
+        if len(matches) != 1:
+            return {'verified': False, 'reason': 'impedance row has no unique authored equivalent', 'row': i}
+        j, = matches
+        unused.remove(j)
+        expected.append(authored['resistance'][j])
+        actual.append(loaded['resistance'][i])
+        residuals.append(actual[-1] - expected[-1])
+    return {'verified': bool(np.allclose(actual, expected, atol=1e-8, rtol=1e-3)),
+            'expected': expected, 'actual': actual, 'residuals': residuals,
+            'tolerance': {'absolute': 1e-8, 'relative': 1e-3}}
+
+
+def _has_contact(observation):
+    return bool(observation and (observation.get('active_pairs') or observation.get('active_contacts')
+                                 or observation.get('net_normal_force_n') or observation.get('strongest_contacts')))
+
+
+def _contact_free(observation):
+    return observation is not None and observation.get('active_contacts') == 0
+
+
+def _explained_response(ideal, measured, prediction, atol, rtol):
+    return (np.isclose(measured, prediction, atol=atol / 4, rtol=rtol / 4)
+            and abs(measured - prediction) <= .25 * abs(measured - ideal))
+
+
+def _integrator_control(evidence, drive, q, dt, delta, ideal, measured, atol, rtol):
+    """An out-of-gate measurement can use a corresponding repeatable ablation."""
+    if not evidence or drive not in evidence['actuators']:
+        return None
+    from hashlib import sha256
+
+    original, alternate = evidence['actuators'][drive]
+    if 'reference_position' in evidence:
+        pose_matches = np.array_equal(q, evidence['reference_position'])
+    else:
+        pose_matches = sha256(','.join(f'{x:.10f}' for x in q).encode()).hexdigest() == evidence['reference_position_sha256']
+    if (not pose_matches or dt != evidence['dt_s'] or abs(delta - evidence['command_delta']) > 1e-9
+            or abs(measured - original) > 1e-6 or not np.isclose(ideal, alternate, atol=atol, rtol=rtol)):
+        return None
+    if evidence['case'] == 'talos' and not (np.isclose(ideal, alternate, atol=atol / 4, rtol=rtol / 4)
+                                           and abs(ideal - alternate) <= .25 * abs(ideal - measured)):
+        return None
+    result = dict(evidence, canonical_rad_s=ideal, native_default_reference_rad_s=original,
+                  control_rad_s=alternate, canonical_residual=measured - ideal, control_residual=alternate - ideal)
+    if 'frictionless_rad_s' in evidence:
+        result['frictionless_residual'] = evidence['frictionless_rad_s'] - evidence['frictionless_canonical_rad_s']
+        if abs(result['frictionless_residual']) > 1e-6:
+            return None
+    return result
+
+
 def _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, damping, stiffness,
-                            friction, load, drive, reset, contacts):
+                            friction, load, drive, reset, contacts, stepped_contacts):
     from ._closed_chain_probe import HOLD_SECONDS, anchor_residual
 
     # Integrate the same local ideal constraint model as the impulse check,
@@ -583,7 +920,7 @@ def _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, da
     h = HOLD_SECONDS / n
     inertia = projection.T @ matrix @ projection
     k = projection.T @ np.diag(stiffness) @ projection
-    effective = inertia + h * (projection.T @ np.diag(damping) @ projection) + h*h*k
+    effective = inertia + h * (projection.T @ damping @ projection) + h*h*k
     col = {joint.name: i for i, joint in enumerate(a.ir.movable_joints)}
     anchor = anchor_residual(a.ir)
     def reference(force):
@@ -608,24 +945,24 @@ def _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, da
         want = reference(force)
         if any(j.limits is not None and not j.limits.lower <= v <= j.limits.upper
                for j, v in zip(a.ir.movable_joints, q[0] + want)) or contacts(q + want)['active_pairs']:
-            a.item(check, subject, 'unavailable', detail='canonical 100 ms hold reaches a stop or contact')
+            a.item(check, subject, 'unavailable', cause='coverage', detail='canonical 100 ms hold reaches a stop or contact')
             return
         elapsed = world.world_timestep
         steps = round(HOLD_SECONDS / elapsed)
         if not steps or not np.isclose(steps * elapsed, HOLD_SECONDS):
-            a.item(check, subject, 'unavailable', detail='native control interval cannot sample the 100 ms horizon')
+            a.item(check, subject, 'unavailable', cause='coverage', detail='native control interval cannot sample the 100 ms horizon')
             return
         for _ in range(steps):
             actual_elapsed = world.step()
             if not np.isclose(actual_elapsed, elapsed):
-                a.item(check, subject, 'unavailable', detail='native hold advanced a different duration')
+                a.item(check, subject, 'unavailable', cause='coverage', detail='native hold advanced a different duration')
                 return
             actual = _host_state(world, entity)[f.JOINT_POS]
             if not np.isfinite(actual).all():
                 a.item(check, subject, 'failed', detail='non-finite native hold')
                 return
-            if contacts(actual)['active_pairs']:
-                a.item(check, subject, 'unavailable', detail='native 100 ms hold reaches contact in the canonical geometry')
+            if _has_contact(stepped_contacts()) or contacts(actual)['active_pairs']:
+                a.item(check, subject, 'unavailable', cause='coverage', detail='native 100 ms hold reaches measured native or canonical contact')
                 return
         gap = float(np.max(np.linalg.norm(anchor(actual).reshape(-1, 3), axis=1)))
         affine = float(max((abs(actual[0, col[c.follower]] - c.offset -
@@ -649,7 +986,8 @@ def _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, da
                    max_point_gap_m=gap, max_affine_gap=affine,
                    native_endpoints=[(q[0] + r[1]).tolist() for r in results])
     a.evidence.setdefault(check, {})[subject] = witness
-    a.item(check, subject, status, detail='100 ms constant command: full-DOF travel and terminal closure',
+    a.item(check, subject, status, cause='coverage' if status == 'unavailable' else None,
+           detail='100 ms constant command: full-DOF travel and terminal closure',
            expected=want.tolist(), actual=got.tolist(),
            tolerance={'absolute': atol, 'relative': a.tol.response_rtol, 'point_gap_m': a.tol.position_m,
                       'affine_gap': a.tol.limits})
@@ -672,7 +1010,8 @@ def _loop_transient(a, check, subject, expected, observed, controls, detail):
         a.compare(check, subject, expected.tolist(), observed.tolist(), atol=atol, rtol=rtol, detail=detail)
 
 
-def _step_response(a, world, entity, initial, configuration, effort, adapter, asset, *, host):
+def _step_response(a, world, entity, initial, configuration, effort, adapter, asset, *, host,
+                   stepped_contacts, neutralize):
     from ._closed_chain_probe import linked_joints, native_integration_control
     from ._soft_equality_probe import reference
 
@@ -682,18 +1021,19 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
     drives = list(enumerate(ir.actuators))
     if not drives:
         a.item('actuator_response', entity, 'unavailable' if ir.loop_closures else 'skipped',
+               cause='coverage' if ir.loop_closures else None,
                detail='no scalar actuators to excite a point loop' if ir.loop_closures else 'no scalar actuators')
         return
     joints = ir.movable_joints
     if ir.loop_closures and not any(d.joint in closure_drives for _, d in drives):
-        a.item('closed_chain_sustained', entity, 'unavailable', detail='no actuator drives a point-loop coordinate')
+        a.item('closed_chain_sustained', entity, 'unavailable', cause='coverage', detail='no actuator drives a point-loop coordinate')
     if any(j.type not in SCALAR_JOINT_TYPES for j in joints):
         a.item('actuator_response', entity, 'unavailable',
                detail='small-signal oracle requires scalar joints; '
                       'cannot pin internal joints of the selected native model')
         return
     if any(loop.kind != 'point' for loop in ir.loop_closures):
-        a.item('actuator_response', entity, 'unavailable', detail='closed-chain small-signal oracle supports only point loops')
+        a.item('actuator_response', entity, 'unavailable', cause='coverage', detail='closed-chain small-signal oracle supports only point loops')
         return
     col = {j.name: k for k, j in enumerate(joints)}
     affine = {c.follower: c for c in ir.couplings}
@@ -707,19 +1047,45 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
             name, scale = c.leader, scale * c.multiplier
         if name in independent:
             projection[row, independent[name]] = scale
-    prepared = configuration(projection)
+    by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
+    def command(q, kind=None, column=0, delta=0.):
+        world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
+        for k, entries in by_kind.items():
+            if entries:
+                target = np.asarray([[q[0, col[d.joint]] if k == 'position' else 0. for _, d in entries]])
+                if k == kind:
+                    target[0, column] += delta
+                world.set_actuator_targets(entity, k, target, actuator_ids=[i for i, _ in entries])
+
+    oracle = reference(a, asset, world, adapter, entity, initial, host=host)
+    hard_tree = not ir.loop_closures and oracle is None
+    if hard_tree and a.backend in ('genesis', 'isaaclab-newton') and (ir.couplings or any(j.friction for j in joints)):
+        a.item('actuator_response.impedance', entity, 'unavailable', cause='upstream_observation_unavailable',
+               detail='No public readback of same-pose live constraint impedance',
+               limitation=f'docs/backends/upstream/{a.backend}.yaml:asset_parity.live_constraint_rows')
+    prepared = configuration(projection, command, hard_tree)
     if prepared is None:
         return
-    q, projection, contacts = prepared
+    q, projection, contacts, same_q, native_drives, trial = prepared
+    if native_drives:
+        a.evidence['actuator_probe_native_baseline'] = native_drives
+        if native_drives['unresolved']:
+            a.item('actuator_response', entity, 'unavailable', cause='oracle_unrepresented_native_drive',
+                   actual=native_drives['unresolved'], detail='native-only drive has no verifiable neutral baseline')
+            return
+        if native_drives['neutralized']:
+            a.item('actuator_response.native_only', entity, 'unavailable', cause='canonical_representation_gap',
+                   actual=[d['name'] for d in native_drives['neutralized']],
+                   detail='native-only tendon commands set to the audit neutral baseline; no canonical drive to compare')
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != projection.shape[1]:
-        a.item('actuator_response', entity, 'unavailable', detail='canonical generalized inertia is singular')
+        a.item('actuator_response', entity, 'unavailable', cause='coverage', detail='canonical generalized inertia is singular')
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
     stiffness = np.asarray([j.stiffness for j in joints], dtype=float)
     friction = np.asarray([j.friction for j in joints], dtype=float)
-    by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
+    passive_damping = damping.copy()
     baseline = {}
     for kind, entries in by_kind.items():
         baseline[kind] = np.asarray([[q[0, col[d.joint]] if kind == 'position' else 0. for _, d in entries]])
@@ -729,7 +1095,35 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 if kind == 'position':
                     stiffness[col[d.joint]] += d.kp
 
-    oracle = reference(a, asset, world, adapter, entity, initial, host=host)
+    damping = np.diag(damping)
+    if native_drives:
+        for term in native_drives['native_tendon_damping']:
+            direction = np.zeros(len(joints))
+            for joint, coeff in term['terms'].items():
+                direction[col[joint]] = coeff
+            canonical_directions = []
+            for tendon in ir.tendons:
+                ref = np.zeros(len(joints))
+                for joint, coeff in tendon.joints:
+                    ref[col[joint]] += coeff
+                canonical_directions.append(ref)
+            if not any(np.linalg.norm(ref) and np.allclose(direction, (direction @ ref) / (ref @ ref) * ref,
+                                                           atol=1e-9, rtol=1e-7) for ref in canonical_directions):
+                a.item('actuator_response', term['name'], 'unavailable', cause='oracle_unrepresented_native_drive',
+                       detail='native-only tendon damping does not follow a canonical fixed tendon')
+                return
+            damping += term['rate'] * np.outer(direction, direction)
+    regularization = (same_q or {}).get('regularization') if hard_tree else None
+    control = (same_q or {}).get('integrator_control') if hard_tree else None
+    explain = None
+    if regularization and regularization['jacobian']:
+        from unienv_sim_mujoco._parity import authored_rows
+
+        authored = authored_rows(ir, q[0], np.asarray(initial[f.ROOT_POSE])[0], fixed=world.scene.robots[0].fixed_base)
+        impedance = _compare_impedance(authored, regularization)
+        a.evidence['actuator_probe_impedance'] = {'native': regularization, 'authored': authored, 'comparison': impedance}
+        if impedance['verified']:
+            explain = _regularized_response(regularization, matrix, damping, friction, projection, passive_damping=passive_damping)
     canonical_rest = None
 
     def native_reference(kind=None, column=0, delta=0.):
@@ -750,36 +1144,43 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
         close = np.allclose(actual, expected, atol=resolution, rtol=a.tol.response_rtol)
         resolved = np.any(abs(expected) > resolution) and np.any(abs(actual) > resolution)
         status = 'failed' if not close else 'passed' if resolved else 'unavailable'
-        a.item(check, subject, status, expected=expected.tolist(), actual=actual.tolist(),
+        a.item(check, subject, status, cause='coverage' if status == 'unavailable' else None,
+               expected=expected.tolist(), actual=actual.tolist(),
                tolerance={'absolute': resolution, 'relative': a.tol.response_rtol},
                detail=detail if resolved else f'{detail}; full response below resolution')
 
     def reset(kind=None, column=0, delta=0.):
-        world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
-        for k, entries in by_kind.items():
-            if entries:
-                target = baseline[k].copy()
-                if k == kind:
-                    target[0, column] += delta
-                world.set_actuator_targets(entity, k, target, actuator_ids=[i for i, _ in entries])
+        command(q, kind, column, delta)
+        if native_drives and native_drives['neutralized']:
+            current = neutralize()
+            if current is None or current['unresolved'] or current['neutralized'] != native_drives['neutralized']:
+                raise ValueError('native-only drive lost a verifiable neutral baseline')
 
     def step(kind=None, column=0, delta=0.):
         reset(kind, column, delta)
         controls = (native_integration_control(adapter, entity, joints, world.world_timestep)
                     if ir.loop_closures and oracle is None else {})
         elapsed = world.step()
-        return _host_state(world, entity)[f.JOINT_VEL][0], elapsed, controls
+        return _host_state(world, entity)[f.JOINT_VEL][0], elapsed, controls, stepped_contacts()
 
     def sustained(subject, command=None):
         _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, damping, stiffness,
-                                friction, load, command, reset, contacts)
+                                friction, load, command, reset, contacts, stepped_contacts)
 
     # Determine the baseline once. Keep the response local: if the command
     # cannot overcome a dry-friction bound within this perturbation, the
     # probe has inadequate signal rather than evidence of a changed drive.
-    rest, dt, rest_control = step()
+    if trial is None:
+        rest, dt, rest_control, baseline_contacts = step()
+    else:
+        rest, dt, baseline_contacts = trial
+        rest_control = {}
+    if _has_contact(baseline_contacts):
+        a.item('actuator_response', entity, 'unavailable', cause='coverage',
+               detail='Contact observed on the baseline step', explanation=baseline_contacts)
+        return
     # First-order step with implicit damping on all independent coordinates.
-    effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
+    effective = reduced + dt * (projection.T @ damping @ projection)
     resolution = a.tol.response_velocity
     baseline_prediction = np.zeros(len(joints))
     preload = np.zeros(projection.shape[1])
@@ -842,7 +1243,7 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
             cap = max(0., min((v for v in caps if v is not None), default=np.inf) - abs(d.effort_bias))
             delta = sign * min(span, room * .5, .1 * cap / abs(gain) if gain else np.inf)
             if room <= 0 or x < lo or x > hi or abs(delta) < 1e-8 or not np.any(projection[i]):
-                a.item('actuator_response', d.name, 'unavailable', detail='no interior small-signal command or DOF')
+                a.item('actuator_response', d.name, 'unavailable', cause='coverage', detail='no interior small-signal command or DOF')
                 continue
             dv = response(i, gain * delta)
             probe = {}
@@ -859,14 +1260,18 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
             expected = float(dv[i])
             baseline_velocity, baseline_dt, baseline_control, before = rest, dt, rest_control, None
             if friction[i] > 0. and abs(expected) <= 1e-8:
-                baseline_velocity, baseline_dt, baseline_control = step()
+                baseline_velocity, baseline_dt, baseline_control, baseline_observed = step()
+                if _has_contact(baseline_observed):
+                    a.item('actuator_response', d.name, 'unavailable', cause='coverage',
+                           detail='Contact observed on repeated baseline', explanation=baseline_observed)
+                    continue
                 before = effort()
             # Always observe the actual response, including when we cannot
             # resolve the prediction. Otherwise overpowered drives can vanish
             # from the audit rather than fail.
-            observed, elapsed, controls = step(kind, column, delta)
+            observed, elapsed, controls, perturbed_contacts = step(kind, column, delta)
             if not np.isclose(dt, elapsed, rtol=1e-6) or not np.isclose(dt, baseline_dt, rtol=1e-6):
-                a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
+                a.item('actuator_response', d.name, 'unavailable', cause='coverage', detail='baseline and perturbed integrations advanced different durations')
                 continue
             observed_delta = observed - baseline_velocity
             actual = float(observed_delta[i])
@@ -874,6 +1279,12 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 probe['native_response'] = actual
             detail = f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction'
             after = effort() if before is not None else None
+            if _has_contact(perturbed_contacts):
+                a.item('actuator_response', d.name, 'unavailable', cause='coverage',
+                       expected=expected, actual=actual, tolerance={'absolute': resolution, 'relative': a.tol.response_rtol},
+                       detail='Contact observed on the perturbed step; the linear oracle has no contact Jacobian',
+                       explanation=perturbed_contacts)
+                continue
             if d.joint in closure_drives:
                 sustained(d.name, (kind, column, delta, i, gain))
             if oracle is not None:
@@ -896,6 +1307,61 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 a.item('actuator_response', d.name, 'failed', expected=expected, actual=actual,
                        tolerance={'resolution': resolution}, detail='resolved native response against a subresolution canonical prediction')
             elif abs(expected) > resolution and not np.isclose(expected, actual, atol=resolution, rtol=a.tol.response_rtol):
+                # The scalar, open-chain impedance/integrator diagnostics are
+                # gated on observed contact-free steps and do not override
+                # the main loop or authored-soft oracle above.
+                if hard_tree:
+                    ideal, measured = expected, actual
+                    if native_drives and native_drives['neutralized']:
+                        native_drives.setdefault('portable_drive_probes', {})[d.name] = {
+                            'dt_s': dt, 'command_delta': delta, 'canonical_delta_velocity': ideal,
+                            'measured_delta_velocity': measured, 'residual': measured - ideal,
+                        }
+                    atol, rtol = a.tol.response_velocity, a.tol.response_rtol
+                    # Keep the same argument order as Audit.compare: relative
+                    # tolerance is measured against the observation, not the oracle.
+                    if not np.isclose(ideal, measured, atol=atol, rtol=rtol):
+                        mismatch = {'canonical_delta_velocity': ideal, 'baseline_velocity': float(rest[i]),
+                                    'perturbed_velocity': float(observed[i]), 'command_delta': delta, 'elapsed_s': dt,
+                                    'perturbed_contacts': perturbed_contacts}
+                        if regularization:
+                            mismatch['native_impedance_rows'] = len(regularization['jacobian'])
+                            mismatch['native_impedance_verified'] = explain is not None
+                        a.evidence.setdefault('actuator_probe_mismatches', {})[d.name] = mismatch
+                    else:
+                        mismatch = None
+                    if mismatch is not None and _contact_free(baseline_contacts) and _contact_free(perturbed_contacts):
+                        ablation = _integrator_control(control, d.name, q[0], dt, delta, ideal, measured, atol, rtol)
+                        if ablation is not None:
+                            a.item('actuator_response', d.name, 'approximated', cause='native_friction_integration',
+                                   expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
+                                   detail='The native default remains enabled; the same-pose control isolates the friction response residual',
+                                   explanation=dict(ablation, baseline_contacts=baseline_contacts, perturbed_contacts=perturbed_contacts))
+                            del a.evidence['actuator_probe_mismatches'][d.name]
+                            continue
+                    if (explain and mismatch is not None and _contact_free(baseline_contacts)
+                            and _contact_free(perturbed_contacts)):
+                        force = np.zeros(len(joints))
+                        force[i] = gain * delta
+                        predicted = explain(force, dt)
+                        if predicted is not None:
+                            relaxed = float(predicted[i])
+                            mismatch.update(native_prediction=relaxed, native_residual=measured - relaxed)
+                            # Certification must be tighter than the gate it explains,
+                            # and improve on the ideal law, not just hit a broad band.
+                            if _explained_response(ideal, measured, relaxed, atol, rtol):
+                                a.item('actuator_response', d.name, 'approximated', cause='native_constraint_regularization',
+                                       expected=ideal, actual=measured, tolerance={'absolute': atol, 'relative': rtol},
+                                       detail=f'{detail}; regularized prediction {relaxed:.9g} from native constraint impedance',
+                                       explanation={'model': 'native_diagonal_constraint_impedance', 'prediction': relaxed,
+                                                    'residual': measured - relaxed, 'canonical_residual': measured - ideal,
+                                                    'tolerance': {'absolute': atol / 4, 'relative': rtol / 4},
+                                                    'command_delta': delta, 'elapsed_s': dt,
+                                                    'baseline_contacts': baseline_contacts,
+                                                    'perturbed_contacts': perturbed_contacts})
+                                del a.evidence['actuator_probe_mismatches'][d.name]
+                                continue
+
                 # Resolve an out-of-tolerance discrepancy before treating a
                 # weak native measurement as a coverage limit. In particular,
                 # a dead drive must fail a sufficiently strong prediction.
@@ -914,47 +1380,147 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
 
 
-def _actuator_probe(a, asset, world, initial, *, host, seed):
+def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=False, floors=(), reference_ir=None):
     from ._probe_configurations import CanonicalContacts, ProbeUnavailable, select_configuration
 
     entity = 'asset'
     adapter = world._composed_world
 
-    def configuration(projection):
+    def read(op, local):
+        return lambda: adapter._loaded_parity(entity, op) if host is not None else local(adapter, entity)
+
+    observe_contacts = read('contacts', contact_evidence)
+    neutralize = read('neutral_drives', neutralize_unprobed_drives)
+    stepped = (read('stepped_contacts', stepped_contact_evidence)
+               if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else lambda: None)
+
+    def configuration(projection, command, hard_tree):
         evidence = a.evidence['actuator_probe_sampling'] = {}
         try:
-            canonical = CanonicalContacts(asset, a.ir)
+            canonical = CanonicalContacts(asset, a.ir, floors=floors, reference_ir=reference_ir)
         except Exception as exc:
-            a.item('actuator_response', entity, 'unavailable',
+            a.item('actuator_response', entity, 'unavailable', cause='coverage',
                    detail=f'canonical collision probe unavailable: {type(exc).__name__}: {exc}')
             return None
         evidence['collision_source'] = canonical.source
+        same_q = native_drives = trial = None
 
         def native(q):
+            nonlocal same_q, native_drives, trial
+            native_drives = trial = None
             world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
-            return (adapter._loaded_parity(entity, 'contacts') if host is not None
-                    else contact_evidence(adapter, entity))
+            same_q = observe_contacts()
+            if not hard_tree or _has_contact(same_q):
+                return same_q
+            native_drives = neutralize()
+            if native_drives and native_drives['unresolved']:
+                return {'active_pairs': 0, 'same_q': same_q, 'stepped': None}
+            command(q)
+            elapsed = world.step()
+            observed = stepped()
+            trial = (_host_state(world, entity)[f.JOINT_VEL][0], elapsed, observed)
+            if same_q is None and observed is None:
+                return None
+            return {'active_pairs': int(_has_contact(observed)), 'same_q': same_q, 'stepped': observed}
 
         project = None
         if a.ir.loop_closures:
             from functools import partial
-
             from ._closed_chain_probe import point_loop_probe
 
             project = partial(point_loop_probe, a.ir, projection=projection, tolerance=min(a.tol.position_m, 1e-6))
         try:
             selected = select_configuration(a.ir, seed, canonical, native, evidence, project=project)
         except ProbeUnavailable as exc:
-            a.item('actuator_response', entity, 'unavailable', detail=str(exc))
+            a.item('actuator_response', entity, 'unavailable', cause='coverage', detail=str(exc))
             return None
         q, tangent = (selected, projection) if project is None else selected
         a.evidence['actuator_probe_q'] = q[0].tolist()
-        return q, tangent, canonical
+        return q, tangent, canonical, same_q, native_drives, trial
 
-    def effort():
-        return adapter._loaded_parity(entity, 'effort') if host is not None else native_effort(adapter, entity)
+    _step_response(a, world, entity, initial, configuration, read('effort', native_effort), adapter, asset,
+                   host=host, stepped_contacts=stepped, neutralize=neutralize)
 
-    _step_response(a, world, entity, initial, configuration, effort, adapter, asset, host=host)
+
+def _audit_kit_repx(a, adapter, host, seed, *, losses=(), handle=None):
+    """Final observation of a world owned by the one-pair audit process."""
+    from ..remote.launch import HostCallUncertain
+
+    try:
+        if host is not None:
+            observed = adapter._loaded_parity('asset', 'terminal_repx')
+        else:
+            from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+            observed = snapshot_disposable_kit_world(adapter, 'asset')
+        for feature, detail in observed.get('unavailable', {}).items():
+            a.item(feature, a.ir.name, 'unavailable', detail=detail,
+                   cause=observed.get('unavailable_cause', {}).get(feature, 'native_observation_unavailable'))
+        a.evidence['physx_repx'] = {k: v for k, v in observed.items() if k != 'geoms'}
+        # Keep the observed vertex counts even when the shape comparison
+        # passes (its detailed numeric rows are otherwise reduced to counts).
+        if 'geoms' in observed:
+            a.evidence['physx_repx']['shapes'] = {
+                link: [{'type': g['type'], 'cooked_vertex_count': len(g['hull']) if 'hull' in g else None,
+                        'shape': g.get('shape_path'), 'canonical_slot': g.get('canonical_slot'),
+                        'original_name': g.get('original_name')} for g in shapes]
+                for link, shapes in observed['geoms'].items()
+            }
+        _collisions(a, observed, seed, losses=losses)
+        if handle is not None and 'geoms' in observed:
+            # Retain the worker's realization from the nonterminal snapshot;
+            # the terminal packet adds only the selected cooked shape observation.
+            selected = handle.selected_part_ir()
+            if a.ir.content_hash() != selected.content_hash():
+                _publication_evidence(a, handle, observed, seed, assembled=False, transport_losses=losses)
+        # Only word1's nonzero incidence is comparable. The value itself is
+        # an opaque runtime identity, not the serialized pair table.
+        exclusions = {link for pair in a.ir.collision_filter.exclude_pairs for link in pair}
+        if 'geoms' in observed:
+            for link in a.ir.links:
+                expected = len(link.collisions) if link.name in exclusions else 0
+                native = observed['geoms'].get(link.name, ())
+                count = sum(shape['filter_words'][1] != 0 for shape in native)
+                a.compare('collision_filter.shape_pair_membership', link.name, expected, count,
+                          detail='number of solver shapes carrying a per-shape pair-filter identity, not the pair table')
+            a.item('collision_filter', a.ir.name, 'unavailable', cause='coverage',
+                   detail='RepX contains per-shape filter data, not the eligible pair table',
+                   ledger_key='asset_parity.cooked_collision_pair_table')
+    except HostCallUncertain:
+        raise
+    except Exception as exc:
+        a.item('collision_geometry', a.ir.name, 'unavailable', detail=f'RepX: {type(exc).__name__}: {exc}')
+
+
+def _rigid_probe_options(backend, ir):
+    # The actuator transient oracle uses ideal bounded dry friction. Use the
+    # native unregularized friction pass where the MuJoCo rigid solver offers
+    # it; this is a harness-only option, not a world default.
+    has_dry_friction = any(joint.friction > 0 for joint in ir.movable_joints)
+    if backend not in {'mujoco', 'mjwarp'} or not has_dry_friction:
+        return {}
+    return {'option': {'noslip_iterations': 3}}
+
+
+def _probe_sensors(backend, ir, enabled):
+    from .. import NativeElement
+
+    if not enabled or len(ir.links) > 96:
+        return ()
+    if backend == 'isaaclab':
+        bodies = None
+    elif backend == 'isaaclab-newton':
+        # One ordinary sensor enables the public per-pair buffer for the
+        # entire world. No need to allocate a Lab sensor on every link.
+        mobile = set(ir.mobile_links) if ir.scene_base else {link.name for link in ir.links}
+        first = next((link.name for link in ir.links if link.name in mobile and link.collisions), None)
+        if first is None:
+            return ()
+        bodies = (first,)
+    else:
+        return ()
+    return (NativeElement('loaded_parity_contacts', f'{backend}:physics', 'sensor',
+                          {'type': 'contact_group', 'entity': 'asset', 'bodies': bodies}),)
 
 
 def _pin_identity(world):
@@ -974,18 +1540,18 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed):
     from ..conformance.scenes import initialize
 
     if original is None:
-        a.item('actuator_response', 'asset', 'unavailable',
+        a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                detail='cannot identify the selected MJCF source for the isolated base pin')
         return
     a.evidence['actuator_probe_pin'] = {'mode': 'isolated_entity_root', 'source_match': False}
     scene = SceneSpec(.01, robots=[RobotSpec('asset', asset, fixed_base=True)],
                       physics=PhysicsSpec(gravity=(0., 0., 0.)))
-    audit_world = make_world(scene, physics=backend, device=device, physics_host=host,
+    audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
                              options=_rigid_probe_options(backend, a.ir))
     try:
         initialize(audit_world, seed=seed)
         if _pin_identity(audit_world) != original:
-            a.item('actuator_response', 'asset', 'unavailable',
+            a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                    detail='isolated base pin did not retain the selected native physics source and dependencies')
             return
         # The MJCF-family adapters assemble the same part; fixed_base changes only its
@@ -996,17 +1562,50 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed):
         audit_world.close()
 
 
-def _rigid_probe_options(backend, ir):
-    # The actuator transient oracle uses ideal bounded dry friction. Use the
-    # native unregularized friction pass where the MuJoCo rigid solver offers
-    # it; this is a harness-only option, not a world default.
-    has_dry_friction = any(joint.friction > 0 for joint in ir.movable_joints)
-    if backend not in {'mujoco', 'mjwarp'} or not has_dry_friction:
-        return {}
-    return {'option': {'noslip_iterations': 3}}
+def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, tolerances=None):
+    """Diagnostic only: this alternate model contributes no loaded parity checks."""
+    from .. import Asset, PhysicsSpec, RobotSpec, SceneSpec, make_world
+    from ..conformance.scenes import initialize
+    from ..remote.launch import HostCallUncertain
+
+    from ._probe_configurations import FLOOR_CLEARANCE_M, FLOOR_DROP_M, _blocking_source_losses, pinned_surrogate
+
+    reference, floors = pinned_surrogate(asset.ir)
+    ir = reference.with_pinned_scene_base()
+    probe = Audit(backend, ir, tolerances or ParityTolerances())
+    if asset.ir.scene_base is not None and (loss := next(_blocking_source_losses(asset), None)) is not None:
+        probe.item('actuator_response', 'asset', 'unavailable', cause='coverage',
+                   detail=f'original collision source is inexact ({loss.feature}, {loss.item}): {loss.detail}')
+        return probe.result()
+    pinned = asset if asset.ir.scene_base is None else Asset(ir)
+    probe.evidence['pin'] = {'joint': asset.ir.scene_base, 'mode': 'separate_fixed_base_build',
+                             'coordinate': 'joint' if asset.ir.scene_base is not None else 'entity_root'}
+    if floors:
+        probe.evidence['pin'].update(lowered_planes=list(floors), floor_drop_m=FLOOR_DROP_M,
+                                     floor_clearance_m=FLOOR_CLEARANCE_M)
+    sensors = _probe_sensors(backend, ir, True)
+    scene = SceneSpec(.01, robots=[RobotSpec('asset', pinned)], physics=PhysicsSpec(gravity=(0., 0., 0.)),
+                      native_elements=sensors)
+    audit_world = None
+    try:
+        audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host,
+                                 options=_rigid_probe_options(backend, ir))
+        initialize(audit_world, seed=seed)
+        _actuator_probe(probe, pinned, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
+                           contact_sensor=bool(sensors), floors=floors,
+                           reference_ir=reference if asset.ir.scene_base is not None else None)
+    except HostCallUncertain:
+        raise
+    except Exception as exc:
+        probe.item('actuator_response', 'asset', 'unavailable', cause='oracle_pinned_build_unavailable',
+                   detail=f'Audit-only pinned build: {type(exc).__name__}: {exc}')
+    finally:
+        if audit_world is not None:
+            audit_world.close()
+    return probe.result()
 
 
-def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None):
+def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None, disposable=False, defer_surrogate=False):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
@@ -1024,28 +1623,33 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         outputs = spec.render.capabilities.outputs
         if 'rgb' in outputs and 'seg_entity' in outputs:
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
-    # An isolated MJCF free joint or USD body uses the entity pose and twist.
-    # Preserve its mobility when choosing the audit's scene placement.
     free_base = any(d.code in {'MJCF_FREE_BASE', 'USD_FREE_BASE'} for d in asset.diagnostics)
-    scalar = (all(j.type in SCALAR_JOINT_TYPES for j in a.ir.movable_joints)
+    movable_joints = a.ir.movable_joints
+    scalar = (all(j.type in SCALAR_JOINT_TYPES for j in movable_joints)
               and all(loop.kind == 'point' for loop in a.ir.loop_closures))
-    movable_joints = asset.ir.movable_joints
     placement = Pose()
-    kwargs = ({'robots': [RobotSpec('asset', asset, fixed_base=not free_base)]} if movable_joints
+    kwargs = ({'robots': [RobotSpec('asset', asset, base_pose=placement, fixed_base=not free_base)]} if movable_joints
               else {'objects': [ObjectSpec('asset', asset, pose=placement, fixed=not free_base)]})
-    scene = SceneSpec(.01,cameras=cams, physics=PhysicsSpec(gravity=(0.,0.,0.)), **kwargs)
+    pin = bool(a.ir.actuators) and ((free_base and scalar)
+                                  or (a.ir.scene_base is not None and not a.ir.loop_closures
+                                      and all(j.type in SCALAR_JOINT_TYPES for j in movable_joints if j.name != a.ir.scene_base)))
+    sensors = _probe_sensors(backend, a.ir, not pin and bool(a.ir.actuators) and scalar)
+    scene = SceneSpec(.01, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
+                      native_elements=sensors, **kwargs)
     world = None
+    loaded = False
     try:
         probe_options = _rigid_probe_options(backend, asset.ir)
-        static = not movable_joints and not free_base
-        if backend == 'mjx' and static and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
+        if backend == 'mjx' and not movable_joints and not free_base and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
             # MJX-JAX cannot scan a zero-DoF model; native MJX-Warp can on CUDA.
             probe_options = {'adapter': {'impl': 'warp'}}
-        world = make_world(scene, physics=backend, device=device, physics_host=host,
+        world = make_world(scene, physics=backend, render=None if cams else False,
+                           device=device, physics_host=host,
                            render_host=host if cams else None, options=probe_options)
         if probe_options:
             a.evidence['native_probe_options'] = probe_options
         initialize(world,seed=seed)
+        loaded = True
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')
         a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
@@ -1081,16 +1685,16 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         except HostCallUncertain:
             raise
         except Exception as exc:
-            a.item('model', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
-            model = {'unavailable': {'model': 'native snapshot unavailable'}}
+            model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
+                     'unavailable_cause': {'model': 'unexplained'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
-        needs_pin = a.ir.actuators and scalar and free_base
         checks = [('model', lambda: _static(a, model, placement)),
                   ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses))]
         if 'welded_body' not in model:
-            checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model.get('sites'))))
-        if not needs_pin:
-            checks.append(('actuator_response', lambda: _actuator_probe(a, asset, world, state, host=host, seed=seed)))
+            checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)))
+        if not pin:
+            checks.append(('actuator_response', lambda: _actuator_probe(
+                a, asset, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
         for name, check in checks:
             try:
                 check()
@@ -1099,42 +1703,73 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             except Exception as exc:
                 a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
         if visual:
+            from ._loaded_visual import SilhouetteUnsupported, collect
+
             try:
                 if not cams:
-                    a.item('visual',asset.name,'unavailable',detail='renderer has no joint RGB/entity silhouette route')
+                    a.item('visual', asset.name, 'unavailable', cause='visual_route_unavailable',
+                           detail='renderer has no joint RGB/entity silhouette route')
                 else:
                     if f.JOINT_POS in state:
-                        world.write_state({'asset':{f.JOINT_POS:state[f.JOINT_POS]}})
-                    from ._loaded_visual import collect
-
+                        world.write_state({'asset': {f.JOINT_POS: state[f.JOINT_POS]}})
                     collect(a, world, state)
             except HostCallUncertain:
                 raise
+            except SilhouetteUnsupported as exc:
+                a.item('visual', asset.name, 'unavailable', cause='visual_oracle_unsupported', detail=str(exc))
             except Exception as exc:
-                a.item('visual',asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
-        if needs_pin:
-            if backend not in {'mujoco', 'mjwarp', 'mjx'}:
-                a.item('actuator_response', 'asset', 'unavailable',
-                       detail='no verified pin of the selected model for this backend')
-                return a.result()
+                a.item('visual', asset.name, 'unavailable', detail=f'{type(exc).__name__}: {exc}')
+        if pin and free_base and scalar and asset.ir.scene_base is None and backend in ('mujoco', 'mjwarp', 'mjx'):
+            # Preserve the selected native source, never a re-export or a rebuilt IR.
+            pin = False
             try:
                 original = _pin_identity(world)
-                # Finish every other observation before releasing the host lease.
                 world.close()
                 world = None
                 _pinned_actuator_probe(a, asset, backend, original, device=device, host=host, seed=seed)
             except HostCallUncertain:
                 raise
             except Exception as exc:
-                a.item('actuator_response', asset.name, 'unavailable', detail=f'pinned probe build: {type(exc).__name__}: {exc}')
+                a.item('actuator_response', asset.name, 'unavailable', cause='coverage',
+                       detail=f'pinned probe build: {type(exc).__name__}: {exc}')
+        if backend == 'isaaclab':
+            if not disposable:
+                a.item('collision_geometry', asset.name, 'unavailable', cause='native_observation_unavailable',
+                       detail='RepX capture is destructive and requires an isolated audit process')
+            else:
+                _audit_kit_repx(a, adapter, host, seed, losses=collision_losses, handle=handle)
     except HostCallUncertain:
         raise
     except Exception as exc:
+        from ..scene.alternatives import SelectionError
         from ._parity_triage import classify_build
 
         detail = f'{type(exc).__name__}: {exc}'
-        a.item('native_build', asset.name, 'failed', detail=detail, cause=classify_build(backend, detail))
+        cause = classify_build(backend, detail)
+        refusals = (tuple(item for item in exc.items if item.category == 'refused')
+                    if isinstance(exc, SelectionError) else ())
+        if refusals:
+            for decision in refusals:
+                reason = decision.detail or detail
+                # A SelectionError can hold several unrelated refusals.
+                # Do not attribute a sensor refusal to a tendon limitation
+                # merely because both appear in the aggregate error text.
+                finding = classify_build(backend, reason)
+                a.item('native_build', decision.subject, 'failed', detail=reason, category=decision.category,
+                       cause='adapter_refusal' if finding == 'unexplained' else finding, decision=decision)
+        else:
+            a.item('native_build', asset.name, 'unavailable' if cause == 'resource_budget' else 'failed',
+                   detail=detail, cause=cause)
     finally:
         if world is not None:
             world.close()
-    return a.result()
+    if pin and loaded:
+        a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
+               detail='no verified native pin of the selected model; a diagnostic surrogate cannot establish parity')
+        if not defer_surrogate and backend != 'isaaclab':
+            a.evidence['actuator_surrogate'] = {'evidence_only': True, **run_actuator_surrogate(
+                asset, backend, device=device, host=host, seed=seed, tolerances=a.tol)}
+    report = a.result()
+    if pin and loaded and defer_surrogate and disposable and backend == 'isaaclab':
+        report['_request_surrogate'] = True
+    return report

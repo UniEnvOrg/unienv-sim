@@ -180,10 +180,10 @@ corpus's generated MJCF and USD in their native readers. Each selected
 physics backend also runs loaded parity against the canonical IR for the
 bundled box, arm and free base, the hosted fixture, and any checked-in asset
 manifests. A mismatch, failed load, or undocumented missing observation fails
-that backend's check. If every unavailable observation in an incomplete result
-is a coverage gap explicitly keyed to that backend's upstream ledger, the
-nightly summary lists it as documented incomplete without failing the job.
-The raw parity report remains incomplete. Nightly runs each
+that backend's check. A report can mark an observation unavailable with a
+reference to that backend's upstream ledger. Nightly verifies all of those
+references before accepting `passed_with_documented_gaps`, and does not count it
+as a measured pass. Nightly runs each
 loaded-parity job in the configured backend interpreter. Use `--asset-package` and `--corpus-source`
 to include other local assets.
 The explicit pairing list exercises in-use split combinations by projecting a
