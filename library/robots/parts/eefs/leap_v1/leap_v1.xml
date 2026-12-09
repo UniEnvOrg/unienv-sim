@@ -68,11 +68,11 @@
     <mesh name="leap1_base" file="assets/base.obj" />
     <mesh name="leap1_proximal" file="assets/proximal.obj" />
     <mesh name="leap1_medial" file="assets/medial.obj" />
-    <mesh name="leap1_distal" file="assets/distal.obj" />
+    <mesh name="leap1_distal" file="assets/distal_body.obj" />
     <mesh name="leap1_tip" file="assets/tip.obj" />
     <mesh name="leap1_thumb_base" file="assets/thumb_base.obj" />
     <mesh name="leap1_thumb_proximal" file="assets/thumb_proximal.obj" />
-    <mesh name="leap1_thumb_distal" file="assets/thumb_distal.obj" />
+    <mesh name="leap1_thumb_distal" file="assets/thumb_distal_body.obj" />
     <mesh name="leap1_thumb_tip" file="assets/thumb_tip.obj" />
   <include file="pbr-materials.xml" /></asset>
   <worldbody>
