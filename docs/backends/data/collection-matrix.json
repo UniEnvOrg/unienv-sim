@@ -1329,80 +1329,100 @@
         },
         "realization": "verbatim",
         "pad_centers_mm": [
-          93.1615170706401,
-          73.85192518294082,
-          52.32656688788155,
-          29.399001064006253,
-          8.841503754016317,
-          93.08638772353736
+          93.16151872157563,
+          73.85187136106676,
+          52.326462926051505,
+          29.39893038611644,
+          8.840773118018962,
+          93.08634436322774
         ],
-        "worst_pad_symmetry_mm": 0.03222015904142172,
-        "worst_closure_mm": 0.1433718354136444,
+        "worst_pad_symmetry_mm": 0.03197174834832839,
+        "worst_closure_mm": 0.1436777709182873,
         "loaded_grasp": {
           "mass_g": 20,
           "pad_forces_n": [
-            45.70508575439453,
-            45.708106994628906
+            45.70561218261719,
+            45.70865249633789
           ],
-          "displacement_mm": 10.328685566467625,
-          "settled_slip_mm": 0.49862696323543787,
-          "closure_gap_mm": 0.26888009281971265
+          "displacement_mm": 10.333458868141609,
+          "settled_slip_mm": 0.49999362090602517,
+          "closure_gap_mm": 0.2695646793766524
         },
         "closed_pad_centres_delta_from_mujoco_mm": 0.0,
         "g7": {
           "assembly": {
             "status": "passed",
             "items": 0,
-            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 8
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
             },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
-            "admissibility": {
-              "status": "admissible",
-              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
             "transient_oracle": {
-              "mode": "canonical_mjcf_soft_equality",
-              "mujoco_version": "4.1.0",
-              "integrator": "mjINT_IMPLICITFAST",
-              "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 3.5872406572989846e-09,
-              "construction": "plain_mujoco_pinned_files"
-            }
+              "mode": "canonical_mjcf_soft_equality"
+            },
+            "device": "CPU",
+            "terminal_gap": {
+              "point_um": 5.55507961155043,
+              "affine_urad": 0.029802322387695312
+            },
+            "admissibility": {
+              "status": "admissible"
+            },
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+              },
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
+              }
+            },
+            "source_key": "*"
           },
           "hand": {
             "status": "passed",
             "items": 0,
-            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 1
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
             },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
-            "admissibility": {
-              "status": "admissible",
-              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
             "transient_oracle": {
-              "mode": "canonical_mjcf_soft_equality",
-              "mujoco_version": "4.1.0",
-              "integrator": "mjINT_IMPLICITFAST",
-              "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 3.087813532642869e-09,
-              "construction": "plain_mujoco_pinned_files"
-            }
+              "mode": "canonical_mjcf_soft_equality"
+            },
+            "device": "CPU",
+            "terminal_gap": {
+              "point_um": 5.395316327733112,
+              "affine_urad": 0.5960464477539062
+            },
+            "admissibility": {
+              "status": "admissible"
+            },
+            "source_key": "*"
           }
         },
         "unloaded_anchor_tolerance_mm": 0.1,
@@ -1415,28 +1435,36 @@
           "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
           "full": {
             "pad_centers_mm": [
-              93.1615170706401,
-              73.85192518294082,
-              52.32656688788155,
-              29.399001064006253,
-              8.841503754016317,
-              93.08638772353736
+              93.16151872157563,
+              73.85187136106676,
+              52.326462926051505,
+              29.39893038611644,
+              8.840773118018962,
+              93.08634436322774
             ],
-            "worst_pad_symmetry_mm": 0.03222015904142172,
-            "worst_closure_mm": 0.1433718354136444
+            "worst_pad_symmetry_mm": 0.03197174834832839,
+            "worst_closure_mm": 0.1436777709182873
           },
           "masked": {
             "pad_centers_mm": [
-              93.1615170706401,
-              73.85192518294082,
-              52.32656688788155,
-              29.399001064006253,
-              8.841503754016317,
-              93.08638772353736
+              93.16151872157563,
+              73.85187136106676,
+              52.326462926051505,
+              29.39893038611644,
+              8.840773118018962,
+              93.08634436322774
             ],
-            "worst_pad_symmetry_mm": 0.03222015904142172,
-            "worst_closure_mm": 0.1433718354136444
+            "worst_pad_symmetry_mm": 0.03197174834832839,
+            "worst_closure_mm": 0.1436777709182873
           }
+        },
+        "package": {
+          "id": "robots/assembled/fr3__robotiq_2f85",
+          "version": "0.1.0",
+          "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
+        },
+        "runtime": {
+          "device": "CPU"
         }
       }
     },
@@ -1511,56 +1539,76 @@
           "assembly": {
             "status": "passed",
             "items": 0,
-            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 8
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
             },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
-            "admissibility": {
-              "status": "admissible",
-              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.0020000000949949026,
+              "native_subtimestep_s": 0.0020000000949949026
             },
             "transient_oracle": {
-              "mode": "canonical_mjcf_soft_equality",
-              "mujoco_version": "4.1.0",
-              "integrator": "mjINT_IMPLICITFAST",
-              "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 5.741232166256438e-05,
-              "construction": "plain_mujoco_pinned_files"
-            }
+              "mode": "canonical_mjcf_soft_equality"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 5.525912016122825,
+              "affine_urad": 0.029802322387695312
+            },
+            "admissibility": {
+              "status": "admissible"
+            },
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+              },
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
+              }
+            },
+            "source_key": "*"
           },
           "hand": {
             "status": "passed",
             "items": 0,
-            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 1
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
             },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
-            "admissibility": {
-              "status": "admissible",
-              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.0020000000949949026,
+              "native_subtimestep_s": 0.0020000000949949026
             },
             "transient_oracle": {
-              "mode": "canonical_mjcf_soft_equality",
-              "mujoco_version": "4.1.0",
-              "integrator": "mjINT_IMPLICITFAST",
-              "timestep_s": 0.002,
-              "maximum_absolute_velocity_error_rad_s": 1.3068821889831994e-05,
-              "construction": "plain_mujoco_pinned_files"
-            }
+              "mode": "canonical_mjcf_soft_equality"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 5.390244401188615,
+              "affine_urad": 0.5662441253662109
+            },
+            "admissibility": {
+              "status": "admissible"
+            },
+            "source_key": "*"
           }
         },
         "unloaded_anchor_tolerance_mm": 0.1,
@@ -1600,8 +1648,8 @@
     },
     "mjx": {
       "status": "pass",
-      "rung": "approximated",
-      "variant": "4.1.0 (JAX); mjx",
+      "rung": "exact",
+      "variant": null,
       "tuning": {
         "control_dt_s": 0.02,
         "hold_s_per_target": 0.7,
@@ -1613,34 +1661,21 @@
           1.0,
           -1.0
         ],
-        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture"
+        "gravity": "off for unloaded travel"
       },
       "attempts": [
         {
-          "remedy": "54-direction inscribed support hull",
-          "variant": "coarse hull",
+          "remedy": "Load canonical Menagerie collision meshes unchanged",
+          "variant": "*",
           "params": {
-            "axis_directions": 6,
-            "fibonacci_directions": 48
+            "mjx_implementation": "jax"
           },
-          "result": "Hull did not meet the proposed bound; stopped the obsolete acceptance run",
+          "result": "B7 travel, symmetry, loop-anchor and full/masked reset checks pass.",
           "evidence": {
-            "worst_directed_distance_mm": 4.96,
-            "worst_volume_loss_pct": 6.41
-          }
-        },
-        {
-          "remedy": "Refine the inscribed hull at its worst source vertex until certified",
-          "variant": "mjx",
-          "params": {
-            "max_vertex_distance_mm": 0.75,
-            "min_volume_ratio": 0.96
-          },
-          "result": "B7 travel, symmetry and both loop anchors pass; removal of the selected variant loop refuses on a fresh build and warns on compatible replay",
-          "evidence": {
-            "six_meshes": true,
-            "worst_directed_distance_mm": 0.69895,
-            "worst_volume_loss_pct": 2.4013
+            "closed_pad_centres_mm": 8.86656158512927,
+            "masked_reset_closed_pad_centres_mm": 8.866498046835002,
+            "worst_pad_symmetry_mm": 0.027998248605626858,
+            "worst_closure_mm": 0.14387490821879287
           }
         }
       ],
@@ -1654,114 +1689,184 @@
         "symmetry_tolerance_mm": 0.5,
         "anchor_tolerance_mm": 0.7,
         "realization": "verbatim",
-        "variant": "mjx (strict=false)",
         "pad_centers_mm": [
-          93.16155098600298,
-          73.85132126947592,
-          52.3259665661939,
-          29.39831941662434,
-          8.867233070981959,
-          93.0800987339814
+          93.16154220392932,
+          73.85120123301672,
+          52.3258655034866,
+          29.398214334049523,
+          8.86656158512927,
+          93.08005970802088
         ],
-        "worst_pad_symmetry_mm": 0.03246762509473607,
-        "worst_closure_mm": 0.14455744962490283,
-        "closed_pad_centres_delta_from_mujoco_mm": 0.025729316965641402,
+        "worst_pad_symmetry_mm": 0.027998248605626858,
+        "worst_closure_mm": 0.14387490821879287,
+        "closed_pad_centres_delta_from_mujoco_mm": 0.025788467110308133,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "unverified_closed_chain_transient"
-            ],
+            "status": "passed",
+            "items": 0,
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 7,
-              "unavailable": 1
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
             },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
-            "matched_control": {
-              "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
-            },
-            "admissibility": {
-              "status": "blocked",
-              "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.0020000000949949026,
+              "native_subtimestep_s": 0.0020000000949949026
             },
             "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "changed collision representation; not a matched canonical native reference"
+              "mode": "canonical_mjcf_soft_equality"
             },
-            "exact_canonical_probe": {
-              "status": "passed",
-              "route": "unchanged canonical source (scratch selection; no resource edits)",
-              "runtime": "MuJoCo MJX-JAX on CUDA",
-              "elapsed_s": 297.67,
-              "peak_rss_kib": 8672372,
-              "peak_gpu_mib": 1248,
-              "max_point_gap_um": 5.800273455039967,
-              "max_affine_gap_urad": 0.029802322387695312,
-              "maximum_absolute_velocity_error_rad_s": 0.014179720540875247,
-              "oracle_mode": "canonical_mjcf_soft_equality",
-              "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row.",
-              "fixture": "Mount-face recipe"
-            }
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 5.798434857323492,
+              "affine_urad": 0.0
+            },
+            "admissibility": {
+              "status": "admissible"
+            },
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+              },
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
+              }
+            },
+            "before_canonical_mjx": {
+              "status": "incomplete",
+              "items": 1,
+              "causes": [
+                "unverified_closed_chain_transient"
+              ],
+              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+              "actuator_response": {
+                "passed": 7,
+                "unavailable": 1
+              },
+              "passive_spring_preload": {
+                "passed": 1
+              },
+              "closed_chain_sustained": {
+                "passed": 2
+              },
+              "matched_control": {
+                "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
+              },
+              "admissibility": {
+                "status": "blocked",
+                "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
+              },
+              "transient_oracle": {
+                "mode": "hard_tangent",
+                "reason": "changed collision representation; not a matched canonical native reference"
+              },
+              "exact_canonical_probe": {
+                "status": "passed",
+                "route": "unchanged canonical source (scratch selection; no resource edits)",
+                "runtime": "MuJoCo MJX-JAX on CUDA",
+                "elapsed_s": 297.67,
+                "peak_rss_kib": 8672372,
+                "peak_gpu_mib": 1248,
+                "max_point_gap_um": 5.800273455039967,
+                "max_affine_gap_urad": 0.029802322387695312,
+                "maximum_absolute_velocity_error_rad_s": 0.014179720540875247,
+                "oracle_mode": "canonical_mjcf_soft_equality",
+                "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row.",
+                "fixture": "Mount-face recipe"
+              }
+            },
+            "source_key": "*"
           },
           "hand": {
-            "status": "incomplete",
-            "items": 2,
-            "causes": [
-              "unverified_closed_chain_transient"
-            ],
+            "status": "passed",
+            "items": 0,
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "unavailable": 1
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
             },
-            "passive_spring_preload": {
-              "unavailable": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
-            "matched_control": {
-              "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
-              "fingers_actuator": "RK4 only, with authored equality solref and solimp"
-            },
-            "admissibility": {
-              "status": "blocked",
-              "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.0020000000949949026,
+              "native_subtimestep_s": 0.0020000000949949026
             },
             "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "changed collision representation; not a matched canonical native reference"
+              "mode": "canonical_mjcf_soft_equality"
             },
-            "exact_canonical_probe": {
-              "status": "passed",
-              "route": "unchanged canonical source (scratch selection; no resource edits)",
-              "runtime": "MuJoCo MJX-JAX on CUDA",
-              "elapsed_s": 86.28999999999999,
-              "peak_rss_kib": 4526200,
-              "peak_gpu_mib": 1228,
-              "max_point_gap_um": 5.192651179511876,
-              "max_affine_gap_urad": 0.5960464477539062,
-              "maximum_absolute_velocity_error_rad_s": 0.014204339775662614,
-              "oracle_mode": "canonical_mjcf_soft_equality",
-              "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row.",
-              "fixture": "Mount-face interface"
-            }
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 5.191920523889215,
+              "affine_urad": 0.5960464477539062
+            },
+            "admissibility": {
+              "status": "admissible"
+            },
+            "before_canonical_mjx": {
+              "status": "incomplete",
+              "items": 2,
+              "causes": [
+                "unverified_closed_chain_transient"
+              ],
+              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+              "actuator_response": {
+                "unavailable": 1
+              },
+              "passive_spring_preload": {
+                "unavailable": 1
+              },
+              "closed_chain_sustained": {
+                "passed": 2
+              },
+              "matched_control": {
+                "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
+                "fingers_actuator": "RK4 only, with authored equality solref and solimp"
+              },
+              "admissibility": {
+                "status": "blocked",
+                "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
+              },
+              "transient_oracle": {
+                "mode": "hard_tangent",
+                "reason": "changed collision representation; not a matched canonical native reference"
+              },
+              "exact_canonical_probe": {
+                "status": "passed",
+                "route": "unchanged canonical source (scratch selection; no resource edits)",
+                "runtime": "MuJoCo MJX-JAX on CUDA",
+                "elapsed_s": 86.28999999999999,
+                "peak_rss_kib": 4526200,
+                "peak_gpu_mib": 1228,
+                "max_point_gap_um": 5.192651179511876,
+                "max_affine_gap_urad": 0.5960464477539062,
+                "maximum_absolute_velocity_error_rad_s": 0.014204339775662614,
+                "oracle_mode": "canonical_mjcf_soft_equality",
+                "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row.",
+                "fixture": "Mount-face interface"
+              }
+            },
+            "source_key": "*"
           }
         },
         "scene_option_losses": {
           "cone": "elliptic → pyramidal",
           "impratio": "10 → 1"
         },
-        "closure_guard": {
-          "fresh": "CompositionMismatch names missing left_four_bar",
-          "compatible_replay": "warns that physics differs; selects the same source"
-        },
+        "closure_guard": "A scratch-only alternate lacking left_four_bar is refused on fresh build and warns on compatible replay.",
         "post_reset": {
           "num_envs": 2,
           "mask": [
@@ -1771,28 +1876,114 @@
           "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
           "full": {
             "pad_centers_mm": [
-              93.16154588566125,
-              73.85135001157673,
-              52.32597940511444,
-              29.398288999963945,
-              8.86714533231885,
-              93.0800889321853
+              93.16154220392932,
+              73.85120123301672,
+              52.3258655034866,
+              29.398214334049523,
+              8.86656158512927,
+              93.08005970802088
             ],
-            "worst_pad_symmetry_mm": 0.02816707830753906,
-            "worst_closure_mm": 0.14355552500430022
+            "worst_pad_symmetry_mm": 0.027998248605626858,
+            "worst_closure_mm": 0.14387490821879287
           },
           "masked": {
             "pad_centers_mm": [
-              93.16154588566125,
-              73.85131355288144,
-              52.325978267581256,
-              29.39837024920979,
-              8.867390997013485,
-              93.0800819607368
+              93.16154220392932,
+              73.8512126983058,
+              52.32587253061156,
+              29.398256235402112,
+              8.866498046835002,
+              93.08004465556675
             ],
-            "worst_pad_symmetry_mm": 0.028254451271724993,
-            "worst_closure_mm": 0.14361843957588816
+            "worst_pad_symmetry_mm": 0.027892320799564756,
+            "worst_closure_mm": 0.1438693342210758
           }
+        },
+        "before_canonical_mjx_b7": {
+          "variant": "mjx (strict=false)",
+          "pad_centers_mm": [
+            93.16155098600298,
+            73.85132126947592,
+            52.3259665661939,
+            29.39831941662434,
+            8.867233070981959,
+            93.0800987339814
+          ],
+          "worst_pad_symmetry_mm": 0.03246762509473607,
+          "worst_closure_mm": 0.14455744962490283,
+          "post_reset": {
+            "num_envs": 2,
+            "mask": [
+              true,
+              false
+            ],
+            "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+            "full": {
+              "pad_centers_mm": [
+                93.16154220392932,
+                73.85120123301672,
+                52.3258655034866,
+                29.398214334049523,
+                8.86656158512927,
+                93.08005970802088
+              ],
+              "worst_pad_symmetry_mm": 0.027998248605626858,
+              "worst_closure_mm": 0.14387490821879287
+            },
+            "masked": {
+              "pad_centers_mm": [
+                93.16154220392932,
+                73.8512126983058,
+                52.32587253061156,
+                29.398256235402112,
+                8.866498046835002,
+                93.08004465556675
+              ],
+              "worst_pad_symmetry_mm": 0.027892320799564756,
+              "worst_closure_mm": 0.1438693342210758
+            }
+          },
+          "attempts": [
+            {
+              "remedy": "54-direction inscribed support hull",
+              "variant": "coarse hull",
+              "params": {
+                "axis_directions": 6,
+                "fibonacci_directions": 48
+              },
+              "result": "Hull did not meet the proposed bound; stopped the obsolete acceptance run",
+              "evidence": {
+                "worst_directed_distance_mm": 4.96,
+                "worst_volume_loss_pct": 6.41
+              }
+            },
+            {
+              "remedy": "Refine the inscribed hull at its worst source vertex until certified",
+              "variant": "mjx",
+              "params": {
+                "max_vertex_distance_mm": 0.75,
+                "min_volume_ratio": 0.96
+              },
+              "result": "B7 travel, symmetry and both loop anchors pass; removal of the selected variant loop refuses on a fresh build and warns on compatible replay",
+              "evidence": {
+                "six_meshes": true,
+                "worst_directed_distance_mm": 0.69895,
+                "worst_volume_loss_pct": 2.4013
+              }
+            }
+          ]
+        },
+        "runtime": {
+          "device": "GPU 0: NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+          "elapsed_s": 527.3,
+          "max_process_rss_kib": 8828140,
+          "max_process_gpu_mib": 1760
+        },
+        "realization_reason": "MJX loads the unchanged canonical MJCF with native four-bar closure and position tendon.",
+        "package": {
+          "id": "robots/assembled/fr3__robotiq_2f85",
+          "version": "0.1.0",
+          "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
         }
       }
     },
@@ -1909,99 +2100,82 @@
           "assembly": {
             "status": "failed",
             "items": 2,
-            "causes": [
-              "upstream"
-            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 8
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
             },
-            "passive_spring_preload": {
-              "passed": 1
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
-            "closed_chain_sustained": {
-              "failed": 2
+            "transient_oracle": {
+              "mode": "hard_tangent"
             },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
             "terminal_gap": {
-              "before": {
-                "point_um": 45.51,
-                "affine_rad": 0.0003025531768798828
-              },
-              "after": {
-                "point_um": 5.63,
-                "affine_rad": 4.13358211517334e-05
-              }
-            },
-            "native_affine_control": {
-              "cause": "upstream",
-              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
-              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
-              "native_terminal_point_um": 5.47,
-              "native_terminal_affine_urad": 41.04,
-              "scope": "Terminal affine drift; distinct from the one-step preload control"
+              "point_um": 5.6484526849194845,
+              "affine_urad": 41.3060188293457
             },
             "admissibility": {
               "status": "admissible",
-              "reason": "Native-only reference reproduces each blocking check; raw failures retained"
+              "reason": "Each failed item reproduces with the native-only Genesis 1.5 control."
             },
-            "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
-            }
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+              },
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
+              }
+            },
+            "cause": "upstream",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+            "source_key": "*"
           },
           "hand": {
             "status": "failed",
             "items": 3,
-            "causes": [
-              "upstream"
-            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 1
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
             },
-            "passive_spring_preload": {
-              "failed": 1
-            },
-            "closed_chain_sustained": {
-              "failed": 2
-            },
-            "terminal_gap": {
-              "before": {
-                "point_um": 40.06,
-                "affine_rad": 0.0003075897693634033
-              },
-              "after": {
-                "point_um": 5.47,
-                "affine_rad": 4.220008850097656e-05
-              }
-            },
-            "native_affine_control": {
-              "cause": "upstream",
-              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
-              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
-              "native_terminal_point_um": 5.47,
-              "native_terminal_affine_urad": 41.04,
-              "scope": "Terminal affine drift; distinct from the one-step preload control"
-            },
-            "native_preload_control": {
-              "cause": "upstream",
-              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
-              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+            "timestep": {
+              "mode": "mjcf_effective",
               "timestep_s": 0.002,
-              "joint": "right_coupler_joint",
-              "expected_rad_s": 0.008621761594066572,
-              "loaded_rad_s": 0.01643853262066841,
-              "native_authored_rad_s": 0.01741659641265869,
-              "native_near_hard_rad_s": 0.008643771521747112
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 5.4722410403750015,
+              "affine_urad": 42.20008850097656
             },
             "admissibility": {
               "status": "admissible",
-              "reason": "Native-only reference reproduces each blocking check; raw failures retained"
+              "reason": "Each failed item reproduces with the native-only Genesis 1.5 control."
             },
-            "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
-            }
+            "cause": "upstream",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+            "source_key": "*"
           }
         },
         "realization_reason": "Generated URDF geometry and point loops; a fixed native position target realizes the pinned preloaded spring without a new actuator.",
@@ -2180,52 +2354,89 @@
           "assembly": {
             "status": "incomplete",
             "items": 2,
-            "causes": [
-              "coverage"
-            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 8
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
             },
-            "passive_spring_preload": {
-              "passed": 1
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
-            "closed_chain_sustained": {
-              "passed": 2
+            "transient_oracle": {
+              "mode": "hard_tangent"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 0.45585026224355935,
+              "affine_urad": 0.35762786865234375
             },
             "admissibility": {
               "status": "admissible",
-              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+              "supplied_realization": "passed",
+              "reason": "Only the named native readback gaps remain."
             },
-            "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
-            }
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+              },
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
+              }
+            },
+            "coverage": [
+              "PhysX tensor view does not expose cooked hulls",
+              "PhysX tensor view does not expose per-pair cooked filter state"
+            ],
+            "source_key": "isaaclab:physics",
+            "cause": "coverage"
           },
           "hand": {
             "status": "incomplete",
             "items": 2,
-            "causes": [
-              "coverage"
-            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 1
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
             },
-            "passive_spring_preload": {
-              "passed": 1
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
-            "closed_chain_sustained": {
-              "passed": 2
+            "transient_oracle": {
+              "mode": "hard_tangent"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 0.47471963652779836,
+              "affine_urad": 0.32782554626464844
             },
             "admissibility": {
               "status": "admissible",
-              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+              "reason": "Only the named native readback gaps remain."
             },
-            "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
-            }
+            "coverage": [
+              "PhysX tensor view does not expose cooked hulls",
+              "PhysX tensor view does not expose per-pair cooked filter state"
+            ],
+            "source_key": "*",
+            "cause": "coverage"
           }
         },
         "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
@@ -2352,6 +2563,11 @@
             "status": "passed",
             "items": 0,
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
+            },
             "timestep": {
               "mode": "mjcf_effective",
               "timestep_s": 0.002,
@@ -2359,130 +2575,44 @@
               "world_timestep_s": 0.002,
               "world_subtimestep_s": 0.002,
               "native_timestep_s": 0.002,
-              "native_subtimestep_s": 0.002,
-              "after_probe": {
-                "world_timestep_s": 0.002,
-                "world_subtimestep_s": 0.002,
-                "native_timestep_s": 0.002,
-                "native_subtimestep_s": 0.0020000000949949026
-              }
+              "native_subtimestep_s": 0.002
             },
             "transient_oracle": {
               "mode": "canonical_mjcf_soft_equality",
-              "solver": "SolverMuJoCo",
-              "integrator": "mjINT_IMPLICITFAST",
-              "mujoco_version": "3.12.0",
-              "maximum_absolute_velocity_error_rad_s": {
-                "passive_spring_preload": 0.00011080713363222777,
-                "actuator_response": 1.13969655872459e-06
-              }
+              "solver": "SolverMuJoCo"
             },
-            "equality_parameters": {
-              "passed": 1
-            },
-            "actuator_response": {
-              "passed": 8
-            },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
             "terminal_gap": {
-              "point_um": 5.526659302073365,
+              "point_um": 5.5230654845618,
               "affine_urad": 0.0
             },
             "admissibility": {
-              "status": "passed",
-              "reason": "Genuine loaded pass with the source-default 2 ms clock and a separate, pinned native MJCF reference."
+              "status": "admissible",
+              "supplied_realization": "passed"
             },
-            "before_source_timestep": {
-              "timestep_s": 0.005,
-              "status": "failed",
-              "items": 7,
-              "causes": [
-                "unexplained"
-              ],
-              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-              "actuator_response": {
-                "passed": 4,
-                "failed": 4
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
               },
-              "passive_spring_preload": {
-                "failed": 1
-              },
-              "closed_chain_sustained": {
-                "failed": 2
-              },
-              "terminal_gap": {
-                "point_um": 21.90489706415235,
-                "affine_urad": 0.029802322387695312
-              },
-              "admissibility": {
-                "status": "blocked",
-                "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
-              },
-              "transient_oracle": {
-                "mode": "hard_tangent",
-                "reason": "no matched canonical native reference for this backend/step"
-              },
-              "split_tendon": {
-                "timestep_s": 0.005,
-                "hold_s": 0.1,
-                "newton_version": "1.6.1",
-                "mujoco_version": "3.12.0",
-                "max_loaded_minus_native_newton_transient_rad_s": 3.0547380447387695e-07,
-                "max_loaded_minus_native_newton_preload_rad_s": 0.00021389499306678772,
-                "native_controls": {
-                  "mujoco": {
-                    "max_point_um": 21.961247837175375,
-                    "max_affine_urad": 0.006950837461161541,
-                    "finger_driver_delta_rad_s": [
-                      0.061309320508435176,
-                      0.06131007829367016
-                    ]
-                  },
-                  "newton": {
-                    "max_point_um": 21.898851772647504,
-                    "max_affine_urad": 0.0,
-                    "finger_driver_delta_rad_s": [
-                      0.06130928359925747,
-                      0.0613100603222847
-                    ]
-                  }
-                },
-                "before_one_sided_finger_delta_rad_s": [
-                  0.18849575519561768,
-                  0.021031133830547333
-                ],
-                "after_split_finger_delta_rad_s": [
-                  0.06130940467119217,
-                  0.061310186982154846
-                ],
-                "terminal_gap": {
-                  "point_um": 21.871693615860316,
-                  "affine_urad": 0.0
-                },
-                "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures. The matched controls above used the pre-seat FR3 recipe; see reseated_loaded for the rerun using the mount-face recipe.",
-                "reseated_loaded": {
-                  "finger_delta_rad_s": [
-                    0.06130983680486679,
-                    0.06131061911582947
-                  ],
-                  "terminal_gap": {
-                    "point_um": 21.90489706415235,
-                    "affine_urad": 0.029802322387695312
-                  },
-                  "supplied_usda_sha256": "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2"
-                }
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
               }
-            }
+            },
+            "source_key": "isaaclab-newton:physics"
           },
           "hand": {
             "status": "passed",
             "items": 0,
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
+            },
             "timestep": {
               "mode": "mjcf_effective",
               "timestep_s": 0.002,
@@ -2490,113 +2620,21 @@
               "world_timestep_s": 0.002,
               "world_subtimestep_s": 0.002,
               "native_timestep_s": 0.002,
-              "native_subtimestep_s": 0.002,
-              "after_probe": {
-                "world_timestep_s": 0.002,
-                "world_subtimestep_s": 0.002,
-                "native_timestep_s": 0.002,
-                "native_subtimestep_s": 0.0020000000949949026
-              }
+              "native_subtimestep_s": 0.002
             },
             "transient_oracle": {
               "mode": "canonical_mjcf_soft_equality",
-              "solver": "SolverMuJoCo",
-              "integrator": "mjINT_IMPLICITFAST",
-              "mujoco_version": "3.12.0",
-              "maximum_absolute_velocity_error_rad_s": {
-                "passive_spring_preload": 0.00012079910471911141,
-                "actuator_response": 1.3474792753126463e-07
-              }
+              "solver": "SolverMuJoCo"
             },
-            "equality_parameters": {
-              "passed": 1
-            },
-            "actuator_response": {
-              "passed": 1
-            },
-            "passive_spring_preload": {
-              "passed": 1
-            },
-            "closed_chain_sustained": {
-              "passed": 2
-            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
             "terminal_gap": {
-              "point_um": 5.441173816737725,
+              "point_um": 5.441834168714567,
               "affine_urad": 0.5662441253662109
             },
             "admissibility": {
-              "status": "passed",
-              "reason": "Genuine loaded pass with the source-default 2 ms clock and a separate, pinned native MJCF reference."
+              "status": "admissible"
             },
-            "before_source_timestep": {
-              "timestep_s": 0.005,
-              "status": "failed",
-              "items": 4,
-              "causes": [
-                "unexplained"
-              ],
-              "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-              "actuator_response": {
-                "failed": 1
-              },
-              "passive_spring_preload": {
-                "failed": 1
-              },
-              "closed_chain_sustained": {
-                "failed": 2
-              },
-              "terminal_gap": {
-                "point_um": 21.079332949967796,
-                "affine_urad": 2.4437904357910156
-              },
-              "admissibility": {
-                "status": "blocked",
-                "reason": "Native split restored; 5 ms hard-tangent and 100 ms point-gap checks still fail."
-              },
-              "transient_oracle": {
-                "mode": "hard_tangent",
-                "reason": "no matched canonical native reference for this backend/step"
-              },
-              "split_tendon": {
-                "timestep_s": 0.005,
-                "hold_s": 0.1,
-                "newton_version": "1.6.1",
-                "mujoco_version": "3.12.0",
-                "max_loaded_minus_native_newton_transient_rad_s": 8.940696716308594e-07,
-                "max_loaded_minus_native_newton_preload_rad_s": 0.00014051049947738647,
-                "native_controls": {
-                  "mujoco": {
-                    "max_point_um": 21.447666624388162,
-                    "max_affine_urad": 2.4301438306673084,
-                    "finger_driver_delta_rad_s": [
-                      0.061354533016550875,
-                      0.06130291143853339
-                    ]
-                  },
-                  "newton": {
-                    "max_point_um": 20.931932859145718,
-                    "max_affine_urad": 2.4139881134033203,
-                    "finger_driver_delta_rad_s": [
-                      0.06135428696870804,
-                      0.061302656307816505
-                    ]
-                  }
-                },
-                "before_one_sided_finger_delta_rad_s": [
-                  0.18857921659946442,
-                  0.021024277433753014
-                ],
-                "after_split_finger_delta_rad_s": [
-                  0.06135454773902893,
-                  0.06130290776491165
-                ],
-                "terminal_gap": {
-                  "point_um": 21.079332949967796,
-                  "affine_urad": 2.4437904357910156
-                },
-                "note": "This isolates the force distribution bug, not a G7 waiver. The 5 ms point gap also occurs in plain MuJoCo, and the hard-tangent items remain failures."
-              }
-            }
+            "source_key": "*"
           }
         },
         "realization_reason": "The same strict supplied USD now transports both pinned knee springs through the core IR. Newton uses native passive MuJoCo solver attributes. The working stage restores the vendor 50/50 split position tendon through MjcTendon/MjcActuator; supplied USD bytes are unchanged.",
@@ -2807,52 +2845,91 @@
           "assembly": {
             "status": "incomplete",
             "items": 3,
-            "causes": [
-              "coverage"
-            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 8
+            "package": {
+              "id": "robots/assembled/fr3__robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9a3a1765e6a8016c42041135dbc0d662a319ca7b7ecf3930c1c48c0ed9ab5eb9"
             },
-            "passive_spring_preload": {
-              "passed": 1
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
-            "closed_chain_sustained": {
-              "passed": 2
+            "transient_oracle": {
+              "mode": "hard_tangent"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 0.5033028119890246,
+              "affine_urad": 0.32782554626464844
             },
             "admissibility": {
               "status": "admissible",
-              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+              "supplied_realization": "passed",
+              "reason": "Only the named native readback gaps remain."
             },
-            "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
-            }
+            "parts": {
+              "body": {
+                "ref": "local://robots/parts/arms/fr3@0.1.0",
+                "digest": "sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480",
+                "manifest_sha256": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
+              },
+              "eef_arm": {
+                "ref": "local://robots/parts/eefs/robotiq_2f85@0.1.0",
+                "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc",
+                "manifest_sha256": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1"
+              }
+            },
+            "coverage": [
+              "backend does not expose loaded link poses",
+              "PhysX tensor view does not expose cooked hulls",
+              "PhysX tensor view does not expose per-pair cooked filter state"
+            ],
+            "source_key": "ovphysx:physics",
+            "cause": "coverage"
           },
           "hand": {
             "status": "incomplete",
             "items": 3,
-            "causes": [
-              "coverage"
-            ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
-            "actuator_response": {
-              "passed": 1
+            "package": {
+              "id": "robots/parts/eefs/robotiq_2f85",
+              "version": "0.1.0",
+              "digest": "sha256:9e0052713c8ca14cc6bb851e81f09fa859a15bad7930c0e88deb3197554024dc"
             },
-            "passive_spring_preload": {
-              "passed": 1
+            "timestep": {
+              "mode": "mjcf_effective",
+              "timestep_s": 0.002,
+              "control_dt_s": 0.01,
+              "world_timestep_s": 0.002,
+              "world_subtimestep_s": 0.002,
+              "native_timestep_s": 0.002,
+              "native_subtimestep_s": 0.002
             },
-            "closed_chain_sustained": {
-              "passed": 2
+            "transient_oracle": {
+              "mode": "hard_tangent"
+            },
+            "device": "GPU 1: NVIDIA GeForce RTX 3080",
+            "terminal_gap": {
+              "point_um": 0.4441624276661394,
+              "affine_urad": 0.35762786865234375
             },
             "admissibility": {
               "status": "admissible",
-              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+              "reason": "Only the named native readback gaps remain."
             },
-            "transient_oracle": {
-              "mode": "hard_tangent",
-              "reason": "no matched native MuJoCo integration scheme used by this backend"
-            }
+            "coverage": [
+              "backend does not expose loaded link poses",
+              "PhysX tensor view does not expose cooked hulls",
+              "PhysX tensor view does not expose per-pair cooked filter state"
+            ],
+            "source_key": "*",
+            "cause": "coverage"
           }
         },
         "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
