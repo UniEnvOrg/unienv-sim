@@ -62,17 +62,17 @@ def test_ranked_material_reaches_the_render_role(sim_backend, tmp_path, record_p
     low = PBRMaterial(base_color=(.1, .1, .8, 1.))
     overrides = AssetOverrides(geoms={"base/panel": GeomOverride(material=Alternatives(
         Alternative(10, high, "metallic"), Alternative(0, low, "color")))})
-    names = tuple(variants)
-    scene = SceneSpec(.02, objects=[ObjectSpec("card", path, overrides=overrides, fixed=True, pose=Pose((0., 0., 1.5)))],
-                      cameras=[CameraSpec(v, (32, 32), Intrinsics(25, 25, 16, 16), outputs={"rgb": f"{sim_backend}.{v}"})
-                               for v in names])
-    world = make_world(scene, physics=physics_for_render(sim_backend), render=sim_backend)
-    try:
-        initialize(world)
-        pipe = world.render_pipeline
-        frames = pipe.render(names)
-        reports = {}
-        for name, caps in variants.items():
+    reports = {}
+    # Ranked materials can require separate native worlds; test each route independently.
+    for name, caps in variants.items():
+        camera = CameraSpec(name, (32, 32), Intrinsics(25, 25, 16, 16), outputs={"rgb": f"{sim_backend}.{name}"})
+        scene = SceneSpec(.02, objects=[ObjectSpec("card", path, overrides=overrides, fixed=True, pose=Pose((0., 0., 1.5)))],
+                          cameras=[camera])
+        world = make_world(scene, physics=physics_for_render(sim_backend), render=sim_backend)
+        try:
+            initialize(world)
+            pipe = world.render_pipeline
+            frames = pipe.render([name])
             report = pipe.output_metadata(name, "rgb")["materials"]["card"]["base/panel"]
             native = "metallic" in caps.material_channels
             expected = "metallic" if native or caps.classic_material else "color"
@@ -83,9 +83,9 @@ def test_ranked_material_reaches_the_render_role(sim_backend, tmp_path, record_p
             # Keep the photometric check insensitive to tonemapping/exposure.
             assert (center[0] > center[2]) if expected == "metallic" else (center[2] > center[0]), (name, center)
             reports[name] = report
-        record_property("material_selections", reports)
-    finally:
-        world.close()
+        finally:
+            world.close()
+    record_property("material_selections", reports)
 
 
 def test_imported_material_channels_reach_routed_renderers(sim_backend, tmp_path, record_property):
