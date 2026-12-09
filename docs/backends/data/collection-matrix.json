@@ -1351,15 +1351,12 @@
         "closed_pad_centres_delta_from_mujoco_mm": 0.0,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "unverified_closed_chain_transient"
-            ],
+            "status": "passed",
+            "items": 0,
+            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 7,
-              "unavailable": 1
+              "passed": 8
             },
             "passive_spring_preload": {
               "passed": 1
@@ -1367,37 +1364,42 @@
             "closed_chain_sustained": {
               "passed": 2
             },
-            "matched_control": {
-              "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
-            },
             "admissibility": {
               "status": "admissible",
-              "reason": "Matched transient, with passing sustained checks"
+              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            },
+            "transient_oracle": {
+              "mode": "canonical_mjcf_soft_equality",
+              "mujoco_version": "4.1.0",
+              "integrator": "mjINT_IMPLICITFAST",
+              "timestep_s": 0.002,
+              "maximum_absolute_velocity_error_rad_s": 3.5872406572989846e-09
             }
           },
           "hand": {
-            "status": "incomplete",
-            "items": 2,
-            "causes": [
-              "unverified_closed_chain_transient"
-            ],
+            "status": "passed",
+            "items": 0,
+            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "unavailable": 1
+              "passed": 1
             },
             "passive_spring_preload": {
-              "unavailable": 1
+              "passed": 1
             },
             "closed_chain_sustained": {
               "passed": 2
             },
-            "matched_control": {
-              "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
-              "fingers_actuator": "RK4 only, with authored equality solref and solimp"
-            },
             "admissibility": {
               "status": "admissible",
-              "reason": "Matched transient, with passing sustained checks"
+              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            },
+            "transient_oracle": {
+              "mode": "canonical_mjcf_soft_equality",
+              "mujoco_version": "4.1.0",
+              "integrator": "mjINT_IMPLICITFAST",
+              "timestep_s": 0.002,
+              "maximum_absolute_velocity_error_rad_s": 3.087813532642869e-09
             }
           }
         },
@@ -1505,15 +1507,12 @@
         "closed_pad_centres_delta_from_mujoco_mm": 9.444761985832884e-05,
         "g7": {
           "assembly": {
-            "status": "incomplete",
-            "items": 1,
-            "causes": [
-              "unverified_closed_chain_transient"
-            ],
+            "status": "passed",
+            "items": 0,
+            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "passed": 7,
-              "unavailable": 1
+              "passed": 8
             },
             "passive_spring_preload": {
               "passed": 1
@@ -1521,37 +1520,42 @@
             "closed_chain_sustained": {
               "passed": 2
             },
-            "matched_control": {
-              "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
-            },
             "admissibility": {
               "status": "admissible",
-              "reason": "Matched transient, with passing sustained checks"
+              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            },
+            "transient_oracle": {
+              "mode": "canonical_mjcf_soft_equality",
+              "mujoco_version": "4.1.0",
+              "integrator": "mjINT_IMPLICITFAST",
+              "timestep_s": 0.002,
+              "maximum_absolute_velocity_error_rad_s": 5.741232166256438e-05
             }
           },
           "hand": {
-            "status": "incomplete",
-            "items": 2,
-            "causes": [
-              "unverified_closed_chain_transient"
-            ],
+            "status": "passed",
+            "items": 0,
+            "causes": [],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
-              "unavailable": 1
+              "passed": 1
             },
             "passive_spring_preload": {
-              "unavailable": 1
+              "passed": 1
             },
             "closed_chain_sustained": {
               "passed": 2
             },
-            "matched_control": {
-              "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
-              "fingers_actuator": "RK4 only, with authored equality solref and solimp"
-            },
             "admissibility": {
               "status": "admissible",
-              "reason": "Matched transient, with passing sustained checks"
+              "reason": "Genuine loaded pass: pinned native equality parameters, full-DOF transient, absolute preload and sustained checks pass"
+            },
+            "transient_oracle": {
+              "mode": "canonical_mjcf_soft_equality",
+              "mujoco_version": "4.1.0",
+              "integrator": "mjINT_IMPLICITFAST",
+              "timestep_s": 0.002,
+              "maximum_absolute_velocity_error_rad_s": 1.3068821889831994e-05
             }
           }
         },
@@ -1682,6 +1686,10 @@
             "admissibility": {
               "status": "blocked",
               "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "changed collision representation; not a matched canonical native reference"
             }
           },
           "hand": {
@@ -1707,6 +1715,10 @@
             "admissibility": {
               "status": "blocked",
               "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "changed collision representation; not a matched canonical native reference"
             }
           }
         },
@@ -1899,6 +1911,10 @@
             "admissibility": {
               "status": "admissible",
               "reason": "Native-only reference reproduces each blocking check; raw failures retained"
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           },
           "hand": {
@@ -1949,6 +1965,10 @@
             "admissibility": {
               "status": "admissible",
               "reason": "Native-only reference reproduces each blocking check; raw failures retained"
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           }
         },
@@ -2144,6 +2164,10 @@
             "admissibility": {
               "status": "admissible",
               "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           },
           "hand": {
@@ -2165,6 +2189,10 @@
             "admissibility": {
               "status": "admissible",
               "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           }
         },
@@ -2386,6 +2414,10 @@
             "admissibility": {
               "status": "blocked",
               "reason": "Unresolved transient and 100 ms terminal closure failures; gave_up records only stopped variant attempts."
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           },
           "hand": {
@@ -2485,6 +2517,10 @@
             "admissibility": {
               "status": "blocked",
               "reason": "Unresolved transient and 100 ms terminal closure failures; gave_up records only stopped variant attempts."
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           }
         },
@@ -2680,6 +2716,10 @@
             "admissibility": {
               "status": "admissible",
               "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           },
           "hand": {
@@ -2701,6 +2741,10 @@
             "admissibility": {
               "status": "admissible",
               "reason": "Named observation gaps only; assembly USD has matching native realization proof"
+            },
+            "transient_oracle": {
+              "mode": "hard_tangent",
+              "reason": "no matched native MuJoCo integration scheme used by this backend"
             }
           }
         },

@@ -291,17 +291,17 @@ The seed-0 G7 rows separate the strict one-step full-DOF probe from the
 
 | Backend | Sustained (hand and assembly) | One-step and remaining gaps |
 | --- | --- | --- |
-| MuJoCo, MJWarp | Both pass | The matched loaded control reproduces each miss. RK4 alone resolves the finger transients; RK4 **plus near-hard `solimp`** resolves the standalone preload. Both checks remain unverified transients, not passes. |
+| MuJoCo, MJWarp | Both pass | Both assets pass loaded G7 against a separate MuJoCo 4.1.0 solve of the pinned canonical MJCF source or recipe, with the same 2 ms step and `implicitfast`. The full-DOF command response, absolute spring preload and native equality parameters match. The hard-tangent comparison remains in the evidence as a diagnostic. |
 | MJX | Both pass | RK4 alone resolves the finger transient on both models; RK4 **plus near-hard `solimp`** resolves the standalone preload. These witnesses do not qualify the changed collision representation for the gate's unchanged-source transient waiver. |
 | Genesis | Both fail | Drive transients pass, as does assembly preload. Restoring vendor tuning reduced 40–46 μm terminal point gaps to 5.47–5.63 μm. The 41–42 μrad affine drift still exceeds 10 μrad and matches the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). The same native-only repro isolates the hand preload miss to the native compliant equality: a near-hard diagnostic resolves the full one-step vector without changing the preload. |
 | Kit, OvPhysX | Both pass | Drive and preload transients pass; existing native readback gaps keep both rows incomplete. |
 | Newton | Both fail | Vendor tuning in the live Newton USD reduces terminal point gaps from 151–170 μm to 21–22 μm, still above 10 μm. At 5 ms the driven left joint moves at 0.0210 rad/s and the coupled right joint at 0.1885–0.1886 rad/s, versus 0.0401 rad/s expected on both. RK4 improves symmetry but still overshoots on both (0.0685–0.0752 rad/s). Increasing the solver cap from 100 to 400 iterations leaves the 100 ms points and affine gaps unchanged. The transient and sustained variant efforts are `gave_up`; both raw rows still fail. |
 
-Neither asset passes G7 for release. MuJoCo and MJWarp are admissible with
-verified sustained checks; Genesis remains failed but has native references
-for each failing item. Kit and OvPhysX are admissible with named readback gaps
-and matching supplied-USD proof for the assembly. MJX and Newton remain
-blocking, and neither asset has a genuine loaded parity pass.
+Both assets have genuine loaded G7 passes on MuJoCo and MJWarp, but neither
+is ready for release. Genesis remains failed with native references for each
+failing item. Kit and OvPhysX are admissible with named readback gaps and
+matching supplied-USD proof for the assembly. MJX's changed collision variant
+and Newton's unresolved transient and sustained failures still block release.
 
 The separate B7 closure, symmetry and reset fixtures still pass. Genesis and
 Newton apply the authored equality parameters without changing the supplied
