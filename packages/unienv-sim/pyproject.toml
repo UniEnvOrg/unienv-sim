@@ -31,7 +31,7 @@ hdf5 = ["h5py"]                  # ReplayBuffer HDF5 storage without video/expor
 recording = ["unienv-sim[hdf5]", "pyarrow", "av"]  # HDF5, LeRobot export and optional video
 overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
 ik = ["pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c"]  # portable IK solver (pinned, tested)
-dev = ["pytest"]
+dev = ["pytest", "PyYAML>=6"]  # verification tool tests also validate the upstream ledger
 docs = [
     # MkDocs 2 drops support for existing themes and plugins; stay on 1.x (as UniEnv does).
     "mkdocs>=1.6,<2",

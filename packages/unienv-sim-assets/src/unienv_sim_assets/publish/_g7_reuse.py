@@ -184,9 +184,14 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
 def harness():
     # The policy is separate from the core harness, whose import root is
     # hashed by the probe. Hash the publishing policy's own code, not v0.0.1.
+    from unienv_sim import _coverage_ledger
+
     root = Path(__file__).parent
-    return sha256(b"\0".join((root / name).read_bytes() for name in
-                             ("_g7_reuse.py", "parity.py", "verify.py", "checks.py"))).hexdigest()
+    paths = [root / name for name in ("_g7_reuse.py", "parity.py", "verify.py", "checks.py")]
+    paths.append(Path(_coverage_ledger.__file__))
+    if _coverage_ledger.CHECKOUT is not None:
+        paths.extend(sorted((_coverage_ledger.CHECKOUT / _coverage_ledger.REGISTRY).glob("*.yaml")))
+    return sha256(b"\0".join(part for path in paths for part in (path.name.encode(), path.read_bytes()))).hexdigest()
 
 
 def binding(copy, sidecar, backends, runtime):

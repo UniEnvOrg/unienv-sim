@@ -203,11 +203,17 @@ def limitation_rows(path, spec):
     rows = []
     for n, row in enumerate(entries, 1):
         where = f"{path}, entry {n}"
-        if not isinstance(row, dict) or row.keys() != _FIELDS:
-            raise ValueError(f"{where}: expected fields {sorted(_FIELDS)}")
+        if not isinstance(row, dict) or not _FIELDS <= row.keys() <= _FIELDS | {"coverage_checks"}:
+            raise ValueError(f"{where}: expected fields {sorted(_FIELDS)}, plus optional coverage_checks")
         for key in _FIELDS - {"checked_with", "probe"}:
             if not isinstance(row[key], str) or not row[key].strip():
                 raise ValueError(f"{where}: {key} must be a nonempty string")
+        if "coverage_checks" in row:
+            scope = row["coverage_checks"]
+            if (row["rung"] != "refused" or not isinstance(scope, list) or not scope
+                    or not all(isinstance(check, str) and check.strip() for check in scope)
+                    or len(set(scope)) != len(scope)):
+                raise ValueError(f"{where}: coverage_checks must list exact unavailable checks on a refused entry")
         feature = row["feature"]
         if feature in seen or row["rung"] not in _FALLBACKS:
             raise ValueError(f"{where}: duplicate feature {feature!r} or invalid rung {row['rung']!r}")

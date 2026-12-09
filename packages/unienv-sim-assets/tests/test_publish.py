@@ -257,6 +257,76 @@ def test_g7_physx_observation_gap(project, extra, ok):
             p.publish(dry_run=True)
 
 
+@pytest.mark.parametrize("backend,scenario", [
+    ("genesis", "matched"), ("isaaclab-newton", "matched"), ("genesis", "wrong_backend"),
+    ("genesis", "wrong_check"), ("genesis", "missing_reference"), ("genesis", "unknown_reference"),
+    ("genesis", "bad_scope"), ("genesis", "no_native_build"), ("genesis", "no_response"),
+    ("genesis", "failed_response"), ("genesis", "approximated_response"),
+    ("genesis", "extra_gap"), ("genesis", "unreported_gap"), ("genesis", "no_other_pass"),
+    ("genesis", "one_of_two"), ("genesis", "one_skipped"), ("genesis", "extra_response"),
+    ("genesis", "empty_items_as_only_pass"),
+])
+def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(project, backend, scenario):
+    project.author(xml="""<mujoco model="two_drive"><worldbody><body name="base">
+      <body name="a"><joint name="a"/><geom size=".01"/></body>
+      <body name="b"><joint name="b"/><geom size=".01"/></body>
+      </body></worldbody><actuator><motor joint="a"/><motor joint="b"/></actuator></mujoco>""")
+    row = next(row for row in project.rows if row["backend"] == backend)
+    gap = dict(check="actuator_response.impedance", subject="asset", status="unavailable",
+               cause="upstream_observation_unavailable", coverage="documented_limitation",
+               limitation=f"docs/backends/upstream/{backend}.yaml:asset_parity.live_constraint_rows")
+    checks = {"native_build": {"passed": 1}, "actuator_response": {"passed": 2}, gap["check"]: {"unavailable": 1}}
+    row.update(status="passed_with_documented_gaps", items=[gap], checks=checks)
+    if scenario == "wrong_backend":
+        gap["limitation"] = gap["limitation"].replace("/genesis.yaml:", "/isaaclab-newton.yaml:")
+    if scenario == "wrong_check":
+        checks["collision_filter"] = checks.pop(gap["check"])
+        gap["check"] = "collision_filter"
+    if scenario == "missing_reference":
+        gap.pop("limitation")
+    if scenario == "unknown_reference":
+        gap["limitation"] += "_unregistered"
+    if scenario == "bad_scope":
+        gap["limitation"] = f"docs/backends/upstream/{backend}.yaml:asset_parity.collision_pair_readback"
+    if scenario == "no_native_build":
+        checks.pop("native_build")
+    if scenario == "no_response":
+        checks.pop("actuator_response")
+    if scenario in {"failed_response", "approximated_response"}:
+        status = scenario.split("_")[0]
+        checks["actuator_response"][status] = 1
+        row["items"].append(dict(check="actuator_response", subject="drive", status=status, cause="unexplained"))
+    if scenario in {"extra_gap", "unreported_gap"}:
+        checks[gap["check"]]["unavailable"] = 2
+        if scenario == "extra_gap":
+            row["items"].append({**gap, "subject": "other", "limitation": "not in the ledger"})
+    if scenario in {"one_of_two", "one_skipped"}:
+        checks["actuator_response"]["passed"] = 1
+    if scenario == "one_skipped":
+        checks["actuator_response"]["skipped"] = 1
+        row["items"].append(dict(check="actuator_response", subject="b", status="skipped"))
+    if scenario == "extra_response":
+        checks["actuator_response"]["passed"] = 3
+    if scenario == "empty_items_as_only_pass":
+        row.update(items=[], checks={})
+    if scenario in {"no_other_pass", "empty_items_as_only_pass"}:
+        for other in project.rows:
+            if other is not row:
+                fail(other, "upstream_limitation", upstream="https://example.org/unit-test")
+    project.stage()
+    report, = project.verify()
+    observed = report["parity"][row["backend"]]
+    if scenario in {"matched", "no_other_pass"}:
+        assert observed["admissible"] and observed["status"] == "incomplete" and observed["cause"] == "coverage"
+        assert observed["evidence"]["items"] == [gap]
+        assert observed["evidence"]["documented_coverage"] == {"raw_status": row["status"], "checks": checks}
+    else:
+        assert not observed["admissible"]
+    assert report["ok"] == (scenario == "matched")
+    if scenario in {"no_other_pass", "empty_items_as_only_pass"}:
+        assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
+
+
 @pytest.mark.parametrize("scenario,ok", [("matched", True), ("no_control", False),
                                          ("wrong_subject", False), ("hold_failed", False), ("other_failure", False),
                                          ("false_control", False), ("no_travel", False), ("bad_gap", False),
