@@ -8,10 +8,11 @@ from ._mesh import Y_TO_Z, glb_bytes, visuals
 
 class GLTFExporter:
     target = "gltf"
-    version = "3"
+    version = "4"  # report loss of equality solver tuning
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
+        out.report_equality_tuning_loss()
         try:
             import trimesh
 

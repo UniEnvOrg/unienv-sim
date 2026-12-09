@@ -129,12 +129,21 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
         ref(frame.link, links, "link", f"frame[{frame.name!r}]", frame)
     for actuator in ir.actuators:
         ref(actuator.joint, joints, "joint", f"actuator[{actuator.name!r}]", actuator)
+    def equality_parameters(constraint, element):
+        p = constraint.solver_parameters
+        if p is not None and (len(p.solref) != 2 or len(p.solimp) != 5 or
+                              not all(isfinite(v) for v in (*p.solref, *p.solimp))):
+            error("INVALID_EQUALITY_TUNING", "expected finite solref (2 values) and solimp (5 values)",
+                  element, "Use the native MJCF equality reference and impedance convention.", constraint)
+
     for coupling in ir.couplings:
         element = f"coupling[{coupling.follower!r}]"
+        equality_parameters(coupling, element)
         ref(coupling.follower, joints, "joint", element, coupling)
         if coupling.leader is not None:
             ref(coupling.leader, joints, "joint", element, coupling)
     for loop in ir.loop_closures:
+        equality_parameters(loop, f"loop[{loop.name!r}]")
         for name in (loop.link_a, loop.link_b):
             ref(name, links, "link", f"loop[{loop.name!r}]", loop)
     for tendon in ir.tendons:

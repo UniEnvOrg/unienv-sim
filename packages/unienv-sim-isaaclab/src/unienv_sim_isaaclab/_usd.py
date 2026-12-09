@@ -4,7 +4,7 @@ from itertools import combinations
 import math
 
 import numpy as np
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 
 from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
@@ -198,7 +198,16 @@ def _joint_dynamics(prim, joint, *, newton):
         # Checked SI friction is written through the indexed articulation view.
 
 
-def _couplings(ir, prims, consumer):
+def _newton_equality_parameters(prim, schema, constraint):
+    params = constraint.solver_parameters
+    if params is None:
+        return
+    prim.AddAppliedSchema(schema)
+    for key in ("solref", "solimp"):
+        prim.CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.DoubleArray, custom=False).Set(Vt.DoubleArray(getattr(params, key)))
+
+
+def _couplings(ir, prims, consumer, *, newton):
     # Affine scalar equalities are independent of passive fixed tendons.
     for c in ir.couplings:
         follower, leader = prims[c.follower], prims[c.leader]
@@ -213,6 +222,8 @@ def _couplings(ir, prims, consumer):
         offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
         follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float).Set(offset)
         follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Float).Set(c.multiplier)
+        if newton:
+            _newton_equality_parameters(follower, "MjcEqualityJointAPI", c)
 
 
 def _newton_d6(prim, joint):
@@ -542,7 +553,18 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
             drive.CreateMaxForceAttr(math.inf if spring else bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
     if set(joints) != {j.name for j in handle.ir.movable_joints}:
         raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
-    _couplings(handle.ir, joint_prims, consumer)
+    _couplings(handle.ir, joint_prims, consumer, newton=newton)
+    if newton:
+        by_name = {p.GetDisplayName() or p.GetName(): p for p in prims if p.IsA(UsdPhysics.Joint)}
+        for loop in handle.ir.loop_closures:
+            if loop.solver_parameters is None:
+                continue
+            prim = by_name.get(loop.name)
+            if prim is None or not UsdPhysics.Joint(prim).GetExcludeFromArticulationAttr().Get():
+                refuse(consumer, "physics.isaac.coupling.unsupported", loop.name,
+                       f"{consumer}: no out-of-tree USD joint to carry {loop.name!r} equality tuning")
+            schema = "MjcEqualityConnectAPI" if loop.kind == "point" else "MjcEqualityWeldAPI"
+            _newton_equality_parameters(prim, schema, loop)
     if handle.ir.tendons:
         author_tendons(stage, root, handle.ir, joint_prims, newton=newton)
     return joints

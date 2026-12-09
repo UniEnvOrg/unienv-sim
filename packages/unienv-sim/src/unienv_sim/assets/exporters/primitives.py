@@ -37,6 +37,13 @@ class Output:
         if ir.deformable_rest:
             self.loss("deformable_rest", ir.name, "rigid asset exporter")
 
+    def report_equality_tuning_loss(self):
+        if self.physics:
+            for constraint in (*self.ir.couplings, *self.ir.loop_closures):
+                if constraint.solver_parameters is not None:
+                    item = getattr(constraint, "name", None) or constraint.follower
+                    self.loss("equality_solver_parameters", item, f"{self.target} has no standard equality solver tuning")
+
     def path(self, relative):
         path = self.root / relative
         path.parent.mkdir(parents=True, exist_ok=True)

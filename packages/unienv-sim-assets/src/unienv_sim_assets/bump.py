@@ -130,7 +130,11 @@ def _kinematic_changes(a, b):
     # Public frames and constraints also define the asset's kinematics.
     for field in ("frames", "couplings", "loop_closures"):
         order = (lambda x: x.follower) if field == "couplings" else (lambda x: x.name)
-        if sorted(getattr(a, field), key=order) != sorted(getattr(b, field), key=order):
+        def structural(ir):
+            return sorted((replace(x, solver_parameters=None) if field != "frames" else x
+                           for x in getattr(ir, field)), key=order)
+
+        if structural(a) != structural(b):
             yield f"{field} changed"
 
 
@@ -153,6 +157,11 @@ def _dynamics_changes(a, b, tolerance):
                                        tolerance, f"{j.name}.limits.{key}")
     for field in ("actuators", "tendons", "keyframes", "default_keyframe"):
         yield from _scalar_changes(getattr(a, field), getattr(b, field), tolerance, field)
+    for field, identity in (("couplings", "follower"), ("loop_closures", "name")):
+        old = {getattr(c, identity): c.solver_parameters for c in getattr(a, field)}
+        new = {getattr(c, identity): c.solver_parameters for c in getattr(b, field)}
+        for name in sorted(old.keys() & new.keys()):
+            yield from _scalar_changes(old[name], new[name], tolerance, f"{field}.{name}.solver_parameters")
     if eligible_pairs(a) != eligible_pairs(b):
         yield "minor", "collision eligibility changed"
 

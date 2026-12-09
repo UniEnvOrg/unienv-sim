@@ -204,6 +204,9 @@ def physics_transport(ir):
                      if mesh_mode and isinstance(g.geometry, (Mesh, TriangleMesh)) and g.mesh_approximation == mesh_mode}
 
     def declared_restore(loss):
+        if loss.feature == "equality_solver_parameters":
+            # Scene-dependent clipping is checked after the native build.
+            return "asset.equality_solver_parameters.transport", "Bind from canonical IR, not URDF"
         if loss.feature == "mesh_collision" and loss.item in mapped_meshes:
             return "asset.mesh_collision.mapped", f"Map entity-wide {mesh_mode} to Genesis FileMorph mesh cooking"
         return (loss.feature in restored or loss.feature == "joint_coupling" and loss.item in couplings or loss.feature == "contact_parameters" and loss.item in contacts

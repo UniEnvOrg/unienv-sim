@@ -16,10 +16,11 @@ from ._mesh import collision_mesh, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "9"
+    version = "10"  # report loss of equality solver tuning
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
+        out.report_equality_tuning_loss()
         try:
             path = write(out)
         except AssetError:

@@ -23,6 +23,7 @@ from ..ir import (
     ContactParams,
     Cylinder,
     Ellipsoid,
+    EqualitySolverParameters,
     Frame,
     Inertial,
     Joint,
@@ -79,7 +80,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "15"  # preserve mesh hull semantics and record non-default equality solver tuning
+    version = "16"  # preserve authored equality tuning (and mesh hull semantics)
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -689,12 +690,9 @@ class _Reader:
             typ = m.eq_type[i]
             a, b = int(m.eq_obj1id[i]), int(m.eq_obj2id[i])
             data = m.eq_data[i]
-            if (not np.array_equal(m.eq_solref[i], default.solref)
-                    or not np.array_equal(m.eq_solimp[i], default.solimp)):
-                self.f.loss("MJCF_EQUALITY_SOLVER_PARAMETERS", "equality_solver_parameters",
-                            f"{name!r}: equality solref={vec(m.eq_solref[i])} and solimp={vec(m.eq_solimp[i])} "
-                            "are not represented in the portable IR; preserved by verbatim MJCF",
-                            self.current, "Use the original MJCF for these native solver parameters.")
+            ref, imp = vec(m.eq_solref[i]), vec(m.eq_solimp[i])
+            solver = (EqualitySolverParameters(ref, imp)
+                      if ref != vec(default.solref) or imp != vec(default.solimp) else None)
             if not m.eq_active0[i] or m.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_EQUALITY):
                 self.unsupported("inactive_equality", "inactive equality constraint was not imported", self.current)
             elif typ == int(mj.mjtEq.mjEQ_JOINT):
@@ -706,7 +704,7 @@ class _Reader:
                 if b >= 0:
                     offset -= multiplier * m.qpos0[m.jnt_qposadr[b]]
                 couplings.append(JointCoupling(self.names["joint"][a], self.names["joint"][b] if b >= 0 else None,
-                                               multiplier, float(offset), self.f.source(self.current)))
+                                               multiplier, float(offset), self.f.source(self.current), solver))
             elif typ == int(mj.mjtEq.mjEQ_TENDON):
                 names = [self.names["tendon"][j] for j in (a, b) if j >= 0]
                 label = f"tendon equality {name!r} ({', '.join(names)})"
@@ -733,7 +731,7 @@ class _Reader:
                 follower = max(terms, key=lambda joint: abs(terms[joint]))
                 leader = next((joint for joint in terms if joint != follower), None)
                 couplings.append(JointCoupling(follower, leader, -terms[leader] / terms[follower] if leader else 0.,
-                                               length / terms[follower], self.f.source(self.current)))
+                                               length / terms[follower], self.f.source(self.current), solver))
             elif typ in (int(mj.mjtEq.mjEQ_CONNECT), int(mj.mjtEq.mjEQ_WELD)):
                 kind = "point" if typ == int(mj.mjtEq.mjEQ_CONNECT) else "weld"
                 if kind == "weld" and data[10] == 0:
@@ -745,7 +743,7 @@ class _Reader:
                     pa, pb = Pose(vec(data[:3])), Pose(vec(data[3:6]))
                 else:
                     pa, pb = Pose(vec(data[3:6]), vec(data[6:10])), Pose(vec(data[:3]))
-                loops.append(LoopClosure(name, self.names["body"][a], self.names["body"][b], pa, pb, kind, self.f.source(self.current)))
+                loops.append(LoopClosure(name, self.names["body"][a], self.names["body"][b], pa, pb, kind, self.f.source(self.current), solver))
             else:
                 self.unsupported("equality", f"equality type {mj.mjtEq(int(typ)).name} is not represented", self.current)
         return couplings, loops

@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "22"  # track collision transport exactness
+    version = "23"  # preserve point-loop and affine equality solver tuning
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -120,6 +120,12 @@ def finish(spec, out, filename="asset.xml", *, keyframes=False):
             for key, value in (("ref", joint.ref), ("stiffness", joint.stiffness[0]), ("springref", joint.springref)):
                 if key in node.attrib:
                     node.set(key, format(value, ".17g"))
+    for node in root.findall("equality/*"):
+        equality = spec.equality(node.get("name", ""))
+        if equality is not None:
+            for key in ("solref", "solimp"):
+                if key in node.attrib:
+                    node.set(key, " ".join(format(v, ".17g") for v in getattr(equality, key)))
     path = out.path(filename)
     path.write_text(ET.tostring(root, encoding="unicode") + "\n", encoding="utf-8")
     return path
@@ -400,6 +406,10 @@ def collision_masks(out):
 def add_constraints(spec, out, bodies, joints, prefix, root_offset):
     import mujoco as mj
 
+    def solver_kwargs(constraint):
+        params = constraint.solver_parameters
+        return dict(solref=params.solref, solimp=params.solimp) if params is not None else {}
+
     used_sites = {site.name for site in spec.sites}
     for i, closure in enumerate(out.ir.loop_closures):
         sites = []
@@ -412,7 +422,8 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
             sites.append(name)
         spec.add_equality(name=prefix + closure.name, name1=sites[0], name2=sites[1],
                           objtype=mj.mjtObj.mjOBJ_SITE,
-                          type=mj.mjtEq.mjEQ_CONNECT if closure.kind == "point" else mj.mjtEq.mjEQ_WELD)
+                          type=mj.mjtEq.mjEQ_CONNECT if closure.kind == "point" else mj.mjtEq.mjEQ_WELD,
+                          **solver_kwargs(closure))
     for i, c in enumerate(out.ir.couplings):
         follower = joints.get(c.follower)
         leader = joints.get(c.leader)
@@ -426,7 +437,8 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
             name += "_"
         spec.add_equality(name=name, name1=prefix+c.follower, name2=prefix+c.leader if leader else None,
                           type=mj.mjtEq.mjEQ_JOINT, objtype=mj.mjtObj.mjOBJ_JOINT,
-                          data=[offset, c.multiplier if leader else 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0.])
+                          data=[offset, c.multiplier if leader else 0., 0., 0., 0., 0., 0., 0., 0., 0., 1., 0.],
+                          **solver_kwargs(c))
     for t in out.ir.tendons:
         if not t.joints or any(j not in joints or joints[j].type not in ("revolute", "continuous", "prismatic")
                                for j, _ in t.joints):

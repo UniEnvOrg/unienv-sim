@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "10"  # preserve separately authored static and dynamic friction
+    version = "11"  # preserve USD friction and report loss of equality solver tuning
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -114,6 +114,7 @@ def transform(prim, pose, scale=None):
 def add_asset(stage, out, base, *, pose=Pose(), fixed=True, initial_positions=None):
     from pxr import Sdf, UsdGeom, UsdPhysics
 
+    out.report_equality_tuning_loss()
     ir = out.ir
     xf = UsdGeom.Xform.Define(stage, base)
     transform(xf, pose)

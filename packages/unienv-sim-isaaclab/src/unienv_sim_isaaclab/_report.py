@@ -28,6 +28,11 @@ def physics_decisions(world):
                                       consumer=consumer, role="physics", detail=detail)
 
     for name, binding in world._rigids.items():
+        for constraint in (*binding.ir.couplings, *binding.ir.loop_closures):
+            if params := constraint.solver_parameters:
+                subject = getattr(constraint, "name", None) or constraint.follower
+                yield item("equality_tuning.native" if world.uses_newton else "equality_tuning.omitted",
+                           f"entity/{name}/{subject}", f"solref={params.solref}, solimp={params.solimp}")
         for joint in binding.ir.movable_joints:
             if joint.stiffness:
                 mode = "native" if world.uses_newton else "drive"

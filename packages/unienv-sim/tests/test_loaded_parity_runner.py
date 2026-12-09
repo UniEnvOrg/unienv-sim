@@ -307,9 +307,7 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
       <connect name="loop" body1="left" body2="right" anchor="0 0 0" solimp=".9999 .9999 .001" solref=".005 1"/>
     </equality><actuator><motor name="drive" joint="q1"/></actuator></mujoco>''')
     asset = Asset.load(model)
-    assert any(d.code == 'MJCF_EQUALITY_SOLVER_PARAMETERS' for d in asset.diagnostics)
-    assert any(entry.feature == 'equality_solver_parameters' and entry.category == 'approximated'
-               for entry in asset.export('mjcf', tmp_path / 'export').loss.entries)
+    assert asset.ir.loop_closures[0].solver_parameters.solref == (.005, 1.)
     report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
     assert report['checks']['actuator_response'] == {'passed': 1}, report['items']
     assert report['checks']['closed_chain_sustained'] == {'passed': 1}, report['items']

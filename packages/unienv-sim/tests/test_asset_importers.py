@@ -283,18 +283,31 @@ def test_mjcf_fixed_tendon_actuator_reduces_with_explicit_coupling(tmp_path):
 
 def test_mjcf_linear_tendon_equality_import_includes_reference_length(tmp_path):
     pytest.importorskip("mujoco")
+    from unienv_sim.assets import Asset, EqualitySolverParameters
     source = tmp_path / "tendon-equality.xml"
     source.write_text('''<mujoco><worldbody>
-      <body><joint name="one" type="slide" ref=".1"/><geom size=".05" mass=".1"/></body>
-      <body><joint name="two" type="slide" ref=".2"/><geom size=".05" mass=".1"/></body>
+      <body name="a"><joint name="one" type="slide" ref=".1"/><geom size=".05" mass=".1"/></body>
+      <body name="b"><joint name="two" type="slide" ref=".2"/><geom size=".05" mass=".1"/></body>
       </worldbody><tendon><fixed name="pair"><joint joint="one" coef="1"/>
       <joint joint="two" coef="-1"/></fixed></tendon>
-      <equality><tendon name="equal" tendon1="pair" polycoef=".2 0 0 0 0"/></equality></mujoco>''')
+      <equality><tendon name="equal" tendon1="pair" polycoef=".2 0 0 0 0"
+      solref=".0050000002 1" solimp=".95 .99 .001"/>
+      <connect name="loop" body1="a" body2="b" anchor="0 0 0" solref=".008 1" solimp=".9 .96 .001"/>
+      </equality></mujoco>''')
     result = get_importer("mjcf").load(source)
     coupling, = result.ir.couplings
     assert (coupling.follower, coupling.leader) == ("one", "two")
     assert (coupling.multiplier, coupling.offset) == pytest.approx((1., .1))
     assert coupling.source.file == str(source) and "/equality" in coupling.source.element_path
+    loop, = result.ir.loop_closures
+    assert coupling.solver_parameters == EqualitySolverParameters((.0050000002, 1.), (.95, .99, .001, .5, 2.))
+    assert loop.solver_parameters.solref == (.008, 1.)
+    asset = Asset.load(source)
+    roundtrip = Asset.load(asset.export("mjcf", tmp_path / "mjcf").path)
+    assert roundtrip.ir.couplings[0].solver_parameters == coupling.solver_parameters
+    assert roundtrip.ir.loop_closures[0].solver_parameters == loop.solver_parameters
+    losses = asset.export("urdf+glb", tmp_path / "urdf").loss.entries
+    assert {e.item for e in losses if e.feature == "equality_solver_parameters"} == {"one", "loop"}
 
 
 def test_mjcf_disk_import_cache_checks_include_and_mesh(tmp_path, monkeypatch):

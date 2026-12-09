@@ -485,7 +485,7 @@ class Asset:
         loss = result.loss
         if canonical is not None:
             mesh_source = self.ir.provenance is not None and self.ir.provenance.mesh is not None
-            source_losses = tuple(entry for entry in canonical.loss.entries if mesh_source or entry.feature in {"joint_spring", "equality_solver_parameters"})
+            source_losses = tuple(entry for entry in canonical.loss.entries if mesh_source or entry.feature == "joint_spring")
             loss = LossReport((*source_losses, *loss.entries))
         return replace(result, loss=loss, diagnostics=(*self.diagnostics, *result.diagnostics))
 

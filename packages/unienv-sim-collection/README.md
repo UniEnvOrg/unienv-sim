@@ -277,8 +277,9 @@ select the supplied physics USD. Prepare Kit before opening its USD. The pinned
 vendor knee preload is carried through the IR without adding actuators. Genesis,
 Kit and OvPhysX bind dedicated native drives to the unactuated knees; Newton
 uses its solver's passive-DoF attributes. All three previously stalled
-backends now close within the B7 acceptance band (Genesis 8.33 mm, Kit and
-OvPhysX 9.11 mm, versus MuJoCo 8.84 mm between pad centres). B7 repeats the
+backends now close within the B7 acceptance band (Genesis 8.63 mm, Kit and
+OvPhysX 9.11 mm, versus MuJoCo 8.84 mm between pad centres; Newton measures
+8.51 mm). B7 repeats the
 travel, symmetry and loop-anchor checks after full and masked resets. OvPhysX
 uses an explicit one-row mask: its rigid replicator refuses multiple copies of
 the supplied USD's nested collision groups. The other backends reset one of
@@ -291,11 +292,13 @@ The seed-0 G7 rows separate the strict one-step full-DOF probe from the
 | --- | --- | --- |
 | MuJoCo | Both pass | Finger transient unverified on both; standalone preload also unverified. Matched controls reproduced the misses with the loaded model and resolved them with RK4 (and near-hard equality for standalone preload). |
 | MJWarp, MJX | Both pass | Finger transient fails on both; standalone preload also fails. There is no matched native control for these rows. |
-| Genesis | Both fail | Drive transients pass, but the preload and terminal closure fail. A native control with adapter-default tuning reproduced the 40 μm hand gap; vendor tuning reduced it to 5.47 μm, but affine drift still exceeded tolerance. |
+| Genesis | Both fail | Drive transients pass, as does assembly preload. Restoring vendor tuning reduced 40–46 μm terminal point gaps to 5.47–5.63 μm. The 41–42 μrad affine drift still exceeds 10 μrad and matches the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). The hand preload remains out of tolerance for a separate, unexplained reason. |
 | Kit, OvPhysX | Both pass | Drive and preload transients pass; existing native readback gaps keep both rows incomplete. |
-| Newton | Both fail | The driver transient is unverified (~0.022 vs 0.040 rad/s at 5 ms; the [matched Newton/MuJoCo control](../../docs/backends/upstream/repros/newton-equality-transient.md) shows shared `implicitfast` behavior). Terminal point gaps of 151–170 μm and other unexplained misses still block G7. |
+| Newton | Both fail | Vendor tuning in the live Newton USD reduces terminal point gaps from 151–170 μm to 21–22 μm, still above 10 μm. At 5 ms the driven left joint moves at 0.0210 rad/s and the coupled right joint at 0.1885–0.1886 rad/s, versus 0.0401 rad/s expected on both. The matched RK4 control reduces the mismatch between joints but still overshoots on both (0.0685–0.0752 rad/s); the transient variant effort is `gave_up`, not a waiver. |
 
-The separate B7 closure, symmetry and reset acceptance remains unchanged.
+The separate B7 closure, symmetry and reset fixtures still pass. Genesis and
+Newton apply the authored equality parameters without changing the supplied
+USD on disk; PhysX reports the unsupported native parameters as a loss.
 
 The E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
 `impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
