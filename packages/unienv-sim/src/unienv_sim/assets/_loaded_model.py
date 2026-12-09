@@ -201,6 +201,7 @@ def _genesis(world, entity):
 
 def _isaac(world, entity):
     native, index = world.native_assets[entity], world.index[entity]
+    binding = world._rigids[entity]
     data = native.data
     bodies = {}
     unavailable = {}
@@ -211,7 +212,6 @@ def _isaac(world, entity):
         result['coverage_ledger'] = dict.fromkeys(unavailable, 'asset_parity.cooked_collision_readback')
     else:
         try:
-            binding = world._rigids[entity]
             result.update(_newton_collisions(world, native, index,
                                              welded_root=binding.ir.root if binding.welded_static else None))
         except (AttributeError, TypeError, IndexError, KeyError, ValueError) as exc:
@@ -219,7 +219,7 @@ def _isaac(world, entity):
             unavailable.update(collision_geometry=why, collision_filter=why)
     unavailable.update(result.pop('unavailable', {}))
     result['unavailable'] = unavailable
-    if not world._rigids[entity].welded_static:
+    if not binding.welded_static:
         masses = array(data.body_mass).reshape(world.batch_size, -1)[0]
         inertia = array(data.body_inertia).reshape(world.batch_size, -1, 3, 3)[0]
         width = 7 if world.uses_kit else 3
@@ -229,9 +229,18 @@ def _isaac(world, entity):
         bodies = {n: body(masses[i], com[i, :3], inertia[i])
                   for n, i in zip(index.body_names, index.native_body_ids)}
     else:
-        aggregate = _newton_welded_body(world, binding, result) if world.uses_newton else None
+        detail = 'fixed body is welded to scene; no native welded-aggregate readback'
+        if world.uses_newton:
+            aggregate = _newton_welded_body(world, binding, result)
+        else:
+            try:
+                aggregate = _physx_welded_body(world, entity, binding)
+            except Exception as exc:
+                # The Kit tensor view can raise plain Exception on native read errors.
+                detail += f': {type(exc).__name__}: {exc}'
+                aggregate = None
         if aggregate is None:
-            unavailable['inertia'] = 'fixed body is welded to scene; no native welded-aggregate readback'
+            unavailable['inertia'] = detail
             result.setdefault('unavailable_cause', {})['inertia'] = 'native_welded_ownership'
         else:
             result['welded_body'] = aggregate
@@ -274,6 +283,68 @@ def _newton_welded_body(world, binding, model):
     if not np.isfinite(np.r_[mass, com, inertia.ravel(), pose]).all() or np.linalg.norm(pose[3:]) == 0.:
         return None
     return {'root': ir.root, 'links': list(index.body_names), 'pose': pose.tolist(), **body(mass, com, inertia)}
+
+
+def _physx_welded_body(world, entity, binding):
+    ir, index = binding.ir, binding.index
+    links = tuple(link.name for link in ir.links)
+    if (ir.movable_joints or ir.loop_closures or tuple(index.body_names) != links
+            or tuple(index.native_body_ids) != (0,) * len(links)):
+        return None
+    path = world.numbered_path(world._sensor_paths[entity][ir.root], 0)
+    if world.uses_kit:
+        view = world.native.physics_sim_view.create_rigid_body_view(path)
+        if view.count != 1 or tuple(view.prim_paths) != (path,):
+            return None
+        pose = array(view.get_transforms())[0]
+        mass = array(view.get_masses()).reshape(1)[0]
+        com = array(view.get_coms())[0, :3]
+        inertia = array(view.get_inertias())[0]
+    else:
+        values = _ovphysx_rigid_columns(world.native.physics_manager, path)
+        if values is None:
+            return None
+        pose = np.r_[values['position'], values['orientation']]
+        mass = values['mass'].item()
+        com = values['centerOfMassPosition']
+        inertia = values['inertia']
+    # PhysX already returns the inertia about COM in the prim's axes. The COM
+    # orientation is a separate readback, not a rotation to apply to inertia.
+    pose = np.asarray(pose, dtype=float)
+    if (pose.shape != (7,) or np.shape(com) != (3,) or np.shape(inertia) != (9,)
+            or not np.isfinite(np.r_[mass, com, inertia, pose]).all() or np.linalg.norm(pose[3:]) == 0.):
+        return None
+    pose = pose[[0, 1, 2, 6, 3, 4, 5]]
+    pose[:3] -= array(world._origins)[0]
+    return {'root': ir.root, 'links': list(links), 'pose': pose.tolist(), **body(mass, com, inertia)}
+
+
+def _ovphysx_rigid_columns(manager, path):
+    from ovphysx.types import SimObjectType
+    from ovstage import PathDictionary
+
+    # The public read API returns batched columns keyed by native prim paths.
+    # Select the exact actor independently in each column; no instancer/alias
+    # fallback and no dependency on enumeration order across properties.
+    required = ['position', 'orientation', 'mass', 'centerOfMassPosition', 'inertia']
+    values = {}
+    physx = manager.get_physx_instance()
+    with PathDictionary(manager.backend.stage) as paths, physx.read(SimObjectType.RIGID_BODY, required) as result:
+        for group in result.groups:
+            name = paths.token_to_string(group.attribute)
+            if name not in required or group.is_array:
+                continue
+            prims = paths.get_path_strings(group.prim_list)
+            if path not in prims:
+                continue
+            if (name in values or prims.count(path) != 1 or len(group.tensors) != 1
+                    or group.index_map is not None or group.prim_index_map is not None):
+                return None
+            data = array(group.tensors[0])
+            if len(data) != len(prims):
+                return None
+            values[name] = data[prims.index(path)].copy()
+    return values if values.keys() == set(required) else None
 
 
 def _newton_collisions(world, native, index, *, welded_root=None):

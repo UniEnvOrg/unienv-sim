@@ -318,7 +318,7 @@ def _weld_colliders(stage, root, links, prims):
 
 
 def _author_welded_mass(root, ir):
-    """Carry generated link mass properties across the Newton fixed weld."""
+    """Carry generated link mass properties onto the native fixed-weld root."""
     from unienv_sim.assets._kinematics import quaternion
     from unienv_sim.assets._welded import aggregate_inertial
     from unienv_sim.assets.exporters.usd import quat, vector
@@ -707,9 +707,9 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     _restore_plane_geometry(stage, links, handle)
     if fixed and not articulated:
         _weld_colliders(stage, canonical_root, links, prims)
+        if len(links) > 1 and not handle.native:
+            _author_welded_mass(canonical_root, handle.ir)
         if newton:
-            if len(links) > 1 and not handle.native:
-                _author_welded_mass(canonical_root, handle.ir)
             _kinematic_planes(canonical_root)
     empty_frames = _author_frame_inertia(handle.ir, links)
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
