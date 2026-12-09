@@ -473,6 +473,9 @@ class AssetIR:
             data.pop("keyframes")
         if self.default_keyframe is None:
             data.pop("default_keyframe")
+        if self.scene_base is None:
+            # Recorded episodes fingerprint the serialized IR, not content_hash().
+            data.pop("scene_base")
         return data
 
     @classmethod

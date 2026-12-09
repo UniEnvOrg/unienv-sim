@@ -138,7 +138,11 @@ also fail on exclusions or unapproved gaps in coverage. Kit compares cooked
 shapes and whether each shape carries a pair-filter identity using a terminal
 RepX capture on an owned, disposable load. The eligible pair table is absent
 from RepX. It remains `unavailable` (`incomplete` coverage), with a named
-upstream reference and a separate cooked shape and filter-membership result. If a RepX extension shape lacks a geometry
+upstream reference and a separate cooked shape and filter-membership result.
+When collider ownership maps to the live USD stage, the audit also compares the
+exact declared collider exclusions. This can detect swapped declarations with
+unchanged membership counts, but does not establish the cooked solver's pairs.
+If a RepX extension shape lacks a geometry
 record, the audit still compares its count and filter membership, and marks
 only its geometry unavailable. A matched single convex shape is attributed to
 PhysX's GPU complexity cap only when the canonical hull exceeds 64 vertices or
@@ -276,9 +280,10 @@ coverage causes are:
 - Collision checks compare convex hull volumes and sample signed Euclidean
   distances in the link frame; they do not establish concave mesh equivalence.
   Pair checks report whether at least one collider pair is eligible between two
-  links. Explicit MJCF `<pair>` overrides are recorded separately from the
-  mask-based graph: a verbatim native source preserves them, but the canonical
-  IR cannot check their parameters. Backend claims without readable native
+  links. Native MJCF `<pair>` overrides contribute to eligibility regardless of
+  the masks; their exact geom identities are also checked against the pinned
+  canonical file. The portable IR does not verify the pair parameters.
+  Backend claims without readable native
   shapes or pairs are unavailable.
 - `--visuals` additionally checks an opaque finite-geometry silhouette against
   independent canonical triangle projection. Mean RGB by visual ID is evidence,

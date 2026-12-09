@@ -542,3 +542,44 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     expected, = item['expected'].values()
     actual, = item['actual'].values()
     assert expected['eq_data'][1] == 1. and actual['eq_data'][1] == 2.
+
+
+@pytest.mark.parametrize('authored', [False, True])
+def test_g7_observes_native_mjcf_explicit_pair_identities(tmp_path, monkeypatch, authored):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    path = tmp_path / 'pair.xml'
+    pair = '<contact><pair geom1="ga" geom2="gb"/></contact>' if authored else ''
+    path.write_text(f'''<mujoco><worldbody><body name="base">
+      <body name="a"><joint name="a" type="slide"/><geom name="ga" type="box" size=".02 .02 .02"
+           contype="1" conaffinity="0"/></body>
+      <body name="b"><joint name="b" type="slide"/><geom name="gb" type="box" size=".02 .02 .02"
+           contype="1" conaffinity="0"/></body>
+      </body></worldbody>{pair}</mujoco>''')
+    asset = Asset.load(path)
+    if authored:
+        report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+        assert report['checks']['collision_filter.explicit_pairs'] == {'passed': 1}, report['items']
+        assert report['status'] == 'incomplete'  # Pair parameters are still native-only.
+        return
+
+    compile = MujocoWorld.compile
+    contacts = []
+
+    def inject_pair(self):
+        self._spec.add_pair(geomname1='__entity0:ga', geomname2='__entity0:gb')
+        compile(self)
+        model = self._host
+        data = mj.MjData(model)
+        mj.mj_fwdPosition(model, data)
+        contacts.append(data.ncon)
+
+    monkeypatch.setattr(MujocoWorld, 'compile', inject_pair)
+    report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert contacts == [4], [item["detail"] for item in report["items"]]
+    assert report['status'] == 'failed', report['items']
+    assert report['checks']['collision_filter.explicit_pairs'] == {'failed': 1}
+    assert report['checks']['collision_filter'] == {'failed': 1}

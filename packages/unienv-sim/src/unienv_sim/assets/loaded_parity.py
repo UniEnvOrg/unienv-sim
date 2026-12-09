@@ -594,7 +594,62 @@ def _physx_cooking_loss(source_geom, shape, canonical, loaded):
     return cause, detail, dict(evidence, native_shape=shape.get('shape_path'))
 
 
-def _collisions(a, model, seed, *, losses=()):
+def _canonical_mjcf_pairs(asset):
+    """Read only canonical native pair identities. Never derive them from the loaded model."""
+    from .overrides import disables_colliders
+
+    if recipe := asset.composition:
+        for name, part in recipe.parts.items():
+            prefix = '' if name == recipe.root else next(m.prefix for m in recipe.mounts if m.child == name)
+            # An attachment's world body is the canonical mounted root.
+            for a, ga, b, gb in _canonical_mjcf_pairs(part):
+                if disables_colliders(asset.overrides):
+                    raise ValueError('exact native pair identities are unavailable after collider overrides')
+                yield prefix + a, prefix + ga, prefix + b, prefix + gb
+        return
+    source = asset._imports.get(asset._canonical)
+    if source is None or not any(e.feature == 'explicit_contact_pair' for e in source.loss.entries):
+        return
+    import mujoco
+
+    from ._soft_equality_probe import _verify_leaf
+
+    if disables_colliders(asset.overrides):
+        raise ValueError('exact native pair identities are unavailable after collider overrides')
+    path = asset._canonical_path
+    _verify_leaf(asset, path)
+    model = mujoco.MjModel.from_xml_path(str(path))
+    _verify_leaf(asset, path)
+    for a, b in zip(model.pair_geom1, model.pair_geom2):
+        yield (model.body(int(model.geom_bodyid[a])).name, model.geom(int(a)).name,
+               model.body(int(model.geom_bodyid[b])).name, model.geom(int(b)).name)
+
+
+def _pair_ids(rows):
+    # Internal identity includes both owners, so the same geometry label on
+    # different links is never mistaken for the original endpoint.
+    return sorted(tuple(sorted(((a, ga), (b, gb)))) for a, ga, b, gb in rows)
+
+
+def _compare_pair_ids(a, check, rows, observed, detail):
+    # Normalize decoded lists from hosting and native tuples to the same form.
+    want, got = (sorted(tuple(sorted(map(tuple, pair))) for pair in values) for values in (rows, observed))
+    a.item(check, a.ir.name, 'passed' if want == got else 'failed', detail=detail, expected=want, actual=got)
+
+
+def _collisions(a, model, seed, *, losses=(), asset=None):
+    canonical_pairs = ()
+    if asset is not None and 'explicit_pairs' in model:
+        try:
+            canonical_pairs = tuple(_canonical_mjcf_pairs(asset))
+        except (ValueError, OSError) as exc:
+            a.item('collision_filter.explicit_pairs', a.ir.name, 'unavailable',
+                   detail=f'canonical MJCF pairs: {exc}')
+        else:
+            want, got = _pair_ids(canonical_pairs), _pair_ids(model['explicit_pairs'])
+            if want or got:
+                _compare_pair_ids(a, 'collision_filter.explicit_pairs', want, got,
+                                  'exact native explicit geom pair identities, independent of collision masks')
     # A signed distance to a convex envelope cannot certify an authored
     # triangle mesh or a decomposition whose cooked pieces are not in the IR.
     # Also refuse if the chosen import/export explicitly changed contacts.
@@ -716,11 +771,12 @@ def _collisions(a, model, seed, *, losses=()):
     groups = {frozenset(pair) for pair in rules.group_exclusions}
     by_name = {link.name:link for link in a.ir.links}
     native = {frozenset((u,v)): value for u,v,value in model['filters']}
+    explicit = {frozenset((u, v)) for u, _, v, _ in canonical_pairs}
     def names(link, geom):
         return set(geom.groups) | {g for g,members in rules.groups.items() if link in members or f'{link}/{geom.name}' in members}
     for u,v in combinations([l.name for l in a.ir.links if l.collisions],2):
         pair = frozenset((u,v))
-        eligible = pair not in excluded and (rules.parent_child_collisions or pair not in parent) and any(
+        eligible = pair in explicit or pair not in excluded and (rules.parent_child_collisions or pair not in parent) and any(
             not any(frozenset((x,y)) in groups for x in names(u,c) for y in names(v,d))
             for c in by_name[u].collisions for d in by_name[v].collisions)
         a.compare('collision_filter', f'{u}/{v}', eligible, native.get(pair, False), detail='at least one cross-link collider pair eligible')
@@ -1442,6 +1498,34 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
                    host=host, stepped_contacts=stepped, neutralize=neutralize)
 
 
+def _kit_stage_pairs(a, observed):
+    """Compare mapped live USD declarations without certifying the cooked pair table."""
+    check = 'collision_filter.stage_declarations'
+    if reason := observed.get('stage_pair_readback_unavailable'):
+        a.item(check, a.ir.name, 'unavailable', cause='coverage', detail=reason)
+        return
+    if 'stage_excluded_pairs' not in observed:
+        return
+    from .exporters.primitives import collision_groups_exclude, groups_for
+
+    filt = a.ir.collision_filter
+    whole = {frozenset(pair) for pair in filt.exclude_pairs}
+    if not filt.parent_child_collisions:
+        # The portable USD writer expresses tree opt-outs as stage pairs;
+        # the world anchor alone is not a pair declaration.
+        whole.update(frozenset((j.parent, j.child)) for j in a.ir.joints if j.parent != 'world')
+    colliders = [((link.name, g.name), groups_for(filt, link.name, g)) for link in a.ir.links for g in link.collisions]
+    if len(colliders) > 512:
+        a.item(check, a.ir.name, 'unavailable', cause='oracle_geometry_budget',
+               detail='canonical USD collider pair comparison exceeds audit budget')
+        return
+    expected = [(key, other) for (key, groups), (other, other_groups) in combinations(colliders, 2)
+                if key[0] != other[0] and (frozenset((key[0], other[0])) in whole
+                                          or collision_groups_exclude(filt.group_exclusions, groups, other_groups))]
+    _compare_pair_ids(a, check, expected, observed['stage_excluded_pairs'],
+                      'exact unordered collider exclusions declared on the live USD stage; not cooked pair evidence')
+
+
 def _audit_kit_repx(a, adapter, host, seed, *, losses=(), handle=None):
     """Final observation of a world owned by the one-pair audit process."""
     from ..remote.launch import HostCallUncertain
@@ -1467,6 +1551,7 @@ def _audit_kit_repx(a, adapter, host, seed, *, losses=(), handle=None):
                 for link, shapes in observed['geoms'].items()
             }
         _collisions(a, observed, seed, losses=losses)
+        _kit_stage_pairs(a, observed)
         if handle is not None and 'geoms' in observed:
             # Retain the worker's realization from the nonterminal snapshot;
             # the terminal packet adds only the selected cooked shape observation.
@@ -1689,7 +1774,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                      'unavailable_cause': {'model': 'unexplained'}}
         a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
         checks = [('model', lambda: _static(a, model, placement)),
-                  ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses))]
+                  ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses, asset=asset))]
         if 'welded_body' not in model:
             checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)))
         if not pin:

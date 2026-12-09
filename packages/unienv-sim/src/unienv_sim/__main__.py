@@ -20,15 +20,13 @@ def host(args):
     from packaging.specifiers import SpecifierSet
     from unienv_interface.remote import RemoteServer
 
-    from .remote.endpoint import MainThread
+    from .remote.endpoint import DisposableAssetAudit, MainThread
     from .remote.services import service_endpoint, service_spec
 
     spec = service_spec(args.backend)
     endpoint = service_endpoint(spec)
-    if args.disposable_asset_audit:
-        if args.backend != "isaaclab" or not args.kill_on_parent_stdin:
-            raise ValueError("Disposable asset audit requires an owned Kit host")
-        endpoint = partial(endpoint, disposable_asset_audit=True)
+    if args.disposable_asset_audit and (args.backend != "isaaclab" or not args.kill_on_parent_stdin):
+        raise ValueError("Disposable asset audit requires an owned Kit host")
     python_version = '.'.join(map(str, sys.version_info[:3]))
     if python_version not in SpecifierSet(spec.hosting.python):
         raise RuntimeError(f"{spec.name} requires Python {spec.hosting.python}; found {python_version}. "
@@ -41,9 +39,11 @@ def host(args):
             sys.stdin.buffer.read(1)
             stop.set()
         Thread(target=watch_parent, daemon=True).start()
+    factory = (partial(DisposableAssetAudit().endpoint, endpoint, spec, executor)
+               if args.disposable_asset_audit else partial(endpoint, spec, executor))
     server = RemoteServer()
     try:
-        server.register_factory(spec.name, lambda: endpoint(spec, executor), release_after=0)
+        server.register_factory(spec.name, factory, release_after=0)
         address = server.listen(args.address)
         if args.ready_file:
             ready = Path(args.ready_file)

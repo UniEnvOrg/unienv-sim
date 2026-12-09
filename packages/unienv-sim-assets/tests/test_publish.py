@@ -2118,7 +2118,7 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
 
 
 @pytest.mark.parametrize('fault', [None, 'missing_cooked_counts', 'wrong_marker', 'filter_failure',
-                                   'approximated_geometry', 'missing_geometry'])
+                                   'approximated_geometry', 'missing_geometry', 'stage_pair_failure'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
     project.author()
     kit = next(row for row in project.rows if row['backend'] == 'isaaclab')
@@ -2128,6 +2128,9 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
     checks = {'native_build': {'passed': 1}, 'collision_geometry.count': {'passed': 1},
               'collision_filter.shape_pair_membership': {'passed': 1}}
     kit.update(status='incomplete', items=[item], checks=checks)
+    if fault == 'stage_pair_failure':
+        checks['collision_filter.stage_declarations'] = {'failed': 1}
+        kit['items'].append(dict(check='collision_filter.stage_declarations', status='failed', cause='unexplained'))
     if fault == 'missing_cooked_counts':
         del checks['collision_geometry.count']
     elif fault == 'wrong_marker':

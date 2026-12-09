@@ -55,3 +55,120 @@ def test_repx_supervisor_uses_fresh_host_and_preserves_original_report(tmp_path,
     assert events == stages and not live
     assert '_request_surrogate' not in report
     assert report['status'] == 'incomplete' and report['checks']['actuator_response'] == {'unavailable': 1}
+
+
+@pytest.mark.parametrize('capture_fails', [False, True])
+def test_terminal_repx_consumes_the_host_across_client_reconnection(tmp_path, monkeypatch, capture_fails):
+    import sys
+    from concurrent.futures import ThreadPoolExecutor
+    from functools import partial
+    from queue import Empty
+    from time import monotonic
+
+    from unienv_interface.remote import RemoteClient, RemoteError, RemoteServer
+    from unienv_sim.remote.endpoint import DisposableAssetAudit, Endpoint, MainThread, _OPS
+
+    executor = MainThread()
+    opened, captured, closed = [], [], []
+
+    def open_world(endpoint):
+        opened.append(endpoint)
+        endpoint.obj = SimpleNamespace(close=lambda: closed.append(True))
+        endpoint.lease = 'lease'
+        endpoint.roles = frozenset({'physics'})
+        return endpoint.lease
+
+    def capture(world, entity):
+        captured.append((world, entity))
+        if capture_fails:
+            raise RuntimeError('native capture failed')
+        return {'captured': True}
+
+    monkeypatch.setitem(_OPS, 'open', _OPS['open']._replace(handler=open_world))
+    monkeypatch.setitem(sys.modules, 'unienv_sim_isaaclab._repx', SimpleNamespace(snapshot_disposable_kit_world=capture))
+    spec = SimpleNamespace(name='isaaclab')
+    audit = DisposableAssetAudit()
+    server = RemoteServer()
+    server.register_factory(spec.name, partial(audit.endpoint, Endpoint, spec, executor), release_after=0)
+    address = server.listen(f'unix://{tmp_path}/sim')
+
+    def call(proxy, op, *args):
+        return proxy.transform(None, (op, args, {}))
+
+    def clients():
+        with RemoteClient.connect(address, timeout=3) as client:
+            proxy = client.transformation(spec.name)
+            assert call(proxy, 'open') == (True, 'lease')
+            if capture_fails:
+                with pytest.raises(RemoteError, match='native capture failed'):
+                    call(proxy, 'loaded_parity', 'lease', 'asset', 'terminal_repx')
+            else:
+                assert call(proxy, 'loaded_parity', 'lease', 'asset', 'terminal_repx') == {'captured': True}
+            with pytest.raises(RemoteError, match='consumed this host'):
+                call(proxy, 'open')
+            with pytest.raises(RemoteError, match='consumed this host'):
+                call(proxy, 'loaded_parity', 'lease', 'asset', 'terminal_repx')
+            call(proxy, 'close', 'lease')  # Teardown is still legal.
+            client.release(spec.name)
+        with RemoteClient.connect(address, timeout=3) as client:
+            # Some factory implementations can still hand out an existing
+            # endpoint during asynchronous lease teardown. Either path must
+            # forbid opening the native world again on the same socket.
+            with pytest.raises(RemoteError, match='consumed this host'):
+                call(client.transformation(spec.name), 'open')
+
+    def serve_until(done):
+        deadline = monotonic() + 15
+        while not done.done():
+            assert monotonic() < deadline, 'RPC did not complete'
+            try:
+                executor.run_one(timeout=.05)
+            except Empty:
+                pass
+        done.result()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            serve_until(pool.submit(clients))
+        finally:
+            serve_until(pool.submit(server.close))
+    assert len(opened) == len(captured) == len(closed) == 1
+    # Even once all factory teardown completed, the host-level latch remains.
+    with pytest.raises(RuntimeError, match='consumed this host'):
+        audit.endpoint(Endpoint, spec, executor)
+
+
+@pytest.mark.parametrize('swap', [False, True])
+def test_repx_compares_live_stage_pair_identities_not_membership_counts(monkeypatch, swap):
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom, UsdPhysics
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, CollisionFilter, Link
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _audit_kit_repx
+    from unienv_sim_isaaclab._repx import _stage_excluded_pairs
+
+    names = tuple('ABCD')
+    filt = CollisionFilter(exclude_pairs=(('A', 'B'), ('C', 'D')))
+    ir = AssetIR('four', 'A', tuple(Link(n, collisions=(CollisionGeom('box', Box((1., 1., 1.))),))
+                                   for n in names), collision_filter=filt)
+    stage = Usd.Stage.CreateInMemory()
+    UsdGeom.Xform.Define(stage, '/Asset')
+    for name in names:
+        UsdGeom.Xform.Define(stage, '/Asset/' + name)
+        box = UsdGeom.Cube.Define(stage, f'/Asset/{name}/C0_box')
+        box.GetPrim().SetDisplayName('box')
+        UsdPhysics.CollisionAPI.Apply(box.GetPrim())
+    # Both declarations enroll every link in exactly one excluded pair.
+    for a, b in (('AC', 'BD') if swap else ('AB', 'CD')):
+        UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath('/Asset/' + a)).CreateFilteredPairsRel().AddTarget('/Asset/' + b)
+    excluded = _stage_excluded_pairs(stage, {'/Asset/' + n: n for n in names}, ir)
+    assert len(excluded) == 2
+    observed = {'stage_excluded_pairs': excluded, 'geoms': {n: [dict(
+        type='box', size=[.5, .5, .5], position=[0., 0., 0.], quaternion=[1., 0., 0., 0.],
+        filter_words=[0, i + 1, 0, 0])] for i, n in enumerate(names)}}
+    a = Audit('isaaclab', ir, ParityTolerances())
+    _audit_kit_repx(a, SimpleNamespace(_loaded_parity=lambda *_: observed), object(), 0)
+    report = a.result()
+    assert report['checks']['collision_filter.shape_pair_membership'] == {'passed': 4}
+    assert report['checks']['collision_filter'] == {'unavailable': 1}
+    assert report['checks']['collision_filter.stage_declarations'] == {('failed' if swap else 'passed'): 1}
+    assert report['status'] == ('failed' if swap else 'incomplete')

@@ -409,3 +409,24 @@ def test_usd_preserves_a_marked_free_scene_wrapper(tmp_path):
     assert realized.ir.mobile_links == original.ir.mobile_links
     assert type(realized.ir.links[0].collisions[0].geometry).__name__ == 'Plane'
     assert not any(d.code == 'USD_FREE_BASE' for d in realized.diagnostics)
+
+
+def test_unmarked_scene_base_keeps_legacy_recording_fingerprint():
+    from dataclasses import replace
+
+    from unienv_sim.assets import Box, CollisionGeom
+    from unienv_sim.assets._resources import fingerprint
+
+    ir = AssetIR('example', 'world', (Link('world'), Link('base', collisions=(CollisionGeom('shell', Box((1., 2., 3.))),))),
+                 (Joint('floating', 'floating', 'world', 'base'),))
+    legacy = ir.to_dict()
+    assert 'scene_base' not in legacy
+    assert AssetIR.from_dict(legacy) == ir
+    # Recorded with main before scene_base was added to the schema.
+    assert fingerprint(ir) == '8a01aaf58c037488a656b05ef089c504e0dfa681410c7b5b4bbe470808c9a585'
+
+    marked = replace(ir, scene_base='floating')
+    assert marked.to_dict()['scene_base'] == 'floating'
+    assert AssetIR.from_dict(marked.to_dict()) == marked
+    assert fingerprint(marked) != fingerprint(ir)
+    assert marked.content_hash() != ir.content_hash()

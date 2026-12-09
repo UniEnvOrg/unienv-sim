@@ -127,6 +127,77 @@ def read_shapes(path, owners, *, static_links=None):
             'collision_source': 'PhysX RepX', 'repx_version': root.get('version')}
 
 
+def _stage_excluded_pairs(stage, owners, ir):
+    """Exact collider opt-outs declared on the live stage, not the solver's pairs."""
+    from collections import defaultdict
+
+    from pxr import Sdf, Usd, UsdPhysics
+    from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    links = {link.name: link for link in ir.links}
+    owners = {Sdf.Path(path): link for path, link in owners.items()}
+    colliders, by_path, covered = {}, defaultdict(set), set()
+    for path, link in owners.items():
+        prim = stage.GetPrimAtPath(path)
+        if not prim:
+            raise ValueError(f'no live USD owner at {path}')
+        expected = {g.name for g in links[link].collisions}
+        generated = {f'C{i}_{usd_identifier(g.name)}': g.name for i, g in enumerate(links[link].collisions)}
+        for p in Usd.PrimRange(prim):
+            api = UsdPhysics.CollisionAPI(p)
+            if not api or not api.GetCollisionEnabledAttr().Get():
+                continue
+            source = p.GetPath()
+            # A collider belongs only to its nearest mapped ancestor.
+            parent = source
+            while parent not in owners:
+                parent = parent.GetParentPath()
+            if parent != path:
+                continue
+            name = p.GetDisplayName() or generated.get(p.GetName(), p.GetName())
+            key = (link, name)
+            if name not in expected or key in covered:
+                raise ValueError(f'unmapped or duplicate live USD collider {source}')
+            colliders[source] = key
+            covered.add(key)
+            while source and source != Sdf.Path.absoluteRootPath:
+                by_path[source].add(key)
+                source = source.GetParentPath()
+    if covered != {(link.name, g.name) for link in ir.links for g in link.collisions}:
+        raise ValueError('live USD collider ownership is not complete')
+    # Keep both declarations and comparisons bounded. Never truncate a pair
+    # set and compare the truncated observations as if they were complete.
+    if len(colliders) > 512:
+        raise ValueError('live USD collider pair observation exceeds audit budget')
+
+    pairs = set()
+
+    def add(left, right):
+        pairs.update(tuple(sorted((a, b))) for a in left for b in right if a[0] != b[0])
+
+    groups = {}
+    for prim in stage.Traverse():
+        path = prim.GetPath()
+        if path in by_path and prim.HasAPI(UsdPhysics.FilteredPairsAPI):
+            for target in UsdPhysics.FilteredPairsAPI(prim).GetFilteredPairsRel().GetForwardedTargets():
+                if target not in by_path and not stage.GetPrimAtPath(target):
+                    raise ValueError(f'unresolved live filtered-pair target {target}')
+                add(by_path[path], by_path.get(target, ()))
+        if prim.IsA(UsdPhysics.CollisionGroup):
+            group = UsdPhysics.CollisionGroup(prim)
+            query = group.GetCollidersCollectionAPI().ComputeMembershipQuery()
+            members = {key for path, key in colliders.items() if query.IsPathIncluded(path)}
+            if members and (group.GetInvertFilteredGroupsAttr().Get() or group.GetMergeGroupNameAttr().Get()):
+                raise ValueError(f'unsupported live USD collision group at {path}')
+            groups[path] = (members, group.GetFilteredGroupsRel().GetForwardedTargets())
+    for members, targets in groups.values():
+        for target in targets:
+            if members and target not in groups:
+                raise ValueError(f'unresolved live filtered group {target}')
+            add(members, groups.get(target, ((), ()))[0])
+    return sorted(pairs)
+
+
 # UPSTREAM(asset_parity.cooked_collision_pair_table)
 def snapshot_disposable_kit_world(world, entity):
     """Terminal observation for an isolated audit only. Never resume this world."""
@@ -137,6 +208,15 @@ def snapshot_disposable_kit_world(world, entity):
     bind = world._rigids[entity]
     stage = world.native.stage
     owners = {world.numbered_path(pattern, 0): link for link, pattern in world.sensor_paths(entity).items()}
+    # Capture non-destructive stage declarations before the terminal call.
+    # Moving colliders into one welded native actor makes internal pair
+    # declarations inapplicable; no exact runtime pair claims are made there.
+    declared = {}
+    if not bind.welded_static:
+        try:
+            declared['stage_excluded_pairs'] = _stage_excluded_pairs(stage, owners, bind.ir)
+        except (ValueError, RuntimeError) as exc:
+            declared['stage_pair_readback_unavailable'] = str(exc)
     welded, static_links = {}, {}
     if bind.scene_base:
         # Native env_0 may have a nonzero placement. Use the instantiated USD
@@ -222,4 +302,4 @@ def snapshot_disposable_kit_world(world, entity):
                 slot = shape['canonical_slot'] = expected[short_name]
                 if shape['shape_path'] in filters:
                     filters[shape['shape_path']]['canonical_slot'] = slot
-    return observed
+    return dict(observed, **declared)
