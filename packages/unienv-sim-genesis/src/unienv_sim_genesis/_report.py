@@ -79,6 +79,10 @@ class WorldReports:
             if torch.version.hip:
                 yield decision("amdgpu", "physics/amdgpu", AMD_PHYSICS_DETAIL)
         for key, (_, ir, _) in self._loaded.items():
+            if key in self._rigids:
+                for name, mode in self._rigids[key].spring_modes.items():
+                    yield decision(f"joint_spring.{mode}", f"entity/{key}/{name}",
+                                   "Static assignment at build, with no adapter commands on the step path")
             for link in ir.links:
                 for geom in link.collisions:
                     if geom.contact.restitution:

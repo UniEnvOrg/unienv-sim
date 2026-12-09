@@ -8,7 +8,7 @@ from typing import Optional
 import numpy as np
 
 from .convert import Diagnostic
-from .ir import AssetIR, Inertial, Mesh
+from .ir import AssetIR, Inertial, Mesh, SCALAR_JOINT_TYPES
 
 
 def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnostic, ...]:
@@ -58,6 +58,10 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
             parents[j.child] += 1
         if not all(isfinite(a) for a in j.axis) or not any(j.axis):
             error("JOINT_AXIS_INVALID", "axis must be finite and nonzero", element, "Specify a direction vector.", j)
+        if (not isfinite(j.stiffness) or j.stiffness < 0. or not isfinite(j.springref)
+                or (j.stiffness or j.springref) and j.type not in SCALAR_JOINT_TYPES):
+            error("JOINT_SPRING_INVALID", "joint springs need a scalar DoF, finite rest and finite nonnegative stiffness",
+                  element, "Specify stiffness and springref in SI units on a revolute, continuous or prismatic joint.", j)
         if j.limits and (isnan(j.limits.lower) or isnan(j.limits.upper) or j.limits.lower > j.limits.upper):
             error("JOINT_LIMIT_INVERTED", "lower limit must not exceed upper limit", element, "Correct the joint range.", j)
 

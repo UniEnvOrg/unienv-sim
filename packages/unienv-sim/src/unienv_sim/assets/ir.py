@@ -210,6 +210,10 @@ class Joint:
     source: Optional[SourceLocation] = field(default=None, compare=False)
     #: Route body gravity compensation through this joint's actuator force clamp.
     actuator_gravity_compensation: bool = False
+    #: Passive linear spring k*(springref - q), independent of any actuator.
+    #: Scalar joints only; stiffness is N·m/rad or N/m, springref is rad or m.
+    stiffness: float = 0.0
+    springref: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -356,7 +360,7 @@ class AssetIR:
                         continue  # keep hashes unchanged for existing assets with no keyframes
                     if isinstance(value, Link) and f.name == "gravity_compensation" and not item:
                         continue  # keep existing canonical hashes for uncompensated assets
-                    if isinstance(value, Joint) and f.name == "actuator_gravity_compensation" and not item:
+                    if isinstance(value, Joint) and f.name in ("actuator_gravity_compensation", "stiffness", "springref") and not item:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
                         continue  # keep canonical hashes when neither optional limit is authored

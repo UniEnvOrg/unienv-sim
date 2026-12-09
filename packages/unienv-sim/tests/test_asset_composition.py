@@ -330,12 +330,30 @@ def test_mujoco_composite_generated_and_checked(tmp_path, monkeypatch):
     finally:
         world.close()
 
-    # A native spring is carried by the verbatim path, but is lost by the
-    # portable import and must block generation if the other part is URDF.
+    # A linear passive spring survives a generated graft and still adds no
+    # command channels. A nonlinear spring needs a verbatim native path.
     source = tmp_path / "eef" / "model.xml"
     original = source.read_text()
-    source.write_text(original.replace('name="jaw" type="slide"', 'name="jaw" type="slide" stiffness="10"'))
-    inexact = replace(mixed, parts={**mixed.parts, "eef": Asset.load(source.parent)})
+
+    def with_spring(stiffness):
+        source.write_text(original.replace('name="jaw" type="slide"',
+                                           f'name="jaw" type="slide" stiffness="{stiffness}" springref=".125"'))
+        return replace(mixed, parts={**mixed.parts, "eef": Asset.load(source.parent)})
+
+    linear = with_spring("10")
+    world = world_for(linear)
+    try:
+        initialize(world)
+        handle = world.physics_assets["robot"]
+        assert handle.composition.realization == "generated"
+        assert handle.consistency.ok
+        jaw = next(j for j in handle.ir.joints if j.name == "g_jaw")
+        assert (jaw.stiffness, jaw.springref) == (10., .125)
+        assert all(a.joint != jaw.name for a in handle.ir.actuators)
+    finally:
+        world.close()
+
+    inexact = with_spring("10 20")
     world = world_for(inexact)
     try:
         with pytest.raises(SelectionError) as caught:

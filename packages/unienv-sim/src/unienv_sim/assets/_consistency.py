@@ -133,6 +133,9 @@ def compare_structure(expected, actual, joint_map=None, body_map=None, *, physic
         if not close(va, vb):
             add("joint_limits", j.name, "position limits", va, vb, obj=j, tolerance=tolerance(1e-7))
         if physics:
+            if not close((j.stiffness, j.springref), (other.stiffness, other.springref)):
+                add("joint_spring", j.name, "passive spring (stiffness, rest)", (j.stiffness, j.springref),
+                    (other.stiffness, other.springref), obj=j, tolerance=tolerance(1e-7))
             if j.actuator_gravity_compensation != other.actuator_gravity_compensation:
                 add("actuator_gravity_compensation", j.name, "actuator gravity compensation",
                     j.actuator_gravity_compensation, other.actuator_gravity_compensation, obj=j)

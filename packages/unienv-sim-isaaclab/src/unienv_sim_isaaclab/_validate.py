@@ -12,9 +12,13 @@ from .spec import KIT, NEWTON
 
 def _validate_joints(assets, backend):
     for name, asset in assets.items():
+        driven = {a.joint for a in asset.ir.actuators}
         for joint in asset.ir.movable_joints:
             label = f"{name}/{joint.name}"
             speed = physical_speed_cap(joint)
+            if joint.stiffness and joint.name in driven and backend != "isaaclab-newton":
+                refuse(backend, "physics.isaac.joint_spring.unsupported", f"entity/{label}",
+                       f"{backend}: {label} needs independent native drives for its passive spring and commanded effort")
             for field, value in (("damping", joint.damping), ("armature", joint.armature), ("friction", joint.friction), ("velocity_limit", speed)):
                 if value is not None and (not math.isfinite(value) or value < 0.):
                     raise ValueError(f"{backend}: {label} {field} must be finite and nonnegative")

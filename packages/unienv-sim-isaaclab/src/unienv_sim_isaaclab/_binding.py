@@ -120,6 +120,14 @@ class Binding:
             batch = tuple((i, a, dof, j) for i, a, dof, j in self.servos if a.kind == kind)
             if batch:
                 self._servo_groups[kind] = batch, world._ids_tensor(tuple(dof for _, _, dof, _ in batch))
+        if not world.uses_newton:
+            springs = [(self.joints[j.name][0], j.springref) for j in ir.movable_joints if j.stiffness]
+            if springs:
+                # IsaacLab's existing command path writes the implicit drive
+                # targets. Seed these unactuated columns once at binding.
+                indices, rest = zip(*springs, strict=True)
+                values = world._array(rest)[None].expand(world.batch_size, -1).contiguous()
+                native.actuators.target_command.set_position_index(value=values, joint_ids=world._ids_tensor(indices))
         self._actuator_draws = {}
         self.saved = None
         self.parked = None

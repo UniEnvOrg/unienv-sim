@@ -14,14 +14,14 @@ from ...scene.spec import Pose
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
-                  PBRMaterial, Sphere, TriangleMesh, VisualGeom)
+                  PBRMaterial, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
 from ..repair import inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "4"  # read body and actuator-routed gravity compensation
+    version = "5"  # read scalar passive joint springs
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -629,6 +629,14 @@ class _Reader:
                 continue
             origin = self.pose(np.linalg.solve(self.frames[a], self.frames[b]))
             axis, limits, ref, damping = (0., 0., 1.), None, 0., 0.
+            k = prim.GetAttribute("mjc:stiffness").Get()
+            rest = prim.GetAttribute("mjc:springref").Get()
+            stiffness, springref = float(k or 0.), float(rest or 0.)
+            if reversed_:
+                springref = -springref
+            if (stiffness or springref) and kind not in SCALAR_JOINT_TYPES:
+                self.loss(prim, "joint_passive_force", "multi-DoF joint spring is native-only")
+                stiffness = springref = 0.
             if kind in ("prismatic", "revolute", "spherical"):
                 typed = cls(prim)
                 coordinate = np.eye(3)["XYZ".index(str(typed.GetAxisAttr().Get()))]
@@ -651,7 +659,13 @@ class _Reader:
                     if kind == "revolute" and limits is None:
                         kind = "continuous"
                     drive = self.drive(prim, name, kind == "prismatic", units, reversed_)
-                    if drive and prim.GetCustomDataByKey("unienvSimPassiveDamping") is True:
+                    if drive and prim.GetCustomDataByKey("unienvSimPassiveSpring") is True:
+                        # A standard force drive is passive only when marked as
+                        # such; don't reinterpret a user-commanded position servo.
+                        damping = drive.kd
+                        if k is None and rest is None and drive.kp:
+                            stiffness, springref = drive.kp, drive.effort_bias / drive.kp
+                    elif drive and prim.GetCustomDataByKey("unienvSimPassiveDamping") is True:
                         damping = drive.kd
                     elif drive:
                         drives.append(drive)
@@ -676,7 +690,8 @@ class _Reader:
                 signed = (lo, hi) if lo != -hi else None
                 limits = replace(limits or JointLimits(-float("inf"), float("inf")), effort=max(abs(lo), abs(hi)), effort_range=signed)
             joints.append(Joint(name, kind, parent, child, origin, axis, limits, damping=damping, default_position=ref, pivot=pb.position,
-                                source=self.f.source(_loc(prim)), actuator_gravity_compensation=routed))
+                                source=self.f.source(_loc(prim)), actuator_gravity_compensation=routed,
+                                stiffness=stiffness, springref=springref))
             incoming.add(child)
             existing[child] = parent
         for path, name in self.link_names.items():

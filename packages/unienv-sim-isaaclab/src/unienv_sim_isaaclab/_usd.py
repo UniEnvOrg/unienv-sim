@@ -183,6 +183,9 @@ def _joint_dynamics(prim, joint, *, newton):
         for field, value in (("armature", armature), ("friction", friction)):
             if value:
                 prim.CreateAttribute(f"newton:{field}", Sdf.ValueTypeNames.Float).Set(float(value))
+        if joint.stiffness or joint.springref:
+            for field in ("stiffness", "springref"):
+                prim.CreateAttribute(f"mjc:{field}", Sdf.ValueTypeNames.Float, custom=False).Set(getattr(joint, field))
     else:
         if armature or speed is not None:
             prim.AddAppliedSchema("PhysxJointAPI")
@@ -507,12 +510,14 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
             factor = math.pi / 180 if angular else 1.
             drive = UsdPhysics.DriveAPI.Apply(p, "angular" if angular else "linear")
             drive.CreateTypeAttr("force")
-            drive.CreateStiffnessAttr((a.kp if a and a.kind == "position" else 0.) * factor)
+            spring = j.stiffness if not newton else 0.
+            drive.CreateStiffnessAttr((spring or (a.kp if a and a.kind == "position" else 0.)) * factor)
             damping = (a.kd if a else 0.) + (j.damping if j.name in drive_damped else 0.)
             drive.CreateDampingAttr(damping * factor)
-            drive.CreateTargetPositionAttr(0.)
+            drive.CreateTargetPositionAttr(j.springref / factor if spring else 0.)
             drive.CreateTargetVelocityAttr(0.)
-            drive.CreateMaxForceAttr(bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
+            # Do not apply an actuator effort cap to a passive spring.
+            drive.CreateMaxForceAttr(math.inf if spring else bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
     if set(joints) != {j.name for j in handle.ir.movable_joints}:
         raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
     _couplings(handle.ir, joint_prims, consumer)

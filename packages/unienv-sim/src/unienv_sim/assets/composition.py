@@ -646,7 +646,7 @@ def _semantic_differences(expected, actual):
     # FK checks positions, not passive joint coefficients. Contact eligibility
     # and keyframes are compared separately by check_realization.
     for name in sorted(joints_a.keys() & joints_b.keys()):
-        for field in ("default_position", "damping", "friction", "armature"):
+        for field in ("default_position", "damping", "friction", "armature", "stiffness", "springref"):
             if not close(getattr(joints_a[name], field), getattr(joints_b[name], field)):
                 yield f"joint {name!r}: {field} differs from the graft"
     if expected.deformable_rest != actual.deformable_rest:

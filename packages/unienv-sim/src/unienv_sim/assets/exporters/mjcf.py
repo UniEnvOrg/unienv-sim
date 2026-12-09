@@ -22,7 +22,7 @@ from ._mesh import collision_mesh, geometry, image, material, material_color, vi
 
 class MJCFExporter:
     target = "mjcf"
-    version = "20"  # preserve full precision of joint actuator force limits
+    version = "21"  # preserve passive joint springs
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -117,8 +117,9 @@ def finish(spec, out, filename="asset.xml", *, keyframes=False):
             for key, values in (("range", joint.range), ("actuatorfrcrange", joint.actfrcrange)):
                 if key in node.attrib:
                     node.set(key, " ".join(format(v, ".17g") for v in values))
-            if "ref" in node.attrib:
-                node.set("ref", format(joint.ref, ".17g"))
+            for key, value in (("ref", joint.ref), ("stiffness", joint.stiffness[0]), ("springref", joint.springref)):
+                if key in node.attrib:
+                    node.set(key, format(value, ".17g"))
     path = out.path(filename)
     path.write_text(ET.tostring(root, encoding="unicode") + "\n", encoding="utf-8")
     return path
@@ -228,6 +229,8 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
             else:
                 scalar = j.type in ("revolute", "continuous", "prismatic")
                 kwargs = (dict(axis=j.axis, ref=j.default_position) if scalar else {})
+                if scalar and (j.stiffness or j.springref):
+                    kwargs.update(stiffness=(j.stiffness, 0., 0.), springref=j.springref)
                 if j.actuator_gravity_compensation:
                     kwargs["actgravcomp"] = True
                 if j.type != "floating":

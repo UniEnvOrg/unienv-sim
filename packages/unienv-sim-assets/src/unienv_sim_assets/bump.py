@@ -135,7 +135,7 @@ def _kinematic_changes(a, b):
 
 
 def _dynamics_changes(a, b, tolerance):
-    keys = ("damping", "friction", "armature", "default_position", "actuator_gravity_compensation")
+    keys = ("damping", "friction", "armature", "default_position", "actuator_gravity_compensation", "stiffness", "springref")
     for before, after in zip(a.links, b.links):
         yield from _scalar_changes(before.inertial, after.inertial, tolerance, f"{before.name}.inertial")
         yield from _scalar_changes(before.gravity_compensation, after.gravity_compensation, tolerance,
