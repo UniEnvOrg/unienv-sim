@@ -365,6 +365,31 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     assert item['status'] == 'failed' and 'dependency changed after import: eq.xml' in item['detail']
     assert broken['evidence']['transient_oracle']['mode'] == 'hard_tangent'
 
+    unnamed = tmp_path / 'unnamed.xml'
+    unnamed.write_text(model.read_text().replace('<motor name="drive"', '<motor').replace('<joint name="q2"', '<joint'))
+    anonymous = run_loaded(Asset.load(unnamed), 'mujoco', device='cpu', samples=2, seed=0)
+    assert anonymous['status'] == 'passed', anonymous['items']
+    oracle = anonymous['evidence']['transient_oracle']
+    assert '__mj_joint_1' in oracle['joint_order']
+    assert '__mj_actuator_0' in oracle['responses']['actuator_response']
+
+    # Release-manifest dependency checks are for eligible soft oracles only.
+    # An unpinned include does not make an untuned hard-tangent audit inexact.
+    from unienv_sim.assets.ir import file_hash
+    manifest = tmp_path / 'manifest.json'
+    manifest.write_text(json.dumps({'sources': {'*': root.name}, 'hashes': {root.name: file_hash(root)}}))
+    tuned_package = Asset.load(manifest)
+    from unienv_sim.assets._soft_equality_probe import reference
+    audit = SimpleNamespace(evidence={})
+    assert reference(audit, tuned_package, None, SimpleNamespace(backend_name='mjx'), 'asset', None, host=None) is None
+    assert audit.evidence['transient_oracle']['mode'] == 'hard_tangent'
+    assert reference(audit, tuned_package, SimpleNamespace(world_timestep=.005),
+                     SimpleNamespace(backend_name='mujoco'), 'asset', None, host=None) is None
+    equality.write_text(equality.read_text().replace(' solimp=".9999 .9999 .001" solref=".05 1"', ''))
+    untuned = run_loaded(Asset.load(manifest), 'mujoco', device='cpu', samples=2, seed=0)
+    assert 'equality_parameters' not in untuned['checks'], untuned['items']
+    assert untuned['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+
     # Disable the loaded equality without weakening the canonical IR. A light
     # follower or a second fault in the drive can hide the missing loop if
     # only the driven speed is checked.

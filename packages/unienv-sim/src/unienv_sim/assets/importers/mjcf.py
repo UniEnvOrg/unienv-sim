@@ -105,7 +105,8 @@ class MJCFImporter:
             result = reader.load()
             inputs = reader.cache_inputs()
             files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
-            return replace(result, native_files=files), inputs if track_inputs and files is not None else None
+            result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir))
+            return result, inputs if track_inputs and files is not None else None
         except AssetError:
             raise
         except Exception as exc:
@@ -134,6 +135,9 @@ class _Reader:
         self.locations = defaultdict(list)
         self.kind_locations = defaultdict(list)
         self.xml_errors = {}
+        self.equality_declarations = {}
+        self.equality_defaults = set()
+        self.default_parents = {}
         self.geometry = {}
         self.materials = {}
         self.textures = {}
@@ -302,6 +306,25 @@ class _Reader:
                      keyframes=keys, default_keyframe=default_name if default_name in keys else None)
         return self.f.result(ir)
 
+    def authored_equality_tuning(self, ir):
+        # Compiled values equal to MuJoCo's defaults are elided from the IR.
+        # Remember explicit authoring at the import boundary, not at probe time.
+        for constraint in (*ir.loop_closures, *ir.couplings):
+            if constraint.solver_parameters is not None:
+                return True
+            loc = constraint.source
+            row = self.equality_declarations.get((loc.file, loc.line, loc.column)) if loc else None
+            if row is None:
+                continue
+            name, authored = row
+            if authored or 'main' in self.equality_defaults:
+                return True
+            while name is not None:
+                if name in self.equality_defaults:
+                    return True
+                name = self.default_parents.get(name)
+        return False
+
     def index_xml(self):
         todo = [self.f.path]
         seen = set()
@@ -326,6 +349,15 @@ class _Reader:
             owners = {}
             for item, loc in index.items():
                 owner = parents.get(item)
+                if owner is not None and owner.tag == 'equality':
+                    self.equality_declarations[str(path), loc.line, loc.column] = (
+                        item.get('class', 'main'), bool(item.attrib.keys() & {'solref', 'solimp'}))
+                if item.tag == 'default':
+                    name = item.get('class', 'main')
+                    if any(row.attrib.keys() & {'solref', 'solimp'} for row in item.findall('equality')):
+                        self.equality_defaults.add(name)
+                    if owner is not None and owner.tag == 'default' and item.get('class'):
+                        self.default_parents[name] = owner.get('class', 'main')
                 owners[item] = (owner.get("name", "") if owner.tag == "body" else owners[owner]) if owner is not None else "world"
                 in_world[item] = item.tag in ("worldbody", "body") or in_world.get(owner, False)
                 self.locations[item.tag].append(loc)

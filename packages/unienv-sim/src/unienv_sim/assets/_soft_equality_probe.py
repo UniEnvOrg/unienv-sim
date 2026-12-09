@@ -7,6 +7,7 @@ from unienv_interface.remote import RemoteError
 
 from ._probe_configurations import ProbeUnavailable, active_pairs
 from ._resources import resource_files
+from .importers.primitives import name_for
 from .ir import file_hash
 from .overrides import AssetOverrides
 from ..state.fields import ROOT_POSE
@@ -18,47 +19,8 @@ _FIELDS = ('eq_type', 'eq_obj1id', 'eq_obj2id', 'eq_objtype', 'eq_active0', 'eq_
 def _declares_tuning(asset):
     if asset.composition is not None:
         return any(_declares_tuning(part) for part in asset.composition.parts.values())
-    if asset.ir.provenance is None or asset.ir.provenance.source_format != 'mjcf':
-        return False
-    if any(c.solver_parameters is not None for c in (*asset.ir.loop_closures, *asset.ir.couplings)):
-        return True
-    # The IR elides the native defaults, even when explicitly spelled. Match
-    # only the actual imported constraints to their XML declarations/classes.
-    if asset._canonical_path is None:
-        return False
-    from .importers.primitives import read_xml
-
-    _verify_leaf(asset, asset._canonical_path)
-    declared, parents, nodes = set(), {}, {}
-    def tuned(row):
-        return bool(row.attrib.keys() & {'solref', 'solimp'})
-
-    for path in resource_files(asset._canonical_path).values():
-        if path.suffix.lower() not in {'.xml', '.mjcf'}:
-            continue
-        root, locations = read_xml(path)
-        for group in root.iter('equality'):
-            for row in group:
-                nodes[str(path), locations[row].line, locations[row].column] = row
-        for default in root.iter('default'):
-            name = default.get('class', 'main')
-            if any(tuned(row) for row in default.findall('equality')):
-                declared.add(name)
-            parents.update((child.get('class'), name) for child in default.findall('default') if child.get('class'))
-    for constraint in (*asset.ir.loop_closures, *asset.ir.couplings):
-        loc = constraint.source
-        row = nodes.get((loc.file, loc.line, loc.column)) if loc else None
-        if row is None:
-            continue
-        name = row.get('class', 'main')
-        if tuned(row) or 'main' in declared:
-            return True
-        while name is not None:
-            if name in declared:
-                return True
-            name = parents.get(name)
-    return False
-
+    imported = asset._alternative_imports.get(asset._canonical_path)
+    return imported is not None and imported.authored_equality_tuning
 
 class SourceChanged(ProbeUnavailable):
     """The reference is no longer the source bound to the imported asset."""
@@ -131,7 +93,15 @@ def _pin(asset, realized, prefix, inputs, checks):
 
 def _native_spec(mj, asset):
     if (recipe := asset.composition) is None:
-        return mj.MjSpec.from_file(str(asset._canonical_path))
+        spec = mj.MjSpec.from_file(str(asset._canonical_path))
+        # The importer derives stable names from the native index for anonymous
+        # DoFs and drives. Assign these in each leaf before adding recipe prefixes.
+        for kind, elements in (('joint', spec.joints), ('actuator', spec.actuators), ('body', spec.bodies)):
+            used = {element.name for element in elements if element.name}
+            for i, element in enumerate(elements):
+                if not element.name:
+                    element.name = name_for(f'__mj_{kind}_{i}', used)
+        return spec
 
     # Compile the original leaf files, grafting only the recipe's fixed SE(3)
     # transforms. No adapters, selected IR export, runtime merge, or controller
@@ -268,8 +238,6 @@ class SoftEqualityReference:
         import mujoco as mj
 
         self.mj = mj
-        inputs, checks = [], []
-        _pin(asset, world.physics_assets[entity], (), inputs, checks)
         if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
             raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
         # Independently declare the G7 scene. Compare to an observation of the
@@ -285,8 +253,10 @@ class SoftEqualityReference:
         observed = observe()
         if not observed['fixed'] or observed['scale'] != 1.:
             raise ProbeUnavailable('soft equality reference requires a fixed, unscaled probe')
-        if not np.isclose(world.world_timestep, .002) or observed['scene_options'] != want_options:
+        if observed['scene_options'] != want_options:
             raise ProbeUnavailable('loaded scene options differ from the native 2 ms G7 scene')
+        inputs, checks = [], []
+        _pin(asset, world.physics_assets[entity], (), inputs, checks)
         try:
             spec = _native_spec(mj, asset)
             existing = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
@@ -341,12 +311,12 @@ def reference(a, asset, world, adapter, entity, initial, *, host):
     record = a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
     if not (asset.ir.loop_closures or asset.ir.couplings):
         return None
+    if adapter.backend_name not in {'mujoco', 'mjwarp'} or not np.isclose(world.world_timestep, .002):
+        record['reason'] = 'no matched canonical native reference for this backend/step'
+        return None
+    if not _declares_tuning(asset):
+        return None
     try:
-        if not _declares_tuning(asset):
-            return None
-        if adapter.backend_name not in {'mujoco', 'mjwarp'}:
-            record['reason'] = 'no matched canonical native reference for this backend/source'
-            return None
         observe = (lambda: adapter._loaded_parity(entity, 'equalities')) if host is not None else (
             lambda: loaded_equalities(adapter, entity))
         oracle = SoftEqualityReference(asset, world, entity, initial, observe)
