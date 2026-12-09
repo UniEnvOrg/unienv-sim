@@ -1,0 +1,63 @@
+id = "objects/gso/lego_fusion_set_town_master"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model_freejoint.xml"
+
+[[external]]
+name = "gso-scan"
+url = "github:kevinzakka/mujoco_scanned_objects"
+rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+path = "models/LEGO_Fusion_Set_Town_Master"
+include = ["model.obj", "model_collision_0.obj", "texture.png"]
+
+[[external]]
+name = "license"
+url = "github:kevinzakka/mujoco_scanned_objects"
+rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+path = "."
+include = ["LICENSE"]
+
+[files]
+"model_freejoint.xml" = "repo:model_freejoint.xml"
+"material_0.mtl" = "repo:material_0.mtl"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+
+[licenses]
+"*.obj" = "CC-BY-4.0"
+"texture.png" = "CC-BY-4.0"
+"material_0.mtl" = "Apache-2.0"
+"unienv/LICENSE" = "Apache-2.0"
+"**" = "MIT"
+
+[attribution]
+text = "Google LLC / Google Research, Google Scanned Objects (L. Downs et al., ICRA 2022), CC BY 4.0. Kevin Zakka (copyright 2022, MIT) prepared the MJCF and V-HACD collision pieces. UniEnv adds a freejoint, collision datum and explicit mass/inertia, closes the upstream OBJ-to-texture binding and adds visual-only scalar PBR estimates. Scan bytes are unchanged."
+source = "https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c/models/LEGO_Fusion_Set_Town_Master"
+source_mjcf_sha256 = "9aa59b546891d75d2dcfa22f8ef0afe090c114ee653c30f1468bfffcf836a0df"
+scan_license_url = "https://creativecommons.org/licenses/by/4.0/"
+scan_project = "https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/"
+notices = ["LICENSE", "unienv/LICENSE"]
+modified = ["model_freejoint.xml", "material_0.mtl"]
+base_color_source = "Pinned upstream GSO texture.png."
+
+[attribution.materials]
+material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
+
+[attribution.mass]
+source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
+source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
+method = "Curated legacy estimate for this named product; not supplied by the scan."
+inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
+
+[metadata]
+source_id = "LEGO_Fusion_Set_Town_Master"
+language_annotations = ["board game", "lego fusion set town master"]
+tags = ["board_games", "box_gripper_graspable"]
+graspable = true
+mass = 1.5
