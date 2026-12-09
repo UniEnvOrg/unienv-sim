@@ -678,3 +678,34 @@ def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_pa
     after = native_source_hashes(root)
     assert after['b/object.obj'] != before['b/object.obj'] and after['root.xml'] == before['root.xml']
     assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
+
+
+def test_mjcf_cross_directory_include_does_not_cache_an_asset_search_fallback(tmp_path, monkeypatch):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import source_fingerprint
+
+    monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path / 'cache'))
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache' / 'unienv_sim'))
+    sub = tmp_path / 'sub'
+    sub.mkdir()
+    root = tmp_path / 'root.xml'
+    root.write_text('<mujoco><include file="sub/body.xml"/></mujoco>')
+    (sub / 'body.xml').write_text('''<mujocoinclude><asset><mesh name="shape" file="object.obj"/></asset>
+        <worldbody><body name="b"><geom type="mesh" mesh="shape"/></body></worldbody></mujocoinclude>''')
+    tetrahedron = 'v 0 0 0\nv {k} 0 0\nv 0 {k} 0\nv 0 0 {k}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n'
+    (sub / 'object.obj').write_text(tetrahedron.format(k=2))
+    old = Asset.load(root)
+    before = source_fingerprint(root, old.ir)
+    assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
+    assert source_fingerprint(root, old.ir) == before
+    assert 'sub/object.obj' in old._imports['*'].native_files
+
+    # No existing dependency changed, but the compiled search winner did.
+    (tmp_path / 'object.obj').write_text(tetrahedron.format(k=4))
+    native = mj.MjModel.from_xml_path(str(root))
+    assert native.body(1).mass.item() == pytest.approx(32000. / 3.)
+    assert b'sub/object.obj' not in native.paths
+    assert source_fingerprint(root, old.ir) != before  # even with the previous IR
+    updated = Asset.load(root)
+    assert updated.ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
+    assert 'object.obj' in updated._imports['*'].native_files

@@ -149,6 +149,16 @@ def mjcf_include_visit(path, seen, active):
     return active | {key}, False
 
 
+def mjcf_stat_cacheable(path, includes):
+    """Cross-directory includes can supply a lower-priority asset fallback.
+
+    MjModel.paths contains only the winning files, not earlier candidates
+    that could appear later. Keep pins for the current compile, but don't
+    reuse them based only on stats when asset resolution can fall back.
+    """
+    return all(candidate.parent == path.parent for candidate in includes)
+
+
 def _mjcf_files(path, *, missing=False, xml_only=False):
     from xml.etree import ElementTree as ET
 
@@ -236,7 +246,7 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import file_hash
 
-    version = 6 if path.suffix.lower() in {".xml", ".mjcf"} else 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
+    version = 7 if path.suffix.lower() in {".xml", ".mjcf"} else 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
     manifest = cache.entry(root, f"{version}:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
@@ -252,6 +262,9 @@ def _resource_hashes(path, root):
     # Dependency enumeration reads the source too. Don't retain a digest
     # after a concurrent edit that could have changed the dependency graph.
     started = time_ns()
+    if manifest and path.is_file() and path.suffix.lower() in {".xml", ".mjcf"}:
+        if not mjcf_stat_cacheable(path, _mjcf_files(path, missing=True, xml_only=True)):
+            manifest = None
     for relative, file in sorted(resource_files(path, _missing_precedence=True).items()):
         state = cache.snapshot(relative) if manifest else None
         try:

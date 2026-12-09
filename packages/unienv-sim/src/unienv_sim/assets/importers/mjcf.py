@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "27"  # fail closed on ambiguous XML and pin compiled asset paths
+    version = "28"  # do not reuse a stat cache across native asset search directories
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -108,7 +108,7 @@ class MJCFImporter:
             files = reader.source_hashes(inputs, result.ir.provenance.source_hash)
             result = replace(result, native_files=files, authored_equality_tuning=reader.authored_equality_tuning(result.ir),
                              source_timesteps=(float(reader.model.opt.timestep),))
-            return result, inputs if track_inputs and files is not None else None
+            return result, inputs if track_inputs and files is not None and reader.stat_cacheable else None
         except AssetError:
             raise
         except Exception as exc:
@@ -132,6 +132,7 @@ class _Reader:
         self.f = findings
         self.inputs = {} if track_inputs else None
         self.cache_supported = track_inputs
+        self.stat_cacheable = True
         self.mj = mj
         self.current = None
         self.locations = defaultdict(list)
@@ -362,7 +363,7 @@ class _Reader:
         return False
 
     def index_xml(self):
-        from .._resources import mjcf_include_paths, mjcf_include_visit
+        from .._resources import mjcf_include_paths, mjcf_include_visit, mjcf_stat_cacheable
 
         todo = [(self.f.path, None, frozenset())]
         seen = set()
@@ -429,6 +430,7 @@ class _Reader:
                     else:
                         self._snapshot(first)
                         self._snapshot(local)
+                        self.stat_cacheable &= mjcf_stat_cacheable(self.f.path, (first, local))
                         todo.append((chosen, loc, ancestry))
                 if item.tag == "attach":
                     self.attachments.append(loc)
