@@ -69,10 +69,21 @@ above. The response must agree across all joint velocities, including passive
 followers. Where a spring is authored, a separate zero-command baseline checks
 its projected preload; a subresolution baseline is a coverage gap.
 
-Weld closures, non-scalar joints, and point loops without a feasible pose or
-usable tangent remain `incomplete` with cause `coverage`. The transient test
-models ideal constraints, not finite constraint compliance. Keep travel,
-symmetry and loop-anchor measurements alongside it, not in its place.
+The same pose and each drive that actuates the loop are used for a second,
+100 ms constant-command check. It compares all joint travel against the local
+constrained model and checks terminal point-anchor and affine equality
+residuals. The zero-command spring hold is measured separately. The tolerances
+and horizon are identical for every backend; contact and stops are outside this
+local model's coverage. The tool records non-default MJCF equality `solref`
+and `solimp` as a portable import loss; verbatim MJCF still uses those values.
+
+The one-step check models ideal constraints, not finite compliance. A mismatch
+remains a failure unless a matched native control reproduces it and isolates
+an integration or equality realization difference. Such a transient remains
+`incomplete` (`unverified_closed_chain_transient`); G7 can admit the row only
+with passing sustained evidence and no other blocking results. Weld closures,
+non-scalar joints, and point loops without a feasible pose or usable tangent
+are still coverage gaps.
 
 ## Refreshing the reports on this site
 

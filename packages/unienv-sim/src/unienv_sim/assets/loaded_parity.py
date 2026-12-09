@@ -510,13 +510,119 @@ def _impulse_response(effective, projection, impulse, friction, elapsed):
     return projection @ v
 
 
-def _step_response(a, world, entity, initial, configuration, effort):
+def _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, damping, stiffness,
+                            friction, load, drive, reset, contacts):
+    from ._closed_chain_probe import HOLD_SECONDS, anchor_residual
+
+    # Integrate the same local ideal constraint model as the impulse check,
+    # but hold the command and account for position feedback and spring force
+    # as the generalized coordinates travel. All engines get the same horizon.
+    n = 100
+    h = HOLD_SECONDS / n
+    inertia = projection.T @ matrix @ projection
+    k = projection.T @ np.diag(stiffness) @ projection
+    effective = inertia + h * (projection.T @ np.diag(damping) @ projection) + h*h*k
+    col = {joint.name: i for i, joint in enumerate(a.ir.movable_joints)}
+    anchor = anchor_residual(a.ir)
+    def reference(force):
+        displacement = np.zeros(len(col))
+        velocity = np.zeros(len(col))
+        for _ in range(n):
+            impulse = projection.T @ (matrix @ velocity + h * (force - stiffness * displacement))
+            velocity = _impulse_response(effective, projection, impulse, friction, h)
+            displacement += h * velocity
+        return displacement
+
+    check = 'closed_chain_sustained'
+    results = []
+    for command in ((None, drive) if drive else (None,)):
+        force = load.copy()
+        if command:
+            kind, column, delta, index, gain = command
+            force[index] += delta * gain
+            reset(kind, column, delta)
+        else:
+            reset()
+        want = reference(force)
+        if any(j.limits is not None and not j.limits.lower <= v <= j.limits.upper
+               for j, v in zip(a.ir.movable_joints, q[0] + want)) or contacts(q + want)['active_pairs']:
+            a.item(check, subject, 'unavailable', detail='canonical 100 ms hold reaches a stop or contact')
+            return
+        elapsed = world.world_timestep
+        steps = round(HOLD_SECONDS / elapsed)
+        if not steps or not np.isclose(steps * elapsed, HOLD_SECONDS):
+            a.item(check, subject, 'unavailable', detail='native control interval cannot sample the 100 ms horizon')
+            return
+        for _ in range(steps):
+            actual_elapsed = world.step()
+            if not np.isclose(actual_elapsed, elapsed):
+                a.item(check, subject, 'unavailable', detail='native hold advanced a different duration')
+                return
+            actual = _host_state(world, entity)[f.JOINT_POS]
+            if not np.isfinite(actual).all():
+                a.item(check, subject, 'failed', detail='non-finite native hold')
+                return
+            if contacts(actual)['active_pairs']:
+                a.item(check, subject, 'unavailable', detail='native 100 ms hold reaches contact in the canonical geometry')
+                return
+        gap = float(np.max(np.linalg.norm(anchor(actual).reshape(-1, 3), axis=1)))
+        affine = float(max((abs(actual[0, col[c.follower]] - c.offset -
+                            (c.multiplier * actual[0, col[c.leader]] if c.leader is not None else 0.))
+                            for c in a.ir.couplings), default=0.))
+        got = actual[0] - q[0]
+        results.append((want, got, gap, affine))
+    # Test the no-command preload separately above, then compare the signed
+    # command travel relative to the matched no-command hold (in every DOF).
+    want, got, _, _ = results[-1]
+    if drive:
+        want, got = want - results[0][0], got - results[0][1]
+    gap = max(result[2] for result in results)
+    affine = max(result[3] for result in results)
+    atol = a.tol.response_velocity * HOLD_SECONDS
+    match = np.allclose(want, got, atol=atol, rtol=a.tol.response_rtol)
+    resolved = np.any(abs(want) > atol) and np.any(abs(got) > atol)
+    status = ('failed' if not match or gap > a.tol.position_m or affine > a.tol.limits else
+              'passed' if resolved else 'unavailable')
+    witness = dict(status=status, horizon_s=HOLD_SECONDS, expected_travel=want.tolist(), native_travel=got.tolist(),
+                   max_point_gap_m=gap, max_affine_gap=affine,
+                   native_endpoints=[(q[0] + r[1]).tolist() for r in results])
+    a.evidence.setdefault(check, {})[subject] = witness
+    a.item(check, subject, status, detail='100 ms constant command: full-DOF travel and terminal closure',
+           expected=want.tolist(), actual=got.tolist(),
+           tolerance={'absolute': atol, 'relative': a.tol.response_rtol, 'point_gap_m': a.tol.position_m,
+                      'affine_gap': a.tol.limits})
+
+
+def _loop_transient(a, check, subject, expected, observed, controls, detail):
+    from ._closed_chain_probe import TRANSIENT_CAUSE
+
+    atol, rtol = a.tol.response_velocity, a.tol.response_rtol
+    match = next((setting for setting in ('rk4', 'rk4_near_hard')
+                  if setting in controls and np.allclose(controls[setting], expected, atol=atol, rtol=rtol)), None)
+    if match is not None and 'loaded' in controls and np.allclose(controls['loaded'], observed, rtol=1e-4, atol=1e-6):
+        a.evidence.setdefault(TRANSIENT_CAUSE, {}).setdefault(check, {})[subject] = dict(
+            matched_control=match, expected=expected.tolist(), observed=observed.tolist(),
+            controls={key: values.tolist() for key, values in controls.items()})
+        a.item(check, subject, 'unavailable', expected=expected.tolist(), actual=observed.tolist(),
+               tolerance={'absolute': atol, 'relative': rtol}, category='approximated', cause=TRANSIENT_CAUSE,
+               detail=f'{detail}; unverified closed-chain transient (matched native {match} control)')
+    else:
+        a.compare(check, subject, expected.tolist(), observed.tolist(), atol=atol, rtol=rtol, detail=detail)
+
+
+def _step_response(a, world, entity, initial, configuration, effort, adapter):
+    from ._closed_chain_probe import linked_joints, native_integration_control
+
     ir = a.ir
+    closure_drives = linked_joints(ir) if ir.loop_closures else set()
     drives = list(enumerate(ir.actuators))
     if not drives:
-        a.item('actuator_response', entity, 'skipped', detail='no scalar actuators')
+        a.item('actuator_response', entity, 'unavailable' if ir.loop_closures else 'skipped',
+               detail='no scalar actuators to excite a point loop' if ir.loop_closures else 'no scalar actuators')
         return
     joints = ir.movable_joints
+    if ir.loop_closures and not any(d.joint in closure_drives for _, d in drives):
+        a.item('closed_chain_sustained', entity, 'unavailable', detail='no actuator drives a point-loop coordinate')
     if any(j.type not in SCALAR_JOINT_TYPES for j in joints):
         a.item('actuator_response', entity, 'unavailable',
                detail='small-signal oracle requires scalar joints; '
@@ -540,13 +646,14 @@ def _step_response(a, world, entity, initial, configuration, effort):
     prepared = configuration(projection)
     if prepared is None:
         return
-    q, projection = prepared
+    q, projection, contacts = prepared
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
     if not reduced.size or np.linalg.matrix_rank(reduced) != projection.shape[1]:
         a.item('actuator_response', entity, 'unavailable', detail='canonical generalized inertia is singular')
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
+    stiffness = np.asarray([j.stiffness for j in joints], dtype=float)
     friction = np.asarray([j.friction for j in joints], dtype=float)
     by_kind = {kind: [(k, d) for k, d in drives if d.kind == kind] for kind in ('position', 'velocity', 'effort')}
     baseline = {}
@@ -555,8 +662,10 @@ def _step_response(a, world, entity, initial, configuration, effort):
         if kind != 'effort':
             for _, d in entries:
                 damping[col[d.joint]] += d.kd
+                if kind == 'position':
+                    stiffness[col[d.joint]] += d.kp
 
-    def step(kind=None, column=0, delta=0.):
+    def reset(kind=None, column=0, delta=0.):
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
         for k, entries in by_kind.items():
             if entries:
@@ -564,35 +673,47 @@ def _step_response(a, world, entity, initial, configuration, effort):
                 if k == kind:
                     target[0, column] += delta
                 world.set_actuator_targets(entity, k, target, actuator_ids=[i for i, _ in entries])
+
+    def step(kind=None, column=0, delta=0.):
+        reset(kind, column, delta)
+        controls = (native_integration_control(adapter, entity, joints, world.world_timestep)
+                    if ir.loop_closures else {})
         elapsed = world.step()
-        return _host_state(world, entity)[f.JOINT_VEL][0], elapsed
+        return _host_state(world, entity)[f.JOINT_VEL][0], elapsed, controls
+
+    def sustained(subject, command=None):
+        _closed_chain_sustained(a, subject, world, entity, q, projection, matrix, damping, stiffness,
+                                friction, load, command, reset, contacts)
 
     # Determine the baseline once. Keep the response local: if the command
     # cannot overcome a dry-friction bound within this perturbation, the
     # probe has inadequate signal rather than evidence of a changed drive.
-    rest, dt = step()
+    rest, dt, rest_control = step()
     # First-order step with implicit damping on all independent coordinates.
     effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
     resolution = a.tol.response_velocity
     baseline_prediction = np.zeros(len(joints))
     preload = np.zeros(projection.shape[1])
+    load = np.asarray([j.stiffness * (j.springref - value) for j, value in zip(joints, q[0])])
+    for _, drive in drives:
+        load[col[drive.joint]] += drive.effort_bias
+    if ir.loop_closures:
+        preload = projection.T @ load
+        baseline_prediction = _impulse_response(effective, projection, dt * preload, friction, dt)
     if ir.loop_closures and any(j.stiffness for j in joints):
         # Gravity and initial velocity are zero. With position targets set to
         # q and velocity/effort targets zero, only authored biases and passive
         # preload drive the resting model. Don't subtract this check away.
-        load = np.asarray([j.stiffness * (j.springref - value) for j, value in zip(joints, q[0])])
-        for _, drive in drives:
-            load[col[drive.joint]] += drive.effort_bias
-        preload = projection.T @ load
-        baseline_prediction = _impulse_response(effective, projection, dt * preload, friction, dt)
         if not np.allclose(baseline_prediction, rest, atol=resolution, rtol=a.tol.response_rtol):
-            a.compare('passive_spring_preload', entity, baseline_prediction.tolist(), rest.tolist(),
-                      atol=resolution, rtol=a.tol.response_rtol, detail='all DOFs; zero-command baseline with authored springs and actuator biases')
+            _loop_transient(a, 'passive_spring_preload', entity, baseline_prediction, rest, rest_control,
+                            'all DOFs; zero-command baseline with authored springs and actuator biases')
         elif not np.any(abs(baseline_prediction) > resolution) or not np.any(abs(rest) > resolution):
             a.item('passive_spring_preload', entity, 'unavailable', expected=baseline_prediction.tolist(), actual=rest.tolist(),
                    tolerance={'resolution': resolution}, detail='projected spring preload is below the probe resolution')
         else:
             a.item('passive_spring_preload', entity, 'passed')
+        sustained(entity)
+
     def response(index, torque):
         return _impulse_response(effective, projection, (preload + projection[index] * torque) * dt,
                                  friction, dt) - baseline_prediction
@@ -641,14 +762,14 @@ def _step_response(a, world, entity, initial, configuration, effort):
                 a.evidence.setdefault('actuator_probe_resolution', {})[d.name] = probe
 
             expected = float(dv[i])
-            baseline_velocity, baseline_dt, before = rest, dt, None
+            baseline_velocity, baseline_dt, baseline_control, before = rest, dt, rest_control, None
             if friction[i] > 0. and abs(expected) <= 1e-8:
-                baseline_velocity, baseline_dt = step()
+                baseline_velocity, baseline_dt, baseline_control = step()
                 before = effort()
             # Always observe the actual response, including when we cannot
             # resolve the prediction. Otherwise overpowered drives can vanish
             # from the audit rather than fail.
-            observed, elapsed = step(kind, column, delta)
+            observed, elapsed, controls = step(kind, column, delta)
             if not np.isclose(dt, elapsed, rtol=1e-6) or not np.isclose(dt, baseline_dt, rtol=1e-6):
                 a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
                 continue
@@ -657,11 +778,16 @@ def _step_response(a, world, entity, initial, configuration, effort):
             if probe:
                 probe['native_response'] = actual
             detail = f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction'
+            after = effort() if before is not None else None
+            if d.joint in closure_drives:
+                sustained(d.name, (kind, column, delta, i, gain))
             if ir.loop_closures and not np.allclose(dv, observed_delta, atol=resolution, rtol=a.tol.response_rtol):
                 # Faults in passive coordinates (including a missing loop)
                 # cannot be hidden by a coincidentally correct driven speed.
-                a.compare('actuator_response', d.name, dv.tolist(), observed_delta.tolist(),
-                          atol=resolution, rtol=a.tol.response_rtol, detail=f'{detail}; all DOFs in canonical order')
+                diff = {setting: value - baseline_control[setting]
+                        for setting, value in controls.items() if setting in baseline_control}
+                _loop_transient(a, 'actuator_response', d.name, dv, observed_delta, diff,
+                                f'{detail}; all DOFs in canonical order')
                 continue
             finite = np.isfinite(expected) and np.isfinite(actual)
             if not finite:
@@ -675,7 +801,7 @@ def _step_response(a, world, entity, initial, configuration, effort):
                 # a dead drive must fail a sufficiently strong prediction.
                 a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
             elif abs(actual) <= resolution:
-                deadband = measured_deadband(before, effort() if before is not None else None, i, gain * delta,
+                deadband = measured_deadband(before, after, i, gain * delta,
                                              friction[i], expected, baseline_velocity[i], observed[i])
                 if deadband is not None:
                     probe['native_deadband'] = deadband
@@ -723,12 +849,12 @@ def _actuator_probe(a, asset, world, initial, *, host, seed):
             return None
         q, tangent = (selected, projection) if project is None else selected
         a.evidence['actuator_probe_q'] = q[0].tolist()
-        return q, tangent
+        return q, tangent, canonical
 
     def effort():
         return adapter._loaded_parity(entity, 'effort') if host is not None else native_effort(adapter, entity)
 
-    _step_response(a, world, entity, initial, configuration, effort)
+    _step_response(a, world, entity, initial, configuration, effort, adapter)
 
 
 def _pin_identity(world):

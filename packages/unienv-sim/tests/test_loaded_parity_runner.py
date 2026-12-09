@@ -307,8 +307,12 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
       <connect name="loop" body1="left" body2="right" anchor="0 0 0" solimp=".9999 .9999 .001" solref=".005 1"/>
     </equality><actuator><motor name="drive" joint="q1"/></actuator></mujoco>''')
     asset = Asset.load(model)
+    assert any(d.code == 'MJCF_EQUALITY_SOLVER_PARAMETERS' for d in asset.diagnostics)
+    assert any(entry.feature == 'equality_solver_parameters' and entry.category == 'approximated'
+               for entry in asset.export('mjcf', tmp_path / 'export').loss.entries)
     report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
     assert report['checks']['actuator_response'] == {'passed': 1}, report['items']
+    assert report['checks']['closed_chain_sustained'] == {'passed': 1}, report['items']
     evidence = report['evidence']
     selected = evidence['actuator_probe_sampling']['selected']
     assert selected['canonical']['active_pairs'] == selected['native']['active_pairs'] == 0
@@ -338,6 +342,7 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
             patch.setattr(MujocoWorld, 'set_actuator_targets', scaled_targets)
             broken = run_loaded(Asset.load(model), 'mujoco', device='cpu', samples=2, seed=0)
         assert broken['checks']['actuator_response'] == {'failed': 1}, broken['items']
+        assert broken['checks']['closed_chain_sustained'] == {'failed': 1}, broken['items']
         item, = (i for i in broken['items'] if i['check'] == 'actuator_response')
         assert item['expected'][1] == pytest.approx(item['expected'][0])
         assert item['actual'][1] == 0. and item['actual'][0] > 0.
@@ -346,6 +351,7 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     asset = Asset.load(model)
     report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
     assert report['checks']['passive_spring_preload'] == {'passed': 1}, report['items']
+    assert report['checks']['closed_chain_sustained'] == {'passed': 2}, report['items']
 
     def missing_spring(self, native):
         native.jnt_stiffness[:] = 0.
@@ -355,5 +361,6 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     broken = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
     assert broken['checks']['actuator_response'] == {'passed': 1}, broken['items']
     assert broken['checks']['passive_spring_preload'] == {'failed': 1}, broken['items']
+    assert broken['evidence']['closed_chain_sustained']['asset']['status'] == 'failed', broken['items']
     item, = (i for i in broken['items'] if i['check'] == 'passive_spring_preload')
     assert min(item['expected']) > .02 and item['actual'] == pytest.approx([0., 0.], abs=1e-10)

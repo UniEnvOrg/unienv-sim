@@ -2,7 +2,7 @@
 from ..scene.parity import ParityRule, ParityRules
 
 # Persisted LossEntry categories changed; do not load old classifications.
-LOSS_POLICY_VERSION = 4
+LOSS_POLICY_VERSION = 5
 
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
@@ -15,7 +15,7 @@ PHYSICS_ONLY = frozenset({
     "actuator", "actuator_control_scale", "actuator_dynamics", "actuator_force_range", "actuator_gains", "actuator_gravity_compensation",
     "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "angular_drive_gain", "collision", "collision_filter",
     "collision_geometry", "collision_welded_island", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
-    "equality", "explicit_contact_pair", "gravity_compensation", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
+    "equality", "equality_solver_parameters", "explicit_contact_pair", "gravity_compensation", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
     "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force", "joint_spring",
     "joint_velocity_limit", "keyframe", "loop_closure", "mesh_collision", "mocap", "object_mass", "physics_option",
     "restitution", "sensor", "spatial_tendon", "tendon", "tendon_actuator", "tendon_equality", "tendon_passive_force",
@@ -50,7 +50,7 @@ PHYSICAL_APPROXIMATIONS = frozenset({
 # Keep this list explicit: a new non-appearance omission is refused by default.
 APPROXIMATED_OMISSIONS = frozenset({
     "actuator_control_scale", "actuator_force_range", "actuator_gains", "actuator_limits", "actuator_velocity_limit",
-    "contact_parameter", "contact_parameters", "derived_inertia", "inertia", "joint_armature", "joint_damping",
+    "contact_parameter", "contact_parameters", "equality_solver_parameters", "derived_inertia", "inertia", "joint_armature", "joint_damping",
     "joint_default", "joint_dynamics", "joint_effort_limit", "joint_friction", "joint_passive_force",
     "joint_velocity_limit", "keyframe", "mesh_collision", "restitution",
 })

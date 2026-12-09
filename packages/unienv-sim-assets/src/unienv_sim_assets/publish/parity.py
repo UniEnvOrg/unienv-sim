@@ -300,6 +300,41 @@ def _observation_gap(backend, raw, items, checks):
                     for i in items))
 
 
+def _certified_closed_chain(backend, raw, items, checks, evidence):
+    """Permit only a measured integration gap, never a failed sustained hold."""
+    from unienv_sim.assets._closed_chain_probe import HOLD_SECONDS, TRANSIENT_CAUSE
+
+    sustained = evidence.get("closed_chain_sustained", {})
+    transients = evidence.get(TRANSIENT_CAUSE, {})
+    closed = checks.get("closed_chain_sustained", {})
+    if (raw != "incomplete" or not checks.get("native_build", {}).get("passed") or set(closed) != {"passed"}
+            or not closed["passed"] or not isinstance(sustained, dict) or len(sustained) != closed["passed"]
+            or not isinstance(transients, dict)):
+        return False
+    if any(not isinstance(row, dict) or row.get("status") != "passed" or row.get("horizon_s") != HOLD_SECONDS
+           for row in sustained.values()):
+        return False
+    unresolved = []
+    found = False
+    for item in items:
+        if item.get("cause") != TRANSIENT_CAUSE:
+            unresolved.append(item)
+            continue
+        check, subject = item.get("check"), item.get("subject")
+        if (item.get("status") != "unavailable" or check not in {"actuator_response", "passive_spring_preload"}
+                or subject not in sustained):
+            return False
+        by_check = transients.get(check)
+        control = by_check.get(subject) if isinstance(by_check, dict) else None
+        if (not isinstance(control, dict) or control.get("matched_control") not in ("rk4", "rk4_near_hard")
+                or not isinstance(control.get("controls"), dict)
+                or not {"loaded", control["matched_control"]} <= control["controls"].keys()
+                or control.get("expected") != item.get("expected") or control.get("observed") != item.get("actual")):
+            return False
+        found = True
+    return found and (not unresolved or _observation_gap(backend, raw, unresolved, checks))
+
+
 def _geometry_only_items(items):
     checks = {"collision_geometry.count", "collision_geometry.volume", "collision_geometry.signed_distance",
               "collision_geometry.plane", "collision_geometry.plane_origin", "collision_geometry.plane_normal"}
@@ -403,7 +438,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
     if missing:
         errors.append(f"Missing loaded parity rows for {', '.join(sorted(missing))}")
     triage = spec.parity.get("triage", {})
-    rows, exercised = {}, set()
+    rows, exercised, certified = {}, set(), set()
     expected_parts = dict(_recipe_links(asset, {link.name: link.name for link in asset.ir.links})) if resolve_part else {}
     strict_diffs = {key: list(result.problems) for key, result in asset.consistency.items()
                     if isinstance(spec.sources.get(key), dict) and spec.sources[key].get("strict") is False and result.problems} if asset else {}
@@ -509,6 +544,14 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             status, cause, admissible = "failed", "asset_defect", False
         elif invalid_evidence:
             status, admissible = "incomplete", False
+        elif (asset is not None and asset.ir.loop_closures
+              and not (key in variants and (measured.get("different") or variants[key]["changed"]))
+              and not part_changed and not measured.get("different")
+              and _certified_closed_chain(backend, raw, items, report.get("checks", {}), evidence)):
+            from unienv_sim.assets._closed_chain_probe import TRANSIENT_CAUSE
+
+            status, cause, admissible = "incomplete", TRANSIENT_CAUSE, True
+            certified.add(backend)
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
               and not (key in variants and (measured.get("different") or variants[key]["changed"]))
               and not part_changed and not measured.get("different")):
@@ -538,7 +581,7 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
                                    "admissible": admissible})
         if physics_class == "rigid" and not admissible:
             errors.append(f"{backend}: {status} ({rows[backend]['cause']}) is not admissible")
-    if not any(row["status"] in PASS and row["admissible"] for row in rows.values()):
+    if not certified and not any(row["status"] in PASS and row["admissible"] for row in rows.values()):
         errors.append("No backend passed loaded parity")
     if not missing:
         for key in spec.variants.keys() - exercised:
