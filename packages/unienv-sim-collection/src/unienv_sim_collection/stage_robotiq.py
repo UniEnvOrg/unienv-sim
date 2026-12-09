@@ -27,7 +27,6 @@ SOURCE = "2f85.xml"
 ROBOTIQ_MOUNT_FACE = Pose((0., 0., -.007))
 BSD = "BSD-2-Clause"
 APACHE = "Apache-2.0"
-_PARITY = Path(__file__).with_name("robotiq-parity.json")
 _FINISHES = {
     "metal": (.92, .40, "Satin metal."),
     "gray": (.90, .42, "Satin gray metal linkages and pad backing."),
@@ -70,14 +69,14 @@ def _hashes(folder, licenses):
     return {name: sha256((folder / name).read_bytes()).hexdigest() for name in licenses}
 
 
-def _resources(folder, *models):
-    resources = {p for model in models for p in resource_files(model).values()}
+def _resources(folder, model):
+    resources = set(resource_files(model).values())
     if any(not p.is_relative_to(folder) or not p.is_file() for p in resources):
-        raise ValueError("The Robotiq variant has an incomplete or out-of-package resource closure")
+        raise ValueError("The Robotiq source has an incomplete or out-of-package resource closure")
     return {p.relative_to(folder).as_posix() for p in resources}
 
 
-def _hand(root, repo, parity):
+def _hand(root, repo):
     folder = root / ROBOTIQ
     folder.mkdir(parents=True)
     (folder / "assets").mkdir()
@@ -115,25 +114,20 @@ def _hand(root, repo, parity):
     doc.write(model, encoding="utf-8")
     _freeze_mount_inertial(doc, model)
     doc.write(model, encoding="utf-8")
-    if _resources(folder, model) != {model.name, *meshes}:
+    resources = _resources(folder, model)
+    if resources != {model.name, *meshes}:
         raise ValueError("Unexpected Menagerie Robotiq resource closure")
-    _mjx_hulls(doc, folder)
-    variant = folder / "model_mjx.xml"
-    licenses = dict.fromkeys(sorted(_resources(folder, model, variant) | {"LICENSE-Robotiq"}), BSD)
-    metadata = {"id": ROBOTIQ, "version": VERSION, "kind": "eef", "licenses": licenses, "parity": parity,
+    licenses = dict.fromkeys(sorted(resources | {"LICENSE-Robotiq"}), BSD)
+    metadata = {"id": ROBOTIQ, "version": VERSION, "kind": "eef", "licenses": licenses,
                 "attribution": {"url": MENAGERIE, "rev": REV, "path": VENDOR, "designer": "Robotiq",
                                 "copyright": "Copyright (c) 2013, ROS-Industrial", "notices": ["LICENSE-Robotiq"],
                                 "source_sha256": {SOURCE: sha256(source).hexdigest(), "LICENSE": sha256(notice).hexdigest()},
                                 "changes": author_note.strip(), "visual_materials": materials},
                 "external": [{"name": "menagerie-robotiq-2f85", "url": MENAGERIE, "rev": REV, "path": VENDOR,
-                              "mount": ".", "include": list(meshes), "files": meshes}],
-                "variants": {"mjx": {"limit": "Reduce collision hulls for MJX contact processing; keep rendering and dynamics.",
-                                     "generated": {"tool": "unienv_sim_collection.stage_robotiq", "version": "2",
-                                                   "params": {"fibonacci_directions": 48, "axis_directions": 6,
-                                                              "max_vertex_distance_m": .00075, "min_volume_ratio": .96}}}}}
+                              "mount": ".", "include": list(meshes), "files": meshes}]}
     _json(folder / "package.json", metadata)
     _json(folder / "manifest.json", {"name": "robotiq_2f85", "licenses": licenses, "hashes": _hashes(folder, licenses),
-                                     "sources": {"*": model.name, "mjx": {"file": variant.name, "strict": False}},
+                                     "sources": {"*": model.name},
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "base_mount"},
                                                                              "mount_face": {"link": "base_mount",
                                                                                             "pose": [*ROBOTIQ_MOUNT_FACE.position,
@@ -165,61 +159,6 @@ def _freeze_mount_inertial(model, path):
     mount = model.find("./worldbody/body[@name='base_mount']")
     mount.insert(0, ET.Element("inertial", pos=values(body.ipos), quat=values(body.iquat),
                                mass=values(body.mass), diaginertia=values(body.inertia)))
-
-
-def _mjx_hulls(model, directory):
-    import mujoco as mj
-    import numpy as np
-    import trimesh
-    from scipy.spatial import ConvexHull
-
-    native = mj.MjModel.from_xml_path(str(directory / "model.xml"))
-    geoms = model.findall("./worldbody//geom")
-    if len(geoms) != native.ngeom:
-        raise ValueError("Robotiq MJCF geom layout differs from the audited model")
-    asset = model.find("./asset")
-    meshes = {item.get("name"): item for item in asset.findall("mesh")}
-    grid = np.arange(48)
-    phi = np.pi * (3 - np.sqrt(5)) * grid
-    z = 1 - (2 * grid + 1) / len(grid)
-    r = np.sqrt(1 - z*z)
-    directions = np.vstack((np.column_stack((r*np.cos(phi), r*np.sin(phi), z)), np.eye(3), -np.eye(3)))
-    variants = {}
-    (directory / "mjx").mkdir()
-    for i, geom in enumerate(geoms):
-        if native.geom_type[i] != int(mj.mjtGeom.mjGEOM_MESH) or not (native.geom_contype[i] or native.geom_conaffinity[i]):
-            continue
-        name = geom.get("mesh")
-        if name not in variants:
-            item = meshes[name]
-            points = trimesh.load_mesh(directory / item.get("file")).convex_hull.vertices
-            # Keep support points from the original hull, not an enclosing box
-            # (boxes made unintended contacts and stopped the fingers mid-travel).
-            vertices = points[np.unique(np.argmax(points @ directions.T, axis=0))]
-            original = ConvexHull(points)
-            while True:
-                simplified = ConvexHull(vertices)
-                hull = trimesh.Trimesh(vertices=vertices, faces=simplified.simplices, process=False)
-                hull.fix_normals()
-                # The hull is inscribed. Convexity bounds the directed distance
-                # from the original solid by its worst vertex distance.
-                distances = trimesh.proximity.closest_point_naive(hull, points)[1]
-                worst = int(np.argmax(distances))
-                if distances[worst] * .001 < .00075 and simplified.volume > .96 * original.volume:
-                    break
-                point = points[worst]
-                if np.any(np.all(vertices == point, axis=1)):
-                    raise ValueError(f"Cannot certify simplified Robotiq hull {name!r}")
-                vertices = np.vstack((vertices, point))
-            file = f"mjx/{name}.obj"
-            (directory / file).write_text(
-                f"# UniEnv: simplified collision hull from {VENDOR}/{item.get('file')}@{REV}\n"
-                + trimesh.exchange.obj.export_obj(hull), encoding="utf-8")
-            variants[name] = name + "_mjx"
-            ET.SubElement(asset, "mesh", {**item.attrib, "name": variants[name], "file": file})
-        geom.set("mesh", variants[name])
-    model.getroot().insert(1, ET.Comment(f" UniEnv: generated collision-only hulls from {VENDOR}/{SOURCE}@{REV} for MJX. "))
-    model.write(directory / "model_mjx.xml", encoding="utf-8")
 
 
 def _isaac_usd(asset, directory):
@@ -256,11 +195,10 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     arm_library, menagerie, root = (path.resolve() for path in (arm_library, menagerie, root))
     arm_path = arm_library / FR3 / VERSION / "tree"
     _audit_arm(arm_path)
-    parity = json.loads(_PARITY.read_text(encoding="utf-8"))
     root.mkdir(parents=True)
     copytree(arm_path, root / FR3)
     arm = Asset.load(root / FR3)
-    hand = _hand(root, menagerie, parity[ROBOTIQ])
+    hand = _hand(root, menagerie)
     # The audited FR3 flange has a -45 degree turn. Neutralize it for the
     # Menagerie base mount; retain the vendor's own base and pinch transforms.
     # The legacy pose put the coupling's 7 mm rear ring inside link7.
@@ -296,9 +234,7 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
                                                        "passive_springs": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link"},
                                        "variants": {key: {"realization": realization} for key in sources},
                                        "frame": {"up": "+z", "front": "+x", "origin": "base",
-                                                 "mount_face": "g_mount_face", "mount_to": "flange"},
-                                       # robotiq-parity.json measures the old assembly pose, not this one.
-                                       "parity": {}})
+                                                 "mount_face": "g_mount_face", "mount_to": "flange"}})
     _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
                                         "hashes": _hashes(directory, licenses), "sources": sources})
     return directory
