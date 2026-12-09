@@ -195,6 +195,8 @@ def _pin_source_root(mj, spec, root):
         raise ProbeUnavailable('reference pin does not match the unique source root free joint')
 
     source = spec.compile()
+    if source.nflex:
+        raise ProbeUnavailable('reference pin requires a rigid source without flexes')
     excludes = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
     if not source.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
         # Preserve the source's implicit exclusions before the free root's
@@ -226,8 +228,8 @@ def _pin_source_root(mj, spec, root):
 
 def _loaded_root_pin(mj, part, host, model, equalities):
     """Observe the rebuilt model, not just the requested fixed-base flag."""
-    if not part.fixed:
-        return None
+    if not part.fixed or model.nflex:
+        return None  # The independently pinned system is strictly rigid.
     root = part.body_id(host, part.ir.root)
     wrapper = part.root
     if root == wrapper or wrapper <= 0 or root <= 0:
@@ -260,8 +262,24 @@ def _loaded_root_pin(mj, part, host, model, equalities):
         if parent[body_id] not in subtree or mocap[body_id] >= 0:
             return None
         subtree.add(body_id)
-    for field in ('geom_bodyid', 'jnt_bodyid', 'site_bodyid'):
+    for field in ('geom_bodyid', 'jnt_bodyid', 'site_bodyid', 'cam_bodyid'):
         if not set(get(field)).issubset(subtree):
+            return None
+    # Skins are visual-only and not uploaded to every solver. Their compiled
+    # ownership, and any visual-only light bindings, reside in the host model.
+    if not (set(host.skin_bonebodyid) | set(host.light_bodyid)).issubset(subtree):
+        return None
+    for signature in get('exclude_signature'):
+        a, b = (int(signature) >> 16) & 0xffff, int(signature) & 0xffff
+        if a not in subtree or b not in subtree:
+            return None
+    # Pair and tendon geom/site/joint references are already contained by the
+    # ownership checks above. Sensors with a direct body endpoint need their
+    # own check (refid -1 is the implicit global coordinate frame).
+    body_types = {int(mj.mjtObj.mjOBJ_BODY), int(mj.mjtObj.mjOBJ_XBODY)}
+    for kind_field, id_field in (('sensor_objtype', 'sensor_objid'), ('sensor_reftype', 'sensor_refid')):
+        if any(kind in body_types and obj >= 0 and obj not in subtree
+               for kind, obj in zip(get(kind_field), get(id_field))):
             return None
 
     # A constraint or a transmission can involve the wrapper/world without

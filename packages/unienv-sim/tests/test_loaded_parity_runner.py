@@ -713,12 +713,20 @@ def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monk
             body = self._spec.worldbody
             if location == 'wrapper':
                 body = self._spec.body(part.wrapper)
-            if location != 'world_geom':
-                body = body.add_body(name='not_from_source', pos=(1., 0., 0.))
-            body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
+            if location == 'flex':
+                self._spec.add_flex(name='foreign_flex', dim=2, vertbody=[part.wrapper] * 3,
+                                    vert=[1., 0., 0., 1., .1, 0., 1., 0., .1], elem=[0, 1, 2],
+                                    radius=.001, contype=1, conaffinity=1)
+            elif location in ('world_exclude', 'wrapper_exclude'):
+                outside = 'world' if location == 'world_exclude' else part.wrapper
+                self._spec.add_exclude(bodyname1=outside, bodyname2=part.prefix + 'left')
+            else:
+                if location != 'world_geom':
+                    body = body.add_body(name='not_from_source', pos=(1., 0., 0.))
+                body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
         return compile_scene(self)
 
-    for location in ('wrapper', 'world', 'world_geom'):
+    for location in ('wrapper', 'world', 'world_geom', 'flex', 'world_exclude', 'wrapper_exclude'):
         with monkeypatch.context() as patch:
             patch.setattr(MujocoWorld, 'compile', lambda w: extra_scaffold(w, location))
             wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
