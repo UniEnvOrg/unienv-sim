@@ -1210,6 +1210,26 @@ generated = { tool = "fixture", version = "1", params = {} }
     assert report["parity"]["mjx"]["variant"] == "mjx:physics"
 
 
+def test_generated_variant_still_refuses_inertial_changes_with_package_controllers(project):
+    p = project
+    xml = XML.replace("</body>", '<body name="tip"><joint name="slide" type="slide"/>'
+                                '<geom size=".02" mass="1"/></body></body>')
+    authored = p.author(xml=xml, sources='"*" = "model.xml"\n"mjx" = { file = "variant.xml", strict = false }',
+                        file_extra='"variant.xml" = "repo:variant.xml"', attribution='modified = ["variant.xml"]',
+                        extra='''[controllers.arm]
+links = "tip"
+joints = ["slide"]
+[variants.mjx]
+limit = "Test generated variant"
+generated = { tool = "fixture", version = "1", params = {} }
+''')
+    (authored / "variant.xml").write_text(xml.replace('<geom size=".02" mass="1"', '<geom size=".02" mass="2"'))
+    p.stage()
+    report, = p.verify(backends=("mujoco",))
+    g7 = report["gates"]["G7"]
+    assert g7["status"] == "failed" and "Generated variant 'mjx' changes visuals, inertials" in g7["detail"]
+
+
 def test_licenses_reads_c2_parts_without_simulators(project):
     src = project.base / "build_report.json"
     write(src, {"assets_provenance": {"mujoco:physics": {"robot": {"licenses": ["MIT"], "parts": {

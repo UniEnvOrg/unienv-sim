@@ -435,14 +435,22 @@ def _variant_findings(declarations, asset, locked):
     findings, errors = {}, []
     if asset is None:
         return findings, errors
+
+    def with_package_controllers(ir):
+        # Canonical Asset.load has applied the manifest, whereas _read imports
+        # only a native source. Package defaults apply to all selected sources.
+        defaults = asset.manifest.controllers
+        return replace_ir(ir, controllers={**ir.controllers, **defaults}) if defaults else ir
+
+    canonical = with_package_controllers(asset.ir)
     for key, source in asset.manifest.sources.items():
         if key == "*" or key.endswith(":render") or "." in key or key in declarations:
             continue
         from unienv_sim.scene.alternatives import Alternatives
 
         paths = [option.value for option in source.options] if isinstance(source, Alternatives) else [source]
-        differs = any(_content(asset.ir, physics=True) != _content(_read(path, cached=True).ir, physics=True)
-                      for path in paths)
+        differs = any(_content(canonical, physics=True) !=
+                      _content(with_package_controllers(_read(path, cached=True).ir), physics=True) for path in paths)
         if differs:
             errors.append(f"Physics source {key!r} differs from canonical without variant provenance")
     for key, provenance in declarations.items():
@@ -456,8 +464,7 @@ def _variant_findings(declarations, asset, locked):
             except (ValueError, OSError) as exc:
                 errors.append(f"Realization {key!r}: {exc}")
             continue
-        ir = _read(source, cached=True).ir
-        a, b = asset.ir, ir
+        a, b = canonical, with_package_controllers(_read(source, cached=True).ir)
         a_nc, b_nc = without_collisions(a), without_collisions(b)
         different = _content(a_nc, physics=True) != _content(b_nc, physics=True)
         changed = _content(a, physics=True) != _content(b, physics=True)
