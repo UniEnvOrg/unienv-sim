@@ -37,3 +37,21 @@ def test_standalone_warp_does_not_consume_contact_mix_options(field, value):
             world.freeze_scene()
     finally:
         world.close()
+
+
+def test_determinism_capability_is_opt_in():
+    from unienv_sim import SceneSpec, make_world
+    from unienv_sim.scene import PhysicsSpec
+    from unienv_sim_mjwarp.spec import BACKEND, select_capabilities
+
+    base = BACKEND.physics.capabilities
+    assert select_capabilities(base, {}).deterministic == 'none'
+    assert select_capabilities(base, {'deterministic': False}) is base
+    assert select_capabilities(base, {'deterministic': True}).deterministic == 'per_process'
+    physics = PhysicsSpec(backends={'mjwarp': {'adapter': {'deterministic': 'true'}}})
+    world = make_world(SceneSpec(.02, physics=physics), physics='mjwarp')
+    try:
+        with pytest.raises(ValueError, match='deterministic must be a boolean'):
+            world.freeze_scene()
+    finally:
+        world.close()

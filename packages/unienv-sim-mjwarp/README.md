@@ -25,13 +25,19 @@ world.close()
   to set canonical state and refresh derived poses. A world should be used on
   one ordered CUDA stream at a time; synchronize explicitly before handing it
   to an unrelated stream.
-- **Batch randomization:** deterministic per-env scene draws are owned by UniEnv
-  Sim; the MJWarp simulator has no seeded RNG exposed here and no determinism
-  guarantee. The `BodyProperties` component changes mass (with scaled inertia
-  and recomputed derived constants), sliding friction and restitution per env.
-  Portable restitution maps to direct `solref` at the physics substep with
-  stiff `solimp`; the actual bounce also depends on the contact and solve. Per-body friction/restitution requires contact geoms with
-  a uniform scalar value and no overriding explicit contact pairs.
+- **Batch randomization and replay:** deterministic per-environment scene draws
+  are owned by UniEnv Sim. MJWarp exposes no simulator RNG seeding here. The
+  optional `PhysicsSpec.backends["mjwarp"]["adapter"]["deterministic"] = True`
+  requests upstream `mujoco_warp.DeterminismType.ALL` (contact sorting,
+  constraint ordering, and deterministic atomic reductions) before graph
+  capture. The active physics plan then advertises `per_process`, not
+  cross-device bitwise replay. The default is unchanged (`False`).
+- **Body properties:** the `BodyProperties` component changes mass (with scaled
+  inertia and recomputed derived constants), sliding friction and restitution
+  per environment. Portable restitution maps to direct `solref` at the physics
+  substep with stiff `solimp`; the actual bounce also depends on the contact and
+  solve. Per-body friction/restitution requires contact geoms with a uniform
+  scalar value and no overriding explicit contact pairs.
 - **Slots:** `park` and batch-wide choice replacement on full reload. Masked
   reload redraws selected rows within the compiled topology. Parked variants
   are frozen, hidden from rays, and spaced apart. Row-local `geom_margin` and
@@ -64,7 +70,7 @@ world.close()
   transforms and skyboxes are
   established at full reload, not changed per tick.
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
-  `impratio` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
+  `impratio`, `deterministic` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
   `njmax_nnz`, under `PhysicsSpec.backends["mjwarp"]["adapter"]`. Capacity warnings
   from MJWarp mean a model needs larger buffers
   to simulate without dropping constraints or contacts. Rod, cloth and volume
