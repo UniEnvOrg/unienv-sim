@@ -65,8 +65,10 @@ def _checkout_copy(files, library, target):
 
 
 def _published(catalog, ref):
-    row = catalog.snapshot('public').index['packages'].get(ref.id, {}).get(str(Version.parse(ref.spec.removeprefix('='))), {})
-    return row.get('digest') == ref.digest
+    version = Version.parse(ref.spec.removeprefix('='))
+    index = catalog.snapshot('public').index
+    checks.check_published_digest(index, ref.id, version, ref.digest)
+    return str(version) in index['packages'].get(ref.id, {})
 
 
 def _collect(id, library, catalog, planned, visiting=frozenset()):
@@ -83,7 +85,8 @@ def _collect(id, library, catalog, planned, visiting=frozenset()):
     if package_digest(lock.all_files(spec.external)) != lock.digest:
         raise ValueError(f'{id}: committed lock digest does not match its file inventory')
     published_ref = AssetRef(id, str(spec.version), REPOS['public'], lock.digest)
-    if any(src.startswith('intake:') for src in spec.files.values()) and not _published(catalog, published_ref):
+    published = _published(catalog, published_ref)
+    if not published and any(src.startswith('intake:') for src in spec.files.values()):
         raise Unsupported(f'{id}@{spec.version} has private intake and no published archive at {lock.digest}')
     for text in lock.parts.values():
         ref = parse_ref(text)
@@ -91,12 +94,17 @@ def _collect(id, library, catalog, planned, visiting=frozenset()):
             raise Unsupported(f'{id} has a non-public part pin: {text}')
         if not ref.digest:
             raise ValueError(f'{id}: part pin has no digest: {text}')
-        if not _published(catalog, ref):
-            if not (library / ref.id / 'package.toml').is_file():
-                raise ValueError(f'{id}: exact part pin is neither published nor in the library: {text}')
-            part, pin = _collect(ref.id, library, catalog, planned, visiting | {id})
-            if not ref.matches(part.version) or ref.digest != pin.digest:
-                raise ValueError(f'{id}: library part does not match exact pin {text}')
+        author = library / ref.id
+        if _published(catalog, ref):
+            if ((author / 'package.toml').is_file() and ref.matches(read_spec(author / 'package.toml').version)
+                    and read_lock(author / LOCK).digest != ref.digest):
+                raise ValueError(f'{id}: library part conflicts with the immutable public pin {text}')
+            continue
+        if not (author / 'package.toml').is_file():
+            raise ValueError(f'{id}: exact part pin is neither published nor in the library: {text}')
+        part, pin = _collect(ref.id, library, catalog, planned, visiting | {id})
+        if not ref.matches(part.version) or ref.digest != pin.digest:
+            raise ValueError(f'{id}: library part does not match exact pin {text}')
 
     planned[id] = spec, lock
     return spec, lock

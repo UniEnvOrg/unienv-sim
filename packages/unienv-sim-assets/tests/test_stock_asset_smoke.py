@@ -122,3 +122,41 @@ def test_doc_only_diff_and_unexercised_native_check_are_not_success(tmp_path, mo
     finally:
         monkeypatch.chdir(old_cwd)
     assert 'all changed packages were unsupported' in capsys.readouterr().out
+
+
+@pytest.mark.parametrize('mode', ['intake', 'part_pin', 'local_part'])
+def test_published_version_conflict_fails_instead_of_unsupported(tmp_path, empty, capsys, mode):
+    from unienv_sim_assets.publish.common import REPOS, write
+    from unienv_sim_assets.store import read_json
+
+    library, intake = tmp_path / 'library', tmp_path / 'private'
+    hand = _fixture(library, 'intake:model.xml')
+    intake.mkdir()
+    (intake / 'model.xml').write_text(XML)
+    staged = tmp_path / 'preflight'
+    stage([HAND], library=library, intake=intake, out=staged, catalog=Catalog('public', empty))
+    actual = read_json(hand / LOCK)['digest']
+    conflict = 'sha256:' + 'b' * 64
+    index = Path(empty.removeprefix('dir://'))
+    index.mkdir()
+    write(index / 'index.json', {'schema': 1, 'tier': 'public', 'packages': {
+        HAND: {'0.1.0': {'digest': actual if mode == 'local_part' else conflict}},
+    }})
+    package = HAND
+    if mode != 'intake':
+        package = 'robots/assembled/test'
+        assembly = library / package
+        assembly.mkdir(parents=True)
+        (assembly / 'package.toml').write_text(f'id = "{package}"\nkind = "assembled"\n[licenses]\n"**" = "MIT"\n')
+        from unienv_sim_assets.spec import package_digest
+
+        write(assembly / LOCK, {'files': {}, 'external': {}, 'digest': package_digest({}),
+                                'parts': {'hand': f'hf://{REPOS["public"]}/{HAND}@0.1.0#{actual}'}})
+        if mode == 'local_part':
+            lock = read_json(hand / LOCK)
+            write(hand / LOCK, {**lock, 'digest': conflict})
+    work = tmp_path / 'smoke'
+    work.mkdir()
+    with pytest.raises(ValueError, match='immutable'):
+        smoke.smoke([package], library, work, Catalog('public', empty))
+    assert 'UNSUPPORTED' not in capsys.readouterr().out
