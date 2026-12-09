@@ -64,6 +64,7 @@ are stored with each output and shown on the viewer tab. Download the HDRI once
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gc
 import json
 import os
@@ -298,18 +299,37 @@ def outputs(folder: Path, animated: bool) -> dict[str, Path]:
 
 
 def _committed(media: Path) -> bool:
-    """A store output exists once its provenance record (``<output>.json``) does: ``_commit`` links it last."""
+    """A store output exists once its provenance record (``<output>.json``) does: ``_commit`` writes it last."""
     return media.is_file() and media.with_suffix(".json").is_file()
+
+
+@contextlib.contextmanager
+def _key_lock(final: Path):
+    """An exclusive lock on one output key across processes (a ``.<name>.lock`` file next to it, kept)."""
+    try:
+        import fcntl  # POSIX; renders run on Linux
+    except ImportError:
+        yield
+        return
+    with open(final.with_name(f".{final.name}.lock"), "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def _commit(media: Path, record: Path, final: Path) -> bool:
     """Expose one finished output (media and record, both complete in scratch): the media, then its record as the
-    commit marker. A committed output is never replaced; a half of one an interrupted commit left behind is."""
+    commit marker, under the key's lock. A committed output is never replaced. What an interrupted commit left is:
+    its record goes first, so a record only ever sits next to the media it was written for."""
     final.parent.mkdir(parents=True, exist_ok=True)
-    if _committed(final):
-        return False
-    os.replace(media, final)
-    os.replace(record, final.with_suffix(".json"))
+    with _key_lock(final):
+        if _committed(final):  # checked under the lock: another writer may have committed this key meanwhile
+            return False
+        final.with_suffix(".json").unlink(missing_ok=True)
+        os.replace(media, final)
+        os.replace(record, final.with_suffix(".json"))
     return True
 
 

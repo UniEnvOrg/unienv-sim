@@ -330,3 +330,54 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
     assert files["still"].read_bytes() != b"left by an interrupted commit"
     assert json.loads(files["still"].with_suffix(".json").read_text())["ref"] == ref
     assert rap.render_one(ref, route, store, None)["skipped"] == ["motion", "still"]
+
+
+def _scratch_output(folder, writer):
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "still.webp").write_text(f"media {writer}")
+    (folder / "still.json").write_text(f"record {writer}")
+    return folder / "still.webp", folder / "still.json"
+
+
+def test_two_writers_of_one_key_leave_a_matching_media_and_record(tmp_path, monkeypatch):
+    # A pauses between its two renames while B commits the same key: B must wait for A, then find it committed.
+    import threading
+
+    final = tmp_path / "store" / "key" / "still.webp"
+    a, b = _scratch_output(tmp_path / "a", "A"), _scratch_output(tmp_path / "b", "B")
+    real_replace, results = os.replace, {}
+
+    def writer_b():
+        results["B"] = rap._commit(*b, final)
+
+    def replace(src, dst):
+        real_replace(src, dst)
+        if src == a[0]:  # A's media is in place, its record not yet
+            thread = threading.Thread(target=writer_b)
+            thread.start()
+            thread.join(timeout=0.5)
+            results["thread"] = thread
+
+    monkeypatch.setattr(os, "replace", replace)
+    results["A"] = rap._commit(*a, final)
+    results["thread"].join(timeout=10)
+    assert results == {"A": True, "B": False, "thread": results["thread"]}
+    assert final.read_text() == "media A" and final.with_suffix(".json").read_text() == "record A"
+
+
+def test_an_interrupted_commit_never_pairs_new_media_with_a_stale_record(tmp_path, monkeypatch):
+    final = tmp_path / "store" / "key" / "still.webp"
+    final.parent.mkdir(parents=True)
+    final.with_suffix(".json").write_text("record of an earlier, interrupted render")  # its media never landed
+    media, record = _scratch_output(tmp_path / "scratch", "new")
+    real_replace = os.replace
+
+    def interrupted(src, dst):
+        if src == record:
+            raise KeyboardInterrupt  # between the media and the record
+        real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        rap._commit(media, record, final)
+    assert final.read_text() == "media new" and not rap._committed(final)  # a retry renders it again
