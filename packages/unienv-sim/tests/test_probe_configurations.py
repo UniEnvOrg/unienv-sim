@@ -680,32 +680,41 @@ def test_mjcf_hashes_compiled_asset_path_after_included_compiler_override(tmp_pa
     assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
 
 
-def test_mjcf_cross_directory_include_does_not_cache_an_asset_search_fallback(tmp_path, monkeypatch):
+@pytest.mark.parametrize('compiler_dir', [None, 'meshdir', 'assetdir'])
+def test_mjcf_does_not_cache_an_asset_search_fallback(tmp_path, monkeypatch, compiler_dir):
     mj = pytest.importorskip('mujoco')
     from unienv_sim.assets._resources import source_fingerprint
 
     monkeypatch.setenv('XDG_CACHE_HOME', str(tmp_path / 'cache'))
     monkeypatch.setenv('UNIENV_SIM_CACHE', str(tmp_path / 'cache' / 'unienv_sim'))
-    sub = tmp_path / 'sub'
-    sub.mkdir()
     root = tmp_path / 'root.xml'
-    root.write_text('<mujoco><include file="sub/body.xml"/></mujoco>')
-    (sub / 'body.xml').write_text('''<mujocoinclude><asset><mesh name="shape" file="object.obj"/></asset>
+    if compiler_dir is None:
+        include_dir = fallback = tmp_path / 'sub'
+        preferred = tmp_path
+        include_dir.mkdir()
+        root.write_text('<mujoco><include file="sub/body.xml"/></mujoco>')
+    else:
+        include_dir = fallback = tmp_path
+        preferred = tmp_path / 'meshes'
+        preferred.mkdir()
+        root.write_text(f'<mujoco><compiler {compiler_dir}="meshes"/><include file="body.xml"/></mujoco>')
+    (include_dir / 'body.xml').write_text('''<mujocoinclude><asset><mesh name="shape" file="object.obj"/></asset>
         <worldbody><body name="b"><geom type="mesh" mesh="shape"/></body></worldbody></mujocoinclude>''')
     tetrahedron = 'v 0 0 0\nv {k} 0 0\nv 0 {k} 0\nv 0 0 {k}\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n'
-    (sub / 'object.obj').write_text(tetrahedron.format(k=2))
+    fallback_file, preferred_file = fallback / 'object.obj', preferred / 'object.obj'
+    fallback_file.write_text(tetrahedron.format(k=2))
     old = Asset.load(root)
     before = source_fingerprint(root, old.ir)
     assert Asset.load(root).ir.links[-1].inertial.mass == pytest.approx(4000. / 3.)
     assert source_fingerprint(root, old.ir) == before
-    assert 'sub/object.obj' in old._imports['*'].native_files
+    assert fallback_file.relative_to(tmp_path).as_posix() in old._imports['*'].native_files
 
     # No existing dependency changed, but the compiled search winner did.
-    (tmp_path / 'object.obj').write_text(tetrahedron.format(k=4))
+    preferred_file.write_text(tetrahedron.format(k=4))
     native = mj.MjModel.from_xml_path(str(root))
     assert native.body(1).mass.item() == pytest.approx(32000. / 3.)
-    assert b'sub/object.obj' not in native.paths
+    assert bytes(preferred_file.relative_to(tmp_path).as_posix(), 'utf-8') in native.paths
     assert source_fingerprint(root, old.ir) != before  # even with the previous IR
     updated = Asset.load(root)
     assert updated.ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
-    assert 'object.obj' in updated._imports['*'].native_files
+    assert preferred_file.relative_to(tmp_path).as_posix() in updated._imports['*'].native_files

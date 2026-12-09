@@ -216,6 +216,10 @@ class _Reader:
         self.index_xml()
         self.f.check()
         try:
+            if not self.stat_cacheable:
+                # Here there is no saved input snapshot to trigger the usual
+                # native cache invalidation on a same-mtime asset edit.
+                self.mj.mj_clearCache(self.mj.mj_getCache())
             self.spec = self.mj.MjSpec.from_file(str(self.f.path))
             self.model = self.spec.compile()
         except Exception as exc:  # Native errors vary with the parser/compiler and OS.
@@ -363,7 +367,7 @@ class _Reader:
         return False
 
     def index_xml(self):
-        from .._resources import mjcf_include_paths, mjcf_include_visit, mjcf_stat_cacheable
+        from .._resources import mjcf_has_compiler_asset_dir, mjcf_include_paths, mjcf_include_visit
 
         todo = [(self.f.path, None, frozenset())]
         seen = set()
@@ -430,10 +434,12 @@ class _Reader:
                     else:
                         self._snapshot(first)
                         self._snapshot(local)
-                        self.stat_cacheable &= mjcf_stat_cacheable(self.f.path, (first, local))
+                        self.stat_cacheable &= local.parent == self.f.path.parent
                         todo.append((chosen, loc, ancestry))
                 if item.tag == "attach":
                     self.attachments.append(loc)
+                if mjcf_has_compiler_asset_dir(item):
+                    self.stat_cacheable = False
                 if item.tag in {"plugin", "extension", "attach", "model"}:
                     self.cache_supported = False  # Additional dependencies may not be in MjModel.paths.
                 known_custom = item.tag == "custom" and len(item) and all(

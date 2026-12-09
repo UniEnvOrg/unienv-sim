@@ -18,7 +18,8 @@ def load_mjcf(importer, path):
         return importer.load(path)
     if os.environ.get("UNIENV_SIM_DISABLE_IMPORT_CACHE") == "1":
         return importer.load(path)
-    key = f"{LOSS_POLICY_VERSION}:{mujoco.__version__}:{importer.version}:{path}"
+    # Version the stat-cache policy without changing serialized importer provenance.
+    key = f"2:{LOSS_POLICY_VERSION}:{mujoco.__version__}:{importer.version}:{path}"
     file = cache.entry(cache.cache_dir("imports"), key)
     from contextlib import ExitStack
 

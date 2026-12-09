@@ -149,17 +149,16 @@ def mjcf_include_visit(path, seen, active):
     return active | {key}, False
 
 
-def mjcf_stat_cacheable(path, includes):
-    """Cross-directory includes can supply a lower-priority asset fallback.
-
-    MjModel.paths contains only the winning files, not earlier candidates
-    that could appear later. Keep pins for the current compile, but don't
-    reuse them based only on stats when asset resolution can fall back.
-    """
-    return all(candidate.parent == path.parent for candidate in includes)
+def mjcf_has_compiler_asset_dir(node):
+    # MuJoCo 4.1.0's src/xml/xml_util.cc:ResolveFilePath checks existence
+    # under the reader's asset directory before falling back to the include
+    # directory. The compiler merges directory attributes separately, and
+    # MjModel.paths doesn't retain the unsuccessful parser candidates.
+    return node.tag == 'compiler' and not node.attrib.keys().isdisjoint({'assetdir', 'meshdir', 'texturedir'})
 
 
-def _mjcf_files(path, *, missing=False, xml_only=False):
+def _mjcf_xml_dependencies(path, *, missing=False):
+    """Find the lexical XML closure and whether its asset search is stat-cacheable."""
     from xml.etree import ElementTree as ET
 
     path = Path(os.path.abspath(path))
@@ -176,6 +175,7 @@ def _mjcf_files(path, *, missing=False, xml_only=False):
         raise ValueError(f'MJCF fragment {path} needs its top-level model to resolve dependencies')
 
     files, seen = set(), set()
+    stat_cacheable = True
     queue = [(path, root, frozenset())]
     while queue:
         document, xml, active = queue.pop()
@@ -190,10 +190,21 @@ def _mjcf_files(path, *, missing=False, xml_only=False):
                 if missing:
                     files.update((first, local))
                 files.add(chosen)
+                stat_cacheable &= local.parent == path.parent
                 queue.append((chosen, ET.parse(chosen).getroot(), ancestry))
             elif node.tag == 'attach':
                 raise ValueError(f'File-backed MJCF <attach> cannot be audited: {document}')
+            elif mjcf_has_compiler_asset_dir(node):
+                stat_cacheable = False
+    return files, stat_cacheable
 
+
+def _mjcf_files(path, *, missing=False, xml_only=False):
+    path = Path(os.path.abspath(path))
+    xml = _mjcf_xml_dependencies(path, missing=missing)
+    if xml is None:
+        return
+    files, _ = xml
     if xml_only:
         yield from sorted(files)
         return
@@ -246,7 +257,7 @@ def _resource_hashes(path, root):
     from . import _stat_cache as cache
     from .ir import file_hash
 
-    version = 7 if path.suffix.lower() in {".xml", ".mjcf"} else 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
+    version = 8 if path.suffix.lower() in {".xml", ".mjcf"} else 5 if path.suffix.lower() in {".usd", ".usda", ".usdc"} else 4
     manifest = cache.entry(root, f"{version}:{path}") if root is not None else None
     data = cache.read(manifest) if manifest else None
     if isinstance(data, list):
@@ -263,7 +274,8 @@ def _resource_hashes(path, root):
     # after a concurrent edit that could have changed the dependency graph.
     started = time_ns()
     if manifest and path.is_file() and path.suffix.lower() in {".xml", ".mjcf"}:
-        if not mjcf_stat_cacheable(path, _mjcf_files(path, missing=True, xml_only=True)):
+        xml = _mjcf_xml_dependencies(path)
+        if xml is not None and not xml[1]:
             manifest = None
     for relative, file in sorted(resource_files(path, _missing_precedence=True).items()):
         state = cache.snapshot(relative) if manifest else None
