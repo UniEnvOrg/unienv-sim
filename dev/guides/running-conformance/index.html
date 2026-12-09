@@ -1417,6 +1417,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#reusing-release-g7-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reusing release G7 measurements
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9188,6 +9199,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#reusing-release-g7-measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reusing release G7 measurements
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9421,6 +9443,22 @@ backends are test doubles and do not receive a simulator tier.</p>
 <p>When adding tests, use <code>record_property("backend.&lt;backend&gt;.&lt;key&gt;", value)</code> for
 backend-specific observations. The report groups those under <code>backend_extensions</code>
 without requiring a change to the conformance plugin.</p>
+<h2 id="reusing-release-g7-measurements">Reusing release G7 measurements<a class="headerlink" href="#reusing-release-g7-measurements" title="Permanent link">&para;</a></h2>
+<p>Stock asset release verification accepts repeatable <code>--reuse-from DIR</code>
+arguments pointing to prior verification envelopes. It reuses individual
+backend receipts only when the package and pinned parts, dispatcher, worker and
+owned-host runtime fingerprints, effective audit parameters, G7 versions, and
+observed repo inputs match. Both code commits must belong to the first-parent
+history of <code>origin/main</code>. An old receipt, changed input, or missing host
+observation triggers a fresh cell. Reuse assumes a standard release CLI launch
+and unmodified installed distributions; it is not a check for shadowed packages
+or arbitrary environment manipulation. It assumes simulator results are
+consistent across supported hardware and devices; device selection, GPU model,
+and driver version are not reuse inputs.
+The publish dry-run identifies reused cells by source commit and receipt
+SHA-256; publish verifies those original receipts before accepting them.
+See the <a href="https://github.com/UniEnvOrg/unienv-sim/tree/main/packages/unienv-sim-assets#readme">asset publisher guide</a>
+for the verification and publication commands.</p>
 
 
 
