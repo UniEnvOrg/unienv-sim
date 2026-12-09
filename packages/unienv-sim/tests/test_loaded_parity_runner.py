@@ -901,3 +901,85 @@ def test_native_pin_accepts_warp_scaffold_and_reads_mjx_warp_implementation():
     assert _loaded_root_pin(mj, part, host, lowered, equalities) == expected
     fault = lowered._impl.replace(light_targetbodyid=np.asarray([part.root], dtype=np.int32))
     assert _loaded_root_pin(mj, part, host, lowered.replace(_impl=fault), equalities) is None
+
+
+@pytest.mark.parametrize('fingers,imp', [
+    (('right_finger_joint', 'left_finger_joint'), (.9, .95)),   # FR3 × ALOHA
+    (('finger_joint1', 'finger_joint2'), (.95, .99)),          # FR3 × Franka Hand
+], ids=['aloha', 'franka-hand'])
+def test_newton_referenced_assembly_measures_equality_without_transient_oracle(tmp_path, fingers, imp):
+    from copy import deepcopy
+
+    from unienv_sim import Asset
+    from unienv_sim.assets._soft_equality_probe import (
+        REFERENCED_EQ,
+        REFERENCED_SIGNATURE,
+        finish_referenced_equality,
+        reference,
+    )
+    from unienv_sim.assets.ir import file_hash
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances
+    from unienv_sim.state.fields import ROOT_POSE
+
+    mj = pytest.importorskip('mujoco')
+    arm, hand = tmp_path / 'arm', tmp_path / 'hand'
+    for folder, xml in ((arm, '<mujoco><worldbody><body name="base"><geom size=".1"/></body></worldbody></mujoco>'),
+                        (hand, f'''<mujoco><worldbody>
+        <body name="finger1"><joint name="{fingers[0]}" type="slide"/><geom size=".01"/></body>
+        <body name="finger2"><joint name="{fingers[1]}" type="slide"/><geom size=".01"/></body>
+        </worldbody><equality><joint joint1="{fingers[0]}" joint2="{fingers[1]}"
+          polycoef="0 1 0 0 0" solref=".005 1" solimp="{imp[0]} {imp[1]} .001 .5 2"/>
+        </equality><actuator><motor joint="{fingers[1]}"/></actuator></mujoco>''')):
+        folder.mkdir()
+        model = folder / 'model.xml'
+        model.write_text(xml)
+        interface = {'role': 'arm', 'frames': {'flange': {'link': 'base'}}} if folder == arm else {'role': 'eef', 'frames': {'tcp': {'link': 'finger1'}, 'mount': {'link': 'world'}}}
+        (folder / 'manifest.json').write_text(json.dumps({'sources': {'*': model.name}, 'interface': interface,
+                                                        'hashes': {model.name: file_hash(model)}}))
+    recipe = tmp_path / 'composition.json'
+    recipe.write_text(json.dumps({'root': 'arm', 'parts': {'arm': str(arm), 'hand': str(hand)},
+                                  'mounts': [{'child': 'hand', 'parent': 'arm', 'at': 'flange', 'prefix': 'g_'}]}))
+    (tmp_path / 'manifest.json').write_text(json.dumps({'composition': recipe.name, 'hashes': {recipe.name: file_hash(recipe)}}))
+    asset = Asset.load(tmp_path)
+    native = {'eq_type': int(mj.mjtEq.mjEQ_JOINT), 'eq_objtype': int(mj.mjtObj.mjOBJ_UNKNOWN),
+              'eq_active0': True, 'eq_active': True, 'eq_data': [0., 1.] + [0.] * 8 + [1.],
+              'eq_solref': np.asarray([.005, 1.], np.float32).tolist(),
+              'eq_solimp': np.asarray([*imp, .001, .5, 2.], np.float32).tolist(),
+              'objects': ['g_' + name for name in fingers]}
+    observed = {'solver': 'SolverMuJoCo', 'fixed': True, 'scale': 1., 'checked_referenced_usd': True,
+                'scene_options': {'timestep': .002, 'integrator': int(mj.mjtIntegrator.mjINT_IMPLICITFAST),
+                                  'disableflags': int(mj.mjtDisableBit.mjDSBL_MULTICCD), 'run_collision_detection': True},
+                'equalities': {'native-label': native}}
+    initial = {ROOT_POSE: np.array([[0., 0., 0., 1., 0., 0., 0.]])}
+
+    def probe(packet, *, drive_status='passed'):
+        world = SimpleNamespace(world_timestep=.002, physics_assets={'asset': asset.handle('mujoco', 'physics')})
+        adapter = SimpleNamespace(backend_name='isaaclab-newton', _loaded_parity=lambda *_: packet)
+        audit = Audit('isaaclab-newton', asset.ir, ParityTolerances())
+        assert reference(audit, asset, world, adapter, 'asset', initial, host=object()) is None
+        audit.item('actuator_response', asset.ir.actuators[0].name, drive_status)
+        finish_referenced_equality(audit)
+        report = audit.result()
+        assert report['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+        return report
+
+    exact = probe(observed)
+    assert exact['status'] == 'incomplete', exact['items']
+    assert exact['checks'][REFERENCED_SIGNATURE] == {'passed': 1}
+    gap, = exact['items']
+    assert (gap['check'], gap['status'], gap['ledger_key']) == ('equality_parameters', 'unavailable', REFERENCED_EQ)
+    assert 'ledger_key' not in probe(observed, drive_status='skipped')['items'][0]
+    for field, faulty in (('eq_solimp', [.95, .99, .01, .5, 2.]), ('eq_solref', [.02, 1.]),
+                          ('eq_active', False), ('objects', list(reversed(native['objects'])))):
+        report = probe({**observed, 'equalities': {'native-label': {**native, field: faulty}}})
+        assert report['status'] == 'failed' and report['checks'][REFERENCED_SIGNATURE] == {'failed': 1}
+        assert all('ledger_key' not in item for item in report['items'])
+    for rows in ({}, {'first': deepcopy(native), 'duplicate': native}):
+        assert probe({**observed, 'equalities': rows})['status'] == 'failed'
+    for changed in ({'checked_referenced_usd': False}, {'scale': .9}, {'scene_options': {}}):
+        report = probe({**observed, **changed})
+        assert report['checks']['equality_parameters'] == {'unavailable': 1}
+        assert 'ledger_key' not in report['items'][0]
+    with (hand / 'model.xml').open('a') as stream:
+        stream.write('<!-- mutated after import -->')
+    assert probe(observed)['checks']['equality_parameters'] == {'failed': 1}

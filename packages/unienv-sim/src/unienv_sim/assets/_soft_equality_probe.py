@@ -15,6 +15,9 @@ from .overrides import AssetOverrides
 from ..state.fields import ROOT_POSE
 
 MODE = 'canonical_mjcf_soft_equality'
+REFERENCED_EQ = 'asset_parity.referenced_equality_oracle'
+REFERENCED_SIGNATURE = 'equality_parameters.native_signature'
+REFERENCED_GAP_DETAIL = 'Checked part references do not pin the loaded USD closure for the transient oracle'
 _FIELDS = ('eq_type', 'eq_obj1id', 'eq_obj2id', 'eq_objtype', 'eq_active0', 'eq_data', 'eq_solref', 'eq_solimp')
 
 
@@ -66,16 +69,19 @@ def _verify_leaf(asset, path):
     return files
 
 
-def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None):
+def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None, signature_only=False):
     """Bind the original recipe and all native leaf files, not a selected derivative."""
     if asset.overrides != AssetOverrides():
         raise ProbeUnavailable('soft equality reference does not apply asset overrides')
+    manifest = asset.manifest
+    if signature_only and (realized is not None or manifest is None or not manifest.hashes or
+                           (asset.composition is not None and manifest.composition is None)):
+        raise ProbeUnavailable('signature-only comparison needs a manifest-pinned recipe and MJCF leaves')
     if (recipe := asset.composition) is not None:
-        manifest = asset.manifest
         if newton:
             if not prefix:
                 realized = _pin_newton_usd(asset, realized, supplied, inputs, checks)
-        elif realized.composition is None or realized.composition.realization != 'verbatim':
+        elif not signature_only and (realized.composition is None or realized.composition.realization != 'verbatim'):
             raise DifferentSource('loaded composition does not use the canonical native part tree')
         if manifest is not None and manifest.composition is not None and manifest.hashes:
             path = manifest.composition
@@ -89,7 +95,7 @@ def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None
             checks.append(verify_recipe)
         for name, part in recipe.parts.items():
             _pin(part, realized.composition.parts[name] if realized is not None else None, (*prefix, name),
-                 inputs, checks, newton=newton)
+                 inputs, checks, newton=newton, signature_only=signature_only)
         return
     path = asset._canonical_path
     if path is None or asset.ir.provenance is None or asset.ir.provenance.source_format != 'mjcf':
@@ -376,7 +382,10 @@ def _signature(model, fields, mj, *, prefix='', wrapper='', root='world'):
         kind = {int(mj.mjtEq.mjEQ_JOINT): mj.mjtObj.mjOBJ_JOINT,
                 int(mj.mjtEq.mjEQ_TENDON): mj.mjtObj.mjOBJ_TENDON}.get(row['eq_type'], row['eq_objtype'])
         row['objects'] = [name(kind, row.pop(field)) for field in ('eq_obj1id', 'eq_obj2id')]
-        result[name(mj.mjtObj.mjOBJ_EQUALITY, i)] = row
+        label = name(mj.mjtObj.mjOBJ_EQUALITY, i)
+        if label in result:
+            raise ProbeUnavailable(f'ambiguous native equality label: {label}')
+        result[label] = row
     return result
 
 
@@ -435,6 +444,24 @@ def _check_equalities(expected, actual, *, point_atol=None):
         return True
     return sorted(name for name in expected.keys() | actual.keys()
                   if name not in expected or name not in actual or not same(expected[name], actual[name]))
+
+
+def referenced_signature_matches(expected, actual, *, point_atol):
+    """Require complete native rows; tolerate MuJoCo version-specific unused padding."""
+    if not isinstance(expected, dict) or not isinstance(actual, dict) or not expected:
+        return False
+    keys = set(_FIELDS) - {'eq_obj1id', 'eq_obj2id'} | {'eq_active', 'objects'}
+    for row in (*expected.values(), *actual.values()):
+        if not isinstance(row, dict) or row.keys() != keys or np.shape(row['objects']) != (2,):
+            return False
+        for field, widths in (('eq_data', ((11,), (12,))), ('eq_solref', ((2,),)), ('eq_solimp', ((5,),))):
+            try:
+                values = np.asarray(row[field])
+                if values.shape not in widths or not np.isfinite(values).all():
+                    return False
+            except (TypeError, ValueError):
+                return False
+    return not _check_equalities(expected, actual, point_atol=point_atol)
 
 
 def _newton_scene_options(opt, observed):
@@ -513,56 +540,114 @@ def _control(mj, model, drive, aid, jid):
     return gear * bias / gain
 
 
+def _isolated_options(mj, asset, initial, observed, backend, step):
+    if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
+        raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
+    # Independently declare the G7 scene. Compare to an observation of the
+    # tested world, never use that world's solver settings as the oracle.
+    opt = mj.MjSpec().option
+    opt.timestep, opt.gravity = step, (0., 0., 0.)
+    opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
+    opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
+    newton = backend == 'isaaclab-newton'
+    if newton:
+        opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_MULTICCD)
+        opt.tolerance = 1e-6  # SolverMuJoCo convergence default, independent of readback
+        want_options = _newton_scene_options(opt, observed['scene_options'])
+    else:
+        opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+        if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
+            opt.noslip_iterations = 3
+        want_options = _options(opt, observed['scene_options'])
+        if observed['scene_options'] != want_options:
+            raise ProbeUnavailable('loaded scene options differ from the native G7 scene')
+    if not observed['fixed'] or observed['scale'] != 1.:
+        raise ProbeUnavailable('soft equality reference requires a fixed, unscaled probe')
+    return opt, want_options
+
+
+def _compile_isolated(mj, asset, opt, observed, checks, *, newton, isolated_root_pin=False):
+    pin = None
+    try:
+        spec = _native_spec(mj, asset)
+        if isolated_root_pin:
+            expected = {'body': asset.ir.root, 'nq': len(asset.ir.movable_joints), 'nv': len(asset.ir.movable_joints)}
+            if newton or asset.composition is not None or observed.get('root_pin') != expected:
+                raise ProbeUnavailable('loaded model does not expose the matching isolated native root pin and DoF counts')
+            pin = {**expected, 'source_free_joint': _pin_source_root(mj, spec, asset.ir.root)}
+        existing = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
+        for a, b in asset.ir.collision_filter.exclude_pairs:
+            if frozenset((a, b)) not in existing:
+                spec.add_exclude(bodyname1=a, bodyname2=b)
+        spec.option = opt
+        spec.compiler.fusestatic = False
+        spec.compiler.alignfree = False
+        model = spec.compile()
+    except (ValueError, OSError, KeyError, AttributeError) as exc:
+        raise ProbeUnavailable(f'plain MuJoCo could not compile the pinned recipe: {exc}') from exc
+    for verify in checks:  # Also reject a source which changed during the independent native compile.
+        verify()
+    return model, pin
+
+
+def checked_referenced_usd(handle, report):
+    """Inspect the actual built handle, not a client's proposed realization."""
+    recipe, selection = handle.composition, handle.provenance
+    return bool(recipe and recipe.realization == 'verbatim' and recipe.strict and not recipe.replaying
+                and handle.native and not handle.body_map and not handle.joint_map
+                and handle.overrides == AssetOverrides() and selection and selection.target == 'usd' and selection.resolved_path is None
+                and report == {'status': 'passed', 'differences': [], 'native_differences': []}
+                and all(p.composition is None and p.provenance and p.provenance.target == 'usd'
+                        and not p.native and p.input_path is not None and p.input_path == p._asset._canonical_path
+                        and not p.body_map and not p.joint_map and p.overrides == AssetOverrides()
+                        for p in recipe.parts.values()))
+
+
+def _referenced_signature(a, asset, entity, initial, observed, step):
+    """Measure equality data only. This path cannot construct a transient oracle."""
+    import mujoco as mj
+
+    opt, _ = _isolated_options(mj, asset, initial, observed, 'isaaclab-newton', step)
+    sources, checks = [], []
+    _pin(asset, None, (), sources, checks, signature_only=True)
+    model, _ = _compile_isolated(mj, asset, opt, observed, checks, newton=True)
+    fields = {key: getattr(model, key) for key in _FIELDS}
+    expected = _signature(model, {**fields, 'eq_active': mj.MjData(model).eq_active}, mj)
+    if not expected:
+        raise ProbeUnavailable('signature-only comparison requires a canonical equality')
+    actual = _newton_equalities(expected, observed['equalities'])
+    a.evidence[REFERENCED_SIGNATURE] = {'canonical_sources': sources, 'expected': expected, 'actual': actual}
+    match = referenced_signature_matches(expected, actual, point_atol=a.tol.position_m)
+    a.item(REFERENCED_SIGNATURE, entity, 'passed' if match else 'failed', expected=expected, actual=actual,
+           cause=None if match else 'asset_defect', detail='native equality topology and tuning match canonical' if match else
+           'native equality topology or tuning differs from canonical')
+    return match
+
+
+def finish_referenced_equality(a):
+    """Certify the *gap*, not the transient, only after all drive observations."""
+    drives = len(a.ir.actuators)
+    if (a.backend != 'isaaclab-newton' or not drives or a.counts[REFERENCED_SIGNATURE, 'passed'] != 1
+            or a.counts['actuator_response', 'passed'] != drives
+            or any(item['check'] == 'actuator_response' for item in a.items)):
+        return
+    for item in a.items:
+        if (item['check'] == 'equality_parameters' and item['status'] == 'unavailable'
+                and item['detail'] == REFERENCED_GAP_DETAIL):
+            item.update(cause='coverage', ledger_key=REFERENCED_EQ)
+
+
 class SoftEqualityReference:
     def __init__(self, asset, world, entity, initial, observed, *, backend, step, tolerance, isolated_root_pin=False):
         import mujoco as mj
 
         self.mj = mj
-        if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
-            raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
-        # Independently declare the G7 scene. Compare to an observation of the
-        # tested world, never use that world's solver settings as the oracle.
-        opt = mj.MjSpec().option
-        opt.timestep, opt.gravity = step, (0., 0., 0.)
-        opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
-        opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
+        opt, want_options = _isolated_options(mj, asset, initial, observed, backend, step)
         newton = backend == 'isaaclab-newton'
-        if newton:
-            opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_MULTICCD)
-            opt.tolerance = 1e-6  # SolverMuJoCo convergence default, independent of readback
-            want_options = _newton_scene_options(opt, observed['scene_options'])
-        else:
-            opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
-            if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
-                opt.noslip_iterations = 3
-            want_options = _options(opt, observed['scene_options'])
-            if observed['scene_options'] != want_options:
-                raise ProbeUnavailable('loaded scene options differ from the native G7 scene')
-        if not observed['fixed'] or observed['scale'] != 1.:
-            raise ProbeUnavailable('soft equality reference requires a fixed, unscaled probe')
         inputs, checks = [], []
         _pin(asset, world.physics_assets[entity], (), inputs, checks, newton=newton,
              supplied=observed.get('realization'))
-        pin = None
-        try:
-            spec = _native_spec(mj, asset)
-            if isolated_root_pin:
-                expected = {'body': asset.ir.root, 'nq': len(asset.ir.movable_joints), 'nv': len(asset.ir.movable_joints)}
-                if newton or asset.composition is not None or observed.get('root_pin') != expected:
-                    raise ProbeUnavailable('loaded model does not expose the matching isolated native root pin and DoF counts')
-                pin = {**expected, 'source_free_joint': _pin_source_root(mj, spec, asset.ir.root)}
-            existing = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
-            for a, b in asset.ir.collision_filter.exclude_pairs:
-                if frozenset((a, b)) not in existing:
-                    spec.add_exclude(bodyname1=a, bodyname2=b)
-            spec.option = opt
-            spec.compiler.fusestatic = False
-            spec.compiler.alignfree = False
-            model = spec.compile()
-        except (ValueError, OSError, KeyError, AttributeError) as exc:
-            raise ProbeUnavailable(f'plain MuJoCo could not compile the pinned recipe: {exc}') from exc
-        for verify in checks:  # Also reject a source which changed during the independent native compile.
-            verify()
+        model, pin = _compile_isolated(mj, asset, opt, observed, checks, newton=newton, isolated_root_pin=isolated_root_pin)
         self.model, self.data = model, mj.MjData(model)
         joint_order = [j.name for j in asset.ir.movable_joints]
         jids = [mj.mj_name2id(model, mj.mjtObj.mjOBJ_JOINT, name) for name in joint_order]
@@ -626,6 +711,13 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
             record['solver'] = observed['solver']
             if observed['solver'] != 'SolverMuJoCo':
                 record['reason'] = 'native canonical reference requires Newton SolverMuJoCo'
+                return None
+            if not isolated_root_pin and asset.composition is not None and observed.get('checked_referenced_usd') is True:
+                record['reason'] = REFERENCED_GAP_DETAIL
+                if _referenced_signature(a, asset, entity, initial, observed, step):
+                    # The drive probes run next. Do not label this as documented
+                    # coverage unless they all pass as well.
+                    a.item('equality_parameters', entity, 'unavailable', detail=REFERENCED_GAP_DETAIL)
                 return None
         oracle = SoftEqualityReference(asset, world, entity, initial, observed, backend=backend,
                                        step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin)

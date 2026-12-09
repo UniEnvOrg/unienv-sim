@@ -328,6 +328,85 @@ def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(proj
         assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
 
 
+@pytest.mark.parametrize("scenario", ["matched", "wrong_value", "missing_witness", "missing_drive", "failed_drive",
+                                      "generated", "unchecked", "extra_gap", "no_other_pass"])
+def test_g7_newton_referenced_equality_is_only_admissible_incomplete(project, monkeypatch, scenario):
+    from copy import deepcopy
+
+    from unienv_sim.assets._soft_equality_probe import REFERENCED_EQ, REFERENCED_SIGNATURE
+
+    p = project
+    arm, robot = "robots/parts/arms/test", "robots/assembled/test"
+    p.author(id=arm, kind="arm", xml="""<mujoco><worldbody><body name="base"><geom size=".1"/>
+      <body name="left"><joint name="left"/><geom size=".01"/></body>
+      <body name="right"><joint name="right"/><geom size=".01"/></body></body>
+      </worldbody><equality><joint joint1="right" joint2="left" solref=".005 1"/></equality>
+      <actuator><motor joint="left"/></actuator></mujoco>""", extra="""[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+""")
+    p.author(id=robot, kind="assembled", sources="", extra=f"""[composition]
+root = "arm"
+parts = {{ arm = "{arm}@0.1.0" }}
+mounts = []
+""")
+    p.stage(arm, robot)
+    backend = "isaaclab-newton"
+
+    def run(tree, output, *, backends=(), host_env=()):
+        payload = p.run(tree, output, backends=backends, host_env=host_env)
+        if backends and (tree / "composition.json").is_file():
+            row = next(r for r in payload["reports"] if r["backend"] == backend)
+            receipt = {"#0": {"eq_type": 2, "eq_objtype": 0, "objects": ["right", "left"],
+                              "eq_active": True, "eq_active0": True, "eq_data": [0., 1.] + [0.] * 8 + [1.],
+                              "eq_solref": [.005, 1.], "eq_solimp": [.9, .95, .001, .5, 2.]}}
+            evidence = row["evidence"]
+            evidence.update(realization={"status": "passed", "differences": [], "native_differences": []},
+                            transient_oracle={"mode": "hard_tangent", "solver": "SolverMuJoCo"})
+            evidence[REFERENCED_SIGNATURE] = {"expected": receipt, "actual": deepcopy(receipt)}
+            evidence["asset_selection"] = {f"{backend}:physics": {"source_key": "*", "target": "usd", "native": True, "path": None}}
+            checks = {"native_build": {"passed": 1}, "actuator_response": {"passed": 1},
+                      "equality_parameters": {"unavailable": 1}, "actuator_response.impedance": {"unavailable": 1},
+                      REFERENCED_SIGNATURE: {"passed": 1}}
+            items = [{"check": "equality_parameters", "status": "unavailable", "cause": "coverage", "ledger_key": REFERENCED_EQ},
+                     {"check": "actuator_response.impedance", "status": "unavailable", "cause": "upstream_observation_unavailable",
+                      "coverage": "documented_limitation", "limitation": f"docs/backends/upstream/{backend}.yaml:asset_parity.live_constraint_rows"}]
+            row.update(status="incomplete", checks=checks, items=items)
+            if scenario == "wrong_value":   # A claimed pass cannot hide changed tuning.
+                evidence[REFERENCED_SIGNATURE]["actual"]["#0"]["eq_solref"][0] = .02
+            elif scenario == "missing_witness":
+                del evidence[REFERENCED_SIGNATURE]
+            elif scenario == "missing_drive":
+                del checks["actuator_response"]
+            elif scenario == "failed_drive":
+                row["status"] = "failed"
+                checks["actuator_response"] = {"failed": 1}
+                items.append({"check": "actuator_response", "status": "failed", "cause": "unexplained"})
+            elif scenario == "generated":
+                evidence["asset_selection"][f"{backend}:physics"].update(native=False, path="asset.usdc")
+            elif scenario == "unchecked":
+                evidence["realization"]["status"] = "not_run"
+            elif scenario == "extra_gap":
+                checks["kinematics"] = {"unavailable": 1}
+                items.append({"check": "kinematics", "status": "unavailable", "cause": "unexplained"})
+            elif scenario == "no_other_pass":
+                for other in payload["reports"]:
+                    if other is not row:
+                        fail(other, "upstream_limitation", upstream="https://example.org/unit-test")
+            write(output, payload)
+        return payload
+
+    monkeypatch.setattr(parity, "run", run)
+    report = next(row for row in p.verify() if row["id"] == robot)
+    observed = report["parity"][backend]
+    assert observed["admissible"] == (scenario in {"matched", "no_other_pass"})
+    if observed["admissible"]:
+        assert (observed["status"], observed["cause"]) == ("incomplete", "coverage")
+    assert report["ok"] == (scenario == "matched"), report["gates"]["G7"]
+    if scenario == "no_other_pass":
+        assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
+
+
 @pytest.mark.parametrize("scenario,ok", [("matched", True), ("no_control", False),
                                          ("wrong_subject", False), ("hold_failed", False), ("other_failure", False),
                                          ("false_control", False), ("no_travel", False), ("bad_gap", False),
