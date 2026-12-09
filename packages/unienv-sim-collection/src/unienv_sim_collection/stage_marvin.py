@@ -21,9 +21,20 @@ VERSION = "0.1.0"
 LICENSE = "LicenseRef-Tianji-Marvin"
 _SOURCES = Path(__file__).with_name("marvin-sources.json")
 _PARITY = Path(__file__).with_name("marvin-parity.json")
+_FRAME_DATUMS = {
+    STAND: ("mounting_plane", "The illustrative stand is authored at its top mounting plane; the floor is 0.87 m below it."),
+    BASE: ("base_mount", "The datum is the metal base mount joining both arms, not a floor plane."),
+    DUAL: ("base_mount", "The datum is the metal base mount joining both arms; the stand is a separate part."),
+    **{key: ("shoulder_mount", "The arm preserves its vendor shoulder mounting datum and is installed on the Marvin base.")
+       for key in ARM.values()},
+}
 _ARM_XML = {"left": "tianji_marvin_arms/tianji_marvin_base_left_arm.xml",
             "right": "tianji_marvin_arms/tianji_marvin_right_arm.xml"}
 _STAND_XML = "tianji_marvin_stand/tianji_stand.xml"
+_RIGHT_SHOULDER_CONTACT = (
+    "The original Tianji dual MJCF excludes base/Link1_R at the shoulder. "
+    "After splitting the right shoulder shell from base, preserve that adjacent exclusion as right_arm_mount/Link1_R."
+)
 # The runtime legacy arm controller uses these values, rather than the
 # embedded source keyframe and lower drive gains found in its source models.
 _HOME = {"left": (.2, -.963, 0., -.85, .356, 0., 0.),
@@ -114,10 +125,16 @@ def _package(folder, key, kind, manifest, *, variants=None):
     hashes = {p.relative_to(folder).as_posix(): sha256(p.read_bytes()).hexdigest()
               for p in sorted(folder.rglob("*")) if p.is_file()}
     _write(folder / "manifest.json", {**manifest, "hashes": hashes, "licenses": dict.fromkeys(hashes, LICENSE)})
-    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if _PARITY.is_file() else {}
+    # The historical stand/base diagnostics still apply to their unchanged
+    # model bytes, not to the new arm home or the stand-free assembly.
+    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if key in {STAND, BASE} and _PARITY.is_file() else {}
+    datum, reason = _FRAME_DATUMS[key]
     _write(folder / "package.json", {"id": key, "kind": kind, "version": VERSION, "licenses": {"**": LICENSE},
+                                    "frame": {"up": "+z", "front": "+x", "origin": datum, "reason": reason},
                                     "attribution": {"source": "Tianji Marvin CCS 696 via lab collaboration, UniEnv legacy collection",
-                                                    "notice": "LICENSE-Tianji-Marvin"}, "parity": parity.get(key, {}),
+                                                    "notice": "LICENSE-Tianji-Marvin",
+                                                    **({"right_shoulder_contact": _RIGHT_SHOULDER_CONTACT}
+                                                       if key == ARM["right"] else {})}, "parity": parity.get(key, {}),
                                     **({"variants": variants} if variants else {})})
 
 
@@ -142,7 +159,17 @@ def stage(legacy: Path, library: Path) -> Path:
     left.append(shoulder)
     contact = docs["left"].find("contact")
     contact.remove(contact.find("exclude[@body1='base']"))
-    docs["right"].remove(docs["right"].find("custom"))
+    right = docs["right"]
+    right.remove(right.find("custom"))
+    # Base_R was a geom on the original combined base. The legacy split
+    # rebased it under right_arm_mount but dropped the supplier's contact filter.
+    right.find("./worldbody/body/geom[@mesh='Base_R']").set("name", "right_shoulder_shell")
+    right.find("./worldbody/body/body/geom[@mesh='Link1_R']").set("name", "right_shoulder_link1")
+    ET.SubElement(right.find("contact"), "exclude", body1="right_arm_mount", body2="Link1_R")
+    for side, doc in docs.items():
+        # Match the legacy Genesis arm controller's authored home, not q=0
+        # or the old supplier keyframe. No difference to the mounting poses.
+        doc.find("./keyframe/key[@name='home']").set("qpos", " ".join(map(str, _HOME[side])))
 
     stand = ET.fromstring(src.read(_STAND_XML))
     for key, doc, legacy_file, kind, frames in (
@@ -169,10 +196,10 @@ def stage(legacy: Path, library: Path) -> Path:
 
     folder = library / DUAL
     folder.mkdir(parents=True)
-    parts = {"stand": STAND, "base": BASE, **ARM}
+    parts = {"base": BASE, **ARM}
     # Unique wrapper/link namespaces without renaming the arm's authored joint
     # names in the control profiles: the solver sees the mapped prefix once.
-    mounts = [Mount("base", "stand", "child", prefix="pedestal_")]
+    mounts = []
     home, drives, frames, flanges = {}, {}, [], {}
     for side, key in ARM.items():
         prefix = f"{side}_"
@@ -180,14 +207,14 @@ def stage(legacy: Path, library: Path) -> Path:
         frame = Frame(f"flange_{side}", f"{prefix}Link7_{label}")
         flanges[frame.name] = frame
         frames.append(frame)
-        excludes = (("pedestal_base", "left_Link1_L"),) if side == "left" else ()
+        excludes = (("base", "left_Link1_L"),) if side == "left" else ()
         mounts.append(Mount(side, "base", f"child_{side}", poses[side], prefix, excludes))
         for i, (q, kp, kd) in enumerate(zip(_HOME[side], _KP, _KD), 1):
             joint = f"{prefix}Joint{i}_{label}"
             home[joint] = q
             drives[joint] = {"kind": "position", "kp": kp, "kd": kd}
     _write(folder / "composition.json", {
-        "composition": {"root": "stand", "parts": {k: f"local://{value}@{VERSION}" for k, value in parts.items()},
+        "composition": {"root": "base", "parts": {k: f"local://{value}@{VERSION}" for k, value in parts.items()},
                         "mounts": [asdict(m) for m in mounts], "frames": [asdict(f) for f in frames],
                         "interface": asdict(PartInterface("arm", flanges)), "keyframes": {"home": home}},
         "overrides": {"actuators": drives},

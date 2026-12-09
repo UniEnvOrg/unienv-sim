@@ -64,12 +64,21 @@ plastic-dominated drill separately; the hammer head and drill chuck do not have
 independently authored material regions. No restricted props or material
 values are used. Both assemblies inherit the part materials.
 
+## Authored frame datums
+
+The YCB wrappers translate their visual and collision geoms and COM together
+so the collision AABB is centred in XY and starts at `z = 0`. The cracker box
+stays upright. The Marvin arms use the legacy runtime home. `marvin_dual`
+is rooted at the shared base mount, with the illustrative stand available
+as a separate mount. Those mounting origins are documented deviations, not
+floor-plane origins. The current locks include the `[frame]` declarations.
+
 ## Local preflight evidence
 
 On main base `c991dd18`, the schema-2 `verify --backends none` reports passed
 G1–G6 and G8–G12 on all 13 exact `0.1.0` packages. Hash prefixes below refer to
-the committed locks. No loaded parity or publish command was run on these
-packages. The existing asset publish/ref tests passed (80), including the
+the current committed locks (including the later frame declarations). No
+loaded parity or publish command was run on these packages. The existing asset publish/ref tests passed (80), including the
 refusal of a G7-deferred report. Existing material/import/export conformance
 passed (15 selected). The YCB and GSO scan textures and numeric PBR factors
 were read back from the actual staged MJCF IR, USD PreviewSurface, and GLB;
@@ -80,17 +89,17 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 |---|---|---|---|
 | `fixtures/drawer` | public | `361886a1d30a` | deferred |
 | `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
-| `objects/ycb/cracker_box` | public | `aa462e43d4f9` | deferred |
-| `objects/ycb/hammer` | public | `660ac7d06d7d` | deferred |
-| `objects/ycb/power_drill` | public | `e90ac66430b5` | deferred |
+| `objects/ycb/cracker_box` | public | `3e6fc46d034d` | deferred |
+| `objects/ycb/hammer` | public | `3b7ca39c77ac` | deferred |
+| `objects/ycb/power_drill` | public | `600e44d6848b` | deferred |
 | `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
 | `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
 | `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
-| `robots/assembled/marvin_dual` | nc | `7f6527431dbd` | deferred |
-| `robots/parts/arms/marvin_left` | nc | `add18dd82e15` | deferred |
-| `robots/parts/arms/marvin_right` | nc | `bddac18e1ecb` | deferred |
-| `robots/parts/mounts/marvin_base` | nc | `fce7fbd8dfaf` | deferred |
-| `robots/parts/mounts/tianji_stand` | nc | `aede90aa9948` | deferred |
+| `robots/assembled/marvin_dual` | nc | `297e6532e88e` | deferred |
+| `robots/parts/arms/marvin_left` | nc | `ada239514be6` | deferred |
+| `robots/parts/arms/marvin_right` | nc | `cba54a8cbd00` | deferred |
+| `robots/parts/mounts/marvin_base` | nc | `ad1293c87abe` | deferred |
+| `robots/parts/mounts/tianji_stand` | nc | `6cc9f1581521` | deferred |
 
 **Alternate visual sources checked.** Franka's `franka_description` at
 `7aeeddc449edf8d62b594f9e36a81da53e7796f9` offers permissive vendor DAE

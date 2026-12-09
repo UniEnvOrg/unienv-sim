@@ -2,6 +2,11 @@ id = "robots/assembled/fr3__wuji2"
 version = "0.1.0"
 kind = "assembled"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
 [composition]
 root = "body"
 parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", eef_arm = "robots/parts/eefs/wuji2_right@0.1.0" }

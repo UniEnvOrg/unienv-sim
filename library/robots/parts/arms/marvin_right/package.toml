@@ -2,6 +2,12 @@ id = "robots/parts/arms/marvin_right"
 version = "0.1.0"
 kind = "arm"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "shoulder_mount"
+reason = "The arm preserves its vendor shoulder mounting datum and is installed on the Marvin base."
+
 [sources]
 "*" = "model.xml"
 "*:render" = "model.xml"
@@ -26,13 +32,16 @@ kind = "arm"
 "**" = "LicenseRef-Tianji-Marvin"
 
 [attribution]
-"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms."
+"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values."
 "notices" = ["LICENSE"]
 modified = ["model.xml"]
-material_input_sha256 = { "model.xml" = "a8087a0aa4d28dff5fb20a576859018fa8f7e0f146c6310d31a4a685226720aa" }
+material_input_sha256 = { "model.xml" = "a17372f9bbb422a543a80c55d5f37ccf32d66c04bb1f3420061453debdf1c21c" }
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
 base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
 
 [attribution.materials]
 arm_white = { metallic = 0, roughness = 0.42, rationale = "White coated joint housing." }
+
+[attribution.contact]
+right_shoulder = "Restore the original Tianji CCS 696 MJCF base/Link1_R shoulder exclusion after Base_R was reparented to right_arm_mount by the legacy split. Only this adjacent pair is excluded; names added to the two geoms, no changes to meshes, transforms, masses or joints."

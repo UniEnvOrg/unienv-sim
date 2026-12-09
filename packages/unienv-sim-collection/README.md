@@ -579,16 +579,21 @@ selection, pass a callable `proposer` (see `KeypointTrackerNode`'s docstring).
 
 ## Tianji Marvin dual arm (NC)
 
-`marvin_dual` combines the illustrative Tianji stand, the Marvin base, and
-both arms. The stand remains in the robot's base coordinate system; the
-floor is at `z = -0.87 m` at identity base pose. The recipe exports
-`flange_left` and `flange_right`. It preserves the legacy calibrated wrist
-placements and the runtime controller's home angles and position gains.
+`marvin_dual` combines both arms on their metal base mount. Its origin is
+the mounting datum, not the floor. The recipe exports `flange_left` and
+`flange_right` and preserves the legacy shoulder placements, home angles
+and position gains. The illustrative `tianji_stand` is a separate mount;
+its top is at its origin and its feet are 0.87 m below it.
 
 ```python
 from unienv_sim_collection.embodiments import assemble, marvin
 
+from unienv_sim import ObjectSpec
+
 bare = marvin(left=None, right=None)
+# Optional: add the stand at the same mounting pose as the fixed-base robot.
+world.scene.add_object(ObjectSpec("tianji_stand",
+    "local://robots/parts/mounts/tianji_stand@0.1.0", fixed=True))
 # The right flange remains independently controllable with no tool attached.
 with_gripper = marvin(left="aloha_gripper", right=None)
 # Expert placement: eef_poses are relative to the corresponding body flanges.
