@@ -80,11 +80,16 @@ def contact_evidence(world, entity):
         data.mocap_pos[part.mocap], data.mocap_quat[part.mocap] = root[:3], root[3:]
     elif part.qroot >= 0:
         data.qpos[part.qroot:part.qroot+7] = root
+    return mjcf_penetrations(model, data, set(part.gids))
+
+
+def mjcf_penetrations(model, data, geoms=None):
+    import mujoco as mj
+
     mj.mj_fwdPosition(model, data)
-    geoms = set(part.gids)
     pairs = {}
     for c in data.contact[:data.ncon]:
-        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
+        if c.efc_address >= 0 and c.dist < -1e-5 and (geoms is None or c.geom1 in geoms and c.geom2 in geoms):
             pair = tuple(sorted((int(c.geom1), int(c.geom2))))
             pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
     deepest = sorted(pairs, key=pairs.__getitem__)[:4]

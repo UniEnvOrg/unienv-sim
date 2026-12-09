@@ -49,11 +49,18 @@ all assets in the standard probe, rather than picking a new seed per asset.
 
 ### Loaded parity for closed chains
 
-The standard small-signal actuator oracle requires a scalar joint tree. For an
-asset with loop closures it reports `incomplete` with cause `coverage`; that
-is not evidence that its actuators passed or failed. Record any separate
-loaded travel, symmetry and loop-anchor tests alongside that result, without
-replacing the standard probe row.
+For scalar joints and point closures, the small-signal actuator oracle finds
+an interior pose with coincident anchors using canonical forward kinematics.
+It projects inertia, damping and the drive perturbation onto the tangent of
+the point closures and affine joint equalities. The report records the anchor
+residual, Jacobian rank and remaining degrees of freedom. It checks for
+penetration using the loaded model when available, otherwise the canonical
+MJCF reference (not a check of the backend's cooked collision state).
+
+Weld closures, non-scalar joints, and point loops without a feasible pose or
+usable tangent remain `incomplete` with cause `coverage`. The transient test
+models ideal constraints, not finite constraint compliance. Keep travel,
+symmetry and loop-anchor measurements alongside it, not in its place.
 
 ## Refreshing the reports on this site
 

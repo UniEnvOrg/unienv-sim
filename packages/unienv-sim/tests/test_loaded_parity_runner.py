@@ -287,3 +287,44 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
         assert abs(item['actual']) < threshold < abs(item['expected'])
         if expected == 'failed':
             assert item['actual'] == pytest.approx(0., abs=1e-6)
+
+
+def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constraint(tmp_path, monkeypatch):
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    model = tmp_path / 'parallel_slides.xml'
+    model.write_text('''<mujoco model="parallel_slides"><worldbody><body name="base">
+      <body name="left"><joint name="q1" type="slide" axis="1 0 0" range="0 .5"/>
+        <inertial pos="0 0 0" mass=".005" diaginertia=".01 .01 .01"/></body>
+      <body name="right"><joint name="q2" type="slide" axis="1 0 0" range="-.5 .5"/>
+        <inertial pos="0 0 0" mass=".005" diaginertia=".01 .01 .01"/></body>
+    </body></worldbody><equality>
+      <connect name="loop" body1="left" body2="right" anchor="0 0 0" solimp=".9999 .9999 .001" solref=".005 1"/>
+    </equality><actuator><motor name="drive" joint="q1"/></actuator></mujoco>''')
+    asset = Asset.load(model)
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert report['checks']['actuator_response'] == {'passed': 1}, report['items']
+    evidence = report['evidence']
+    fit, = evidence['actuator_probe_point_loops']
+    assert fit['max_anchor_residual_m'] < 1e-8
+    assert (fit['jacobian_rank'], fit['independent_dofs']) == (1, 1)
+    assert evidence['actuator_probe_q'] == pytest.approx([.125, .125])
+
+    # Disable the loaded equality without weakening or changing the IR oracle.
+    compile_physics = MujocoWorld._compile_physics
+
+    def missing_loop(self, native):
+        native.eq_active0[:] = 0
+        return compile_physics(self, native)
+
+    monkeypatch.setattr(MujocoWorld, '_compile_physics', missing_loop)
+    broken = run_loaded(asset, 'mujoco', device='cpu', samples=2, seed=0)
+    assert broken['checks']['actuator_response'] == {'failed': 1}, broken['items']
+    item, = (i for i in broken['items'] if i['check'] == 'actuator_response')
+    # A 0.1 N impulse accelerates .01 kg on the tangent vs .005 kg alone.
+    assert item['actual'] == pytest.approx(2 * item['expected'], rel=.001)

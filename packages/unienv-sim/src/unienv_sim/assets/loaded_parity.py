@@ -517,8 +517,11 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
         a.item('actuator_response', entity, 'skipped', detail='no scalar actuators')
         return
     joints = ir.movable_joints
-    if ir.loop_closures or any(j.type not in ('revolute', 'continuous', 'prismatic') for j in joints):
-        a.item('actuator_response', entity, 'unavailable', detail='small-signal oracle requires a scalar tree without loop closures')
+    if any(j.type not in ('revolute', 'continuous', 'prismatic') for j in joints):
+        a.item('actuator_response', entity, 'unavailable', detail='small-signal oracle requires scalar joints')
+        return
+    if any(loop.kind != 'point' for loop in ir.loop_closures):
+        a.item('actuator_response', entity, 'unavailable', detail='closed-chain small-signal oracle supports only point loops')
         return
     col = {j.name: k for k, j in enumerate(joints)}
     affine = {c.follower: c for c in ir.couplings}
@@ -535,35 +538,72 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
     # Authored zero/power-off poses can be folded into self-contact (Panda)
     # or even outside the hard stops. Probe the same deterministic interior
     # pose on every backend, not its individual reset position.
-    q = np.asarray(initial[f.JOINT_POS], dtype=np.float64).copy()
+    q = (np.array([[joint_reference_position(j)[0] for j in joints]], dtype=np.float64)
+         if ir.loop_closures else np.asarray(initial[f.JOINT_POS], dtype=np.float64).copy())
     for j in joints:
         if j.limits and j.name not in affine:
             lo, hi = j.limits.lower, j.limits.upper
             i = col[j.name]
-            q[0, i] = (lo + hi) * .5
+            if ir.loop_closures and not np.isfinite((lo, hi)).all():
+                q[0, i] = np.clip(q[0, i], lo + 1e-5, hi - 1e-5)
+            else:
+                q[0, i] = (lo + hi) * .5
     # Try the midpoint first; if it intersects, search other interior poses
     # before declaring missing coverage. Do not choose a pose by its response.
     rng = np.random.default_rng(seed)
     trials = []
+    loop_trials = []
+    reference_contacts = None
     for attempt in range(9):
         if attempt:
             for j in joints:
-                if j.limits and j.name not in affine:
+                if j.name in affine:
+                    continue
+                if j.limits and (not ir.loop_closures or np.isfinite((j.limits.lower, j.limits.upper)).all()):
                     lo, hi = j.limits.lower, j.limits.upper
                     q[0, col[j.name]] = lo + (hi - lo) * rng.uniform(.15, .85)
+                elif ir.loop_closures:
+                    scale = .1 if j.type == 'prismatic' else 1.
+                    guess = joint_reference_position(j)[0] + rng.uniform(-scale, scale)
+                    q[0, col[j.name]] = (np.clip(guess, j.limits.lower + 1e-5, j.limits.upper - 1e-5)
+                                          if j.limits else guess)
         for _ in affine:
             for follower, c in affine.items():
                 q[0, col[follower]] = c.offset + (c.multiplier * q[0, col[c.leader]] if c.leader is not None else 0.)
-        if attempt and any(j.limits and not j.limits.lower <= q[0, col[j.name]] <= j.limits.upper
-                           for j in joints):
-            continue
-        world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
+        if ir.loop_closures:
+            from ._closed_chain_probe import point_loop_probe
+
+            result = point_loop_probe(ir, q, projection, tolerance=min(a.tol.position_m, 1e-6))
+            loop_trials.append({'attempt': attempt, **(result[2] if result is not None else {'feasible': False})})
+            if result is None:
+                continue
+            trial_q, tangent, _ = result
+        else:
+            if attempt and any(j.limits and not j.limits.lower <= q[0, col[j.name]] <= j.limits.upper
+                               for j in joints):
+                continue
+            trial_q = q
+        world.write_state({entity: {f.JOINT_POS: trial_q, f.JOINT_VEL: np.zeros_like(trial_q)}})
         evidence = contacts()
-        if evidence is None:
+        if evidence is None and ir.loop_closures:
+            if reference_contacts is None:
+                from ._closed_chain_probe import canonical_contacts
+
+                reference_contacts = canonical_contacts(ir)
+            evidence = reference_contacts(trial_q)
+        if evidence is not None:
+            trials.append({'attempt': attempt, **evidence})
+        if evidence is None or not evidence['penetrating_pairs']:
+            q = trial_q
+            if ir.loop_closures:
+                projection = tangent
             break
-        trials.append({'attempt': attempt, **evidence})
-        if not evidence['penetrating_pairs']:
-            break
+    if loop_trials:
+        a.evidence['actuator_probe_point_loops'] = loop_trials
+        if all(t.get('feasible') is False for t in loop_trials):
+            a.item('actuator_response', entity, 'unavailable', detail='no feasible interior scalar point-loop pose with a usable tangent')
+            return
+        a.evidence['actuator_probe_q'] = q[0].tolist()
     if trials:
         a.evidence['actuator_probe_contacts'] = trials
         if trials[-1]['penetrating_pairs']:
@@ -573,7 +613,7 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
         a.evidence['actuator_probe_q'] = q[0].tolist()
     matrix = _inertial_matrix(ir, q, initial[f.ROOT_POSE])
     reduced = projection.T @ matrix @ projection
-    if not reduced.size or np.linalg.matrix_rank(reduced) != len(independent):
+    if not reduced.size or np.linalg.matrix_rank(reduced) != projection.shape[1]:
         a.item('actuator_response', entity, 'unavailable', detail='canonical generalized inertia is singular')
         return
     damping = np.asarray([j.damping for j in joints], dtype=float)
