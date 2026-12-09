@@ -4,8 +4,13 @@ on:
   pull_request:
     paths:
       - 'library/**'
-      - '!library/**/*.md'
-      - '!library/**/*.rst'
+      # Only known non-input docs, not e.g. package NOTICE.md or LICENSE.rst.
+      - '!library/README.md'
+      - '!library/layouts/README.md'
+      - '!library/objects/simready/README.md'
+      - '!library/robots/assembled/FR3-mount-audit.md'
+      - '!library/robots/assembled/fr3__robotiq_2f85/README.md'
+      - '!library/robots/assembled/marvin_dual/README.md'
 
 permissions:
   contents: read

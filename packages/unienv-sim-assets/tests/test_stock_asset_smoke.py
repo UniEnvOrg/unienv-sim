@@ -102,18 +102,20 @@ def test_doc_only_diff_and_unexercised_native_check_are_not_success(tmp_path, mo
     check_call(['git', 'init', '-q'])
     library = Path('library')
     author = _fixture(library, 'repo:model.xml')
-    (author / 'README.md').write_text('Original documentation')
+    (library / 'README.md').write_text('Original documentation')
     check_call(['git', 'add', 'library'])
     commit = ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qam']
     check_call([*commit, 'Base'])
     base = check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-    (author / 'README.md').write_text('Updated documentation')
+    (library / 'README.md').write_text('Updated documentation')
     check_call([*commit, 'Docs only'])
     monkeypatch.setattr('sys.argv', ['stock_asset_smoke.py', '--base', base])
     assert smoke.main() == smoke.NO_NATIVE_CHECKS
     assert 'NO NATIVE COVERAGE' in capsys.readouterr().out
-    (author / 'package.toml').write_text((author / 'package.toml').read_text() + '\n# authored change\n')
-    check_call([*commit, 'Package change'])
+    for file in ('NOTICE.md', 'LICENSE.rst'):
+        (author / file).write_text('Package input, not excluded by its extension')
+    check_call(['git', 'add', 'library'])
+    check_call([*commit, 'Package notices changed'])
     assert smoke.changed(base, library, smoke.tracked_files(library)) == [HAND]
     monkeypatch.setattr(smoke, 'smoke', lambda *args: 0)
     old_cwd = Path.cwd()

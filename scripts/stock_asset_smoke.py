@@ -24,6 +24,12 @@ from unienv_sim_assets.ref import AssetRef, Version, parse_ref
 from unienv_sim_assets.spec import package_digest, read_lock, read_spec
 from unienv_sim_assets.store import read_json
 
+# Explicit non-input docs only; match the exclusions in stock-asset-smoke.yml.
+DOCS = frozenset({
+    'README.md', 'layouts/README.md', 'objects/simready/README.md',
+    'robots/assembled/FR3-mount-audit.md',
+    'robots/assembled/fr3__robotiq_2f85/README.md', 'robots/assembled/marvin_dual/README.md',
+})
 NO_NATIVE_CHECKS = 3  # distinct from staging or native failure; never a successful smoke
 
 
@@ -42,8 +48,8 @@ def changed(base, library, files):
     ids = set()
     for name in filter(None, paths.split(b'\0')):
         path = Path(os.fsdecode(name))
-        if path.suffix in ('.md', '.rst'):
-            continue  # matches the workflow trigger; NOTICE/LICENSE inputs are not excluded
+        if path.relative_to(library).as_posix() in DOCS:
+            continue
         parent = next((p for p in path.parents if p in packages), None)
         if parent is not None:
             ids.add(parent.relative_to(library).as_posix())
