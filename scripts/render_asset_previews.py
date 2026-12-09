@@ -1392,6 +1392,11 @@ CORRECTIONS = {
          "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
          "c321b73b16c4414dd26f28fd75a1593ed97bee470f9d35018821c5ab38624b6e",
          "media were rendered from a pre-publish E3 staging that doesn't match the published digest (approved 2026-12-08)"),
+        ("robots/parts/eefs/leap_v1", "0.1.0",
+         "8f0b22bc9c69d875763a48b94bdf79cb0bc363ca45e2ec4b0a9c44dee329ceee",
+         "03f870fc8f93e173b76259a08ceb17db3f2086cca0a81906fba0bdc98217c33e",
+         ("media were rendered from a pre-fix staging (duplicate dark tip shells) that doesn't match the published "
+          "digest (approved 2026-12-09)")),
     )
     for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
 }
