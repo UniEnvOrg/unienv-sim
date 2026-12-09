@@ -64,6 +64,8 @@ class SupervisedRunner:
     may wait for resources; ``observe(backend, pid)`` may raise or return True
     to stop the owned child. Neither hook receives its command, environment,
     evidence path or return code. A stopped child never yields G7 evidence.
+    Hooks are trusted in-process code: the launch snapshot prevents accidental
+    changes to dispatch, not deliberate tampering with the verifier.
     """
     def __init__(self, cells, *, observe, before=None):
         from math import isfinite
@@ -78,6 +80,14 @@ class SupervisedRunner:
         self.cells = MappingProxyType(dict(cells))
         self.observe = observe
         self.before = before
+        self._context = None
+
+    def _snapshot(self):
+        from types import MappingProxyType
+
+        runner = SupervisedRunner(self.cells, before=self.before, observe=self.observe)
+        runner._context = (Path.cwd(), MappingProxyType(dict(os.environ)))
+        return runner
 
     def run(self, tree, output, *, backends=(), host_env=()):
         from collections import Counter
@@ -86,13 +96,18 @@ class SupervisedRunner:
 
         if host_env:
             raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
+        if self._context is None:
+            return self._snapshot().run(tree, output, backends=backends)
+        cwd, base_env = self._context
+        tree, output = cwd / tree, cwd / output
         if not backends:
-            return _stock_run(tree, output)
+            result = subprocess.run(_command(tree, output), cwd=cwd, env=base_env, check=False)
+            return _collect(output, result.returncode)
+        cells = tuple((backend, self.cells[backend]) for backend in backends)
         rows = []
         with TemporaryDirectory(prefix="g7-cells-", dir=output.parent) as tmp:
-            for backend in backends:
-                cell = self.cells[backend]
-                env = {**os.environ, **dict(cell.env)}
+            for backend, cell in cells:
+                env = {**base_env, **dict(cell.env)}
 
                 def attempt(timeout, tag):
                     path = Path(tmp) / f"{backend}-{tag}.json"
@@ -101,7 +116,7 @@ class SupervisedRunner:
                     if self.before is not None:
                         self.before(backend)
                     with output.with_name(f"{backend}-{tag}.log").open("wb") as log:
-                        with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=env,
+                        with subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=cwd, env=env,
                                               start_new_session=os.name == "posix") as child:
                             deadline = monotonic() + timeout + 120.
                             try:

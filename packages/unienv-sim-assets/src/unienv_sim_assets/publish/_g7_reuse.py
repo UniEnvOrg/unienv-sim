@@ -134,6 +134,9 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
     environments = dict(value.split("=", 1) for value in host_env)
     probes = {(sys.executable, ()): {}}
     plan = {}
+    if supervisor is not None and supervisor._context is None:
+        supervisor = supervisor._snapshot()
+    cwd, base_env = supervisor._context if supervisor is not None else (Path.cwd(), dict(os.environ))
     try:
         for backend in sorted(backends):
             if supervisor is None:
@@ -149,7 +152,7 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
         result = {}
         for (interpreter, patch), required in probes.items():
             proc = subprocess.run([interpreter, "-m", __name__, json.dumps(required)], capture_output=True,
-                                  env={**os.environ, **dict(patch)}, check=True, timeout=240)
+                                  cwd=cwd, env={**base_env, **dict(patch)}, check=True, timeout=240)
             info = store.parse_json(proc.stdout)
             if interpreter == sys.executable and not patch:
                 result["controller"] = info["controller"]
@@ -161,11 +164,11 @@ def runtime_fingerprints(backends, host_env, *, supervisor=None):
         prefixes = ("CUDA_", "NVIDIA_", "JAX_", "XLA_", "WARP_", "GENESIS_", "ISAAC_", "ISAACLAB_",
                     "OVPHYSX_", "NEWTON_", "MUJOCO_", "UNIENV_SIM_", "OMNI_KIT_")
         keys = {"PYTHONPATH", "LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"}
-        relevant = {name: value for name, value in os.environ.items() if name in keys or name.startswith(prefixes)}
-        cfg = Path("unienv_sim.toml")
+        relevant = {name: value for name, value in base_env.items() if name in keys or name.startswith(prefixes)}
+        cfg = cwd / "unienv_sim.toml"
         result["dispatch_sha256"] = sha256(_json_bytes({"host_env": environments,
             "environment": relevant, "interpreters": [((exe, env), sorted(names)) for (exe, env), names in probes.items()],
-            "supervised_cells": plan, "config": record(cfg) if cfg.is_file() else None})).hexdigest()
+            "supervised_cells": plan, "supervised_cwd": str(cwd) if supervisor is not None else None, "config": record(cfg) if cfg.is_file() else None})).hexdigest()
         return result
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return None

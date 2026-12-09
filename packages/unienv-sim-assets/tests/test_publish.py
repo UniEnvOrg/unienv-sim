@@ -1299,11 +1299,16 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
     p.author()
     p.stage()
     calls = []
+    original = Path.cwd()
+    foreign = p.base / "foreign"
+    foreign.mkdir()
+    monkeypatch.setenv("PYTHONPATH", "expected-path")
 
-    def popen(command, *, env, stdout, stderr, start_new_session):
+    def popen(command, *, cwd, env, stdout, stderr, start_new_session):
         backend = command[command.index("--backends") + 1]
         assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
         assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
+        assert cwd == original and env["PYTHONPATH"] == "expected-path"
         assert env["CUDA_VISIBLE_DEVICES"] == ""
         calls.append(backend)
         p.run(Path(command[5]), Path(command[command.index("--out") + 1]), backends=(backend,))
@@ -1328,6 +1333,8 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
         return SimpleNamespace(returncode=0)
 
     def actual_fingerprints(backends, env, *, supervisor):
+        cwd, base_env = supervisor._context
+        assert cwd == original and base_env["PYTHONPATH"] == "expected-path"
         return {"cells": {backend: supervisor.cells[backend].device for backend in backends}}
 
     monkeypatch.setattr(parity.subprocess, "run", portable)
@@ -1336,9 +1343,16 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
     monkeypatch.setattr(parity, "sleep", lambda _: None)
     observed = []
     cells = dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu", (("CUDA_VISIBLE_DEVICES", ""),)))
-    policy = parity.SupervisedRunner(cells, observe=lambda *args: observed.append(args))
+    def before(backend):
+        monkeypatch.chdir(foreign)
+        monkeypatch.setenv("PYTHONPATH", str(foreign))
+        policy.cells = {}
+
+    policy = parity.SupervisedRunner(cells, before=before, observe=lambda *args: observed.append(args))
     first, = p.verify(supervisor=policy)
-    second, = p.verify(supervisor=policy)
+    monkeypatch.chdir(original)
+    monkeypatch.setenv("PYTHONPATH", "expected-path")
+    second, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda *_: pytest.fail("reused G7 launched a child")))
     assert first["ok"] and first["g7_run"] and second["ok"] and second["g7_reused_from"]
     assert calls == list(parity.BACKENDS) and observed == [(b, 12345) for b in calls]
 

@@ -118,6 +118,9 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
     if supervisor is not None:
         if type(supervisor) is not parity.SupervisedRunner or host_env or not set(backends) <= supervisor.cells.keys():
             raise ValueError("Pass a stock SupervisedRunner with one cell per selected backend instead of --host-env")
+        supervisor = supervisor._snapshot()
+        staging = Path(staging).absolute()
+        library = Path(library).absolute() if library is not None else None
     run = parity.run if supervisor is None else supervisor.run
 
     def fingerprints():
