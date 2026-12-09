@@ -228,7 +228,8 @@ def _pin_source_root(mj, spec, root):
 
 def _loaded_root_pin(mj, part, host, model, equalities):
     """Observe the rebuilt model, not just the requested fixed-base flag."""
-    if not part.fixed or host.nflex or model.nflex or host.nplugin or getattr(model, 'nplugin', 0):
+    impl = getattr(model, '_impl', None)
+    if not part.fixed or host.nflex or model.nflex or host.nplugin or getattr(impl if impl is not None else model, 'nplugin', 0):
         return None  # Native plugins can affect the solver without a checked endpoint.
     root = part.body_id(host, part.ir.root)
     wrapper = part.root
@@ -267,12 +268,32 @@ def _loaded_root_pin(mj, part, host, model, equalities):
     # too. The two scaffold parent edges were accounted for above; no
     # outside reference is allowed from an actual solver element. Also
     # inspect host-only arrays (e.g. skins that aren't in the GPU model).
-    for compiled in ((host,) if model is host else (host, model)):
-        for field in dir(compiled):
-            if field.endswith('bodyid'):
-                ids = get(field, compiled)
-                if not set(ids.flat).issubset(subtree | {-1}):
+    runtime_fields = set()
+    blocks = (host,) if model is host else (host, model)
+    if impl is not None:
+        blocks += (impl,)
+    for compiled in blocks:
+        names = {field for field in dir(compiled) if field.endswith('bodyid')}
+        if compiled is not host or model is host:
+            runtime_fields.update(names)
+        for field in names:
+            ids = get(field, compiled)
+            if field == 'mocap_bodyid':
+                # Warp materializes MuJoCo's inverse body_mocapid map. Its
+                # sole entry belongs to the approved placement scaffold.
+                if not np.array_equal(ids, [wrapper]):
                     return None
+            elif not set(ids.flat).issubset(subtree | {-1}):
+                return None
+    required = {'geom_bodyid', 'jnt_bodyid', 'dof_bodyid', 'site_bodyid', 'cam_bodyid', 'cam_targetbodyid'}
+    # Warp also executes these bindings; JAX's lowering has no light table
+    # or inverse mocap map, so check host lights above but do not require
+    # JAX to expose fields it does not use.
+    if type(model).__module__.startswith('mujoco_warp.') or model is not host and (
+            getattr(getattr(model, 'impl', None), 'value', None) == 'warp'):
+        required.update({'mocap_bodyid', 'light_bodyid', 'light_targetbodyid'})
+    if not required <= runtime_fields:
+        return None
     for signature in get('exclude_signature'):
         a, b = (int(signature) >> 16) & 0xffff, int(signature) & 0xffff
         if a not in subtree or b not in subtree:

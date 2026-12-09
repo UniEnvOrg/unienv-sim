@@ -781,3 +781,33 @@ MujocoWorld.compile = compile
     item, = [item for item in fault['items'] if item['check'] == 'equality_parameters']
     assert item['expected']['follow']['eq_solref'][0] == .01
     assert item['actual']['follow']['eq_solref'][0] == .02
+
+
+def test_native_pin_accepts_warp_scaffold_and_reads_mjx_warp_implementation():
+    from types import SimpleNamespace as NS
+
+    mj = pytest.importorskip('mujoco')
+    mw = pytest.importorskip('mujoco_warp')
+    wp = pytest.importorskip('warp')
+    jax = pytest.importorskip('jax')
+    from mujoco import mjx
+    from unienv_sim.assets._soft_equality_probe import _loaded_root_pin
+
+    host = mj.MjModel.from_xml_string('''<mujoco><worldbody><body name="wrapper" mocap="true">
+        <body name="asset" pos="0 0 0"><light target="tip" mode="targetbody"/>
+          <body name="tip"><joint type="slide"/><geom size=".02"/></body>
+        </body></body></worldbody></mujoco>''')
+    part = NS(fixed=True, root=host.body('wrapper').id, ir=NS(root='asset'), prefix='',
+              body_id=lambda m, name: m.body(name).id)
+    expected = {'body': 'asset', 'nq': 1, 'nv': 1}
+    equalities = dict.fromkeys(('eq_type', 'eq_objtype', 'eq_obj1id', 'eq_obj2id'), ())
+    with wp.ScopedDevice('cpu'):
+        direct = mw.put_model(host)
+    assert direct.mocap_bodyid.numpy().tolist() == [part.root]
+    assert _loaded_root_pin(mj, part, host, direct, equalities) == expected
+
+    lowered = mjx.put_model(host, impl='warp', device=jax.devices('cpu')[0])
+    assert 'light_targetbodyid' not in dir(lowered)
+    assert _loaded_root_pin(mj, part, host, lowered, equalities) == expected
+    fault = lowered._impl.replace(light_targetbodyid=np.asarray([part.root], dtype=np.int32))
+    assert _loaded_root_pin(mj, part, host, lowered.replace(_impl=fault), equalities) is None
