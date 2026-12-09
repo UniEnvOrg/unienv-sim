@@ -956,6 +956,52 @@ mounts = []
     p.publish()
 
 
+def test_sandbox_recipe_rewrite_stays_pinned_for_the_native_equality_oracle(project):
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets._soft_equality_probe import SourceChanged, _pin
+
+    arm = "robots/parts/arms/test"
+    robot = "robots/assembled/test"
+    project.author(id=arm, kind="arm", extra='''[interface]
+role = "arm"
+frames.flange = { link = "base", pose = [0, 0, 0, 1, 0, 0, 0] }
+''')
+    project.author(id=robot, kind="assembled", sources="", extra=f'''[composition]
+root = "arm"
+parts = {{ arm = "{arm}@^0.1" }}
+mounts = []
+''')
+    part, envelope = project.stage(arm, robot)
+    catalog = project.catalog()
+    catalog.add(part, store.read_json(part / SIDECAR))
+    tree = envelope / "tree"
+    original = (tree / "composition.json").read_bytes()
+    original_manifest = (tree / "manifest.json").read_bytes()
+    sidecar = store.read_json(envelope / SIDECAR)
+    sandbox = catalog.recipe_tree(tree, sidecar, project.base)
+    recipe = sandbox / "composition.json"
+    assert store.read_json(recipe)["parts"] == {"arm": str(part / "tree/manifest.json")}
+    assert recipe.read_bytes() != original
+    asset = Asset.load(sandbox)
+    native = asset.handle("mujoco", "physics")
+    inputs, checks = [], []
+    _pin(asset, native, (), inputs, checks)
+    assert inputs[0] == {"part": [], "recipe": {recipe.name: record(recipe)["sha256"]}}
+    assert inputs[1] == {"part": ["arm"], "files": {"model.xml": record(part / "tree/model.xml")["sha256"]}}
+    assert (tree / "composition.json").read_bytes() == original
+    assert (tree / "manifest.json").read_bytes() == original_manifest
+
+    # A byte-only change is still a change to the pinned canonical recipe.
+    recipe.write_bytes(recipe.read_bytes() + b"\n")
+    with pytest.raises(SourceChanged, match="canonical recipe does not match"):
+        checks[0]()
+    with pytest.raises(ValueError, match="SHA-256 mismatch for 'composition.json'"):
+        Asset.load(sandbox)
+    (tree / "composition.json").write_bytes(original + b"\n")
+    with pytest.raises(ValueError, match="SHA-256 mismatch for 'composition.json'"):
+        catalog.recipe_tree(tree, sidecar, project.base)
+
+
 @pytest.mark.parametrize("constraint", ["local://", f"hf://{REPOS['nc']}/"])
 def test_g12_rejects_a_pin_from_a_different_authored_repo(project, constraint):
     p = project

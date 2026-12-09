@@ -11,6 +11,7 @@ from ..licenses import LicensePolicy, LicensePolicyError
 from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _exact, _matches, _remote_candidate, _repo, _validate_tree
 from .common import REPOS, exact, public_only, write
+from .pack import record
 from .transport import transport
 
 
@@ -128,9 +129,11 @@ class Catalog:
         target = work / ("recipe-" + sha256(str(tree).encode()).hexdigest())
         if not target.exists():
             shutil.copytree(tree, target)
-            write(target / manifest.composition.relative_to(tree), {**recipe, "parts": patched})
-            # The verification sandbox's recipe no longer has its published hash.
+            name = manifest.composition.relative_to(tree).as_posix()
+            write(target / name, {**recipe, "parts": patched})
+            # Pin the verified local rewrite for native probes. Keep the release
+            # manifest and its exact dependency refs untouched.
             manifest_json = store.read_json(tree / "manifest.json")
-            manifest_json.get("hashes", {}).pop(manifest.composition.relative_to(tree).as_posix(), None)
+            manifest_json.setdefault("hashes", {})[name] = record(target / name)["sha256"]
             write(target / "manifest.json", manifest_json)
         return target
