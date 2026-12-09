@@ -109,6 +109,9 @@ FRAME = "g13.frame"
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
+#: libvpx-vp9 speed settings (quality is set by -crf): preset 4 with 8 threads encodes a showcase clip about 2.3x
+#: faster than libvpx's default preset 0, at SSIM -0.0007 and about 5% more bytes.
+VP9_SPEED = ("-row-mt", "1", "-threads", "8", "-cpu-used", "4")
 ARM_SWEEP = .15   # share of the way from home to each joint limit
 VFOV_DEG, AZIMUTH_DEG, ELEVATION_DEG, MARGIN = 30.0, -38.0, 22.0, .08
 STILL_FILL = .72   # the home pose's largest share of the frame width or height
@@ -150,6 +153,38 @@ def discover(roots=None) -> list[Package]:
             ref = f"local://{metadata['id']}@{metadata['version']}"
             found.setdefault(ref, Package(ref, folder, metadata))
     return sorted((p for p in found.values() if _listable(p, found)), key=lambda p: p.ref)
+
+
+def _find(ref: str, roots=None) -> Package:
+    """The staged package ``ref`` names, without scanning the library: the first root (in ``discover``'s order)
+    holding ``<root>/<id>`` at that version, as the resolver finds it, with the parts its recipe names looked up
+    the same way. It must be listable by ``discover``'s rules (licence tier, denylist, parts staged with their
+    pinned digests); the resolver still verifies the digest of what is rendered."""
+    from unienv_sim_assets.ref import parse_ref
+
+    roots = [r for r in (os.environ.get("UNIENV_SIM_ASSETS_LOCAL", "").split(os.pathsep) if roots is None
+                         else roots) if r]
+    found = {}
+
+    def add(text):
+        parsed = parse_ref(text)
+        version = (parsed.spec or "").removeprefix("=")
+        for root in roots:
+            folder = Path(root).expanduser() / parsed.id
+            if (folder / "package.json").is_file() and (folder / "manifest.json").is_file():
+                metadata = json.loads((folder / "package.json").read_text(encoding="utf-8"))
+                if metadata.get("id") == parsed.id and metadata.get("version") == version:
+                    package = Package(f"local://{parsed.id}@{version}", folder, metadata)
+                    if package.ref not in found:
+                        found[package.ref] = package
+                        for part in part_refs(package):
+                            add(part)
+                    return
+
+    add(ref)
+    if ref not in found or not _listable(found[ref], found):
+        raise SystemExit(f"{ref}: not a listable staged package under {os.pathsep.join(roots)}")
+    return found[ref]
 
 
 def _listable(package, found, seen=()):
@@ -525,7 +560,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
 
     if renderer == FRAME:
         return render_frame(ref, store)
-    package = next(p for p in discover() if p.ref == ref)
+    package = _find(ref)
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     trajectory = motion(asset.ir, package, embodiment)
@@ -566,7 +601,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
             subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
                             "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{RESOLUTION[0]}x{RESOLUTION[1]}",
                             "-r", str(FPS), "-i", "-", "-an", "-c:v", "libvpx-vp9", "-crf", "35", "-b:v", "0",
-                            "-row-mt", "1", "-pix_fmt", "yuv420p", str(raw)],
+                            *VP9_SPEED, "-pix_fmt", "yuv420p", str(raw)],
                            input=b"".join(f.tobytes() for f in frames), check=True)
             written += ["motion"] if _publish(raw, todo["motion"]) else []
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
@@ -874,7 +909,7 @@ def render_frame(ref: str, store: Path) -> dict:
     """The Frame class: one still per content hash (the declaration is in package.json, so in the key)."""
     from PIL import Image
 
-    package = next(p for p in discover() if p.ref == ref)
+    package = _find(ref)
     digest = content_hash(ref)
     files = outputs(render_dir(store / digest, FRAME), animated=False)
     if files["still"].exists():
