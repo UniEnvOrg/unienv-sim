@@ -298,7 +298,7 @@ def test_a_failed_encode_commits_nothing_and_a_retry_completes_the_card(tmp_path
     class World:
         backend, device = types.SimpleNamespace(asarray=lambda a, device=None: a), None
         render_pipeline = types.SimpleNamespace(
-            render=lambda names: {"preview": {"rgb": np.zeros((1, 4, 4, 3), np.uint8)}},
+            render=lambda names: {"preview": {"rgb": np.arange(48, dtype=np.uint8).reshape(1, 4, 4, 3)}},
             output_metadata=lambda *a: {})
 
         def write_state(self, state):

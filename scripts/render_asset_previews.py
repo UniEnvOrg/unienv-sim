@@ -596,6 +596,19 @@ def _scene(asset, embodiment, camera_pose, intrinsics, lift, renderer, lighting)
                      physics=PhysicsSpec(gravity=(0., 0., 0.)))
 
 
+def _refuse_blank(frames, todo, renderer: str, device) -> None:
+    """Refuse to commit a still, or a motion, whose frames are all one value: a renderer that draws nothing (e.g.
+    OVRTX on a GPU it cannot use) still returns frames, and a blank output would otherwise be committed as done."""
+    import numpy as np
+
+    blank = [key for key, part in (("still", frames[:1]), ("motion", frames)) if key in todo
+             and np.all(np.stack(part) == part[0].flat[0])]
+    if blank:
+        raise RuntimeError(f"{renderer}: {' and '.join(blank)} rendered as one value ({frames[0].flat[0]}) on device "
+                           f"{device} (CUDA_VISIBLE_DEVICES={os.environ.get('CUDA_VISIBLE_DEVICES', 'unset')}); "
+                           "not committed")
+
+
 def _encode_motion(ffmpeg: str | None, frames, out: Path) -> None:
     """Encode RGB frames (H x W x 3 uint8, RESOLUTION) as the showcase VP9 WebM; same frames give the same bytes."""
     subprocess.run([ffmpeg or shutil.which("ffmpeg") or "ffmpeg", "-loglevel", "error", "-y",
@@ -643,8 +656,10 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         # The core's own records: the selected rig and every lighting fallback it applied.
         meta_lighting = {"selection": metadata.get("lighting"),
                          "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
+        device = world.device
     finally:
         world.close()
+    _refuse_blank(frames, todo, renderer, device)
     with tempfile.TemporaryDirectory(dir=store) as scratch:  # every output complete here before any is committed
         scratch = Path(scratch)
         media = {"still": scratch / "still.webp", "motion": scratch / "motion.webm"}
@@ -955,6 +970,7 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
 
 def render_frame(ref: str, store: Path) -> dict:
     """The Frame class: one still per content hash (the declaration is in package.json, so in the key)."""
+    import numpy as np
     from PIL import Image
 
     package = _find(ref)
@@ -971,7 +987,9 @@ def render_frame(ref: str, store: Path) -> dict:
         scratch = Path(scratch)
         model = asset.export("mjcf", scratch / "model").path
         _draw_sheet(model, g13._home_name(asset.ir), marks, bounds, legend, scratch / "sheet.png")
-        Image.open(scratch / "sheet.png").save(scratch / "still.webp", quality=92, method=6)
+        sheet = Image.open(scratch / "sheet.png")
+        _refuse_blank([np.asarray(sheet)], {"still"}, FRAME, f"MuJoCo {os.environ.get('MUJOCO_GL', 'default')}")
+        sheet.save(scratch / "still.webp", quality=92, method=6)
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": RENDERERS[FRAME].render_epoch,
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note,
