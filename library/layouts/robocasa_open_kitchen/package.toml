@@ -1,0 +1,18 @@
+id = "layouts/robocasa_open_kitchen"
+version = "0.1.0"
+kind = "layout"
+
+[sources]
+"*" = "layout.json"
+
+[files]
+"layout.json" = "repo:layout.json"
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "Legacy UniEnv Genesis RoboCasa room arrangement, converted to stock layout schema without moving any fixture: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/scenes/rooms/robocasa_kitchen/layouts/open_kitchen.json"
+notices = ["LICENSE", "NOTICE"]

@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "shell": {
+    "ref": "scenes/robocasa_kitchen/open_kitchen@0.1.0"
+  },
+  "fixtures": {
+    "cabinet_hinge": {
+      "ref": "fixtures/robocasa/cabinet_hinge@0.1.0",
+      "pose": {
+        "position": [
+          -0.7341307300000002,
+          1.5699999999999998,
+          0.46
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    },
+    "drawer": {
+      "ref": "fixtures/robocasa/drawer@0.1.0",
+      "pose": {
+        "position": [
+          0.06086926999999992,
+          1.5499999999999998,
+          0.15000000000000002
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    },
+    "stove_simple_gas": {
+      "ref": "fixtures/robocasa/stove_simple_gas@0.1.0",
+      "pose": {
+        "position": [
+          0.7949999999999999,
+          1.4876120899999998,
+          0.5
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    }
+  }
+}

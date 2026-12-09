@@ -1,0 +1,4 @@
+Legacy UniEnv Genesis RoboCasa room arrangement, converted to stock layout schema without moving any fixture: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/scenes/rooms/robocasa_kitchen/layouts/galley.json
+Original recipe SHA-256: 41119299d4b78798e68433b42b17a3c5e62d9b1580c709209b70416079a863fa
+Legacy descriptive room size (metres): [5.2, 4.2, 2.7]
+RoboCasa content CC BY 4.0: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license

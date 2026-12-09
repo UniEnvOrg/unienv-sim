@@ -1,0 +1,36 @@
+id = "fixtures/robocasa/counter"
+version = "0.1.0"
+kind = "fixture"
+
+[frame]
+up = "+z"
+front = "none"
+origin = "legacy_fixture_datum"
+reason = "The original fixture datum is required by the baked room placements; it need not be the AABB bottom."
+
+[sources]
+"*" = "model.xml"
+
+[[external]]
+name = "legacy-robocasa"
+url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
+rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
+path = "objects/robocasa/counter"
+include = ["meshes/base_back_baked.obj", "meshes/base_front_baked.obj", "meshes/base_left_baked.obj", "meshes/base_right_baked.obj", "model.xml", "visuals/marble.png"]
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms."
+source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/counter"
+license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
+notices = ["LICENSE", "NOTICE"]
+modified = ["meshes/base_back_baked.obj", "meshes/base_front_baked.obj", "meshes/base_left_baked.obj", "meshes/base_right_baked.obj", "model.xml"]
+
+[metadata]
+language_annotations = ["furniture", "kitchen counter", "kitchen counter module with marble top"]

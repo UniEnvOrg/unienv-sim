@@ -1,0 +1,3 @@
+# UniEnv compatibility sidecar; actual finishes use authored MJCF materials.
+newmtl material_0
+Kd 1 1 1

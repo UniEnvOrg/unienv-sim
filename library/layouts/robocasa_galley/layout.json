@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "shell": {
+    "ref": "scenes/robocasa_kitchen/galley@0.1.0"
+  },
+  "fixtures": {
+    "cabinet_hinge": {
+      "ref": "fixtures/robocasa/cabinet_hinge@0.1.0",
+      "pose": {
+        "position": [
+          -0.7341307300000002,
+          1.07,
+          0.46
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    },
+    "drawer": {
+      "ref": "fixtures/robocasa/drawer@0.1.0",
+      "pose": {
+        "position": [
+          0.06086926999999992,
+          1.05,
+          0.15000000000000002
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    },
+    "stove_simple_gas": {
+      "ref": "fixtures/robocasa/stove_simple_gas@0.1.0",
+      "pose": {
+        "position": [
+          0.7949999999999999,
+          0.98761209,
+          0.5
+        ]
+      },
+      "yaw": 0.0,
+      "initial_open": {}
+    },
+    "cabinet_single": {
+      "ref": "fixtures/robocasa/cabinet_single@0.1.0",
+      "pose": {
+        "position": [
+          -0.845,
+          -1.05,
+          0.42000000000000004
+        ]
+      },
+      "yaw": 3.141592653589793,
+      "initial_open": {}
+    },
+    "sink_white_sink": {
+      "ref": "fixtures/robocasa/sink_white_sink@0.1.0",
+      "pose": {
+        "position": [
+          1.1102230246251565e-16,
+          -0.90044352,
+          0.49404979
+        ]
+      },
+      "yaw": 3.141592653589793,
+      "initial_open": {}
+    },
+    "drawer_1": {
+      "ref": "fixtures/robocasa/drawer@0.1.0",
+      "pose": {
+        "position": [
+          0.8450000000000002,
+          -1.05,
+          0.15000000000000002
+        ]
+      },
+      "yaw": 3.141592653589793,
+      "initial_open": {}
+    }
+  }
+}

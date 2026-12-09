@@ -1,0 +1,25 @@
+<mujoco model="panel_cab">
+  <compiler angle="radian" />
+  <asset>
+    <texture file="textures/wood/wood_grain_1.png" type="cube" name="tex" />
+    <material name="mat" reflectance="0.8" shininess="0.8" texture="tex" />
+    <material name="mat_uniform" reflectance="0.8" shininess="0.8" texrepeat="4 4" texuniform="true" texture="tex" />
+    <mesh name="panel_body_baked" file="meshes/panel_body_baked.obj" scale="1 1 1" />
+    <mesh name="panel_door_door_baked" file="meshes/panel_door_door_baked.obj" scale="1 1 1" />
+  </asset>
+  <default>
+    <default class="cab">
+      <geom group="0" density="10" />
+    </default>
+  </default>
+  <worldbody>
+    <body>
+      <body name="object">
+        <geom name="panel_body" type="mesh" pos="0 0.015 0" density="10" rgba="0.5 0 0 1" mesh="panel_body_baked" />
+        <body name="panel_door" pos="0 -0.285 0">
+          <geom name="panel_door_door" type="mesh" pos="0 0 0" material="mat" euler="1.5708 0 0" mesh="panel_door_door_baked" />
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
