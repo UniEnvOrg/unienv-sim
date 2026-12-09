@@ -63,7 +63,10 @@ def _probe(required):
 def runtime_fingerprints(backends, host_env):
     """Return None if the controller or any selected backend cannot be identified."""
     from unienv_sim.remote.launch import _env_interpreter
+    from . import parity
 
+    if parity.run is not parity._stock_run:
+        return None  # A scratch/custom dispatcher can use entirely different runtimes.
     # Match _parity_runner's last-setting-wins dispatch and the host launcher.
     environments = dict(value.split("=", 1) for value in host_env)
     probes = {}
@@ -90,7 +93,7 @@ def runtime_fingerprints(backends, host_env):
         relevant = {name: value for name, value in os.environ.items() if name in keys or name.startswith(prefixes)}
         cfg = Path("unienv_sim.toml")
         result["dispatch_sha256"] = sha256(_json_bytes({"host_env": environments,
-            "environment": relevant, "config": record(cfg) if cfg.is_file() else None})).hexdigest()
+            "environment": relevant, "interpreters": probes, "config": record(cfg) if cfg.is_file() else None})).hexdigest()
         return result
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
         return None

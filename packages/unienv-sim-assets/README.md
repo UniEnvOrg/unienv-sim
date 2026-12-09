@@ -117,7 +117,8 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   harness code, and controller/host runtime fingerprints must still match.
   Fingerprinting reads installed versions, metadata and adapter source without
   starting simulators. Missing or changed inputs, raw runner evidence or runtime
-  information cause a fresh run. Each reused row points to the original report
+  information cause a fresh run. Custom parity dispatchers are not eligible
+  for the stock runtime fingerprint. Each reused row points to the original report
   archived by SHA-256 under `reports/g7/`; that archive and raw outputs stay
   local. All other gates, including the version transition and index parent,
   are checked again. To force fresh G7 measurements, use a fresh staging

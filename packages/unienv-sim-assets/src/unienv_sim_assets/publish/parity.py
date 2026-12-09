@@ -30,6 +30,9 @@ def run(tree, output, *, backends=(), host_env=()):
     return read_json(output)
 
 
+_stock_run = run  # Runtime probes describe this dispatcher, not a replaced runner.
+
+
 def _sanitize(value):
     if isinstance(value, str):
         return scrub(value)

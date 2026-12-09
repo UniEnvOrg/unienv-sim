@@ -1258,3 +1258,9 @@ def test_g7_reuse_misses_when_binding_changes(project, monkeypatch, change):
     current, = p.verify(out, backends=selected)
     assert current["ok"] == (change != "backend_set") and "g7_reused_from" not in current
     assert calls == [(), selected]
+
+
+def test_g7_fingerprint_rejects_nonstock_dispatch(monkeypatch):
+    monkeypatch.setattr(parity, "run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(_g7_reuse.subprocess, "run", lambda *args, **kwargs: pytest.fail("Must not probe the wrong interpreter"))
+    assert _g7_reuse.runtime_fingerprints(parity.BACKENDS, ()) is None
