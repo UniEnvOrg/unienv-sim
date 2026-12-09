@@ -236,6 +236,14 @@ def privacy(tree, paths, *, external=()):
                         raise ValueError(f"Private path, user or host in {name!r}")
 
 
+def check_published_digest(index, id, version, digest):
+    """A new lock cannot redefine an indexed package/version, even if yanked."""
+    row = index["packages"].get(id, {}).get(str(version))
+    if row is not None and row["digest"] != digest:
+        raise ValueError(f"Published version {id}@{version} is immutable: indexed digest {row['digest']} "
+                         f"differs from staged digest {digest}; bump the package version")
+
+
 def version_transition(versions, new: Version):
     """Check the declared release against the target index, independently of verification evidence."""
     if not versions:

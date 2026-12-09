@@ -544,6 +544,46 @@ mounts = []
     assert rows[0]["gates"]["G8"]["evidence"]["previous"].startswith(f"hf://{REPOS['public']}/{robot}@0.1.0")
 
 
+def test_stage_preserves_published_lock_and_verify_flags_frame_drift(project):
+    p = project
+    package = 'fixtures/drawer'
+    author = p.author(id=package, kind='fixture')
+    old, = p.stage(package)
+    assert p.verify()[0]['ok']
+    p.publish()
+    old_sidecar = store.read_json(old / SIDECAR)
+    lock = author / 'package.lock.json'
+    published_lock = lock.read_bytes()
+
+    # Same content can still be staged to reproduce its lock.
+    p.stage(package, out=p.base / 'reproduce')
+    assert lock.read_bytes() == published_lock
+
+    p.author(id=package, kind='fixture', extra=FRAME)
+    rejected = p.base / 'rejected'
+    with pytest.raises(ValueError, match=r'fixtures/drawer@0\.1\.0 is immutable: indexed digest .* differs'):
+        p.stage(package, out=rejected)
+    assert lock.read_bytes() == published_lock
+    assert not (rejected / package / '0.1.0').exists()
+
+    # An empty registry cannot detect drift. Checking the resulting envelope
+    # against the real registry still fails G8, before loaded parity can pass.
+    isolated, = stage.stage((package,), library=p.library, intake=None, out=p.base / 'isolated',
+                            catalog=Catalog('public', f'dir://{p.base}/empty'))
+    report, = p.verify(isolated)
+    assert not report['ok'] and report['gates']['G8']['status'] == 'failed'
+    assert old_sidecar['digest'] in report['gates']['G8']['detail']
+    assert report['digest'] in report['gates']['G8']['detail']
+    assert report['gates']['G7']['status'] == 'blocked'
+
+    p.author(id=package, kind='fixture', version='0.1.1', extra=FRAME)
+    revision, = p.stage(package, out=p.base / 'revision')
+    report, = p.verify(revision)
+    assert report['ok'], report['gates']
+    assert report['gates']['G8']['evidence']['declared'] == 'revision'
+    assert store.read_json(p.target / 'index.json')['packages'][package]['0.1.0']['digest'] == old_sidecar['digest']
+
+
 def test_g8_pre1_patch_covers_a_minor_physics_change(project):
     p = project
     p.author()

@@ -92,6 +92,7 @@ def _snapshot(envelope, sidecar, work):
 
 def _bump(sidecar, spec, catalog, snapshot, asset, work):
     tier = catalog.tier
+    checks.check_published_digest(snapshot.index, spec.id, spec.version, sidecar["digest"])
     versions = snapshot.index["packages"].get(spec.id, {})
     tolerances = bump.BumpTolerances(**spec.parity.get("tolerances", {}))
     previous_version, declared = checks.version_transition(versions, spec.version)

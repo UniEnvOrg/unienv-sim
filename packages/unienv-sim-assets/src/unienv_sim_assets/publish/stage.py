@@ -150,6 +150,8 @@ def stage(ids, *, library, intake, out, catalog):
             our["manifest.json"] = record(tree / "manifest.json")
             hashes["manifest.json"] = our["manifest.json"]["sha256"]
             digest = package_digest(hashes)
+            if tier in catalog.transports:
+                checks.check_published_digest(catalog.snapshot(tier).index, spec.id, spec.version, digest)
             sidecar = {"schema": 1, "id": id, "version": str(spec.version), "kind": spec.kind, "tier": tier,
                        "licenses": sorted(labels), "file_licenses": licences, "attribution": spec.attribution,
                        "interface": spec.interface, "frame": spec.frame, "composition": store.read_json(tree / "composition.json") if spec.composition is not None else None,

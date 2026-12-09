@@ -81,8 +81,10 @@ materials, fixed shoulder ownership and collision evidence.
 
 On main base `c991dd18`, the schema-2 `verify --backends none` reports passed
 G1–G6 and G8–G12 on all 13 exact `0.1.0` packages. Hash prefixes below refer to
-the current committed locks (including the later frame declarations). No
-loaded parity or publish command was run on these packages. The existing asset publish/ref tests passed (80), including the
+the current committed locks (including the later frame declarations). The
+current drawer lock is `0.1.1`; its frame-only change was verified separately
+against published `0.1.0` (digest `361886a1d30a…`). No loaded parity or publish
+command was run for the revision. The existing asset publish/ref tests passed (80), including the
 refusal of a G7-deferred report. Existing material/import/export conformance
 passed (15 selected). The YCB and GSO scan textures and numeric PBR factors
 were read back from the actual staged MJCF IR, USD PreviewSurface, and GLB;
@@ -91,7 +93,7 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 
 | Package | Route | SHA-256 prefix | G7 |
 |---|---|---|---|
-| `fixtures/drawer` | public | `587acf875bdb` | deferred |
+| `fixtures/drawer@0.1.1` | public | `adbe79f68ea0` | deferred |
 | `objects/gso/geometric_peg_board` | public | `09e487950838` | deferred |
 | `objects/ycb/cracker_box` | public | `3e6fc46d034d` | deferred |
 | `objects/ycb/hammer` | public | `3b7ca39c77ac` | deferred |

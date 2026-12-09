@@ -95,8 +95,12 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   `package.toml`, the lock, archives and `sidecar.json` are beside it, not in
   it. The archived manifest has no self-referential digest; the sidecar copy
   carries the exact, digest-pinned published ref. Stage one release's parts
-  and composites together, or pin a part already in the target index. Only
-  `stage` writes staged ZIPs. `zip-v1` records the packer format/version and
+  and composites together, or pin a part already in the target index. Staging
+  refuses to overwrite a lock with a different digest at a version already
+  indexed for that tier. Check against the real target (or a current local copy
+  of its index) before committing locks; an empty `dir://` rehearsal has no
+  published versions to compare. Verify rechecks against its target snapshot.
+  Only `stage` writes staged ZIPs. `zip-v1` records the packer format/version and
   build/runtime zlib versions; split parts are independently readable ZIPs.
 - **Verify** records G1–G13 against a target index snapshot. It uses the core
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
