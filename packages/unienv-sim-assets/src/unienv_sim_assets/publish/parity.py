@@ -815,23 +815,22 @@ def _kit_sdf_evidence(backend, asset, evidence, checks):
                     or realization.get("supplied") is not None or realization.get("status") != "passed"
                     or realization.get("differences") != [] or realization.get("native_differences") != []):
                 return False
-        if reference:
             from unienv_sim.assets.convert import AssetError
 
             try:
-                handle = asset.handle("isaaclab", "physics")
-                canonical_reference = handle.composition is not None and handle.composition.realization == "verbatim"
+                canonical_mode = asset.handle("isaaclab", "physics").composition.realization
             except AssetError:
                 return False
-            if not canonical_reference or selection.get("native") is not True or selection.get("path") is not None:
+        if reference:
+            if canonical_mode != "verbatim" or selection.get("native") is not True or selection.get("path") is not None:
                 return False
             expected_paths = _kit_sdf_part_paths(asset)
             if expected_paths is None:
                 return False
         elif generated:
             path = selection.get("path")
-            if (selection.get("native") is not False or not isinstance(path, str)
-                    or PurePosixPath(path).suffix not in (".usd", ".usda", ".usdc")):
+            if (canonical_mode not in ("verbatim", "generated") or selection.get("native") is not False
+                    or not isinstance(path, str) or PurePosixPath(path).suffix not in (".usd", ".usda", ".usdc")):
                 return False
             expected_paths = _kit_sdf_generated_paths(asset.ir)
         inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}), expected_paths)

@@ -2342,7 +2342,8 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
                                    'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
                                    'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route',
                                    'sdf_no_reference_marker', 'sdf_reference_as_flattened',
-                                   'sdf_flattened', 'sdf_flattened_wrong_owner', 'sdf_flattened_missing_route'])
+                                   'sdf_flattened', 'sdf_flattened_wrong_owner', 'sdf_flattened_missing_route',
+                                   'sdf_flattened_from_supplied'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
     removed_marker = fault in {'sdf_no_reference_marker', 'sdf_reference_as_flattened'}
@@ -2381,11 +2382,25 @@ frames.tcp = { link = "pad" }
 role = "arm"
 frames.flange = { link = "base" }
 ''')
-            project.author(id=robot, kind='assembled', sources='', extra=f'''[composition]
+            supplied = fault == 'sdf_flattened_from_supplied'
+            source = '"isaaclab:physics" = "supplied.usda"' if supplied else ''
+            packaging = '"supplied.usda" = "repo:supplied.usda"' if supplied else ''
+            assembly = project.author(id=robot, kind='assembled', sources=source, file_extra=packaging, extra=f'''[composition]
 root = "arm"
 parts = {{ arm = "{arm}@0.1.0", hand = "{hand}@0.1.0" }}
 mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
 ''')
+            if supplied:
+                pytest.importorskip('pxr')
+                from unienv_sim.assets import Frame
+                from unienv_sim.assets.composition import Composition, Mount, PartInterface
+
+                arm_asset = Asset.load(project.library / arm / 'model.xml')
+                arm_asset._interface = PartInterface('arm', {'flange': Frame('flange', 'base')})
+                a._interface = PartInterface('eef', {'mount': Frame('mount', 'base'), 'tcp': Frame('tcp', 'pad')})
+                recipe = Composition('arm', {'arm': arm_asset, 'hand': a}, (Mount('hand', 'arm', 'flange', prefix='g_'),))
+                usd = Asset.compose(recipe, name='test').export('usd', assembly, role='physics').path
+                usd.rename(assembly / 'supplied.usda')
             project.stage(arm, hand, robot)
             catalog = project.catalog()
             for file in project.out.rglob(SIDECAR):
@@ -2499,6 +2514,17 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
             if fault == 'sdf_missing_filter_words':
                 del repx['filter_words']
     if composed:
+        if fault == 'sdf_flattened_from_supplied':
+            # A real selected supplied layer cannot be relabelled as a
+            # generated graft even when the underlying USD paths coincide.
+            supplied = a.handle('isaaclab', 'physics')
+            assert supplied.composition.realization == 'supplied'
+            original = kit['evidence']
+            genuine = {**original, 'asset_selection': {'isaaclab:physics': {
+                'native': True, 'target': 'usd', 'source_key': 'isaaclab:physics',
+                'path': str(supplied.input_path), 'decisions': [{'rule_id': 'asset.composition.supplied'}]}},
+                'realization': {**original['realization'], 'supplied': {'source_key': 'isaaclab:physics'}}}
+            assert parity._kit_sdf_evidence('isaaclab', a, genuine, checks)
         report = next(row for row in project.verify() if row['id'] == robot)
     else:
         project.stage()
