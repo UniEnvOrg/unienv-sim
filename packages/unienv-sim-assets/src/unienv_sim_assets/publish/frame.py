@@ -8,7 +8,7 @@ from scipy.spatial import ConvexHull, QhullError, cKDTree
 
 from unienv_sim.assets._kinematics import matrix, quaternion
 from unienv_sim.assets.exporters._mesh import geometry, MeshMemo
-from unienv_sim.assets.ir import Mesh, Plane
+from unienv_sim.assets.ir import Capsule, Cylinder, Ellipsoid, Mesh, Plane, Sphere
 from unienv_sim.state.kinematics import link_pose_map
 
 NO_FRAME = {"hdri", "texture", "layout"}
@@ -20,6 +20,8 @@ SIZE = {"eef": (.025, 1.), "arm": (.15, 5.), "assembled": (.15, 12.), "mount": (
 HEIGHT = .001
 ANGLE = cos(radians(15))
 MIRROR = np.array([1., -1., 1.])
+_CURVED = (Capsule, Cylinder, Ellipsoid, Sphere)
+
 DEXTEROUS = {"allegro", "dex3", "leap_v1", "wuji2_left", "wuji2_right"}
 
 
@@ -74,26 +76,41 @@ def _declared(kind, declaration):
     return defaults, row("passed", "Required frame fields declare the convention")
 
 
-def _home_name(ir):
+def _home_status(ir):
     key = ir.default_keyframe or "home"
     positions = ir.keyframes.get(key)
     if positions is None or any(j.name not in positions for j in ir.movable_joints):
-        return None
-    return key
+        return None, row("inconclusive", "No complete authored home keyframe; default joint coordinates are not evidence")
+    invalid = {}
+    for joint in ir.movable_joints:
+        value = positions[joint.name]
+        limits = joint.limits
+        if not np.isfinite(value) or (limits and not limits.lower - 1e-9 <= value <= limits.upper + 1e-9):
+            invalid[joint.name] = {"position": value if np.isfinite(value) else None,
+                                   "range": [limits.lower, limits.upper] if limits else None}
+    if invalid:
+        return None, row("inconclusive", "Authored home contains out-of-limit or nonfinite joint positions",
+                         home_keyframe=key, invalid=invalid)
+    return key, None
+
+
+def _home_name(ir):
+    return _home_status(ir)[0]
 
 
 def _home(ir):
     return link_pose_map(ir, ir.keyframes.get(_home_name(ir), {}))
 
 
-def _new_clouds(ir, poses):
+def _new_clouds(ir, poses, *, skip_curved=False):
     out = SimpleNamespace(ir=ir, meshes=MeshMemo(), loss=lambda *args: None,
                           fail=lambda code, message, **kwargs: ValueError(f"{code}: {message}"))
     all_points, visual, collisions = {}, {}, {}
     for link in ir.links:
         for geoms, target in ((link.collisions, collisions), (link.visuals, visual)):
             for geom in geoms:
-                if isinstance(geom.geometry, Plane) and not all(geom.geometry.size):
+                if (skip_curved and isinstance(geom.geometry, _CURVED)) or (
+                        isinstance(geom.geometry, Plane) and not all(geom.geometry.size)):
                     continue
                 pose = matrix(poses[link.name]) @ matrix(geom.origin)
                 points = [np.asarray(mesh.vertices) @ pose[:3, :3].T + pose[:3, 3]
@@ -139,6 +156,45 @@ def _mass_center(ir, poses, points):
     return mesh.center_mass, "uniform_collision_hull"
 
 
+
+def _primitive_contacts(shape, placement):
+    """True ground support features of curved primitives, not tessellation vertices."""
+    rotation, center = placement[:3, :3], placement[:3, 3]
+    normal = -rotation[2]  # world down in the primitive's frame
+    if isinstance(shape, Sphere):
+        local = [normal * shape.radius]
+    elif isinstance(shape, Ellipsoid):
+        radii = np.asarray(shape.radii)
+        local = [normal * radii**2 / np.linalg.norm(normal * radii)]
+    else:
+        component = normal[2]
+        ends = (-shape.length / 2, shape.length / 2) if abs(component) < 1e-12 else (
+            np.copysign(shape.length / 2, component),)
+        if isinstance(shape, Capsule):
+            local = [normal * shape.radius + (0., 0., end) for end in ends]
+        elif np.linalg.norm(normal[:2]) < 1e-12:
+            # The flat end is a disk. A conservative inscribed polygon uses
+            # true disk contacts, independent of how the mesh is tessellated.
+            angles = np.linspace(0., 2 * np.pi, 32, endpoint=False)
+            end, = ends
+            circle = (shape.radius * np.cos(angles), shape.radius * np.sin(angles),
+                      np.full(len(angles), end * rotation[2, 2]))
+            return center + np.column_stack(circle)
+        else:
+            xy = shape.radius * _unit(normal[:2])
+            local = [(*xy, end) for end in ends]
+    return np.asarray(local) @ rotation.T + center
+
+
+def _floor_contacts(ir, poses, points):
+    curated = [(geom.geometry, matrix(poses[link.name]) @ matrix(geom.origin))
+               for link in ir.links for geom in link.collisions if isinstance(geom.geometry, _CURVED)]
+    if not curated:
+        return points, False
+    poly, _ = _new_clouds(ir, poses, skip_curved=True)
+    return np.concatenate([*poly.values(), *(_primitive_contacts(shape, pose) for shape, pose in curated)]), True
+
+
 def _stable(ir, poses, points):
     """Test the authored resting surface; lowest COM is diagnostic only."""
     try:
@@ -151,8 +207,9 @@ def _stable(ir, poses, points):
     # mesh precision (10 nm), not a projected near-floor contact band.
     epsilon = max(1e-8, 32 * np.finfo(float).eps * float(np.abs(points).max()))
     margin = min(HEIGHT, length * .01)
-    floor = float(points[:, 2].min())
-    support = points[points[:, 2] <= floor + epsilon, :2]
+    exact, curved = _floor_contacts(ir, poses, points)
+    floor = float(exact[:, 2].min())
+    support = exact[exact[:, 2] <= floor + epsilon, :2]
     try:
         polygon = ConvexHull(support).equations
         clearance = float(-(polygon[:, :2] @ center[:2] + polygon[:, 2]).max())
@@ -169,7 +226,8 @@ def _stable(ir, poses, points):
     distances = -(normals @ center + offsets)
     best = None
     best_up = None
-    for i in sorted(range(len(distances)), key=lambda i: (round(distances[i], 8), normals[i, 2])):
+    candidates = () if curved else sorted(range(len(distances)), key=lambda i: (round(distances[i], 8), normals[i, 2]))
+    for i in candidates:
         normal, distance = normals[i], distances[i]
         if distance <= 0:
             continue
@@ -228,8 +286,8 @@ def _robot(ir, points, poses, frames, declaration):
     front = None
     if declaration.get("front") == "none":
         checks["front"] = row("human", "Declared rotational symmetry must be confirmed on the frame sheet")
-    elif _home_name(ir) is None:
-        checks["front"] = row("inconclusive", "No complete authored home keyframe; default joint coordinates are not evidence")
+    elif invalid_home := _home_status(ir)[1]:
+        checks["front"] = invalid_home
     elif not ends:
         checks["front"] = row("inconclusive", "No authored home TCP or flange frame")
     else:
@@ -289,12 +347,12 @@ def _hand_open(ir, poses, clouds, frames, mount, declaration, infer):
         if palm not in clouds:
             return row("inconclusive", "Palm link needs geometry or an explicitly named palm-centre frame",
                        palm=palm, thumb=thumb, home_keyframe=home, inferred=inferred), None
-        points = clouds[palm]
+        points = (clouds[palm] - mount[:3, 3]) @ mount[:3, :3]
         center = (points.min(0) + points.max(0)) / 2
         source = "palm_geometry_bounds"
     else:
-        center, source = point(palm), "palm_centre_frame"
-    delta = mount[:3, :3].T @ (point(thumb) - center)
+        center, source = mount[:3, :3].T @ (point(palm) - mount[:3, 3]), "palm_centre_frame"
+    delta = mount[:3, :3].T @ (point(thumb) - mount[:3, 3]) - center
     opening = _unit(delta)
     evidence = dict(palm=palm, thumb=thumb, inferred=inferred, home_keyframe=home,
                     palm_center_source=source, palm_to_thumb_m=_vector(delta))
@@ -320,8 +378,8 @@ def _eef(ir, poses, clouds, frames, declaration, pad_hints, dexterous, infer):
     axes = mount[:3, :3]
     checks["mount"] = row("passed", "Authored mount frame is present with a proper transform",
                           basis_in_root=[_vector(axis) for axis in axes.T], origin_m=_vector(center))
-    if ir.movable_joints and _home_name(ir) is None:
-        checks["approach"] = checks["open"] = row("inconclusive", "No complete authored EEF home keyframe")
+    if ir.movable_joints and (invalid_home := _home_status(ir)[1]):
+        checks["approach"] = checks["open"] = invalid_home
         return checks, None, None
     if dexterous:
         checks["open"], opening = _hand_open(ir, poses, clouds, frames, mount, declaration, infer)

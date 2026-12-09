@@ -150,8 +150,8 @@ as the signed axes in that mount frame; no particular axes are required.
 `pads` identifies two canonical pad links or frames in negative-to-positive
 opening order; with unordered geometry only the opening line can be inferred.
 For dexterous hands, `palm` and `thumb` name a palm-centre link or frame and
-a thumb link or frame. A palm link uses its geometry bounds centre (not its
-link origin); use an explicit palm-centre frame when it has no geometry.
+a thumb link or frame. A palm link uses the centre of its geometry bounds
+**in the mount frame** (not its link origin); use an explicit palm-centre frame when it has no geometry.
 `open` is the unique signed cardinal axis nearest to palm-to-thumb at the
 authored home keyframe, measured in the mount frame.
 Canonical names can be inferred for audits, but are not a declaration.
@@ -170,15 +170,16 @@ broad category size bounds (longest home extent: 2.5 cm–1 m for EEFs,
 of mass projects strictly inside its support polygon with more than 1% of
 its maximum extent in clearance, capped at 1 mm. A projection on or within
 that margin of the boundary is inconclusive. Only coplanar lowest vertices
-support the body (10 nm mesh precision floor); near-floor vertices are not projected into the polygon. The lowest-COM stable
+support the body (10 nm mesh precision floor). Curved primitives use their
+actual point, line or end-face contacts rather than tessellated facets; near-floor vertices are not projected into the polygon. The lowest-COM stable
 pose is reported only for comparison; a tall upright object may be stable.
 Origin uses 1 mm for ground height and 5% of the full X/Y dimension for
 centring. Robot bases use a 1 mm ground tolerance. Front uses the authored
 default keyframe when specified (otherwise the key named `home`): all exported
 home TCPs, including names such as `left_tcp` (or a bare arm's flanges),
 must lie forward and within 15° in XY. A missing or incomplete
-home on an articulated asset is insufficient evidence, not a failed
-direction. A nonstandard origin with a reason is shown independently as a deviation, with the standard
+or out-of-limit home on an articulated asset is insufficient evidence, not a
+failed direction. A nonstandard origin with a reason is shown independently as a deviation, with the standard
 origin measurement retained. For paired stations, the common forward
 heading is measured from their midpoint. The same angular tolerance is used
 for approach and parallel-pad axes. Mirroring compares the largest nearest-vertex distance

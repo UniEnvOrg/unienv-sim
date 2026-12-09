@@ -208,3 +208,46 @@ def test_mirror_measures_peer_landmarks_even_when_peer_declares_reflected_axis()
     mirror = g["checks"]["mirror"]
     assert g["checks"]["open"]["status"] == "passed" and mirror["status"] == "failed"
     assert mirror["expected_peer_open"] == "-y" and mirror["observed_peer_open"] == "+y"
+
+
+@pytest.mark.parametrize("roll", [0., 3.141592653589793 / 32])
+def test_cylinder_side_support_is_a_line_independent_of_mesh_axial_roll(roll):
+    from math import cos, pi, sin
+    from unienv_sim.assets.ir import Cylinder
+
+    c, s = cos(pi / 4), sin(pi / 4)
+    a, b = cos(roll / 2), sin(roll / 2)
+    sideways = object_asset(Cylinder(.05, .1), Pose((0., 0., .05), (c*a, s*a, -s*b, c*b)))
+    standing = object_asset(Cylinder(.05, .1), Pose((0., 0., .05)))
+    check = frame.inspect(sideways, "object")["checks"]["up"]
+    assert check["status"] == "inconclusive" and check["contact_points"] == 2
+    assert frame.inspect(standing, "object")["checks"]["up"]["status"] == "passed"
+
+
+def test_out_of_limit_home_is_not_evidence_of_front():
+    from unienv_sim.assets.ir import JointLimits
+
+    links = (Link("base"), Link("wrist"))
+    joint = Joint("turn", "revolute", "base", "wrist", Pose((0, 0, .2)), limits=JointLimits(2.8, 3.15))
+    a = Asset(AssetIR("arm", "base", links, (joint,), (Frame("tcp", "wrist", Pose((.25, 0, 0))),),
+                      keyframes={"home": {"turn": 0.}}))
+    finding = frame.inspect(a, "arm")["checks"]["front"]
+    assert finding["status"] == "inconclusive" and finding["invalid"] == {"turn": {"range": [2.8, 3.15], "position": 0.}}
+
+
+@pytest.mark.parametrize("angle", [0., 3.141592653589793 / 4])
+def test_asymmetric_palm_bounds_are_measured_in_mount_coordinates(angle):
+    from math import cos, sin
+    from scipy.spatial import ConvexHull
+    from unienv_sim.assets.ir import TriangleMesh
+
+    points = tuple((x, y, z) for x, y in ((0, 0), (.1, 0), (0, .1)) for z in (-.01, .01))
+    mesh = TriangleMesh(points, tuple(map(tuple, ConvexHull(points).simplices)))
+    palm = Link("palm", collisions=(CollisionGeom("palm", mesh),))
+    rotation = Pose(quat=(cos(angle / 2), 0, 0, sin(angle / 2)))
+    a = Asset(AssetIR("hand", "base", (Link("base"), palm), (Joint("weld", "fixed", "base", "palm", rotation),),
+                      (Frame("mount", "palm"), Frame("thumb_tip", "palm", Pose((.04, .046, 0)))), keyframes={"home": {}}))
+    declaration = {"approach": "+z", "open": "-x", "palm": "palm", "thumb": "thumb_tip"}
+    finding = frame.inspect(a, "eef", declaration)["checks"]["open"]
+    assert finding["status"] == "passed" and finding["palm_to_thumb_m"] == [-.01, -.004, 0.]
+    assert frame.inspect(a, "eef", {**declaration, "open": "+y"})["checks"]["open"]["status"] == "failed"
