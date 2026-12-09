@@ -1,0 +1,37 @@
+id = "fixtures/robocasa/stove_simple_gas"
+version = "0.1.0"
+kind = "fixture"
+
+[frame]
+up = "+z"
+front = "none"
+origin = "legacy_fixture_datum"
+reason = "The original fixture datum is required by the baked room placements; it need not be the AABB bottom."
+
+[sources]
+"*" = "model.xml"
+
+[[external]]
+name = "legacy-robocasa"
+url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
+rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
+path = "objects/robocasa/stove_simple_gas"
+include = ["model.xml", "visuals/image0.png", "visuals/knob_front_left_0.obj", "visuals/knob_front_right_0.obj", "visuals/knob_oven_0.obj", "visuals/knob_rear_left_0.obj", "visuals/knob_rear_right_0.obj", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj", "visuals/model_2.obj", "visuals/model_3.obj", "visuals/model_4.obj", "visuals/model_5.obj", "visuals/model_6.obj"]
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+"visuals/material.mtl" = "repo:visuals/material.mtl"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
+source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/stove_simple_gas"
+license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
+notices = ["LICENSE", "NOTICE"]
+modified = ["model.xml", "visuals/material.mtl"]
+
+[metadata]
+language_annotations = ["furniture", "kitchen appliance", "gas stove with control knobs"]

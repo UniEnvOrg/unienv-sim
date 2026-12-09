@@ -1,0 +1,25 @@
+RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF.
+
+Copyright RoboCasa Team and Lightwheel AI. Licence: CC BY 4.0.
+Licence declaration: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license
+Publisher download registry: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/robocasa/scripts/download_kitchen_assets.py
+Legacy repackaging: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/fridge_full_height_doors
+Port of the generator: https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/scripts/prepare_robocasa_assets.py
+Original MJCF template: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/robocasa/models/assets/fixtures/fridges/full_height_doors/model.xml
+
+Publisher archive inputs (download URL, length, SHA-256):
+v02-box-fixtures.zip: https://utexas.app.box.com/shared/static/pobhbsjyacahg2mx8x4rm5fkz3wlmyzp.zip
+  472441720 bytes; SHA-256 27905b494e7bf12826a8d67c167c73d95eade467841f5d2ddbdd87efc15b4c5a
+
+Exact repackaged resource mapping:
+visuals/image0.png <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/image0.png; SHA-256 5faa0ec906782da7b6fa13a241b59f2dcfe453c164b047ef8225d14d6c6a30ee
+visuals/image3.png <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/image3.png; SHA-256 11e65bb9f2c2bb5063b29098eed9b75e0909467feccea1657e0a3e60b38f876c
+visuals/material_0.png <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/material_0.png; SHA-256 5faa0ec906782da7b6fa13a241b59f2dcfe453c164b047ef8225d14d6c6a30ee
+visuals/model_0.obj <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/model_0.obj; SHA-256 b1d7bf74937e52dfb819945bd1272558d6f027f8662ac70a9fb4a8ea49973ba3
+visuals/model_1.obj <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/model_1.obj; SHA-256 70141c8d6f92dcd3e6ed5a475dc87123ec82c3e1ca69dc286c789fb497572b97
+visuals/model_2.obj <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/model_2.obj; SHA-256 7326ed8ac2d08d92c8060eea83001fbac79bb8a847d51de60fc521e9f6c01cba
+visuals/model_3.obj <- v02-box-fixtures.zip:fixtures/fridges/full_height_doors/visuals/model_3.obj; SHA-256 978d51728ed5d7b2d6858e325dfd9799960d33a6d3a18cf1cf090ed9c5f327ba
+
+Legacy generated or modified files (subject to the portability notes above):
+model.xml
+visuals/material.mtl

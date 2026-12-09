@@ -1,0 +1,36 @@
+id = "fixtures/robocasa/drawer"
+version = "0.1.0"
+kind = "fixture"
+
+[frame]
+up = "+z"
+front = "none"
+origin = "legacy_fixture_datum"
+reason = "The original fixture datum is required by the baked room placements; it need not be the AABB bottom."
+
+[sources]
+"*" = "model.xml"
+
+[[external]]
+name = "legacy-robocasa"
+url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
+rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
+path = "objects/robocasa/drawer"
+include = ["meshes/back_baked.obj", "meshes/bottom_baked.obj", "meshes/drawer_door_door_baked.obj", "meshes/drawer_door_handle_handle_baked.obj", "meshes/drawer_door_handle_handle_connector_bottom_baked.obj", "meshes/drawer_door_handle_handle_connector_top_baked.obj", "meshes/inner_back_baked.obj", "meshes/inner_bottom_baked.obj", "meshes/inner_left_baked.obj", "meshes/inner_right_baked.obj", "meshes/left_baked.obj", "meshes/right_baked.obj", "meshes/top_baked.obj", "model.xml", "textures/wood/wood_grain_1.png"]
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. Procedural fixture composition was baked into dimension-matched meshes."
+source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/drawer"
+license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
+notices = ["LICENSE", "NOTICE"]
+modified = ["meshes/back_baked.obj", "meshes/bottom_baked.obj", "meshes/drawer_door_door_baked.obj", "meshes/drawer_door_handle_handle_baked.obj", "meshes/drawer_door_handle_handle_connector_bottom_baked.obj", "meshes/drawer_door_handle_handle_connector_top_baked.obj", "meshes/inner_back_baked.obj", "meshes/inner_bottom_baked.obj", "meshes/inner_left_baked.obj", "meshes/inner_right_baked.obj", "meshes/left_baked.obj", "meshes/right_baked.obj", "meshes/top_baked.obj", "model.xml"]
+
+[metadata]
+language_annotations = ["furniture", "kitchen drawer", "kitchen drawer unit with bar handle"]

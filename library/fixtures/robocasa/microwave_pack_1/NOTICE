@@ -1,0 +1,28 @@
+RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF.
+
+Copyright RoboCasa Team and Lightwheel AI. Licence: CC BY 4.0.
+Licence declaration: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license
+Publisher download registry: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/robocasa/scripts/download_kitchen_assets.py
+Legacy repackaging: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/microwave_pack_1
+Port of the generator: https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/scripts/prepare_robocasa_assets.py
+Original MJCF template: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/robocasa/models/assets/fixtures/microwaves/pack_1/model.xml
+
+Publisher archive inputs (download URL, length, SHA-256):
+v02-box-fixtures.zip: https://utexas.app.box.com/shared/static/pobhbsjyacahg2mx8x4rm5fkz3wlmyzp.zip
+  472441720 bytes; SHA-256 27905b494e7bf12826a8d67c167c73d95eade467841f5d2ddbdd87efc15b4c5a
+
+Exact repackaged resource mapping:
+visuals/door_0.obj <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/door_0.obj; SHA-256 65683b9ea0f65ea2cfde7562d2b7ff7ffad2d0d645e337dc717d878ea00a321f
+visuals/door_1.obj <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/door_1.obj; SHA-256 794a3e4f8fc0d6991bbec3082961fefd547d17d1351f04c33cd8e538a64cc23a
+visuals/door_2.obj <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/door_2.obj; SHA-256 49ec241e312c27764fa3b8810f29cc5d208161bc4a5d81b7ae1cae99c2b722f1
+visuals/image2.png <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/image2.png; SHA-256 27b6d4546b8150ed83b77efe19e190f51b9012bbb21c82b99ffc3bd272ab6df5
+visuals/image5.png <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/image5.png; SHA-256 2f96b01e437c08572cc5a5a9c36062b40ff9eb8fd66c5db4fc172e199f98faf4
+visuals/image7.png <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/image7.png; SHA-256 67381a1bae436ff47b10f81e53e38107dff7b62f860516355f4b31ae07d35acf
+visuals/material_0.png <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/material_0.png; SHA-256 67381a1bae436ff47b10f81e53e38107dff7b62f860516355f4b31ae07d35acf
+visuals/model_0.obj <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/model_0.obj; SHA-256 2d90d59345603d422f944aa21ae2037ab5c6a6cab276b62413106e1963e78f73
+visuals/model_1.obj <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/model_1.obj; SHA-256 8e3dd6ad60204cee14a8796becd07058d9dc5db3625437e6aaa9bae34701cd0d
+visuals/model_2.obj <- v02-box-fixtures.zip:fixtures/microwaves/pack_1/visuals/model_2.obj; SHA-256 c6a9ee4b7f65a7e488b082a08c8565179170194e6d934e3839de5b2c7d3a79dd
+
+Legacy generated or modified files (subject to the portability notes above):
+model.xml
+visuals/material.mtl

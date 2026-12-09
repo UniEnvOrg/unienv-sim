@@ -1,0 +1,32 @@
+RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. Procedural fixture composition was baked into dimension-matched meshes.
+
+Copyright RoboCasa Team and Lightwheel AI. Licence: CC BY 4.0.
+Licence declaration: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license
+Publisher download registry: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/robocasa/scripts/download_kitchen_assets.py
+Legacy repackaging: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/cabinet_hinge
+Port of the generator: https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/scripts/prepare_robocasa_assets.py
+Original MJCF template: https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/robocasa/models/assets/fixtures/cabinets/cabinet_hinge.xml
+
+Publisher archive inputs (download URL, length, SHA-256):
+official-textures.zip: https://huggingface.co/datasets/robocasa/robocasa-assets/resolve/1b92c3d02ca4354984fec961357db0bff7b32166/textures.zip
+  543180421 bytes; SHA-256 ba3a4dcef96e199cbd601c7cdb7eb46077fb6672611b7ac74c25a191bf0be392
+
+Exact repackaged resource mapping:
+textures/wood/wood_grain_1.png <- official-textures.zip:textures/wood/wood_grain_1.png; SHA-256 7f6d8b8274a915ed892ac489bd2c665cec9d3ef43ae1d77be9bd62915eb811f9
+
+Legacy generated or modified files (subject to the portability notes above):
+meshes/back_baked.obj
+meshes/bottom_baked.obj
+meshes/cabinet_hinge_left_door_door_baked.obj
+meshes/cabinet_hinge_left_door_handle_handle_baked.obj
+meshes/cabinet_hinge_left_door_handle_handle_connector_bottom_baked.obj
+meshes/cabinet_hinge_left_door_handle_handle_connector_top_baked.obj
+meshes/cabinet_hinge_right_door_door_baked.obj
+meshes/cabinet_hinge_right_door_handle_handle_baked.obj
+meshes/cabinet_hinge_right_door_handle_handle_connector_bottom_baked.obj
+meshes/cabinet_hinge_right_door_handle_handle_connector_top_baked.obj
+meshes/left_baked.obj
+meshes/right_baked.obj
+meshes/shelf_baked.obj
+meshes/top_baked.obj
+model.xml
