@@ -7252,7 +7252,7 @@
       }
     },
     "isaaclab-newton": {
-      "status": "incomplete",
+      "status": "failed",
       "rung": "direct",
       "variant": "Isaac Lab 3.0.0 / Newton 1.6.1 (CUDA)",
       "tuning": {
@@ -7290,8 +7290,153 @@
         "retry_protocol": "Run a nominal pair, then hold seed 0 open during its first attempt, then hold seed 1 open in a fresh rollout. Both induced-miss rows must advance the saved ranking, return to measured home joints, regrasp, place, and finish the graph. The unaffected row must not use the home lane.",
         "grippers": {
           "franka_hand": {
-            "status": "incomplete",
-            "reason": "Joint-home two-seed rerun has not finished."
+            "status": "failed",
+            "reason": "Both forced recoveries passed; one nominal row did not register the task placement signal before graph completion.",
+            "peak_sampled_rss_gb": 3.126,
+            "peak_sampled_gpu_mib": 788,
+            "test_elapsed_s": 327.732,
+            "torch_cuda_sync_debug": "pass",
+            "nominal": {
+              "steps": 328,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                false,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.4786887764930725,
+                  0.13001486659049988,
+                  0.019633175805211067
+                ],
+                [
+                  0.47882747650146484,
+                  0.1294645220041275,
+                  0.01991363801062107
+                ]
+              ],
+              "miss_seed": null,
+              "measured_home_joints": [
+                null,
+                null
+              ]
+            },
+            "induced_miss": [
+              {
+                "steps": 554,
+                "grasped": [
+                  true,
+                  true
+                ],
+                "placed": [
+                  true,
+                  true
+                ],
+                "graph_completed": [
+                  true,
+                  true
+                ],
+                "retry": [
+                  1,
+                  0
+                ],
+                "final_xyz": [
+                  [
+                    0.4794033467769623,
+                    0.12962013483047485,
+                    0.019920099526643753
+                  ],
+                  [
+                    0.47882843017578125,
+                    0.12949764728546143,
+                    0.019917888566851616
+                  ]
+                ],
+                "miss_seed": 0,
+                "measured_home_joints": [
+                  [
+                    -8.230427920352668e-05,
+                    -1.615752262296155e-05,
+                    -6.0673075495287776e-05,
+                    -1.5752085447311401,
+                    -5.069524831924355e-06,
+                    1.5955560207366943,
+                    -0.7854794859886169
+                  ],
+                  null
+                ]
+              },
+              {
+                "steps": 542,
+                "grasped": [
+                  true,
+                  true
+                ],
+                "placed": [
+                  true,
+                  true
+                ],
+                "graph_completed": [
+                  true,
+                  true
+                ],
+                "retry": [
+                  0,
+                  1
+                ],
+                "final_xyz": [
+                  [
+                    0.4786558151245117,
+                    0.13003557920455933,
+                    0.019930755719542503
+                  ],
+                  [
+                    0.4788084030151367,
+                    0.1294967234134674,
+                    0.019907651469111443
+                  ]
+                ],
+                "miss_seed": 1,
+                "measured_home_joints": [
+                  null,
+                  [
+                    -5.960885391687043e-05,
+                    5.629611769109033e-05,
+                    -4.201828414807096e-05,
+                    -1.5748616456985474,
+                    -9.86563100013882e-06,
+                    1.5978327989578247,
+                    -0.7854264378547668
+                  ]
+                ]
+              }
+            ],
+            "joint_order": [
+              "fr3_joint1",
+              "fr3_joint2",
+              "fr3_joint3",
+              "fr3_joint4",
+              "fr3_joint5",
+              "fr3_joint6",
+              "fr3_joint7"
+            ],
+            "nominal_max_final_goal_error_mm": 1.362,
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "induced_miss_recovered_by_seed": [
+              true,
+              true
+            ]
           },
           "robotiq_2f85": {
             "status": "incomplete",
