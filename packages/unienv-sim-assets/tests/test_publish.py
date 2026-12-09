@@ -2339,10 +2339,12 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
                                    'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape',
                                    'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership',
                                    'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape',
-                                   'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference'])
+                                   'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
+                                   'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
-    composed = fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference'}
+    composed = fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
+                         'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'}
     if sdf:
         from unienv_sim import Asset
         from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
@@ -2429,9 +2431,21 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
         if fault != 'sdf_no_filters':
             checks['collision_filter.stage_declarations'] = {'passed': 1}
         prefix = 'g_' if composed else ''
-        path = f'/World/Env/asset/{prefix}base/C0_hull'
-        if fault == 'sdf_forged_alias':
-            path += '_unrelated'
+        if composed:
+            from unienv_sim.assets.exporters.primitives import usd_identifier
+
+            base_path = '/World/envs/env_0/Entity0/Asset'
+            owners = {name: f'{base_path}/Mount{part}/Source{part}/Asset/Part{part}_L{i}_{leaf}'
+                      for name, part, i, leaf in [('base', 0, 1, 'base'), ('g_base', 1, 1, 'base'), ('g_pad', 1, 2, 'pad')]}
+            arm_geom = next(link.collisions[0] for link in a.ir.links if link.name == 'base')
+            path = owners['base' if fault == 'sdf_wrong_owner' else 'g_base'] + '/C0_hull'
+            if fault == 'sdf_forged_alias':
+                path += '_unrelated'
+            paths = {'base': f"{owners['base']}/C0_{usd_identifier(arm_geom.name)}", 'g_base': path,
+                     'g_pad': owners['base' if fault == 'sdf_wrong_unlocked_owner' else 'g_pad'] + '/C0_tip'}
+        else:
+            path = '/World/Env/asset/base/C0_hull'
+            paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
         witness = dict(shape=path, triangles_sha256='0'*64 if fault == 'sdf_bad_hash' else digest, resolution=384, band=.05,
                        max_surface_residual_m=.0003, max_sampled_distance_error_m=.01 if fault == 'sdf_bad_distance' else .0005,
                        inside_median_m=.001 if fault == 'sdf_bad_sign' else -.001, outside_median_m=.001,
@@ -2439,14 +2453,11 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
                        paired_volume_error_fractions=[.001, .001, -.003, .06 if fault == 'sdf_bad_volume' else -.001])
         if fault != 'sdf_missing':
             kit['evidence']['kit_sdf'] = {f'{prefix}base/{prefix}hull': witness}
-            paths = {f'{prefix}base': path, f'{prefix}pad': f'/World/Env/asset/{prefix}pad/C0_tip'}
             if composed:
-                from unienv_sim.assets.exporters.primitives import usd_identifier
-
-                body = next(link for link in a.ir.links if link.name == 'base')
-                paths['base'] = f'/World/Env/asset/base/C0_{usd_identifier(body.collisions[0].name)}'
                 kit['evidence']['asset_selection']['isaaclab:physics'].update(
-                    native=True, decisions=[dict(rule_id='asset.composition.verbatim')])
+                    native=True, decisions=[dict(rule_id='asset.composition.verbatim')],
+                    target='obj' if fault == 'sdf_wrong_route' else 'usd',
+                    source_key='other' if fault == 'sdf_wrong_route' else '*')
                 kit['evidence']['realization'] = dict(
                     status='not_run' if fault == 'sdf_unchecked_reference' else 'passed', differences=[], native_differences=[])
                 kit['evidence']['part_selections'] = [
@@ -2466,6 +2477,8 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
                 word = int(link in excluded and not (link == 'base' and fault == 'sdf_wrong_filter_word'))
                 filter_words.append(dict(link=link, shape=name, canonical_slot=0, words=[0, word, 0, 0]))
             repx = kit['evidence']['physx_repx'] = dict(shapes=observed, filter_words=filter_words)
+            if composed:
+                repx['observed_owners'] = sorted(owners.values())
             if fault == 'sdf_missing_filter_words':
                 del repx['filter_words']
     if composed:
