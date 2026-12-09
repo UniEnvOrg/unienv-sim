@@ -4,15 +4,15 @@ kind = "assembled"
 
 [frame]
 mount_face = "g_mount_face"
-mount_to = "flange"
+mount_to = "a_child"
 up = "+z"
 front = "+x"
 origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuji2_right@0.2.0" }
-mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_mount"]] }]
+parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuji2_right@0.2.0", adapter = "robots/parts/mounts/wuji2_fr3_adapter@0.1.0" }
+mounts = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_" }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source" }]
 frames = [{ name = "tcp", link = "g_palm" }]
 
 [composition.controllers.arm]
@@ -26,6 +26,6 @@ links = "tcp"
 "**" = "Apache-2.0"
 
 [attribution]
-changes = "Mate the existing Wuji Hand 2.2 OEM four-slot adapter coaxially to the FR3 A50 flange; no additional spacer. Keep the right palm TCP."
+changes = "Seat the OEM four-slot stack coaxially on a 45-degree A50 clocking plate. Keep the right palm TCP; fingers are axial, pads face flange +X and thumb faces +Y."
 text = "UniEnv FR3 × Wuji Hand 2.2 right pairing: the coaxial OEM adapter face and right palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately."
 notices = ["LICENSE", "NOTICE"]

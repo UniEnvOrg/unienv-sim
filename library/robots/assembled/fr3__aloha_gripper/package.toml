@@ -12,7 +12,7 @@ origin = "base"
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
 "mounts" = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_", exclude = [["fr3_link7", "a_plate"]] }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [0.0, 0.0, 0.0387], quat = [0.7071067811865476, 0, 0, 0.7071067811865476] }, keyframes = "source", exclude = [["a_plate", "g_gripper_base"]] }]
-"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/aloha_gripper@0.2.0", adapter = "robots/parts/mounts/aloha_fr3_adapter@0.1.0" }
+"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/aloha_gripper@0.2.0", adapter = "robots/parts/mounts/aloha_fr3_adapter@0.2.0" }
 "root" = "body"
 
 [composition.controllers.arm]
@@ -26,7 +26,7 @@ links = "tcp"
 "**" = "Apache-2.0"
 
 [attribution]
-"changes" = "Centre the ViperX gripper prop, not the outboard camera bracket. Retain the legacy +90 degree clocking, 5 mm adapter projection and palm TCP."
+"changes" = "Centre the ViperX gripper prop, not the outboard camera bracket. Retain the legacy +90 degree clocking, 9 mm adapter projection (for recessed FR3 bolt heads) and palm TCP."
 "parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/aloha_gripper", "robots/parts/mounts/aloha_fr3_adapter"]
 "text" = "UniEnv FR3 × aloha_gripper audited pairing. The source licences and material attribution are pinned on the component packages."
 "notices" = ["LICENSE", "NOTICE"]

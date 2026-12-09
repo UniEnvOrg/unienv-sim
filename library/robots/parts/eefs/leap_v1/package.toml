@@ -19,7 +19,7 @@ joints = ["if_mcp", "if_rot", "if_pip", "if_dip", "mf_mcp", "mf_rot", "mf_pip", 
 "*" = "leap_v1.xml"
 
 [interface]
-"frames" = { "mount" = { "link" = "leap_palm" }, "tcp" = { "link" = "palm" }, mount_face = { link = "leap_palm", pose = [-0.0575, -0.03325, 0.0113, 0, 1, 0, 0] } }
+"frames" = { "mount" = { "link" = "leap_palm" }, "tcp" = { "link" = "palm" }, mount_face = { link = "leap_palm", pose = [-0.100, -0.022, -0.0117, 0.7071067811865476, 0, 0.7071067811865476, 0] } }
 "role" = "eef"
 
 [[external]]
@@ -73,6 +73,7 @@ include = ["assets/base.obj", "assets/medial.obj", "assets/palm_right.obj", "ass
 
 [attribution]
 distal_visuals = "MIT-licensed visual derivatives of the recorded Menagerie revision: delete only the terminal OBJ objects fingertip_W and thumb_fingertip_W, whose close overlap with the separate white tip meshes causes OVRTX shading blotches. All earlier OBJ records and all collider assets are unchanged."
+mount_face_note = "Proximal hand face at x=-100 mm, aligned to +X into the hand, for the UniEnv wrist bracket. Not the vendor dorsal attachment or a vendor fastener pattern."
 mount_geometry = "Clipped the +Z faces of palm collision proxies 5 and 10 by 0.7 mm to the documented Franka-pattern lid at +11.3 mm in leap_palm; other collider faces are unchanged."
 obj_material_closure = "UniEnv fallback MTL files resolve upstream OBJ material names in the pinned and derived OBJ meshes. The native MJCF PBR assignments remain authoritative."
 "base_color_source" = "Retained colours from the pinned UniEnv right-hand LEAP v1 MJCF."

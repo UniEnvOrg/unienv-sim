@@ -1,0 +1,50 @@
+id = "robots/parts/eefs/umi_gripper"
+version = "0.1.0"
+kind = "eef"
+
+[frame]
+mount_face = "mount_face"
+approach = "+z"
+open = "+x"
+pads = ["left_pad", "right_pad"]
+
+[controllers.gripper]
+joints = ["left_finger_joint", "right_finger_joint"]
+open_targets = { left_finger_joint = 0.0, right_finger_joint = 0.0 }
+close_targets = { left_finger_joint = 0.042, right_finger_joint = 0.042 }
+
+[sources]
+"*" = "umi_gripper.xml"
+
+[interface]
+role = "eef"
+frames = { mount = { link = "umi_gripper" }, mount_face = { link = "umi_gripper", pose = [0, -0.0222, -0.0181, 0.7071067811865476, -0.7071067811865476, 0, 0] }, tcp = { link = "palm" }, left_pad = { link = "left_finger_holder", pose = [-0.041722, 0.2013, -0.003, 1, 0, 0, 0] }, right_pad = { link = "right_finger_holder", pose = [0.041722, 0.2013, -0.003, 1, 0, 0, 0] } }
+
+[[external]]
+name = "menagerie-umi"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
+path = "umi_gripper"
+mount = "."
+include = ["LICENSE", "assets/base_link.stl", "assets/gopro.stl", "assets/left_aruco_sticker.png", "assets/left_finger.stl", "assets/left_finger_holder.stl", "assets/right_aruco_sticker.png", "assets/right_finger.stl", "assets/right_finger_holder.stl"]
+
+[files]
+"umi_gripper.xml" = "repo:umi_gripper.xml"
+"LICENSE-UniEnv" = "repo:LICENSE-UniEnv"
+"NOTICE" = "repo:NOTICE"
+"base_link_collision.obj" = "repo:base_link_collision.obj"
+"gopro_collision.obj" = "repo:gopro_collision.obj"
+
+[licenses]
+"LICENSE-UniEnv" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"**" = "MIT"
+
+[attribution]
+text = "Columbia Artificial Intelligence and Robotics Lab's hand-held Universal Manipulation Interface gripper, as carried in unienv-genesis (not the Weiss WSG-50 deployment gripper). Visual meshes and stickers match the pinned MuJoCo Menagerie snapshot byte for byte."
+changes = "Rigidly mounted root; legacy 42 mm per-jaw travel, dual position drives and open home; joint equality implements symmetric closing. Restore the upstream GoPro frame, add opening landmarks, and replace the two dummy rear screw heads with an adapter seating datum."
+modified = ["umi_gripper.xml", "base_link_collision.obj", "gopro_collision.obj"]
+collision = "Keep at most 64 support vertices on each fixed-body concave source mesh hull, <0.9 mm inward error and >96% of original convex volume (tools/scripts/build_umi_collision_hulls.py). Preserve inertia compiled at the original collision mesh dimensions and exclude internal slider/base contact."
+notices = ["LICENSE", "LICENSE-UniEnv", "NOTICE"]
+menagerie = { url = "https://github.com/google-deepmind/mujoco_menagerie", rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521", path = "umi_gripper", files = { "umi_gripper.xml" = "12b6bbd5e94758164141d54417cad9cde6acdc073311c7c9657dca1ae3fde6ec", "LICENSE" = "304e99a48271e10820f71a1b86ef395c06c100d7f68dd1d308790d1064fc4d41", "assets/base_link.stl" = "ff7a08fd2a590881854760190d9a2960f165c4f5b1e96aefb538ad15fd74c39f", "assets/gopro.stl" = "4fb4aff15691c6580c9f8fbdbbbc5bc18e1f9a610e220fa82dece62527e39e93", "assets/left_aruco_sticker.png" = "5cfe40d2a25bb4720d98bd1332ff104463ad4d287fdbc11454df31ff2b476359", "assets/left_finger.stl" = "142a917051f92f449f12c58ce16299547459f2936d78acb2f723e640c1356301", "assets/left_finger_holder.stl" = "6362f14b463459daf2b3e9c8b66ec2b40dda16b84948ec64134950515e423d88", "assets/right_aruco_sticker.png" = "0f83f53f9ff658108bf12ce21731149e976a24db91e78b0b8539c6a99170e5bc", "assets/right_finger.stl" = "720a15851c3e4110cc66f62341843e3a9c16b561717d2d4807611ab3f1a7dbaa", "assets/right_finger_holder.stl" = "50c75605ea879e451ab12a6ab94616f6f8683866790878c92e3443a45898e139" } }
+legacy = { repo = "unienv-genesis", source = "unienv_genesis_collection/assets/robots/eef/umi.xml", sha256 = "c761d4961e1ffd55fbf2a25abe6615546cf3cac7ad22bbfd7c69920c0408dda0", modifications_license = "Apache-2.0" }
