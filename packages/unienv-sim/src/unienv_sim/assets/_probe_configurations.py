@@ -99,14 +99,14 @@ def active_pairs(data):
     return hits
 
 
-def _inexact_source_collisions(asset):
+def _blocking_source_losses(asset):
     if asset.composition is None:
         if (source := asset._imports.get(asset._canonical)) is not None:
-            yield from (entry for entry in source.loss.entries if entry.collision_exact is False)
+            yield from (entry for entry in source.loss.entries if entry.collision_exact is False or entry.category == 'refused')
     else:
         # Supplied files on a composition are alternatives, not its canonical graft.
         for part in asset.composition.parts.values():
-            yield from _inexact_source_collisions(part)
+            yield from _blocking_source_losses(part)
 
 
 class CanonicalContacts:
@@ -125,12 +125,9 @@ class CanonicalContacts:
             from .convert import get_exporter
 
             # Composite IRs include the imported colliders of their parts.
-            loss = next(_inexact_source_collisions(asset), None)
+            loss = next(_blocking_source_losses(asset), None)
             if loss is not None:
-                raise ProbeUnavailable(f'inexact canonical collision import ({loss.feature}, {loss.item}): {loss.detail}')
-            source = asset._imports.get(asset._canonical)
-            if source is not None and any(e.category == 'refused' for e in source.loss.entries):
-                raise ProbeUnavailable('canonical MJCF collision build has a refused source conversion')
+                raise ProbeUnavailable(f'canonical collision import refused ({loss.feature}, {loss.item}): {loss.detail}')
 
             # This is a position-only collision reference, never the dynamics
             # model. Keep joint coordinates and colliders, but don't serialize

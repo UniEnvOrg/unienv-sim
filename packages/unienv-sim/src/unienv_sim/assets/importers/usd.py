@@ -751,7 +751,8 @@ class _Reader:
                 if query.IsPathIncluded(geom):
                     members[geom].append(name)
             if api.GetInvertFilteredGroupsAttr().Get() or api.GetMergeGroupNameAttr().Get():
-                self.loss(prim, "usd_collision_group", "inverted or merged collision-group semantics were not applied")
+                self.loss(prim, "usd_collision_group", "inverted or merged collision-group semantics were not applied",
+                          collision_exact=False)
             else:
                 for target in api.GetFilteredGroupsRel().GetTargets():
                     if target in names:

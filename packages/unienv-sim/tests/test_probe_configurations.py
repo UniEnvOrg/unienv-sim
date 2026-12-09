@@ -294,3 +294,38 @@ f 2 3 4
     assert converted.source == 'canonical_ir_to_mjcf'
     for q, expected in [(0., 1), (.16, 0)]:
         assert native(np.array([[q]]))['active_pairs'] == converted(np.array([[q]]))['active_pairs'] == expected
+
+
+def test_canonical_collision_screen_refuses_inverted_usd_group_in_composition(tmp_path):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    from unienv_sim.assets import Frame
+    from unienv_sim.assets._probe_configurations import CanonicalContacts, ProbeUnavailable
+    from unienv_sim.assets.composition import Composition, PartInterface
+
+    path = tmp_path / 'inverted.usda'
+    path.write_text('''#usda 1.0
+(metersPerUnit = 1)
+def Sphere "Ball" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+    double radius = .025
+}
+def PhysicsCollisionGroup "Group" (prepend apiSchemas = ["CollectionAPI:colliders"]) {
+    rel collection:colliders:includes = </Ball>
+    bool physics:invertFilteredGroups = true
+}
+''')
+    part = Asset.load(path)
+    source = part._imports[part._canonical]
+    loss, = [e for e in source.loss.entries if e.feature == 'usd_collision_group']
+    assert loss.category == 'refused' and loss.collision_exact is False
+    part._interface = PartInterface('arm', {'flange': Frame('flange', part.ir.root)})
+    assembly = Asset.compose(Composition('arm', {'arm': part}, ()), name='assembly')
+    for asset in (part, assembly):
+        with pytest.raises(ProbeUnavailable, match='usd_collision_group'):
+            CanonicalContacts(asset, asset.ir)
+
+    # A refused import must also block when no producer marked its exactness.
+    from dataclasses import replace
+    part._imports[part._canonical] = replace(source, loss=replace(source.loss, entries=(replace(loss, collision_exact=None),)))
+    with pytest.raises(ProbeUnavailable, match='usd_collision_group'):
+        CanonicalContacts(assembly, assembly.ir)
