@@ -476,13 +476,14 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             for backend in dispositions:
                                 if rows[backend]["status"] != "gave_up" or not rows[backend]["admissible"]:
                                     raise ValueError(f"{backend}: explicit gave_up disposition is not admissible")
-                            if any(row["status"] == "gave_up" for row in rows.values()):
-                                if parity.has_explicit_disposition(payload):
-                                    raw = parity.validate_disposition_matrix(payload, backends)
-                                    parity.require_measured_pass(raw, rows)
+                            if given_up and parity.has_explicit_disposition(payload):
+                                raw = parity.validate_disposition_matrix(payload, backends)
+                                parity.require_measured_pass(raw, rows)
+                            if given_up or any(row.get("inspection_notes") for row in rows.values()):
                                 loaded_record = _g7_reuse.loaded_record(loaded, payload)
                                 if loaded_record is None:
-                                    raise ValueError("Cannot bind the raw gave_up report to the staged envelope")
+                                    raise ValueError("Cannot bind the raw loaded report to the staged envelope")
+                            if given_up:
                                 return  # An administrative row is not reusable native evidence.
                             cells = {b: {'mode': 'fresh'} for b in backends}
                             for raw in measured:

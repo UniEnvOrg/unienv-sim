@@ -123,11 +123,14 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   content checks and parity probes read a private snapshot reconstructed from
   the hash-checked ZIPs and external files. Compositions use the snapshots of
   their same-release parts too; rewriting scratch recipe paths does not change
-  the pinned recipe that gets released. A measured drive response with a
-  documented live-impedance readback gap is admissible coverage, not a G7
-  pass. The publisher validates the backend and exact check against
-  `docs/backends/upstream/` in its source checkout, shared with nightly.
-  Without that ledger, the observation remains unverified.
+  the pinned recipe that gets released. A successful native audit whose only
+  shortfall is an approved property readback limit counts as `passed` with
+  `inspection_notes` (`check`, `detail`, `ledger_key`). This covers the cooked
+  PhysX hull and pair-table readbacks, measured drive response with unavailable
+  live-impedance readback, and checked Newton part-reference equality readback.
+  The publisher re-evaluates the bound raw matrix against the exact check scope
+  in `docs/backends/upstream/`. The notes do not cover approximations, failed
+  checks, changed variants or missing or inconclusive transient probes.
   To record an explicitly approved `gave_up`, pass `--disposition-row FILE`.
   Use the default release backend set for a MuJoCo or OvPhysX disposition;
   dispositions for the other backends require `--backends all`. Each file is

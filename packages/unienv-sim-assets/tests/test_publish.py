@@ -329,7 +329,8 @@ def test_g7_physx_observation_gap(project, extra, ok):
     for row in p.rows:
         if row["backend"] not in {"isaaclab", "ovphysx"}:
             continue
-        row.update(status="incomplete", checks={"native_build": {"passed": 1}, "inertia.mass": {"passed": 1}}, items=[
+        row.update(status="incomplete", checks={"native_build": {"passed": 1}, "inertia.mass": {"passed": 1},
+                                                "collision_geometry": {"unavailable": 1}, "collision_filter": {"unavailable": 1}}, items=[
             {"check": "collision_geometry", "status": "unavailable", "cause": "coverage",
              "detail": "PhysX tensor view does not expose cooked hulls", "ledger_key": "asset_parity.cooked_collision_readback"},
             {"check": "collision_filter", "status": "unavailable", "cause": "coverage",
@@ -343,15 +344,34 @@ def test_g7_physx_observation_gap(project, extra, ok):
             elif extra:
                 row["items"].append({"check": "actuator_response", "status": extra,
                                      "cause": "unexplained" if extra == "failed" else "coverage"})
-    p.stage()
+    envelope, = p.stage()
     report, = p.verify()
     assert report["ok"] is ok
     for backend in ("isaaclab", "ovphysx"):
         row = report["parity"][backend]
-        assert row["status"] == "incomplete"
-        assert row["admissible"] is (ok or backend == "isaaclab")
+        pass_with_notes = ok or backend == "isaaclab"
+        assert row["admissible"] is pass_with_notes
+        assert row["status"] == ("passed" if pass_with_notes else "incomplete")
+        if pass_with_notes:
+            assert row["cause"] is None
+            assert row["inspection_notes"] == [{k: i[k] for k in ("check", "detail", "ledger_key")}
+                                                for i in row["evidence"]["items"]]
+        else:
+            assert "inspection_notes" not in row
     if ok:
-        assert p.publish(dry_run=True)["packages"][0]["parity"]["ovphysx"]["cause"] == "coverage"
+        assert p.publish(dry_run=True)["packages"][0]["parity"]["ovphysx"] == report["parity"]["ovphysx"]
+        assert LOADED_REPORT in report["inputs"]
+        # Even if normalized metadata remains unchanged, the raw checks must
+        # support the pass when the publisher reopens the matrix.
+        path = envelope / LOADED_REPORT
+        raw = store.read_json(path)
+        ov = next(row for row in raw["reports"] if row["backend"] == "ovphysx")
+        ov["checks"]["kinematics"] = {"unavailable": 1}
+        write(path, raw)
+        report["inputs"][LOADED_REPORT] = record(path)
+        write(envelope / REPORT, report)
+        with pytest.raises(ValueError, match="Raw and normalized parity rows disagree"):
+            p.publish(dry_run=True)
     else:
         with pytest.raises(ValueError, match="All verification gates must pass"):
             p.publish(dry_run=True)
@@ -417,7 +437,8 @@ def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(proj
     report, = project.verify()
     observed = report["parity"][row["backend"]]
     if scenario in {"matched", "no_other_pass"}:
-        assert observed["admissible"] and observed["status"] == "incomplete" and observed["cause"] == "coverage"
+        assert observed["admissible"] and observed["status"] == "passed" and observed["cause"] is None
+        assert [n["ledger_key"] for n in observed["inspection_notes"]] == ["asset_parity.live_constraint_rows"]
         assert observed["evidence"]["items"] == [gap]
         assert observed["evidence"]["documented_coverage"] == {"raw_status": row["status"], "checks": checks}
     else:
@@ -430,7 +451,7 @@ def test_g7_upstream_impedance_requires_scoped_ledger_and_measured_response(proj
 @pytest.mark.parametrize("scenario", ["matched", "wrong_value", "missing_witness", "missing_drive", "failed_drive",
                                       "generated", "unchecked", "extra_gap", "no_other_pass", "both_sides", "missing_pin",
                                       "wrong_pin", "wrong_route_marker", "wrong_key", "wrong_part_key", "supplied_spoof"])
-def test_g7_newton_referenced_equality_is_only_admissible_incomplete(project, monkeypatch, scenario):
+def test_g7_newton_referenced_equality_is_pass_with_inspection_notes(project, monkeypatch, scenario):
     from copy import deepcopy
 
     from unienv_sim.assets import Asset
@@ -533,7 +554,8 @@ mounts = []
         assert report["gates"]["G7"]["detail"] == "isaaclab-newton: incomplete (unexplained) is not admissible"
     assert observed["admissible"] == (scenario in {"matched", "no_other_pass"})
     if observed["admissible"]:
-        assert (observed["status"], observed["cause"]) == ("incomplete", "coverage")
+        assert (observed["status"], observed["cause"]) == ("passed", None)
+        assert [n["ledger_key"] for n in observed["inspection_notes"]] == [REFERENCED_EQ, "asset_parity.live_constraint_rows"]
     assert report["ok"] == (scenario == "matched"), report["gates"]["G7"]
     if scenario == "no_other_pass":
         assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
@@ -801,10 +823,11 @@ def _disposition(envelope):
                                       "evidence": {"peak_rss_bytes": 23613886464}}]}}
 
 
-@pytest.mark.parametrize('backend,reason_kind', [('mujoco', 'upstream'),
-                                                ('mujoco', 'unsupported_physics'),
-                                                ('ovphysx', 'unsupported_physics')])
-def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_kind):
+@pytest.mark.parametrize('backend,reason_kind,inspection', [('mujoco', 'upstream', False),
+                                                           ('mujoco', 'unsupported_physics', False),
+                                                           ('ovphysx', 'unsupported_physics', False),
+                                                           ('mujoco', 'upstream', True)])
+def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_kind, inspection):
     p = project
     p.author()
     envelope, = p.stage()
@@ -819,6 +842,12 @@ def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_k
         with pytest.raises(ValueError, match='must name the feature and its source elements'):
             p.verify(backends=parity.RELEASE_BACKENDS, disposition_rows=[invalid])
     admin['give_up']['attempts'][0].update(remedy='Load pinned source', variant='canonical source', result=detail)
+    if inspection:
+        ov = next(row for row in p.rows if row['backend'] == 'ovphysx')
+        ov.update(status='incomplete', items=[dict(check='collision_geometry', status='unavailable', cause='coverage',
+                                                 ledger_key='asset_parity.cooked_collision_readback',
+                                                 detail='PhysX tensor view does not expose cooked hulls')])
+        ov['checks']['collision_geometry'] = {'unavailable': 1}
     calls = []
 
     def run(tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
@@ -838,7 +867,11 @@ def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_k
         p.publish(dry_run=True)
     report, = p.verify(**options)
     assert report['gates']['G7']['status'] == 'passed'
-    assert p.publish(dry_run=True)['g7_cells'][ID][backend] == {'mode': 'disposition'}
+    plan = p.publish(dry_run=True)
+    assert plan['g7_cells'][ID][backend] == {'mode': 'disposition'}
+    if inspection:
+        observed = plan['packages'][0]['parity']['ovphysx']
+        assert observed['status'] == 'passed' and observed['inspection_notes']
 
 
 def test_reduced_release_both_dispositions_refused(project):
@@ -955,7 +988,7 @@ def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
                                           ("no_measured_rows", "exactly one row per backend"),
                                           ("unmeasured", "expected a native measured row"),
                                           ("contradictory_status", "disagrees with audit outcome 'failed'"),
-                                          ("no_raw_pass", "No measured backend passed raw"),
+                                          ("no_raw_pass", "No backend passed loaded parity"),
                                           ("tracking", "Raw and normalized parity rows disagree"),
                                           ("reason", "Raw and normalized parity rows disagree"),
                                           ("measured_drift", "Raw and normalized parity rows disagree"),
@@ -2058,7 +2091,7 @@ def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutati
 
 @pytest.mark.parametrize('change', ('unloaded_python', 'loaded_python', 'host_python', 'data', 'new_data',
                                     'environment', 'host_environment', 'missing_host', 'origin', 'old_schema',
-                                    'receipt', 'claim', 'harness', 'controller_default', 'thread_mode', 'device', 'disposition', 'runner_disposition', 'pending_ovrtx'))
+                                    'receipt', 'claim', 'harness', 'controller_default', 'thread_mode', 'device', 'disposition', 'runner_disposition', 'pending_ovrtx', 'inspection'))
 def test_g7_backend_receipts(project, monkeypatch, change):
     """Stock verify accepts only exact observed inputs, and publish reopens the receipt."""
     p = project
@@ -2125,6 +2158,12 @@ def test_g7_backend_receipts(project, monkeypatch, change):
     monkeypatch.setattr(parity, 'run', run)
     monkeypatch.setattr(parity, '_stock_run', run)
     p.author()
+    if change == 'inspection':
+        ov = next(row for row in p.rows if row['backend'] == 'ovphysx')
+        ov.update(status='incomplete', items=[dict(check='collision_geometry', status='unavailable', cause='coverage',
+                                                 ledger_key='asset_parity.cooked_collision_readback',
+                                                 detail='PhysX tensor view does not expose cooked hulls')])
+        ov['checks']['collision_geometry'] = {'unavailable': 1}
     old, = p.stage()
     options = {'backends': parity.RELEASE_BACKENDS} if change == 'pending_ovrtx' else {}
     previous, = p.verify(**options, **({'ovrtx_store': None} if options else {}))
@@ -2187,6 +2226,9 @@ def test_g7_backend_receipts(project, monkeypatch, change):
             assert verified['parity'][backend]['reused_from']['source_sha'] == previous_sha
     plan = p.publish(current, dry_run=True)
     assert {b for b, cell in plan['g7_cells'][ID].items() if cell['mode'] == 'fresh'} == changed
+    if change == 'inspection':
+        ov = plan['packages'][0]['parity']['ovphysx']
+        assert ov['status'] == 'passed' and ov['inspection_notes'] and ov['reused_from']
     if change in ('receipt', 'claim'):
         if change == 'receipt':
             digest = verified['g7_cells']['mujoco']['receipt_sha256']
@@ -2489,7 +2531,8 @@ mounts = []
             worker_files = {"asset.usda": "1" * 64} if scenario == "wrong_worker" else files
             evidence['realization'] = {'status': 'passed', 'differences': [], 'native_differences': [],
                                        'supplied': {'source_key': key, 'files': worker_files}}
-            row['checks'] = {'native_build': {'passed': 1}, 'actuator_response': {'passed': 1}}
+            row['checks'] = {'native_build': {'passed': 1}, 'actuator_response': {'passed': 1},
+                             'collision_geometry': {'unavailable': 1}}
             row['status'] = 'incomplete'
             row['items'] = [{'check': 'collision_geometry', 'status': 'unavailable', 'cause': 'coverage',
                              'detail': 'PhysX tensor view does not expose cooked hulls',
@@ -2504,7 +2547,7 @@ mounts = []
     assert report['gates']['G7']['status'] == ('passed' if scenario == 'strict' else 'failed'), report['gates']
     row = report['parity']['ovphysx']
     if scenario == 'strict':
-        assert row['admissible'] and row['status'] == 'incomplete'
+        assert row['admissible'] and row['status'] == 'passed' and row['inspection_notes']
         assert row['evidence']['realization_provenance']['files'] == files
     else:
         assert {
@@ -2940,7 +2983,7 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
                 detail='RepX contains per-shape filter data, not the eligible pair table',
                 ledger_key='asset_parity.cooked_collision_pair_table')
     checks = {'native_build': {'passed': 1}, 'collision_geometry.count': {'passed': 1},
-              'collision_filter.shape_pair_membership': {'passed': 1}}
+              'collision_filter.shape_pair_membership': {'passed': 1}, 'collision_filter': {'unavailable': 1}}
     kit.update(status='incomplete', items=[item], checks=checks)
     if fault == 'stage_pair_failure':
         checks['collision_filter.stage_declarations'] = {'failed': 1}
@@ -2960,7 +3003,6 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
     if sdf:
         checks['collision_geometry.count'] = {'passed': len(a.ir.links)}
         checks['collision_filter.shape_pair_membership'] = {'passed': len(a.ir.links)}
-        checks['collision_filter'] = {'unavailable': 1}
         checks['collision_geometry.sdf'] = {'passed': 1}
         if fault == 'sdf_missing_item':
             checks['collision_geometry'] = {'unavailable': 1}
@@ -3057,5 +3099,6 @@ mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
         report, = project.verify()
     okay = fault in (None, 'sdf_valid', 'sdf_leaf_name', 'sdf_flattened')
     assert report['ok'] is okay, report['gates']['G7']
-    assert report['parity']['isaaclab']['status'] == 'incomplete'
+    assert report['parity']['isaaclab']['status'] == ('passed' if okay else 'incomplete')
     assert report['parity']['isaaclab']['admissible'] is okay
+    assert ('inspection_notes' in report['parity']['isaaclab']) is okay
