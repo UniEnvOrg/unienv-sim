@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, visual_glb
 
 class URDFExporter:
     target = "urdf+glb"
-    version = "8"
+    version = "9"
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         out = Output(ir, out_dir, role, proxy_visuals, self.target)
@@ -186,6 +186,11 @@ def write(out):
                 ET.SubElement(top, "limit", **kwargs)
             if out.physics and (j.damping or j.friction):
                 ET.SubElement(top, "dynamics", damping=str(j.damping), friction=str(j.friction))
+            if out.physics and (j.stiffness or j.springref):
+                # Plain URDF consumers can ignore this documented Gazebo extension.
+                extension = ET.SubElement(xml, "gazebo", reference=j.name)
+                ET.SubElement(extension, "springStiffness").text = str(j.stiffness)
+                ET.SubElement(extension, "springReference").text = str(j.springref)
             if j.name in couplings:
                 c = couplings[j.name]
                 if c.leader:

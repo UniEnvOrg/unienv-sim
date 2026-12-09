@@ -20,7 +20,7 @@ from unienv_sim.components.contracts import (
     contact_partner,
     validate_contact_endpoints,
 )
-from unienv_sim.errors import UnienvSimError
+from unienv_sim.errors import SelectionError, UnienvSimError
 from unienv_sim.scene.sample import SceneSample
 from unienv_sim.scene.spec import SceneSpec
 from unienv_sim.state import entity_state_space
@@ -75,7 +75,7 @@ from .sensors import (
     tactile,
     wrench,
 )
-from .spec import BACKEND, RESTITUTION_RULES
+from .spec import BACKEND, JOINT_SPRING_RULES, RESTITUTION_RULES
 
 _CONSTANT_OUTPUTS = {"body_invweight0", "body_subtreemass", "dof_invweight0", "tendon_invweight0"}
 _CHANGED_INERTIA = {"body_mass", "mass_only", "body_inertia", "body_ipos", "body_iquat", "dof_armature"}
@@ -291,6 +291,16 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         host = self._spec.compile()
         if self.impl == "warp":
             warn_warp_contact_conditioning(host, "mjx-warp")
+        else:
+            # Verbatim MJCF can contain forces not represented by the portable IR.
+            nonlinear = np.flatnonzero(np.any(host.jnt_stiffnesspoly, axis=1))
+            if nonlinear.size:
+                reason = "MJX-JAX does not evaluate nonlinear joint stiffness; use MJX-Warp or MuJoCo"
+                items = [JOINT_SPRING_RULES.decide(
+                    "physics.mjx.joint_spring.nonlinear", f"joint/{host.joint(int(i)).name or i}",
+                    detail=reason, consumer="mjx:physics", role="physics",
+                ) for i in nonlinear]
+                raise SelectionError(reason, items=items)
         net_forces = tuple((int(host.sensor(name).refid[0]), int(host.sensor(name).adr[0]))
                            for name in net_force_names)
         for p in self._parts.values():

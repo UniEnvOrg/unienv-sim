@@ -50,6 +50,7 @@ def scale_ir(ir, factor, *, preserve_density=False):
             kw["pivot"] = vec(j.pivot)
         if j.type == "prismatic":
             kw["default_position"] = j.default_position * factor
+            kw["springref"] = j.springref * factor
             if j.limits:
                 l = j.limits
                 kw["limits"] = replace(l, lower=l.lower*factor, upper=l.upper*factor,

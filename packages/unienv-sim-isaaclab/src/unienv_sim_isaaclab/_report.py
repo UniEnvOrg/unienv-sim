@@ -27,6 +27,13 @@ def physics_decisions(world):
         return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
                                       consumer=consumer, role="physics", detail=detail)
 
+    for name, binding in world._rigids.items():
+        for joint in binding.ir.movable_joints:
+            if joint.stiffness:
+                mode = "native" if world.uses_newton else "drive"
+                yield item(f"joint_spring.{mode}", f"entity/{name}/{joint.name}",
+                           f"stiffness={joint.stiffness:g}, rest={joint.springref:g} (SI); separate from portable command channels")
+
     if world.uses_ovphysx:
         enabled = world._runtime_materials_on_cpu
         rule = "physics.isaac.ovphysx_material_host"

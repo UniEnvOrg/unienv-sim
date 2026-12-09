@@ -1,6 +1,7 @@
 """URDF import with SI units and source-located diagnostics."""
 
 from collections import defaultdict
+from dataclasses import replace
 from math import cos, isfinite, pi, sin
 import os
 from pathlib import Path
@@ -13,8 +14,11 @@ import numpy as np
 from ...scene.spec import Pose
 from ..convert import AssetError, native_exception
 from ..ir import (AssetIR, Box, Capsule, CollisionGeom, Cylinder, Inertial, Joint, JointCoupling,
-                  JointLimits, Link, Mesh, PBRMaterial, Plane, Sphere, VisualGeom)
+                  JointLimits, Link, Mesh, PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, VisualGeom)
 from .primitives import Findings, Location, compose_pose, name_for, read_xml, rotation, tensor_components, vec
+
+
+_SPRING_TAGS = {"springStiffness": "stiffness", "springReference": "springref"}
 
 
 class _InvalidElement(ValueError):
@@ -23,7 +27,7 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "3"
+    version = "4"
 
     def load(self, path: Path):
         reader = _Reader(path)
@@ -116,6 +120,8 @@ class _Reader(Findings):
                                                        self.scalar(mimic, "multiplier", 1), self.scalar(mimic, "offset", 0),
                                                        self.source(self.locations[mimic])))
                 elif e.tag in ("gazebo", "ros2_control", "transmission"):
+                    if e.tag == "gazebo" and len(e) and all(c.tag in _SPRING_TAGS for c in e):
+                        continue  # Read the documented Gazebo-to-SDFormat extension below.
                     self.add("info", "URDF_EXTENSION_IGNORED", f"<{e.tag}> is not part of core URDF",
                              self.locations[e], "Configure those simulator or control settings separately.")
                 elif e.tag != "material":
@@ -123,6 +129,29 @@ class _Reader(Findings):
                               "Expand macros and move format-specific extensions out of the robot description.")
             except _InvalidElement:
                 continue
+
+        for extension in root.findall("gazebo"):
+            spring = [c for c in extension if c.tag in _SPRING_TAGS]
+            if not spring:
+                continue
+            j = joints.get(extension.get("reference"))
+            if j is None or j.type not in SCALAR_JOINT_TYPES:
+                self.loss("URDF_JOINT_SPRING_UNSUPPORTED", "joint_spring",
+                          "Gazebo joint spring must reference a scalar joint", self.locations[extension],
+                          "Use a revolute, continuous or prismatic joint.")
+                continue
+            changes = {}
+            for c in spring:
+                try:
+                    value = float(c.text if c.text is not None else c.get("value", ""))
+                except ValueError:
+                    value = float("nan")
+                if not isfinite(value) or (c.tag == "springStiffness" and value < 0.):
+                    self.add("error", "JOINT_SPRING_INVALID", "invalid passive joint spring value", self.locations[c],
+                             "Use finite springReference and finite nonnegative springStiffness.")
+                else:
+                    changes[_SPRING_TAGS[c.tag]] = value
+            joints[j.name] = replace(j, **changes)
 
         by_parent = defaultdict(list)
         incoming = set()

@@ -135,11 +135,17 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     robot = emb.asset.ir
     assert {c.name for c in robot.loop_closures if c.kind == "point"} == {"g_left_four_bar", "g_right_four_bar"}
     assert len(robot.couplings) == 1
-    # The portable Genesis diagnosis and calibrated Newton use a 2 ms substep.
+    spring_names = {f"g_{side}_spring_link_joint" for side in ("left", "right")}
+    assert {j.name: (j.stiffness, j.springref) for j in robot.joints if j.stiffness} == dict.fromkeys(spring_names, (.05, 2.62))
+    assert spring_names.isdisjoint(a.joint for a in robot.actuators)
+    # Hold the solver timestep fixed against the pre-spring measurements.
     options = {"timestep": .002} if backend in ("genesis", "isaaclab-newton") else None
     native_options = {backend: {"option": CONTACT_OPTIONS}} if backend in ("mujoco", "mjwarp") else {}
     scene = SceneSpec(.02, physics=PhysicsSpec(gravity=(0., 0., 0.), backends=native_options))
-    world = make_world(scene, physics=backend, device=device, options=options)
+    # OvPhysX's rigid replicator refuses the native USD's nested collision
+    # groups for more than one environment. Keep the same supplied source.
+    num_envs = 1 if backend == "ovphysx" else 2
+    world = make_world(scene, physics=backend, device=device, options=options, num_envs=num_envs)
     with closing(world):
         handle = emb.attach(world)
         initialize(world, seed=0)
@@ -155,10 +161,15 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
             option_losses = {row["subject_id"].rsplit("/", 1)[-1]: row["detail"] for row in report["decisions"]
                              if row["rule_id"] == "asset.physics_option.scene_owned"}
             assert option_losses == {"cone": "authored elliptic; scene pyramidal", "impratio": "authored 10.0; scene 1.0"}
-        if backend in ("mjx", "genesis"):
+        if backend == "mjx":
             decisions = asset_report["parts"]["eef_arm"]["decisions"]
-            expected = "asset.collision_variant" if backend == "mjx" else "asset.joint_passive_force.dropped"
-            assert any(row["rule_id"] == expected and row["category"] == "approximated" for row in decisions)
+            assert any(row["rule_id"] == "asset.collision_variant" and row["category"] == "approximated" for row in decisions)
+        if backend not in ("mujoco", "mjwarp", "mjx"):
+            rule = "physics.genesis.joint_spring.drive" if backend == "genesis" else (
+                "physics.isaac.joint_spring.native" if backend == "isaaclab-newton" else "physics.isaac.joint_spring.drive")
+            spring_rows = [d for d in report["decisions"] if d["rule_id"] == rule]
+            assert {d["subject_id"].rsplit("/", 1)[-1] for d in spring_rows} == spring_names
+            record_property("spring_rule", rule)
         realization = selection.composition.realization
         record_property("realization", realization)
         part = selection.composition.parts["eef_arm"]
@@ -170,50 +181,56 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
             record_property("variant", "mjx (strict=false)")
         if backend in _ISAAC:
             assert realization == "supplied" and selection.provenance.native and selection.consistency.ok
-            path = selection.input_path
-            if backend == "isaaclab-newton":
-                from pxr import Usd
-
-                assert path.name == "asset_newton.usda"
-                stage = Usd.Stage.Open(str(path))
-                knees = [p for p in stage.Traverse() if p.GetDisplayName() in
-                         {f"g_{side}_spring_link_joint" for side in ("left", "right")}]
-                assert len(knees) == 2
-                for knee in knees:
-                    assert knee.GetAttribute("mjc:stiffness").Get() == pytest.approx(.05)
-                    assert knee.GetAttribute("mjc:springref").Get() == pytest.approx(2.62)
-            else:
-                assert path.name == "asset.usda"
+            assert selection.input_path.name == "asset.usda"
         if backend in ("mujoco", "mjwarp", "mjx"):
             assert realization == "verbatim" and part.native and selection.consistency.ok
 
         profile = emb.eefs["arm"].gripper
         drive = GripperActionNode(world, "gripper", handle.entity, profile)
         drive.after_reload()
-        measurements = []
-        for action in (-1., -.5, 0., .5, 1., -1.):
-            drive.set_next_action([[action]])
+
+        def measure(action):
+            drive.set_next_action([[action]] * num_envs)
             drive.pre_environment_step(world.world_timestep)
             for _ in range(round(.7 / world.world_timestep)):
                 world.step()
+            return _geometry(world, handle.entity, robot, world.state()[handle.entity], backend)
+
+        def state_rows():
             state = world.state()[handle.entity]
-            measurements.append(_geometry(world, handle.entity, robot, state, backend))
-        assert np.isfinite(measurements).all()
-        widths, symmetries, closure_errors = np.asarray(measurements).T
-        record_property("pad_centers_mm", (1000 * widths).tolist())
-        record_property("worst_pad_symmetry_mm", 1000 * symmetries.max())
-        record_property("worst_closure_mm", 1000 * closure_errors.max())
-        assert .087 < widths[0] < .094 and abs(widths[0] - widths[5]) < .003, widths
-        assert (np.diff(widths[:5]) < 0).all(), widths
-        if backend in ("mujoco", "mjwarp"):
-            # The vendor pad boxes make contact at the 0.8 rad stop. Keep the
-            # original E2 unloaded bound everywhere except that loaded endpoint.
-            assert np.max(np.delete(closure_errors, 4)) < .0001, closure_errors
-        assert closure_errors.max() < .0007, closure_errors
-        if backend in {"genesis", "isaaclab", "ovphysx"} and not (.002 < widths[4] < .010 and symmetries.max() < .0005):
-            pytest.xfail(f"E2 full travel/symmetry gave_up on {backend}: closed pad centres {widths[4] * 1000:.3f} mm, "
-                         f"symmetry error {symmetries.max() * 1000:.3f} mm; both point closures are intact")
-        assert .002 < widths[4] < .010 and symmetries.max() < .0005, (widths, symmetries)
+            return {key: host(state[key]).copy() for key in (fields.JOINT_POS, fields.JOINT_VEL, fields.ACTUATOR_TARGET_POS)}
+
+        home = state_rows()
+        for reset in ("full", "masked"):
+            # Start all envs away from home, so the reset cannot pass by
+            # resetting no rows (or, for the two-row mask, by resetting both).
+            measure(1.)
+            before = state_rows()
+            assert (np.max(abs(before[fields.JOINT_POS] - home[fields.JOINT_POS]), axis=1) > .1).all()
+            mask = None if reset == "full" else np.arange(num_envs) == 0
+            world.reset(seed=0, mask=mask)
+            after = state_rows()
+            for key, values in after.items():
+                np.testing.assert_allclose(values if mask is None else values[mask],
+                                           home[key] if mask is None else home[key][mask], atol=3e-5)
+                if mask is not None:
+                    np.testing.assert_array_equal(values[~mask], before[key][~mask])
+
+            measurements = [measure(action) for action in (-1., -.5, 0., .5, 1., -1.)]
+            assert np.isfinite(measurements).all()
+            widths, symmetries, closure_errors = np.asarray(measurements).T
+            record_property(f"post_{reset}_reset", json.dumps({
+                "pad_centers_mm": (1000 * widths).tolist(),
+                "worst_pad_symmetry_mm": 1000 * symmetries.max(), "worst_closure_mm": 1000 * closure_errors.max(),
+            }))
+            assert .087 < widths[0] < .094 and abs(widths[0] - widths[5]) < .003, widths
+            assert (np.diff(widths[:5]) < 0).all(), widths
+            if backend in ("mujoco", "mjwarp"):
+                # The vendor pads contact at the stop. Keep the tighter E2
+                # unloaded anchor bound everywhere but that loaded endpoint.
+                assert np.max(np.delete(closure_errors, 4)) < .0001, closure_errors
+            assert closure_errors.max() < .0007, closure_errors
+            assert .002 < widths[4] < .010 and symmetries.max() < .0005, (widths, symmetries)
 
     if native_options:
         _loaded_grasp(emb, backend, device, tmp_path, record_property)

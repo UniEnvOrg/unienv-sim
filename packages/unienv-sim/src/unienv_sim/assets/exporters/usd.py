@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "8"  # transport authored gravity-compensation settings
+    version = "9"  # transport scalar passive joint springs
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -220,6 +220,10 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             # interval for adapters that can enforce an actuator clamp.
             bounds = j.limits.effort_range or (-j.limits.effort, j.limits.effort)
             prim.SetCustomDataByKey("unienvSimActuatorForceRange", Gf.Vec2d(*bounds))
+    if out.physics and (j.stiffness or j.springref):
+        # Newton's MuJoCo schema uses SI, not the stage's degree/length units.
+        prim.CreateAttribute("mjc:stiffness", Sdf.ValueTypeNames.Float, custom=False).Set(j.stiffness)
+        prim.CreateAttribute("mjc:springref", Sdf.ValueTypeNames.Float, custom=False).Set(j.springref)
     pivot = getattr(j, "pivot", (0.,)*3)
     scalar = j.type in ("revolute", "continuous", "prismatic")
     angular = j.type != "prismatic"

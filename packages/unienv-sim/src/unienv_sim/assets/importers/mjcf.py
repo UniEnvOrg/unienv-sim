@@ -79,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "12"  # preserve actuator-routed gravity compensation and its signed clamp
+    version = "13"  # preserve scalar passive joint springs
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -447,11 +447,17 @@ class _Reader:
         axis = vec(m.jnt_axis[i]) if kind not in ("floating", "spherical") else (0., 0., 1.)
         ref = float(m.qpos0[m.jnt_qposadr[i]]) if kind not in ("floating", "spherical") else 0.
         dof = m.jnt_dofadr[i]
-        if np.any(m.jnt_stiffness[i]) or np.any(m.dof_dampingpoly[dof]):
-            self.unsupported("joint_passive_force", "joint springs or nonlinear damping were not carried into the IR", self.loc("joint", i))
+        scalar = kind in SCALAR_JOINT_TYPES
+        stiffness = float(m.jnt_stiffness[i]) if scalar else 0.
+        springref = float(m.qpos_spring[m.jnt_qposadr[i]]) if scalar else 0.
+        if (not scalar and m.jnt_stiffness[i]) or np.any(m.jnt_stiffnesspoly[i]):
+            self.unsupported("joint_spring", "multi-DoF and nonlinear springs are native-only", self.loc("joint", i))
+        if np.any(m.dof_dampingpoly[dof]):
+            self.unsupported("joint_passive_force", "nonlinear joint damping is native-only", self.loc("joint", i))
         return Joint(self.names["joint"][i], kind, parent, child, pose, axis, limits, float(m.dof_damping[dof]),
                      float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]),
-                     self.f.source(self.loc("joint", i)), actuator_gravity_compensation=routed)
+                     self.f.source(self.loc("joint", i)), actuator_gravity_compensation=routed,
+                     stiffness=stiffness, springref=springref)
 
     def geom(self, i, visuals, collisions):
         m, G = self.model, self.mj.mjtGeom

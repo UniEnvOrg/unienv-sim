@@ -17,6 +17,9 @@ from unienv_sim.scene.parity import ParityRule, ParityRules
 PHYSICS_ADAPTER_RULES = ParityRules("physics", (
     ParityRule("physics.genesis.gravity_compensation.unsupported", "body.gravity_compensation", "refused",
                "Genesis only supports uniform per-entity gravity compensation"),
+    ParityRule("physics.genesis.joint_spring.native", "joint.spring", "native", "use native zero-rest DoF stiffness"),
+    ParityRule("physics.genesis.joint_spring.drive", "joint.spring", "mapped", "set an unactuated DoF's fixed native position target"),
+    ParityRule("physics.genesis.joint_spring.unsupported", "joint.spring", "refused", "reject a preloaded spring sharing a commanded drive"),
     ParityRule("physics.genesis.restitution", "geom.restitution", "approximated", "fit Genesis contact solver damping"),
     ParityRule("physics.genesis.coupling.unsupported", "joint.coupling", "refused", "reject unsupported joint coupling"),
     ParityRule("physics.genesis.contact.unsupported", "geom.contact_parameters", "refused", "reject unsupported contact settings"),

@@ -14,7 +14,9 @@ from unienv_sim.state import fields as f
 from unienv_sim.state.kinematics import rotate as rotate_vectors
 from unienv_sim.world import EntityIndex
 
-from ._asset_parity import native_drive
+from unienv_sim.scene.alternatives import SelectionError
+
+from ._asset_parity import PHYSICS_ADAPTER_RULES, native_drive
 
 # These callers already share tensor rank: retain the single Torch cross kernel.
 rotate = partial(rotate_vectors, cross_product=torch.linalg.cross)
@@ -42,6 +44,7 @@ class RigidBinding:
             qs, dofs = zip(*scalar)
             self._q_offset[list(dofs)] = native.get_qpos(qs)[0] - native.get_dofs_position(dofs)[0]
         self._bind_drives(native, ir, starts, sampled_kp)
+        self.spring_modes = self._bind_springs(native, ir, starts, asset_key)
         self._command_tables(native, ir, world)
         self._force_ids = self.ids(list(self.force_drives))
         self.last_parked = None
@@ -129,6 +132,33 @@ class RigidBinding:
                 # Clip individual transmissions before summing, then honor the joint limit.
                 joint_effort = limit(getattr(limits, "effort", None))
                 native.set_dofs_force_range([-joint_effort], [joint_effort], (dof,))
+
+    def _bind_springs(self, native, ir, starts, asset_key):
+        modes = {}
+        driven = {drive.joint for drive in ir.actuators}
+        for name, (joint, dofs) in starts.items():
+            if not joint.stiffness:
+                continue
+            dof, = dofs
+            rest = joint.springref - float(self._q_offset[dof])
+            if rest == 0.:
+                native.set_dofs_stiffness((joint.stiffness,), dofs)
+                modes[name] = "native"
+            elif name not in driven and getattr(joint.limits, "effort", None) != 0.:
+                # Genesis q-local passive stiffness has zero rest. An unlimited
+                # native position mode gives the same force law at nonzero rest.
+                native.set_dofs_kp((joint.stiffness,), dofs)
+                native.set_dofs_kv((0.,), dofs)  # joint.damping is already passive
+                native.set_dofs_force_range((-inf,), (inf,), dofs)
+                native.control_dofs_position((rest,), dofs)
+                modes[name] = "drive"
+            else:
+                message = f"Genesis {asset_key}/{name}: nonzero native spring rest requires a dedicated non-disabled drive"
+                item = PHYSICS_ADAPTER_RULES.decide("physics.genesis.joint_spring.unsupported", f"entity/{asset_key}/{name}",
+                                                   detail=message, consumer="genesis:physics", role="physics")
+                raise SelectionError(message, items=(item,))
+        return modes
+
     def _command_tables(self, native, ir, world):
         self._native_commands = {}
         for kind, drivers in self.native_drives.items():
