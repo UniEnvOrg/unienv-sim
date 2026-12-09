@@ -9620,10 +9620,10 @@ reference trajectories): <code>delta</code> is relative to the <em>current</em> 
 orientation deltas are composed on the left in <code>frame</code>; targets outside the reachable or
 joint-limit range are projected onto feasible joint configurations (locally minimizing pose error
 for iterative IK). The output is position targets for the arm joints in canonical order.</p>
-<p><code>solver</code>: <code>"native"</code> (the backend's built-in controller, registered as an override of this node;
-the default where one exists), <code>"portable"</code> (a backend-independent solver, the default where there is
-none, and the choice for identical joint targets across simulators), or a <code>Solver</code> instance. The
-solver actually used is recorded in the action metadata.</p>
+<p><code>solver</code>: <code>"native"</code> (the backend's built-in controller, where registered), <code>"portable"</code>
+(the backend-independent bounded solver), or a <code>Solver</code> instance. The default is portable for
+Genesis, the Isaac family, and backends without a native override. The solver actually used is
+recorded in the action metadata.</p>
 
 
 
@@ -9868,7 +9868,7 @@ home keyframe exists) rather than the pose, limited to this speed in rad/s
 or m/s and by any ordinary joint rate cap. Grip targets are unaffected.</p>
 </blockquote>
 
-        <p><code>solver=None</code>: native where the backend has a built-in controller, otherwise portable.</p>
+        <p><code>solver=None</code> uses the default for the selected provider.</p>
 
 
 

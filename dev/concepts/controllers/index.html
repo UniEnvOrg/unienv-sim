@@ -9241,7 +9241,7 @@
 <tbody>
 <tr>
 <td><code>None</code> (default)</td>
-<td>The backend's native controller if one is registered, otherwise the portable solver</td>
+<td>Bounded portable IK on the bundled backends</td>
 </tr>
 <tr>
 <td><code>"native"</code></td>
@@ -9258,7 +9258,7 @@
 </tbody>
 </table>
 <p>The portable solvers build their robot model from the same asset IR the simulator uses, so their kinematics can't disagree with it. Use <code>solver="portable"</code> when the same action must produce the same joint targets on every simulator (comparisons, drift checks). Portable IK optimizes scalar joints only, uses current coordinates for passive ancestors (including floating bases), and does not avoid collisions.</p>
-<p>On <code>main</code>, Genesis registers a native override (batched Genesis IK, the default there); MuJoCo and MuJoCo Warp use the portable solver. To use a custom solver, pass a <code>Solver</code> instance directly.</p>
+<p>Genesis and the Isaac family offer native IK as an opt-in with <code>solver="native"</code>. To use a custom solver, pass a <code>Solver</code> instance directly.</p>
 <h2 id="warm-start-as-l1-state">Warm start as L1 state<a class="headerlink" href="#warm-start-as-l1-state" title="Permanent link">&para;</a></h2>
 <p>The generic controller keeps the last joint solution as a warm start, exposed as optional L1 state at <code>state[entity]["controller"][node_name]</code> on backends that implement the helper hooks (the reference and MuJoCo backends do). Recording and restoring L1 state therefore resumes control exactly. See <a href="../../guides/writing-a-backend/#controller-state">Writing a Backend Plugin</a> for the hooks.</p>
 <h2 id="learn-more">Learn more<a class="headerlink" href="#learn-more" title="Permanent link">&para;</a></h2>

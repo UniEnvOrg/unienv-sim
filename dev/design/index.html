@@ -9531,10 +9531,10 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#built-in-first-one-definition" class="md-nav__link">
+  <a href="#portable-by-default-one-definition" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Built-in first, one definition
+        Portable by default, one definition
       
     </span>
   </a>
@@ -10062,8 +10062,8 @@
 <p>Units, frames, quaternion order, joint order and actuator gains are defined once, in SI units, and each backend adaptor converts them. The same <code>SceneSpec</code> means the same thing on every backend, or the adaptor raises an error.</p>
 </li>
 <li>
-<p><strong>Built-in control by default, shared control when it must match</strong></p>
-<p>End-effector and delta control use each backend's built-in controller by default, held to one shared definition of the action. Where a backend has none (MuJoCo, MJX, MJWarp), or where identical joint targets across simulators matter (comparisons, parity checks), a backend-independent solver (PyRoki / cuRobo) is used instead.</p>
+<p><strong>Portable control by default, native control by request</strong></p>
+<p>End-effector control uses bounded portable IK by default (PyRoki or NumPy), for both absolute and delta actions. Genesis and the Isaac family also offer <code>solver="native"</code>; those implementations follow the same action contract.</p>
 </li>
 <li>
 <p><strong>A native escape hatch</strong></p>
@@ -11317,11 +11317,11 @@ a different particle family or ignore an unavailable coupling mode.</p>
 </blockquote>
 <p><a id="act"></a></p>
 <h2 id="8-actions-and-the-control-stack">8. Actions and the control stack<a class="headerlink" href="#8-actions-and-the-control-stack" title="Permanent link">&para;</a></h2>
-<p>Every physics backend implements <strong>joint targets</strong> (position, velocity, effort) through actuators with the IR's physical gains. Above that, a <strong>controller node</strong> turns a higher-level action (end-effector pose, delta, twist) into joint targets. By default it uses the <strong>backend's built-in controller</strong>; the portable solver is the fallback and the explicit choice for cross-simulator work.</p>
+<p>Every physics backend implements <strong>joint targets</strong> (position, velocity, effort) through actuators with the IR's physical gains. Above that, a <strong>controller node</strong> turns a higher-level action (end-effector pose, delta, twist) into joint targets. The bundled backends default to the <strong>portable bounded IK solver</strong> for EEF pose control.</p>
 <p><img alt="Control stack" src="img/control-stack.svg" /></p>
-<h3 id="built-in-first-one-definition">Built-in first, one definition<a class="headerlink" href="#built-in-first-one-definition" title="Permanent link">&para;</a></h3>
+<h3 id="portable-by-default-one-definition">Portable by default, one definition<a class="headerlink" href="#portable-by-default-one-definition" title="Permanent link">&para;</a></h3>
 <p>Built-in controllers are usually the fastest and best integrated (they run inside the backend's step, on its device). Each is registered as an <strong>override</strong> of the standard controller node, so it must meet that node's definition: the target frame, what "delta" is relative to, clamping, rate. The conformance kit checks it by tracking reference trajectories within tolerance.</p>
-<p>The portable solver is used where a backend has no built-in IK (MuJoCo, MJX, MJWarp), and on request (<code>solver="portable"</code>) when the <em>same</em> action must give the <em>same</em> joint targets on every simulator, e.g. for the drift check or a cross-simulator benchmark. Its robot model comes from the same asset IR, so its kinematics can't disagree with the simulator's. Which controller produced the targets is recorded in the action metadata.</p>
+<p>Use <code>solver="portable"</code> to request the same solver explicitly for a drift check or cross-simulator benchmark. Its kinematic model comes from the asset IR. Genesis and the Isaac family retain their built-in IK as <code>solver="native"</code>; unconstrained local updates can stall near joint limits, which is why these adapters default to bounded portable IK. The action metadata identifies the actual solver.</p>
 <h3 id="pyroki-vs-curobo">PyRoki vs cuRobo<a class="headerlink" href="#pyroki-vs-curobo" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11349,7 +11349,7 @@ a different particle family or ignore an unavailable coupling mode.</p>
 </tr>
 <tr>
 <td>Role</td>
-<td>fallback / parity IK</td>
+<td>default / parity IK</td>
 <td>planner, demo generation</td>
 </tr>
 </tbody>
@@ -11938,15 +11938,14 @@ can force a documented path for verification.</p>
 <a id="__codelineno-11-31" name="__codelineno-11-31" href="#__codelineno-11-31"></a>    <span class="n">JointStateNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"arm_state"</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">),</span>
 <a id="__codelineno-11-32" name="__codelineno-11-32" href="#__codelineno-11-32"></a>    <span class="n">CameraNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"front_cam"</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="s2">"front"</span><span class="p">),</span>
 <a id="__codelineno-11-33" name="__codelineno-11-33" href="#__codelineno-11-33"></a>    <span class="n">EEFPoseController</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"eef"</span><span class="p">,</span> <span class="n">entity</span><span class="o">=</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">links</span><span class="o">=</span><span class="s2">"right_tcp"</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"delta"</span><span class="p">,</span> <span class="n">frame</span><span class="o">=</span><span class="s2">"base"</span><span class="p">),</span>
-<a id="__codelineno-11-34" name="__codelineno-11-34" href="#__codelineno-11-34"></a>                                                   <span class="c1"># built-in IK if the backend has one, else PyRoki;</span>
-<a id="__codelineno-11-35" name="__codelineno-11-35" href="#__codelineno-11-35"></a>                                                   <span class="c1"># solver="portable" for identical targets everywhere</span>
-<a id="__codelineno-11-36" name="__codelineno-11-36" href="#__codelineno-11-36"></a>    <span class="n">PickPlace</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">300</span><span class="p">),</span>
-<a id="__codelineno-11-37" name="__codelineno-11-37" href="#__codelineno-11-37"></a><span class="p">])</span>                                                 <span class="c1"># info["success"] is promoted to the top level</span>
-<a id="__codelineno-11-38" name="__codelineno-11-38" href="#__codelineno-11-38"></a><span class="n">context</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<a id="__codelineno-11-39" name="__codelineno-11-39" href="#__codelineno-11-39"></a>
-<a id="__codelineno-11-40" name="__codelineno-11-40" href="#__codelineno-11-40"></a><span class="c1"># Same task, photoreal frames: physics stays in MJWarp, cameras rendered by a remote Blender</span>
-<a id="__codelineno-11-41" name="__codelineno-11-41" href="#__codelineno-11-41"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span>
-<a id="__codelineno-11-42" name="__codelineno-11-42" href="#__codelineno-11-42"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="s2">"tcp://localhost:7701"</span><span class="p">,</span> <span class="n">render_mask</span><span class="o">=</span><span class="n">first_two_envs</span><span class="p">)</span>
+<a id="__codelineno-11-34" name="__codelineno-11-34" href="#__codelineno-11-34"></a>                                                   <span class="c1"># bounded portable IK; solver="native" opts in where provided</span>
+<a id="__codelineno-11-35" name="__codelineno-11-35" href="#__codelineno-11-35"></a>    <span class="n">PickPlace</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">max_episode_steps</span><span class="o">=</span><span class="mi">300</span><span class="p">),</span>
+<a id="__codelineno-11-36" name="__codelineno-11-36" href="#__codelineno-11-36"></a><span class="p">])</span>                                                 <span class="c1"># info["success"] is promoted to the top level</span>
+<a id="__codelineno-11-37" name="__codelineno-11-37" href="#__codelineno-11-37"></a><span class="n">context</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">info</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<a id="__codelineno-11-38" name="__codelineno-11-38" href="#__codelineno-11-38"></a>
+<a id="__codelineno-11-39" name="__codelineno-11-39" href="#__codelineno-11-39"></a><span class="c1"># Same task, photoreal frames: physics stays in MJWarp, cameras rendered by a remote Blender</span>
+<a id="__codelineno-11-40" name="__codelineno-11-40" href="#__codelineno-11-40"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mjwarp"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span>
+<a id="__codelineno-11-41" name="__codelineno-11-41" href="#__codelineno-11-41"></a>                   <span class="n">render_host</span><span class="o">=</span><span class="s2">"tcp://localhost:7701"</span><span class="p">,</span> <span class="n">render_mask</span><span class="o">=</span><span class="n">first_two_envs</span><span class="p">)</span>
 </code></pre></div>
 <p><a id="roboverse"></a></p>
 <h2 id="14-lessons-from-roboverse">14. Lessons from RoboVerse<a class="headerlink" href="#14-lessons-from-roboverse" title="Permanent link">&para;</a></h2>
@@ -12282,7 +12281,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Default IK</td>
 <td>Backend built-in, PyRoki (JAX), cuRobo (CUDA)</td>
-<td>Decided: the backend's built-in controller; PyRoki where there is none and for parity; cuRobo for planning.</td>
+<td>Bounded portable IK (PyRoki or NumPy); built-in IK is an opt-in on Genesis and Isaac; cuRobo for planning.</td>
 </tr>
 <tr>
 <td>Drift tolerance</td>
