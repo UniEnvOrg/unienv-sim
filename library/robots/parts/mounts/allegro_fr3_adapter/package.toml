@@ -1,0 +1,29 @@
+id = "robots/parts/mounts/allegro_fr3_adapter"
+version = "0.1.0"
+kind = "mount"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "adapter.xml"
+
+[interface]
+role = "mount"
+frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 0.05, 1, 0, 0, 0] } }
+
+[files]
+"adapter.xml" = "repo:adapter.xml"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Inria Paris Robotics Lab Allegro_support_v1_1.pdf: https://github.com/inria-paris-robotics-lab/allegro_hand_hardware_v4/blob/master/CAD/Allegro_support_v1_1.pdf . Envelope: 75 mm flange x 10 mm effective thickness (13.5 minus 3.5 mm recessed seat) and 38 mm stem x 40 mm; FR3 4 x M6 on PCD 50, hand 6 x M3 on PCD 30. The simplified volumes omit machining details, holes, recess and stem flats. Independently authored UniEnv simulation geometry, not a fabrication drawing."
+notices = ["LICENSE"]
+
+[attribution.materials]
+aluminium = { metallic = 0.85, roughness = 0.38, rationale = "UniEnv satin aluminium estimate; no vendor texture." }

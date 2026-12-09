@@ -54,3 +54,15 @@ with `UNIENV_SIM_CACHE_MAX_AGE_DAYS` (nonpositive disables it). `prune` evicts
 least recently used entries to its size budget. Don't run `prune` against files
 needed by a live hosted session that may reopen them later. Native simulators
 own their own preprocessing caches and the core does not evict them.
+
+### Mechanical mount landmarks
+
+An end-effector package can set `[frame] mount_face = "mount_face"` and define
+that landmark in `[interface].frames` on the link with the mounting surface.
+Place the landmark at the mating centre with local +Z pointing into the tool.
+This does not replace the `mount` attachment frame or change approach, opening
+or TCP conventions. For a composition, `[frame] mount_face = "g_mount_face"`
+and `mount_to = "flange"` (or the adapter's prefixed child frame) tell G13 to
+compare the assembled datums at home. The centres must agree within 1 mm and
+normals within 1°; clocking, fasteners, surface fit and collision clearance
+require separate review.

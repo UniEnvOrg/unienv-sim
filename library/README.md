@@ -13,6 +13,8 @@ archive. The asset-card renderer uses its own pinned URL and render store.
 See [the SimReady pilots](objects/simready/README.md) for the A9 USD and GLB
 pairs and their local verification.
 See [the S5 room pilot](layouts/README.md) for pinned shell and fixture recipes.
+See [the FR3 mechanical mount audit](robots/assembled/FR3-mount-audit.md) for
+the corrected hand interfaces, adapter parts and clearance evidence.
 
 ## Reproduce the local preflight
 

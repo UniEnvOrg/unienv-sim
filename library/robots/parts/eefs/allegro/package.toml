@@ -1,8 +1,9 @@
 id = "robots/parts/eefs/allegro"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
+mount_face = "mount_face"
 approach = "+z"
 open = "+y"
 # Main fingertip row defines approach; the opposing thumb defines opening.
@@ -14,7 +15,7 @@ thumb = "th_tip"
 "*" = "allegro.xml"
 
 [interface]
-"frames" = { "mount" = { "link" = "palm" }, "tcp" = { "link" = "palm" } }
+"frames" = { "mount" = { "link" = "palm" }, "tcp" = { "link" = "palm" }, mount_face = { link = "palm", pose = [0, 0, -0.095, 1, 0, 0, 0] } }
 "role" = "eef"
 
 [[external]]

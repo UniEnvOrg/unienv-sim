@@ -23,6 +23,8 @@ CONTACT_OPTIONS = {"integrator": "implicitfast", "cone": "elliptic", "impratio":
 ARM_MANIFEST_SHA256 = "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41"
 VENDOR = "robotiq_2f85"
 SOURCE = "2f85.xml"
+# Robot-side seating annulus in the pinned Menagerie base_mount.stl.
+ROBOTIQ_MOUNT_FACE = Pose((0., 0., -.007))
 BSD = "BSD-2-Clause"
 APACHE = "Apache-2.0"
 _PARITY = Path(__file__).with_name("robotiq-parity.json")
@@ -133,6 +135,9 @@ def _hand(root, repo, parity):
     _json(folder / "manifest.json", {"name": "robotiq_2f85", "licenses": licenses, "hashes": _hashes(folder, licenses),
                                      "sources": {"*": model.name, "mjx": {"file": variant.name, "strict": False}},
                                      "interface": {"role": "eef", "frames": {"mount": {"link": "base_mount"},
+                                                                             "mount_face": {"link": "base_mount",
+                                                                                            "pose": [*ROBOTIQ_MOUNT_FACE.position,
+                                                                                                     *ROBOTIQ_MOUNT_FACE.quat]},
                                                                              "tcp": {"link": "base", "pose": [0, 0, .145, 1, 0, 0, 0]}}}})
     part = Asset.load(folder)
     _require_robotiq_closure(part.ir)
@@ -258,7 +263,9 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     hand = _hand(root, menagerie, parity[ROBOTIQ])
     # The audited FR3 flange has a -45 degree turn. Neutralize it for the
     # Menagerie base mount; retain the vendor's own base and pinch transforms.
-    mount = Mount("eef_arm", "body", "flange", Pose((0., 0., 0.), (.9238795325112867, 0., 0., .3826834323650898)),
+    # The legacy pose put the coupling's 7 mm rear ring inside link7.
+    mount = Mount("eef_arm", "body", "flange",
+                  Pose((0., 0., -ROBOTIQ_MOUNT_FACE.position[2]), (.9238795325112867, 0., 0., .3826834323650898)),
                   "g_", (("fr3_link7", "g_base_mount"), ("fr3_link7", "g_base")))
     tcp = hand.interface.frames["tcp"]
     frame = Frame("tcp", "g_" + tcp.link, tcp.origin)
@@ -288,7 +295,10 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
                                                        "notices": ["LICENSE-FR3", "LICENSE-Robotiq"],
                                                        "passive_springs": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link"},
                                        "variants": {key: {"realization": realization} for key in sources},
-                                       "parity": parity[ASSEMBLY]})
+                                       "frame": {"up": "+z", "front": "+x", "origin": "base",
+                                                 "mount_face": "g_mount_face", "mount_to": "flange"},
+                                       # robotiq-parity.json measures the old assembly pose, not this one.
+                                       "parity": {}})
     _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
                                         "hashes": _hashes(directory, licenses), "sources": sources})
     return directory

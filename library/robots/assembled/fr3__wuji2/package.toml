@@ -3,6 +3,8 @@ version = "0.1.0"
 kind = "assembled"
 
 [frame]
+mount_face = "g_mount_face"
+mount_to = "flange"
 up = "+z"
 front = "+x"
 origin = "base"
@@ -10,7 +12,7 @@ origin = "base"
 [composition]
 root = "body"
 parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", eef_arm = "robots/parts/eefs/wuji2_right@0.1.0" }
-mounts = [{ child = "eef_arm", parent = "body", at = "flange", prefix = "g_", pose = { position = [-0.0499999, 0.0, 0.023], quat = [0.5, 0.5, -0.5, -0.5] }, exclude = [["fr3_link7", "g_mount"], ["fr3_link6", "g_mount"]] }]
+mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_mount"]] }]
 frames = [{ name = "tcp", link = "g_palm" }]
 
 [files]
@@ -21,41 +23,6 @@ frames = [{ name = "tcp", link = "g_palm" }]
 "**" = "Apache-2.0"
 
 [attribution]
-text = "UniEnv FR3 × Wuji Hand 2.2 right pairing: the audited legacy wrist pose and right palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately."
+changes = "Mate the existing Wuji Hand 2.2 OEM four-slot adapter coaxially to the FR3 A50 flange; no additional spacer. Keep the right palm TCP."
+text = "UniEnv FR3 × Wuji Hand 2.2 right pairing: the coaxial OEM adapter face and right palm TCP on the Menagerie FR3 flange. Component model licences and attribution are pinned separately."
 notices = ["LICENSE", "NOTICE"]
-
-[parity.triage.mjx]
-status = "gave_up"
-
-[parity.triage.mjx.give_up.reason]
-kind = "upstream"
-reference = "docs/backends/upstream/repros/mjx-mesh-pair-compile.py (investigation e26daf0c)"
-detail = "MJX-JAX specializes collision groups by mesh ID. Cold host compilation still exceeded the RSS guard with fitted colliders and exact mesh aliases. The all-primitive fit met the resource budget but not the geometry cutoff."
-
-[[parity.triage.mjx.give_up.attempts]]
-remedy = "Exact reference, CPU control"
-variant = "*"
-params = { device = "cpu", seed = 0, samples = 4 }
-result = "Resource guard stopped cold compilation; no loaded row."
-evidence = { peak_rss_bytes = 22622851072, elapsed_s = 614.84, groups = 549, digest = "sha256:fd1a6f6557456a6c9c4601ad762f1f343521c3b8c39f22aa27704b6244b5a7be" }
-
-[[parity.triage.mjx.give_up.attempts]]
-remedy = "Fit one box or capsule per hand collider"
-variant = "primitive"
-params = { shapes = ["box", "capsule"] }
-result = "Stepped and passed drive checks; rejected because the sampled geometry error reached 25.63 mm."
-evidence = { peak_rss_bytes = 3519549440, elapsed_s = 85.13, actuator_rows = 27, max_sampled_error_mm = 25.63 }
-
-[[parity.triage.mjx.give_up.attempts]]
-remedy = "Keep vendor hulls where the primitive fit exceeds the cutoff"
-variant = "mixed"
-params = { max_sampled_error_m = 0.005, max_error_fraction = 0.15 }
-result = "Resource guard stopped cold compilation; no loaded row."
-evidence = { peak_rss_bytes = 22529093632, elapsed_s = 455.02, groups = 197, mesh_mesh_groups = 156 }
-
-[[parity.triage.mjx.give_up.attempts]]
-remedy = "Share byte-identical and identically configured meshes in the mixed fit"
-variant = "aliased"
-params = { max_sampled_error_m = 0.005, max_error_fraction = 0.15, exact_aliases = true }
-result = "Resource guard stopped cold compilation; the runner emitted no measured rows."
-evidence = { peak_rss_bytes = 22554140672, elapsed_s = 278.97, groups = 129, mesh_mesh_groups = 96, report = "docs/backends/upstream/repros/wuji2-mjx-collision-attempts.md" }

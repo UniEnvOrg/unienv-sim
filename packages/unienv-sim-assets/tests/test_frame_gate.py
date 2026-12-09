@@ -284,3 +284,26 @@ def test_object_origin_uses_same_analytic_floor_as_primitive_support():
     assert evidence["outcome"] == "failed"
     assert checks["up"]["status"] == "passed" and checks["origin"]["status"] == "failed"
     assert checks["up"]["bottom_z_m"] == checks["origin"]["bottom_z_m"] == -.002
+
+
+@pytest.mark.parametrize(("location", "quat", "mate", "status"), [
+    ((0, 0, 0), (1, 0, 0, 0), "adapter_child", "passed"),
+    ((0, 0, 0), (0, 0, 0, 1), "adapter_child", "passed"),  # deliberate tool clocking
+    ((.002, 0, 0), (1, 0, 0, 0), "adapter_child", "failed"),
+    ((0, 0, .002), (1, 0, 0, 0), "adapter_child", "failed"),
+    ((0, 0, 0), (0, 1, 0, 0), "adapter_child", "failed"),
+    ((0, 0, 0), (1, 0, 0, 0), "absent", "failed"),
+])
+def test_assembled_mount_landmarks_require_a_common_face(location, quat, mate, status):
+    from unienv_sim_assets.spec import _frame
+
+    base = Link("base", collisions=(CollisionGeom("base", Box((.2, .2, .1)), Pose((0, 0, .05))),))
+    links = (base, Link("adapter"), Link("wrist"))
+    joints = (Joint("adapter_mount", "fixed", "base", "adapter", Pose((.4, 0, .3))),
+              Joint("wrist_mount", "fixed", "adapter", "wrist", Pose((0, 0, .05))))
+    frames = (Frame("adapter_child", "adapter", Pose((0, 0, .05))),
+              Frame("eef_mount_face", "wrist", Pose(location, quat)), Frame("tcp", "wrist"))
+    declaration = _frame({"up": "+z", "front": "+x", "origin": "base", "mount_face": "eef_mount_face", "mount_to": mate})
+    finding = frame.inspect(Asset(AssetIR("pair", "base", links, joints, frames, keyframes={"home": {}})), "assembled", declaration)
+    assert finding["checks"]["mount_face"]["status"] == status
+    assert finding["outcome"] == status

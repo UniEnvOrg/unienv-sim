@@ -25,10 +25,10 @@
       <geom group="3" material="leap1_black" />
     </default>
     <default class="leap1_tip">
-      <geom type="mesh" mesh="leap1_tip" friction="0.5" material="leap1_white" />
+      <geom group="3" type="mesh" mesh="leap1_tip" friction="0.5" material="leap1_white" />
     </default>
     <default class="leap1_thumb_tip">
-      <geom type="mesh" mesh="leap1_thumb_tip" friction="0.5" material="leap1_white" />
+      <geom group="3" type="mesh" mesh="leap1_thumb_tip" friction="0.5" material="leap1_white" />
     </default>
     <default class="leap1_mcp">
       <joint pos="0 0 0" axis="0 0 -1" limited="true" range="-0.314 2.23" />
@@ -83,12 +83,12 @@
       <geom name="leap_palm_collision_2" size="0.011 0.013 0.017" pos="-0.009 -0.037 -0.011" type="box" class="leap1_collision" />
       <geom name="leap_palm_collision_3" size="0.011 0.013 0.017" pos="-0.009 -0.082 -0.011" type="box" class="leap1_collision" />
       <geom name="leap_palm_collision_4" size="0.029 0.01 0.023" pos="-0.066 -0.078 -0.0115" quat="0.989016 0 0 -0.147806" type="box" class="leap1_collision" />
-      <geom name="leap_palm_collision_5" size="0.01 0.06 0.015" pos="-0.03 -0.035 -0.003" type="box" class="leap1_collision" />
+      <geom name="leap_palm_collision_5" size="0.01 0.06 0.01465" pos="-0.03 -0.035 -0.00335" type="box" class="leap1_collision" />
       <geom name="leap_palm_collision_6" size="0.005 0.06 0.01" pos="-0.032 -0.035 -0.024" quat="0.923956 0 0.382499 0" type="box" class="leap1_collision" />
       <geom name="leap_palm_collision_7" size="0.012 0.058 0.023" pos="-0.048 -0.033 -0.0115" type="box" class="leap1_collision" />
       <geom name="leap_palm_collision_8" size="0.022 0.026 0.023" pos="-0.078 -0.053 -0.0115" type="box" class="leap1_collision" />
       <geom name="leap_palm_collision_9" size="0.002 0.018 0.017" pos="-0.098 -0.009 -0.006" type="box" class="leap1_collision" />
-      <geom name="leap_palm_collision_10" size="0.022 0.028 0.002" pos="-0.078 -0.003 0.01" type="box" class="leap1_collision" />
+      <geom name="leap_palm_collision_10" size="0.022 0.028 0.00165" pos="-0.078 -0.003 0.00965" type="box" class="leap1_collision" />
       <body name="if_bs" pos="-0.007 0.023 -0.0187" quat="0.500003 0.5 0.5 -0.499997">
         <inertial pos="-0.022516 0.033882 0.016359" quat="0.388092 0.677951 -0.247713 0.573067" mass="0.044" diaginertia="1.74972e-05 1.61504e-05 7.21342e-06" />
         <joint name="if_mcp" class="leap1_mcp" />
@@ -120,6 +120,7 @@
               <geom name="if_ds_collision_1" size="0.01 0.003 0.015" pos="0 -0.017 0.015" type="box" class="leap1_collision" />
               <geom name="if_ds_collision_2" size="0.007 0.011 0.002" pos="0 -0.006 0.03" type="box" class="leap1_collision" />
               <geom name="if_ds_collision_3" size="0.007 0.011 0.002" pos="0 -0.006 -0.001" type="box" class="leap1_collision" />
+              <geom name="if_tip_visual" class="leap1_visual" mesh="leap1_tip" material="leap1_white" />
               <geom name="if_tip" class="leap1_tip" />
             </body>
           </body>
@@ -156,6 +157,7 @@
               <geom name="mf_ds_collision_1" size="0.01 0.003 0.015" pos="0 -0.017 0.015" type="box" class="leap1_collision" />
               <geom name="mf_ds_collision_2" size="0.007 0.011 0.002" pos="0 -0.006 0.03" type="box" class="leap1_collision" />
               <geom name="mf_ds_collision_3" size="0.007 0.011 0.002" pos="0 -0.006 -0.001" type="box" class="leap1_collision" />
+              <geom name="mf_tip_visual" class="leap1_visual" mesh="leap1_tip" material="leap1_white" />
               <geom name="mf_tip" class="leap1_tip" />
             </body>
           </body>
@@ -192,6 +194,7 @@
               <geom name="rf_ds_collision_1" size="0.01 0.003 0.015" pos="0 -0.017 0.015" type="box" class="leap1_collision" />
               <geom name="rf_ds_collision_2" size="0.007 0.011 0.002" pos="0 -0.006 0.03" type="box" class="leap1_collision" />
               <geom name="rf_ds_collision_3" size="0.007 0.011 0.002" pos="0 -0.006 -0.001" type="box" class="leap1_collision" />
+              <geom name="rf_tip_visual" class="leap1_visual" mesh="leap1_tip" material="leap1_white" />
               <geom name="rf_tip" class="leap1_tip" />
             </body>
           </body>
@@ -225,6 +228,7 @@
               <geom name="th_ds_collision_1" size="0.01 0.018 0.012" pos="0 -0.0085 -0.015" type="box" class="leap1_collision" />
               <geom name="th_ds_collision_2" size="0.01 0.002 0.015" pos="0 -0.029 -0.014" type="box" class="leap1_collision" />
               <geom name="th_ds_collision_3" size="0.004 0.012 0.009" pos="0.015 -0.0175 -0.0115" type="box" class="leap1_collision" />
+              <geom name="th_tip_visual" class="leap1_visual" mesh="leap1_thumb_tip" material="leap1_white" />
               <geom name="th_tip" class="leap1_thumb_tip" />
             </body>
           </body>

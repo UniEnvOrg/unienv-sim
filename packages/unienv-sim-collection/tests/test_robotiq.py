@@ -129,10 +129,14 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     emb = Embodiment.from_assembled(f"local://{ASSEMBLY}@{VERSION}")
     assert emb.asset.composition.parts["body"].name == FR3.rsplit("/", 1)[1]
     hand = emb.asset.composition.parts["eef_arm"]
-    assert {name: frame.link for name, frame in hand.interface.frames.items()} == {"mount": "base_mount", "tcp": "base"}
+    assert {name: frame.link for name, frame in hand.interface.frames.items()} == {"mount": "base_mount", "mount_face": "base_mount", "tcp": "base"}
+    robot = emb.asset.ir
+    poses = link_pose_map(robot, robot.keyframes.get(robot.default_keyframe or "home", {}))
+    frames = {f.name: compose(poses[f.link], f.origin) for f in robot.frames}
+    np.testing.assert_allclose(frames["g_mount_face"].position, frames["flange"].position, atol=1e-9)
+    np.testing.assert_allclose(matrix(frames["g_mount_face"])[:3, 2], matrix(frames["flange"])[:3, 2], atol=1e-9)
     drive, = hand.ir.actuators
     assert (drive.joint, drive.kp, drive.kd, drive.effort_limit) == ("left_driver_joint", 100., 10., 5.)
-    robot = emb.asset.ir
     assert {c.name for c in robot.loop_closures if c.kind == "point"} == {"g_left_four_bar", "g_right_four_bar"}
     assert len(robot.couplings) == 1
     spring_names = {f"g_{side}_spring_link_joint" for side in ("left", "right")}

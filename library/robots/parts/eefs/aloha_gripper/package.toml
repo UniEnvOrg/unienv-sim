@@ -1,8 +1,9 @@
 id = "robots/parts/eefs/aloha_gripper"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
+mount_face = "mount_face"
 approach = "+z"
 open = "+x"
 # Opposed jaws, in negative-to-positive opening order in the mount frame.
@@ -13,7 +14,7 @@ pads = ["right_finger", "left_finger"]
 "mjx" = { "file" = "aloha_mjx.xml", "strict" = false }
 
 [interface]
-"frames" = { "mount" = { "link" = "gripper_base" }, "tcp" = { "link" = "palm" } }
+"frames" = { "mount" = { "link" = "gripper_base" }, "tcp" = { "link" = "palm" }, mount_face = { link = "gripper_base", pose = [0, 0, -0.0387, 1, 0, 0, 0] } }
 "role" = "eef"
 
 [[external]]
