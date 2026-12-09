@@ -211,6 +211,15 @@ def resource_files(path, *, _missing_precedence=False):
     return visited
 
 
+def native_source_hashes(path):
+    """Location-independent file hashes of a selected native source and its dependencies."""
+    from .ir import file_hash
+
+    path = Path(os.path.abspath(path))
+    return {os.path.relpath(lexical, path.parent): file_hash(real)
+            for lexical, real in sorted(resource_files(path).items())}
+
+
 def _resource_hashes(path, root):
     """Memoize side-file enumeration and content SHA by stat, not by mtime alone."""
     from . import _stat_cache as cache
