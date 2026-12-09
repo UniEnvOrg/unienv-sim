@@ -1802,6 +1802,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     sensors = _probe_sensors(backend, a.ir, not pin and bool(a.ir.actuators) and scalar)
     world = None
     loaded = False
+    host_inputs, unowned_host = None, False
     try:
         clock = ProbeClock.source(asset)
         a.evidence['timestep'] = asdict(clock)
@@ -1815,6 +1816,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             probe_options['timestep'] = clock.timestep_s
         world = make_world(scene, physics=backend, render=None if cams else False, device=device,
                            physics_host=host, render_host=host if cams else None, options=probe_options)
+        unowned_host = world.hosted_physics and host is None
         if probe_options:
             a.evidence['native_probe_options'] = probe_options
         initialize(world, seed=seed)
@@ -1951,6 +1953,15 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                    detail=detail, cause=cause)
     finally:
         if world is not None:
+            if host is not None:
+                from ._g7_inputs import CHECKOUT
+                import os
+
+                if os.environ.get(CHECKOUT):
+                    try:
+                        host_inputs = world._composed_world._loaded_parity('asset', 'g7_inputs')
+                    except Exception:
+                        pass  # Unattested host: discard reuse eligibility, not the verdict.
             world.close()
     if pin and loaded:
         a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
@@ -1962,6 +1973,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
 
     finish_referenced_equality(a)
     report = a.result()
+    if unowned_host:
+        report['_g7_inputs'] = None  # An implicit/external host cannot be re-probed.
+    elif host_inputs is not None and not pin:
+        report['_g7_inputs'] = {'host': host_inputs}
     if pin and loaded and defer_surrogate and disposable and backend == 'isaaclab':
         report['_request_surrogate'] = True
     return report

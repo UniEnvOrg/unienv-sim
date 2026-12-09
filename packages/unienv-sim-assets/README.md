@@ -126,26 +126,35 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   skips only that backend for the matching package and binds the raw row into
   the envelope; publish validates it independently. `gave_up` is not a pass.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
-  each envelope has its own digest-bound report. Re-running `verify` on
-  the same envelope can reuse a passing G7 after an unrelated index update.
-  The content digest, staged spec/lock and archives, selected backend set,
-  harness code, and controller/host runtime fingerprints must still match.
-  Fingerprinting reads installed versions and live import files without
-  starting simulators. Kit and OvPhysX are not attested by this probe; if
-  selected, the entire parity matrix runs fresh. Kit runs use a disposable
-  profile, including generated OmniGraph code. Only derived RTX/MDL caches
-  persist under the UniEnv cache root. Missing or changed inputs, evidence,
-  or runtime information cause a fresh run. A local supervisor can pass a
-  `parity.SupervisedRunner` to `verify.verify(..., supervisor=...)` or
-  `cli.main(..., supervisor=...)`. The verifier launches and owns the stock
-  subprocess and binds its interpreter/device/environment/retry plan. Optional
-  `before(backend)` waits for resources; `observe(backend, pid)` may stop the
-  owned child (for example, for excess memory). A stopped run is not evidence.
-  Arbitrary replacements of `parity.run` cannot seed or reuse fingerprints. Each reused row points to the original report
-  archived by SHA-256 under `reports/g7/`; that archive and raw outputs stay
-  local. All other gates, including the version transition and index parent,
-  are checked again. To force fresh G7 measurements, use a fresh staging
-  directory or remove the envelope's previous `verify-report.json`.
+  each envelope has its own digest-bound report. To consider prior stock
+  receipts, use `verify --backends all --reuse-from <prior-stage>` (repeatable).
+  The verifier chooses fresh or reused evidence **per backend**. Both source
+  and current code must be on the first-parent history of `origin/main`; the
+  current checkout must be clean. Package and exact part digests, authored
+  spec/lock, worker and owned-host environment versions, and the G7 spec and
+  harness must agree. Stock workers fingerprint their loaded repo Python
+  module files and all tracked non-Python files under the corresponding
+  package `src/` trees, plus the backend's G7 coverage ledger. A changed,
+  added or removed input, a missing observation (including an unsupported
+  host), or a legacy receipt makes that cell run fresh. Kit runs use a
+  disposable profile; only derived RTX/MDL caches persist.
+
+  Original raw cell receipts are stored by SHA-256 under `reports/g7/`.
+  Keep the prior envelopes intact; the verifier copies the exact reused
+  receipts and normalizes the complete matrix again. The release dry-run
+  lists fresh/reused cells and the source commit and receipt digest for each
+  reused row. Publish reopens those receipts and rechecks the bindings in the
+  same checkout and launch environments (`publish --host-env BACKEND=ENV`
+  or the same `supervisor=` through Python). Omitting `--reuse-from` always
+  measures fresh; all other gates and the current index parent are checked
+  even when every backend is reused.
+
+  A local supervisor can pass a `parity.SupervisedRunner` to `verify.verify`
+  or `cli.main`. The verifier owns the stock subprocess and binds its
+  interpreter, device, environment and retry plan. Optional `before(backend)`
+  waits for resources; `observe(backend, pid)` may stop the owned child (for
+  example, for excess memory). A stopped run is not evidence. Arbitrary
+  replacements of `parity.run` cannot seed or reuse fingerprints.
 - **Publish** and **yank** show their plan and require explicit confirmation;
   `--dry-run` never creates a repo, commits, or tags. Use the same target for
   verification and release. A changed index or older verify-report schema

@@ -12,9 +12,10 @@ from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
 from ..spec import package_json, read_spec
-from . import checks, frame, parity
 from .checks import privacy, version_transition
-from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
+from . import _g7_reuse, checks, frame, parity
+from .common import (FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR,
+                     VERIFY_REPORT_SCHEMA, public_only, staged, write)
 from .pack import record
 from .verify import GATES, _loaded_evaluator
 
@@ -136,7 +137,7 @@ def _verified(envelope, tier, parent):
 
 
 def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
-            human_validated=False, approver=None):
+            human_validated=False, approver=None, host_env=(), supervisor=None):
     if human_validated and (not isinstance(approver, str) or not approver.strip()):
         raise ValueError("--human-validated requires --approver with a public name or role")
     if approver is not None and not human_validated:
@@ -149,12 +150,25 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     index = deepcopy(snapshot.index)
     tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
     changes, verified, attestations = {}, {}, {}
-    frame_sheets = []
+    frame_sheets, g7_cells = [], {}
+    checkout = runtime = None
+    if supervisor is not None and (type(supervisor) is not parity.SupervisedRunner or host_env):
+        raise ValueError('Pass a stock SupervisedRunner instead of --host-env')
+    if supervisor is not None:
+        supervisor = supervisor._snapshot()
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
             raise ValueError(f"Version is immutable: {unverified['id']}@{unverified['version']}")
         sidecar, report, inventory = _verified(envelope, tier, snapshot.parent)
+        if any('reused_from' in row for row in sidecar['parity'].values()) and runtime is None:
+            checkout = _g7_reuse.checkout()
+            runtime = _g7_reuse.Runtime(host_env, supervisor)
+        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtime)
+        if sidecar['parity']:
+            g7_cells[sidecar['id']] = {b: {'mode': 'reused', **row['reused_from']}
+                                      if 'reused_from' in row else {'mode': 'disposition' if row['status'] == 'gave_up' else 'fresh'}
+                                      for b, row in sidecar['parity'].items()}
         id, version = sidecar["id"], sidecar["version"]
         base = f"packages/{id}/{version}"
         ver = Version.parse(version)
@@ -190,13 +204,19 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
     if frame_sheets:
         description["frame_sheets"] = frame_sheets
+    if g7_cells:
+        description["g7_cells"] = g7_cells
     if dry_run:
         return description
     if approve is None or not approve(deepcopy(description)):
         raise ValueError("Publish not approved; nothing written")
     # Keep the pre-approval report as the authority: refreshing it from disk
     # would let an edit replace both an input and the hash that vouches for it.
-    for envelope, (_, report, inventory) in verified.items():
+    if runtime is not None:
+        checkout = _g7_reuse.checkout()
+        runtime = _g7_reuse.Runtime(host_env, supervisor)
+    for envelope, (sidecar, report, inventory) in verified.items():
+        _g7_reuse.validate_publish(envelope, report, sidecar, checkout, runtime)
         _check_inputs(envelope, report["inputs"], inventory, layout=report["kind"] == "layout", when="during approval")
         if store.read_json(envelope / REPORT) != report:
             raise ValueError(f"Staged {REPORT} changed during approval")

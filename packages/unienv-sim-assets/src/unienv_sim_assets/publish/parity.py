@@ -45,8 +45,9 @@ def _collect(output, returncode):
     return read_json(output)
 
 
-def run(tree, output, *, backends=(), host_env=()):
-    result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False)
+def run(tree, output, *, backends=(), host_env=(), capture=None):
+    env = {**os.environ, capture[0]: capture[1]} if capture else None
+    result = subprocess.run(_command(tree, output, backends=backends, host_env=host_env), check=False, env=env)
     return _collect(output, result.returncode)
 
 
@@ -103,7 +104,7 @@ class SupervisedRunner:
         runner._context = (Path.cwd(), MappingProxyType(dict(os.environ)))
         return runner
 
-    def run(self, tree, output, *, backends=(), host_env=()):
+    def run(self, tree, output, *, backends=(), host_env=(), capture=None):
         from tempfile import TemporaryDirectory
 
         from unienv_sim.assets._parity_runner import _pair_timeout
@@ -113,7 +114,7 @@ class SupervisedRunner:
         if host_env:
             raise ValueError("Supervised parity cells already specify the runtime interpreters; do not pass --host-env")
         if self._context is None:
-            return self._snapshot().run(tree, output, backends=backends)
+            return self._snapshot().run(tree, output, backends=backends, capture=capture)
         cwd, base_env = self._context
         tree, output = cwd / tree, cwd / output
         if not backends:
@@ -124,6 +125,8 @@ class SupervisedRunner:
         with TemporaryDirectory(prefix="g7-cells-", dir=output.parent) as tmp:
             for backend, cell in cells:
                 env = {**base_env, **dict(cell.env)}
+                if capture:
+                    env[capture[0]] = capture[1]
 
                 def attempt(timeout, tag):
                     timeout = _pair_timeout(backend, timeout)
