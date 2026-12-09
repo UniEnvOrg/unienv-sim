@@ -96,3 +96,57 @@ def test_parity_rows_are_chosen_by_content_not_truthiness():
     rows = rap._parity_rows(meta["parity"]) or rap._parity_rows(rap._staged(stages, meta, DIGEST).get("parity"))
     assert set(rows) == {"mujoco", "mjx"}
     assert rap._parity_rows({"triage": {}, "mujoco": {"status": "passed"}}) == {"mujoco": {"status": "passed"}}
+
+
+@pytest.mark.parametrize("epoch", [True, 0, None, "1", 1.0])
+def test_epoch_bump_refuses_a_recorded_epoch_that_is_not_a_positive_int(epoch):
+    card = {"digest": DIGEST, "render_key": DIGEST}
+    entry = {"render_key": DIGEST, "motion": None, "note": ""}
+    record = {"renderer": OVRTX, "render_key": DIGEST, "render_epoch": epoch}
+    assert not rap._epoch_bump(record, entry, OVRTX, card, DIGEST)
+
+
+def test_published_assembly_is_checked_against_its_recipe_not_its_card_key():
+    # the card's key was worked out from a staged draft part, so the folder agrees with the card but not the recipe
+    frozen = {("robots/assembled/arm__hand", "0.1.0"): "a" * 64}
+    cards = [{"id": "robots/assembled/arm__hand", "version": "0.1.0", "digest": "a" * 64, "render_key": "d" * 64}]
+    folder = "renders/robots/assembled/arm__hand/0.1.0/frame"
+    found = rap._published_mismatch(frozen, cards, {folder}, {}, lambda f: {"render_key": "d" * 64},
+                                    lambda pid, version: "e" * 64)
+    assert found == [{"folder": folder, "shows": "d" * 64, "published": "e" * 64}]
+
+
+class _Hub:
+    """hf_hub_download over {repo-relative path: JSON value} in the first repo only."""
+
+    def __init__(self, tmp_path, files):
+        self.tmp_path, self.files = tmp_path, files
+
+    def hf_hub_download(self, repo, path, repo_type):
+        if repo != rap.REPOS["public"] or path not in self.files:
+            raise FileNotFoundError(path)
+        target = self.tmp_path / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(self.files[path]))
+        return str(target)
+
+
+def test_hub_render_key_uses_the_part_digests_the_recipe_pins(tmp_path):
+    pinned, other = "c" * 64, "f" * 64
+    part = f"hf://{rap.REPOS['public']}/robots/parts/eefs/hand@0.1.0#sha256:{pinned}"
+    files = {"packages/robots/assembled/arm__hand/0.1.0/sidecar.json": {"digest": f"sha256:{DIGEST}", "parts": {"eef": part}},
+             "packages/robots/parts/eefs/hand/0.1.0/sidecar.json": {"digest": f"sha256:{pinned}"}}
+    key = rap._hub_render_key(_Hub(tmp_path, files), "robots/assembled/arm__hand", "0.1.0", DIGEST, {})
+    assert key == rap.combine(DIGEST, [pinned])
+    files["packages/robots/parts/eefs/hand/0.1.0/sidecar.json"] = {"digest": f"sha256:{other}"}  # pin not published
+    assert rap._hub_render_key(_Hub(tmp_path, files), "robots/assembled/arm__hand", "0.1.0", DIGEST, {}) is None
+    files["packages/robots/assembled/arm__hand/0.1.0/sidecar.json"] = ["not", "an", "object"]
+    assert rap._hub_render_key(_Hub(tmp_path, files), "robots/assembled/arm__hand", "0.1.0", DIGEST, {}) is None
+
+
+def test_a_render_json_that_is_not_an_object_is_reported_as_unknown():
+    frozen = {("objects/a", "0.1.0"): "a" * 64}
+    folder = "renders/objects/a/0.1.0/frame"
+    found = rap._published_mismatch(frozen, [], {folder}, {}, lambda f: ["not", "an", "object"],
+                                    lambda pid, version: "a" * 64)
+    assert found == [{"folder": folder, "shows": None, "published": "a" * 64}]
