@@ -151,7 +151,7 @@
 .md-typeset .av-part { font-family: var(--md-code-font-family); font-size: .95em; }
 .md-typeset .av-missing-data { color: var(--av-bad); margin: .2rem 0; }
 
-.md-typeset .av-parity ul { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; }
+.md-typeset .av-parity > ul { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; padding: 0; list-style: none; }
 .md-typeset .av-parity li { margin: 0; }
 .md-typeset .av-chip {
   display: inline-flex; align-items: center; gap: .3rem; padding: .05rem .45rem .05rem .35rem;
@@ -168,10 +168,10 @@
 .md-typeset .av-chip--none .av-dot { background: none; border: 1px dashed currentColor; }
 .md-typeset .av-notes { margin-top: .25rem; }
 .md-typeset .av-parity ul.av-notes-list { display: block; margin: 0; padding: 0; list-style: none; }
-.md-typeset .av-parity .av-notes-list li {
+.md-typeset .av-parity .av-notes-list > li {
   margin: 0; padding: .25rem 0 .25rem .1rem; border-top: 1px solid var(--ue-rule); font-size: .62rem; line-height: 1.45;
 }
-.md-typeset .av-parity .av-notes-list li:first-child { border-top: 0; }
+.md-typeset .av-parity .av-notes-list > li:first-child { border-top: 0; }
 .md-typeset .av-note-head { display: flex; align-items: center; gap: .3rem; color: var(--ue-muted); }
 .md-typeset .av-note-name { font-weight: 600; color: var(--ue-ink); }
 .md-typeset .av-note-detail { display: block; padding-left: .75rem; overflow-wrap: anywhere; color: var(--ue-ink); }
@@ -190,6 +190,28 @@
 .md-typeset .av-note--bad .av-dot { background: var(--av-bad); }
 .md-typeset .av-note--none .av-dot { background: none; border: 1px dashed currentColor; }
 .md-typeset .av-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Native in-place disclosures for parity inspection coverage. */
+.md-typeset .av-parity details.av-inspection {
+  margin: 0; padding: 0; min-width: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.md-typeset details.av-inspection > summary { margin: 0; cursor: pointer; border-radius: 1rem; }
+.md-typeset details.av-inspection > summary::before, .md-typeset details.av-inspection > summary::after { content: none; }
+.md-typeset details.av-inspection > summary:focus-visible { outline: 2px solid var(--ue-blue); outline-offset: 1px; }
+.md-typeset .av-inspection-chip:has(> details[open]) { flex-basis: 100%; }
+.md-typeset .av-inspection-tag { color: var(--ue-muted); }
+.md-typeset .av-inspection-tag::after { content: " +"; font-weight: 700; }
+.md-typeset details.av-inspection[open] .av-inspection-tag::after { content: " −"; }
+.md-typeset .av-inspection-body {
+  margin: .25rem 0 .35rem; padding: .35rem .55rem; border: 1px solid var(--ue-rule);
+  border-radius: .4rem; background: var(--ue-panel); font-size: .64rem; overflow-wrap: anywhere;
+}
+.md-typeset .av-inspection-body > p { margin: 0 0 .2rem; }
+.md-typeset .av-parity ul.av-inspection-list { margin: 0; padding: 0; list-style: none; }
+.md-typeset .av-inspection-list li { margin: .3rem 0; padding-top: .25rem; border-top: 1px solid var(--ue-rule); }
+.md-typeset .av-inspection-list li > span, .md-typeset .av-inspection-list li > a { display: block; }
+.md-typeset .av-parity details.av-note-inspection { margin-left: .75rem; }
+.md-typeset details.av-note-inspection > summary { padding: .15rem 0; color: var(--ue-blue); list-style: revert; }
 
 /* Toolbar and legend */
 .md-typeset .av-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.2rem 0 .6rem; }

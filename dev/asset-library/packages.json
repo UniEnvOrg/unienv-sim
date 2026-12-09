@@ -11181,6 +11181,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11207,6 +11219,23 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "kinematics",
+       "detail": "backend does not expose loaded link poses",
+       "ledger_key": null
+      },
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11503,6 +11532,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11529,6 +11570,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11631,6 +11684,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11657,6 +11722,23 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "kinematics",
+       "detail": "backend does not expose loaded link poses",
+       "ledger_key": null
+      },
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11771,6 +11853,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11797,6 +11891,23 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "kinematics",
+       "detail": "backend does not expose loaded link poses",
+       "ledger_key": null
+      },
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11911,6 +12022,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -11937,6 +12060,23 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "kinematics",
+       "detail": "backend does not expose loaded link poses",
+       "ledger_key": null
+      },
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12026,18 +12166,39 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12059,6 +12220,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12152,18 +12325,44 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "equality_parameters",
+       "detail": "Checked part references do not pin the loaded USD closure for the transient oracle",
+       "ledger_key": "asset_parity.referenced_equality_oracle"
+      },
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12185,6 +12384,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12274,18 +12485,39 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12307,6 +12539,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12391,18 +12635,44 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "equality_parameters",
+       "detail": "Checked part references do not pin the loaded USD closure for the transient oracle",
+       "ledger_key": "asset_parity.referenced_equality_oracle"
+      },
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12424,6 +12694,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12513,18 +12795,39 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12546,6 +12849,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -12657,6 +12972,13 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "isaaclab:physics"
@@ -12683,6 +13005,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "ovphysx:physics"
@@ -12984,18 +13318,39 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13017,6 +13372,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13357,6 +13724,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13383,6 +13762,23 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "kinematics",
+       "detail": "backend does not expose loaded link poses",
+       "ledger_key": null
+      },
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13511,12 +13907,26 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13543,6 +13953,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13664,18 +14086,39 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13697,6 +14140,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13809,12 +14264,26 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13841,6 +14310,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -13998,18 +14479,39 @@
    "parity": {
     "genesis": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
     },
     "isaaclab-newton": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "actuator_response.impedance",
+       "detail": "No public readback of same-pose live constraint impedance",
+       "ledger_key": "asset_parity.live_constraint_rows"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14031,6 +14533,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14162,6 +14676,13 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14188,6 +14709,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14389,6 +14922,13 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14415,6 +14955,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14613,6 +15165,13 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_filter",
+       "detail": "RepX contains per-shape filter data, not the eligible pair table",
+       "ledger_key": "asset_parity.cooked_collision_pair_table"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14639,6 +15198,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14724,6 +15295,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14750,6 +15333,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14835,6 +15430,18 @@
     },
     "isaaclab": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"
@@ -14861,6 +15468,18 @@
     },
     "ovphysx": {
      "cause": "coverage",
+     "inspection_notes": [
+      {
+       "check": "collision_geometry",
+       "detail": "PhysX tensor view does not expose cooked hulls",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      },
+      {
+       "check": "collision_filter",
+       "detail": "PhysX tensor view does not expose per-pair cooked filter state",
+       "ledger_key": "asset_parity.cooked_collision_readback"
+      }
+     ],
      "rung": "loaded",
      "status": "incomplete",
      "variant": "*"

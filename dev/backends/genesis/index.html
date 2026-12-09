@@ -1857,6 +1857,51 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="genesis">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspection-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspection coverage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Inspection coverage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspection-genesis-asset_parity.live_constraint_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        asset_parity.live_constraint_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inspection-genesis-asset_parity.collision_pair_readback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        asset_parity.collision_pair_readback
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -9326,6 +9371,51 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="genesis">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspection-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspection coverage
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Inspection coverage">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#inspection-genesis-asset_parity.live_constraint_rows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        asset_parity.live_constraint_rows
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#inspection-genesis-asset_parity.collision_pair_readback" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        asset_parity.collision_pair_readback
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -9618,6 +9708,15 @@
 </tr>
 </tbody>
 </table>
+<h4 id="inspection-coverage">Inspection coverage<a class="headerlink" href="#inspection-coverage" title="Permanent link">&para;</a></h4>
+<h5 id="inspection-genesis-asset_parity.live_constraint_rows"><code>asset_parity.live_constraint_rows</code><a class="headerlink" href="#inspection-genesis-asset_parity.live_constraint_rows" title="Permanent link">&para;</a></h5>
+<p><strong>Checks affected:</strong> <code>actuator_response.impedance</code>.</p>
+<p>Public Genesis 1.5 getters expose contact samples and some inputs to the solver, but not the constraint resistance actually assembled at the audit pose.</p>
+<p><strong>How to read the result:</strong> Use measured drive response against the canonical hard-constraint oracle without certifying a resistance-based explanation.</p>
+<h5 id="inspection-genesis-asset_parity.collision_pair_readback"><code>asset_parity.collision_pair_readback</code><a class="headerlink" href="#inspection-genesis-asset_parity.collision_pair_readback" title="Permanent link">&para;</a></h5>
+<p><strong>Checks affected:</strong> <code>collision_filter</code>.</p>
+<p>Public collision queries return contacts at the probed configuration, not the set of eligible pairs. Absence of contact at one pose does not establish a filter decision.</p>
+<p><strong>How to read the result:</strong> Compare loaded geometry and test contact behavior separately; report eligible collision pairs as unavailable.</p>
 <h3 id="genesisraster"><code>genesis.raster</code><a class="headerlink" href="#genesisraster" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
