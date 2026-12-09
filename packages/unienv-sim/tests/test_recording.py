@@ -709,3 +709,67 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
             NativeReplay(target, episode, env_index=2, restore_render=False).seek(0)
     finally:
         target.close()
+
+
+def test_real_mjcf_episode_renders_after_importer_version_change(tmp_path, monkeypatch, caplog):
+    pytest.importorskip('h5py')
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets._resources import fingerprint
+    from unienv_sim.assets.importers.mjcf import MJCFImporter
+    from unienv_sim.conformance.scenes import initialize
+
+    model = tmp_path / 'box.xml'
+    model.write_text('''<mujoco model="recorded_box"><worldbody><body name="box">
+      <freejoint/><inertial mass="1" diaginertia=".01 .01 .01" pos="0 0 0"/>
+      <geom name="box_geom" type="box" size=".05 .05 .05"/>
+    </body></worldbody></mujoco>''')
+    version = MJCFImporter.version
+    with monkeypatch.context() as old:
+        old.setattr(MJCFImporter, 'version', 'old-recorded-version')
+        spec = SceneSpec(.02, objects=[ObjectSpec('box', Asset.load(model))], cameras=[
+            CameraSpec('front', (32, 24), Intrinsics(15, 15, 16, 12), outputs={'rgb': None})])
+        world = make_world(spec, physics='mujoco', render='reference-camera')
+        recorder = RecordingNode(world, directory=tmp_path / 'episodes')
+        env = make_env(world, [recorder])
+        try:
+            env.reset()
+            env.step(None)
+        finally:
+            env.close()
+    with Episode(recorder.episodes[0]) as episode:
+        record = episode.metadata['assets']['physics']['box']
+        current = Asset.load(model).ir
+        assert record['source']['importer_version'] == 'old-recorded-version'
+        assert current.provenance.importer_version == version
+        assert record['content_hash'] != fingerprint(current)
+        with EpisodeRenderer(episode, 'reference-camera') as renderer:
+            assert renderer.seek(0)['front']['rgb'].shape == (1, 24, 32, 3)
+        target = initialize(make_world(episode.scene(), physics='mujoco', render='reference-camera'))
+        try:
+            StateReplay(target, episode).seek(0)
+            assert 'differs from the recording (canonical content hash)' not in caplog.text
+        finally:
+            target.close()
+        model.write_text(model.read_text().replace('.05 .05 .05', '.05 .05 .06'))
+        with pytest.raises(ValueError, match='no longer matches its recorded content hash'):
+            EpisodeRenderer(episode, 'reference-camera')
+
+
+def test_replay_importer_version_compatibility_keeps_resource_and_provenance_checks(tmp_path):
+    from unienv_sim.assets._resources import bind, fingerprint, replace_ir
+    from unienv_sim.assets.ir import Mesh, Provenance
+    from unienv_sim.recording._asset_fingerprint import matches_recorded_asset
+
+    mesh = tmp_path / 'bundled.obj'
+    mesh.write_bytes(b'v 1 0 0\n')
+    ir = AssetIR('mesh', 'root', (Link('root', visuals=(VisualGeom('mesh', Mesh('original.obj')),)),),
+                 provenance=Provenance('absent.xml', 'mjcf', 'original-content', 'mjcf+test', 'old'))
+    bind(ir, {'original.obj': mesh})
+    recorded = {'content_hash': fingerprint(ir), 'source': {'importer_version': 'old'}}
+    updated = replace_ir(ir, provenance=replace(ir.provenance, importer_version='new'))
+    assert matches_recorded_asset(updated, recorded)
+    for bad_source in (None, {'importer_version': True}, {'importer_version': 'another'}):
+        assert not matches_recorded_asset(updated, dict(recorded, source=bad_source))
+    assert not matches_recorded_asset(replace_ir(updated, provenance=replace(updated.provenance, importer='other')), recorded)
+    mesh.write_bytes(b'v 2 0 0\n')
+    assert not matches_recorded_asset(updated, recorded)

@@ -14,14 +14,14 @@ from ...scene.spec import Pose
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
-                  PBRMaterial, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
+                   PBRMaterial, Plane, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
 from ..repair import derive_missing_inertia, inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "11"  # keep the synthetic world massless; preserve signed volume
+    version = "12"  # explicit scene bases and portable inertia policy
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -210,13 +210,16 @@ class _Reader:
         self.frames[path] = frame
 
     def owner(self, path):
-        while path not in self.link_names:
+        while path and path not in self.link_names:
             path = path.GetParentPath()
-        return path
+        return path if path else self.world
 
     def load(self, version, file_backed, root):
         p, g = self.p, self.g
         named_world = [p for p in self.prims if p.GetCustomDataByKey("unienvSimLink") is True and _name(p) == "world"]
+        scene_roots = [prim for prim in self.prims if prim.GetCustomDataByKey('unienvSimSceneRoot') is True]
+        if root is None and len(scene_roots) == 1 and not scene_roots[0].HasAPI(p.RigidBodyAPI):
+            root = scene_roots[0]
         if root is None and len(named_world) == 1:
             root = named_world[0]  # Our exporter authors the canonical world as a link.
         pseudo_world = "world" if root is None else "__usd_stage__"
@@ -244,7 +247,7 @@ class _Reader:
         for prim in self.prims:
             if prim.IsA(g.Gprim):
                 self.geom(prim)
-        joints, drives, loops, excludes = self.joints()
+        joints, drives, loops, excludes, scene_base = self.joints()
         filt, geom_groups = self.filter(excludes)
         by_parent = defaultdict(list)
         for joint in joints:
@@ -290,6 +293,8 @@ class _Reader:
                 pseudo_world = root_name
                 links = links[1:]
                 ordered.remove(boundary[0])
+                if scene_base == boundary[0].name:
+                    scene_base = None
                 filt = replace(filt, exclude_pairs=tuple(pair for pair in filt.exclude_pairs if "__usd_stage__" not in pair))
         elif file_backed:
             free = self._isolated_free_body(links, ordered, frames, loops, filt, model, by_name)
@@ -299,10 +304,15 @@ class _Reader:
         ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
                      loop_closures=tuple(loops), collision_filter=filt,
                      provenance=(self.f.provenance("usd", "usd", version) if file_backed else
-                                 Provenance(str(self.f.path), "usd", "", "usd", version)))
+                                 Provenance(str(self.f.path), "usd", "", "usd", version)), scene_base=scene_base)
         # Derivation is a portable import policy. An effective stage readback
         # must expose what is actually authored, not repair the realization.
-        return self.f.result(derive_missing_inertia(ir, self.f, skip=(self.link_names[self.world],)) if file_backed else ir)
+        # The synthetic world and an explicit scene placement's anchor are
+        # not rigid bodies, even when they hold finite-volume colliders.
+        skip = {self.link_names[self.world]}
+        if scene_base is not None:
+            skip.add(ir.root)
+        return self.f.result(derive_missing_inertia(ir, self.f, skip=skip) if file_backed else ir)
 
     def _isolated_free_body(self, links, joints, frames, loops, filt, model, paths):
         # An unjointed single rigid USD body has an entity pose/twist, not an
@@ -443,6 +453,10 @@ class _Reader:
         if min(x, y, z) <= 0:
             self.loss(prim, "usd_primitive_transform", "zero-scale primitive was omitted", collision_exact=collision_exact)
             return None
+        if prim.IsA(g.Plane):
+            plane = g.Plane(prim)
+            if plane.GetAxisAttr().Get() == 'Z':
+                return Plane((float(plane.GetWidthAttr().Get()) * x, float(plane.GetLengthAttr().Get()) * y))
         if prim.IsA(g.Cube):
             extent = float(g.Cube(prim).GetSizeAttr().Get())
             return Box(vec(np.array([x, y, z]) * extent))
@@ -741,7 +755,7 @@ class _Reader:
                            "Use distinct body relationships or remove the redundant joint.")
                 continue
             pa, pb = self.anchor(api, a, 0), self.anchor(api, b, 1)
-            reversed_ = b == self.world
+            reversed_ = b == self.world and not api.GetExcludeFromArticulationAttr().Get()
             if reversed_:
                 a, b, pa, pb = b, a, pb, pa
             parent, child = self.link_names[a], self.link_names[b]
@@ -835,20 +849,29 @@ class _Reader:
                                 stiffness=stiffness, springref=springref))
             incoming.add(child)
             existing[child] = parent
+        scene_base = None
+        by_name = {name: path for path, name in self.link_names.items()}
         for path, name in self.link_names.items():
             if path == self.world or name in incoming:
                 continue
             prim = self.stage.GetPrimAtPath(path)
-            owner = self.owner(path.GetParentPath())
+            parent_hint = prim.GetCustomDataByKey('unienvSimSceneParent')
+            owner = by_name.get(parent_hint) if isinstance(parent_hint, str) else None
+            if owner is None:
+                owner = self.owner(path.GetParentPath())
             parent = self.link_names[owner]
             api = p.RigidBodyAPI(prim)
             floating = prim.HasAPI(p.RigidBodyAPI) and api.GetRigidBodyEnabledAttr().Get() and not api.GetKinematicEnabledAttr().Get()
-            joint = Joint(name_for(f"__usd_{name}", names), "floating" if floating else "fixed", parent, name,
+            marked = floating and prim.GetCustomDataByKey('unienvSimSceneBase') is True
+            joint_name = name_for(prim.GetCustomDataByKey('unienvSimSceneJoint') or f"__usd_{name}", names)
+            joint = Joint(joint_name, "floating" if floating else "fixed", parent, name,
                           self.pose(np.linalg.solve(self.frames[owner], self.frames[path])), source=self.f.source(_loc(prim)))
-            if floating and owner == self.world:
+            if marked:
+                scene_base = joint_name
+            elif floating and owner == self.world:
                 self.implicit_free.add(joint)
             joints.append(joint)
-        return joints, drives, loops, excludes
+        return joints, drives, loops, excludes, scene_base
 
     def drive(self, prim, name, linear, units, reversed_):
         p = self.p

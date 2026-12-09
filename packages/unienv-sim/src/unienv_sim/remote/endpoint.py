@@ -6,7 +6,7 @@ from dataclasses import asdict, replace
 from functools import partial
 from math import isfinite
 from queue import Queue
-from threading import get_ident
+from threading import Event, get_ident
 from typing import Callable, NamedTuple
 from uuid import uuid4
 
@@ -30,7 +30,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 20
+WIRE_VERSION = 22
 
 
 class MainThread:
@@ -126,9 +126,33 @@ class _Op(NamedTuple):
     needs: str | None = None
 
 
+class DisposableAssetAudit:
+    """One terminal capture per owned host, even across factory leases."""
+
+    def __init__(self):
+        self._consumed = Event()
+
+    def require_live(self):
+        if self._consumed.is_set():
+            raise RuntimeError("The disposable RepX audit has consumed this host")
+
+    def consume(self):
+        # Called by Endpoint dispatch on the host's main thread, before any
+        # native operation. A capture that raises can also leave Kit unusable.
+        self.require_live()
+        self._consumed.set()
+
+    def endpoint(self, endpoint, spec, executor):
+        # The remote factory runs on another thread and can create a new
+        # endpoint after a disconnect. Dispatch also checks before opening.
+        self.require_live()
+        return endpoint(spec, executor, asset_audit=self)
+
+
 class Endpoint(LeasedEndpoint):
-    def __init__(self, spec, executor):
+    def __init__(self, spec, executor, *, asset_audit=None):
         super().__init__(spec, executor)
+        self._asset_audit = asset_audit
         self.roles = frozenset()
         self.sensors = self.components = self.nodes = None
         self.sensor_choices = {}
@@ -144,6 +168,8 @@ class Endpoint(LeasedEndpoint):
             return False, (*payload, "unsupported") if isinstance(exc, UnsupportedError) else payload
 
     def _dispatch(self, op, args, kw):
+        if self._asset_audit is not None and op != "close":
+            self._asset_audit.require_live()
         entry = _OPS.get(op)
         if (entry is None
                 or (entry.role == "render_only" and self.roles != {"render"})
@@ -219,17 +245,29 @@ class Endpoint(LeasedEndpoint):
         primitives = tuple(DebugPrimitive(**{**d, "batched": frozenset(d["batched"])}) for d in primitives)
         return self.obj.draw_debug(primitives, *args, **kw)
 
-    def _loaded_parity(self, *args, **kw):
+    def _loaded_parity(self, entity, view):
+        """Audit-only native views; neutral_drives mutates ctrl, and RepX consumes the world."""
+        if not isinstance(entity, str) or not isinstance(view, str):
+            raise ValueError("loaded_parity needs a bound entity and a supported observation")
+        if view == "terminal_repx":
+            if self._asset_audit is None or self.spec.name != "isaaclab":
+                raise ValueError("RepX is forbidden on non-disposable simulator hosts")
+            self._asset_audit.consume()
+            from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
+
+            return snapshot_disposable_kit_world(self.obj, entity)
         from ..assets._actuator_probe import native_effort
-        from ..assets._loaded_model import contact_evidence, link_poses, snapshot
+        from ..assets._loaded_model import (contact_evidence, link_poses, neutralize_unprobed_drives,
+                                            snapshot, stepped_contact_evidence)
         from ..assets._probe_clock import loaded_clock
         from ..assets._soft_equality_probe import loaded_equalities
 
-        readers = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence,
-                   "effort": native_effort, "equalities": loaded_equalities, "clock": loaded_clock}
-        if len(args) != 2 or kw or not isinstance(args[0], str) or args[1] not in readers:
+        observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence, "effort": native_effort,
+                        "equalities": loaded_equalities, "clock": loaded_clock,
+                        "neutral_drives": neutralize_unprobed_drives, "stepped_contacts": stepped_contact_evidence}
+        if view not in observations:
             raise ValueError("loaded_parity needs a bound entity and a supported observation")
-        return readers[args[1]](self.obj, args[0])
+        return observations[view](self.obj, entity)
 
     def _native_options(self):
         return effective_native_options(self.obj)

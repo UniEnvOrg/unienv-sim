@@ -13,7 +13,7 @@ from unienv_sim.state.kinematics import compose_pose
 from unienv_sim.state.layout import slot_asset_key, slot_entity, split_asset_key
 from unienv_sim.world.segmentation import BACKDROP
 
-from .model import Part, attach_physics, native_spec
+from .model import Part, _materialize_mesh_fits, attach_physics, native_spec
 from .scaling import sampled_scale, scale_spec, validate_scene_scales
 
 
@@ -37,6 +37,7 @@ def attach_visual(parent, path, part, handle, *, pose=None):
     spec = native_spec(path)
     if spec.flexes or spec.skins:
         raise ValueError(f"mujoco.gl: flex/skin visuals are unsupported for {part.key!r}")
+    _materialize_mesh_fits(spec, parent)
     prefix = part.prefix + "vis:"
     for attr in ("keys", "sensors", "actuators", "equalities", "tendons", "excludes", "pairs", "joints", "cameras", "lights", "sites"):
         for element in list(getattr(spec, attr)):

@@ -83,6 +83,13 @@
   checked_with: {mujoco-warp: '4.1.0'}
   recheck_when: A native particle material advertises fixed-capacity particle state and interaction.
   probe: null
+- feature: physics.actuator.plugin
+  rung: refused
+  fallback: Use native MuJoCo for models with plugin-defined actuators (e.g. Menagerie Shadow DEX-EE).
+  reason: The Warp model uploader rejects actuator plugins before the model can step.
+  checked_with: {mujoco-warp: '4.0.1'}
+  recheck_when: The Warp uploader and solver implement equivalent actuator plugin state and forces.
+  probe: null
 - feature: contact.device_force_decode
   rung: exact
   fallback: Keep the existing device-callable force decoder isolated in the Warp compatibility module.

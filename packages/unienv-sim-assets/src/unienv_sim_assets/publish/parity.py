@@ -384,11 +384,25 @@ def _observation_gap(backend, raw, items, checks):
     gaps = {"isaaclab": _PHYSX_OBSERVATION_GAPS, "ovphysx": _OVPHYSX_OBSERVATION_GAPS}.get(backend, {})
     # Core stores successful observations as counters, not in `items`.
     passed = {name for name, counts in checks.items() if counts.get("passed", 0) > 0}
-    return (raw == "incomplete" and bool(items) and "native_build" in passed and bool(passed - {"native_build"})
-            and all(i.get("status") == "unavailable" and i.get("cause") == "coverage"
-                    and i.get("check") in gaps and i.get("detail") == gaps[i["check"]]
-                    and (i["check"] == "kinematics" or i.get("ledger_key") == "asset_parity.cooked_collision_readback")
-                    for i in items))
+    if (raw != "incomplete" or not items or "native_build" not in passed or not passed - {"native_build"}
+            or any(counts.get("failed", 0) or counts.get("approximated", 0) for counts in checks.values())):
+        return False
+
+    def known(item):
+        if item.get("status") != "unavailable" or item.get("cause") != "coverage":
+            return False
+        check, detail = item.get("check"), item.get("detail")
+        if (backend == "isaaclab" and check == "collision_filter"
+                and detail == "RepX contains per-shape filter data, not the eligible pair table"):
+            # The terminal readback must have produced both actual cooked
+            # counts and filter membership. The remainder is the same
+            # unavailable eligible-pair table, not a new geometry waiver.
+            return (item.get("ledger_key") == "asset_parity.cooked_collision_pair_table"
+                    and {"collision_geometry.count", "collision_filter.shape_pair_membership"} <= passed)
+        return (check in gaps and detail == gaps[check]
+                and (check == "kinematics" or item.get("ledger_key") == "asset_parity.cooked_collision_readback"))
+
+    return all(map(known, items))
 
 
 def _certified_closed_chain(backend, raw, items, checks, evidence, ir):

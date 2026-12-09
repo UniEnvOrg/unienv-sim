@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 
@@ -33,7 +33,10 @@ class _HostPlacement:
 
 def _resolve_host_placement(spec, render, physics_host, render_host):
     configured = load_config().get("hosting", {})
-    default = render if render is not None else (spec.name if spec.render else None)
+    if render is False:
+        default = None
+    else:
+        default = render if render is not None else (spec.name if spec.render else None)
     physics = by_backend(spec.name, physics_host, configured=configured)
     fused = (by_backend(spec.name, render_host if (default or "").partition(".")[0] == spec.name else None, configured=configured)
              if spec.render else None)
@@ -44,7 +47,7 @@ def make_world(
     scene: SceneSpec,
     *,
     physics: str,
-    render: str | None = None,
+    render: str | Literal[False] | None = None,
     renderer: str | None = None,
     num_envs: int = 1,
     device: Any = None,
@@ -57,7 +60,8 @@ def make_world(
 ) -> SimWorld:
     """Open a scene for contributions without importing a simulator implementation.
 
-    ``render`` is the default backend (omitted: use physics if it has a render role).
+    ``render`` is the default backend (omitted: use physics if it has a render role;
+    ``False``: no default renderer).
     ``renderer`` selects a variant on that backend, e.g. ``renderer="warp"``.
     Camera outputs can select additional backends or renderer variants. The world
     freezes on ``freeze_scene()``, ``make_env`` or the first reload; validation runs then.
@@ -80,6 +84,8 @@ def make_world(
     if renderer is not None:
         if not isinstance(renderer, str) or not renderer or "." in renderer:
             raise ValueError("renderer must name one variant; use render to select its backend")
+        if render is False:
+            raise ValueError("renderer cannot select a variant with render=False")
         if render is not None and "." in render:
             raise ValueError("Select the default variant with either renderer or a qualified render, not both")
         render = f"{render or physics}.{renderer}"

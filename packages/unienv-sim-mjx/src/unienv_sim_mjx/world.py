@@ -9,8 +9,8 @@ from ._jax import jax, jnp  # isort: skip
 from collections.abc import Sequence
 
 import mujoco as mj
-import numpy as np
 from mujoco import mjx
+import numpy as np
 from unienv_interface.backends.jax import JaxComputeBackend
 from unienv_interface.space import DictSpace
 from unienv_interface.world import FuncWorldBasedWorld
@@ -63,6 +63,7 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 from ._upstream import (
     checkpoint_solver_fields,
     data_field,
+    put_checked_model,
     restore_checkpoint_solver_fields,
 )
 from .cache import configure_compilation_cache
@@ -321,7 +322,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
             if flex.equalities:
                 fields.add('eq_data')
         try:
-            model = mjx.put_model(host, device=self.device, impl=self.impl)
+            model = (put_checked_model(host, self.device) if self.impl == "jax" else
+                     mjx.put_model(host, device=self.device, impl=self.impl))
         except (NotImplementedError, ValueError) as exc:
             raise ValueError(f"mjx: cannot lower composed scene to impl={self.impl!r}: {exc}") from exc
         self._dtype = model.qpos0.dtype

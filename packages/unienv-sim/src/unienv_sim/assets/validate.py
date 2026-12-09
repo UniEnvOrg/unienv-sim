@@ -8,7 +8,7 @@ from typing import Optional
 import numpy as np
 
 from .convert import Diagnostic
-from .ir import AssetIR, Inertial, Mesh, SCALAR_JOINT_TYPES
+from .ir import AssetIR, Inertial, Mesh, SCALAR_JOINT_TYPES, find_scene_base
 
 
 def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnostic, ...]:
@@ -64,6 +64,12 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
                   element, "Specify stiffness and springref in SI units on a revolute, continuous or prismatic joint.", j)
         if j.limits and (isnan(j.limits.lower) or isnan(j.limits.upper) or j.limits.lower > j.limits.upper):
             error("JOINT_LIMIT_INVERTED", "lower limit must not exceed upper limit", element, "Correct the joint range.", j)
+
+    if ir.scene_base is not None:
+        wrapper = find_scene_base(ir.root, ir.links, ir.joints)
+        if wrapper is None or wrapper[0].name != ir.scene_base:
+            error("SCENE_BASE_INVALID", f"{ir.scene_base!r} is not the unique scene placement joint",
+                  "scene_base", "Use a free joint directly below an inertialess root; all other branches must be fixed.")
 
     roots = [name for name in links if not parents[name]]
     if roots != [ir.root]:

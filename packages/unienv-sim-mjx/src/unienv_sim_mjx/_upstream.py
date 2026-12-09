@@ -24,7 +24,7 @@ def derived_data(data, key):
     """
     if not _supported_data_layout():
         raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.1.0")
-    if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "ten_J"}:
+    if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "efc_type", "efc_D", "efc_pos", "efc_frictionloss", "ten_J"}:
         raise UnienvSimError(f"mjx: no verified accessor for derived field {key!r}")
     if key != "cfrc_int" and data.impl.value != "jax":
         raise UnienvSimError(f"mjx: {key!r} is only verified for JAX derived data")
@@ -37,6 +37,85 @@ def derived_data(data, key):
 def data_field(data, key):
     """Read a public field or a pinned derived value used by JAX checkpoints."""
     return getattr(data, key) if key in type(data).__annotations__ else derived_data(data, key)
+
+
+# UPSTREAM(asset_parity.convex_cooker_nonfinite_normals)
+def put_checked_model(host, device):
+    """Refuse invalid JAX-cooked convex normals even when no warning is emitted."""
+    import numpy as np
+    from mujoco import mjx
+    from ._jax import jax
+
+    model = mjx.put_model(host, device=device, impl="jax")
+    if not host.nmesh:
+        return model
+    try:
+        # ModelJAX mesh storage is a version-sensitive schema; reject changes
+        # in shape or layout rather than treating them as valid normals.
+        shapes = model._impl.mesh_convex
+        if len(shapes) != host.nmesh:
+            raise ValueError("mesh table does not address every authored mesh")
+        fields = ('face_normal', 'edge_face_normal')
+        normals = jax.device_get([tuple(getattr(shape, field) for field in fields)
+                                  if shape is not None else () for shape in shapes])
+        invalid = {}
+        for i, entry in enumerate(normals):
+            for field, values in zip(fields, entry):
+                if values.ndim < 2 or values.shape[-1] != 3:
+                    raise ValueError(f"unknown normal shape for {field}: {values.shape}")
+                count = int(np.count_nonzero(~np.isfinite(values).all(axis=-1)))
+                if count:
+                    invalid.setdefault(host.mesh(i).name, {})[field] = count
+    except (AttributeError, TypeError, ValueError) as exc:
+        raise ValueError(f"upstream MJX mesh cooker normals unavailable: {exc}") from exc
+    if invalid:
+        raise ValueError(f"non-finite normals in the upstream MJX mesh cooker: {invalid}; "
+                         "use native MuJoCo or supply a valid explicit collision mesh")
+    return model
+
+
+# UPSTREAM(physics.actuator_response.constraint_impedance)
+def audit_position_constraints(row_model, state):
+    """Read the loaded JAX constraint system at rest without a dynamics step."""
+    from ._jax import jax
+    from mujoco import mjx
+
+    fwd_position = getattr(mjx, "fwd_position", None)
+    if fwd_position is None:
+        return None
+
+    def position_rows(data, params):
+        model = row_model(data, params)
+        data = fwd_position(model, data)
+        return tuple(data_field(data, key) for key in (
+            "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
+
+    # Bounded by the caller before dispatch. No native mass or actuator
+    # Jacobian is returned: the predictor must use the canonical model.
+    return jax.jit(position_rows)(jax.tree.map(lambda a: a[0], state.data),
+                                  jax.tree.map(lambda a: a[0], state.parameters))
+
+
+def audit_active_contacts(data):
+    # MJX statically allocates potential contacts. A solver address alone
+    # does not make a slot active; an actual populated constraint row does.
+    import numpy as np
+    from mujoco import mjtConstraint
+    from ._jax import jax
+
+    try:
+        kind, jac = (data_field(data, key) for key in ('efc_type', 'efc_J'))
+    except (AttributeError, UnienvSimError):
+        return None
+    if jac.size > 1024**2:
+        return None
+    kinds, jacobian = jax.device_get((kind, jac))
+    if (jacobian.shape[:-2] != (1,) or kinds.shape not in (jacobian.shape[:-1], jacobian.shape[1:-1])
+            or not np.isfinite(jacobian).all()):
+        return None
+    first_contact = int(mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS)
+    mask = (kinds >= first_contact) & np.any(jacobian != 0, axis=-1)
+    return {'engine': 'mjx', 'active_contacts': int(np.count_nonzero(mask)), 'unit': 'constraint_rows'}
 
 
 def checkpoint_solver_fields(data, *, position=False, wrench=False, friction=True):

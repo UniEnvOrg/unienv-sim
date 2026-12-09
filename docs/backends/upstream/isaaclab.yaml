@@ -114,9 +114,61 @@
 - feature: asset_parity.cooked_collision_readback
   rung: refused
   fallback: Inspect authored collision data separately; it is not evidence about the cooked solver shapes.
-  reason: The documented and installed Isaac Sim 6.2 PhysX tensor view has no cooked hull or eligible-pair table. The independent review obtained cooked hulls and per-shape filter words through save_scene_to_repx, which invalidated live views. Disposable-stage RepX readback is deferred to the asset-import work; the eligible-pair table is still not exposed.
+  reason: The PhysX tensor view has no cooked hull or eligible-pair table. Kit's separate, terminal RepX audit observes cooked geometry but not the eligible-pair table.
   checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
   recheck_when: The tensor API exposes cooked geometry and per-pair filter state.
+  probe: null
+- feature: asset_parity.cooked_collision_pair_table
+  rung: refused
+  fallback: Compare cooked geometry and per-shape filter membership from a disposable RepX load; do not infer eligible pairs.
+  reason: >-
+    Kit 6.2 save_scene_to_repx serializes cooked PxConvexMesh vertices and per-shape SimulationFilterData.
+    Word1 was nonzero on shapes enrolled in the excluded-pair fixture, but neither the pair identities
+    nor the filter shader's decisions are serialized. Export can invalidate tensor views, so it is the
+    last native operation on an owned, disposable audit world. The non-terminal cooking query matches
+    RepX hull counts on Spot, but can return newly authored points before a physics tick; it is not a
+    guaranteed solver snapshot.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX exposes a non-destructive cooked scene and collision-pair query.
+  probe: null
+- feature: asset_parity.physx_convex_cooking
+  rung: approximated
+  fallback: Compare the loaded hull against the unchanged geometry tolerance. Record an out-of-gate approximation only for a matched, reduced hull whose canonical vertex or polygon count exceeds the documented GPU cap.
+  reason: >-
+    The GPU-compatible PhysX cooker caps each convex hull at 64 vertices and 64 polygons (see the
+    Isaac Sim 6.2 physics limitations at https://docs.isaacsim.omniverse.nvidia.com/6.2.0/physics/physics_resources.html).
+    Raising the USD hull vertex limit above 64 cannot bypass the GPU cap. Spot's body exports all 132 canonical
+    hull vertices but loads 34; volume is 0.0306894 m³ rather than 0.0337233 m³, and the sampled signed-distance
+    error is 14.6 mm against a 1 mm gate. This is not an unavailable observation. Native decomposition
+    (including a 1,000,000-voxel, 64-piece, 0.25%-error run) did not bring Spot, Panda hand, Flexiv link0,
+    or Aloha below 1 mm on the full-vertex coverage/excess probe. A live SDF at resolution 384 and a 5%
+    narrow band improved Spot's sampled surface residual to 0.58 mm, but its signed-distance residual
+    over the sampled volume was 1.57 mm (Aloha: 1.87 mm). Neither is enabled automatically.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The documented GPU per-hull face or vertex limit changes.
+  probe: null
+- feature: asset_parity.physx_thin_convex_cooking
+  rung: approximated
+  fallback: Retain the canonical mesh. In the parity report compare the actual cooked hull at the ordinary tolerances and report thickness inflation separately from the GPU hull complexity cap.
+  reason: >-
+    The Kit 6.2 cooker reports adjusting thin meshes for GPU-compatible convex contacts. On Google Robot,
+    link_base_1_14.stl has a 1.04 µm thickness on the canonical hull's minor axis and just 17 canonical
+    hull vertices. The native collider has six vertices, 0.702 mm thickness on that same axis, and a
+    volume of 3.74e-7 m³ rather than 1.17e-9 m³; sampled signed-distance error is 10.38 mm against
+    the 1 mm gate. Setting the public hull minThickness to zero did not
+    restore that source hull. Sharpa palm030/palm031 and two Seeed Rebot splinters also gained
+    0.61–0.70 mm along their canonical thin axis while remaining near their authored footprints.
+    The audit requires that measured signature in the actual matched shape; it does not assign
+    the cause to unmatched or shrinking hulls.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: The Kit convex cooker can preserve near-planar GPU collision meshes without inflation.
+  probe: null
+- feature: asset_parity.repx_extension_geometry
+  rung: refused
+  fallback: Compare the shape count and filter words, and leave geometry unavailable only for the affected records.
+  reason: Kit 6.2 emitted shape paths, poses and SimulationFilterData but no Geometry node for 24 ANYmal B colliders, while serializing its standard box and sphere shapes normally. A missing geometry node is not a measured match.
+  checked_with: {isaacsim: '6.2.0.0'}
+  recheck_when: RepX serializes extension geometry and its parameters.
   probe: null
 - feature: performance.usd_frame_view_pose_writes
   rung: exact
@@ -125,6 +177,24 @@
   checked_with: {isaaclab: '3.0.0'}
   recheck_when: The optimization in https://github.com/realquantumcookie/IsaacLab/tree/perf/reuse-validated-usd-xform-attributes is integrated or the USD pose writer changes.
   probe: test_visual_xform_cache.py::test_split_visual_pose_writes_match_cpu_reference_and_repair_order
+- feature: asset_parity.floating_articulation_root
+  rung: exact
+  fallback: On generated portable USD, author ArticulationRootAPI on the canonical root rigid body, not the enclosing container.
+  reason: >-
+    A container-level tag lets PhysX choose a central actor as the floating articulation root. Spot Arm chose
+    an arm link and Tiago chose an upper arm link; writing the requested root pose moved the whole canonical tree.
+    Putting the API on the authored root actor cleared the 147 and 184 position/orientation mismatches respectively,
+    across four randomized configurations without changing the FK tolerance. This does not retag supplied native USD.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX deterministically preserves the authored root actor from a container-level articulation tag.
+  probe: null
+- feature: asset_parity.fixed_root_zero_inertia
+  rung: refused
+  fallback: Record the observed tensor as unavailable for equivalence; author a positive tensor to check exact agreement.
+  reason: USD MassAPI ignores an all-zero diagonal. The fixed Lite6 base measured (0.00530073, 0.00570438, 0.00389759) kg m² rather than zero, with no independent portable oracle for the replacement tensor.
+  checked_with: {isaaclab: '3.0.0', isaacsim: '6.2.0.0'}
+  recheck_when: PhysX exposes the native computed-inertia construction or the USD MassAPI semantics change.
+  probe: null
 
 - feature: deformable.physx_clone
   rung: exact

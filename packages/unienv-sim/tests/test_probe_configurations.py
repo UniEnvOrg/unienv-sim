@@ -56,6 +56,26 @@ def test_loaded_probe_skips_contact_and_uses_a_deterministic_fallback(contact_ar
     assert reports[0]['checks']['actuator_response'] == {'passed': 1}
 
 
+def test_loaded_probe_vetoes_native_same_pose_contact_without_stepped_readback(contact_arm, monkeypatch):
+    from unienv_sim.assets import loaded_parity
+
+    observe = loaded_parity.contact_evidence
+    observed = 0
+
+    def native(*args):
+        nonlocal observed
+        observed += 1
+        return {'active_pairs': 1, 'deepest': [{'geoms': ['variant_a', 'variant_b']}]} if observed == 1 else observe(*args)
+
+    monkeypatch.setattr(loaded_parity, 'contact_evidence', native)
+    monkeypatch.setattr(loaded_parity, 'stepped_contact_evidence', lambda *_: None)
+    report = run_loaded(contact_arm(.2), 'mujoco', device='cpu', seed=7, samples=1)
+    evidence = report['evidence']['actuator_probe_sampling']
+    assert evidence['native_rejections'] == 1
+    assert any(trial.get('native', {}).get('active_pairs') == 1 for trial in evidence['trials'])
+    assert evidence['selected']['native']['active_pairs'] == 0
+
+
 def test_loaded_probe_exhaustion_is_coverage_not_a_pass(contact_arm):
     report = run_loaded(contact_arm(.005), 'mujoco', device='cpu', seed=7, samples=1)
     evidence = report['evidence']
@@ -177,6 +197,7 @@ def test_canonical_collision_reference_preserves_both_coupled_slide_coordinates(
     assert collision(np.array([[0., 0.]]))['active_pairs'] == 1
     assert collision(np.array([[-.1, -.1]]))['active_pairs'] == 0
     assert asset.ir.couplings == (JointCoupling('b', 'a'),) and len(asset.ir.actuators) == 1
+
 
 
 @pytest.mark.parametrize('approximation', ('boundingSphere', 'convexHull'))
@@ -329,3 +350,107 @@ def PhysicsCollisionGroup "Group" (prepend apiSchemas = ["CollectionAPI:collider
     part._imports[part._canonical] = replace(source, loss=replace(source.loss, entries=(replace(loss, collision_exact=None),)))
     with pytest.raises(ProbeUnavailable, match='usd_collision_group'):
         CanonicalContacts(assembly, assembly.ir)
+
+
+def test_diagnostic_wrapper_pin_only_clears_floors(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets._probe_configurations import (
+        CanonicalContacts, FLOOR_CLEARANCE_M, FLOOR_DROP_M, pinned_surrogate,
+    )
+
+    path = tmp_path / 'scene.xml'
+    path.write_text('''<mujoco model="grounded">
+      <compiler angle="radian"/>
+      <worldbody><geom name="floor" type="plane" size="1 1 .01"/>
+        <geom name="obstacle" type="box" size=".01 .01 .01" pos=".15 0 .06"/>
+        <body name="base" pos="0 0 .06"><freejoint name="floating"/>
+          <geom name="base_geom" type="sphere" size=".06"/>
+          <body name="tip" pos=".15 0 0"><joint name="z" type="slide" range="-.12 .12"/>
+            <geom name="finger" size=".005"/></body>
+        </body>
+      </worldbody><actuator><position name="servo" joint="z" kp="1"/></actuator>
+    </mujoco>''')
+    asset = Asset.load(path)
+    reference, floors = pinned_surrogate(asset.ir)
+    ir = reference.with_pinned_scene_base()
+    assert floors == ('floor',) and asset.ir.scene_base == 'floating' and ir.scene_base is None
+    original, obstacle = asset.ir.links[0].collisions
+    lowered, unchanged = ir.links[0].collisions
+    assert unchanged == obstacle
+    assert lowered.origin.position[2] == original.origin.position[2] - FLOOR_DROP_M
+    pinned = Asset(ir)
+    screen = CanonicalContacts(pinned, ir, floors=floors, reference_ir=reference)
+    assert any('obstacle' in geom for geom in screen(np.array([[0.]]))['deepest'][0]['geoms'])
+    assert screen(np.array([[.03]]))['active_pairs'] == 0
+    q = np.array([[.005 - .06 - FLOOR_DROP_M + FLOOR_CLEARANCE_M / 2]])
+    assert CanonicalContacts(pinned, ir, reference_ir=reference)(q)['active_pairs'] == 0
+    hit, = screen(q)['deepest']
+    assert any('finger' in geom for geom in hit['geoms'])
+    assert hit['distance_m'] == pytest.approx(-FLOOR_CLEARANCE_M / 2)
+
+
+def test_usd_preserves_a_marked_free_scene_wrapper(tmp_path):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr')
+    path = tmp_path / 'scene.xml'
+    path.write_text('''<mujoco model="scene"><worldbody>
+      <geom name="ground" type="plane" size="1 1 .01"/>
+      <geom name="curb" type="box" size=".05 .05 .05" pos=".5 0 .05"/>
+      <body name="base" pos="0 0 .1"><freejoint name="floating"/>
+        <geom type="sphere" size=".03"/>
+        <body name="tip" pos="0 0 .1"><joint name="slide" type="slide"/><geom size=".03"/></body>
+      </body>
+    </worldbody></mujoco>''')
+    original = Asset.load(path)
+    assert original.ir.scene_base == 'floating'
+    realized = Asset.load(original.export('usd', tmp_path / 'converted', role='physics').path)
+    assert realized.ir.scene_base == 'floating'
+    assert realized.ir.scene_base_joint.parent == realized.ir.root == original.ir.root
+    assert realized.ir.scene_base_joint.child == 'base'
+    assert realized.ir.mobile_links == original.ir.mobile_links
+    assert realized.ir.links[0].inertial is None  # The anchor's curb has volume, but is not a rigid body.
+    assert type(realized.ir.links[0].collisions[0].geometry).__name__ == 'Plane'
+    assert not any(d.code == 'USD_FREE_BASE' for d in realized.diagnostics)
+
+
+def test_unmarked_scene_base_keeps_legacy_recording_fingerprint():
+    from dataclasses import replace
+
+    from unienv_sim.assets import Box, CollisionGeom
+    from unienv_sim.assets._resources import fingerprint
+
+    ir = AssetIR('example', 'world', (Link('world'), Link('base', collisions=(CollisionGeom('shell', Box((1., 2., 3.))),))),
+                 (Joint('floating', 'floating', 'world', 'base'),))
+    legacy = ir.to_dict()
+    assert 'scene_base' not in legacy
+    assert AssetIR.from_dict(legacy) == ir
+    # Recorded with main before scene_base was added to the schema.
+    assert fingerprint(ir) == '8a01aaf58c037488a656b05ef089c504e0dfa681410c7b5b4bbe470808c9a585'
+
+    marked = replace(ir, scene_base='floating')
+    assert marked.to_dict()['scene_base'] == 'floating'
+    assert AssetIR.from_dict(marked.to_dict()) == marked
+    assert fingerprint(marked) != fingerprint(ir)
+    assert marked.content_hash() != ir.content_hash()
+
+
+@pytest.mark.parametrize('floor', [False, True])
+def test_source_clock_survives_pinned_probe_paths(tmp_path, floor):
+    pytest.importorskip('mujoco')
+    from unienv_sim import HostConfig
+
+    path = _floating_slide(tmp_path / 'pin.xml', floor=floor)
+    path.write_text(path.read_text().replace('<worldbody>', '<option timestep=".004"/><worldbody>'))
+    report = run_loaded(Asset.load(path), 'mujoco', device='cpu', samples=1, host=HostConfig())
+    timing = report['evidence']['timestep']
+    assert timing['timestep_s'] == timing['native_subtimestep_s'] == .004, report['items']
+    assert timing['control_dt_s'] == .012
+    if floor:
+        _assert_unpinned(report)
+        surrogate = report['evidence']['actuator_surrogate']
+        assert surrogate['evidence_only']
+        assert surrogate['evidence']['timestep'] == timing
+    else:
+        pin = report['evidence']['actuator_probe_pin']
+        assert pin['source_match'] and pin['native_subtimestep_s'] == .004, report['items']
+        assert 'physics_timestep' not in report['checks']

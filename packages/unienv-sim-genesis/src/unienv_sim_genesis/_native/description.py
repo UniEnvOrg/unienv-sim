@@ -7,7 +7,7 @@ import genesis as gs
 import numpy as np
 
 from genesis.utils import geom as gu
-from unienv_sim.assets.ir import Plane
+from unienv_sim.assets.ir import Mesh, Plane
 from unienv_sim.state.kinematics import planar_axes
 
 from .._upstream import add_rigid_description
@@ -24,6 +24,7 @@ class DescriptionPatch:
     replacements: dict
     settings: dict
     sampled_friction: tuple | set
+    hulls: frozenset[tuple[str, str]]
     substep_dt: float
 
 
@@ -116,13 +117,27 @@ def add_rigid(scene, morph, name, ir, sampled_friction=(), compensation=0.):
     excluded = _exclusions(ir)
     sampled_links = {target.rsplit("/", 1)[0] for target in sampled_friction}
     authored = {link.name: link.collisions for link in ir.links}
+    # MJCF collides against the convex hull of a mesh. Preserve that shape
+    # rather than letting the native cooker decompose or decimate it.
+    mjcf_source = ir.provenance is not None and ir.provenance.source_format == "mjcf"
+    hulls = frozenset((link, geom.name) for link, geoms in authored.items() for geom in geoms
+                      if isinstance(geom.geometry, Mesh) and (geom.mesh_approximation == "convex_hull"
+                          or (mjcf_source and geom.mesh_approximation is None)))
     settings = {link: geoms for link, geoms in authored.items() if link in sampled_links or any(
         geom.contact.friction is not None or geom.contact.restitution is not None or geom.contact.backends.get("genesis")
-        or isinstance(geom.geometry, Plane) for geom in geoms)}
+        or isinstance(geom.geometry, Plane) or (link, geom.name) in hulls for geom in geoms)}
     planes = [(link, geom) for link, geoms in settings.items() for geom in geoms if isinstance(geom.geometry, Plane)]
-    if planes and (not morph.fixed or len(ir.links) != 1 or ir.joints):
-        raise ValueError(f"Genesis {name}: an analytic plane requires a standalone fixed link")
+    # An infinite plane is valid on the anchored root or a welded descendant,
+    # even when another branch of the same scene wrapper has a free joint.
+    anchored = {ir.root} if morph.fixed else set()
+    for _ in ir.links:
+        added = {j.child for j in ir.joints if j.type == "fixed" and j.parent in anchored} - anchored
+        if not added:
+            break
+        anchored.update(added)
+    if any(link not in anchored for link, _ in planes):
+        raise ValueError(f"Genesis {name}: an analytic plane requires an immovable link")
 
     patch = DescriptionPatch(ir.root, name, alias, joints, special, replacements, settings,
-                             sampled_friction, scene.options.sim.dt / scene.options.sim.substeps)
+                             sampled_friction, hulls, scene.options.sim.dt / scene.options.sim.substeps)
     return add_rigid_description(scene, morph, patch, ir, excluded, compensation), native_names

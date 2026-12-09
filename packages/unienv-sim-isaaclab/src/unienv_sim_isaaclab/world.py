@@ -92,6 +92,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._scaled_handles = []
         self._composed_usd = {}
         self._restitution = {}
+        self._collider_paths = {}
         self._replicated_groups = {}
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
@@ -326,6 +327,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._scaled_handles = []
         self._composed_usd = {}
         self._restitution = {}
+        self._collider_paths = {}
         self._replicated_groups = {}
         self._splats = {}
         self._splat_poses = {}
@@ -355,6 +357,10 @@ class IsaacWorld(SimWorld, Renderer):
         path, regex = f"{_ENV0}/Entity{index}", f"{_REGEX}/Entity{index}"
         poses = values.get("base_pose", values.get("pose"))
         fixed = spec.fixed_base if isinstance(spec, RobotSpec) else spec.fixed
+        base = ir.scene_base_joint
+        native_root = base.child if base is not None else ir.root
+        if base is not None and not np.allclose(poses, poses[:1], rtol=0., atol=1e-7):
+            raise ValueError("An anchored Isaac scene wrapper needs the same local placement in every clone")
         batched_kit = self.uses_kit and self.batch_size > 1
         resolved = None
         if handle.composition is not None:
@@ -364,19 +370,20 @@ class IsaacWorld(SimWorld, Renderer):
             if key not in self._composed_usd:
                 self._composed_usd[key] = composed_stage(handle, consumer=self.backend_name, newton=self.uses_newton)
             resolved = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
-        links, joints, mapped_restitution, mapped_groups, empty_frames = spawn_physics(
+        links, joints, mapped_restitution, mapped_groups, empty_frames, collider_paths = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
             overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved,
             disable_gravity=spec.disable_gravity)
+        self._collider_paths[name] = collider_paths
         self._restitution[name] = mapped_restitution, "restitution" in values
         if mapped_groups:
             self._replicated_groups[name] = mapped_groups
         articulated = bool(joints)
         if visual is not None and self._cameras.configs:
             destinations = links
-            if fixed and not articulated:
+            if fixed and not articulated and base is None:
                 prim = links[ir.root]
                 if self.uses_kit:
                     # Kit's renderer does not see a kinematic teleport until
@@ -408,15 +415,17 @@ class IsaacWorld(SimWorld, Renderer):
         # Newton consumes the actuator-config field directly. PhysX uses
         # the absolute tensor friction channels when the simulation binds.
         friction = {joints[j.name]: j.friction for j in scalar if j.friction} if self.uses_newton else {}
+        if base is not None:
+            regex = str(links[native_root].GetPath()).replace(_ENV0, _REGEX, 1)
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
                                init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators={
                    "drives": ImplicitActuatorCfg(joint_names_expr=[".*"], stiffness=None, damping=None,
                                                  armature=armature or None, friction=friction or None),
                }) if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
-        bodies = {key: (p if articulated else links[ir.root]).GetName() for key, p in links.items()}
+        bodies = {key: (p if articulated else links[native_root]).GetName() for key, p in links.items()}
         self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames)
-        sensor_links = links if articulated else {ir.root: links[ir.root]}
+        sensor_links = (links if articulated or base is not None else {ir.root: links[ir.root]})
         self._sensor_paths[name] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
 
     def native_entry(self, entity):
@@ -449,7 +458,7 @@ class IsaacWorld(SimWorld, Renderer):
         bind = self._rigids[entity]
         col = bind.index.body_names.index(link)
         pose = self.body_poses(entity)[:, col]
-        if bind.fixed and not bind.joints:
+        if bind.index.native_body_ids[col] < 0 or (bind.fixed and not bind.joints and not bind.scene_base):
             zero = self._zeros(self.batch_size, 3)
             return pose, zero, zero
         twist = bind.native.data.body_link_vel_w.torch[:, bind.index.native_body_ids[col]]
@@ -459,7 +468,14 @@ class IsaacWorld(SimWorld, Renderer):
         from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
         from isaaclab.utils import instantiate
 
-        cfgs = [e.cfg for e in self._entries.values()] + list(self._mirror.configs.values()) + list(self._splats.values())
+        from dataclasses import replace
+
+        # Newton imports only the declared clone source subtrees. The tensor
+        # view for a scene wrapper selects the mobile base, but cloning must
+        # import its enclosing prototype to keep scenery, joints and filters.
+        cfgs = [replace(e.cfg, prim_path=e.cfg.prim_path.split('/Asset/', 1)[0])
+                if e.ir.scene_base and self.uses_newton else e.cfg for e in self._entries.values()]
+        cfgs += list(self._mirror.configs.values()) + list(self._splats.values())
         if self.uses_newton:
             from ._cable import author_cable_attachments
 

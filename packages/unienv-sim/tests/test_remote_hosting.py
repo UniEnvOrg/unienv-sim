@@ -722,6 +722,7 @@ def test_docker_gpu_command_and_owned_cleanup(monkeypatch, tmp_path):
     session = launch.Session.__new__(launch.Session)
     session.config = HostConfig(docker="smoke:local", gpus="device=0")
     session.client = None
+    session._disposable_asset_audit = False
     try:
         session._launch(SimpleNamespace(name="test-renderer", hosting=Hosting(
             docker_gpu_env={"NVIDIA_DRIVER_CAPABILITIES": "compute,utility,graphics"})))
@@ -840,15 +841,15 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     assert proc.returncode == 0
 
 
-@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 21])
+@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 20, 21, 23])
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert WIRE_VERSION == 20
-    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 20'):
+    assert WIRE_VERSION == 22
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 22'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None
 

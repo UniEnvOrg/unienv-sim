@@ -2115,3 +2115,36 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
     project.stage()
     report, = project.verify()
     assert report['ok'], report['gates']
+
+
+@pytest.mark.parametrize('fault', [None, 'missing_cooked_counts', 'wrong_marker', 'filter_failure',
+                                   'approximated_geometry', 'missing_geometry', 'stage_pair_failure'])
+def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault):
+    project.author()
+    kit = next(row for row in project.rows if row['backend'] == 'isaaclab')
+    item = dict(check='collision_filter', status='unavailable', cause='coverage',
+                detail='RepX contains per-shape filter data, not the eligible pair table',
+                ledger_key='asset_parity.cooked_collision_pair_table')
+    checks = {'native_build': {'passed': 1}, 'collision_geometry.count': {'passed': 1},
+              'collision_filter.shape_pair_membership': {'passed': 1}}
+    kit.update(status='incomplete', items=[item], checks=checks)
+    if fault == 'stage_pair_failure':
+        checks['collision_filter.stage_declarations'] = {'failed': 1}
+        kit['items'].append(dict(check='collision_filter.stage_declarations', status='failed', cause='unexplained'))
+    if fault == 'missing_cooked_counts':
+        del checks['collision_geometry.count']
+    elif fault == 'wrong_marker':
+        item['ledger_key'] = 'asset_parity.cooked_collision_readback'
+    elif fault == 'filter_failure':
+        checks['collision_filter.shape_pair_membership']['failed'] = 1
+    elif fault == 'approximated_geometry':
+        checks['collision_geometry.volume'] = {'approximated': 1}
+        kit['items'].append(dict(check='collision_geometry.volume', status='approximated', cause='physx_gpu_hull_cap'))
+    elif fault == 'missing_geometry':
+        kit['items'].append(dict(check='collision_geometry', status='unavailable', cause='coverage',
+                                 detail='RepX contains this shape and its filter data but no solver geometry'))
+    project.stage()
+    report, = project.verify()
+    assert report['ok'] is (fault is None), report['gates']['G7']
+    assert report['parity']['isaaclab']['status'] == 'incomplete'
+    assert report['parity']['isaaclab']['admissible'] is (fault is None)

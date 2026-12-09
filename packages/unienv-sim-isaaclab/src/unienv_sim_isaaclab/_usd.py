@@ -307,6 +307,9 @@ def _weld_colliders(stage, root, links, prims):
         op.Set(local)
         xf.SetXformOpOrder([op])
         UsdPhysics.CollisionAPI.Apply(target)
+        # Retain source identity for terminal loaded-collision audits; the
+        # RepX snapshot still supplies the actual cooked shape and transform.
+        target.SetCustomDataByKey("unienvSimWeldSource", str(source.GetPath()))
         source.RemoveAPI(UsdPhysics.CollisionAPI)
         UsdGeom.Imageable(source).MakeInvisible()
         UsdGeom.Imageable(target).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)
@@ -448,12 +451,30 @@ def _disable_native_colliders(asset, root, handle, consumer):
                f"{consumer}: cannot disable native USD collider {key!r} on the working stage")
 
 
+def source_collider_paths(ir, source_root):
+    """USD readback identities relative to the prim we will instantiate."""
+    paths = []
+    for link in ir.links:
+        for collider in link.collisions:
+            authored = collider.source.element_path if collider.source else None
+            if not authored or not Sdf.Path.IsValidPathString(authored):
+                continue
+            path = Sdf.Path(authored)
+            if path.IsPrimPath() and path.HasPrefix(source_root):
+                paths.append((path.MakeRelativePath(source_root), (link.name, collider.name)))
+    return tuple(paths)
+
+
 def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, consumer):
     # Core's USD exporter also reaches into compute backend initialization.
     # Keep that dependency off the stage-reader/preflight import path.
     from unienv_sim.assets.exporters.usd import transform
 
-    source, asset = resolved if resolved is not None else open_asset(handle)
+    if resolved is None:
+        source, asset = open_asset(handle)
+        paths = source_collider_paths(handle.ir, asset.GetDefaultPrim().GetPath()) if handle.native else ()
+    else:
+        source, asset, paths = resolved
     if newton and handle.supplied and resolved is None:
         validate_newton_usd(source, asset)
     prim = UsdGeom.Xform.Define(stage, base).GetPrim()
@@ -463,7 +484,7 @@ def _prepare_asset_prim(stage, base, handle, pose, newton, resolved=None, *, con
     if handle.native and disables_colliders(handle.overrides):
         _disable_native_colliders(asset, root, handle, consumer)
     links = find_links(stage, root, handle)
-    return source, root, links
+    return tuple((root.GetPath().AppendPath(path), key) for path, key in paths), root, links
 
 
 def _newton_restitution(prims):
@@ -499,7 +520,7 @@ def _tune_newton_colliders(prims):
             p.CreateAttribute("newton:maxHullVertices", Sdf.ValueTypeNames.Int).Set(len(points))
 
 
-def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, ovphysx=False):
+def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, *, explicit_root=False, ovphysx=False):
     fixed_joints = [UsdPhysics.FixedJoint(p) for p in prims if p.IsA(UsdPhysics.FixedJoint)
                     and not UsdPhysics.Joint(p).GetBody0Rel().GetTargets()]
     for p in roots:
@@ -514,7 +535,9 @@ def _author_articulation(stage, base, root, canonical_root, roots, prims, pose, 
         set_joint(anchor, None, canonical_root.GetPath(), Pose(tuple(pose[:3]), tuple(pose[3:])), Pose(), collision=False)
         UsdPhysics.ArticulationRootAPI.Apply(stage.GetPrimAtPath(base) if ovphysx else anchor.GetPrim())
     else:
-        UsdPhysics.ArticulationRootAPI.Apply(root)
+        # A container tag leaves PhysX free to choose a central link as
+        # its floating root. Bind the canonical root actor for portable USD.
+        UsdPhysics.ArticulationRootAPI.Apply(canonical_root if explicit_root else root)
 
 
 def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
@@ -555,7 +578,7 @@ def _author_drives(stage, root, prims, handle, newton, overrides, consumer):
             drive.CreateTargetVelocityAttr(0.)
             # Do not apply an actuator effort cap to a passive spring.
             drive.CreateMaxForceAttr(math.inf if spring else bound(a.effort_limit if a else None, getattr(j.limits, "effort", None)))
-    if set(joints) != {j.name for j in handle.ir.movable_joints}:
+    if set(joints) != {j.name for j in handle.ir.movable_joints if j.name != handle.ir.scene_base}:
         raise ValueError(f"Unable to resolve USD joint names for {handle.ir.name!r}: {joints}")
     _couplings(handle.ir, joint_prims, consumer, newton=newton)
     if newton:
@@ -603,6 +626,52 @@ def _restore_plane_geometry(stage, links, handle):
                 plane.CreateWidthAttr(float(w))
                 plane.CreateLengthAttr(float(h))
                 collider.RemoveAPI(UsdPhysics.MeshCollisionAPI)
+
+
+def _static_articulation_planes(stage, base, ir, links, prims):
+    """Newton attaches analytic planes only to static frames, even on a fixed articulation."""
+    anchored = {ir.root}
+    for joint in ir.joints:
+        if joint.type == 'fixed' and joint.parent in anchored:
+            anchored.add(joint.child)
+    cache = UsdGeom.XformCache()
+    scope_path = Sdf.Path(base + '/StaticColliders')
+    moves, owners = {}, {}
+    for link in sorted(anchored):
+        for source in Usd.PrimRange(links[link]):
+            if not source.IsA(UsdGeom.Plane) or not source.HasAPI(UsdPhysics.CollisionAPI):
+                continue
+            if not moves:
+                UsdGeom.Xform.Define(stage, scope_path)
+            path = scope_path.AppendChild(f'Plane{len(moves)}')
+            dest = stage.DefinePrim(path, 'Plane')
+            dest.GetReferences().AddInternalReference(source.GetPath())
+            xf = UsdGeom.Xformable(dest)
+            matrix = cache.GetLocalToWorldTransform(source) * cache.GetLocalToWorldTransform(stage.GetPrimAtPath(scope_path)).GetInverse()
+            op = xf.AddTransformOp(opSuffix='staticPlane')
+            op.Set(matrix)
+            xf.SetXformOpOrder([op])
+            UsdPhysics.CollisionAPI.Apply(dest)
+            source.RemoveAPI(UsdPhysics.CollisionAPI)
+            moves[source.GetPath()] = path
+            owners[source.GetPath()] = links[link].GetPath()
+    if not moves:
+        return
+    for prim in (*prims, *(stage.GetPrimAtPath(path) for path in moves.values())):
+        if prim.HasAPI(UsdPhysics.FilteredPairsAPI):
+            rel = UsdPhysics.FilteredPairsAPI(prim).GetFilteredPairsRel()
+            targets = rel.GetTargets()
+            moved = [dest for src, dest in moves.items() if owners[src] in targets]
+            rel.SetTargets(sorted({*(moves.get(path, path) for path in targets), *moved}))
+    for source_path, dest_path in moves.items():
+        dest = stage.GetPrimAtPath(dest_path)
+        owner = stage.GetPrimAtPath(owners[source_path])
+        if owner.HasAPI(UsdPhysics.FilteredPairsAPI):
+            target = UsdPhysics.FilteredPairsAPI.Apply(dest).CreateFilteredPairsRel()
+            paths = UsdPhysics.FilteredPairsAPI(owner).GetFilteredPairsRel().GetTargets()
+            target.SetTargets(sorted(set(target.GetTargets()).union(paths) - {dest_path}))
+        # Audit lineage only: the geometric data still come from Newton.
+        dest.SetCustomDataByKey('unienvSimStaticOwner', str(owner.GetPath()))
 
 
 def _hide_physics_visuals(prims):
@@ -677,9 +746,11 @@ def _author_frame_inertia(ir, links):
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
                   replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
-    _, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
-    canonical_root = links[handle.ir.root]
-    articulated = bool(handle.ir.movable_joints)
+    collider_paths, root, links = _prepare_asset_prim(stage, base, handle, pose, newton, resolved, consumer=consumer)
+    ir = handle.ir
+    scene_base = ir.scene_base_joint
+    canonical_root = links[scene_base.child if scene_base else ir.root]
+    articulated = any(j is not scene_base for j in ir.movable_joints)
     prims = list(Usd.PrimRange(root))
     if newton and (not handle.native or resolved is not None):
         _tune_newton_colliders(prims)
@@ -703,14 +774,20 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                 from unienv_sim.assets.composition import CompositionMismatch
 
                 raise CompositionMismatch(f"{consumer}: {handle.ir.name!r}: {'; '.join(differences)}")
-        _author_articulation(stage, base, root, canonical_root, roots, prims, pose, fixed, ovphysx=consumer == "ovphysx")
+        _author_articulation(stage, base, root, canonical_root, roots, prims, pose,
+                             fixed and scene_base is None,
+                             explicit_root=scene_base is not None or (consumer == 'isaaclab' and not handle.native),
+                             ovphysx=consumer == "ovphysx")
         joints = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
     else:
-        _finalize_rigid(canonical_root, links, roots, fixed)
+        mobile_links = {name: links[name] for name in ir.mobile_links} if scene_base else links
+        _finalize_rigid(canonical_root, mobile_links, roots, fixed and scene_base is None)
         joints = {}
     mapped = tuple(_newton_restitution(prims)) if newton else ()
     _restore_plane_geometry(stage, links, handle)
-    if fixed and not articulated:
+    if newton and fixed and articulated and scene_base is None:
+        _static_articulation_planes(stage, base, ir, links, prims)
+    if fixed and not articulated and scene_base is None:
         _weld_colliders(stage, canonical_root, links, prims)
         if len(links) > 1 and not handle.native:
             _author_welded_mass(canonical_root, handle.ir)
@@ -720,7 +797,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
     groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    return links, joints, mapped, groups, empty_frames
+    return links, joints, mapped, groups, empty_frames, collider_paths
 
 
 def _copy_material_binding(stage, file, source, target):

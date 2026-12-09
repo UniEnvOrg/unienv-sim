@@ -334,6 +334,24 @@ class Provenance:
     mesh: Optional[MeshImport] = None
 
 
+def find_scene_base(root, links, joints):
+    """Return the unique free root joint of an otherwise anchored scene tree."""
+    if any(link.name == root and link.inertial is not None for link in links):
+        return None
+    free = [joint for joint in joints if joint.type == 'floating']
+    if len(free) != 1 or free[0].parent != root:
+        return None
+    base, = free
+    moving = {base.child}
+    # Canonical joints are in parent-before-child order.
+    for joint in joints:
+        if joint.parent in moving:
+            moving.add(joint.child)
+        elif joint is not base and joint.type != 'fixed':
+            return None
+    return base, frozenset(moving)
+
+
 @dataclass(frozen=True)
 class AssetIR:
     """One robot or object. ``root`` is the root link; ``links`` / ``joints`` are in canonical order."""
@@ -353,6 +371,37 @@ class AssetIR:
     #: Authored named positions of scalar joints, in canonical coordinates.
     keyframes: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
     default_keyframe: Optional[str] = None
+    #: Free placement of a mobile subtree inside an otherwise anchored scene.
+    scene_base: Optional[str] = None
+
+    @property
+    def scene_base_joint(self) -> Optional[Joint]:
+        return next((j for j in self.joints if j.name == self.scene_base), None) if self.scene_base is not None else None
+
+    @property
+    def mobile_links(self) -> frozenset[str]:
+        if self.scene_base is None:
+            return frozenset(link.name for link in self.links)
+        scene = find_scene_base(self.root, self.links, self.joints)
+        if scene is None or scene[0].name != self.scene_base:
+            raise ValueError(f"Invalid scene base {self.scene_base!r} for {self.name!r}")
+        return scene[1]
+
+    @property
+    def anchored_links(self) -> frozenset[str]:
+        return frozenset(link.name for link in self.links) - self.mobile_links
+
+    def with_pinned_scene_base(self) -> "AssetIR":
+        """Audit fixture: keep all reference frames but replace free motion by a weld."""
+        from dataclasses import replace
+
+        from ._resources import replace_ir
+
+        base = self.scene_base_joint
+        if base is None:
+            return self
+        return replace_ir(self, scene_base=None,
+                          joints=tuple(replace(j, type='fixed') if j is base else j for j in self.joints))
 
     @property
     def movable_joints(self) -> Tuple[Joint, ...]:
@@ -390,6 +439,8 @@ class AssetIR:
                         continue  # keep canonical hashes when neither optional limit is authored
                     if f.name in ("solver_parameters", "tendon") and item is None:
                         continue  # maintain old hashes for equalities without tuning
+                    if isinstance(value, AssetIR) and f.name == "scene_base" and item is None:
+                        continue  # preserve the unmarked asset's hash
                     if item and (
                         (isinstance(value, Mesh) and f.name == "path")
                         or (isinstance(value, PBRMaterial) and f.name.endswith("_texture"))
@@ -427,6 +478,9 @@ class AssetIR:
             data.pop("keyframes")
         if self.default_keyframe is None:
             data.pop("default_keyframe")
+        if self.scene_base is None:
+            # Recorded episodes fingerprint the serialized IR, not content_hash().
+            data.pop("scene_base")
         return data
 
     @classmethod

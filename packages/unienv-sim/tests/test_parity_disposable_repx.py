@@ -1,0 +1,299 @@
+"""RepX is terminal to the actual host, not merely its current world lease."""
+import json
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from unienv_sim.assets import _parity_runner as runner
+
+
+@pytest.mark.parametrize('needs_surrogate', [True, False])
+def test_repx_supervisor_uses_fresh_host_and_preserves_original_report(tmp_path, monkeypatch, needs_surrogate):
+    from unienv_sim import plugins
+    from unienv_sim.remote import launch
+
+    events = []
+    live = set()
+
+    class Host:
+        def __init__(self, spec, config, *, kill_on_owner_exit, disposable_asset_audit):
+            assert kill_on_owner_exit and not live
+            self.address = f'host-{len(events)}'
+            live.add(self.address)
+            events.append(('open', self.address, disposable_asset_audit))
+
+        def close(self):
+            live.remove(self.address)
+            events.append(('close', self.address))
+
+    monkeypatch.setattr(plugins, 'get_backend', lambda name: SimpleNamespace(name=name))
+    monkeypatch.setattr(launch, 'Session', Host)
+
+    def worker(command, log, timeout):
+        cfg = json.loads(Path(command[-2]).read_text())
+        address = cfg['address']
+        assert live == {address}
+        assert 0 < timeout <= 60
+        events.append(('worker', address, cfg['surrogate_only']))
+        if cfg['surrogate_only']:
+            assert not cfg['disposable'] and not cfg.get('defer_surrogate')
+            report = {'status': 'passed', 'items': [], 'checks': {'actuator_response': {'passed': 1}}}
+        else:
+            assert cfg['disposable'] and cfg['defer_surrogate']
+            report = {'status': 'incomplete', 'items': [{'status': 'unavailable', 'cause': 'coverage'}],
+                      'checks': {'actuator_response': {'unavailable': 1}}, '_request_surrogate': needs_surrogate}
+        Path(command[-1]).write_text(json.dumps({**report, 'backend': cfg['backend'], 'source': cfg['path']}))
+
+    monkeypatch.setattr(runner, '_run_process', worker)
+    report = runner._run_asset(tmp_path, {'path': 'original.xml', 'backend': 'isaaclab', 'timeout': 60}, 'kit')
+    stages = [('open', 'host-0', True), ('worker', 'host-0', False), ('close', 'host-0')]
+    if needs_surrogate:
+        stages += [('open', 'host-3', False), ('worker', 'host-3', True), ('close', 'host-3')]
+        assert report['evidence']['actuator_surrogate']['status'] == 'passed'
+        assert report['evidence']['actuator_surrogate']['evidence_only']
+    assert events == stages and not live
+    assert '_request_surrogate' not in report
+    assert report['status'] == 'incomplete' and report['checks']['actuator_response'] == {'unavailable': 1}
+
+
+@pytest.mark.parametrize('capture_fails', [False, True])
+def test_terminal_repx_consumes_the_host_across_client_reconnection(tmp_path, monkeypatch, capture_fails):
+    import sys
+    from concurrent.futures import ThreadPoolExecutor
+    from functools import partial
+    from queue import Empty
+    from time import monotonic
+
+    from unienv_interface.remote import RemoteClient, RemoteError, RemoteServer
+    from unienv_sim.remote.endpoint import DisposableAssetAudit, Endpoint, MainThread, _OPS
+
+    executor = MainThread()
+    opened, captured, closed = [], [], []
+
+    def open_world(endpoint):
+        opened.append(endpoint)
+        endpoint.obj = SimpleNamespace(close=lambda: closed.append(True))
+        endpoint.lease = 'lease'
+        endpoint.roles = frozenset({'physics'})
+        return endpoint.lease
+
+    def capture(world, entity):
+        captured.append((world, entity))
+        if capture_fails:
+            raise RuntimeError('native capture failed')
+        return {'captured': True}
+
+    monkeypatch.setitem(_OPS, 'open', _OPS['open']._replace(handler=open_world))
+    monkeypatch.setitem(sys.modules, 'unienv_sim_isaaclab._repx', SimpleNamespace(snapshot_disposable_kit_world=capture))
+    spec = SimpleNamespace(name='isaaclab')
+    audit = DisposableAssetAudit()
+    server = RemoteServer()
+    server.register_factory(spec.name, partial(audit.endpoint, Endpoint, spec, executor), release_after=0)
+    address = server.listen(f'unix://{tmp_path}/sim')
+
+    def call(proxy, op, *args):
+        return proxy.transform(None, (op, args, {}))
+
+    def clients():
+        with RemoteClient.connect(address, timeout=3) as client:
+            proxy = client.transformation(spec.name)
+            assert call(proxy, 'open') == (True, 'lease')
+            if capture_fails:
+                with pytest.raises(RemoteError, match='native capture failed'):
+                    call(proxy, 'loaded_parity', 'lease', 'asset', 'terminal_repx')
+            else:
+                assert call(proxy, 'loaded_parity', 'lease', 'asset', 'terminal_repx') == {'captured': True}
+            with pytest.raises(RemoteError, match='consumed this host'):
+                call(proxy, 'open')
+            with pytest.raises(RemoteError, match='consumed this host'):
+                call(proxy, 'loaded_parity', 'lease', 'asset', 'terminal_repx')
+            call(proxy, 'close', 'lease')  # Teardown is still legal.
+            client.release(spec.name)
+        with RemoteClient.connect(address, timeout=3) as client:
+            # Some factory implementations can still hand out an existing
+            # endpoint during asynchronous lease teardown. Either path must
+            # forbid opening the native world again on the same socket.
+            with pytest.raises(RemoteError, match='consumed this host'):
+                call(client.transformation(spec.name), 'open')
+
+    def serve_until(done):
+        deadline = monotonic() + 15
+        while not done.done():
+            assert monotonic() < deadline, 'RPC did not complete'
+            try:
+                executor.run_one(timeout=.05)
+            except Empty:
+                pass
+        done.result()
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            serve_until(pool.submit(clients))
+        finally:
+            serve_until(pool.submit(server.close))
+    assert len(opened) == len(captured) == len(closed) == 1
+    # Even once all factory teardown completed, the host-level latch remains.
+    with pytest.raises(RuntimeError, match='consumed this host'):
+        audit.endpoint(Endpoint, spec, executor)
+
+
+@pytest.mark.parametrize('swap', [False, True])
+def test_repx_compares_live_stage_pair_identities_not_membership_counts(monkeypatch, swap):
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom, UsdPhysics
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, CollisionFilter, Link
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _audit_kit_repx
+    from unienv_sim_isaaclab._repx import _stage_excluded_pairs
+
+    names = tuple('ABCD')
+    filt = CollisionFilter(exclude_pairs=(('A', 'B'), ('C', 'D')))
+    ir = AssetIR('four', 'A', tuple(Link(n, collisions=(CollisionGeom('box', Box((1., 1., 1.))),))
+                                   for n in names), collision_filter=filt)
+    stage = Usd.Stage.CreateInMemory()
+    UsdGeom.Xform.Define(stage, '/Asset')
+    for name in names:
+        UsdGeom.Xform.Define(stage, '/Asset/' + name)
+        box = UsdGeom.Cube.Define(stage, f'/Asset/{name}/C0_box')
+        box.GetPrim().SetDisplayName('box')
+        UsdPhysics.CollisionAPI.Apply(box.GetPrim())
+    # Both declarations enroll every link in exactly one excluded pair.
+    for a, b in (('AC', 'BD') if swap else ('AB', 'CD')):
+        UsdPhysics.FilteredPairsAPI.Apply(stage.GetPrimAtPath('/Asset/' + a)).CreateFilteredPairsRel().AddTarget('/Asset/' + b)
+    excluded = _stage_excluded_pairs(stage, {'/Asset/' + n: n for n in names}, ir)
+    assert len(excluded) == 2
+    observed = {'stage_excluded_pairs': excluded, 'geoms': {n: [dict(
+        type='box', size=[.5, .5, .5], position=[0., 0., 0.], quaternion=[1., 0., 0., 0.],
+        filter_words=[0, i + 1, 0, 0])] for i, n in enumerate(names)}}
+    a = Audit('isaaclab', ir, ParityTolerances())
+    _audit_kit_repx(a, SimpleNamespace(_loaded_parity=lambda *_: observed), object(), 0)
+    report = a.result()
+    assert report['checks']['collision_filter.shape_pair_membership'] == {'passed': 4}
+    assert report['checks']['collision_filter'] == {'unavailable': 1}
+    assert report['checks']['collision_filter.stage_declarations'] == {('failed' if swap else 'passed'): 1}
+    assert report['status'] == ('failed' if swap else 'incomplete')
+
+
+@pytest.mark.parametrize('swap', [False, True])
+def test_repx_rebases_native_usd_collider_paths_with_duplicate_display_names(tmp_path, swap):
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdGeom, UsdPhysics
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kit_stage_pairs
+    from unienv_sim_isaaclab._repx import _stage_excluded_pairs
+    from unienv_sim_isaaclab._usd import _prepare_asset_prim
+
+    path = tmp_path / 'native.usda'
+    authored = Usd.Stage.CreateNew(str(path))
+    authored.SetDefaultPrim(UsdGeom.Xform.Define(authored, '/Native').GetPrim())
+    authored.GetDefaultPrim().SetDisplayName('world')
+    authored.GetDefaultPrim().SetCustomDataByKey('unienvSimLink', True)
+    UsdGeom.SetStageUpAxis(authored, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(authored, 1.)
+    for link, count in [('base', 2), ('tip', 1)]:
+        prim = UsdGeom.Xform.Define(authored, f'/Native/{link}').GetPrim()
+        UsdPhysics.RigidBodyAPI.Apply(prim)
+        for i in range(count):
+            collider = UsdGeom.Cube.Define(authored, f'/Native/{link}/native{i}').GetPrim()
+            collider.SetDisplayName('box')
+            UsdPhysics.CollisionAPI.Apply(collider)
+    joint = UsdPhysics.PrismaticJoint.Define(authored, '/Native/slide')
+    joint.GetBody0Rel().SetTargets(['/Native/base'])
+    joint.GetBody1Rel().SetTargets(['/Native/tip'])
+    joint.CreateCollisionEnabledAttr(True)
+    original = UsdPhysics.FilteredPairsAPI.Apply(authored.GetPrimAtPath('/Native/base/native0'))
+    original.CreateFilteredPairsRel().SetTargets(['/Native/tip/native0'])
+    authored.GetRootLayer().Save()
+
+    handle = Asset.load({'*': path}).handle('isaaclab', 'physics')
+    live = Usd.Stage.CreateInMemory()
+    paths, root, links = _prepare_asset_prim(live, '/World/env_0/Asset0', handle, (0., 0., 0., 1., 0., 0., 0.),
+                                             False, consumer='isaaclab')
+    assert handle.native
+    ir = handle.ir
+    base = next(link for link in ir.links if link.name == 'base')
+    assert [(g.name, g.source.element_path) for g in base.collisions] == [
+        ('box', '/Native/base/native0'), ('box_2', '/Native/base/native1')]
+    owners = {str(p.GetPath()): link for link, p in links.items()}
+    if swap:
+        # Only the live stage changes. Both source prims have the same display
+        # name; switching the exclusion must still be reported as a failure.
+        base_path, tip_path = (links[n].GetPath() for n in ('base', 'tip'))
+        live.GetPrimAtPath(base_path.AppendChild('native0')).GetRelationship('physics:filteredPairs').SetTargets([])
+        other = UsdPhysics.FilteredPairsAPI.Apply(live.GetPrimAtPath(base_path.AppendChild('native1')))
+        other.CreateFilteredPairsRel().SetTargets([tip_path.AppendChild('native0')])
+    assert str(root.GetPath()) != '/Native'
+    excluded = _stage_excluded_pairs(live, owners, ir, collider_paths=paths)
+    assert excluded == [(('base', 'box_2' if swap else 'box'), ('tip', 'box'))]
+    a = Audit('isaaclab', ir, ParityTolerances())
+    _kit_stage_pairs(a, {'stage_excluded_pairs': excluded})
+    assert a.result()['checks']['collision_filter.stage_declarations'] == {('failed' if swap else 'passed'): 1}
+
+
+@pytest.mark.parametrize('drop_pair', [False, True])
+def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tmp_path, drop_pair):
+    pytest.importorskip('pxr')
+    pytest.importorskip('mujoco')
+    from dataclasses import replace
+
+    from pxr import Usd, UsdPhysics
+    from unienv_sim import Asset
+    from unienv_sim.assets import Frame
+    from unienv_sim.assets.composition import Composition, Mount, PartInterface
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kit_stage_pairs
+    from unienv_sim_isaaclab._composition import composed_stage
+    from unienv_sim_isaaclab._repx import _stage_excluded_pairs
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    arm_path, hand_path = tmp_path / 'arm.xml', tmp_path / 'hand.xml'
+    arm_path.write_text('''<mujoco model="arm"><worldbody><body name="arm"><joint name="slide" type="slide"/>
+      <geom name="box" type="box" size=".1 .1 .1"/><geom name="box_2" type="box" size=".1 .1 .1" pos=".3 0 0"/>
+      </body></worldbody></mujoco>''')
+    hand_path.write_text('''<mujoco model="hand"><worldbody><body name="hand">
+      <geom name="tip" type="box" size=".05 .05 .05"/></body></worldbody></mujoco>''')
+    arm, hand = Asset.load(arm_path), Asset.load(hand_path)
+    arm._interface = PartInterface('arm', {'flange': Frame('flange', 'arm')})
+    hand._interface = PartInterface('eef', {'mount': Frame('mount', 'hand'), 'tcp': Frame('tcp', 'hand')})
+    recipe = Composition('arm', {'arm': arm, 'eef': hand}, (Mount('eef', 'arm', 'flange', prefix='g_'),))
+    supplied = Asset.compose(recipe, name='demo').export('usd', tmp_path / 'supplied', role='physics').path
+    authored = Usd.Stage.Open(str(supplied))
+    for prim in list(authored.Traverse()):
+        if not prim or not prim.HasAPI(UsdPhysics.CollisionAPI) or prim.GetDisplayName() not in ('box', 'box_2'):
+            continue
+        short = 'first' if prim.GetDisplayName() == 'box' else 'second'
+        prim.SetDisplayName('box')
+        editor = Usd.NamespaceEditor(authored)
+        assert editor.MovePrimAtPath(prim.GetPath(), prim.GetPath().GetParentPath().AppendChild(short))
+        assert editor.ApplyEdits()
+    authored.GetRootLayer().Save()
+    original_bytes = supplied.read_bytes()
+
+    asset = Asset.compose(replace(recipe, sources={'isaaclab:physics': supplied}), name='demo')
+    handle = asset.handle('isaaclab', 'physics')
+    resolved = composed_stage(handle, consumer='isaaclab', newton=False)
+    assert handle.composition.realization == 'supplied' and handle.consistency_passed
+    live = Usd.Stage.CreateInMemory()
+    links, _, _, _, _, paths = spawn_physics(live, '/Env/Entity0', handle, (0, 0, 0, 1, 0, 0, 0), True,
+                                             resolved=resolved)
+    assert supplied.read_bytes() == original_bytes
+    for g in next(link for link in handle.ir.links if link.name == 'arm').collisions:
+        assert g.source.file == str(arm_path)  # The graft deliberately retains its leaf locations.
+    owner = links['arm'].GetPath()
+    assert dict(paths)[owner.AppendChild('first')] == ('arm', 'box')
+    assert dict(paths)[owner.AppendChild('second')] == ('arm', 'box_2')
+    if drop_pair:
+        # Replace the link-wide exclusion with one on only the first collider.
+        for prim in links.values():
+            if prim.HasAPI(UsdPhysics.FilteredPairsAPI):
+                prim.GetRelationship('physics:filteredPairs').SetTargets([])
+        first = live.GetPrimAtPath(owner.AppendChild('first'))
+        UsdPhysics.FilteredPairsAPI.Apply(first).CreateFilteredPairsRel().SetTargets([links['g_hand'].GetPath()])
+    owners = {str(prim.GetPath()): name for name, prim in links.items()}
+    excluded = _stage_excluded_pairs(live, owners, handle.ir, collider_paths=paths)
+    expected = [(('arm', 'box'), ('g_hand', 'g_tip'))]
+    if not drop_pair:
+        expected.append((('arm', 'box_2'), ('g_hand', 'g_tip')))
+    assert excluded == expected
+    audit = Audit('isaaclab', handle.ir, ParityTolerances())
+    _kit_stage_pairs(audit, {'stage_excluded_pairs': excluded})
+    assert audit.result()['checks']['collision_filter.stage_declarations'] == {('failed' if drop_pair else 'passed'): 1}
