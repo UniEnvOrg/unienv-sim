@@ -634,7 +634,7 @@ def test_g7_authored_give_up_is_bound_and_does_not_hide_loaded_rows(project, sce
     triage = '''[parity.triage.mjx]
 status = "gave_up"
 give_up.reason = {kind = "upstream", detail = "No supported hull fit", reference = "local-repro.py"}
-give_up.attempts = [{remedy = "hull fit", backend = "mjx", variant = "mjx", params = {}, result = "out of budget", evidence = {peak_rss_bytes = 23000000000}}]
+give_up.attempts = [{remedy = "hull fit", variant = "mjx", params = {}, result = "out of budget", evidence = {peak_rss_bytes = 23000000000}}]
 '''
     p.author(extra=triage)
     envelope, = p.stage()
@@ -684,7 +684,10 @@ give_up.attempts = [{remedy = "hull fit", backend = "mjx", variant = "mjx", para
         assert "must not contain loaded measurements" in detail
     else:
         assert row["status"] == "gave_up" and row["evidence"]["package"] == package
-        assert row["give_up"]["attempts"][0]["evidence"]["peak_rss_bytes"] == 23000000000
+        attempt, = row["give_up"]["attempts"]
+        assert "backend" not in attempt  # Legacy no-flag triage inherits the digested table key.
+        assert attempt["evidence"]["peak_rss_bytes"] == 23000000000
+        assert p.publish(envelope, dry_run=True)["packages"][0]["parity"]["mjx"] == row
 
 
 def _disposition(envelope):
@@ -707,6 +710,7 @@ def _disposition(envelope):
                                              ("variant", "requires a reason and evidenced attempts"),
                                              ("params", "requires a reason and evidenced attempts"),
                                              ("evidence", "requires a reason and evidenced attempts"),
+                                             ("null_evidence", "requires a reason and evidenced attempts"),
                                              ("measured", "must not contain loaded measurements"),
                                              ("duplicate", "Repeated disposition")])
 def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
@@ -725,6 +729,8 @@ def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
         attempts.append({**attempts[0], "backend": "mujoco" if scenario == "mixed_attempts" else "mjx-jax"})
     elif scenario in {"variant", "params", "evidence"}:
         admin["give_up"]["attempts"][0][scenario] = True if scenario == "evidence" else None
+    elif scenario == "null_evidence":
+        admin["give_up"]["attempts"][0]["evidence"] = {"reference": None}
     elif scenario == "measured":
         admin["evidence"]["native_measurement"] = True
     calls = []
@@ -757,10 +763,11 @@ def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
 
 
 @pytest.mark.parametrize("tamper, error", [("digest", "must match the staged package"),
-                                          ("status", "expected a native measured row"),
+                                          ("status", "Raw and normalized gave_up backends disagree"),
                                           ("duplicate", "repeated backend row"),
                                           ("no_measured_rows", "exactly one row per backend"),
                                           ("unmeasured", "expected a native measured row"),
+                                          ("contradictory_status", "disagrees with audit outcome 'failed'"),
                                           ("no_raw_pass", "No measured backend passed raw"),
                                           ("tracking", "Raw and normalized parity rows disagree"),
                                           ("reason", "Raw and normalized parity rows disagree"),
@@ -786,10 +793,14 @@ def test_publish_revalidates_raw_disposition(project, tamper, error):
         payload["reports"] = [admin]
     elif tamper == "unmeasured":
         next(row for row in payload["reports"] if row is not admin).pop("checks")
+    elif tamper == "contradictory_status":
+        next(row for row in payload["reports"] if row is not admin)["checks"]["joints"] = {"failed": 1}
     elif tamper == "no_raw_pass":
         for row in payload["reports"]:
             if row is not admin:
                 row["status"] = "incomplete"
+                row["checks"]["joints"] = {"unavailable": 1}
+                row["items"] = [{"check": "joints", "status": "unavailable"}]
     elif tamper == "tracking":
         admin["tracking"] = "changed-repro.md"
     elif tamper == "reason":

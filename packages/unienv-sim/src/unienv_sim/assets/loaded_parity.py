@@ -31,11 +31,23 @@ class ParityTolerances:
     silhouette_error: float = .12
 
 
+def _audit_status(checks, items):
+    """Derive the stock loaded-audit outcome from its check summary and findings."""
+    if any(counts.get('failed', 0) > 0 for counts in checks.values()) or any(i['status'] == 'failed' for i in items):
+        return 'failed'
+    documented = sum(i['status'] == 'unavailable' and 'limitation' in i for i in items)
+    if (any(i['status'] == 'unavailable' and 'limitation' not in i for i in items)
+            or sum(counts.get('unavailable', 0) for counts in checks.values()) > documented):
+        return 'incomplete'
+    if documented:
+        return 'passed_with_documented_gaps'
+    return 'passed_with_approximation' if any(i['status'] == 'approximated' for i in items) else 'passed'
+
+
 class Audit:
     def __init__(self, backend, ir, tolerances):
         self.backend, self.ir, self.tol = backend, ir, tolerances
         self.items, self.counts, self.evidence = [], Counter(), {}
-        self.missing_coverage = False
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
@@ -43,7 +55,6 @@ class Audit:
              cause=None, decision=None, explanation=None, limitation=None, ledger_key=None):
         if limitation is not None and status != 'unavailable':
             raise ValueError('Documented observation limits apply only to unavailable observations')
-        self.missing_coverage |= status == 'unavailable' and limitation is None
         self.counts[check, status] += 1
         if status != 'passed':
             # A failed comparison has not established a fallback. Reserve the
@@ -77,10 +88,7 @@ class Audit:
         summary = {name: {status: n for (check, status), n in self.counts.items() if check == name}
                    for name in sorted({check for check, _ in self.counts})}
         return {'backend': self.backend, 'asset': self.ir.name,
-                'status': 'failed' if any(status == 'failed' for _, status in self.counts) else
-                          'incomplete' if self.missing_coverage else
-                          'passed_with_documented_gaps' if any('limitation' in i for i in self.items) else
-                          'passed_with_approximation' if any(i['status'] == 'approximated' for i in self.items) else 'passed',
+                'status': _audit_status(summary, self.items),
                 'tolerances': asdict(self.tol), 'checks': summary, 'items': self.items, 'evidence': self.evidence}
 
 

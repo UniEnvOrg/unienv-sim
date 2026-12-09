@@ -59,8 +59,8 @@ def _check_dispositions(envelope, sidecar, inputs, inventory, catalog):
     if LOADED_REPORT not in inputs:
         raise ValueError("Missing bound raw gave_up evidence; rerun verify")
     payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw gave_up report changed")
-    raw = parity.validate_disposition_matrix(payload)
-    if {backend for backend, row in raw.items() if row.get("status") == "gave_up"} != admitted:
+    raw = parity.validate_disposition_matrix(payload) if parity.has_explicit_disposition(payload) else None
+    if {row["backend"] for row in payload["reports"] if row.get("status") == "gave_up"} != admitted:
         raise ValueError("Raw and normalized gave_up backends disagree")
     spec = read_spec(envelope / "package.toml")
     tree = envelope / "tree"
@@ -78,7 +78,8 @@ def _check_dispositions(envelope, sidecar, inputs, inventory, catalog):
         raise ValueError("; ".join(errors))
     if rows != sidecar["parity"]:
         raise ValueError("Raw and normalized parity rows disagree")
-    parity.require_measured_pass(raw, rows)
+    if raw is not None:
+        parity.require_measured_pass(raw, rows)
 
 
 def _verified(envelope, tier, parent):

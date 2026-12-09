@@ -198,7 +198,7 @@ def _described(value):
     return isinstance(value, str) and bool(value.strip())
 
 
-def _give_up(value):
+def _give_up(value, *, explicit=False):
     if not isinstance(value, dict):
         return False
     reason, attempts = value.get("reason"), value.get("attempts")
@@ -207,13 +207,15 @@ def _give_up(value):
             and (reason["kind"] != "upstream" or _described(reason.get("reference")))
             and isinstance(attempts, list) and bool(attempts)
             and all(isinstance(attempt, dict) and _described(attempt.get("remedy"))
-                    and _described(attempt.get("variant")) and _described(attempt.get("result"))
-                    and isinstance(attempt.get("params"), dict)
-                    and isinstance(attempt.get("evidence"), dict) and bool(attempt["evidence"])
+                    and {"variant", "params", "evidence"} <= attempt.keys()
+                    and _described(attempt.get("result")) and bool(attempt["evidence"])
+                    and (not explicit or (_described(attempt["variant"]) and isinstance(attempt["params"], dict)
+                                         and isinstance(attempt["evidence"], dict)
+                                         and any(value is not None for value in attempt["evidence"].values())))
                     for attempt in attempts))
 
 
-def validate_disposition(row, package, *, authored=None):
+def validate_disposition(row, package):
     """Validate an administrative row, never native evidence or an infra failure."""
     if not isinstance(row, dict) or row.get("status") != "gave_up" or row.get("backend") not in BACKENDS:
         raise ValueError("Expected one gave_up row for a stock backend")
@@ -229,8 +231,8 @@ def validate_disposition(row, package, *, authored=None):
     cause = row.get("cause")
     if cause is not None and (not isinstance(cause, str) or cause in INFRA):
         raise ValueError("gave_up cause must not be an infrastructure failure")
-    give_up = row.get("give_up") if "give_up" in row else (authored or {}).get("give_up")
-    if not _give_up(give_up):
+    give_up = row.get("give_up")
+    if not _give_up(give_up, explicit=True):
         raise ValueError("gave_up requires a reason and evidenced attempts")
     if any(attempt.get("backend") not in BACKENDS or attempt["backend"] != row["backend"]
            for attempt in give_up["attempts"]):
@@ -238,8 +240,14 @@ def validate_disposition(row, package, *, authored=None):
     return give_up
 
 
+def has_explicit_disposition(payload):
+    return any(row.get("status") == "gave_up" and row.get("give_up") for row in payload["reports"])
+
+
 def validate_disposition_matrix(payload):
     """Require raw native observations beside administrative rows, before G7 policy."""
+    from unienv_sim.assets.loaded_parity import _audit_status
+
     raw = {}
     for row in payload["reports"]:
         backend = row["backend"]
@@ -261,6 +269,9 @@ def validate_disposition_matrix(payload):
                 or not any(name != "native_build" and measured(counts) for name, counts in checks.items())
                 or not isinstance(row.get("items"), list) or not isinstance(row.get("evidence"), dict)):
             raise ValueError(f"{backend}: expected a native measured row alongside gave_up")
+        outcome = _audit_status(checks, row["items"])
+        if row.get("status") != outcome:
+            raise ValueError(f"{backend}: raw status {row.get('status')!r} disagrees with audit outcome {outcome!r}")
     if not any(row.get("status") in PASS for row in raw.values()):
         raise ValueError("No measured backend passed raw loaded parity")
     return raw
@@ -1027,7 +1038,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
             evidence["items"] = raw_items
         if report.get("evidence") and not isinstance(report["evidence"], dict):
             evidence["reported"] = report["evidence"]
-        realization = report.get("realization") or evidence.get("realization")
+        realization = reported_realization = report.get("realization") or evidence.get("realization")
         if spec.composition is not None:
             realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
             evidence["realization"] = realization
@@ -1146,12 +1157,24 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                                and cause != "asset_defect" and "asset_defect" not in causes))
         elif raw == "gave_up":
             admissible = False
-            try:
-                give_up = validate_disposition(report, package, authored=authored)
-            except ValueError as exc:
-                errors.append(f"{backend}: {exc}")
+            if report.get("give_up"):
+                try:
+                    give_up = validate_disposition(report, package)
+                except ValueError as exc:
+                    errors.append(f"{backend}: {exc}")
+                else:
+                    admissible = True
+            # Older raw rows may inherit attempts from the digested triage
+            # table, which already binds them to the backend by its key.
+            elif report.get("package") != package:
+                errors.append(f"{backend}: gave_up row must match the staged package id, version and digest")
+            elif (raw_items or report.get("checks") or key is not None or measured or selections
+                  or part_selections is not None or reported_realization):
+                errors.append(f"{backend}: administrative gave_up row must not contain loaded measurements")
             else:
-                admissible = True
+                give_up = authored.get("give_up")
+                admissible = _give_up(give_up)
+            if admissible:
                 evidence["package"] = package
         else:
             admissible, cause = _nonpass(status, cause, items, evidence, report, authored, item_triage.get(backend, {}))

@@ -442,8 +442,9 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 if rows[backend]["status"] != "gave_up" or not rows[backend]["admissible"]:
                                     raise ValueError(f"{backend}: explicit gave_up disposition is not admissible")
                             if any(row["status"] == "gave_up" for row in rows.values()):
-                                raw = parity.validate_disposition_matrix(payload)
-                                parity.require_measured_pass(raw, rows)
+                                if parity.has_explicit_disposition(payload):
+                                    raw = parity.validate_disposition_matrix(payload)
+                                    parity.require_measured_pass(raw, rows)
                                 loaded_record = _g7_reuse.loaded_record(loaded, payload)
                                 if loaded_record is None:
                                     raise ValueError("Cannot bind the raw gave_up report to the staged envelope")
