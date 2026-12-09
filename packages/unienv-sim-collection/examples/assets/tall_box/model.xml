@@ -1,0 +1,7 @@
+<mujoco model="tall_box">
+  <asset><material name="paint" rgba=".89 .59 .03 1" metallic="0" roughness="0.6"/></asset>
+  <worldbody><body name="box">
+    <geom name="box" type="box" size=".022 .022 .043" mass=".064" material="paint"/>
+  </body></worldbody>
+
+</mujoco>

@@ -704,6 +704,13 @@ nominal placement and both induced misses separately, with the same physical
 recovery gate for seeds 0 and 1 on every backend. Measurements on the
 retired local Robotiq are historical evidence, not results for the public asset.
 
+## Runnable examples and action replay
+
+See [the recording examples](examples/README.md) for cluttered-table lifting,
+pick and place, opening a drawer in a room, and tracking rigid keypoints. Each
+can make a local episode and verify its deterministic reset, masked reset,
+action replay and no-op control. Asset licences are carried in the recording.
+
 ## Rigid keypoint tracking
 
 Install `unienv-sim-collection[keypoints]`. Route both `depth` and `seg_link`
