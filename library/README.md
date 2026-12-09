@@ -14,7 +14,9 @@ See [the SimReady pilots](objects/simready/README.md) for the A9 USD and GLB
 pairs and their local verification.
 See [the S5 room pilot](layouts/README.md) for pinned shell and fixture recipes.
 See [the FR3 mechanical mount audit](robots/assembled/FR3-mount-audit.md) for
-the corrected hand interfaces, adapter parts and clearance evidence.
+the corrected hand interfaces, adapter parts and clearance evidence. The
+[FR3 × Robotiq release specs](robots/assembled/fr3__robotiq_2f85/README.md)
+use a separate public intake and pin the already-published FR3.
 
 ## Reproduce the local preflight
 
