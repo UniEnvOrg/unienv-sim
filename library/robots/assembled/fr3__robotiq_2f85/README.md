@@ -1,6 +1,10 @@
 # FR3 × Robotiq 2F-85
 
-These public-lane `0.1.0` specs stage the hand and its FR3 assembly together.
+These public-lane specs stage the hand (`0.1.0`) and its FR3 assembly
+together. Assembly `0.2.0` clocks the gripper as on the real DROID platform:
+the opening axis lies along `fr3_link7` ±Y, 90° from the Franka Hand finger
+axis (`0.1.0` had it along link7 X). The evidence is in
+`unienv-sim-audits/fr3-eef-orientation-audit.md`.
 The arm is the already-published Menagerie FR3 at the exact digest in the
 assembly lock. The hand uses eight unmodified external Menagerie STLs,
 pinned to `98a70c569c4c1b6da467a20012f766ee1f8dc521`. The vendor open pose

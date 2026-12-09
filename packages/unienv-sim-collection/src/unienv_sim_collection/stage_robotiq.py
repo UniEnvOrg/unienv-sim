@@ -199,11 +199,13 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     copytree(arm_path, root / FR3)
     arm = Asset.load(root / FR3)
     hand = _hand(root, menagerie)
-    # The audited FR3 flange has a -45 degree turn. Neutralize it for the
-    # Menagerie base mount; retain the vendor's own base and pinch transforms.
+    # Clock the gripper as on the DROID platform: the opening axis (base_mount
+    # +X) lies along fr3_link7 +Y, 90 degrees from the Franka Hand fingers. The
+    # audited FR3 flange already has a -45 degree turn, so this is +135 degrees
+    # about the flange Z. Retain the vendor's own base and pinch transforms.
     # The legacy pose put the coupling's 7 mm rear ring inside link7.
     mount = Mount("eef_arm", "body", "flange",
-                  Pose((0., 0., -ROBOTIQ_MOUNT_FACE.position[2]), (.9238795325112867, 0., 0., .3826834323650898)),
+                  Pose((0., 0., -ROBOTIQ_MOUNT_FACE.position[2]), (.38268343236508984, 0., 0., .9238795325112867)),
                   "g_", (("fr3_link7", "g_base_mount"), ("fr3_link7", "g_base")))
     tcp = hand.interface.frames["tcp"]
     frame = Frame("tcp", "g_" + tcp.link, tcp.origin)

@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__robotiq_2f85"
-version = "0.1.0"
+version = "0.2.0"
 kind = "assembled"
 
 [frame]
@@ -16,7 +16,7 @@ kind = "assembled"
 
 [composition]
 "frames" = [{ "link" = "g_base", "name" = "tcp", "origin" = { "position" = [0, 0, 0.145], "quat" = [1, 0, 0, 0] } }]
-"mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_base_mount"], ["fr3_link7", "g_base"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.0, 0.0, 0.007], "quat" = [0.9238795325112867, 0.0, 0.0, 0.3826834323650898] }, "prefix" = "g_" }]
+"mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_base_mount"], ["fr3_link7", "g_base"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.0, 0.0, 0.007], "quat" = [0.38268343236508984, 0.0, 0.0, 0.9238795325112867] }, "prefix" = "g_" }]
 "parts" = { "body" = "robots/parts/arms/fr3@0.1.1", "eef_arm" = "robots/parts/eefs/robotiq_2f85@0.1.0" }
 "root" = "body"
 
@@ -39,7 +39,7 @@ kind = "assembled"
 "notices" = ["LICENSE-FR3", "LICENSE-Robotiq"]
 "parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/robotiq_2f85"]
 "passive_springs" = "robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521#default.spring_link"
-"text" = "UniEnv FR3 × Robotiq 2F-85 pairing. The mounting face is the rear face of the vendor base_mount, 7 mm behind its origin. Component licences, material sources, and modified-file notices are retained. The supplied Physics USD is generated from the public-lane canonical parts; no Isaac Sim asset is used."
+"text" = "UniEnv FR3 × Robotiq 2F-85 pairing. The mounting face is the rear face of the vendor base_mount, 7 mm behind its origin. The gripper is clocked as on the DROID platform: its opening axis lies along fr3_link7 +/-Y, 90 degrees from the Franka Hand finger axis. Component licences, material sources, and modified-file notices are retained. The supplied Physics USD is generated from the public-lane canonical parts; no Isaac Sim asset is used."
 "modified" = ["isaac/asset.usda"]
 
 [variants."isaaclab-newton:physics".realization]
