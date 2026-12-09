@@ -9,7 +9,7 @@ from unienv_sim.assets.manifest import package_tier, read_manifest
 from .. import external, store
 from ..licenses import LicensePolicyError
 from ..ref import parse_ref
-from ..spec import _package_id, package_digest, package_json, read_lock, read_spec
+from ..spec import ExternalLock, _package_id, package_digest, package_json, read_lock, read_spec
 from . import checks
 from .common import LOCK, SIDECAR, exact, public_only, write
 from .pack import TOOLCHAIN, pack_tree, record
@@ -46,7 +46,10 @@ def _inputs(spec, author, intake, tree):
     old = read_lock(author / LOCK) if (author / LOCK).exists() else None
     for item in spec.external:
         previous = old.external.get(item.name) if old else None
-        if previous is not None and previous.rev == item.rev:
+        if item.sha256 is not None:
+            authored = ExternalLock(None, {item.path: item.sha256})
+            files = list(external.external_files(item, previous if previous is not None else authored))
+        elif previous is not None and previous.rev == item.rev:
             files = list(external.external_files(item, previous))
             if not files:
                 raise ValueError(f"Empty external lock for {item.name}")
@@ -60,13 +63,13 @@ def _inputs(spec, author, intake, tree):
             path = tree / dest
             path.parent.mkdir(parents=True, exist_ok=True)
             with external.open_external(item, name) as stream, path.open("xb") as output:
-                digest, size = store._hashed(stream, output)
+                digest, size = store._hashed(stream, output, limit=2**31 if item.sha256 is not None else None)
             if expected is not None and digest != expected:
                 raise ValueError(f"External {item.name}/{name} differs from its lock")
             hashes[name] = digest
             upstream[dest] = {"sha256": digest, "size": size}
         locked[item.name] = {"rev": item.rev, "files": hashes}
-        external_rows.append({**asdict(item), "files": hashes})
+        external_rows.append({**{key: value for key, value in asdict(item).items() if value is not None}, "files": hashes})
     return our, upstream, external_rows, locked
 
 

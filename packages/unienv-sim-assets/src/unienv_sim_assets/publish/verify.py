@@ -198,7 +198,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
         if inventory is not None:
             gate("G9", lambda: _verify_external(inventory, tree))
             gate("G4", lambda: checks.denylist(library, inventory.hashes))
-            gate("G10", lambda: checks.privacy(tree, inventory.hashes))
+            gate("G10", lambda: checks.privacy(tree, inventory.hashes, external=inventory.hashes.keys() - inventory.files.keys()))
         if parsed is not None and inventory is not None:
             spec, manifest = parsed
             licences = checks.labels(spec, inventory.hashes)

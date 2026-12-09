@@ -95,6 +95,13 @@ def _gltf_uris(path):
             yield uri
 
 
+def _mdl_modules(path):
+    # Read local OmniPBR companion module names, never load or execute MDL.
+    # MDL standard/builtin modules are not package files or portable inputs.
+    for name in re.findall(r"(?m)^\s*import\s+([A-Za-z_]\w*)::\*\s*;", path.read_text(encoding="utf-8")):
+        yield name + ".mdl"
+
+
 def closure(manifest, hashes):
     root = manifest.path.parent
     # Core walks MJCF includes recursively and suppresses URI arcs for USD and
@@ -133,7 +140,8 @@ def closure(manifest, hashes):
         name = path.relative_to(root).as_posix()
         if name not in hashes:
             raise ValueError(f"Unhashed dependency {name!r}")
-        for ref in dependencies(path):
+        refs = _mdl_modules(path) if path.suffix.lower() == ".mdl" else dependencies(path)
+        for ref in refs:
             # For MJCF only, core returns resolved absolute paths after applying
             # compiler directories and include precedence. Check their boundary.
             if path.suffix.lower() not in {".xml", ".mjcf"}:
@@ -193,7 +201,7 @@ def scrub(text, *extra):
     return _ABS.sub("<path>", text)
 
 
-def privacy(tree, paths):
+def privacy(tree, paths, *, external=()):
     identity = {getpass.getuser(), socket.gethostname(), os.environ.get("USER", "")}
     identity = {s for s in identity if len(s) > 2 and s not in {"root", "localhost"}}
     identity_re = re.compile(r"\b(?:" + "|".join(map(re.escape, identity)) + r")\b", re.I) if identity else None
@@ -201,11 +209,14 @@ def privacy(tree, paths):
         path = tree / name
         suffix = path.suffix.lower().lstrip(".")
         legal = path.stem.upper() in {"LICENSE", "LICENCE", "COPYING", "NOTICE", "ATTRIBUTION"}
-        if (suffix not in _TEXT | _BINARY and not legal) or any(
+        # Preserve locked upstream USD shader closures. Never pack authored MDL
+        # or execute it; inspect these files as text, just like USDA.
+        locked_mdl = suffix == "mdl" and name in external
+        if (suffix not in _TEXT | _BINARY and not (legal or locked_mdl)) or any(
                 re.fullmatch(r"(?:previews?|logs?|recordings?|screenshots?)(?:[._-].+)?", part, re.I)
                 for part in path.relative_to(tree).parts):
             raise ValueError(f"File type or name not allowed in a source package: {name!r}")
-        if suffix in _TEXT or legal:
+        if suffix in _TEXT or legal or locked_mdl:
             with path.open("rb") as stream:
                 if suffix in _BINARY and (stream.read(8).startswith(b"PXR-USDC") or b"\0" in stream.read(512)):
                     continue
@@ -213,6 +224,12 @@ def privacy(tree, paths):
                 for line in stream:
                     text = line.decode("utf-8", errors="replace")
                     candidate = _URI.sub("", text)
+                    if suffix in {"usd", "usda"}:
+                        # SimReady's exporter stores a prim selector as a
+                        # string in its variant metadata, not an asset path.
+                        candidate = re.sub(r'^\s*string prim = "/RootNode(?:/\w+)*"', "", candidate)
+                    if locked_mdl:
+                        candidate = re.sub(r"/\*+(?=\s|$)", "", candidate)  # MDL comment opener.
                     if _ABS.search(candidate) or (identity_re and identity_re.search(text)):
                         raise ValueError(f"Private path, user or host in {name!r}")
 

@@ -2,8 +2,8 @@
 from contextlib import contextmanager
 from pathlib import PurePosixPath
 import re
-from urllib.parse import quote
-from urllib.request import urlopen
+from urllib.parse import quote, urlsplit
+from urllib.request import HTTPRedirectHandler, build_opener, urlopen
 
 from .licenses import _glob
 from .spec import ExternalLock, _external, _hashes, _mapping
@@ -18,6 +18,8 @@ def _github_repo(url):
 
 def external_files(spec, locked):
     """Yield (upstream-relative path, package-relative path, expected hash)."""
+    if spec.rev != locked.rev or spec.sha256 is not None and locked.files != {spec.path: spec.sha256}:
+        raise ValueError(f"External {spec.name!r} does not match its declared pin")
     for path, digest in locked.files.items():
         if not any(_glob(tuple(path.split("/")), pattern.split("/")) for pattern in spec.include):
             raise ValueError(f"External {spec.name!r} file {path!r} does not match its include globs")
@@ -30,7 +32,8 @@ def parse_externals(rows):
     externals = {}
     for row in rows:
         spec = _external(row)
-        _hf_repo(spec.url) or _github_repo(spec.url)
+        if spec.sha256 is None:
+            _hf_repo(spec.url) or _github_repo(spec.url)
         if spec.name in externals:
             raise ValueError(f"Duplicate external {spec.name!r}")
         files = _hashes(_mapping(row, "external").get("files"), f"external.{spec.name}.files")
@@ -41,13 +44,21 @@ def parse_externals(rows):
 @contextmanager
 def open_external(spec, path):
     """Read a pinned upstream file without populating a third-party cache."""
+    if spec.sha256 is not None:
+        if path != spec.path:
+            raise ValueError(f"Unexpected file name for URL external {spec.name!r}")
+        _public_https(spec.url)
+        with build_opener(_PublicRedirects()).open(spec.url, timeout=30) as response:
+            yield response
+        return
     file = (PurePosixPath(spec.path) / path).as_posix()
-    if repo := _hf_repo(spec.url):
+    if target := _hf_repo(spec.url):
         from tempfile import TemporaryDirectory
         from huggingface_hub import hf_hub_download
 
         with TemporaryDirectory(prefix="unienv-asset-external-") as temp:
-            local = hf_hub_download(repo, file, repo_type="dataset", revision=spec.rev, local_dir=temp)
+            repo_type, repo = target
+            local = hf_hub_download(repo, file, repo_type=repo_type, revision=spec.rev, local_dir=temp, token=False)
             with open(local, "rb") as stream:
                 yield stream
         return
@@ -57,14 +68,36 @@ def open_external(spec, path):
         yield response
 
 
+def _public_https(url):
+    from ipaddress import ip_address
+    from socket import SOCK_STREAM, getaddrinfo
+
+    parsed = urlsplit(url)
+    if (parsed.scheme != "https" or not parsed.hostname or parsed.port not in (None, 443)
+            or parsed.username is not None):
+        raise ValueError("External download requires a public HTTPS endpoint")
+    addresses = getaddrinfo(parsed.hostname, 443, type=SOCK_STREAM)
+    if not addresses or any(not ip_address(row[4][0]).is_global for row in addresses):
+        raise ValueError("External download resolved to a non-public address")
+
+
+class _PublicRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _public_https(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _hf_repo(url):
-    prefix = next((p for p in ("hf://", "https://huggingface.co/datasets/") if url.startswith(p)), None)
-    if prefix is None:
-        return None
-    repo = url.removeprefix(prefix).removeprefix("datasets/")
-    if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo, re.ASCII) or {".", ".."}.intersection(repo.split("/")):
-        raise ValueError(f"Expected an external HF dataset repository, got {url!r}")
-    return repo
+    # Preserve the original hf://ORG/NAME dataset spelling. Models are explicit.
+    for prefix, kind in (("hf://datasets/", "dataset"), ("hf://models/", "model"),
+                         ("https://huggingface.co/datasets/", "dataset"), ("https://huggingface.co/models/", "model"),
+                         ("hf://", "dataset"), ("https://huggingface.co/", "model")):
+        if url.startswith(prefix):
+            repo = url.removeprefix(prefix)
+            if not re.fullmatch(r"[\w.-]+/[\w.-]+", repo, re.ASCII) or {".", ".."}.intersection(repo.split("/")):
+                raise ValueError(f"Expected an external HF {kind} repository, got {url!r}")
+            return kind, repo
+    return None
 
 
 def list_external(spec):
@@ -72,11 +105,14 @@ def list_external(spec):
     from .spec import _path
 
     prefix = "" if spec.path == "." else spec.path + "/"
-    if repo := _hf_repo(spec.url):
+    if spec.sha256 is not None:
+        raise ValueError("URL externals provide an authored file pin and cannot be enumerated")
+    if target := _hf_repo(spec.url):
         from huggingface_hub import HfApi, RepoFile
 
+        repo_type, repo = target
         rows = ((row.path, isinstance(row, RepoFile)) for row in HfApi().list_repo_tree(
-            repo, path_in_repo=prefix.rstrip("/") or None, revision=spec.rev, repo_type="dataset", recursive=True))
+            repo, path_in_repo=prefix.rstrip("/") or None, revision=spec.rev, repo_type=repo_type, recursive=True, token=False))
     else:
         import json
 
