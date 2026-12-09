@@ -14,7 +14,16 @@ integration) or ``MOTION_VERSION`` (when the showcase motion changes) produces n
 files; a simulator or renderer library upgrade alone does not. A published
 version (A4) keeps its renders beside its sidecar, in the layout below the
 content hash: ``packages/<id>/<version>/renders/<renderer>/epoch-<N>/env-<sha>/``.
-This script fills a local store for staged packages; the viewer reads both.
+This script fills a local store for staged packages.
+
+The docs never read a store: ``--export-docs`` uploads the displayed classes'
+media of the latest version of each package to the public dataset
+``UniEnvOrg/unienv-sim-asset-renders`` (``renders/<id>/<version>/<class>/``, one
+commit, never overwriting a path) and writes the card snapshot
+``docs/asset-library/packages.json`` with URLs pinned to that commit; only the
+snapshot is committed. ``--dry-run`` lists the upload. Published packages come
+from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
+staged ones from ``UNIENV_SIM_ASSETS_LOCAL``.
 
 Run it in the renderer's own environment, with the asset packages on
 ``UNIENV_SIM_ASSETS_LOCAL`` and the store in ``UNIENV_SIM_ASSET_RENDERS`` (or
@@ -23,6 +32,7 @@ Run it in the renderer's own environment, with the asset packages on
     python scripts/render_asset_previews.py --renderer mujoco.filament --plan
     python scripts/render_asset_previews.py --renderer mujoco.filament --all
     python scripts/render_asset_previews.py --renderer mujoco.filament --ref local://objects/ycb/hammer@1.0.0
+    python scripts/render_asset_previews.py --export-docs
 
 ``--all`` renders each missing asset in its own subprocess. Videos need ``ffmpeg``
 with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
@@ -42,15 +52,19 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+import zipfile
 from dataclasses import dataclass
+from fnmatch import fnmatch
 from hashlib import sha256
 from itertools import pairwise
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from unienv_sim.assets.manifest import license_labels, package_tier
 
@@ -560,10 +574,366 @@ def plan(renderer: str, store: Path):
         rows.append((package.ref, sorted(k for k, v in files.items() if not v.exists())))
     return rows
 
+# ------------------------------------------------------------------ docs export
+DOCS = Path(__file__).resolve().parents[1] / "docs" / "asset-library"
+SNAPSHOT, MEDIA = "packages.json", "renders"
+#: Public dataset for card media; NC renders go here too, labelled with their package's licences.
+RENDERS_REPO = "UniEnvOrg/unienv-sim-asset-renders"
+CARD = """---
+license: other
+pretty_name: unienv-sim asset renders
+---
+# unienv-sim asset renders
+
+Renders of [unienv-sim](https://unienvorg.github.io/unienv-sim/) asset packages, shown on the docs' Asset Library page.
+Each render's licence follows its package's licence; renders of non-commercial (NC) packages are marked NC in
+[`renders/README`](renders/README). For citation, see [unienvorg.github.io](https://unienvorg.github.io).
+
+Files are `renders/<package id>/<version>/<rendering class>/still.webp` and, for assets with joints, `motion.webm`
+(a kinematic showcase). A version path is immutable: it is never overwritten once uploaded.
+"""
+README_HEAD = ("# Licences of the renders\n\nEach render is licensed like the package it shows; NC marks packages "
+               "licensed for non-commercial use only.\n\n| Package | Version | Licences | Tier | Attribution |\n|---|---|---|---|---|\n")
+REPOS = {"public": "UniEnvOrg/unienv-sim-assets", "nc": "UniEnvOrg/unienv-sim-assets-nc"}
+PLAIN = {"light.angle": "hard key shadow", "dome.texture": "HDRI reduced to ambient and a key",
+         "dome.visibility": "HDRI visible as the background", "background.color": "background colour dropped"}
+APPROXIMATE = {"approximated", "baked", "dropped", "refused"}  # "mapped" (EV100 exposure) matches exactly
+#: Bakes the core reports that change no pixel: RTX's dome orientation is a lossless texel reindex.
+EXACT_BAKES = {"output.isaac.dome_latlong_orientation"}
+#: An absolute local path (POSIX, home-relative or Windows drive); such text never reaches the docs.
+LOCAL_PATH = re.compile(r"(?<![\w.:/])(?:/[\w.~+-]+){2,}|(?<![\w/])~/|\b[A-Za-z]:\\|\bfile:", re.IGNORECASE)
+PARITY_FIELDS = ("status", "variant", "rung", "cause", "tracking")
+
+
+def class_key(renderer: Renderer) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", renderer.tab.lower()).strip("-")
+
+
+def _say(message):
+    print(f"export-docs: {message}", file=sys.stderr)
+
+
+def _public(text, what, pid):
+    if LOCAL_PATH.search(text):
+        _say(f"{what} of {pid} holds a local path; left out")
+        return False
+    return True
+
+
+def _annotations(metadata):
+    values = (metadata.get("metadata") or {}).get("language_annotations") or []
+    return [a for a in values if isinstance(a, str) and _public(a, "an annotation", metadata["id"])]
+
+
+def _source_url(url):
+    """An http(s) link without credentials, query or fragment, else None."""
+    try:
+        parts = urlsplit(url) if isinstance(url, str) else None
+        if parts and parts.scheme in ("https", "http") and parts.hostname and not (parts.username or parts.password):
+            return f"{parts.scheme}://{parts.netloc}{parts.path}"
+    except ValueError:
+        pass
+    return None
+
+
+def _title(metadata):
+    """An explicit name or description; for an opaque catalogue code, its annotations' shared phrase."""
+    extra = metadata.get("metadata") or {}
+    for value in (metadata.get("name"), extra.get("name"), metadata.get("description"), extra.get("description")):
+        if isinstance(value, str) and value.strip() and _public(value, "the name", metadata["id"]):
+            return value.strip()[0].upper() + value.strip()[1:]
+    slug = metadata["id"].rsplit("/", 1)[-1]
+    if "_" not in slug and any(c.isdigit() for c in slug) and (phrase := _shared_phrase(_annotations(metadata))):
+        return phrase[0].upper() + phrase[1:]
+    pretty = lambda w: " ".join(t.upper() if any(c.isdigit() for c in t) else t.capitalize() for t in w.split("_"))
+    return " × ".join(map(pretty, slug.split("__")))
+
+
+def _shared_phrase(annotations):
+    """The longest run of two or more words that appears in at least two annotations."""
+    seen, best = {}, ""
+    for i, text in enumerate(annotations):
+        words = text.lower().split()
+        for n in range(2, len(words) + 1):
+            for k in range(len(words) - n + 1):
+                seen.setdefault(" ".join(words[k:k + n]), set()).add(i)
+    for phrase, where in seen.items():
+        if len(where) > 1 and (len(phrase.split()), len(phrase)) > (len(best.split()), len(best)):
+            best = phrase
+    return best
+
+
+def _caret(version):
+    """The widest compatible selector: ``^0.<minor>`` before 1.0 (minors may break), else ``^<major>``."""
+    from unienv_sim_assets.ref import Version
+
+    parsed = Version.parse(version)
+    return f"^0.{parsed.minor}" if parsed.major == 0 else f"^{parsed.major}"
+
+
+def _lighting_note(record: Path) -> str:
+    """Approximations the core reported for this renderer's lighting, in neutral words."""
+    if not record.is_file():
+        return ""
+    lighting = json.loads(record.read_text(encoding="utf-8")).get("lighting") or {}
+    parts = []
+    if (lighting.get("selection") or {}).get("option") not in (None, "studio"):
+        parts.append("uniform sky in place of the HDRI environment")
+    for item in lighting.get("fallbacks") or []:
+        if item.get("category") in APPROXIMATE and item.get("rule_id") not in EXACT_BAKES:
+            parts.append(PLAIN.get(item.get("feature"), "other lighting features approximated"))
+    return "approx. lighting: " + "; ".join(dict.fromkeys(parts)) if parts else ""
+
+
+def _published(roots):
+    """{(id, version): (Package, sidecar)} for the latest unyanked version in each A4 repo."""
+    from unienv_sim_assets.ref import AssetRef, Version
+
+    found = {}
+    for root in roots:
+        base = Path(root.removeprefix("dir://")).expanduser()
+        index = json.loads((base / "index.json").read_text(encoding="utf-8"))
+        for pid, versions in sorted(index["packages"].items()):
+            live = [v for v, row in versions.items() if row.get("yanked") is None]
+            if not live:
+                continue
+            version = max(live, key=lambda v: Version.parse(v).precedence)
+            folder = base / "packages" / pid / version
+            sidecar = json.loads((folder / "sidecar.json").read_text(encoding="utf-8"))
+            if sidecar["digest"] != versions[version]["digest"]:
+                _say(f"{pid}@{version}: sidecar digest differs from the index; skipped")
+                continue
+            metadata = {**_archived_metadata(folder, sidecar), "licenses": sidecar["file_licenses"],
+                        **{key: sidecar[key] for key in ("id", "version", "kind", "attribution", "parity")}}
+            ref = str(AssetRef(pid, version, REPOS[sidecar["tier"]], sidecar["digest"]))
+            found.setdefault((pid, version), (Package(ref, folder, metadata), sidecar))
+    return found
+
+
+def _archived_metadata(folder, sidecar):
+    """The package's own package.json (name, description, annotations), read from its archive."""
+    for archive in sidecar.get("archives") or []:
+        with zipfile.ZipFile(folder / archive["name"]) as bundle:
+            if "package.json" in bundle.namelist():
+                return json.loads(bundle.read("package.json"))
+    return {}
+
+
+def _key(ref):
+    from unienv_sim_assets.ref import parse_ref
+
+    parsed = parse_ref(ref)
+    return parsed.id, (parsed.spec or "").removeprefix("=")
+
+
+def _part_refs(package, sidecar):
+    return list(sidecar["parts"].values()) if sidecar else part_refs(package)
+
+
+def _render_key(package, sidecar, packages):
+    """The store key: the resolver digest for a staged package, the sidecar digest when published."""
+    if sidecar is None:
+        return content_hash(package.ref)
+    parts = [packages[_key(ref)] for ref in _part_refs(package, sidecar)]
+    return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
+
+
+def _card(package, sidecar, packages, store, files):
+    """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
+    meta, pid = package.metadata, package.metadata["id"]
+    published = sidecar is not None
+    parts = [packages.get(_key(ref), (None,))[0] for ref in _part_refs(package, sidecar)]
+    labels = set(license_labels(meta.get("licenses")))
+    rows = [{"file": pattern, "license": label} for pattern, label in sorted((meta.get("licenses") or {}).items())]
+    for part in parts:
+        part_labels = license_labels(part.metadata.get("licenses")) if part else ()
+        labels |= set(part_labels)
+        rows.append({"part": f"{part.metadata['id']}@{part.metadata['version']}" if part else "missing part",
+                     "license": ", ".join(part_labels)})
+    tier = sidecar["tier"] if published else package_tier(labels)
+    nc = any(package_tier(license_labels(p.metadata.get("licenses"))) == "nc" for p in [package, *filter(None, parts)])
+    try:
+        digest = _render_key(package, sidecar, packages)
+    except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
+        _say(f"cannot hash {pid}: {type(exc).__name__}")
+        digest = None
+    roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
+    media = {}
+    for route, renderer in VIEWER.items():
+        found = [outputs(render_dir(root, route), animated=True) for root in roots]
+        hit = next((f for f in found if f["still"].is_file()), None)
+        if hit is None:
+            continue
+        folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
+        entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
+                 "note": renderer.note or _lighting_note(hit["still"].with_suffix(".json"))}
+        files[entry["still"]] = hit["still"]
+        if hit["motion"].is_file():
+            entry["motion"] = (folder / "motion.webm").as_posix()
+            files[entry["motion"]] = hit["motion"]
+        media[class_key(renderer)] = entry
+    annotations = _annotations(meta)
+    title = _title(meta)
+    short = [a for a in annotations if len(a) <= 48 and a.lower() != title.lower()]
+    attribution, source = meta.get("attribution") or {}, None
+    if attribution.get("url"):
+        if (url := _source_url(attribution["url"])) is None:
+            _say(f"source URL of {pid} is not a plain http(s) URL; left out")
+        else:
+            rev = str(attribution.get("rev") or "")
+            source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
+    parity = {backend: {f: str(row[f]) for f in PARITY_FIELDS
+                        if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)}
+              for backend, row in (meta.get("parity") or {}).items() if isinstance(row, dict)}
+    return {
+        "id": pid, "version": meta["version"], "kind": meta.get("kind", ""), "title": title,
+        "subtitle": next((a for a in reversed(short) if title.lower() in a.lower()), short[-1] if short else ""),
+        "annotations": annotations, "tier": tier, "nc": nc, "licenses": sorted(labels), "license_rows": rows,
+        "license_complete": bool(license_labels(meta.get("licenses"))) and all(
+            p is not None and license_labels(p.metadata.get("licenses")) for p in parts),
+        "source": source, "attribution": _attribution(meta), "parity": parity, "published": published,
+        "snippet": {"repo": REPOS[tier], "ref": f"{pid}@{_caret(meta['version'])}",
+                    "local": None if published else f"local://{pid}@{meta['version']}"},
+        "media": media,
+    }
+
+
+def _blob_sha(data: bytes) -> str:
+    from hashlib import sha1
+
+    return sha1(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def _remote(api, repo):
+    """(head commit or None, {path: (sha256 or None, git blob sha)}) of the renders dataset."""
+    from huggingface_hub.utils import RepositoryNotFoundError
+
+    try:
+        head = api.repo_info(repo, repo_type="dataset").sha
+    except RepositoryNotFoundError:
+        return None, {}
+    files = {item.path: ((item.lfs or {}).get("sha256"), item.blob_id)
+             for item in api.list_repo_tree(repo, repo_type="dataset", recursive=True, expand=True, revision=head)
+             if hasattr(item, "blob_id")}
+    return head, files
+
+
+def _same(remote, data: bytes) -> bool:
+    sha, blob = remote
+    return sha == sha256(data).hexdigest() if sha else blob == _blob_sha(data)
+
+
+def _attribution(metadata) -> str:
+    """The package's attribution text and every source URL it names, sanitized, on one table line."""
+    attribution, urls = metadata.get("attribution") or {}, []
+
+    def walk(value):
+        if isinstance(value, dict):
+            for item in value.values():
+                walk(item)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item)
+        elif isinstance(value, str) and value.startswith(("https://", "http://")) and (url := _source_url(value)):
+            urls.append(url)
+
+    walk(attribution)
+    text = attribution.get("text") if isinstance(attribution.get("text"), str) else ""
+    text = " ".join(text.split()) if text and _public(text, "attribution text", metadata["id"]) else ""
+    links = ", ".join(f"<{url}>" for url in dict.fromkeys(urls) if url not in text)
+    if not text and not links and attribution.get("parts"):
+        text = "Composed of the part packages listed in this table."
+    return " ".join(filter(None, [text, f"Sources: {links}." if links else ""])).replace("|", "\\|")
+
+
+def _readme(api, repo, head, cards) -> str:
+    """renders/README: the previous rows (versions are immutable) plus this export's packages."""
+    rows = {}
+    if head is not None:
+        try:
+            text = Path(api.hf_hub_download(repo, "renders/README", repo_type="dataset", revision=head)).read_text(encoding="utf-8")
+            rows = {tuple(line.split("|")[1:3]): line for line in text.splitlines() if line.startswith("| `")}
+        except Exception:  # noqa: BLE001 -- a missing or unreadable README is rebuilt from this export
+            rows = {}
+    for card in cards:
+        if card["media"]:
+            tier = "NC" if card["tier"] == "nc" or card["nc"] else "public"
+            line = (f"| `{card['id']}` | {card['version']} | {', '.join(card['licenses']) or 'none recorded'} | {tier} "
+                    f"| {card['attribution']} |")
+            rows[tuple(line.split("|")[1:3])] = line
+    return README_HEAD + "\n".join(rows[key] for key in sorted(rows)) + "\n"
+
+
+def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
+                dry_run: bool = False, exclude=(), hold=()) -> dict:
+    """Upload the displayed media of each package's latest version to the renders dataset in one
+    commit, then write the card snapshot with URLs pinned to that commit. Never overwrites a path."""
+    from huggingface_hub import CommitOperationAdd, HfApi
+    from unienv_sim_assets.ref import Version
+
+    packages = _published(published_roots)
+    for package in discover():
+        packages.setdefault(_key(package.ref), (package, None))
+    latest = {}
+    for (pid, version), entry in packages.items():  # the latest version; published wins a tie
+        if any(fnmatch(pid, pattern) for pattern in exclude):
+            continue
+        rank = (Version.parse(version).precedence, entry[1] is not None)
+        if pid not in latest or rank > latest[pid][0]:
+            latest[pid] = (rank, entry)
+    files = {}
+    cards = [_card(package, sidecar, packages, store, files)
+             for _, (package, sidecar) in sorted(latest.values(), key=lambda item: item[1][0].metadata["id"])]
+    for card in cards:  # held: listed, but no media uploaded or shown yet
+        if any(fnmatch(card["id"], pattern) for pattern in hold):
+            prefix = f"{MEDIA}/{card['id']}/"
+            files = {path: source for path, source in files.items() if not path.startswith(prefix)}
+            card["media"] = {}
+    api = HfApi()
+    head, remote = _remote(api, repo)
+    new, reused, conflicts = {}, 0, []
+    for path, source in sorted(files.items()):
+        data = source.read_bytes()
+        if path not in remote:
+            new[path] = data
+        elif _same(remote[path], data):
+            reused += 1
+        else:
+            conflicts.append(path)
+    if conflicts:
+        raise SystemExit("export-docs: these immutable paths already hold different bytes (bump the package "
+                         "version or the render epoch):\n  " + "\n  ".join(conflicts))
+    for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
+        if path not in remote or not _same(remote[path], text.encode()):
+            new[path] = text.encode()
+    summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
+               "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+    if dry_run:
+        return summary
+    if head is None:
+        api.create_repo(repo, repo_type="dataset", private=False, exist_ok=True)
+        head, _ = _remote(api, repo)
+    sha = head
+    if new:
+        commit = api.create_commit(repo, [CommitOperationAdd(path, data) for path, data in sorted(new.items())],
+                                   commit_message=f"Asset renders for {len(cards)} packages", repo_type="dataset",
+                                   parent_commit=head)
+        sha = commit.oid
+    pin = lambda path: f"https://huggingface.co/datasets/{repo}/resolve/{sha}/{path}"
+    for card in cards:
+        for entry in card["media"].values():
+            entry["still"] = pin(entry["still"])
+            entry["motion"] = pin(entry["motion"]) if entry["motion"] else None
+    classes = [{"key": class_key(r), "label": r.tab, "renderer": r.label, "route": route, "render_epoch": r.render_epoch}
+               for route, r in VIEWER.items()]
+    snapshot = {"schema": 1, "renders": {"repo": repo, "commit": sha}, "classes": classes, "packages": cards}
+    (docs / SNAPSHOT).write_text(json.dumps(snapshot, indent=1, sort_keys=True, ensure_ascii=False) + "\n", encoding="utf-8")
+    return {**summary, "commit": sha}
+
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--renderer", required=True, choices=sorted(RENDERERS))
+    parser.add_argument("--renderer", choices=sorted(RENDERERS))
     parser.add_argument("--store", help=f"render store root (default: ${STORE_ENV})")
     parser.add_argument("--physics", help="override the world that hosts the camera")
     parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
@@ -572,8 +942,23 @@ def main(argv=None):
     what.add_argument("--ref", help="exact local ref of one staged package")
     what.add_argument("--all", action="store_true", help="every staged package, one subprocess each")
     what.add_argument("--plan", action="store_true", help="list missing outputs and exit")
+    what.add_argument("--export-docs", action="store_true",
+                      help=f"upload card media to {RENDERS_REPO} and write docs/asset-library/{SNAPSHOT}")
+    parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
+    parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
+                        help="with --export-docs: leave packages whose id matches out (repeatable)")
+    parser.add_argument("--hold", action="append", default=[], metavar="GLOB",
+                        help="with --export-docs: list matching packages without media for now (repeatable)")
+    parser.add_argument("--published", help="A4 repos (dir://PATH, os.pathsep-separated; default: $UNIENV_SIM_ASSETS_PUBLISHED)")
     args = parser.parse_args(argv)
     store = store_root(args.store)
+    if args.export_docs:
+        value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")
+        roots = [p for p in re.split(rf"{re.escape(os.pathsep)}(?!//)", value) if p]  # keeps dir://
+        print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold), indent=1), flush=True)
+        return 0
+    if args.renderer is None:
+        parser.error("--renderer is required to render or plan")
     if store is None:
         parser.error(f"set --store or ${STORE_ENV}")
     store.mkdir(parents=True, exist_ok=True)

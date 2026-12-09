@@ -55,11 +55,6 @@ extra_javascript:
 extra:
   unienv:
     current: UniEnv Sim
-  # Asset Library inputs (docs/gen_asset_viewer.py); renders are never committed.
-  asset_viewer:
-    staged: !ENV [UNIENV_SIM_ASSETS_LOCAL, ""]
-    published: !ENV [UNIENV_SIM_ASSETS_PUBLISHED, ""]
-    render_store: !ENV [UNIENV_SIM_ASSET_RENDERS, ""]
   version:
     provider: mike
     default: latest
