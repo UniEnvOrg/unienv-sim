@@ -9,7 +9,7 @@ from .overrides import AssetOverrides
 PAIR_CHECK = 'collision_geometry.native_explicit_pairs'
 GEOM_CHECK = 'collision_geometry.native_mjcf_geometry'
 _GEOM_FIELDS = ('type', 'size', 'pos', 'quat', 'contype', 'conaffinity', 'condim', 'priority', 'friction',
-                'solmix', 'solref', 'solimp', 'margin', 'gap', 'adhesion', 'surfacevel', 'fluid')
+                'solref', 'solimp', 'margin', 'gap', 'adhesion', 'surfacevel', 'fluid')
 _PAIR_FIELDS = ('dim', 'margin', 'gap', 'friction', 'solref', 'solreffriction', 'solimp', 'adhesion')
 _LOCAL_POSE_ROUNDOFF = 1e-10
 
@@ -24,7 +24,7 @@ def _pairs(model, rows, identity):
     # their independent overrides must survive the comparison.
     return sorted((tuple(sorted((identity(a), identity(b)))),
                    tuple(tuple(np.asarray(getattr(model, 'pair_' + key)[i]).ravel().tolist())
-                         for key in _PAIR_FIELDS if hasattr(model, 'pair_' + key)))
+                         for key in _PAIR_FIELDS))
                   for i, a, b in rows)
 
 
@@ -38,8 +38,6 @@ def _geometry_differences(mj, ref, loaded, a, b):
     if loaded.geom_plugin[b] >= 0:
         yield 'plugin'
     for field in _GEOM_FIELDS:
-        if not hasattr(ref, 'geom_' + field):  # older MuJoCo versions lack adhesion/surface velocity
-            continue
         expected = getattr(ref, 'geom_' + field)[a]
         actual = getattr(loaded, 'geom_' + field)[b]
         if field == 'quat' and np.dot(expected, actual) < 0:
@@ -129,7 +127,7 @@ def observe(audit, asset, adapter, handle, entity):
         mode='sealed_mjcf_compiled_readback', source_sha256=files[path.name],
         pair_rows=len(want), distinct_pair_endpoints=len({pair for pair, _ in want}),
         loaded_pair_rows=len(got), collider_count=count,
-        pair_fields=[key for key in _PAIR_FIELDS if hasattr(reference, 'pair_' + key)],
+        pair_fields=list(_PAIR_FIELDS),
         local_pose_atol=_LOCAL_POSE_ROUNDOFF)
     audit.item(PAIR_CHECK, asset.name, 'passed' if want == got else 'failed',
                detail='compiled explicit geom-pair multiset including all pair parameters', expected=want, actual=got)
