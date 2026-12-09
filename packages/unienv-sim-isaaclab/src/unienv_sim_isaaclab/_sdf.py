@@ -5,6 +5,19 @@ from unienv_sim.assets._kit_sdf import (BAND, RESOLUTION, VOLUME_SAMPLES, VOLUME
                                        hull_triangles, triangle_hash)
 
 
+# Kit 6.2's SDF schema defaults, except the measured resolution and band.
+# Spell out the recipe so applying the API cannot activate a weaker USD value.
+_SDF_PREFIX = 'physxSDFMeshCollision:'
+_SDF_COOK = {f'{_SDF_PREFIX}{name}': value for name, value in {
+    'sdfBitsPerSubgridPixel': 'BitsPerPixel16', 'sdfEnableRemeshing': False,
+    'sdfMargin': float(np.float32(.01)), 'sdfNarrowBandThickness': float(np.float32(BAND)),
+    'sdfResolution': RESOLUTION, 'sdfSubgridResolution': 6, 'sdfTriangleCountReductionFactor': 1.,
+}.items()}
+_ALTERNATE_COOK = ('physxCookedData:', 'physxMeshMergeCollision:', 'physxTriangleMeshCollision:',
+                   'physxTriangleMeshSimplificationCollision:', 'physxConvexHullCollision:',
+                   'physxConvexDecompositionCollision:', 'physxSphereFillCollision:')
+
+
 def _require_static_collider(prim, owner, collision, mesh_api):
     from pxr import UsdGeom
 
@@ -21,6 +34,8 @@ def _require_static_collider(prim, owner, collision, mesh_api):
     if not path.HasPrefix(owner.GetPath()):
         raise ValueError(f'Kit SDF: collider {path} is not under its canonical rigid link')
     while prim and not prim.IsPseudoRoot():
+        if 'PhysxMeshMergeCollisionAPI' in prim.GetAppliedSchemas():
+            raise ValueError(f'Kit SDF: mesh merge cook at {prim.GetPath()}')
         xform = UsdGeom.Xformable(prim)
         if xform and (xform.GetXformOpOrderAttr().GetNumTimeSamples()
                       or any(op.GetAttr().GetNumTimeSamples() for op in xform.GetOrderedXformOps())):
@@ -28,12 +43,40 @@ def _require_static_collider(prim, owner, collision, mesh_api):
         prim = prim.GetParent()
 
 
-def _apply_sdf_schema(prim):
+def _sdf_schema():
     from pxr import PhysxSchema
 
-    sdf = PhysxSchema.PhysxSDFMeshCollisionAPI.Apply(prim)
-    sdf.CreateSdfResolutionAttr(RESOLUTION)
-    sdf.CreateSdfNarrowBandThicknessAttr(BAND)
+    return PhysxSchema.PhysxSDFMeshCollisionAPI
+
+
+def _check_sdf_cook(prim, approximation):
+    if approximation.GetNumTimeSamples() or approximation.Get() != 'sdf':
+        raise ValueError(f'Kit SDF: effective approximation is not pinned at {prim.GetPath()}')
+    for name, expected in _SDF_COOK.items():
+        attr = prim.GetAttribute(name)
+        if not attr or attr.GetNumTimeSamples() or attr.Get() != expected:
+            raise ValueError(f'Kit SDF: effective cook opinion differs from the pin: {name} at {prim.GetPath()}')
+
+
+def _author_cook(prim, approximation):
+    schema = _sdf_schema()
+    if set(schema.GetSchemaAttributeNames()) != _SDF_COOK.keys():
+        raise ValueError('Kit SDF: unrecognized native SDF schema cook fields')
+    for name in prim.GetAuthoredPropertyNames():
+        if name.startswith(_ALTERNATE_COOK) or (name.startswith(_SDF_PREFIX) and name not in _SDF_COOK):
+            raise ValueError(f'Kit SDF: alternate mesh cook opinion {name} at {prim.GetPath()}')
+    for name in _SDF_COOK:
+        attr = prim.GetAttribute(name)
+        if attr and attr.GetNumTimeSamples():
+            raise ValueError(f'Kit SDF: time-sampled cook opinion {name} at {prim.GetPath()}')
+    if not schema.Apply(prim):
+        raise ValueError(f'Kit SDF: could not apply the native SDF schema at {prim.GetPath()}')
+    approximation.Set('sdf')
+    for name, value in _SDF_COOK.items():
+        attr = prim.GetAttribute(name)
+        if not attr or not attr.Set(value):
+            raise ValueError(f'Kit SDF: could not pin cook opinion {name} at {prim.GetPath()}')
+    _check_sdf_cook(prim, approximation)
 
 
 def author(handle, stage, links, collider_paths):
@@ -94,8 +137,7 @@ def author(handle, stage, links, collider_paths):
                          mesh.GetFaceVertexIndicesAttr(), mesh.GetSubdivisionSchemeAttr()):
                 if attr.GetNumTimeSamples():
                     raise ValueError(f'Kit SDF: authored defaults did not replace time samples on {attr.GetPath()}')
-            mesh_api.GetApproximationAttr().Set('sdf')
-            _apply_sdf_schema(prim)
+            _author_cook(prim, mesh_api.GetApproximationAttr())
             paths[str(path)] = (key, selected[key], geom.origin)
     if len(paths) != len(selected):
         raise ValueError('Kit SDF: selected USD changed the locked collider identities')
@@ -113,8 +155,9 @@ def observe(stage, overlays):
         prim = stage.GetPrimAtPath(path)
         mesh = UsdGeom.Mesh(prim)
         api = PhysxSchema.PhysxSDFMeshCollisionAPI(prim)
-        if not api or UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr().Get() != 'sdf':
+        if not api:
             raise ValueError(f'Kit SDF: no effective SDF schema at {path}')
+        _check_sdf_cook(prim, UsdPhysics.MeshCollisionAPI(prim).GetApproximationAttr())
         points = np.asarray(mesh.GetPointsAttr().Get(), dtype=np.float64)
         counts = np.asarray(mesh.GetFaceVertexCountsAttr().Get())
         if (not len(counts) or np.any(counts != 3) or len(points) > 4096

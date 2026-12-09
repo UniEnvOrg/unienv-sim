@@ -321,19 +321,35 @@ def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tm
 
 
 @pytest.mark.parametrize('opinion', ['points', 'collider_transform', 'owner_transform', 'animated_orientation',
-                                     'holes', 'left_handed', 'owner_scale'])
+                                     'holes', 'left_handed', 'owner_scale', 'reduction', 'remesh',
+                                     'sampled_reduction', 'weld', 'future_cook_field'])
 def test_kit_sdf_preserves_only_canonical_effective_collider_data(tmp_path, monkeypatch, opinion):
     pytest.importorskip('mujoco')
     pytest.importorskip('pxr.Usd')
-    from pxr import Gf, Usd, UsdGeom, UsdPhysics, Vt
+    from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, Vt
     from unienv_sim import Asset
     from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
     from unienv_sim_isaaclab import _sdf
 
-    # The native USD reference and its composition are real; only the final
-    # Kit schema authoring is stubbed to keep this a CPU-only test.
+    # Use real USD composition, including schema attributes that only become
+    # defined when applied, without loading the Kit extension in CPU tests.
+    types = {str: Sdf.ValueTypeNames.Token, bool: Sdf.ValueTypeNames.Bool,
+             int: Sdf.ValueTypeNames.Int, float: Sdf.ValueTypeNames.Float}
     applied = []
-    monkeypatch.setattr(_sdf, '_apply_sdf_schema', applied.append)
+
+    class Schema:
+        @staticmethod
+        def GetSchemaAttributeNames():
+            return [*_sdf._SDF_COOK, *(['extra'] if opinion == 'future_cook_field' else [])]
+
+        @staticmethod
+        def Apply(prim):
+            applied.append(prim)
+            for name, value in _sdf._SDF_COOK.items():
+                prim.CreateAttribute(name, types[type(value)], custom=False)
+            return True
+
+    monkeypatch.setattr(_sdf, '_sdf_schema', lambda: Schema)
     (tmp_path / 'mesh.obj').write_text('v 0 0 0\nv .1 0 0\nv 0 .1 0\nv 0 0 .1\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n')
     source = tmp_path / 'model.xml'
     source.write_text('''<mujoco><asset><mesh name="m" file="mesh.obj"/>
@@ -366,7 +382,16 @@ def test_kit_sdf_preserves_only_canonical_effective_collider_data(tmp_path, monk
         mesh.CreateOrientationAttr('leftHanded')
     elif opinion == 'owner_scale':
         owner.AddScaleOp().Set(Gf.Vec3f(2, 2, 2))
-    else:
+    elif opinion in {'reduction', 'sampled_reduction'}:
+        mesh.GetPrim().CreateAttribute(_sdf._SDF_PREFIX + 'sdfTriangleCountReductionFactor', Sdf.ValueTypeNames.Float,
+                                       custom=False).Set(.05, 0 if opinion == 'sampled_reduction' else Usd.TimeCode.Default())
+    elif opinion == 'remesh':
+        mesh.GetPrim().CreateAttribute(_sdf._SDF_PREFIX + 'sdfEnableRemeshing', Sdf.ValueTypeNames.Bool,
+                                       custom=False).Set(True)
+    elif opinion == 'weld':
+        mesh.GetPrim().CreateAttribute('physxTriangleMeshCollision:weldTolerance', Sdf.ValueTypeNames.Float,
+                                       custom=False).Set(.03)
+    elif opinion == 'points':
         mesh.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(points * 2), 0)
     upstream.GetRootLayer().Save()
 
@@ -375,8 +400,8 @@ def test_kit_sdf_preserves_only_canonical_effective_collider_data(tmp_path, monk
     link.GetReferences().AddReference(upstream.GetRootLayer().identifier)
     collider = live.GetPrimAtPath('/Asset/arm/C0_hull')
     handle = SimpleNamespace(_asset=asset, ir=asset.ir)
-    if opinion != 'points':
-        with pytest.raises(ValueError, match='time-sampled (transform|collider data)|collider topology|non-rigid owner'):
+    if opinion not in {'points', 'reduction', 'remesh'}:
+        with pytest.raises(ValueError, match='time-sampled |collider topology|non-rigid owner|alternate mesh cook|unrecognized native'):
             _sdf.author(handle, live, {'arm': link}, ())
         assert not applied
     else:
@@ -385,3 +410,5 @@ def test_kit_sdf_preserves_only_canonical_effective_collider_data(tmp_path, monk
         result = UsdGeom.Mesh(collider)
         assert not result.GetPointsAttr().GetNumTimeSamples()
         assert triangle_hash(result.GetPointsAttr().Get(0), faces) == digest
+        assert UsdPhysics.MeshCollisionAPI(collider).GetApproximationAttr().Get(0) == 'sdf'
+        assert {name: collider.GetAttribute(name).Get(0) for name in _sdf._SDF_COOK} == _sdf._SDF_COOK
