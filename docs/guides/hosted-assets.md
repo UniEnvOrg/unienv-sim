@@ -74,7 +74,12 @@ triads showing their local axes. End-effector sheets mark authored fingertip,
 pad and TCP sites. `[frame]` can also name landmarks using `tips`, `thumb`,
 `pads` and `tcp`. A declared link reference is shown as a link origin, not
 as a fingertip or pad centre. Missing points are listed on the sheet; no
-unlabelled fingers or mesh-derived contact points are drawn.
+unlabelled fingers or mesh-derived contact points are drawn. Assembled sheets
+use the same declared tool landmarks at the effective assembly pose and add
+the assembly's own non-mounting frames. To override the mounted tool's `tips`,
+`pads` or `tcp`, name the desired points in the assembly's `[frame]` using
+the final, prefixed graft names.
+
 ### Test assets in the catalogue
 
 Reference assets for simulator or controller tests can declare
