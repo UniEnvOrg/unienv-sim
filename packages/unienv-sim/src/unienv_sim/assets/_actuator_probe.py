@@ -26,7 +26,7 @@ def native_effort(world, entity):
             'friction': binding.model.dof_frictionloss[ids].tolist()}
 
 
-def measured_deadband(before, after, index, predicted_effort, friction, expected_velocity, observed_velocity, atol):
+def measured_deadband(before, after, index, predicted_effort, friction, expected_velocity, baseline_velocity, native_velocity):
     """Evidence of deadband requires both native excitation and native stiction.
 
     A merely sub-resolution prediction, a frictionless joint, or a drive that
@@ -36,14 +36,17 @@ def measured_deadband(before, after, index, predicted_effort, friction, expected
         return None
     if not 0. < abs(predicted_effort) <= friction:
         return None
-    actual = after['effort'][index] - before['effort'][index]
+    baseline_effort, native_effort = before['effort'][index], after['effort'][index]
+    actual = native_effort - baseline_effort
     native_friction = after['friction'][index]
     force_atol = 1e-6
     if (not np.isclose(native_friction, friction, atol=force_atol, rtol=1e-4)
             or not np.isclose(actual, predicted_effort, atol=force_atol, rtol=.01)
-            or abs(actual) > native_friction + force_atol
-            or not math.isfinite(observed_velocity) or abs(observed_velocity) > atol):
+            or not all(math.isfinite(f) and abs(f) <= native_friction + force_atol for f in (baseline_effort, native_effort))
+            # Resolution for a response *difference* is not a stiction test.
+            # Both absolute speeds must remain at rest, to a numerical floor.
+            or not all(math.isfinite(v) and abs(v) <= 1e-6 for v in (baseline_velocity, native_velocity))):
         return None
     return {'commanded_effort_delta': float(predicted_effort), 'native_effort_delta': float(actual),
             'authored_friction': float(friction), 'native_friction': float(native_friction),
-            'native_velocity_delta': float(observed_velocity)}
+            'baseline_velocity': float(baseline_velocity), 'native_velocity': float(native_velocity)}

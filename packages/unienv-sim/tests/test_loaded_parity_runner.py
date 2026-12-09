@@ -224,25 +224,63 @@ def test_loaded_probe_resolution_for_bounded_fr3_servo_and_paired_fingers(tmp_pa
         assert abs(row['retry_command_step']) <= .2 * effort_cap / (2000. if friction else 100.)
 
 
-def test_loaded_probe_deadband_requires_native_effort_and_keeps_unavailable(tmp_path):
+@pytest.mark.parametrize('bias,cap,stuck', [(0., 1., True), (1.5, 2.5, False)])
+def test_loaded_probe_deadband_requires_native_effort_and_rest(tmp_path, bias, cap, stuck):
     from unienv_sim import Asset
     from unienv_sim.assets import loaded_parity
 
     pytest.importorskip('mujoco')
     pytest.importorskip('unienv_sim_mujoco.spec')
     model = tmp_path / 'deadband.xml'
-    model.write_text('''<mujoco model="deadband"><option integrator="implicitfast"/>
+    model.write_text(f'''<mujoco model="deadband"><option integrator="implicitfast"/>
       <worldbody><body><joint name="slide" type="slide" frictionloss="1" range="-1 1"/>
-        <geom size=".1" mass="1" contype="0" conaffinity="0"/></body></worldbody>
-      <actuator><position name="drive" joint="slide" kp="50" forcerange="-1 1"/></actuator>
+        <geom size=".1" mass="2" contype="0" conaffinity="0"/></body></worldbody>
+      <actuator><general name="drive" joint="slide" gainprm="50" biastype="affine"
+        biasprm="{bias} -50 0" forcerange="-{cap} {cap}"/></actuator>
     </mujoco>''')
     report = loaded_parity.run_loaded(Asset.load(model), 'mujoco', device='cpu')
     assert report['status'] == 'incomplete'
-    probe = report['evidence']['actuator_probe_resolution']['drive']['native_deadband']
-    assert probe["native_effort_delta"] == pytest.approx(.2)
-    assert 0. < probe["native_effort_delta"] < probe["native_friction"]
+    row = report['evidence']['actuator_probe_resolution']['drive']
     item, = [item for item in report['items'] if item['check'] == 'actuator_response']
-    assert (item['status'], item['category']) == ('unavailable', 'approximated')
+    assert item['status'] == 'unavailable'
+    assert ('native_deadband' in row) is stuck
+    assert item['category'] == ('approximated' if stuck else 'refused')
+    if stuck:
+        deadband = row['native_deadband']
+        assert deadband['native_effort_delta'] == pytest.approx(.2)
+        assert 0. < deadband['native_effort_delta'] < deadband['native_friction']
+        assert abs(deadband['baseline_velocity']) <= 1e-6 and abs(deadband['native_velocity']) <= 1e-6
     before, wrong = {'effort': [0.]}, {'effort': [0.], 'friction': [1.]}
-    assert loaded_parity.measured_deadband(before, wrong, 0, .2, 1., 0., 0., .002) is None
-    assert loaded_parity.measured_deadband(before, None, 0, .2, 1., 0., 0., .002) is None
+    assert loaded_parity.measured_deadband(before, wrong, 0, .2, 1., 0., 0., 0.) is None
+    assert loaded_parity.measured_deadband(before, None, 0, .2, 1., 0., 0., 0.) is None
+
+
+@pytest.mark.parametrize('mass,canonical_gain,native_gain,cap,canonical_friction,native_friction,expected', [
+    (1.4, 2000, 2000, 12, .763, 2., 'unavailable'),
+    (4., 50, 5000, 100, 0., 0., 'failed'),
+])
+def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, canonical_gain, native_gain, cap,
+                                                               canonical_friction, native_friction, expected):
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    canonical, native = (tmp_path / f'{name}.xml' for name in ('canonical', 'native'))
+    for path, gain, friction in [(canonical, canonical_gain, canonical_friction), (native, native_gain, native_friction)]:
+        path.write_text(f'''<mujoco model="resolution"><worldbody><body name="link">
+        <joint name="slide" type="slide" axis="1 0 0" range="-1 1" frictionloss="{friction}"/>
+        <geom size=".1" mass="{mass}" contype="0" conaffinity="0"/>
+        </body></worldbody><actuator><position name="drive" joint="slide" kp="{gain}" forcerange="-{cap} {cap}"/>
+        </actuator></mujoco>''')
+    asset = Asset.load({'*': canonical, 'mujoco:physics': native}, strict=False,
+                       strict_sources={'mujoco:physics': False})
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=1, seed=0)
+    assert report['status'] == ('failed' if expected == 'failed' else 'incomplete')
+    item, = [item for item in report['items'] if item['check'] == 'actuator_response']
+    assert item['status'] == expected
+    threshold = report['tolerances']['response_velocity']
+    if expected == 'unavailable':
+        assert abs(item['actual']) < threshold < abs(item['expected'])
+    else:
+        assert abs(item['expected']) < threshold < abs(item['actual'])

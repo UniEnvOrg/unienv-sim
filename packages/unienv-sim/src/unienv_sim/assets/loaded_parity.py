@@ -621,10 +621,9 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
             # preserve dynamic coupling and affine mimic constraints.
             effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
             dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
-            if abs(dv[i]) <= a.tol.response_velocity:
-                if not gain:
-                    a.item('actuator_response', d.name, 'unavailable', detail='drive has no small-signal gain')
-                    continue
+            resolution = a.tol.response_velocity
+            probe = {}
+            if abs(dv[i]) <= resolution:
                 second = larger_command(delta, span, room, cap, gain)
                 probe = {'initial_command_step': float(delta), 'initial_prediction': float(dv[i]),
                          'authored_friction': float(friction[i])}
@@ -633,30 +632,41 @@ def _step_response(a, world, entity, initial, contacts=lambda: None, *, seed=0, 
                     dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
                     probe.update(retry_command_step=float(delta), retry_prediction=float(dv[i]))
                 a.evidence.setdefault('actuator_probe_resolution', {})[d.name] = probe
-                if abs(dv[i]) <= a.tol.response_velocity:
-                    deadband = None
-                    if friction[i] > 0. and abs(dv[i]) <= 1e-8:
-                        baseline_velocity, baseline_dt = step()
-                        before = effort()
-                        if before is not None:
-                            velocity, elapsed = step(kind, column, delta)
-                            if np.isclose(dt, baseline_dt, rtol=1e-6) and np.isclose(dt, elapsed, rtol=1e-6):
-                                deadband = measured_deadband(before, effort(), i, gain * delta, friction[i], dv[i],
-                                                             velocity[i] - baseline_velocity[i], a.tol.response_velocity)
-                    if deadband is not None:
-                        probe['native_deadband'] = deadband
-                    a.item('actuator_response', d.name, 'unavailable', expected=float(dv[i]),
-                           detail=('native effort confirms the authored dry-friction deadband; transient response unresolved'
-                                   if deadband else 'canonical response below resolution at the bounded command step'),
-                           category='approximated' if deadband else 'refused')
-                    continue
+
+            expected = float(dv[i])
+            baseline_velocity, baseline_dt, before = rest, dt, None
+            if friction[i] > 0. and abs(expected) <= 1e-8:
+                baseline_velocity, baseline_dt = step()
+                before = effort()
+            # Always observe the actual response, including when we cannot
+            # resolve the prediction. Otherwise overpowered drives can vanish
+            # from the audit rather than fail.
             observed, elapsed = step(kind, column, delta)
-            if not np.isclose(dt, elapsed, rtol=1e-6):
+            if not np.isclose(dt, elapsed, rtol=1e-6) or not np.isclose(dt, baseline_dt, rtol=1e-6):
                 a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
                 continue
-            a.compare('actuator_response', d.name, float(dv[i]), float(observed[i]-rest[i]),
-                      atol=a.tol.response_velocity, rtol=a.tol.response_rtol,
-                      detail=f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction')
+            actual = float(observed[i] - baseline_velocity[i])
+            if probe:
+                probe['native_response'] = actual
+            finite = np.isfinite(expected) and np.isfinite(actual)
+            detail = f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction'
+            if not finite:
+                a.item('actuator_response', d.name, 'failed', expected=expected, actual=actual, detail='non-finite actuator response')
+            elif abs(expected) <= resolution < abs(actual):
+                a.item('actuator_response', d.name, 'failed', expected=expected, actual=actual,
+                       tolerance={'resolution': resolution}, detail='resolved native response against a subresolution canonical prediction')
+            elif abs(actual) <= resolution:
+                deadband = measured_deadband(before, effort() if before is not None else None, i, gain * delta,
+                                             friction[i], expected, baseline_velocity[i], observed[i])
+                if deadband is not None:
+                    probe['native_deadband'] = deadband
+                a.item('actuator_response', d.name, 'unavailable', expected=expected, actual=actual,
+                       tolerance={'resolution': resolution},
+                       detail=('native effort confirms the authored dry-friction deadband; transient response unresolved'
+                               if deadband else 'native response below resolution at the bounded command step'),
+                       category='approximated' if deadband else 'refused')
+            else:
+                a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
 
 
 def _rigid_probe_options(backend, ir):
