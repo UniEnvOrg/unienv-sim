@@ -107,7 +107,47 @@ def test_arm_frame_sheet_marks_the_local_axes_at_authored_mounts(tmp_path, monke
         assert mark["dir"] == pytest.approx(axis)
     assert [.1, .2, .3] in bounds and legend["undeclared"] == ""
     assert rap.render_epoch(rap.FRAME, "eef") == 3 and rap.render_epoch(rap.FRAME, "arm") == 2
-    assert rap.render_epoch(rap.FRAME, "assembled") == rap.render_epoch(rap.FRAME, "object") == 1
+    assert rap.render_epoch(rap.FRAME, "assembled") == 2 and rap.render_epoch(rap.FRAME, "object") == 1
+
+def test_assembled_frame_draws_mounted_ee_landmarks_at_effective_keyframe(tmp_path, monkeypatch):
+    from math import pi
+
+    from unienv_sim import Asset, Pose
+    from unienv_sim.assets.composition import Composition, Mount, PartInterface
+    from unienv_sim.assets.ir import AssetIR, Frame, Joint, Link
+    from unienv_sim_assets.publish import frame as g13
+
+    arm = Asset(AssetIR("arm", "base", (Link("base"), Link("wrist")),
+                        (Joint("shoulder", "revolute", "base", "wrist"),)))
+    arm._interface = PartInterface("arm", {"flange": Frame("flange", "wrist", Pose((1., 0., 0.)))})
+    hand = Asset(AssetIR("hand", "palm", (Link("palm"), Link("finger")),
+                         (Joint("jaw", "prismatic", "palm", "finger", axis=(1., 0., 0.)),),
+                         frames=(Frame("index_tip", "finger", Pose((.2, 0., 0.))),
+                                 Frame("pad_centre", "finger", Pose((.1, 0., 0.))))))
+    hand._interface = PartInterface("eef", {"mount": Frame("mount", "palm"), "tcp": Frame("tcp", "palm")})
+    grafted = Asset.compose(Composition("arm", {"arm": arm, "hand": hand},
+        (Mount("hand", "arm", "flange", prefix="g_"),),
+        frames=(Frame("tcp", "g_palm"), Frame("tool_marker", "g_palm", Pose((.05, 0., 0.))),
+                Frame("mount_alias", "wrist", Pose((1., 0., 0.)))),
+        keyframes={"reset": {"shoulder": pi / 2, "g_jaw": .3}}, default_keyframe="reset"), name="robot")
+
+    monkeypatch.setattr(rap, "_part_frame_declaration", lambda part: {"pads": ["pad_centre", "missing_pad"]})
+    monkeypatch.setattr(g13, "inspect", lambda *a, **kw: {"checks": {"transforms": {"status": "passed"}}})
+    meta = {"kind": "assembled", "id": "robots/assembled/test", "version": "1.0.0"}
+    _, marks, bounds, legend = rap._frame_marks(grafted, rap.Package("robot", tmp_path, meta))
+    points = {mark["label"]: mark for mark in marks if mark["type"] == "point"}
+    assert set(points) == {"g_index_tip", "g_pad_centre", "tcp", "tool_marker"}
+    assert points["g_index_tip"]["at"] == pytest.approx([0., 1.5, 0.])
+    assert points["g_pad_centre"]["at"] == pytest.approx([0., 1.4, 0.])
+    assert points["g_pad_centre"]["color"] == "pad" and points["g_index_tip"]["at"] in bounds
+    assert "g_missing_pad" in legend["undeclared"] and legend["pose"] == "reset"
+
+    # A recipe can replace the source pads and nominate any authored assembly frame as a TCP.
+    meta["frame"] = {"pads": ["g_finger"], "tcp": "tool_marker"}
+    _, marks, _, legend = rap._frame_marks(grafted, rap.Package("robot", tmp_path, meta))
+    labels = {mark["label"] for mark in marks if mark["type"] == "point"}
+    assert labels == {"g_index_tip", "g_finger (link)", "tool_marker"}
+    assert legend["undeclared"] == "g_finger pad centre"
 
 def test_published_mismatch_covers_held_and_unlisted_versions():
     frozen = {("objects/a", "0.1.0"): "a" * 64, ("objects/b", "0.1.0"): "b" * 64, ("objects/c", "0.1.0"): "c" * 64}

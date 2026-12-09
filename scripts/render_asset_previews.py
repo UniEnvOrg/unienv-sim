@@ -120,7 +120,8 @@ RENDERERS = {
     "mujoco.filament.keyframe": Renderer("MuJoCo Filament", None, "mujoco", 1),
 }
 #: A route's epoch for one kind, where a change redrew only that kind's cards: (route, kind) -> render_epoch.
-KIND_EPOCHS = {("g13.frame", "eef"): 3, ("g13.frame", "arm"): 2}  # declared tip points and arm attachment frames
+KIND_EPOCHS = {("g13.frame", "eef"): 3, ("g13.frame", "arm"): 2,
+               ("g13.frame", "assembled"): 2}  # mounted tool landmarks on assembled cards
 
 
 def render_epoch(route: str, kind: str | None = None) -> int:
@@ -868,22 +869,31 @@ def _frame_names(value):
     return [name for name in value if isinstance(name, str) and name] if isinstance(value, (list, tuple)) else []
 
 
-def _eef_landmarks(declaration, frames, poses):
-    """Use authored site/IF positions and explicit link references, never centroids or guessed finger links."""
-    wanted = {"tip": {}, "pad": {}, "tcp": {}}
+_LANDMARK_FIELDS = {"tip": ("tips", "thumb"), "pad": ("pads",), "tcp": ("tcp",)}
+_LANDMARK_WORDS = {"tip": {"tip", "fingertip"}, "pad": {"pad"}, "tcp": {"tcp"}}
+
+
+def _site_words(name):
+    return set(re.split(r"[^a-z0-9]+", name.lower()))
+
+
+def _landmark_names(declaration, sites):
+    wanted = {role: {} for role in _LANDMARK_FIELDS}
     # Canonical sites and interface frames are authored positions. Match semantic components, not body names.
-    for name in sorted(frames):
-        words = set(re.split(r"[^a-z0-9]+", name.lower()))
-        for role, aliases in (("tip", {"tip", "fingertip"}), ("pad", {"pad"}), ("tcp", {"tcp"})):
-            if words & aliases:
+    for name in sorted(sites):
+        for role, aliases in _LANDMARK_WORDS.items():
+            if _site_words(name) & aliases:
                 wanted[role][name] = None
-    for role, fields in (("tip", ("tips", "thumb")), ("pad", ("pads",)), ("tcp", ("tcp",))):
+    for role, fields in _LANDMARK_FIELDS.items():
         for field in fields:
             wanted[role].update(dict.fromkeys(_frame_names(declaration.get(field))))
+    return wanted
 
+
+def _resolve_landmarks(wanted, frames, poses, *, absence=True):
     points, missing = {}, []
     for role, names in wanted.items():
-        if not names:
+        if not names and absence:
             missing.append({"tip": "fingertip points", "pad": "pad centres", "tcp": "TCP"}[role])
         for name in names:
             if name in frames:
@@ -895,6 +905,81 @@ def _eef_landmarks(declaration, frames, poses):
             else:
                 missing.append(f"{name} ({role})")
     return list(points.values()), missing
+
+
+def _eef_landmarks(declaration, frames, poses):
+    """Use authored site/IF positions and explicit link references, never centroids or guessed finger links."""
+    return _resolve_landmarks(_landmark_names(declaration, frames), frames, poses)
+
+
+def _part_frame_declaration(part):
+    """Read the declaration from the exact resolved tree that supplied this part, if any."""
+    from unienv_sim.assets.manifest import read_local_package
+
+    if part.manifest is None or part.manifest.path is None:
+        return {}
+    folder = part.manifest.path.parent
+    if not any((folder / name).is_file() for name in ("package.toml", "package.json")):
+        return {}
+    _, metadata = read_local_package(folder)
+    return metadata.get("frame") or {}
+
+
+def _part_sites(part):
+    return {*(f.name for f in part.ir.frames), *(part.interface.frames if part.interface else ())}
+
+
+def _assembled_landmarks(asset, declaration, frames, poses):
+    """Map mounted EEF declarations into the effective graft, then apply assembly-level declarations."""
+    import numpy as np
+    from unienv_sim_collection.embodiments import _parts
+
+    if asset.composition is None:
+        return [], ["mounted EEF"]
+    own_sites = {*(f.name for f in asset.composition.frames), *(asset.interface.frames if asset.interface else ())}
+    own_sites = {name for name in own_sites if not _site_words(name) & {"flange", "mount", "attach", "attachment"}}
+    own = _landmark_names(declaration, own_sites)
+    overrides = {role for role, field in (("tip", "tips"), ("pad", "pads"), ("tcp", "tcp")) if field in declaration}
+    for role in overrides:
+        own[role] = dict.fromkeys(_frame_names(declaration[{"tip": "tips", "pad": "pads", "tcp": "tcp"}[role]]))
+    if "tip" in overrides:
+        own["tip"].update(dict.fromkeys(_frame_names(declaration.get("thumb"))))
+    points, missing = _resolve_landmarks(own, frames, poses, absence=False)
+    named = {name for role in own.values() for name in role}
+    for name in sorted(own_sites - named):
+        # An overridden semantic site is no longer a second, generic point.
+        if not any(_site_words(name) & words for words in _LANDMARK_WORDS.values()):
+            if name in frames:
+                points.append((frames[name][:3, 3], "landmark", name))
+            else:
+                missing.append(name)
+    tcp_points = [position for position, _, label in points if label in own["tcp"]]
+    effectors = [(part, path, prefix) for part, path, prefix in _parts(asset)
+                 if path and part.interface is not None and part.interface.role == "eef"]
+    if not effectors:
+        missing.append("mounted EEF")
+    for part, path, prefix in effectors:
+        declared = _part_frame_declaration(part)
+        wanted = _landmark_names(declared, _part_sites(part))
+        if "thumb" in declaration:
+            for name in list(wanted["tip"]):
+                if "thumb" in _site_words(name) or name in _frame_names(declared.get("thumb")):
+                    del wanted["tip"][name]
+        inherited = {}
+        for role, names in wanted.items():
+            if role in overrides:
+                continue
+            mapped = dict.fromkeys(prefix + name for name in names if prefix + name not in named)
+            if mapped or not own[role]:
+                inherited[role] = mapped
+        drawn, absent = _resolve_landmarks(inherited, frames, poses)
+        for position, color, label in drawn:
+            # When the recipe re-exports the same TCP, prefer the recipe's label, not two dots at the same position.
+            if label in inherited.get("tcp", ()) and any(np.allclose(position, other, rtol=0., atol=1e-8) for other in tcp_points):
+                continue
+            points.append((position, color, label))
+        missing.extend(f"{'/'.join(path)}: {name}" if len(effectors) > 1 else name for name in absent)
+    return points, missing
 
 
 def _arm_attachment_names(asset, declaration):
@@ -929,7 +1014,8 @@ def _frame_marks(asset, package):
         points.append(np.asarray(position, float))
 
     poses, frames = {}, {}
-    if kind in ("eef", "arm") and checks.get("transforms", {}).get("status") == "passed":
+    transforms_ready = checks.get("transforms", {}).get("status") == "passed"
+    if kind in ("eef", "arm", "assembled") and transforms_ready:
         poses = g13._home(asset.ir)
         frames = g13._frames(asset.ir, asset, poses)
 
@@ -962,6 +1048,14 @@ def _frame_marks(asset, package):
             if not any(float(np.dot(axis, d)) > .999 for d in covered):
                 marks.insert(0, {"type": "arrow", "origin": [0., 0., 0.], "dir": list(axis), "color": name,
                                  "label": "+" + name.upper(), "scale": .08})
+    if kind == "assembled":
+        if transforms_ready:
+            tips, missing = _assembled_landmarks(asset, declaration, frames, poses)
+            for position, color, label in tips:
+                point(position, color, label)
+            undeclared.extend(missing)
+        else:
+            undeclared.append("EEF and assembly landmarks (transforms unavailable)")
     if kind == "arm":
         names = _arm_attachment_names(asset, declaration)
         if not names:
@@ -1001,7 +1095,7 @@ def _frame_marks(asset, package):
               "declared": ", ".join(f"{k}={v}" for k, v in shown.items()) if shown else "no [frame] declared yet",
               "measured": ", ".join(f"{k}≈{v['nearest_axis']}" for k, v in inferred.items()) or "insufficient evidence",
               "checks": statuses, "outcome": findings.get("outcome", ""),
-              "undeclared": ", ".join(undeclared)}
+              "undeclared": ", ".join(undeclared), "pose": g13._home_name(asset.ir)}
     return findings, marks, [*bounds, *[list(map(float, p)) for p in points]], legend
 
 
@@ -1057,7 +1151,7 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
 
     small, label_font, title_font = font(12), font(13, True), font(16, True)
     sheet = Image.new("RGB", (2 * width, 2 * height), (21, 24, 28))
-    mounting_or_eef = legend["kind"] in ("arm", "eef")
+    mounting_or_eef = legend["kind"] in ("arm", "eef", "assembled")
     label_offsets = ([0, *(offset for i in range(1, 9) for offset in (14 * i, -14 * i))]
                      if mounting_or_eef else range(0, 112, 14))
     with mujoco.Renderer(model, width=width, height=height) as renderer:
@@ -1185,8 +1279,9 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
     if legend["checks"]:
         line("G13 checks: " + ", ".join(legend["checks"]), SHEET_COLORS["muted"])
     y += 8
+    landmark_label = "declared landmark / TCP" if legend["kind"] == "assembled" else "fingertip / TCP"
     for key, text in (("up", "up"), ("front", "front"), ("mount", "mount point"), ("approach", "approach"), ("open", "open"),
-                      ("landmark", "fingertip / TCP"), ("pad", "pad landmark")):
+                      ("landmark", landmark_label), ("pad", "pad landmark")):
         if any(m.get("color") == key for m in marks):
             draw.rectangle((x, y + 3, x + 18, y + 9), fill=SHEET_COLORS[key])
             draw.text((x + 26, y), text, fill=SHEET_COLORS["text"], font=small)
@@ -1199,6 +1294,10 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
         footer = ("Home pose. Small triads show local mounting axes: x red, y green, z blue. "
                   "Short/long distinguishes frames at the same point. ≈ marks a measured root axis. "
                   "⊙ toward the viewer, ⊗ away.")
+    elif legend["kind"] == "assembled":
+        pose = f"{legend['pose']} pose" if legend.get("pose") else "Default pose"
+        footer = (f"{pose}. Points mark authored EEF and assembly landmarks. (link) means a link origin, not a tip or "
+                  "pad centre. Axes: x red, y green, z blue (root); ⊙ toward the viewer, ⊗ away.")
     else:
         footer = ("Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
                   "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.")
@@ -1232,13 +1331,13 @@ def render_frame(ref: str, store: Path) -> dict:
         _refuse_blank([np.asarray(sheet)], {"still"}, FRAME, f"MuJoCo {os.environ.get('MUJOCO_GL', 'default')}")
         sheet.save(scratch / "still.webp", quality=92, method=6)
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
-        if kind in ("arm", "eef") and not package.metadata.get("frame"):
+        if kind in ("arm", "eef", "assembled") and not package.metadata.get("frame"):
             note = "no [frame] declared yet; authored sites shown where available"
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": render_epoch(FRAME, kind),
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
-        if kind in ("arm", "eef"):
+        if kind in ("arm", "eef", "assembled"):
             record.update(marks=marks, missing=legend["undeclared"])
         (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
         written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
