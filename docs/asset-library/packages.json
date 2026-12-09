@@ -2082,10 +2082,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "0101a7c4c948b8dea1898b049c7461a631c01f15d8fa4fefd425295a7640a76b",
    "snippet": {
-    "local": "local://robots/parts/eefs/allegro@0.1.0",
+    "local": null,
     "ref": "robots/parts/eefs/allegro@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
@@ -2241,10 +2241,10 @@
      "variant": "*"
     }
    },
-   "published": false,
+   "published": true,
    "render_key": "f59eb42447d05f1e8918f2d01cb9578d80441c471805dfcd0f79412467bcc071",
    "snippet": {
-    "local": "local://robots/parts/eefs/aloha_gripper@0.1.0",
+    "local": null,
     "ref": "robots/parts/eefs/aloha_gripper@^0.1",
     "repo": "UniEnvOrg/unienv-sim-assets"
    },
