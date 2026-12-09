@@ -1447,6 +1447,11 @@ CORRECTIONS = {
          "02a3993b2516a34fbb771a68f6860055b57846d021e8df2f5493f2633cc71e33",
          ("media were rendered from a pre-publish staging (Kit SDF overlay) that doesn't match the published digest "
           "(approved 2026-12-09)")),
+        ("robots/assembled/fr3__leap_v1", "0.1.0",
+         "09b5620b5de03bad54e25a6e6f5b598bce845986e0a2d1d2272932d8d960c363",
+         "3988c45cdc574c06fff5254963b92a43b0e7dd91dc215ece71945a1aad85f2ff",
+         ("media were rendered from a pre-publish FR3 0.1.0 × LEAP 0.1.0 pairing that doesn't match the published "
+          "digest (approved 2026-12-09)")),
     )
     for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
 }
@@ -1454,10 +1459,10 @@ CORRECTIONS = {
 
 def _corrected(record, entry, card, key, published) -> bool:
     """A recorded one-time correction: this exact folder, from exactly the recorded wrong render key, to the
-    published digest's own render."""
+    published digest's own render (whose render key, for an assembled package, also covers its pinned parts)."""
     old, want, _ = CORRECTIONS.get((card["id"], card["version"], key), (None, None, None))
     return bool(old and record and entry and record.get("render_key") == old and card["digest"] == published
-                and want == published and entry["render_key"] == card["render_key"] == want)
+                and want == published and entry["render_key"] == card["render_key"])
 
 
 def _epoch_bump(record, entry, route, card, published) -> bool:
