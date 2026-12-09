@@ -52,6 +52,11 @@ memory growth over a long batch shows card by card. Videos need ``ffmpeg``
 with libvpx-vp9 on ``PATH`` (or ``--ffmpeg``). The camera is framed from the
 asset's visual geometry over its whole motion, so it is the same for every renderer.
 
+Packages without geometry (``hdri``, ``texture``) take no simulator: the ``media.preview`` route stores their
+own image as the card still, an HDRI as a tonemapped lat-long panorama and a texture as its swatch::
+
+    python scripts/render_asset_previews.py --renderer media.preview --all
+
 Every renderer gets one portable studio rig through ``SceneSpec.lighting``: the
 pinned CC0 HDRI below as an invisible dome (image-based light and reflections),
 one soft key light, a uniform neutral background and a matte floor. Exposure is
@@ -107,10 +112,18 @@ RENDERERS = {
     "genesis.raster": Renderer("Genesis rasterizer", None, "genesis", 1),
     "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", None, "isaaclab", 2),
     "blender.cycles": Renderer("Blender Cycles", None, "mujoco", 1),
+    # No simulator: the package's own image (an HDRI as a tonemapped panorama, a texture as its swatch).
+    "media.preview": Renderer("Package image", None, "none", 1),
 }
 #: The viewer's tabs, in order.
 VIEWER = {name: renderer for name, renderer in RENDERERS.items() if renderer.tab}
 FRAME = "g13.frame"
+#: Kinds without geometry: their card shows the package's own image, from the PREVIEW route, not renders.
+MEDIA_KINDS = frozenset({"hdri", "texture"})
+PREVIEW, PREVIEW_CLASS = "media.preview", "preview"
+PANORAMA = (640, 320)   # an HDRI's lat-long thumbnail
+SWATCH = 512            # a texture swatch's longer side
+PREVIEW_KEY = .18       # an HDRI preview's exposure maps its log-average luminance to this (Reinhard's key)
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
@@ -626,9 +639,13 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import host, initialize
 
+    if renderer == PREVIEW:
+        return render_media(ref, store)
     if renderer == FRAME:
         return render_frame(ref, store)
     package = _find(ref)
+    if not _applies(package, renderer):
+        return {"ref": ref, "renderer": renderer, "not_applicable": package.metadata.get("kind")}
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     trajectory = motion(asset.ir, package, embodiment)
@@ -685,7 +702,8 @@ def _versions(renderer):
 
     names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
              "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
-             "blender": ("bpy",), "g13": ("mujoco", "unienv-sim-assets")}[renderer.split(".")[0]]
+             "blender": ("bpy",), "g13": ("mujoco", "unienv-sim-assets"),
+             "media": ("pillow", "numpy", "unienv-sim")}[renderer.split(".")[0]]
     found = {}
     for name in names:
         try:
@@ -699,8 +717,13 @@ def plan(renderer: str, store: Path):
     """(ref, missing outputs) for every staged package and this renderer."""
     rows = []
     for package in discover():
-        asset, embodiment = _load(package)
-        animated = renderer != FRAME and len(motion(asset.ir, package, embodiment)) > 1
+        if not _applies(package, renderer):
+            continue
+        if renderer == PREVIEW:
+            animated = False
+        else:
+            asset, embodiment = _load(package)
+            animated = renderer != FRAME and len(motion(asset.ir, package, embodiment)) > 1
         files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
         rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
@@ -974,6 +997,8 @@ def render_frame(ref: str, store: Path) -> dict:
     from PIL import Image
 
     package = _find(ref)
+    if not _applies(package, FRAME):
+        return {"ref": ref, "renderer": FRAME, "not_applicable": package.metadata.get("kind")}
     digest = content_hash(ref)
     files = outputs(render_dir(store / digest, FRAME), animated=False)
     if _committed(files["still"]):
@@ -998,6 +1023,87 @@ def render_frame(ref: str, store: Path) -> dict:
         (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
         written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
     return {"ref": ref, "renderer": FRAME, "written": written, "outcome": findings.get("outcome")}
+
+
+def _applies(package, renderer) -> bool:
+    """Geometry routes render geometry packages; the PREVIEW route shows the image packages (MEDIA_KINDS)."""
+    return (renderer == PREVIEW) == (package.metadata.get("kind") in MEDIA_KINDS)
+
+
+# ------------------------------------------------------------------ package images (HDRIs, textures)
+def _media_source(package) -> Path:
+    """The package's one canonical image: its ``[sources] "*"`` file."""
+    manifest = json.loads((package.path / "manifest.json").read_text(encoding="utf-8"))
+    name = (manifest.get("sources") or {}).get("*")
+    path = (package.path / name).resolve() if isinstance(name, str) and name else None
+    if path is None or not path.is_file() or not path.is_relative_to(package.path.resolve()):
+        raise SystemExit(f"{package.ref}: a {package.metadata.get('kind')} package needs its image as [sources] \"*\"")
+    return path
+
+
+def _panorama(path):
+    """An HDRI as an sRGB lat-long thumbnail: box-filtered in linear light, exposed so its log-average luminance
+    maps to PREVIEW_KEY, then ACES-tonemapped (Narkowicz's fit). The image is shown as stored, unrotated."""
+    import numpy as np
+    from PIL import Image
+    from unienv_sim.world.light_texture import LUMA, linear_texture, linear_to_srgb
+
+    rgb = np.asarray(linear_texture(path, "latlong"), dtype=np.float32)
+    small = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(rgb[..., c])).resize(PANORAMA, Image.BOX))
+                      for c in range(3)], axis=-1)
+    log_average = float(np.exp(np.mean(np.log(1e-4 + small @ np.asarray(LUMA, dtype=np.float32)))))
+    ev = float(np.clip(np.log2(PREVIEW_KEY / log_average), -16., 16.))
+    x = small * 2. ** ev
+    mapped = np.clip(x * (2.51 * x + .03) / (x * (2.43 * x + .59) + .14), 0., 1.)
+    image = Image.fromarray(np.round(linear_to_srgb(mapped) * 255.).astype(np.uint8))
+    return image, {"source_size": [rgb.shape[1], rgb.shape[0]], "layout": "latlong",
+                   "exposure": {"ev": round(ev, 3), "method": f"log-average luminance to {PREVIEW_KEY}",
+                                "tonemap": "ACES (Narkowicz fit)"}}
+
+
+def _swatch(path):
+    """A texture's image, its longer side scaled to SWATCH (Lanczos down, nearest-neighbour up)."""
+    from PIL import Image
+
+    with Image.open(path) as source:
+        size, mode = source.size, source.mode
+        rgb = source.convert("RGB")
+    scale = SWATCH / max(size)
+    target = (max(1, round(size[0] * scale)), max(1, round(size[1] * scale)))
+    return (rgb.resize(target, Image.LANCZOS if scale < 1 else Image.NEAREST),
+            {"source_size": list(size), "source_mode": mode})
+
+
+def render_media(ref: str, store: Path) -> dict:
+    """The PREVIEW route: one still per content hash, from the package's own image (no simulator)."""
+    package = _find(ref)
+    if not _applies(package, PREVIEW):
+        return {"ref": ref, "renderer": PREVIEW, "not_applicable": package.metadata.get("kind")}
+    digest = content_hash(ref)
+    files = outputs(render_dir(store / digest, PREVIEW), animated=False)
+    if _committed(files["still"]):
+        return {"ref": ref, "renderer": PREVIEW, "skipped": ["still"]}
+    started, kind = time.time(), package.metadata["kind"]
+    source = _media_source(package)
+    image, info = _panorama(source) if kind == "hdri" else _swatch(source)
+    rotation = (package.metadata.get("metadata") or {}).get("rotation_deg")
+    rotation = float(rotation) if isinstance(rotation, (int, float)) and not isinstance(rotation, bool) else None
+    width, height = info["source_size"]
+    if kind == "hdri":
+        note = (f"{width} × {height} lat-long HDRI, shown unrotated at {info['exposure']['ev']:+.1f} EV with an ACES "
+                "tonemap" + (f"; rotation_deg {rotation:g} about +Z" if rotation is not None else ""))
+    else:
+        note = f"{width} × {height} swatch"
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        scratch = Path(scratch)
+        image.save(scratch / "still.webp", quality=90, method=6)
+        record = {"ref": ref, "content_hash": digest, "renderer": PREVIEW, "render_epoch": RENDERERS[PREVIEW].render_epoch,
+                  "kind": kind, "source": source.name, **info, "rotation_deg": rotation, "note": note,
+                  "size": list(image.size), "seconds": round(time.time() - started, 1),
+                  "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(PREVIEW)}
+        (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+        written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
+    return {"ref": ref, "renderer": PREVIEW, "written": written}
 
 
 # ------------------------------------------------------------------ docs export
@@ -1037,6 +1143,11 @@ RECORD = "render.json"
 
 def class_key(renderer: Renderer) -> str:
     return re.sub(r"[^a-z0-9]+", "-", renderer.tab.lower()).strip("-")
+
+
+def _card_routes(kind) -> dict:
+    """{class key: route} a card of this kind shows: the geometry renders, or for MEDIA_KINDS the package image."""
+    return {PREVIEW_CLASS: PREVIEW} if kind in MEDIA_KINDS else {class_key(r): route for route, r in VIEWER.items()}
 
 
 def _say(message):
@@ -1304,26 +1415,28 @@ def _card(package, sidecar, packages, store, files, stages=None):
     roots = [*([(package.path / "renders", Path.is_file)] if published else []),
              *([(store / digest, _committed)] if store and digest else [])]
     media = {}
-    for route, renderer in VIEWER.items():
+    for key, route in _card_routes(meta.get("kind")).items():
+        renderer = RENDERERS[route]
         found = [(outputs(render_dir(root, route), animated=True), ready) for root, ready in roots]
         hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
         if hit is None:
             continue
-        folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
+        folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
-                 "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route == FRAME
+                 "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route in (FRAME, PREVIEW)
                                            else _lighting_note(hit["still"].with_suffix(".json")))}
         files[entry["still"]] = hit["still"]
         if ready(hit["motion"]):
             entry["motion"] = (folder / "motion.webm").as_posix()
             files[entry["motion"]] = hit["motion"]
-        media[class_key(renderer)] = entry
+        media[key] = entry
     annotations = _annotations(meta)
     title = _title(meta)
     short = [a for a in annotations if len(a) <= 48 and a.lower() != title.lower()]
     attribution, source = meta.get("attribution") or {}, None
-    if attribution.get("url"):
-        if (url := _source_url(attribution["url"])) is None:
+    link = attribution.get("url") or (attribution.get("source") if meta.get("kind") in MEDIA_KINDS else None)
+    if link:
+        if (url := _source_url(link)) is None:
             _say(f"source URL of {pid} is not a plain http(s) URL; left out")
         else:
             rev = str(attribution.get("rev") or "")
@@ -1625,12 +1738,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 records[path] = None
         return records.get(path)
 
-    routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
     folders = {path.rsplit("/", 1)[0] for path in remote}  # class folders that already hold a file
     frozen_at = _frozen_at(frozen)
     new, reused, kept, replaced, conflicts, corrected = {}, 0, [], [], [], []
     for card in (card for card in cards if card["id"] not in held):
-        for key, route in routes.items():
+        for key, route in _card_routes(card.get("kind")).items():
             folder = posixpath.normpath(f"{MEDIA}/{card['id']}/{card['version']}/{key}")
             entry = card["media"].get(key)
             ours = {path: files[path].read_bytes() for path in (entry or {}).values() if path in files}

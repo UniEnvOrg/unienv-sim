@@ -209,3 +209,14 @@
   .md-typeset .av-card, .md-typeset .av-frame video { transition: none; }
   .md-typeset .av-motion-badge { display: none; }
 }
+
+/* Image packages (environment maps, textures): compact cards with the package's own image, no parity */
+.md-typeset .av-grid--media { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .8rem; }
+.md-typeset .av-grid--swatch { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
+.md-typeset .av-thumb { position: relative; aspect-ratio: 2 / 1; background: var(--av-stage); }
+.md-typeset .av-thumb--texture { aspect-ratio: 1 / 1; }
+.md-typeset .av-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; }
+.md-typeset .av-card--media .av-body { gap: .25rem; padding: .5rem .6rem .6rem; }
+.md-typeset .av-card--media h3.av-title { font-size: .78rem; }
+.md-typeset .av-card--media .av-licence-line { margin: 0; }
+.md-typeset .av-card--media .av-badge { align-self: flex-start; }
