@@ -4,7 +4,10 @@
 original UniEnv three-wall room shell and articulated drawer; it contains no
 legacy asset bytes or third-party materials. The shell and drawer declare
 +Z up, +X front and a base datum. Their original PBR factors are in their
-package attribution. Both passed the G13 preflight.
+package attribution. Both passed the G13 preflight. The pilot pins the
+unpublished drawer `0.1.1`, which adds the frame declaration without changing
+`drawer.xml`. Published drawer `0.1.0` keeps its original digest; room placement
+and reset do not depend on the new frame metadata.
 
 ## Room recipe version 1
 
@@ -80,7 +83,7 @@ explicitly to package refs, optionally supplying standing quaternions:
 
 ```json
 {"shells": {"procedural": "scenes/room_shell@0.1.0"},
- "fixtures": {"procedural/drawer": "fixtures/drawer@0.1.0"}}
+ "fixtures": {"procedural/drawer": "fixtures/drawer@0.1.1"}}
 ```
 
 Use `--receptacles` to provide an authored receptacle table. The tool does not
@@ -90,10 +93,12 @@ is part of this pilot.
 
 ## B7 acceptance
 
-The same staged layout passed masked reset and link-receptacle checks at
+The original staged layout passed masked reset and link-receptacle checks at
 **1, 2 and 3 environments on all seven backends**. The test first writes
 non-reset joint positions and velocities, then verifies restoration of the
 initial fraction on the selected row and exact preservation of other rows.
+The drawer metadata revision leaves the mechanical inputs unchanged. The
+repinned pilot was rerun at 1, 2 and 3 environments on MuJoCo CPU.
 
 One fresh process per cell on Linux x86-64 with MuJoCo on CPU and the other
 backends on one Blackwell GPU. All triples are in **1 / 2 / 3** environment
