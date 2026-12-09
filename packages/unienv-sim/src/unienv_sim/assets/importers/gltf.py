@@ -10,11 +10,12 @@ from urllib.parse import unquote, urlsplit
 from ..convert import AssetError, native_exception
 from ..ir import AssetIR, CollisionGeom, Link, Mesh, PBRMaterial, VisualGeom
 from .primitives import Findings, Location
+from . import _gltf_physics as physics
 
 
 class GLTFImporter:
     formats = ("gltf", "glb")
-    version = "2"
+    version = "3"
 
     def load(self, path: Path):
         f = Findings(path)
@@ -58,7 +59,7 @@ def _scene_metadata(path):
                 data = loads(stream.read(size))
             else:
                 data = json_load(stream)
-        if (len(data.get("nodes", ())) < 512 or len(data.get("materials", ())) < 2
+        if (physics.authored(data, data.get("nodes", ())) or len(data.get("nodes", ())) < 512 or len(data.get("materials", ())) < 2
                 or any(not isinstance(data.get(k, []), list) for k in ("meshes", "scenes", "nodes", "images", "buffers"))):
             raise _MetadataFallback
         # The fast path only applies when the selected scene actually has
@@ -157,8 +158,9 @@ def _read(f, gltf, version):
     if not primitives:
         f.add("error", "GLTF_NO_TRIANGLES", "selected scene has no triangle geometry", Location("glTF/scenes"),
               "Provide a scene with triangle mesh primitives.")
-    if gltf.extensionsRequired:
-        f.loss("UNSUPPORTED_ELEMENT", "gltf_extensions", f"required extensions remain in the source: {', '.join(gltf.extensionsRequired)}",
+    required = [ext for ext in gltf.extensionsRequired or () if ext != physics.EXT]
+    if required:
+        f.loss("UNSUPPORTED_ELEMENT", "gltf_extensions", f"required extensions remain in the source: {', '.join(required)}",
                Location("glTF/extensionsRequired"), "Use a backend that supports these glTF extensions.")
     f.check()
     ids = {p.material for p in primitives}
@@ -173,12 +175,21 @@ def _read(f, gltf, version):
     # reader applies glTF's Y-up conversion and node transforms, not the link pose.
     # Keep source material bindings when there are several materials or embedded maps.
     shape = Mesh(f.path.name)
-    f.add("info", "GLTF_RIGID_MESH", "using the selected scene as one rigid mesh; convex decomposition requested for collision",
-          Location("glTF/scenes"), "Supply a separate authored collision model if a different approximation is needed.")
     name = scene.name or f.path.stem
-    link = Link(name, visuals=(VisualGeom("visual", shape, material=material, source=mesh_source),),
-                collisions=(CollisionGeom("collision", shape, mesh_approximation="convex_decomposition", source=mesh_source),),
-                source=f.source(scene_loc))
+    if physics.authored(gltf, (gltf.nodes[i] for i in active)):
+        try:
+            inertial, collisions = physics.read(f, gltf, scene)
+        except ValueError as exc:
+            f.add("error", "GLTF_PHYSICS_UNSUPPORTED", str(exc), scene_loc,
+                  "Supply one portable dynamic body, or an equivalent physics description in USD, MJCF or URDF.")
+            f.check()
+    else:
+        inertial = None
+        collisions = (CollisionGeom("collision", shape, mesh_approximation="convex_decomposition", source=mesh_source),)
+        f.add("info", "GLTF_RIGID_MESH", "using the selected scene as one rigid mesh; convex decomposition requested for collision",
+              Location("glTF/scenes"), "Supply a separate authored collision model if a different approximation is needed.")
+    link = Link(name, inertial=inertial, visuals=(VisualGeom("visual", shape, material=material, source=mesh_source),),
+                collisions=collisions, source=f.source(scene_loc))
     return f.result(AssetIR(name, name, (link,), provenance=f.provenance(f.path.suffix.lower()[1:], "gltf", version)))
 
 

@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "7"  # track collision exactness and read portable OmniPBR inputs
+    version = "7"  # collision exactness, portable OmniPBR inputs and guide exclusion
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -332,17 +332,19 @@ class _Reader:
     def geom(self, prim):
         p, g = self.p, self.g
         path = prim.GetPath()
+        image = g.Imageable(prim)
+        visible = image.ComputeVisibility() != g.Tokens.invisible and image.ComputePurpose() != g.Tokens.guide
+        collision = prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
+        if not (visible or collision):
+            return  # A hidden, non-colliding guide is not part of the rigid asset.
         owner = self.owner(path)
         local = np.linalg.solve(self.frames[owner], self.affine(prim))
         basis = _orthogonal(local[:3, :3])
         residual = basis.T @ local[:3, :3]
         pose = self.pose(local)
-        collision = prim.HasAPI(p.CollisionAPI) and p.CollisionAPI(prim).GetCollisionEnabledAttr().Get()
         shape = self.geometry(prim, residual, collision_exact=False if collision else None)
         if shape is None:
             return
-        visible = (g.Imageable(prim).ComputeVisibility() != g.Tokens.invisible
-                   and g.Imageable(prim).ComputePurpose() != g.Tokens.guide)
         if visible:
             name = name_for(_name(prim), self.used_geo_names[owner, "visual"], self.geo_suffixes[owner, "visual"])
             self.visuals[owner].append(VisualGeom(name, shape, pose, self.material(prim), self.f.source(_loc(prim))))

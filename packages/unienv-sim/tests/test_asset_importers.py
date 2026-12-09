@@ -341,6 +341,7 @@ def test_simready_omnipbr_inputs_without_kit(tmp_path):
     stage = Usd.Stage.CreateNew(str(path))
     prim = UsdGeom.Cube.Define(stage, '/Box').GetPrim()
     stage.SetDefaultPrim(prim)
+    UsdGeom.BasisCurves.Define(stage, '/Box/GraspGuide').CreatePurposeAttr('guide')
     mat = UsdShade.Material.Define(stage, '/Box/Surface')
     shader = UsdShade.Shader.Define(stage, '/Box/Surface/Shader')
     # Deliberately no MDL file: inputs are data and need no compiler/Kit.
@@ -363,3 +364,94 @@ def test_simready_omnipbr_inputs_without_kit(tmp_path):
     assert material.metallic_roughness_texture == material.occlusion_texture == 'orm.png'
     assert (material.metallic, material.roughness) == pytest.approx((.7, .6))
     assert not any(d.code == 'USD_MDL_UNSUPPORTED' for d in result.diagnostics)
+    assert not any('BasisCurves' in d.message for d in result.diagnostics)
+
+
+@pytest.fixture
+def physics_glb(tmp_path):
+    pytest.importorskip("pygltflib")
+    ext = "KHR_physics_rigid_bodies"
+    vertices = struct.pack("<9f", 0, 0, 0, 1, 0, 0, 0, 1, 0)
+    hull = struct.pack("<12f", 0, 0, 0, .1, 0, 0, 0, .2, 0, 0, 0, .3)
+    second = struct.pack("<12f", 1, 0, 0, 1.1, 0, 0, 1, .2, 0, 1, 0, .3)
+    blob = vertices + b"\0" * 4 + hull + second
+    document = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}],
+        "extensionsUsed": [ext], "extensionsRequired": [ext],
+        "extensions": {ext: {"physicsMaterials": [{"staticFriction": .4, "dynamicFriction": .4, "restitution": .2}]}},
+        "nodes": [{"translation": [2, 3, 4], "children": [1], "extensions": {ext: {"motion":
+                   {"mass": 2, "centerOfMass": [.1, .2, .3], "inertiaDiagonal": [2, 3, 4],
+                    "inertiaOrientation": [0, 0, math.sqrt(.5), math.sqrt(.5)]}}},
+                   "extras": {"mass": 2, "density": 689, "collisionHulls":
+                              {"bufferView": 1, "byteOffset": 4, "counts": [4, 4], "materials": [-1, 0]}}},
+                  {"mesh": 0, "scale": [5, 5, 5], "extensions": {ext:
+                   {"collider": {"geometry": {"node": 1, "convexHull": True}, "physicsMaterial": 0}}}}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0}, "material": 0}]}],
+        "buffers": [{"byteLength": len(blob)}],
+        "bufferViews": [{"buffer": 0, "byteLength": len(vertices)},
+                        {"buffer": 0, "byteOffset": len(vertices), "byteLength": len(blob) - len(vertices)}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3"}],
+        "materials": [{"pbrMetallicRoughness": {"metallicFactor": .3, "roughnessFactor": .6}}]}
+
+    def load():
+        encoded = json.dumps(document).encode()
+        encoded += b" " * (-len(encoded) % 4)
+        path = tmp_path / "physics.glb"
+        path.write_bytes(struct.pack("<4s4I", b"glTF", 2, 28 + len(encoded) + len(blob), len(encoded), 0x4E4F534A)
+                         + encoded + struct.pack("<2I", len(blob), 0x004E4942) + blob)
+        return get_importer("glb").load(path)
+    return document, ext, load
+
+
+def test_glb_preserves_authored_physics_packed_hulls_and_pbr(physics_glb):
+    _, _, load = physics_glb
+    result = load()
+    link, = result.ir.links
+    assert not validate_ir(result.ir) and not result.loss
+    assert link.inertial.mass == 2 and link.inertial.source == "file"
+    assert link.inertial.com == pytest.approx((2.1, -4.3, 3.2))
+    assert link.inertial.inertia == pytest.approx((3., 4., 2., 0., 0., 0.))
+    first, second = link.collisions
+    assert isinstance(first.geometry, TriangleMesh) and first.mesh_approximation == "convex_hull"
+    assert sorted(v[0] for v in first.geometry.vertices) == pytest.approx([2, 2, 2, 2.1])
+    assert sorted(v[0] for v in second.geometry.vertices) == pytest.approx([3, 3, 3, 3.1])
+    assert first.contact.friction is None and second.contact.friction == .4 and second.contact.restitution == .2
+    material = link.visuals[0].material
+    assert (material.metallic, material.roughness) == (.3, .6)
+
+
+def test_glb_computes_inertia_from_hulls_without_changing_authored_mass_or_com(physics_glb):
+    doc, ext, load = physics_glb
+    motion = doc["nodes"][0]["extensions"][ext]["motion"]
+    del motion["inertiaDiagonal"], motion["inertiaOrientation"]
+    link, = load().ir.links
+    assert link.inertial.source == "computed" and link.inertial.mass == 2
+    assert link.inertial.com == pytest.approx((2.1, -4.3, 3.2))
+    # The plain extras alone also carry the mass and packed convex shapes.
+    for node in doc["nodes"]:
+        del node["extensions"]
+    del doc["extensionsUsed"], doc["extensionsRequired"], doc["extensions"]
+    doc["nodes"][0]["extras"]["collisionHulls"]["materials"] = [-1, -1]
+    link, = load().ir.links
+    assert link.inertial.source == "computed" and link.inertial.mass == 2 and len(link.collisions) == 2
+
+
+@pytest.mark.parametrize("case,detail", [("joint", "joints are not supported"), ("truncated", "exceed their bufferView"),
+    ("friction", "distinct static and dynamic friction"), ("kinematic", "Kinematic glTF bodies"),
+    ("wrong_mass", "consistent with its extras")])
+def test_glb_refuses_unrepresentable_or_corrupt_physics(physics_glb, case, detail):
+    doc, ext, load = physics_glb
+    root = doc["extensions"][ext]
+    node = doc["nodes"][0]
+    if case == "joint":
+        root["physicsJoints"] = [{}]
+    elif case == "truncated":
+        node["extras"]["collisionHulls"]["counts"][-1] = 5
+    elif case == "friction":
+        root["physicsMaterials"][0]["dynamicFriction"] = .2
+    elif case == "kinematic":
+        node["extensions"][ext]["motion"]["isKinematic"] = True
+    else:
+        node["extras"]["mass"] = 3
+    with pytest.raises(AssetError) as error:
+        load()
+    assert any(d.code == "GLTF_PHYSICS_UNSUPPORTED" and detail in d.message for d in error.value.diagnostics)
