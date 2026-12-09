@@ -1780,11 +1780,15 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         source_losses = tuple(_canonical_source_losses(asset))
         collision_losses = (*filter(_blocks_collision_reference, source_losses), *_collision_transport_losses(handle))
         for loss in dict.fromkeys((*source_losses, *_selected_native_source_losses(handle))):
-            if (loss.category == 'refused' and loss.collision_exact is True
-                    and loss.feature in {'actuator', 'actuator_dynamics', 'tendon_actuator'}):
+            if loss.category != 'refused' or loss.collision_exact is not True:
+                continue
+            if loss.feature in {'actuator', 'actuator_dynamics', 'tendon_actuator'}:
                 # The collider can be checked, but its actuator cannot. This
                 # also covers a native model with no remaining scalar drives.
                 a.item('actuator_response.native_only', loss.item, 'unavailable',
+                       cause='canonical_representation_gap', detail=loss.detail)
+            elif loss.feature == 'sensor':
+                a.item('sensor.native_only', loss.item, 'unavailable',
                        cause='canonical_representation_gap', detail=loss.detail)
 
         def read_model():

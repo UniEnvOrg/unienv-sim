@@ -521,3 +521,29 @@ def test_g7_records_omitted_actuators_only_from_the_selected_native_sources(tmp_
             assert gap['subject'].startswith('arm/')
     else:
         assert report['status'] == 'passed', report['items']
+
+
+@pytest.mark.parametrize('source_key', ['*', 'mujoco:physics', 'mujoco:render'])
+def test_mjcf_read_only_sensor_loss_does_not_prevent_measuring_colliders(tmp_path, source_key):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    passive = '''<mujoco><worldbody><body name="part"><geom name="ball" size=".05"/>
+        <site name="sample" size=".01"/></body></worldbody></mujoco>'''
+    path, with_sensor = tmp_path / 'passive.xml', tmp_path / 'sensor.xml'
+    path.write_text(passive)
+    with_sensor.write_text(passive.replace('</mujoco>',
+        '<sensor><framepos name="position" objtype="site" objname="sample"/></sensor></mujoco>'))
+    asset = Asset.load({'*': path, source_key: with_sensor})
+    source = asset._imports[source_key]
+    refusal, = [loss for loss in source.loss.entries if loss.feature == 'sensor']
+    assert refusal.collision_exact is True and refusal.category == 'refused'
+    report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert report['checks']['collision_geometry.volume'] == {'passed': 1}
+    assert report['checks']['collision_geometry.signed_distance'] == {'passed': 1}
+    if source_key == 'mujoco:render':
+        assert 'sensor.native_only' not in report['checks']
+        assert report['status'] == 'passed'
+    else:
+        assert report['checks']['sensor.native_only'] == {'unavailable': 1}
+        assert report['status'] == 'incomplete'

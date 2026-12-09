@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "22"  # report collision exactness of actuator-only import losses
+    version = "23"  # classify read-only sensor omissions independently of colliders
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -418,7 +418,10 @@ class _Reader:
                     self.f.add("warning", "MJCF_SCENE_CONTACT_MIX", "Scene-wide contact mixing is not an asset property", loc,
                                "Set option.solmix and option.fricmix in PhysicsSpec.backends for the destination backend.")
                 if item.tag in _XML_UNSUPPORTED and not (known_custom or generated_flex):
-                    self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc)
+                    # Sensors are read-only observations. Preserve the refusal
+                    # to transport them without claiming that colliders changed.
+                    self.unsupported(_XML_UNSUPPORTED[item.tag], f"<{item.tag}> is not represented in the rigid asset IR", loc,
+                                     collision_exact=True if item.tag == "sensor" else None)
 
     def match_locations(self):
         """Map compiled objects to original XML rather than the expanded include text.
