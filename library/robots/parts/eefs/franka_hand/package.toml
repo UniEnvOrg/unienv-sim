@@ -10,7 +10,8 @@ close_targets = {finger_joint1 = 0.0, finger_joint2 = 0.0}
 [frame]
 approach = "+z"
 open = "+y"
-pads = ["left_finger", "right_finger"]
+# The signed opening direction runs from the -Y to the +Y pad.
+pads = ["right_finger", "left_finger"]
 mount_face = "mount"
 
 [sources]
