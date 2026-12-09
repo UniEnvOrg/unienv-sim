@@ -2,7 +2,7 @@
 from ..scene.parity import ParityRule, ParityRules
 
 # Persisted LossEntry categories changed; do not load old classifications.
-LOSS_POLICY_VERSION = 3
+LOSS_POLICY_VERSION = 4
 
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
@@ -16,7 +16,7 @@ PHYSICS_ONLY = frozenset({
     "actuator_limits", "actuator_transmission", "actuator_velocity_limit", "angular_drive_gain", "collision", "collision_filter",
     "collision_geometry", "collision_welded_island", "contact_parameter", "contact_parameters", "derived_collision", "derived_inertia",
     "equality", "explicit_contact_pair", "gravity_compensation", "inactive_equality", "inertia", "inertia_inferred", "joint_armature", "joint_damping",
-    "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force",
+    "joint_dynamics", "joint_effort_limit", "joint_equality", "joint_friction", "joint_passive_force", "joint_spring",
     "joint_velocity_limit", "keyframe", "loop_closure", "mesh_collision", "mocap", "object_mass", "physics_option",
     "restitution", "sensor", "spatial_tendon", "tendon", "tendon_actuator", "tendon_equality", "tendon_passive_force",
     "usd_collision_approximation", "usd_collision_group", "usd_drive", "usd_filtered_pair", "usd_inertia",

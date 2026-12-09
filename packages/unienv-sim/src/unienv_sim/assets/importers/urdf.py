@@ -136,7 +136,7 @@ class _Reader(Findings):
                 continue
             j = joints.get(extension.get("reference"))
             if j is None or j.type not in SCALAR_JOINT_TYPES:
-                self.loss("URDF_JOINT_SPRING_UNSUPPORTED", "joint_passive_force",
+                self.loss("URDF_JOINT_SPRING_UNSUPPORTED", "joint_spring",
                           "Gazebo joint spring must reference a scalar joint", self.locations[extension],
                           "Use a revolute, continuous or prismatic joint.")
                 continue

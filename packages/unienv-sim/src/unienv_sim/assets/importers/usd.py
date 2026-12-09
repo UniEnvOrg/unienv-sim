@@ -635,7 +635,7 @@ class _Reader:
             if reversed_:
                 springref = -springref
             if (stiffness or springref) and kind not in SCALAR_JOINT_TYPES:
-                self.loss(prim, "joint_passive_force", "multi-DoF joint spring is native-only")
+                self.loss(prim, "joint_spring", "multi-DoF joint spring is native-only")
                 stiffness = springref = 0.
             if kind in ("prismatic", "revolute", "spherical"):
                 typed = cls(prim)
@@ -663,7 +663,7 @@ class _Reader:
                         # A standard force drive is passive only when marked as
                         # such; don't reinterpret a user-commanded position servo.
                         if drive.effort_limit is not None or (not drive.kp and drive.effort_bias):
-                            self.loss(prim, "joint_passive_force", "a capped or biased zero-stiffness force drive is not an uncapped passive spring")
+                            self.loss(prim, "joint_spring", "a capped or biased zero-stiffness force drive is not an uncapped passive spring")
                         else:
                             damping = drive.kd
                             if k is None and rest is None and drive.kp:

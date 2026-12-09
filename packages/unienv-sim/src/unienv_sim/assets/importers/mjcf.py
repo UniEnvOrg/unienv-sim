@@ -450,9 +450,10 @@ class _Reader:
         scalar = kind in SCALAR_JOINT_TYPES
         stiffness = float(m.jnt_stiffness[i]) if scalar else 0.
         springref = float(m.qpos_spring[m.jnt_qposadr[i]]) if scalar else 0.
-        if ((not scalar and m.jnt_stiffness[i]) or np.any(m.jnt_stiffnesspoly[i]) or np.any(m.dof_dampingpoly[dof])):
-            self.unsupported("joint_passive_force", "multi-DoF or nonlinear springs and nonlinear damping are native-only",
-                             self.loc("joint", i))
+        if (not scalar and m.jnt_stiffness[i]) or np.any(m.jnt_stiffnesspoly[i]):
+            self.unsupported("joint_spring", "multi-DoF and nonlinear springs are native-only", self.loc("joint", i))
+        if np.any(m.dof_dampingpoly[dof]):
+            self.unsupported("joint_passive_force", "nonlinear joint damping is native-only", self.loc("joint", i))
         return Joint(self.names["joint"][i], kind, parent, child, pose, axis, limits, float(m.dof_damping[dof]),
                      float(m.dof_frictionloss[dof]), float(m.dof_armature[dof]), ref, vec(m.jnt_pos[i]),
                      self.f.source(self.loc("joint", i)), actuator_gravity_compensation=routed,
