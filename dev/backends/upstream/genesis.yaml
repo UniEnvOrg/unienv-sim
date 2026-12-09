@@ -132,6 +132,7 @@
   recheck_when: Raster supports independent camera extrinsics/intrinsics in a batched render call.
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: asset_parity.live_constraint_rows
+  coverage_checks: [actuator_response.impedance]
   rung: refused
   fallback: Use measured drive response against the canonical hard-constraint oracle without certifying a resistance-based explanation.
   reason: Public Genesis 1.5 getters expose contact samples and some inputs to the solver, but not the constraint resistance actually assembled at the audit pose.
@@ -166,6 +167,7 @@
   recheck_when: Genesis changes its default treatment of dry-friction constraints.
   probe: null
 - feature: asset_parity.collision_pair_readback
+  coverage_checks: [collision_filter]
   rung: refused
   fallback: Compare loaded geometry and test contact behavior separately; report eligible collision pairs as unavailable.
   reason: Public collision queries return contacts at the probed configuration, not the set of eligible pairs. Absence of contact at one pose does not establish a filter decision.
