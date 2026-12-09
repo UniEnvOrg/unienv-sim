@@ -19,13 +19,16 @@ PASS = {"passed", "passed_with_approximation", "passed_with_documented_gaps"}
 INFRA = {"infrastructure", "worker_timeout", "resource_budget", "worker_interrupted", "environment"}
 
 
-def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=(), device=None, timeout=None):
+def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=(), host_python=None, device=None, timeout=None):
     command = [interpreter, "-m", "unienv_sim", "assets", "parity", str(tree),
                "--out", str(output), "--workers", "1"]
     if backends:
         command.extend(("--backends", ",".join(backends)))
         for value in host_env:
             command.extend(("--host-env", value))
+        if host_python is not None:
+            backend, = backends
+            command.extend(("--host-python", f"{backend}={host_python}"))
     if device is not None:
         command.extend(("--device", device))
     if timeout is not None:
@@ -50,12 +53,17 @@ _stock_run = run  # Runtime probes describe this dispatcher, not a replaced runn
 
 @dataclass(frozen=True)
 class Cell:
-    """One supervised stock runner, with an optional retry after a runner timeout."""
+    """One supervised stock runner, optionally with an owned native host.
+
+    ``interpreter`` runs the canonical audit; ``host_python`` can use a
+    separate runtime so canonical USD import never initializes the host ABI.
+    """
     interpreter: str
     device: str
     env: tuple[tuple[str, str], ...] = ()
     timeout: float = 120.
     retry_timeout: float | None = None
+    host_python: str | None = None
 
 
 class SupervisedRunner:
@@ -74,6 +82,9 @@ class SupervisedRunner:
 
         for name, cell in cells.items():
             if (name not in BACKENDS or not Path(cell.interpreter).is_absolute() or not cell.device
+                    or (cell.host_python is not None and (not isinstance(cell.host_python, str)
+                        or not Path(cell.host_python).is_absolute() or not Path(cell.host_python).is_file()
+                        or not os.access(cell.host_python, os.X_OK)))
                     or not isinstance(cell.env, tuple) or any(not isinstance(item, tuple) or len(item) != 2
                        or not all(isinstance(v, str) for v in item) for item in cell.env)
                     or any(not isfinite(t) or t <= 0 for t in (cell.timeout, cell.retry_timeout) if t is not None)):
@@ -112,7 +123,7 @@ class SupervisedRunner:
                 def attempt(timeout, tag):
                     path = Path(tmp) / f"{backend}-{tag}.json"
                     command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
-                                       device=cell.device, timeout=timeout)
+                                       host_python=cell.host_python, device=cell.device, timeout=timeout)
                     if self.before is not None:
                         self.before(backend)
                     with output.with_name(f"{backend}-{tag}.log").open("wb") as log:

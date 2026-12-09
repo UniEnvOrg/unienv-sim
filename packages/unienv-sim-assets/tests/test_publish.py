@@ -19,6 +19,7 @@ from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, parity, re
 from unienv_sim_assets.publish.catalog import Catalog
 from unienv_sim_assets.publish.common import FRAME_SHEET, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
+from unienv_sim_assets.publish._g7_reuse import runtime_fingerprints
 
 ID = "objects/ycb/test"
 XML = '<mujoco model="test"><worldbody><body name="base"><geom type="box" size=".02 .02 .02" mass="1"/></body></worldbody></mujoco>'
@@ -1618,7 +1619,8 @@ def test_g7_probe_fingerprints_actual_native_and_shared_adapter_code(tmp_path, m
     assert {b for b in related if related[b] != changed[b]} == {"mjx", "mjwarp", "mujoco"}
 
 
-def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
+@pytest.mark.parametrize("hosted", (False, True))
+def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch, hosted):
     p = project
     p.author()
     p.stage()
@@ -1627,11 +1629,17 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
     foreign = p.base / "foreign"
     foreign.mkdir()
     monkeypatch.setenv("PYTHONPATH", "expected-path")
+    host_python = str(foreign / "host-python")
+    Path(host_python).symlink_to(sys.executable)
 
     def popen(command, *, cwd, env, stdout, stderr, start_new_session):
         backend = command[command.index("--backends") + 1]
         assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
         assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
+        if hosted and backend == "isaaclab":
+            assert command[-6:-4] == ["--host-python", f"isaaclab={host_python}"]
+        else:
+            assert "--host-python" not in command
         assert cwd == original and env["PYTHONPATH"] == "expected-path"
         assert env["CUDA_VISIBLE_DEVICES"] == ""
         calls.append(backend)
@@ -1656,17 +1664,29 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
         p.run(Path(command[5]), Path(command[command.index("--out") + 1]))
         return SimpleNamespace(returncode=0)
 
-    def actual_fingerprints(backends, env, *, supervisor):
-        cwd, base_env = supervisor._context
-        assert cwd == original and base_env["PYTHONPATH"] == "expected-path"
-        return {"cells": {backend: supervisor.cells[backend].device for backend in backends}}
+    def fingerprint_probe(command, *, cwd=None, env=None, **kwargs):
+        import json
 
-    monkeypatch.setattr(parity.subprocess, "run", portable)
-    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", actual_fingerprints)
+        if command[2] != _g7_reuse.__name__:
+            return portable(command)
+        required = json.loads(command[-1])
+        python = command[0]
+        assert cwd == original and env["PYTHONPATH"] == "expected-path"
+        assert (python == host_python) == (hosted and "isaaclab" in required)
+        return SimpleNamespace(stdout=json.dumps({"controller": {"python": python},
+                                                 "backends": {b: {"python": python} for b in required}}))
+
+    monkeypatch.setattr(parity.subprocess, "run", fingerprint_probe)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", runtime_fingerprints)
     monkeypatch.setattr(parity.subprocess, "Popen", popen)
     monkeypatch.setattr(parity, "sleep", lambda _: None)
     observed = []
     cells = dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu", (("CUDA_VISIBLE_DEVICES", ""),)))
+    if hosted:
+        from dataclasses import replace
+
+        cells["isaaclab"] = replace(cells["isaaclab"], host_python=host_python)
+
     def before(backend):
         monkeypatch.chdir(foreign)
         monkeypatch.setenv("PYTHONPATH", str(foreign))
@@ -1678,6 +1698,9 @@ def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
     monkeypatch.setenv("PYTHONPATH", "expected-path")
     second, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda *_: pytest.fail("reused G7 launched a child")))
     assert first["ok"] and first["g7_run"] and second["ok"] and second["g7_reused_from"]
+    runtime = first["g7_run"]["binding"]["runtime"]
+    assert runtime["backends"]["isaaclab"]["python"] == (host_python if hosted else sys.executable)
+    assert runtime.get("workers", {}) == ({"isaaclab": {"python": sys.executable}} if hosted else {})
     assert calls == list(parity.BACKENDS) and observed == [(b, 12345) for b in calls]
 
 
