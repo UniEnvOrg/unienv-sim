@@ -2,6 +2,11 @@ id = "objects/gso/geometric_peg_board"
 version = "0.1.0"
 kind = "object"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
 [sources]
 "*" = "model.xml"
 
