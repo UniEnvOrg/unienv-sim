@@ -2,6 +2,12 @@ id = "robots/parts/eefs/aloha_gripper"
 version = "0.1.0"
 kind = "eef"
 
+[frame]
+approach = "+z"
+open = "+x"
+# Opposed jaws, in negative-to-positive opening order in the mount frame.
+pads = ["right_finger", "left_finger"]
+
 [sources]
 "*" = "aloha_gripper.xml"
 "mjx" = { "file" = "aloha_mjx.xml", "strict" = false }

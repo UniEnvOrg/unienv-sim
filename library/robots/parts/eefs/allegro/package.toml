@@ -2,6 +2,14 @@ id = "robots/parts/eefs/allegro"
 version = "0.1.0"
 kind = "eef"
 
+[frame]
+approach = "+z"
+open = "+y"
+# Main fingertip row defines approach; the opposing thumb defines opening.
+pads = ["ff_tip", "mf_tip", "rf_tip"]
+palm = "palm"
+thumb = "th_tip"
+
 [sources]
 "*" = "allegro.xml"
 
@@ -15,11 +23,10 @@ url = "https://github.com/google-deepmind/mujoco_menagerie"
 rev = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
 path = "wonik_allegro"
 mount = "."
-include = ["assets/base_link.stl", "assets/link_0.0.stl", "assets/link_1.0.stl", "assets/link_12.0_right.stl", "assets/link_13.0.stl", "assets/link_14.0.stl", "assets/link_15.0.stl", "assets/link_15.0_tip.stl", "assets/link_2.0.stl", "assets/link_3.0.stl", "assets/link_3.0_tip.stl", "LICENSE"]
+include = ["assets/base_link.stl", "assets/link_0.0.stl", "assets/link_1.0.stl", "assets/link_12.0_right.stl", "assets/link_13.0.stl", "assets/link_14.0.stl", "assets/link_15.0.stl", "assets/link_15.0_tip.stl", "assets/link_2.0.stl", "assets/link_3.0.stl", "assets/link_3.0_tip.stl", "LICENSE", "README.md"]
 
 [files]
 "unienv/LICENSE" = "repo:unienv/LICENSE"
-"README.md" = "repo:README.md"
 "allegro.xml" = "repo:allegro.xml"
 "pbr-materials.xml" = "repo:pbr-materials.xml"
 

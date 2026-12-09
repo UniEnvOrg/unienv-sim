@@ -2,6 +2,11 @@ id = "robots/assembled/fr3__leap_v1"
 version = "0.1.0"
 kind = "assembled"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
 "mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_leap_palm"], ["fr3_link6", "g_leap_palm"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.00707001, -0.0224301, 0.0646], "quat" = [0.0, 0.9999999999998328, 5.783529999999033e-07, 0.0] }, "prefix" = "g_" }]

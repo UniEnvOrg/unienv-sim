@@ -2,6 +2,11 @@ id = "robots/assembled/fr3__allegro"
 version = "0.1.0"
 kind = "assembled"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
 "mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_palm"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.0, 0.0, 0.1], "quat" = [1.0, 0.0, 0.0, 0.0] }, "prefix" = "g_" }]

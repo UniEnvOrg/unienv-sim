@@ -2,6 +2,14 @@ id = "robots/parts/eefs/dex3"
 version = "0.1.0"
 kind = "eef"
 
+[frame]
+approach = "+x"
+open = "+y"
+# The two parallel main fingers define approach.
+pads = ["index_distal", "middle_distal"]
+palm = "palm_site"
+thumb = "thumb_distal"
+
 [sources]
 "*" = "dex3.xml"
 

@@ -2,6 +2,15 @@ id = "robots/parts/eefs/leap_v1"
 version = "0.1.0"
 kind = "eef"
 
+[frame]
+approach = "+x"
+open = "+y"
+# Approach references the index and middle distal pads of the primary grasp,
+# not the outboard ring finger or the opposing thumb.
+pads = ["if_ds", "mf_ds"]
+palm = "leap_palm"
+thumb = "th_ds"
+
 [sources]
 "*" = "leap_v1.xml"
 
