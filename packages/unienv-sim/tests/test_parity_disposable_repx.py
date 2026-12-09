@@ -57,6 +57,26 @@ def test_repx_supervisor_uses_fresh_host_and_preserves_original_report(tmp_path,
     assert report['status'] == 'incomplete' and report['checks']['actuator_response'] == {'unavailable': 1}
 
 
+def test_local_kit_audit_uses_an_empty_profile_for_each_phase(tmp_path, monkeypatch):
+    roots = []
+
+    def worker(command, log, timeout, *, kit_audit_root):
+        root = Path(kit_audit_root)
+        assert root.parent == tmp_path and not list(root.iterdir())
+        (root / 'user.config.json').write_text('{}')
+        roots.append(root)
+        cfg = json.loads(Path(command[-2]).read_text())
+        Path(command[-1]).write_text(json.dumps({
+            'source': cfg['path'], 'backend': cfg['backend'], 'status': 'passed',
+            'items': [], 'checks': {}, '_request_surrogate': not cfg['surrogate_only'],
+        }))
+
+    monkeypatch.setattr(runner, '_run_process', worker)
+    report = runner._run_asset(tmp_path, {'path': 'original.xml', 'backend': 'isaaclab', 'timeout': 60}, None)
+    assert report['status'] == 'passed' and report['evidence']['actuator_surrogate']['status'] == 'passed'
+    assert len(set(roots)) == 2 and not any(root.exists() for root in roots)
+
+
 @pytest.mark.parametrize('capture_fails', [False, True])
 def test_terminal_repx_consumes_the_host_across_client_reconnection(tmp_path, monkeypatch, capture_fails):
     import sys

@@ -123,9 +123,12 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   the same envelope can reuse a passing G7 after an unrelated index update.
   The content digest, staged spec/lock and archives, selected backend set,
   harness code, and controller/host runtime fingerprints must still match.
-  Fingerprinting reads installed versions, metadata and the actual native
-  and adapter import files (including shared adapters) without starting simulators. Missing or changed inputs, raw runner evidence or runtime
-  information cause a fresh run. A local supervisor can pass a
+  Fingerprinting reads installed versions and live import files without
+  starting simulators. Kit and OvPhysX are not attested by this probe; if
+  selected, the entire parity matrix runs fresh. Kit runs use a disposable
+  profile, including generated OmniGraph code. Only derived RTX/MDL caches
+  persist under the UniEnv cache root. Missing or changed inputs, evidence,
+  or runtime information cause a fresh run. A local supervisor can pass a
   `parity.SupervisedRunner` to `verify.verify(..., supervisor=...)` or
   `cli.main(..., supervisor=...)`. The verifier launches and owns the stock
   subprocess and binds its interpreter/device/environment/retry plan. Optional

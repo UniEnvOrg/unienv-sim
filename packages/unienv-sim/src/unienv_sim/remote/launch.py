@@ -152,9 +152,16 @@ class Session:
             cmd[-1] = "--kill-on-parent-stdin"
             if sys.platform == "linux":
                 cmd = [sys.executable, "-m", "unienv_sim._owned_process", str(os.getpid()), *cmd]
+        launch_env = {}
+        if spec.name == "isaaclab" and self._kill_on_owner_exit and not cfg.docker:
+            # Owned parity hosts, including the diagnostic successor of a
+            # consumed RepX host, start with a fresh Kit profile for each cell.
+            kit_root = run / "kit"
+            kit_root.mkdir()
+            launch_env["env"] = {**os.environ, "UNIENV_SIM_KIT_AUDIT_ROOT": str(kit_root)}
         self.log = (run / "host.log").open("w+b")
         self.process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=self.log, stderr=self.log,
-                                        start_new_session=os.name == "posix")
+                                        start_new_session=os.name == "posix", **launch_env)
         deadline = time.monotonic() + cfg.startup_timeout
         while not ready.exists():
             if self.process.poll() is not None or time.monotonic() >= deadline:

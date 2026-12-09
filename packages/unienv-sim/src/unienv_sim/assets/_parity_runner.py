@@ -223,7 +223,11 @@ def _run_asset(tmp, config, host_env, *, worker_python=None):
                            '--owner', str(os.getpid()), str(request), str(result)]
                 with (tmp / ('surrogate.log' if surrogate else 'worker.log')).open('w+b') as log:
                     try:
-                        _run_process(command, log, packet['timeout'])
+                        if backend == 'isaaclab' and 'address' not in packet:
+                            root = stack.enter_context(TemporaryDirectory(prefix='kit-', dir=tmp))
+                            _run_process(command, log, packet['timeout'], kit_audit_root=root)
+                        else:
+                            _run_process(command, log, packet['timeout'])
                     except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
                         log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
                         detail = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
@@ -250,10 +254,11 @@ def _run_asset(tmp, config, host_env, *, worker_python=None):
     return report
 
 
-def _run_process(command, log, timeout):
+def _run_process(command, log, timeout, *, kit_audit_root=None):
     # The worker may start a compiler/converter. On timeout close the whole
     # worker process group before the next asset, not just the Python parent.
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log,
+    env = None if kit_audit_root is None else {**os.environ, 'UNIENV_SIM_KIT_AUDIT_ROOT': kit_audit_root}
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log, env=env,
                           start_new_session=os.name == 'posix') as proc:
         try:
             code = proc.wait(timeout=timeout)
