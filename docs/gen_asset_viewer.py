@@ -296,10 +296,24 @@ def _licences(card):
     return f'<table class="av-licences"><caption class="av-label">Licences</caption><tbody>{body}</tbody></table>'
 
 
-def _media(card, classes, slug):
+def _filament_deferral(snapshot):
+    """Allow only an explicitly recorded, content-pinned Filament deferral."""
+    row = (snapshot.get("media_deferrals") or {}).get("filament") or {}
+    keys = row.get("render_keys")
+    if (row.get("reason") != "Vulkan GPU pinning is unverified"
+            or row.get("until") != "a verified GPU1 Filament path exists"
+            or not isinstance(keys, list) or not keys
+            or any(not isinstance(k, str) or not re.fullmatch(r"[0-9a-f]{64}", k) for k in keys)):
+        return set()
+    return set(keys)
+
+
+def _media(card, classes, slug, filament_deferrals=()):
     tabs, frames, missing = [], [], []
     for i, klass in enumerate(classes):
         entry = card["media"].get(klass["key"])
+        pending = (entry is None and klass.get("route") == "mujoco.filament"
+                   and klass["key"] == "raster-pbr" and card.get("render_key") in filament_deferrals)
         if entry and _media_ref(entry.get("still")) is None:
             entry = None
         note = (entry or {}).get("note", "")
@@ -318,9 +332,12 @@ def _media(card, classes, slug):
                          f'data-src="{escape(entry["motion"])}" data-poster="{escape(entry["still"])}"></video>'
                          f'<span class="av-motion-badge" aria-hidden="true">Motion</span>')
         else:
-            missing.append(klass["label"])
-            body = (f'<div class="av-placeholder">{PLACEHOLDER}<span>Not rendered yet</span>'
-                    f'<code>{escape(klass["renderer"])}</code></div>')
+            if not pending:
+                missing.append(klass["label"])
+            label = "Filament preview pending" if pending else "Not rendered yet"
+            reason = ('<code>Vulkan GPU pinning is unverified</code>' if pending else
+                      f'<code>{escape(klass["renderer"])}</code>')
+            body = f'<div class="av-placeholder">{PLACEHOLDER}<span>{label}</span>{reason}</div>'
         frames.append(f'<div class="av-frame" role="tabpanel" id="{slug}-p{i}" aria-labelledby="{slug}-{i}"'
                       f'{"" if i == 0 else " hidden"}>{body}</div>')
     poses = []
@@ -374,12 +391,12 @@ def _media_card(card, slug):
             f'<code class="av-id">{escape(pid)}</code><p class="av-licence-line">{licences}</p>{badges}</div></article>')
 
 
-def _card(card, classes, matrix):
+def _card(card, classes, matrix, filament_deferrals=()):
     pid, tier = card["id"], card["tier"]
     slug = "av-" + pid.replace("/", "-").replace("_", "-")
     if card["kind"] in MEDIA_KINDS:
         return _media_card(card, slug)
-    media, missing = _media(card, classes, slug)
+    media, missing = _media(card, classes, slug, filament_deferrals)
     if card["published"]:
         if missing:
             log.warning("asset viewer: published package %s@%s has no render for %s", pid, card["version"], ", ".join(missing))
@@ -432,6 +449,7 @@ def _check_media(cards):
 def main():
     snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8")) if SNAPSHOT.is_file() else {"classes": [], "packages": []}
     cards, classes = snapshot["packages"], snapshot["classes"]
+    filament_deferrals = _filament_deferral(snapshot)
     _check_media(cards)
     matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
     grouped = {key: [] for key, _, _ in SECTIONS}
@@ -457,7 +475,7 @@ def main():
         if group := grouped[key]:
             lines += [f"## {title} {{ data-av-section=\"{key}\" }}", "", blurb, "",
                       f'<div class="av-grid{GRID.get(key, "")}" data-av-section="{key}">',
-                      *(_card(card, classes, matrix) for card in group), "</div>", ""]
+                      *(_card(card, classes, matrix, filament_deferrals) for card in group), "</div>", ""]
     lines += [FOOTER, ""]
     with mkdocs_gen_files.open(OUT.as_posix(), "w") as out:
         out.write("\n".join(lines))
