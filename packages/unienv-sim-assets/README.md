@@ -159,12 +159,18 @@ G13 checks finite proper rotations and positive mesh scales, and applies
 broad category size bounds (longest home extent: 2.5 cm–1 m for EEFs,
 0.15–5 m for arms, 0.15–12 m for assemblies, 5 mm–4 m for objects,
 0.025–8 m for fixtures, 5 mm–8 m for mounts, 0.02–8 m for bases, and
-0.1–100 m for scenes). For objects it searches stable support planes of the
-convex collision hull using the IR centre of mass, falling back to a uniform
-hull. It allows 1 mm or 5% of COM height for near ties, 1 mm for ground
-height, and 5% of the full X/Y dimension for centring. Robot bases use a
-1 mm ground tolerance, and the home TCP (or a bare arm's flange) must lie
-forward and within 15° in XY. For paired stations, the common forward
+0.1–100 m for scenes). An object's authored +Z rest pose passes if the centre
+of mass projects inside its support polygon with clearance of at least 1% of
+its maximum extent, capped at 1 mm. Support vertices are measured within 0.1%
+of the extent (capped at 0.1 mm) of the lowest point. The lowest-COM stable
+pose is reported only for comparison; a tall upright object may be stable.
+Origin uses 1 mm for ground height and 5% of the full X/Y dimension for
+centring. Robot bases use a 1 mm ground tolerance. Front uses the authored
+`home` keyframe (otherwise the designated default keyframe): the home TCP
+(or a bare arm's flange) must lie forward and within 15° in XY. A missing
+home is insufficient evidence, not a failed direction. A nonstandard origin
+with a reason is shown independently as a deviation, with the standard
+origin measurement retained. For paired stations, the common forward
 heading is measured from their midpoint. The same angular tolerance is used
 for mount/pad axes. Mirroring compares the largest nearest-vertex distance
 in both directions after XZ reflection, within 1 mm or 2% of extent, whichever

@@ -8,7 +8,7 @@ import sys
 
 def generate(asset, findings, work, dest, *, title):
     """Export the canonical asset and render in a clean OSMesa subprocess."""
-    from .frame import _home
+    from .frame import _home, _home_name
 
     ir = asset.ir
     poses = _home(ir)
@@ -17,7 +17,7 @@ def generate(asset, findings, work, dest, *, title):
     bounds = findings.get("bounds_m") or [list(p.position) for p in poses.values()]
     request.write_text(json.dumps({"model": str(model), "title": title, "bounds": bounds,
                                    "declared": findings["declared"], "inferred": findings["inferred"],
-                                   "home": ir.default_keyframe or "home"}), encoding="utf-8")
+                                   "home": _home_name(ir)}), encoding="utf-8")
     env = {**os.environ, "MUJOCO_GL": "osmesa", "PYOPENGL_PLATFORM": "osmesa", "CUDA_VISIBLE_DEVICES": "",
            "LIBGL_ALWAYS_SOFTWARE": "1", "LP_NUM_THREADS": "1"}
     proc = subprocess.run([sys.executable, "-m", __name__, str(request), str(dest.resolve())],
@@ -57,7 +57,7 @@ def _render(request, target):
     doc.write(preview)
     m = mujoco.MjModel.from_xml_path(str(preview))
     d = mujoco.MjData(m)
-    home = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, spec["home"])
+    home = mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_KEY, spec["home"]) if spec["home"] else -1
     if home >= 0:
         mujoco.mj_resetDataKeyframe(m, d, home)
     mujoco.mj_forward(m, d)

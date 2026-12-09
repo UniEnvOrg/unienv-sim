@@ -72,8 +72,12 @@ def _declared(kind, declaration):
     return defaults, row("passed", "Required frame fields declare the convention")
 
 
+def _home_name(ir):
+    return next((name for name in ("home", ir.default_keyframe) if name in ir.keyframes), None)
+
+
 def _home(ir):
-    return link_pose_map(ir, ir.keyframes.get(ir.default_keyframe or "home", {}))
+    return link_pose_map(ir, ir.keyframes.get(_home_name(ir), {}))
 
 
 def _new_clouds(ir, poses):
@@ -130,38 +134,54 @@ def _mass_center(ir, poses, points):
 
 
 def _stable(ir, poses, points):
-    """Lowest COM among collision-hull support faces containing its projection."""
+    """Test the authored resting surface; lowest COM is diagnostic only."""
     try:
         hull = ConvexHull(points)
         center, center_source = _mass_center(ir, poses, points)
     except QhullError:
         return row("inconclusive", "Collision hull has no volume"), None
+    length = float(np.max(np.ptp(points, axis=0)))
+    epsilon = min(1e-4, length * 1e-3)
+    margin = min(HEIGHT, length * .01)
+    floor = float(points[:, 2].min())
+    support = points[points[:, 2] <= floor + epsilon, :2]
+    try:
+        polygon = ConvexHull(support).equations
+        clearance = float(-(polygon[:, :2] @ center[:2] + polygon[:, 2]).max())
+    except QhullError:
+        clearance = None  # point or line contact cannot support a static rest with margin
+    stable = clearance is not None and clearance >= margin and center[2] > floor
+    evidence = {"center_source": center_source, "support_margin_m": round(margin, 8),
+                "support_clearance_m": round(clearance, 8) if clearance is not None else None,
+                "support_band_m": round(epsilon, 8), "com_m": _vector(center)}
+
     planes = np.unique(hull.equations.round(9), axis=0)
     normals, offsets = planes[:, :3], planes[:, 3]
     distances = -(normals @ center + offsets)
-    length = np.max(np.ptp(points, axis=0))
-    epsilon = min(1e-4, length * 1e-3)
-    candidates = []
-    # Sort by height: no higher face matters after finding the near ties.
+    best = None
+    best_up = None
     for i in np.argsort(distances, kind="stable"):
         normal, distance = normals[i], distances[i]
         if distance <= 0:
             continue
-        if candidates and distance > candidates[0][0] + max(HEIGHT, candidates[0][0] * .05):
+        if best is not None and distance > best + max(HEIGHT, best * .05):
             break
         projected = center + distance * normal
-        if np.all(normals @ projected + offsets <= epsilon):
-            candidates.append((float(distance), -normal))
-    if not candidates:
-        return row("inconclusive", "No supporting hull face contains the projected centre of mass"), None
-    best = min(h for h, _ in candidates)
-    # Prefer the authored +Z pose among near ties, e.g. on cubes or cylinders.
-    margin = max(HEIGHT, best * .05)
-    near = [(h, up) for h, up in candidates if h <= best + margin]
-    height, up = max(near, key=lambda pair: (pair[1][2], -pair[0]))
-    return result(up[2] >= ANGLE, "Lowest stable collision-hull rest pose (allowing 1 mm or 5% ties)",
-                  best_com_height_m=round(best, 8), selected_com_height_m=round(height, 8),
-                  center_source=center_source, measured_up=_vector(up)), up
+        # Project other supporting plane normals into the candidate face.
+        # Coplanar/parallel planes provide no edge and do not bound clearance.
+        cross = np.linalg.norm(np.cross(normals, normal), axis=1)
+        edges = cross > 1e-7
+        margins = -(normals[edges] @ projected + offsets[edges]) / cross[edges]
+        if len(margins) and np.all(margins >= margin):
+            if best is None:
+                best = float(distance)
+                best_up = -normal
+            elif -normal[2] > best_up[2]:
+                best_up = -normal
+    if best is not None:
+        evidence["lowest_stable_pose"] = {"com_height_m": round(best, 8), "up": _vector(best_up)}
+    up = _axis("+z") if stable else best_up
+    return result(stable, "Authored +Z rest pose has COM inside its support polygon with margin", **evidence), up
 
 
 def _frames(ir, asset, poses):
@@ -201,6 +221,8 @@ def _robot(ir, points, poses, frames, declaration):
     front = None
     if declaration.get("front") == "none":
         checks["front"] = row("human", "Declared rotational symmetry must be confirmed on the frame sheet")
+    elif _home_name(ir) is None:
+        checks["front"] = row("inconclusive", "No authored home keyframe; the default joint coordinates are not evidence")
     elif not ends:
         checks["front"] = row("inconclusive", "No authored home TCP or flange frame")
     else:
@@ -213,7 +235,7 @@ def _robot(ir, points, poses, frames, declaration):
         if len(ends) >= 2 and all(n.endswith(("_left", "_right")) for n, _ in ends):
             ok = front is not None and front[0] >= ANGLE and bool(np.all(xy[:, 0] > HEIGHT))
         checks["front"] = result(ok, "Home TCP (or bare flange) looks along +X within 15 degrees in XY",
-                                  endpoints={n: _vector(p) for n, p in ends})
+                                  home_keyframe=_home_name(ir), endpoints={n: _vector(p) for n, p in ends})
     return checks, front
 
 
@@ -359,6 +381,10 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
             checks["up"] = row("human", "Confirm mount, base or scene up on the frame sheet")
             checks["origin"] = row("human", "Confirm the authored mounting or floor origin on the frame sheet")
             checks["front"] = row("human", "Confirm the authored front on the frame sheet")
+        if (datum := declaration.get("origin")) not in (None, "base") and declaration.get("reason") and "origin" in checks:
+            standard = checks["origin"]
+            checks["origin"] = row("deviation", f"Authored origin is the {datum!r} datum, not the resting surface",
+                                   reason=declaration["reason"], standard_check=standard)
         checks["mirror"] = _mirror(collision, peer, declaration, *(mirror_hint or (None, None)))
     observations = {"approach" if kind == "eef" else "up": up,
                     **({"open": opening} if kind == "eef" else {"front": front})}
