@@ -273,11 +273,12 @@ The assembly keeps both four-bar point closures and the 1:1 driver equality.
 One action commands the tendon coordinate with the original 100/10 drive gains
 and the vendor's 0–0.8 rad driver range. MuJoCo/MJWarp use the canonical MJCF;
 MJX selects a `strict=false` collision-only variant, and Kit, Newton and OvPhysX
-select supplied physics USDs. Newton keeps the pinned knee preload with native
-passive DOF attributes (no extra actuators). Prepare Kit before opening its USD.
-Kit, OvPhysX and unmodified Genesis build both point loops, but stop at about
-35–37 mm between pad centres instead of about 9 mm on MuJoCo. The standard B7
-fixture records these as `gave_up` for full travel, not as build refusals. The
+select the supplied physics USD. Prepare Kit before opening its USD. The pinned
+vendor knee preload is carried through the IR without adding actuators. Genesis,
+Kit and OvPhysX bind dedicated native drives to the unactuated knees; Newton
+uses its solver's passive-DoF attributes. All three previously stalled
+backends now close within the B7 acceptance band (Genesis 8.33 mm, Kit and
+OvPhysX 9.11 mm, versus MuJoCo 8.84 mm between pad centres). The
 E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
 `impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
 `PhysicsSpec.backends[backend]["option"]` to reproduce the loaded-grasp fixture.

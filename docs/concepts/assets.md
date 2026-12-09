@@ -23,6 +23,29 @@ Every robot and object format loses something: URDF has no tendons, sites or act
 
 You can author an IR directly and wrap it with `Asset(ir)`; [Getting Started](../getting-started.md) does this for a two-link arm.
 
+### Passive joint springs
+
+A scalar hinge or slide can author `Joint.stiffness` and `Joint.springref`.
+The native restoring effort is `stiffness * (springref - q)`, independent of
+joint damping, actuators, and the initial position. Units are N·m/rad and rad
+for hinges, or N/m and m for slides. The rest position may be outside the
+joint limits, for example to preload a linkage. No command channel is added.
+
+MJCF uses the native `stiffness` and `springref` fields. URDF transports them
+through Gazebo's `springStiffness` and `springReference` joint extension;
+plain URDF readers may ignore it. USD uses Newton's `mjc:stiffness` and
+`mjc:springref` in SI. The USD importer also accepts a force drive marked
+`unienvSimPassiveSpring` as a passive spring, rather than guessing that an
+ordinary position drive is passive.
+
+Genesis uses its native zero-rest stiffness when possible, or binds a
+position drive to a fixed rest on an unactuated joint. Kit and OvPhysX use a
+fixed force drive on an unactuated joint. If a spring needs an independent
+drive which is already occupied by an actuator, the build reports a typed
+refusal. Newton uses a separate native passive term even on actuated joints.
+The portable scalar representation does not attempt to approximate nonlinear
+or multi-DoF springs; the importer reports the loss when leaving native MJCF.
+
 ## One IR from any format
 
 `Asset.load(path)` picks an importer by file type. Importers are plugins (`unienv_sim.asset_importers`); the core registers:

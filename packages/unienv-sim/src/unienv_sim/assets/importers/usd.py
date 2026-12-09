@@ -662,9 +662,12 @@ class _Reader:
                     if drive and prim.GetCustomDataByKey("unienvSimPassiveSpring") is True:
                         # A standard force drive is passive only when marked as
                         # such; don't reinterpret a user-commanded position servo.
-                        damping = drive.kd
-                        if k is None and rest is None and drive.kp:
-                            stiffness, springref = drive.kp, drive.effort_bias / drive.kp
+                        if drive.effort_limit is not None or (not drive.kp and drive.effort_bias):
+                            self.loss(prim, "joint_passive_force", "a capped or biased zero-stiffness force drive is not an uncapped passive spring")
+                        else:
+                            damping = drive.kd
+                            if k is None and rest is None and drive.kp:
+                                stiffness, springref = drive.kp, drive.effort_bias / drive.kp
                     elif drive and prim.GetCustomDataByKey("unienvSimPassiveDamping") is True:
                         damping = drive.kd
                     elif drive:

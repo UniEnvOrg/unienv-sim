@@ -26,7 +26,6 @@ SOURCE = "2f85.xml"
 BSD = "BSD-2-Clause"
 APACHE = "Apache-2.0"
 _PARITY = Path(__file__).with_name("robotiq-parity.json")
-_NEWTON_PRELOAD = {"mjc:stiffness": .05, "mjc:springref": 2.62}
 _FINISHES = {
     "metal": (.92, .40, "Satin metal."),
     "gray": (.90, .42, "Satin gray metal linkages and pad backing."),
@@ -242,20 +241,9 @@ def _isaac_usd(asset, directory):
         follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float, custom=False).Set(offset)
         follower.CreateAttribute("newton:mimicCoef1", Sdf.ValueTypeNames.Float, custom=False).Set(coupling.multiplier)
     stage.GetRootLayer().Save()
-    # Newton's MuJoCo solver consumes these native DOF attributes, not a new
-    # commanded actuator. Preserve the original spring law from MJCF that
-    # portable IR cannot carry. The other two consumers keep the common USD.
-    for side in ("left", "right"):
-        knee = joints[f"g_{side}_spring_link_joint"]
-        for attr, value in _NEWTON_PRELOAD.items():
-            knee.CreateAttribute(attr, Sdf.ValueTypeNames.Float, custom=False).Set(value)
-    layer = stage.GetRootLayer()
-    layer.documentation += " Newton: preserve pinned MJCF knee preload using mjc:stiffness and mjc:springref."
-    newton = path.with_name("asset_newton.usda")
-    if not layer.Export(str(newton)):
-        raise ValueError("Unable to export the Newton knee-preload source")
-    return {f"{backend}:physics": model.relative_to(directory).as_posix() for backend, model in
-            (("isaaclab", path), ("isaaclab-newton", newton), ("ovphysx", path))}
+    # The core USD exporter now carries the canonical passive springs; all
+    # three adapters can consume the same strict, supplied source.
+    return path.relative_to(directory).as_posix()
 
 
 def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
@@ -278,7 +266,8 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     name = ASSEMBLY.rsplit("/", 1)[1]
     directory = root / ASSEMBLY
     directory.mkdir(parents=True)
-    sources = _isaac_usd(Asset.compose(recipe, name=name), directory)
+    usd = _isaac_usd(Asset.compose(recipe, name=name), directory)
+    sources = {f"{backend}:physics": usd for backend in ("isaaclab", "isaaclab-newton", "ovphysx")}
     _json(directory / "composition.json", {"root": recipe.root, "parts": {
         "body": f"local://{FR3}@{VERSION}", "eef_arm": f"local://{ROBOTIQ}@{VERSION}",
     }, "mounts": [asdict(mount)], "frames": [asdict(frame)]})
@@ -288,15 +277,12 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     # Distribute it under Apache-2.0 and retain the separate BSD notice for
     # the included Robotiq material, as BSD-2-Clause permits.
     licenses = {"composition.json": APACHE, "LICENSE-FR3": APACHE, "LICENSE-Robotiq": BSD,
-                **dict.fromkeys(sorted(_resources(directory, *(directory / usd for usd in sources.values()))), APACHE)}
+                **dict.fromkeys(sorted(_resources(directory, directory / usd)), APACHE)}
     _json(directory / "package.json", {"id": ASSEMBLY, "version": VERSION, "kind": "assembled", "licenses": licenses,
                                        "attribution": {"parts": [FR3, ROBOTIQ], "menagerie_rev": REV, "designer": "Robotiq",
                                                        "contact_options": CONTACT_OPTIONS,
                                                        "notices": ["LICENSE-FR3", "LICENSE-Robotiq"],
-                                                       "native_realizations": {"isaaclab-newton:physics": {
-                                                           "source": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link",
-                                                           "reason": "Retain knee preload omitted by portable IR",
-                                                           "native_dof_attributes": _NEWTON_PRELOAD}}},
+                                                       "passive_springs": f"{VENDOR}/{SOURCE}@{REV}#default.spring_link"},
                                        "parity": parity[ASSEMBLY]})
     _json(directory / "manifest.json", {"name": name, "composition": "composition.json", "licenses": licenses,
                                         "hashes": _hashes(directory, licenses), "sources": sources})
