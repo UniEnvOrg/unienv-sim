@@ -1,0 +1,254 @@
+"""Generate asset-library/index.md, one card per asset package (mkdocs-gen-files).
+
+The cards render a committed snapshot only: ``docs/asset-library/packages.json``,
+written by ``scripts/render_asset_previews.py --export-docs`` (which sanitizes
+links and text). Its media entries are ``https://huggingface.co/`` URLs pinned to a
+commit of the renders dataset (not checked), or paths relative to
+``docs/asset-library`` (checked). The build reads no asset repo, render store or
+network.
+
+A local media file the snapshot names but the folder lacks, a local one no card names,
+or a published package without a render for every class or without licence data
+logs a warning, so ``mkdocs build --strict`` fails. With no snapshot, or an empty
+one, the page shows an empty state.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from html import escape
+from pathlib import Path
+
+import mkdocs_gen_files
+
+log = logging.getLogger("mkdocs.plugins.unienv.asset_viewer")
+HERE = Path(__file__).resolve().parent
+LIBRARY = HERE / "asset-library"
+SNAPSHOT, MEDIA = LIBRARY / "packages.json", LIBRARY / "renders"
+OUT = Path("asset-library/index.md")
+MATRIX = HERE / "backends" / "data" / "collection-matrix.json"
+RESOLUTION = (640, 480)
+#: Media entries are relative paths under docs/asset-library (checked) or pinned Hub URLs (not checked).
+HUB_MEDIA = "https://huggingface.co/"
+BACKENDS = {"mujoco": "MuJoCo", "mjwarp": "MJWarp", "mjx": "MJX", "genesis": "Genesis",
+            "isaaclab": "Isaac Lab", "isaaclab-newton": "Isaac Newton", "ovphysx": "OvPhysX"}
+#: Collection matrix rows (keyed by work package) that exercise an assembled robot.
+MATRIX_ROWS = {"robots/assembled/fr3__franka_hand": "E1", "robots/assembled/fr3__robotiq_2f85": "E2",
+               "robots/assembled/fr3__allegro": "E3_allegro", "robots/assembled/fr3__dex3": "E3_dex3",
+               "robots/assembled/fr3__aloha_gripper": "E3_aloha_gripper", "robots/assembled/fr3__leap_v1": "E3_leap_v1"}
+SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions; load them as an `Embodiment`."),
+            ("part", "Robot parts", "Arms and end effectors that the assembled robots are built from."),
+            ("object", "Objects", "Rigid objects from the object catalogue."))
+TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
+             "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
+INTRO = ("Every asset package in three rendering classes: a classic rasterizer without PBR (MuJoCo GL), a PBR "
+         "rasterizer (MuJoCo Filament) and a PBR ray tracer (OVRTX), with its licences and its per-backend loaded "
+         "parity. Robots play a short kinematic showcase when in view.")
+EMPTY = ("No asset package has been exported to the docs yet. Run "
+         "`python scripts/render_asset_previews.py --export-docs` after rendering.")
+FOOTER = ("Renders are made once per package content hash, renderer and renderer `render_epoch`, and never "
+          "regenerated; the docs carry the latest version's renders, exported by `scripts/render_asset_previews.py`.")
+GOOD = {"passed", "pass"}
+QUALIFIED = {"passed_with_approximation", "passed_with_documented_gaps", "approximated"}
+PLACEHOLDER = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 17H7V3h14m0-2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 '
+               '2h14a2 2 0 0 0 2-2V3a2 2 0 0 0-2-2M3 5H1v16a2 2 0 0 0 2 2h16v-2H3m12.96-10.71-2.75 3.54-1.96-2.36L8.5 '
+               '15h11l-3.54-4.71Z"/></svg>')
+COPY = ('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H8V7h11m0-2H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 '
+        '2 0 0 0 2-2V7a2 2 0 0 0-2-2m-3-4H4a2 2 0 0 0-2 2v14h2V3h12V1Z"/></svg>')
+
+
+def _media_ref(value):
+    """A snapshot media entry if it is a plain relative path or a Hub URL, else None."""
+    if not isinstance(value, str) or not value:
+        return None
+    if value.startswith(HUB_MEDIA):
+        return value
+    parts = Path(value).parts
+    if ":" in value or value.startswith(("/", "\\")) or ".." in parts:
+        return None
+    return value
+
+
+def _section(card):
+    if card["kind"] == "assembled":
+        return "assembled"
+    return "part" if card["id"].startswith("robots/") else "object"
+
+
+def _status_class(row):
+    status = (row or {}).get("status", "")
+    if not status:
+        return "none", "not run"
+    if status in GOOD:
+        return "ok", status.replace("_", " ")
+    if status in QUALIFIED:
+        return "qualified", status.replace("_", " ")
+    if status == "unexplained":
+        return "bad", status
+    return "refused", status.replace("_", " ")
+
+
+def _parity(rows, label, note=""):
+    if not isinstance(rows, dict) or not rows:
+        return ""
+    chips = []
+    for key, name in BACKENDS.items():
+        row = rows.get(key) or {}
+        css, text = _status_class(row)
+        detail = [f"{name}: {text}"]
+        if row.get("variant") not in (None, "*"):
+            detail.append(f"variant {row['variant']}")
+        for field in ("rung", "cause", "tracking"):
+            if row.get(field):
+                detail.append(f"{field} {row[field]}")
+        chips.append(f'<li class="av-chip av-chip--{css}" title="{escape("; ".join(detail))}">'
+                     f'<span class="av-dot" aria-hidden="true"></span>{escape(name)}'
+                     f'<span class="av-sr"> {escape(text)}</span></li>')
+    note = f' <span class="av-muted">{escape(note)}</span>' if note else ""
+    return f'<div class="av-parity"><div class="av-label">{escape(label)}{note}</div><ul>{"".join(chips)}</ul></div>'
+
+
+def _snippet(card):
+    snippet, assembled = card["snippet"], card["kind"] == "assembled"
+    # Split the ref over two string literals so it fits a card; Python joins them.
+    call, name = ("Embodiment.from_assembled", "robot") if assembled else ("Asset.load", "asset")
+    lines = ["from unienv_sim_collection.embodiments import Embodiment" if assembled else "from unienv_sim import Asset",
+             "", f"{name} = {call}(", f'    "hf://{snippet["repo"]}/"', f'    "{snippet["ref"]}"', ")"]
+    code = "\n".join(lines)
+    try:
+        from pygments import highlight
+        from pygments.formatters import HtmlFormatter
+        from pygments.lexers import PythonLexer
+
+        body = highlight(code, PythonLexer(), HtmlFormatter(nowrap=True))
+    except ImportError:
+        body = escape(code)
+    note = (f'<p class="av-note">Not published yet; until then load <code>{escape(snippet["local"])}</code>.</p>'
+            if snippet.get("local") else "")
+    return (f'<div class="av-snippet highlight"><pre><code>{body}</code></pre>'
+            f'<button type="button" class="av-copy" data-av-copy aria-label="Copy snippet" title="Copy snippet">{COPY}'
+            f'</button></div>{note}')
+
+
+def _licences(card):
+    rows = [(f"<code>{escape(row['file'])}</code>" if "file" in row else f'<span class="av-part">{escape(row["part"])}</span>',
+             row["license"] or "—") for row in card["license_rows"]]
+    if not rows:
+        return '<p class="av-missing-data">No licence data</p>'
+    body = "".join(f'<tr><th scope="row">{key}</th><td>{escape(label)}</td></tr>' for key, label in rows)
+    return f'<table class="av-licences"><caption class="av-label">Licences</caption><tbody>{body}</tbody></table>'
+
+
+def _media(card, classes, slug):
+    tabs, frames, missing = [], [], []
+    for i, klass in enumerate(classes):
+        entry = card["media"].get(klass["key"])
+        if entry and _media_ref(entry.get("still")) is None:
+            entry = None
+        note = (entry or {}).get("note", "")
+        active = ' aria-selected="true" tabindex="0"' if i == 0 else ' aria-selected="false" tabindex="-1"'
+        mark = '<span class="av-approx" aria-hidden="true">≈</span>' if note else ""
+        tabs.append(f'<button type="button" role="tab" id="{slug}-{i}" aria-controls="{slug}-p{i}" '
+                    f'title="{escape(klass["renderer"] + (f" · {note}" if note else ""))}"{active}>'
+                    f'<span class="av-tab-class">{escape(klass["label"])}{mark}</span>'
+                    f'<span class="av-tab-name">{escape(klass["renderer"])}</span></button>')
+        if entry:
+            body = (f'<img src="{escape(entry["still"])}" loading="lazy" decoding="async" width="{RESOLUTION[0]}" '
+                    f'height="{RESOLUTION[1]}" alt="{escape(card["title"])} rendered with {escape(klass["renderer"])}">')
+            if _media_ref(entry.get("motion")):
+                body += (f'<video muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" '
+                         f'data-src="{escape(entry["motion"])}" data-poster="{escape(entry["still"])}"></video>'
+                         f'<span class="av-motion-badge" aria-hidden="true">Motion</span>')
+        else:
+            missing.append(klass["label"])
+            body = (f'<div class="av-placeholder">{PLACEHOLDER}<span>Not rendered yet</span>'
+                    f'<code>{escape(klass["renderer"])}</code></div>')
+        frames.append(f'<div class="av-frame" role="tabpanel" id="{slug}-p{i}" aria-labelledby="{slug}-{i}"'
+                      f'{"" if i == 0 else " hidden"}>{body}</div>')
+    html = (f'<div class="av-media" data-av-media><div class="av-stage">{"".join(frames)}</div>'
+            f'<div class="av-tabs" role="tablist" aria-label="Rendering class">{"".join(tabs)}</div></div>')
+    return html, missing
+
+
+def _card(card, classes, matrix):
+    pid, tier = card["id"], card["tier"]
+    slug = "av-" + pid.replace("/", "-").replace("_", "-")
+    media, missing = _media(card, classes, slug)
+    if card["published"]:
+        if missing:
+            log.warning("asset viewer: published package %s@%s has no render for %s", pid, card["version"], ", ".join(missing))
+        if not card["license_complete"]:
+            log.warning("asset viewer: published package %s@%s lacks licence data", pid, card["version"])
+    tier_name, tier_help = TIER_TEXT[tier]
+    badges = [f'<span class="av-badge av-badge--{tier}" title="{escape(tier_help)}">{tier_name}</span>']
+    if card["nc"] and tier != "nc":
+        badges.append('<span class="av-badge av-badge--nc" title="A part is licensed for non-commercial use only">NC</span>')
+    badges.append('<span class="av-badge av-badge--published">Published</span>' if card["published"] else
+                  '<span class="av-badge av-badge--staged" title="Staged locally; not on the Hub yet">Staged · not published</span>')
+    subtitle = f'<p class="av-sub">{escape(card["subtitle"])}</p>' if card["subtitle"] else ""
+    if source := card.get("source"):
+        rev = f' @ <code>{escape(source["rev"])}</code>' if source.get("rev") else ""
+        subtitle += (f'<p class="av-sub">Source <a href="{escape(source["url"])}">'
+                     f'{escape(source["url"].split("//", 1)[1])}</a>{rev}</p>')
+    matrix_row = MATRIX_ROWS.get(pid)
+    parity = _parity(card["parity"], "Loaded parity (G7)") or (
+        '<div class="av-parity"><div class="av-label">Loaded parity (G7)</div><p class="av-empty">No parity rows recorded yet.</p></div>')
+    collection = (_parity(matrix[matrix_row], "Collection checks", matrix_row.replace("_", " "))
+                  if matrix_row and matrix_row in matrix else "")
+    summary = (f'<p class="av-licence-line"><span class="av-label">Licences</span> {escape(", ".join(card["licenses"]))}</p>'
+               if card["licenses"] else '<p class="av-missing-data">No licence data</p>')
+    search = " ".join([pid, card["title"], *card["annotations"], tier_name]).lower()
+    return (f'<article class="av-card" id="{slug}" data-av-card data-kind="{_section(card)}" data-search="{escape(search)}">'
+            f'{media}<div class="av-body"><header class="av-head"><h3 class="av-title">{escape(card["title"])}</h3>'
+            f'<span class="av-version" title="Exact version">v{escape(card["version"])}</span></header>'
+            f'<code class="av-id">{escape(pid)}</code>{subtitle}<div class="av-badges">{"".join(badges)}</div>'
+            f'{_snippet(card)}{summary}{parity}'
+            f'<details class="av-details"><summary>Licences per file and part{" · collection checks" if collection else ""}</summary>'
+            f'{_licences(card)}{collection}</details>'
+            f'</div></article>')
+
+
+def _check_media(cards):
+    """Every named local media file exists, every entry is a local path or Hub URL, and every media file is named."""
+    named = {entry[kind] for card in cards for entry in card["media"].values() for kind in ("still", "motion") if entry.get(kind)}
+    for rel in sorted(named):
+        if _media_ref(rel) is None:
+            log.warning("asset viewer: media entry %r is neither a relative path nor a %s URL", rel, HUB_MEDIA)
+        elif not rel.startswith(HUB_MEDIA) and not (LIBRARY / rel).is_file():
+            log.warning("asset viewer: %s is named by packages.json but missing", rel)
+    present = {path.relative_to(LIBRARY).as_posix() for path in MEDIA.rglob("*") if path.is_file()} if MEDIA.is_dir() else set()
+    for rel in sorted(present - named):
+        log.warning("asset viewer: %s is not named by packages.json (orphaned media)", rel)
+
+
+def main():
+    snapshot = json.loads(SNAPSHOT.read_text(encoding="utf-8")) if SNAPSHOT.is_file() else {"classes": [], "packages": []}
+    cards, classes = snapshot["packages"], snapshot["classes"]
+    _check_media(cards)
+    matrix = json.loads(MATRIX.read_text(encoding="utf-8"))
+    filters = "".join(f'<button type="button" aria-pressed="false" data-av-filter="{key}">{title}</button>'
+                      for key, title, _ in SECTIONS)
+    toolbar = ('<div class="av-toolbar" data-av-toolbar><div class="av-filters" role="group" aria-label="Filter by kind">'
+               f'<button type="button" aria-pressed="true" data-av-filter="all">All</button>{filters}</div>'
+               '<input type="search" class="av-search" placeholder="Filter by id or name" aria-label="Filter assets"'
+               ' data-av-search></div>')
+    legend = "".join(f'<span class="av-chip av-chip--{css}"><span class="av-dot"></span>{text}</span>' for css, text in (
+        ("ok", "passed"), ("qualified", "passed with approximation or documented gaps"),
+        ("refused", "refused with evidence"), ("bad", "unexplained"), ("none", "not run")))
+    lines = ["---", "hide:", "  - navigation", "  - toc", "---", "", "# Asset Library", "", INTRO, "", toolbar, "",
+             f'<div class="av-legend" aria-label="Parity legend">{legend}</div>', ""]
+    if not cards:
+        lines += ['!!! note "No packages yet"', "", f"    {EMPTY}", ""]
+    for key, title, blurb in SECTIONS:
+        group = [card for card in cards if _section(card) == key]
+        if group:
+            lines += [f"## {title} {{ data-av-section=\"{key}\" }}", "", blurb, "",
+                      f'<div class="av-grid{" av-grid--wide" if key == "assembled" else ""}" data-av-section="{key}">',
+                      *(_card(card, classes, matrix) for card in group), "</div>", ""]
+    lines += [FOOTER, ""]
+    with mkdocs_gen_files.open(OUT.as_posix(), "w") as out:
+        out.write("\n".join(lines))
+
+
+main()
