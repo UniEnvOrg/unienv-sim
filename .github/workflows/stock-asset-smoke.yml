@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'library/**'
+      - '!library/**/*.md'
+      - '!library/**/*.rst'
 
 permissions:
   contents: read
@@ -37,4 +39,10 @@ jobs:
       - name: Stage and smoke-test changed packages
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
-        run: python scripts/stock_asset_smoke.py --base "$BASE"
+        run: |
+          rc=0
+          python scripts/stock_asset_smoke.py --base "$BASE" || rc=$?
+          if [ "$rc" -eq 3 ]; then
+            echo '::notice title=No native coverage::No changed package could be smoke-tested in MuJoCo.'
+          fi
+          exit "$rc"

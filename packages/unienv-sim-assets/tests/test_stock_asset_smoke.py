@@ -58,7 +58,7 @@ def test_missing_exact_archive_is_unsupported_not_a_pass(tmp_path, empty, capsys
     work = tmp_path / 'smoke'
     work.mkdir()
     # Even readable private bytes on this machine must not be treated as CI inputs.
-    smoke.smoke([HAND], library, work, Catalog('public', empty))
+    assert smoke.smoke([HAND], library, work, Catalog('public', empty)) == 0
     out = capsys.readouterr().out
     assert f'UNSUPPORTED {HAND}' in out and 'no published archive' in out and 'PASS' not in out
     assert not (work / 'stage').exists()
@@ -85,7 +85,7 @@ def test_stock_lock_and_native_landmarks(tmp_path, empty, mode, capsys):
     paths = [author / name for name in ('package.toml', LOCK, 'model.xml')]
     smoke._checkout_copy(paths, library, scratch)
     if mode == 'pass':
-        smoke.smoke([HAND], scratch, work, Catalog('public', empty))
+        assert smoke.smoke([HAND], scratch, work, Catalog('public', empty)) == 1
         assert f'PASS {HAND}: pins verified; home=home' in capsys.readouterr().out
     else:
         message = 'no loaded MuJoCo body' if mode == 'missing_pad' else 'differs from the committed package lock'
@@ -93,3 +93,32 @@ def test_stock_lock_and_native_landmarks(tmp_path, empty, mode, capsys):
             smoke.smoke([HAND], scratch, work, Catalog('public', empty))
         assert 'PASS' not in capsys.readouterr().out
     assert (author / LOCK).read_bytes() == original
+
+
+def test_doc_only_diff_and_unexercised_native_check_are_not_success(tmp_path, monkeypatch, capsys):
+    from subprocess import check_call, check_output
+
+    monkeypatch.chdir(tmp_path)
+    check_call(['git', 'init', '-q'])
+    library = Path('library')
+    author = _fixture(library, 'repo:model.xml')
+    (author / 'README.md').write_text('Original documentation')
+    check_call(['git', 'add', 'library'])
+    commit = ['git', '-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qam']
+    check_call([*commit, 'Base'])
+    base = check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
+    (author / 'README.md').write_text('Updated documentation')
+    check_call([*commit, 'Docs only'])
+    monkeypatch.setattr('sys.argv', ['stock_asset_smoke.py', '--base', base])
+    assert smoke.main() == smoke.NO_NATIVE_CHECKS
+    assert 'NO NATIVE COVERAGE' in capsys.readouterr().out
+    (author / 'package.toml').write_text((author / 'package.toml').read_text() + '\n# authored change\n')
+    check_call([*commit, 'Package change'])
+    assert smoke.changed(base, library, smoke.tracked_files(library)) == [HAND]
+    monkeypatch.setattr(smoke, 'smoke', lambda *args: 0)
+    old_cwd = Path.cwd()
+    try:
+        assert smoke.main() == smoke.NO_NATIVE_CHECKS
+    finally:
+        monkeypatch.chdir(old_cwd)
+    assert 'all changed packages were unsupported' in capsys.readouterr().out

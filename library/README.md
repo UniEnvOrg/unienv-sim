@@ -126,7 +126,8 @@ The synthetic drawer therefore remains unchanged.
 ## PR smoke for stock packages
 
 The **Stock asset CPU smoke** PR job finds changed packages under `library/`,
-restages them (and any required unpublished pinned parts present in the
+ignores documentation-only `.md` / `.rst` changes, and restages changed
+packages (and any required unpublished pinned parts present in the
 checkout) in a temporary copy, and compares the regenerated locks with the
 committed locks. MuJoCo then loads the package headlessly on CPU and checks
 its home pose, declared TCP and pad landmarks, and any declared pair of
@@ -137,3 +138,7 @@ The job never writes to a registry or updates checkout locks. It has no local
 intake; it can recover omitted inputs only from a public archive at the exact
 committed version and digest. Packages requiring unavailable private intake and
 packages with no physics source are explicitly reported as `UNSUPPORTED`.
+
+At least one native `PASS` is required for the job to succeed. If there is no
+native coverage, the script exits 3 and CI records a non-success with a
+coverage notice, distinct from a staging or MuJoCo failure.

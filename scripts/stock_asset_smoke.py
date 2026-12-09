@@ -24,6 +24,8 @@ from unienv_sim_assets.ref import AssetRef, Version, parse_ref
 from unienv_sim_assets.spec import package_digest, read_lock, read_spec
 from unienv_sim_assets.store import read_json
 
+NO_NATIVE_CHECKS = 3  # distinct from staging or native failure; never a successful smoke
+
 
 class Unsupported(Exception):
     """A public, credential-free job cannot obtain these package inputs."""
@@ -40,6 +42,8 @@ def changed(base, library, files):
     ids = set()
     for name in filter(None, paths.split(b'\0')):
         path = Path(os.fsdecode(name))
+        if path.suffix in ('.md', '.rst'):
+            continue  # matches the workflow trigger; NOTICE/LICENSE inputs are not excluded
         parent = next((p for p in path.parents if p in packages), None)
         if parent is not None:
             ids.add(parent.relative_to(library).as_posix())
@@ -192,12 +196,13 @@ def smoke(ids, library, work, catalog):
             planned = candidate
             supported.add(id)
     if not supported:
-        return
+        return 0
     for spec, lock in planned.values():
         _recover_inputs(spec, lock, catalog, work)
     out = work / 'stage'
     inputs = work / 'archive-inputs'
     envelopes = stage(planned, library=library, intake=inputs if inputs.exists() else None, out=out, catalog=catalog)
+    passed = 0
     for staged in envelopes:
         sidecar = read_json(staged / SIDECAR)
         id = sidecar['id']
@@ -218,6 +223,8 @@ def smoke(ids, library, work, catalog):
         print(f'CHECK {id}@{spec.version}#{locked.digest}', flush=True)
         asset = Asset.load(recipe)
         print(f'PASS {id}: pins verified; {_native_home(asset, spec)}', flush=True)
+        passed += 1
+    return passed
 
 
 def main():
@@ -238,10 +245,13 @@ def main():
             # No MuJoCo logs, local host config, or derived cache in the checkout.
             os.environ['UNIENV_SIM_CACHE'] = str(work / 'cache')
             os.chdir(work)
-            smoke(ids, work / 'library', work, Catalog('public'))
+            if smoke(ids, work / 'library', work, Catalog('public')):
+                return 0
+        print('NO NATIVE COVERAGE: all changed packages were unsupported.', flush=True)
     else:
-        print('No changed package specifications under library/.')
+        print('NO NATIVE COVERAGE: no changed stock package inputs under library/.', flush=True)
+    return NO_NATIVE_CHECKS
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())
