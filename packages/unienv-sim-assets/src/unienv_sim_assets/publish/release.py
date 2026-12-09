@@ -10,7 +10,8 @@ from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
 from .checks import privacy, version_transition
-from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
+from . import frame
+from .common import FRAME_SHEET, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import record
 from .parity import BACKENDS
 from .verify import GATES
@@ -31,6 +32,8 @@ def _check_inputs(envelope, inputs, inventory, *, when="since verification"):
     for name in (SIDECAR, LOCK, "package.toml"):
         if record(envelope / name) != inputs[name]:
             raise ValueError(f"Staged {name} changed {when}")
+    if FRAME_SHEET in inputs and (not store._regular(envelope / FRAME_SHEET) or record(envelope / FRAME_SHEET) != inputs[FRAME_SHEET]):
+        raise ValueError(f"Staged {FRAME_SHEET} changed {when}")
     if store._file_stats(envelope / "tree").keys() != inventory.hashes.keys():
         raise ValueError(f"Plain tree listing changed {when}")
     store._verify(envelope / "tree", inventory.hashes)
@@ -49,21 +52,33 @@ def _verified(envelope, tier, parent):
         raise ValueError("Unsupported verify report schema; rerun verify before publishing")
     sidecar = _read_verified_sidecar(envelope / SIDECAR, report["inputs"][SIDECAR],
                                     f"Staged {SIDECAR} changed since verification")
-    if {"human_validated", "approver"} & sidecar.keys():
+    if {"human_validated", "approver", "frame_sheet_confirmed"} & sidecar.keys():
         raise ValueError("Human-validation metadata is recorded at publish, not in staging")
     if report["index_parent"] != parent:
         raise ValueError("Index race: verify again against the current repository snapshot")
     for key in ("id", "version", "tier", "digest", "parity", "licenses", "file_licenses", "parts", "kind", "physics_class"):
         if report[key] != sidecar[key]:
             raise ValueError(f"Verification is not bound to the staged {key}")
+    if any(report.get(key) != sidecar.get(key) for key in ("frame", "frame_check")):
+        raise ValueError("Verification is not bound to the staged frame evidence")
     if sidecar["tier"] != tier or report["repo"] != tier or (tier == "nc" and public_only()):
         raise LicensePolicyError(f"Cannot publish staged tier {sidecar['tier']} to {tier}")
     if report.get("gates", {}).get("G7", {}).get("status") == "deferred":
         raise ValueError("G7 is deferred; publish requires verify --backends all")
+    ver = Version.parse(sidecar["version"])
+    frame_status = "skipped" if sidecar["kind"] in frame.NO_FRAME else "passed" if frame.required(ver) else "reported"
+    if report.get("gates", {}).get("G13", {}).get("status") != frame_status:
+        raise ValueError("G13 frame verification has not passed for this release; see verify-report.json")
+    expected = {"G13": frame_status, "G7": "skipped" if sidecar["kind"] in NO_PHYSICS else "passed"}
     if report.get("ok") is not True or set(report["gates"]) != set(GATES) or any(
-            row["status"] != ("skipped" if key == "G7" and sidecar["kind"] in NO_PHYSICS else "passed")
-            for key, row in report["gates"].items()):
+            row["status"] != expected.get(key, "passed") for key, row in report["gates"].items()):
         raise ValueError(f"All verification gates must pass for {sidecar['id']}")
+    if frame_status == "passed":
+        evidence = sidecar.get("frame_check") or {}
+        sheet = evidence.get("sheet", {})
+        inputs = report["inputs"]
+        if evidence.get("outcome") != "passed" or not inputs.get(FRAME_SHEET) or sheet != {"path": FRAME_SHEET, **inputs[FRAME_SHEET]}:
+            raise ValueError("G13 requires a frame sheet bound to the verified release inputs")
     if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(BACKENDS) or set(sidecar["parity"]) != set(BACKENDS)):
         raise ValueError("Publish requires verify --backends all")
     inventory = store.Inventory.read(sidecar)
@@ -89,6 +104,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     index = deepcopy(snapshot.index)
     tag = _release(index, remote.reserved_releases() if snapshot.parent is not None else ())
     changes, verified, attestations = {}, {}, {}
+    frame_sheets = []
     for envelope in staged(staging):
         unverified = store.read_json(envelope / SIDECAR)
         if unverified["version"] in index["packages"].get(unverified["id"], {}):
@@ -99,10 +115,15 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
         ver = Version.parse(version)
         version_transition(snapshot.index["packages"].get(id, {}), ver)
         catalog.add(envelope, deepcopy(sidecar))
-        if ver.major >= 1 and ver.minor == ver.patch == 0:
+        if frame.required(ver):
             if not human_validated:
                 raise ValueError(f"{id}@{version} requires --human-validated and --approver")
-            attestations[id, version] = {"human_validated": True, "approver": approver.strip()}
+            attestation = {"human_validated": True, "approver": approver.strip()}
+            if sidecar["kind"] not in frame.NO_FRAME:
+                digest = report["inputs"][FRAME_SHEET]["sha256"]
+                attestation["frame_sheet_confirmed"] = {"sha256": digest}
+                frame_sheets.append({"id": id, "version": version, "path": str((envelope / FRAME_SHEET).resolve()), "sha256": digest})
+            attestations[id, version] = attestation
         for name in (SIDECAR, *inventory.archives):
             changes[f"{base}/{name}"] = envelope / name
         index["packages"].setdefault(id, {})[version] = {
@@ -118,6 +139,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
+    if frame_sheets:
+        description["frame_sheets"] = frame_sheets
     if dry_run:
         return description
     if approve is None or not approve(deepcopy(description)):

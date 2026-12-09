@@ -131,7 +131,7 @@ def stage(ids, *, library, intake, out, catalog):
             digest = package_digest(hashes)
             sidecar = {"schema": 1, "id": id, "version": str(spec.version), "kind": spec.kind, "tier": tier,
                        "licenses": sorted(labels), "file_licenses": licences, "attribution": spec.attribution,
-                       "interface": spec.interface, "composition": store.read_json(tree / "composition.json") if spec.composition is not None else None,
+                       "interface": spec.interface, "frame": spec.frame, "composition": store.read_json(tree / "composition.json") if spec.composition is not None else None,
                        "variants": spec.variants, "parts": parts, "external": external_rows,
                        "digest": digest, "files": our, "parity": {}, "physics_class": None, "packing": TOOLCHAIN}
             try:

@@ -1,4 +1,4 @@
-"""Run G1–G12 on staged plain trees and bind the evidence to the release inputs."""
+"""Run G1–G13 on staged plain trees and bind the evidence to the release inputs."""
 from contextlib import contextmanager
 from dataclasses import asdict, replace
 from functools import cache
@@ -9,15 +9,16 @@ from tempfile import TemporaryDirectory
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import bump, external, store
+from ..licenses import LicensePolicyError
 from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
 from ..spec import _variants, package_digest, package_json, read_lock, read_spec
-from . import checks, parity
-from .common import LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
+from . import checks, frame, frame_sheet, parity
+from .common import FRAME_SHEET, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import TOOLCHAIN, pack_tree, record
 from .stage import manifest_document, sidecar_manifest
 
-GATES = tuple(f"G{i}" for i in range(1, 13))
+GATES = tuple(f"G{i}" for i in range(1, 14))
 
 
 def _locks(envelope, sidecar):
@@ -107,7 +108,7 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
     return {**result, "compatibility_required": result["required"], "required": required, "previous": ref, "declared": declared}
 
 
-def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None):
+def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None, frame_sheets=False):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
@@ -128,7 +129,7 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
                 error = None
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
-        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error)
+        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error, frame_sheets)
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
@@ -137,12 +138,14 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
     return reports
 
 
-def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error):
+def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error, frame_sheets):
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
+    sheet_record = None
+    sidecar.pop("frame_check", None)
     reports = envelope / "reports"
     reports.mkdir(exist_ok=True)
-    for name in ("portable.json", "portable-manifests.json", "loaded.json"):
+    for name in ("portable.json", "portable-manifests.json", "loaded.json", Path(FRAME_SHEET).name):
         (reports / name).unlink(missing_ok=True)
     tree = copy / "tree"
 
@@ -191,6 +194,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     raise ValueError("Sidecar manifest differs from staged manifest")
                 if sidecar["attribution"] != spec.attribution or sidecar["variants"] != spec.variants or sidecar["interface"] != spec.interface:
                     raise ValueError("Sidecar metadata differs from package.toml")
+                if sidecar.get("frame") != spec.frame:
+                    raise ValueError("Sidecar frame declaration differs from package.toml")
                 ext = {name: pair[0] for name, pair in inventory.external.items()}
                 if ext != {row.name: row for row in spec.external}:
                     raise ValueError("External declarations differ from package.toml")
@@ -247,11 +252,49 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                 if gates["G6"]["status"] == "passed":
                     sidecar["physics_class"] = physics_class = checks.physics_class(asset)
                     gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work))
+                    if spec.kind in frame.NO_FRAME:
+                        gates["G13"] = {"status": "skipped", "detail": "No physical asset frame"}
+                    else:
+                        blocking = frame.required(spec.version)
+
+                        def mirror(ref):
+                            pin = catalog.select(ref)
+                            root, metadata = catalog.locate(pin, work)
+                            if sidecar["tier"] == "public" and metadata["tier"] != "public":
+                                raise LicensePolicyError("A public frame check cannot use a gated mirror peer")
+                            mirror_tree = catalog.recipe_tree(root, metadata, work)
+                            from unienv_sim.assets import Asset
+
+                            return Asset.load(mirror_tree), store.read_json(root / "package.json").get("frame"), pin
+
+                        try:
+                            evidence = frame.inspect(asset, spec.kind, spec.frame, peer=mirror, package_id=spec.id)
+                            if frame_sheets or blocking:
+                                try:
+                                    image = work / "frame-sheet.png"
+                                    frame_sheet.generate(asset, evidence, work, image,
+                                                         title=f"{spec.id}@{spec.version}  {sidecar['digest']}")
+                                    shutil.copyfile(image, envelope / FRAME_SHEET)
+                                    sheet_record = record(image)
+                                    evidence["sheet"] = {"path": FRAME_SHEET, **sheet_record}
+                                except Exception as exc:
+                                    evidence["sheet_error"] = checks.scrub(str(exc), str(work), str(tree))
+                            ok = evidence["outcome"] == "passed" and sheet_record is not None
+                            status = ("passed" if ok else "failed") if blocking else "reported"
+                            gates["G13"] = {"status": status, "detail": f"Canonical frame: {evidence['outcome']}"
+                                            + ("; verified frame sheet required" if blocking and sheet_record is None else ""),
+                                            "evidence": parity._sanitize(evidence)}
+                            sidecar["frame_check"] = gates["G13"]["evidence"]
+                        except Exception as exc:
+                            gates["G13"] = {"status": "failed" if blocking else "reported",
+                                            "detail": checks.scrub(str(exc), str(work), str(tree)),
+                                            "evidence": {"outcome": "inconclusive"}}
                     if spec.kind in NO_PHYSICS:
                         gates["G7"] = {"status": "skipped", "detail": "No physics content"}
                     elif not backends:
                         gates["G7"] = {"status": "deferred", "detail": "No simulator backends selected; not publishable"}
-                    elif all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10")):
+                    elif (gates["G13"]["status"] in {"passed", "reported"} and
+                          all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))):
                         portable = reports / "portable.json"
                         loaded = reports / "loaded.json"
                         try:
@@ -286,17 +329,23 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
 
                         gate("G7", loaded_gate)
     sidecar["parity"] = rows
+    if "frame_check" not in sidecar and "evidence" in gates["G13"]:
+        sidecar["frame_check"] = gates["G13"]["evidence"]
     write(copy / SIDECAR, sidecar)
     if gates["G10"]["status"] == "passed":
         gate("G10", lambda: checks.privacy(copy, [SIDECAR]))
     write(envelope / SIDECAR, sidecar)
     report = {k: sidecar[k] for k in ("id", "version", "kind", "digest", "tier", "licenses", "file_licenses",
                                       "attribution", "physics_class", "parity", "variants", "parts")}
+    report.update(frame=sidecar.get("frame"), frame_check=sidecar.get("frame_check"))
     report.update(schema=VERIFY_REPORT_SCHEMA, repo=catalog.tier, index_parent=snapshot.parent, backends=list(backends), gates=gates,
                   ok=all(gate["status"] in {"passed", "skipped"} or (key == "G7" and gate["status"] == "deferred")
+                         or (key == "G13" and gate["status"] == "reported")
                          for key, gate in gates.items()),
-                  reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", "reports/loaded.json"))
+                  reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", "reports/loaded.json"),
+                                                                ("frame_sheet", FRAME_SHEET))
                            if (envelope / name).is_file()},
-                  inputs={name: record(copy / name) for name in (SIDECAR, LOCK, "package.toml") if (copy / name).is_file()})
+                  inputs={**{name: record(copy / name) for name in (SIDECAR, LOCK, "package.toml") if (copy / name).is_file()},
+                          **({FRAME_SHEET: sheet_record} if sheet_record is not None else {})})
     write(envelope / REPORT, report)
     return report

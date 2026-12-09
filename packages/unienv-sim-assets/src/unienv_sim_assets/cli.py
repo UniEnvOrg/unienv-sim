@@ -23,11 +23,12 @@ def _parser():
     v.add_argument("staging", type=Path)
     v.add_argument("--library", type=Path, default=Path("library"), help="also consult this library's denylist.toml")
     v.add_argument("--backends", default="all", help="all, a comma-separated B7 subset, or none to defer loaded parity")
+    v.add_argument("--frame-sheets", action="store_true", help="also generate CPU orthographic frame sheets for advisory versions")
     v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
     p.add_argument("--create-repo", action="store_true")
-    p.add_argument("--human-validated", action="store_true", help="explicitly attest to a human-validated major release")
+    p.add_argument("--human-validated", action="store_true", help="explicitly attest to human validation and review of the verified frame sheet")
     p.add_argument("--approver", help="public approver name or role to record with --human-validated")
     y = commands.add_parser("yank", help="Flag an exact version without deleting its files")
     y.add_argument("ref")
@@ -77,7 +78,7 @@ def main(argv=None):
         elif args.command == "verify":
             backends = {"all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
-                                    host_env=args.host_env, library=args.library)
+                                    host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":
