@@ -1806,55 +1806,58 @@
         "anchor_tolerance_mm": 0.7,
         "realization": "generated",
         "pad_centers_mm": [
-          93.10943973925554,
-          73.76957094284464,
-          52.22514661756246,
-          29.28381052672415,
-          8.330475951411644,
-          93.02634956088784
+          93.15738340818199,
+          73.84433472569873,
+          52.31999223195062,
+          29.39641088081723,
+          8.628222769143886,
+          93.07624126817734
         ],
-        "worst_pad_symmetry_mm": 0.10436594153062291,
-        "worst_closure_mm": 0.3692146995531094,
-        "closed_pad_centres_delta_from_mujoco_mm": -0.5110278026046728,
+        "worst_pad_symmetry_mm": 0.05018339485223495,
+        "worst_closure_mm": 0.13062284268404697,
+        "closed_pad_centres_delta_from_mujoco_mm": -0.21328098487243174,
         "g7": {
           "assembly": {
             "status": "failed",
-            "items": 3,
+            "items": 2,
             "causes": [
-              "unexplained"
+              "upstream"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 8
             },
             "passive_spring_preload": {
-              "failed": 1
+              "passed": 1
             },
             "closed_chain_sustained": {
               "failed": 2
             },
-            "native_control": {
-              "status": "adapter_tuning_loss",
-              "equality_default_terminal_gap": {
-                "point_um": 40.05,
-                "affine_rad": 0.000301
+            "terminal_gap": {
+              "before": {
+                "point_um": 45.51,
+                "affine_rad": 0.0003025531768798828
               },
-              "vendor_tuning_terminal_gap": {
-                "point_um": 5.47,
-                "affine_rad": 4.1e-05
-              },
-              "diagnostic_near_hard_terminal_gap": {
-                "point_um": 1.51,
-                "affine_rad": 5.96e-08
-              },
-              "scope": "same hand, probe pose, command, gains and 100 ms; only equality solref/solimp changed"
+              "after": {
+                "point_um": 5.63,
+                "affine_rad": 4.13358211517334e-05
+              }
+            },
+            "native_affine_control": {
+              "cause": "upstream",
+              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+              "native_terminal_point_um": 5.47,
+              "native_terminal_affine_urad": 41.04,
+              "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
             }
           },
           "hand": {
             "status": "failed",
             "items": 3,
             "causes": [
-              "unexplained"
+              "unexplained",
+              "upstream"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -1866,21 +1869,23 @@
             "closed_chain_sustained": {
               "failed": 2
             },
-            "native_control": {
-              "status": "adapter_tuning_loss",
-              "equality_default_terminal_gap": {
-                "point_um": 40.05,
-                "affine_rad": 0.000301
+            "terminal_gap": {
+              "before": {
+                "point_um": 40.06,
+                "affine_rad": 0.0003075897693634033
               },
-              "vendor_tuning_terminal_gap": {
+              "after": {
                 "point_um": 5.47,
-                "affine_rad": 4.1e-05
-              },
-              "diagnostic_near_hard_terminal_gap": {
-                "point_um": 1.51,
-                "affine_rad": 5.96e-08
-              },
-              "scope": "same hand, probe pose, command, gains and 100 ms; only equality solref/solimp changed"
+                "affine_rad": 4.220008850097656e-05
+              }
+            },
+            "native_affine_control": {
+              "cause": "upstream",
+              "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+              "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+              "native_terminal_point_um": 5.47,
+              "native_terminal_affine_urad": 41.04,
+              "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
             }
           }
         },
@@ -1895,28 +1900,87 @@
           "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
           "full": {
             "pad_centers_mm": [
-              93.10944149185767,
-              73.76956497736515,
-              52.225181959700315,
-              29.283803639554066,
-              8.330474098178128,
-              93.02634252423935
+              93.15738340818199,
+              73.84433472569873,
+              52.31999223195062,
+              29.39641088081723,
+              8.628222769143886,
+              93.07624126817734
             ],
-            "worst_pad_symmetry_mm": 0.10437269749564572,
-            "worst_closure_mm": 0.369214696036085
+            "worst_pad_symmetry_mm": 0.05018339485223495,
+            "worst_closure_mm": 0.13062284268404697
           },
           "masked": {
             "pad_centers_mm": [
-              93.10944149185767,
-              73.76956497736515,
-              52.225181959700315,
-              29.283803639554066,
-              8.330474098178128,
-              93.02634252423935
+              93.15738340818199,
+              73.84433472569873,
+              52.31999223195062,
+              29.39641088081723,
+              8.628222769143886,
+              93.07624126817734
             ],
-            "worst_pad_symmetry_mm": 0.10437269749564572,
-            "worst_closure_mm": 0.369214696036085
+            "worst_pad_symmetry_mm": 0.05018339485223495,
+            "worst_closure_mm": 0.13062284268404697
           }
+        },
+        "pre_equality_tuning": {
+          "pad_centers_mm": [
+            93.10943973925554,
+            73.76957094284464,
+            52.22514661756246,
+            29.28381052672415,
+            8.330475951411644,
+            93.02634956088784
+          ],
+          "worst_pad_symmetry_mm": 0.10436594153062291,
+          "worst_closure_mm": 0.3692146995531094,
+          "post_reset": {
+            "num_envs": 2,
+            "mask": [
+              true,
+              false
+            ],
+            "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+            "full": {
+              "pad_centers_mm": [
+                93.10944149185767,
+                73.76956497736515,
+                52.225181959700315,
+                29.283803639554066,
+                8.330474098178128,
+                93.02634252423935
+              ],
+              "worst_pad_symmetry_mm": 0.10437269749564572,
+              "worst_closure_mm": 0.369214696036085
+            },
+            "masked": {
+              "pad_centers_mm": [
+                93.10944149185767,
+                73.76956497736515,
+                52.225181959700315,
+                29.283803639554066,
+                8.330474098178128,
+                93.02634252423935
+              ],
+              "worst_pad_symmetry_mm": 0.10437269749564572,
+              "worst_closure_mm": 0.369214696036085
+            }
+          }
+        },
+        "equality_solver_parameters": {
+          "route": "Genesis rigid description",
+          "constraints": 3,
+          "solref": [
+            0.005,
+            1.0
+          ],
+          "solimp": [
+            0.95,
+            0.99,
+            0.001,
+            0.5,
+            2.0
+          ]
         }
       }
     },
@@ -2142,23 +2206,22 @@
         "anchor_tolerance_mm": 0.7,
         "realization": "supplied",
         "pad_centers_mm": [
-          92.98353709922236,
-          73.56728836659536,
-          51.95663654843672,
-          28.95104047821199,
-          8.149464183268266,
-          92.86116270352825
+          93.15894594130195,
+          73.84925157389806,
+          52.32365571110556,
+          29.39551002179042,
+          8.505465026129665,
+          93.07621572135031
         ],
-        "worst_pad_symmetry_mm": 0.09967556011671173,
-        "worst_closure_mm": 0.4712478640372231,
-        "closed_pad_centres_delta_from_mujoco_mm": -0.6920395707480509,
+        "worst_pad_symmetry_mm": 0.04900171142112856,
+        "worst_closure_mm": 0.12688181956845015,
+        "closed_pad_centres_delta_from_mujoco_mm": -0.33603872788665257,
         "g7": {
           "assembly": {
             "status": "failed",
             "items": 7,
             "causes": [
-              "unexplained",
-              "unverified_closed_chain_transient"
+              "unexplained"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -2171,27 +2234,43 @@
             "closed_chain_sustained": {
               "failed": 2
             },
-            "native_control": {
-              "status": "unverified_closed_chain_transient",
-              "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
-              "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
-              "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
-              "matched_control": {
-                "dt_s": 0.005,
-                "plain_mujoco_implicitfast_ratio": 0.68,
-                "newton_implicitfast_point_ratio": 0.652,
-                "newton_implicitfast_affine_ratio": 0.67,
-                "plain_mujoco_rk4_ratio": 1.021,
-                "both_near_hard_implicitfast_ratio": 0.642
+            "terminal_gap": {
+              "before": {
+                "point_um": 170.31,
+                "affine_rad": 0.0006036758422851562
+              },
+              "after": {
+                "point_um": 22.37,
+                "affine_rad": 0.00015559792518615723
               }
+            },
+            "finger_transient_variant": {
+              "status": "gave_up",
+              "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+              "subject": "g_fingers_actuator",
+              "expected_driven_left_rad_s": 0.04005692537811844,
+              "expected_coupled_right_rad_s": 0.04005692537811844,
+              "attempts": [
+                {
+                  "integrator": "implicitfast",
+                  "result": "Reproduced the raw G7 response exactly",
+                  "driven_left_rad_s": 0.021031133830547333,
+                  "coupled_right_rad_s": 0.18849575519561768
+                },
+                {
+                  "integrator": "rk4",
+                  "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+                  "driven_left_rad_s": 0.06854929774999619,
+                  "coupled_right_rad_s": 0.07377678155899048
+                }
+              ]
             }
           },
           "hand": {
             "status": "failed",
             "items": 4,
             "causes": [
-              "unexplained",
-              "unverified_closed_chain_transient"
+              "unexplained"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
@@ -2203,19 +2282,36 @@
             "closed_chain_sustained": {
               "failed": 2
             },
-            "native_control": {
-              "status": "unverified_closed_chain_transient",
-              "reference": "docs/backends/upstream/repros/newton-equality-transient.md",
-              "repro": "docs/backends/upstream/repros/newton-equality-transient.py",
-              "scope": "finger transient only; matched native two-slide integration control, not proof for other checks",
-              "matched_control": {
-                "dt_s": 0.005,
-                "plain_mujoco_implicitfast_ratio": 0.68,
-                "newton_implicitfast_point_ratio": 0.652,
-                "newton_implicitfast_affine_ratio": 0.67,
-                "plain_mujoco_rk4_ratio": 1.021,
-                "both_near_hard_implicitfast_ratio": 0.642
+            "terminal_gap": {
+              "before": {
+                "point_um": 150.76,
+                "affine_rad": 0.0006119012832641602
+              },
+              "after": {
+                "point_um": 21.47,
+                "affine_rad": 0.00015237927436828613
               }
+            },
+            "finger_transient_variant": {
+              "status": "gave_up",
+              "reason": "The matched RK4 control improves left/right symmetry but neither the driven left joint nor the coupled right joint matches the fixed G7 tolerance. No transient waiver or variant; the raw transient and sustained checks remain failed.",
+              "subject": "fingers_actuator",
+              "expected_driven_left_rad_s": 0.04005913536381266,
+              "expected_coupled_right_rad_s": 0.04005913536381266,
+              "attempts": [
+                {
+                  "integrator": "implicitfast",
+                  "result": "Reproduced the raw G7 response exactly",
+                  "driven_left_rad_s": 0.021024277433753014,
+                  "coupled_right_rad_s": 0.18857921659946442
+                },
+                {
+                  "integrator": "rk4",
+                  "result": "Reduced left/right velocity difference; both driver joints still outside tolerance",
+                  "driven_left_rad_s": 0.0701560229063034,
+                  "coupled_right_rad_s": 0.07521350681781769
+                }
+              ]
             }
           }
         },
@@ -2230,28 +2326,87 @@
           "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
           "full": {
             "pad_centers_mm": [
-              92.98353709922236,
-              73.56731494324097,
-              51.95668830807108,
-              28.951030902844565,
-              8.149405135808795,
-              92.9166131563755
+              93.15894594130195,
+              73.84925157389806,
+              52.32365571110556,
+              29.39551002179042,
+              8.505465026129665,
+              93.07621572135031
             ],
-            "worst_pad_symmetry_mm": 0.10947438808346444,
-            "worst_closure_mm": 0.471325538297408
+            "worst_pad_symmetry_mm": 0.04900171142112856,
+            "worst_closure_mm": 0.12688181956845015
           },
           "masked": {
             "pad_centers_mm": [
-              92.98353709922236,
-              73.56731494324097,
-              51.95668830807108,
-              28.951030902844565,
-              8.149405135808795,
-              92.9166131563755
+              93.15894594130195,
+              73.84925157389806,
+              52.32365571110556,
+              29.39551002179042,
+              8.505465026129665,
+              93.07621572135031
             ],
-            "worst_pad_symmetry_mm": 0.10947438808346444,
-            "worst_closure_mm": 0.471325538297408
+            "worst_pad_symmetry_mm": 0.04900171142112856,
+            "worst_closure_mm": 0.12688181956845015
           }
+        },
+        "pre_equality_tuning": {
+          "pad_centers_mm": [
+            92.98353709922236,
+            73.56728836659536,
+            51.95663654843672,
+            28.95104047821199,
+            8.149464183268266,
+            92.86116270352825
+          ],
+          "worst_pad_symmetry_mm": 0.09967556011671173,
+          "worst_closure_mm": 0.4712478640372231,
+          "post_reset": {
+            "num_envs": 2,
+            "mask": [
+              true,
+              false
+            ],
+            "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+            "full": {
+              "pad_centers_mm": [
+                92.98353709922236,
+                73.56731494324097,
+                51.95668830807108,
+                28.951030902844565,
+                8.149405135808795,
+                92.9166131563755
+              ],
+              "worst_pad_symmetry_mm": 0.10947438808346444,
+              "worst_closure_mm": 0.471325538297408
+            },
+            "masked": {
+              "pad_centers_mm": [
+                92.98353709922236,
+                73.56731494324097,
+                51.95668830807108,
+                28.951030902844565,
+                8.149405135808795,
+                92.9166131563755
+              ],
+              "worst_pad_symmetry_mm": 0.10947438808346444,
+              "worst_closure_mm": 0.471325538297408
+            }
+          }
+        },
+        "equality_solver_parameters": {
+          "route": "Newton live USD equality API",
+          "constraints": 3,
+          "solref": [
+            0.005,
+            1.0
+          ],
+          "solimp": [
+            0.95,
+            0.99,
+            0.001,
+            0.5,
+            2.0
+          ]
         }
       }
     },
