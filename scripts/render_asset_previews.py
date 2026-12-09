@@ -747,9 +747,9 @@ def _render_key(package, sidecar, packages):
     return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
 
 
-def _hub_published(api) -> set:
-    """(id, version) of every package version in the Hub asset repos' indexes; their render paths are
-    frozen. Only a 404 (no such repo or no index) publishes nothing; any other failure to read an index
+def _hub_published(api) -> dict:
+    """{(id, version): published digest} for every package version in the Hub asset repos' indexes; their
+    render paths are frozen. Only a 404 (no such repo or no index) publishes nothing; any other failure to read an index
     (gated, unauthorized, network) stops the export rather than risk writing into a frozen path."""
     from huggingface_hub.utils import (
         EntryNotFoundError,
@@ -757,7 +757,7 @@ def _hub_published(api) -> set:
         RepositoryNotFoundError,
     )
 
-    found = set()
+    found = {}
     for repo in REPOS.values():
         try:
             index = json.loads(Path(api.hf_hub_download(repo, "index.json", repo_type="dataset")).read_text(encoding="utf-8"))
@@ -769,11 +769,23 @@ def _hub_published(api) -> set:
             raise SystemExit(f"export-docs: cannot read the {repo} index ({type(exc).__name__}, {status}); "
                              "stopping") from exc
         packages = index.get("packages") if isinstance(index, dict) else None
+        rows = [((pid, version), row) for pid, versions in (packages or {}).items() if isinstance(versions, dict)
+                for version, row in versions.items()]
         if not isinstance(index, dict) or index.get("schema") != 1 or not isinstance(packages, dict) or not all(
-                isinstance(versions, dict) for versions in packages.values()):
-            raise SystemExit(f"export-docs: the {repo} index is not a schema 1 index with packages; stopping")
-        found |= {(pid, version) for pid, versions in packages.items() for version in versions}
+                isinstance(versions, dict) for versions in packages.values()) or not all(
+                isinstance(row, dict) and re.fullmatch(r"sha256:[0-9a-f]{64}", str(row.get("digest"))) for _, row in rows):
+            raise SystemExit(f"export-docs: the {repo} index is not a schema 1 index of packages with digests; stopping")
+        found.update({key: row["digest"].removeprefix("sha256:") for key, row in rows})
     return found
+
+
+def _own_digest(package, sidecar) -> str:
+    """The package's own digest (hex): the sidecar's when published, else the resolver's for the staged tree."""
+    if sidecar is not None:
+        return sidecar["digest"].removeprefix("sha256:")
+    from unienv_sim_assets import resolve
+
+    return resolve(package.ref, offline=True).digest.removeprefix("sha256:")
 
 
 def _card(package, sidecar, packages, store, files):
@@ -792,9 +804,10 @@ def _card(package, sidecar, packages, store, files):
     nc = any(package_tier(license_labels(p.metadata.get("licenses"))) == "nc" for p in [package, *filter(None, parts)])
     try:
         digest = _render_key(package, sidecar, packages)
+        own = _own_digest(package, sidecar)
     except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         _say(f"cannot hash {pid}: {type(exc).__name__}")
-        digest = None
+        digest = own = None
     roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
     media = {}
     for route, renderer in VIEWER.items():
@@ -832,7 +845,7 @@ def _card(package, sidecar, packages, store, files):
         "source": source, "attribution": _attribution(meta), "parity": parity, "published": published,
         "snippet": {"repo": REPOS[tier], "ref": f"{pid}@{_caret(meta['version'])}",
                     "local": None if published else f"local://{pid}@{meta['version']}"},
-        "media": media, "render_key": digest,
+        "media": media, "render_key": digest, "digest": own,
     }
 
 
@@ -950,6 +963,13 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     api = HfApi()
     head, remote = _remote(api, repo)
     frozen, records = _hub_published(api), {}
+    held = {card["id"] for card in cards if any(fnmatch(card["id"], pattern) for pattern in hold)}
+    if stale := [f"{card['id']}@{card['version']}" for card in cards if card["id"] not in held
+                 and (card["id"], card["version"]) in frozen and card["digest"] != frozen[(card["id"], card["version"])]]:
+        # a published version's frozen folders show only its published digest; never this other package
+        raise SystemExit("export-docs: these package versions are published on the Hub with another digest, so their "
+                         "frozen render folders cannot show this card's package (export from the published "
+                         "package):\n  " + "\n  ".join(stale))
 
     def record_at(folder):  # the uploaded render.json of a class folder, or None
         path = f"{folder}/{RECORD}"
@@ -961,7 +981,6 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 records[path] = None
         return records.get(path)
 
-    held = {card["id"] for card in cards if any(fnmatch(card["id"], pattern) for pattern in hold)}
     routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
     new, reused, kept, replaced, conflicts = {}, 0, [], [], []
     for card in (card for card in cards if card["id"] not in held):
