@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/robotiq_2f85"
-version = "0.1.0"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -7,6 +7,11 @@ kind = "eef"
 "approach" = "+z"
 "open" = "+x"
 "pads" = ["left_pad", "right_pad"]
+
+[controllers.gripper]
+joints = ["left_driver_joint"]
+open_targets = {left_driver_joint = 0.0}
+close_targets = {left_driver_joint = 0.8}
 
 [sources]
 "*" = "model.xml"

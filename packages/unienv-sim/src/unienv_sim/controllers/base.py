@@ -126,6 +126,39 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         self.home_joint_speed = home_joint_speed
         self._action = self._info = None
 
+    @classmethod
+    def from_asset(cls, world, name, entity, *, controller=None, **overrides):
+        """Bind a named package controller; caller kwargs win field by field.
+
+        ``name`` is the node name. ``controller`` selects a different table
+        when the node and the declaration should have different names.
+        """
+        from dataclasses import replace
+
+        from ..assets.asset import Asset
+
+        robot = next((spec for spec in world.scene.robots if spec.name == entity), None)
+        if robot is None:
+            raise ValueError(f"No robot {entity!r} in the scene")
+        asset = robot.asset if isinstance(robot.asset, Asset) else Asset.load(robot.asset)
+        selected = name if controller is None else controller
+        try:
+            row = asset.ir.controllers[selected]
+        except KeyError:
+            raise ValueError(f"Robot {entity!r} has no controller defaults named {selected!r}") from None
+        options = {**row, **overrides}
+        options.pop("open_targets", None)
+        options.pop("close_targets", None)
+        if "links" not in options:
+            raise ValueError(f"Controller {selected!r} of {entity!r} has no EEF links")
+        if asset.interface is not None:
+            body_and_frame_names = {v.name for v in (*asset.ir.links, *asset.ir.frames)}
+            frames = {k: replace(v, name=k) for k, v in asset.interface.frames.items() if k not in body_and_frame_names}
+            links = options["links"]
+            options["links"] = (frames.get(links, links) if isinstance(links, str) else links if isinstance(links, Frame)
+                                else tuple(frames.get(link, link) if isinstance(link, str) else link for link in links))
+        return cls(world, name, entity, **options)
+
     def _index(self, values):
         return self._array(values, self.backend.default_index_dtype)
 

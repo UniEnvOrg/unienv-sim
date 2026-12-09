@@ -22,6 +22,7 @@ from unienv_sim_collection.embodiments import Embodiment, GripperActionNode
 from unienv_sim_collection.stage_robotiq import (
     ASSEMBLY,
     CONTACT_OPTIONS,
+    DROID_ARM_HOME,
     FR3,
     ROBOTIQ,
     VERSION,
@@ -131,6 +132,9 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     hand = emb.asset.composition.parts["eef_arm"]
     assert {name: frame.link for name, frame in hand.interface.frames.items()} == {"mount": "base_mount", "mount_face": "base_mount", "tcp": "base"}
     robot = emb.asset.ir
+    home = robot.keyframes["home"]
+    assert {joint: home[joint] for joint in DROID_ARM_HOME} == DROID_ARM_HOME
+    assert all(q == 0. for joint, q in home.items() if joint.startswith("g_"))
     poses = link_pose_map(robot, robot.keyframes.get(robot.default_keyframe or "home", {}))
     frames = {f.name: compose(poses[f.link], f.origin) for f in robot.frames}
     np.testing.assert_allclose(frames["g_mount_face"].position, frames["flange"].position, atol=1e-9)

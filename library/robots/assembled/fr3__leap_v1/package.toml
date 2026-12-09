@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__leap_v1"
-version = "0.1.0"
+version = "0.2.0"
 kind = "assembled"
 
 [frame]
@@ -12,8 +12,11 @@ origin = "base"
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
 "mounts" = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0575, -0.03325, 0.0113], quat = [0, 1, 0, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_leap_palm"]] }]
-"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.1#sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843", "eef_arm" = "robots/parts/eefs/leap_v1@0.1.1" }
+"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/leap_v1@0.2.0" }
 "root" = "body"
+
+[composition.controllers.arm]
+links = "tcp"
 
 [files]
 "LICENSE" = "repo:LICENSE"

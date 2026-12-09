@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from contextlib import AbstractContextManager, nullcontext
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -111,6 +111,7 @@ class AssetManifest:
     resolved_digest: str | None = None
     resolved_licenses: tuple[str, ...] = ()
     local_provenance: Mapping | None = None
+    controllers: Mapping = field(default_factory=dict)
 
     def with_local_provenance(self):
         """Read sibling declarations without adding identity fields to replay."""
@@ -146,7 +147,7 @@ def read_manifest(path):
         if not isinstance(data, dict) or data.get("version", 1) != 1:
             raise ValueError("expected a version 1 asset manifest")
         invalid = data.keys() - {"version", "name", "canonical", "canonical_option", "sources", "licenses", "hashes",
-                                 "package", "interface", "composition"}
+                                 "package", "interface", "composition", "controllers"}
         if invalid:
             raise ValueError(f"unknown manifest fields: {sorted(invalid)}")
         package = data.get("package")
@@ -188,6 +189,11 @@ def read_manifest(path):
                     raise ValueError(f"SHA-256 mismatch for {file!r}")
 
         composition = resolve(data["composition"]) if "composition" in data else None
+        from ._controllers import controller_defaults
+
+        controllers = controller_defaults(data.get("controllers", {}))
+        if composition is not None and controllers:
+            raise ValueError("Compositions must declare controllers in their recipe")
         if composition is not None and composition.suffix != ".json":
             raise ValueError("composition must reference a JSON recipe file")
         interface = None
@@ -223,7 +229,8 @@ def read_manifest(path):
             raise ValueError(f"canonical source {canonical!r} is not in sources")
         return AssetManifest(path, canonical, MappingProxyType(sources), MappingProxyType(strict),
                              MappingProxyType(licenses), MappingProxyType(hashes), data.get("canonical_option"), data.get("name"),
-                             MappingProxyType(package) if package is not None else None, interface, composition)
+                             MappingProxyType(package) if package is not None else None, interface, composition,
+                             controllers=controllers)
     except (OSError, ValueError, TypeError) as exc:
         raise ValueError(f"{path}: {exc}") from exc
 

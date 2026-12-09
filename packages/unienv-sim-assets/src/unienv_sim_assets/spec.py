@@ -94,6 +94,7 @@ class PackageSpec:
     interface: Mapping | None
     composition: Mapping | None
     frame: Mapping | None = None
+    controllers: Mapping | None = None
 
 
 @dataclass(frozen=True)
@@ -278,17 +279,20 @@ def _parse_spec(data) -> PackageSpec:
     tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
     optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
     variants = _variants(data.get("variants", {}), tables["sources"], assembled=kind == "assembled" and optional["composition"] is not None)
+    controllers = _mapping(data["controllers"], "controllers") if "controllers" in data else None
+    if optional["composition"] is not None and controllers is not None:
+        raise ValueError("Use [composition.controllers] for an assembly")
     if kind == "layout":
         from .layout import LAYOUT_FILE, check_layout_payload
 
         if (tables["sources"] != {"*": LAYOUT_FILE}
                 or any(value is not None for value in optional.values()) or variants):
             raise ValueError(f"A layout requires {LAYOUT_FILE} as its only source and cannot be a robot composition")
-        if tables["parity"] or tables["metadata"] or "frame" in data:
+        if tables["parity"] or tables["metadata"] or "frame" in data or controllers:
             raise ValueError("A layout cannot declare parity, extension metadata or a physical frame")
         check_layout_payload(files, tables["attribution"], external=external)
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
-                       frame=_frame(data.get("frame")), **tables, **optional)
+                       frame=_frame(data.get("frame")), controllers=controllers, **tables, **optional)
 
 
 def _json_bytes(data) -> bytes:

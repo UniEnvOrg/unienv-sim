@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/allegro"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -10,6 +10,9 @@ open = "+y"
 pads = ["ff_tip", "mf_tip", "rf_tip"]
 palm = "palm"
 thumb = "th_tip"
+
+[controllers.hand]
+joints = ["ffj0", "ffj1", "ffj2", "ffj3", "mfj0", "mfj1", "mfj2", "mfj3", "rfj0", "rfj1", "rfj2", "rfj3", "thj0", "thj1", "thj2", "thj3"]
 
 [sources]
 "*" = "allegro.xml"

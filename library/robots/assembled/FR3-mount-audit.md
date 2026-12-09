@@ -26,7 +26,7 @@ signed MuJoCo collider distance at home across the actual mating pairs using
 | LEAP v1 | +40.3 | Dorsal lid centred and nominally flush (ray hits the lid at the datum); retains 180° roll, aligns radial slots; on this planar lid a minimum over mesh *vertices* alone misses its large triangles | −0.035 on a remaining palm proxy at the welded seam |
 | Wuji 2.2 | +6.2 | OEM slotted flange flush; flipped +Z into tool and clocked 45° so the diagonal hand slots line up with the FR3 flange's cardinal hole axes | +0.16 |
 | Franka Hand | −2.3 | Published pairing unchanged; keyed native seating/spigot, not a floating spacer | −23.2 in conservative fixed collision hulls; not a fit measurement |
-| Robotiq 2F-85 (local E2) | −6.8 | Existing coupling rear face now flush; +7 mm translation and original +45° clock, no extra spacer | +0.16 (previously −6.84) |
+| Robotiq 2F-85 (local E2) | −6.8 | Existing coupling rear face now flush; +7 mm translation, no extra spacer; `0.2.0` clocks +135° about flange Z so the opening axis lies along link7 ±Y as on DROID | +0.16 (previously −6.84) |
 
 The LEAP native residual is 35 µm on an existing coarse collision envelope,
 not visual geometry interference. Its two proxies that originally pierced the

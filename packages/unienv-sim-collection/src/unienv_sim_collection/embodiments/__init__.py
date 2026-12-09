@@ -205,6 +205,25 @@ class Embodiment:
                 arms[side] = selected[0]
             elif joints := tuple(j for j in mounts if j in ancestors):
                 arms[side] = ArmControl(joints)
+        # Geometry and contact profiles still come from the embodiment. The
+        # package may replace the controller's commanded joints and endpoints.
+        for side, eef in eefs.items():
+            prefix = "" if side == "arm" else f"{side}_"
+            if eef.gripper and (row := ir.controllers.get(prefix + "g_gripper")):
+                gripper = eef.gripper
+                joints = tuple(row.get("joints", gripper.joints))
+                op, cl = row.get("open_targets"), row.get("close_targets")
+                patch = {"joints": joints}
+                if op is not None and cl is not None:
+                    if op.keys() != set(joints) or cl.keys() != set(joints):
+                        raise ValueError("Gripper defaults require an open and close target for each commanded joint")
+                    scale = tuple((cl[j] - op[j]) / (gripper.close - gripper.open) for j in joints)
+                    patch.update(scale=scale, offset=tuple(op[j] - gripper.open * m for j, m in zip(joints, scale)))
+                elif joints != gripper.joints:
+                    raise ValueError("Gripper joint overrides need open and close targets")
+                eefs[side] = replace(eef, gripper=replace(gripper, **patch))
+            elif eef.hand and (row := ir.controllers.get(prefix + "g_hand")):
+                eefs[side] = replace(eef, hand=replace(eef.hand, joints=tuple(row.get("joints", eef.hand.joints))))
         return cls(name, asset, arms, eefs, frames, flange_frames)
 
     def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset",

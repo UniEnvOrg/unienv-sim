@@ -17,8 +17,28 @@ kind = "assembled"
 [composition]
 "frames" = [{ "link" = "g_base", "name" = "tcp", "origin" = { "position" = [0, 0, 0.145], "quat" = [1, 0, 0, 0] } }]
 "mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_base_mount"], ["fr3_link7", "g_base"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.0, 0.0, 0.007], "quat" = [0.38268343236508984, 0.0, 0.0, 0.9238795325112867] }, "prefix" = "g_" }]
-"parts" = { "body" = "robots/parts/arms/fr3@0.1.1", "eef_arm" = "robots/parts/eefs/robotiq_2f85@0.1.0" }
+"parts" = { "body" = "robots/parts/arms/fr3@0.2.0", "eef_arm" = "robots/parts/eefs/robotiq_2f85@0.2.0" }
 "root" = "body"
+
+[composition.controllers.arm]
+links = "tcp"
+
+[composition.keyframes.home]
+fr3_joint1 = 0.0
+fr3_joint2 = -0.6283185307179586
+fr3_joint3 = 0.0
+fr3_joint4 = -2.5132741228718345
+fr3_joint5 = 0.0
+fr3_joint6 = 1.8849555921538759
+fr3_joint7 = 0.0
+g_right_driver_joint = 0.0
+g_right_coupler_joint = 0.0
+g_right_spring_link_joint = 0.0
+g_right_follower_joint = 0.0
+g_left_driver_joint = 0.0
+g_left_coupler_joint = 0.0
+g_left_spring_link_joint = 0.0
+g_left_follower_joint = 0.0
 
 [files]
 "LICENSE-FR3" = "repo:LICENSE-FR3"
@@ -33,6 +53,7 @@ kind = "assembled"
 "**" = "Apache-2.0"
 
 [attribution]
+"home_source" = "https://github.com/droid-dataset/droid/blob/33ae6a67274f36d2e29525b86f23a56616ef43a7/droid/robot_env.py#L26-L27; reset() L65-L73 opens the gripper before moving to these joint angles."
 "contact_options" = { "cone" = "elliptic", "impratio" = 10.0, "integrator" = "implicitfast" }
 "designer" = "Robotiq"
 "menagerie_rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
@@ -44,7 +65,7 @@ kind = "assembled"
 
 [variants."isaaclab-newton:physics".realization]
 "author" = "UniEnv"
-"files" = { "asset.usda" = "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2" }
+"files" = { "asset.usda" = "0493742e82e82dbdce93382016b13d35705e1d880ae067cf0753e87cebe53f58" }
 "license" = "Apache-2.0"
 "recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
 "tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
@@ -52,7 +73,7 @@ kind = "assembled"
 
 [variants."isaaclab:physics".realization]
 "author" = "UniEnv"
-"files" = { "asset.usda" = "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2" }
+"files" = { "asset.usda" = "0493742e82e82dbdce93382016b13d35705e1d880ae067cf0753e87cebe53f58" }
 "license" = "Apache-2.0"
 "recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
 "tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
@@ -60,7 +81,7 @@ kind = "assembled"
 
 [variants."ovphysx:physics".realization]
 "author" = "UniEnv"
-"files" = { "asset.usda" = "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2" }
+"files" = { "asset.usda" = "0493742e82e82dbdce93382016b13d35705e1d880ae067cf0753e87cebe53f58" }
 "license" = "Apache-2.0"
 "recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
 "tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"

@@ -1,9 +1,14 @@
 id = "robots/parts/arms/fr3"
-version = "0.1.1"
+version = "0.2.0"
 kind = "arm"
 
 [sources]
 "*" = "fr3_arm.xml"
+
+[controllers.arm]
+links = "flange"
+joints = ["fr3_joint1", "fr3_joint2", "fr3_joint3", "fr3_joint4", "fr3_joint5", "fr3_joint6", "fr3_joint7"]
+max_joint_speed = 0.4
 
 [interface]
 "role" = "arm"

@@ -59,6 +59,7 @@ class Composition:
     interface: PartInterface | None = None
     sources: Mapping[str, AssetSourceValue] = field(default_factory=dict)
     strict: bool = True
+    controllers: Mapping[str, Mapping] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -408,8 +409,21 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
     filt = replace(filt, exclude_pairs=tuple(dict.fromkeys((*filt.exclude_pairs, *welded))))
     keyframes = _merge_keyframes(c, ordered, prefixes)
     default_keyframe = c.default_keyframe if c.default_keyframe in keyframes else None
+    from ._controllers import controller_defaults, prefix_controllers
+
+    controllers = {}
+    for part, selected in ordered.items():
+        for name, row in prefix_controllers(selected.controllers, prefixes[part]).items():
+            if name in controllers:
+                raise AssetError(f"Composition part {part!r} duplicates controller {name!r}")
+            controllers[name] = row
+    for name, row in controller_defaults(c.controllers).items():
+        controllers[name] = {**controllers.get(name, {}), **row}
+    controllers = controller_defaults(controllers, links=link_names | frame_names,
+                                      joints={j.name for j in joints if j.type in SCALAR_JOINT_TYPES})
     ir = AssetIR(root.name, root.root, tuple(links), tuple(joints), tuple(frames), tuple(actuators), tuple(couplings),
-                 tuple(closures), tuple(tendons), filt, keyframes=keyframes, default_keyframe=default_keyframe)
+                 tuple(closures), tuple(tendons), filt, keyframes=keyframes, default_keyframe=default_keyframe,
+                 controllers=controllers)
     ir = at_default_keyframe(ir)
     if c.interface is not None:
         _validate_interface(c.root, c.interface, ir)
@@ -697,6 +711,7 @@ def _document(c):
     from ..scene.spec import AssetSourceValue
 
     return {"root": c.root, "parts": {name: part.to_dict() for name, part in c.parts.items()},
+            **({"controllers": c.controllers} if c.controllers else {}),
             "mounts": encode(c.mounts, tuple[Mount, ...]), "frames": encode(c.frames, tuple[Frame, ...]),
             "keyframes": c.keyframes, "default_keyframe": c.default_keyframe,
             "interface": encode(c.interface, PartInterface | None),
@@ -716,7 +731,8 @@ def _from_document(data, *, replaying=True):
                        decode(data["mounts"], tuple[Mount, ...]), decode(data.get("frames", []), tuple[Frame, ...]),
                        data.get("keyframes", {}), data.get("default_keyframe", "home"),
                        decode_interface(interface) if interface is not None else None,
-                       decode(data.get("sources", {}), Mapping[str, AssetSourceValue]), data.get("strict", True))
+                       decode(data.get("sources", {}), Mapping[str, AssetSourceValue]), data.get("strict", True),
+                       controllers=data.get("controllers", {}))
 
 
 def _state_layout(ir):

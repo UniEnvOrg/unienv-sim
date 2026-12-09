@@ -243,6 +243,30 @@ def test_deferred_g7_cannot_publish(project, monkeypatch):
     assert not project.target.exists()
 
 
+def test_staged_controller_defaults_are_hashed(project):
+    id = "robots/parts/arms/test"
+    xml = (XML.replace("</body>", '<body name="tip"><joint name="slide" type="slide"/>'
+                                  '<geom size=".02" mass="1"/></body></body>'))
+    base = '[interface]\nrole = "arm"\nframes = {flange = {link = "tip"}}\n'
+    project.author(id=id, kind="arm", xml=xml, extra=base + '''[controllers.arm]
+links = "flange"
+joints = ["slide"]
+max_joint_speed = 0.2
+''')
+    first, = project.stage(id)
+    from unienv_sim.assets import Asset
+    from unienv_sim_assets.spec import read_lock
+
+    assert Asset.load(first / "tree").ir.controllers["arm"]["max_joint_speed"] == .2
+    source = project.library / id / "package.toml"
+    source.write_text(source.read_text().replace("0.2", "0.3"))
+    second, = project.stage(id, out=project.base / "second")
+    assert Asset.load(second / "tree").ir.controllers["arm"]["max_joint_speed"] == .3
+    a, b = (read_lock(path / "package.lock.json") for path in (first, second))
+    assert a.files["model.xml"] == b.files["model.xml"]
+    assert a.files["manifest.json"] != b.files["manifest.json"] and a.digest != b.digest
+
+
 @pytest.mark.parametrize("gate", [f"G{i}" for i in range(1, 13)])
 def test_one_failing_fixture_per_gate(project, monkeypatch, gate):
     p = project

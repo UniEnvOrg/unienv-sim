@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/leap_v1"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -11,6 +11,9 @@ open = "+y"
 pads = ["if_ds", "mf_ds"]
 palm = "leap_palm"
 thumb = "th_ds"
+
+[controllers.hand]
+joints = ["if_mcp", "if_rot", "if_pip", "if_dip", "mf_mcp", "mf_rot", "mf_pip", "mf_dip", "rf_mcp", "rf_rot", "rf_pip", "rf_dip", "th_cmc", "th_axl", "th_mcp", "th_ipl"]
 
 [sources]
 "*" = "leap_v1.xml"

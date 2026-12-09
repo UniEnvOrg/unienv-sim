@@ -27,7 +27,7 @@ from unienv_sim_collection.policies import (
     sweep,
 )
 from unienv_sim_collection.scenes import TableRecipe, table
-from unienv_sim_collection.stage_robotiq import ASSEMBLY, CONTACT_OPTIONS, VERSION
+from unienv_sim_collection.stage_robotiq import ASSEMBLY, CONTACT_OPTIONS
 from unienv_sim_collection.state import Leaf, PrivilegedStateNode
 from unienv_sim_collection.tasks import OpenArticulatedJointTask, SweepTrashTask
 
@@ -123,7 +123,7 @@ def test_open_drawer_policy(collection_backend, monkeypatch, record_property):
     joint = next(j for j in drawer.ir.joints if j.name == 'drawer_slide')
     cabinet = RobotSpec('drawer', drawer, base_pose=Pose((.78, 0., .12), (0., 0., 0., 1.)))
     try:
-        emb = Embodiment.from_assembled(f'local://{ASSEMBLY}@{VERSION}')
+        emb = Embodiment.from_assembled(f'local://{ASSEMBLY}@0.1.0')
     except PackageNotFound:
         pytest.skip('The staging root does not provide the FR3 × Robotiq package and all its parts')
     gripper = emb.eefs['arm'].gripper
