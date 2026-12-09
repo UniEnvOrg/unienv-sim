@@ -1367,7 +1367,39 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "unloaded_anchor_tolerance_mm": 0.1
+        "unloaded_anchor_tolerance_mm": 0.1,
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.1615170706401,
+              73.85192518294082,
+              52.32656688788155,
+              29.399001064006253,
+              8.841503754016317,
+              93.08638772353736
+            ],
+            "worst_pad_symmetry_mm": 0.03222015904142172,
+            "worst_closure_mm": 0.1433718354136444
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.1615170706401,
+              73.85192518294082,
+              52.32656688788155,
+              29.399001064006253,
+              8.841503754016317,
+              93.08638772353736
+            ],
+            "worst_pad_symmetry_mm": 0.03222015904142172,
+            "worst_closure_mm": 0.1433718354136444
+          }
+        }
       }
     },
     "mjwarp": {
@@ -1455,7 +1487,39 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "unloaded_anchor_tolerance_mm": 0.1
+        "unloaded_anchor_tolerance_mm": 0.1,
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.16180674572759,
+              73.85181110199156,
+              52.32649207630163,
+              29.39900010953556,
+              8.841598201636176,
+              93.08641866299946
+            ],
+            "worst_pad_symmetry_mm": 0.02780314937890786,
+            "worst_closure_mm": 0.14235581868560548
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.16180674572759,
+              73.85181110199156,
+              52.32649207630163,
+              29.39900010953556,
+              8.841598201636176,
+              93.08641866299946
+            ],
+            "worst_pad_symmetry_mm": 0.02780314937890786,
+            "worst_closure_mm": 0.14235581868560548
+          }
+        }
       }
     },
     "mjx": {
@@ -1551,11 +1615,43 @@
         "closure_guard": {
           "fresh": "CompositionMismatch names missing left_four_bar",
           "compatible_replay": "warns that physics differs; selects the same source"
+        },
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.16154588566125,
+              73.85135001157673,
+              52.32597940511444,
+              29.398288999963945,
+              8.86714533231885,
+              93.0800889321853
+            ],
+            "worst_pad_symmetry_mm": 0.02816707830753906,
+            "worst_closure_mm": 0.14355552500430022
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.16154588566125,
+              73.85131355288144,
+              52.325978267581256,
+              29.39837024920979,
+              8.867390997013485,
+              93.0800819607368
+            ],
+            "worst_pad_symmetry_mm": 0.028254451271724993,
+            "worst_closure_mm": 0.14361843957588816
+          }
         }
       }
     },
     "genesis": {
-      "status": "gave_up",
+      "status": "pass",
       "rung": "mapped",
       "variant": "Genesis 1.5.0",
       "tuning": {
@@ -1626,6 +1722,20 @@
             "worst_pad_symmetry_mm": 0.104,
             "worst_closure_mm": 0.369
           }
+        },
+        {
+          "remedy": "Transport and bind the pinned passive knee springs without changing the action layout",
+          "variant": "Genesis 1.5.0",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "springref_rad": 2.62
+          },
+          "result": "Unloaded travel, symmetry and both point-loop anchor checks passed",
+          "evidence": {
+            "spring_rule": "physics.genesis.joint_spring.drive",
+            "previous_closed_pad_centres_mm": 34.52184408085379,
+            "closed_pad_centres_mm": 8.330475951411644
+          }
         }
       ],
       "evidence": {
@@ -1639,16 +1749,16 @@
         "anchor_tolerance_mm": 0.7,
         "realization": "generated",
         "pad_centers_mm": [
-          93.400091636019,
-          75.23065368553166,
-          56.74530186920972,
-          38.799324123172475,
-          34.52184408085379,
-          93.11424306923035
+          93.10943973925554,
+          73.76957094284464,
+          52.22514661756246,
+          29.28381052672415,
+          8.330475951411644,
+          93.02634956088784
         ],
-        "worst_pad_symmetry_mm": 1.3931466092596887,
-        "worst_closure_mm": 0.036697403526201156,
-        "closed_pad_centres_delta_from_mujoco_mm": 25.680340326837474,
+        "worst_pad_symmetry_mm": 0.10436594153062291,
+        "worst_closure_mm": 0.3692146995531094,
+        "closed_pad_centres_delta_from_mujoco_mm": -0.5110278026046728,
         "g7": {
           "assembly": {
             "status": "incomplete",
@@ -1667,16 +1777,44 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "realization_reason": "Portable URDF+GLB keeps the exact topology and both point anchors but drops the MJCF preload, leaving a second valid assembly mode."
-      },
-      "give_up": {
-        "scope": "full travel and symmetry, not source load or geometric closure",
-        "reason": "Portable URDF+GLB keeps the exact topology and both point anchors but drops the MJCF preload, leaving a second valid assembly mode.",
-        "attempt_count": 3
+        "realization_reason": "Generated URDF geometry and point loops; a fixed native position target realizes the pinned preloaded spring without a new actuator.",
+        "spring_rule": "physics.genesis.joint_spring.drive",
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.10944149185767,
+              73.76956497736515,
+              52.225181959700315,
+              29.283803639554066,
+              8.330474098178128,
+              93.02634252423935
+            ],
+            "worst_pad_symmetry_mm": 0.10437269749564572,
+            "worst_closure_mm": 0.369214696036085
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.10944149185767,
+              73.76956497736515,
+              52.225181959700315,
+              29.283803639554066,
+              8.330474098178128,
+              93.02634252423935
+            ],
+            "worst_pad_symmetry_mm": 0.10437269749564572,
+            "worst_closure_mm": 0.369214696036085
+          }
+        }
       }
     },
     "isaaclab": {
-      "status": "gave_up",
+      "status": "pass",
       "rung": "mapped",
       "variant": "Kit; isaaclab:physics",
       "tuning": {
@@ -1715,6 +1853,20 @@
             "closed_pad_centres_mm": 36.673,
             "worst_pad_symmetry_mm": 0.239
           }
+        },
+        {
+          "remedy": "Transport and bind the pinned passive knee springs without changing the action layout",
+          "variant": "Kit; isaaclab:physics",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "springref_rad": 2.62
+          },
+          "result": "Unloaded travel, symmetry and both point-loop anchor checks passed",
+          "evidence": {
+            "spring_rule": "physics.isaac.joint_spring.drive",
+            "previous_closed_pad_centres_mm": 36.672569012435616,
+            "closed_pad_centres_mm": 9.112924987565895
+          }
         }
       ],
       "evidence": {
@@ -1728,16 +1880,16 @@
         "anchor_tolerance_mm": 0.7,
         "realization": "supplied",
         "pad_centers_mm": [
-          93.39993396368686,
-          75.23174879506938,
-          56.741293080192946,
-          38.77782381657023,
-          36.672569012435616,
-          92.70241645018379
+          93.1626876033548,
+          73.85746740492623,
+          52.33461671706041,
+          29.40884274103043,
+          9.112924987565895,
+          93.0877606148616
         ],
-        "worst_pad_symmetry_mm": 0.23875097107877327,
-        "worst_closure_mm": 0.00014260881974610115,
-        "closed_pad_centres_delta_from_mujoco_mm": 27.8310652584193,
+        "worst_pad_symmetry_mm": 0.00437940465678851,
+        "worst_closure_mm": 0.008946674741154088,
+        "closed_pad_centres_delta_from_mujoco_mm": 0.27142123354957803,
         "g7": {
           "assembly": {
             "status": "incomplete",
@@ -1756,12 +1908,40 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "realization_reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized."
-      },
-      "give_up": {
-        "scope": "full travel and symmetry, not source load or geometric closure",
-        "reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized.",
-        "attempt_count": 2
+        "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
+        "spring_rule": "physics.isaac.joint_spring.drive",
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              93.1626876033548,
+              73.85746740492623,
+              52.33461671706041,
+              29.40884274103043,
+              9.112924987565895,
+              93.0877606148616
+            ],
+            "worst_pad_symmetry_mm": 0.00437940465678851,
+            "worst_closure_mm": 0.008946674741154088
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.1626876033548,
+              73.85746740492623,
+              52.33461671706041,
+              29.40884274103043,
+              9.112924987565895,
+              93.0877606148616
+            ],
+            "worst_pad_symmetry_mm": 0.00437940465678851,
+            "worst_closure_mm": 0.008946674741154088
+          }
+        }
       }
     },
     "isaaclab-newton": {
@@ -1810,6 +1990,20 @@
             "worst_pad_symmetry_mm": 0.109,
             "worst_closure_mm": 0.471
           }
+        },
+        {
+          "remedy": "Transport and bind the pinned passive knee springs without changing the action layout",
+          "variant": "Newton 1.6.1; isaaclab-newton:physics",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "springref_rad": 2.62
+          },
+          "result": "Unloaded travel, symmetry and both point-loop anchor checks passed",
+          "evidence": {
+            "spring_rule": "physics.isaac.joint_spring.native",
+            "previous_closed_pad_centres_mm": 8.149405135808795,
+            "closed_pad_centres_mm": 8.149464183268266
+          }
         }
       ],
       "evidence": {
@@ -1824,15 +2018,15 @@
         "realization": "supplied",
         "pad_centers_mm": [
           92.98353709922236,
-          73.56731494324097,
-          51.95668830807108,
-          28.951030902844565,
-          8.149405135808795,
-          92.9166131563755
+          73.56728836659536,
+          51.95663654843672,
+          28.95104047821199,
+          8.149464183268266,
+          92.86116270352825
         ],
-        "worst_pad_symmetry_mm": 0.10947438808346444,
-        "worst_closure_mm": 0.471325538297408,
-        "closed_pad_centres_delta_from_mujoco_mm": -0.6920986182075222,
+        "worst_pad_symmetry_mm": 0.09967556011671173,
+        "worst_closure_mm": 0.4712478640372231,
+        "closed_pad_centres_delta_from_mujoco_mm": -0.6920395707480509,
         "g7": {
           "assembly": {
             "status": "incomplete",
@@ -1851,11 +2045,44 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "realization_reason": "The supplied Newton USD uses the pinned passive DOF spring law on both knees. Unloaded width and symmetry fit, but native contact and servo behavior are not claimed exact."
+        "realization_reason": "The same strict supplied USD now transports both pinned knee springs through the core IR. Newton uses native passive MuJoCo solver attributes.",
+        "spring_rule": "physics.isaac.joint_spring.native",
+        "post_reset": {
+          "num_envs": 2,
+          "mask": [
+            true,
+            false
+          ],
+          "masked_reset_scope": "Selected row restored; unselected q, qvel and position targets unchanged.",
+          "full": {
+            "pad_centers_mm": [
+              92.98353709922236,
+              73.56731494324097,
+              51.95668830807108,
+              28.951030902844565,
+              8.149405135808795,
+              92.9166131563755
+            ],
+            "worst_pad_symmetry_mm": 0.10947438808346444,
+            "worst_closure_mm": 0.471325538297408
+          },
+          "masked": {
+            "pad_centers_mm": [
+              92.98353709922236,
+              73.56731494324097,
+              51.95668830807108,
+              28.951030902844565,
+              8.149405135808795,
+              92.9166131563755
+            ],
+            "worst_pad_symmetry_mm": 0.10947438808346444,
+            "worst_closure_mm": 0.471325538297408
+          }
+        }
       }
     },
     "ovphysx": {
-      "status": "gave_up",
+      "status": "pass",
       "rung": "mapped",
       "variant": "OvPhysX; ovphysx:physics",
       "tuning": {
@@ -1894,6 +2121,20 @@
             "closed_pad_centres_mm": 36.674,
             "worst_pad_symmetry_mm": 0.234
           }
+        },
+        {
+          "remedy": "Transport and bind the pinned passive knee springs without changing the action layout",
+          "variant": "OvPhysX; ovphysx:physics",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "springref_rad": 2.62
+          },
+          "result": "Unloaded travel, symmetry and both point-loop anchor checks passed",
+          "evidence": {
+            "spring_rule": "physics.isaac.joint_spring.drive",
+            "previous_closed_pad_centres_mm": 36.674190005497735,
+            "closed_pad_centres_mm": 9.113014075826664
+          }
         }
       ],
       "evidence": {
@@ -1907,16 +2148,16 @@
         "anchor_tolerance_mm": 0.7,
         "realization": "supplied",
         "pad_centers_mm": [
-          93.40003122981608,
-          75.23166620448639,
-          56.741477391443816,
-          38.777753985384145,
-          36.674190005497735,
-          92.70153549905585
+          93.16285251389347,
+          73.85756197412158,
+          52.33451169616129,
+          29.409088046762825,
+          9.113014075826664,
+          93.08770120154256
         ],
-        "worst_pad_symmetry_mm": 0.2339206950648636,
-        "worst_closure_mm": 0.00014419663587233805,
-        "closed_pad_centres_delta_from_mujoco_mm": 27.83268625148142,
+        "worst_pad_symmetry_mm": 0.004432669413728275,
+        "worst_closure_mm": 0.008843608009143498,
+        "closed_pad_centres_delta_from_mujoco_mm": 0.2715103218103465,
         "g7": {
           "assembly": {
             "status": "incomplete",
@@ -1935,12 +2176,39 @@
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "realization_reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized."
-      },
-      "give_up": {
-        "scope": "full travel and symmetry, not source load or geometric closure",
-        "reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized.",
-        "attempt_count": 2
+        "realization_reason": "Strict supplied USD retains both loop anchors. A build-bound PhysX force drive on each unactuated knee carries the preload without a new actuator.",
+        "spring_rule": "physics.isaac.joint_spring.drive",
+        "post_reset": {
+          "num_envs": 1,
+          "mask": [
+            true
+          ],
+          "masked_reset_scope": "Explicit single-row mask; this supplied USD refuses a second clone because of its native nested collision groups (physics.isaac.clone_groups.unsupported).",
+          "full": {
+            "pad_centers_mm": [
+              93.16285251389347,
+              73.85756197412158,
+              52.33451169616129,
+              29.409088046762825,
+              9.113014075826664,
+              93.08770120154256
+            ],
+            "worst_pad_symmetry_mm": 0.004432669413728275,
+            "worst_closure_mm": 0.008843608009143498
+          },
+          "masked": {
+            "pad_centers_mm": [
+              93.16285251389347,
+              73.85756197412158,
+              52.33451169616129,
+              29.409088046762825,
+              9.113014075826664,
+              93.08770120154256
+            ],
+            "worst_pad_symmetry_mm": 0.004432669413728275,
+            "worst_closure_mm": 0.008843608009143498
+          }
+        }
       }
     }
   },
