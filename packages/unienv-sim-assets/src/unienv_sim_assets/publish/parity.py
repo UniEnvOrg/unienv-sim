@@ -476,6 +476,25 @@ def _observation_gap(backend, raw, items, checks):
     return all(map(known, items))
 
 
+def _documented_impedance_gap(backend, raw, items, checks, raw_items):
+    """The drive response was measured; only readback of live resistance is missing."""
+    from unienv_sim import _coverage_ledger
+
+    if (raw != "passed_with_documented_gaps" or not items
+            or not _blocking_items_complete({"checks": checks}, items)
+            or any(item.get("status") not in {"unavailable", "skipped"} for item in raw_items)
+            or any(counts.get("failed", 0) or counts.get("approximated", 0) for counts in checks.values())):
+        return False
+    for name in ("native_build", "actuator_response"):
+        passed = checks.get(name, {}).get("passed")
+        if type(passed) is not int or passed <= 0:
+            return False
+    ledger = _coverage_ledger.entries(backend)
+    return all(item.get("check") == "actuator_response.impedance"
+               and item.get("cause") == "upstream_observation_unavailable"
+               and _coverage_ledger.observation_key(item, backend, ledger) is not None for item in items)
+
+
 def _certified_closed_chain(backend, raw, items, checks, evidence, ir):
     """Check the witnessed numbers against stock tolerances, not report labels."""
     import numpy as np
@@ -784,6 +803,11 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
               and not variant.get("changed") and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and
             # cannot certify a changed physical representation.
+            status, cause, admissible = "incomplete", "coverage", True
+        elif (cause == "upstream_observation_unavailable"
+              and not variant.get("changed") and not part_changed and not measured.get("different")
+              and _documented_impedance_gap(backend, raw, items, report.get("checks", {}), raw_items)):
+            evidence["documented_coverage"] = {"raw_status": raw, "checks": report["checks"]}
             status, cause, admissible = "incomplete", "coverage", True
         elif status in PASS:
             admissible = ((status != "passed_with_approximation" or bool(evidence))

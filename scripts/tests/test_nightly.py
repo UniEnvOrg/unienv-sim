@@ -378,3 +378,39 @@ def test_hosting_tier_is_harmless_until_marker_exists(tmp_path, monkeypatch, cod
     monkeypatch.setattr(nightly, "execute", execute)
     checks = nightly.run_hosting(tmp_path, sys.executable, {}, nightly.parse_args([]))
     assert checks == ([] if code == 5 else [{"name": "core-hosting", "status": status, "returncode": code}])
+
+
+@pytest.mark.parametrize("backend", ["genesis", "isaaclab-newton"])
+def test_documented_coverage_binds_reported_check_to_current_ledger(backend):
+    item = {"check": "actuator_response.impedance", "status": "unavailable", "coverage": "documented_limitation",
+            "limitation": f"docs/backends/upstream/{backend}.yaml:asset_parity.live_constraint_rows"}
+    row = {"source": "fixture.xml", "status": "passed_with_documented_gaps", "items": [item]}
+    assert nightly.documented_coverage([row], backend) == [
+        {"source": "fixture.xml", "ledger_keys": ["asset_parity.live_constraint_rows"]}]
+    assert nightly.documented_coverage([row], "isaaclab") == []
+    assert nightly.documented_coverage([{**row, "items": [{**item, "check": "actuator_response"}]}], backend) == []
+    assert nightly.documented_coverage([{**row, "items": [item, {**item, "limitation": None}]}], backend) == []
+
+
+def test_documented_coverage_requires_scoped_entry_from_trusted_ledger(tmp_path, monkeypatch):
+    upstream = tmp_path / "docs/backends/upstream"
+    upstream.mkdir(parents=True)
+    monkeypatch.setattr(nightly, "ROOT", tmp_path)
+    feature = "asset_parity.live_constraint_rows"
+    ledger = upstream / "genesis.yaml"
+    metadata = f"""- feature: {feature}
+  rung: refused
+  fallback: Keep the independent response comparison.
+  reason: No same-pose resistance readback.
+  checked_with: {{genesis-world: '1.5.0'}}
+  recheck_when: API changes.
+  probe: null
+"""
+    item = {"check": "actuator_response.impedance", "status": "unavailable", "coverage": "documented_limitation",
+            "limitation": f"docs/backends/upstream/genesis.yaml:{feature}"}
+    rows = [{"source": "fixture.xml", "status": "passed_with_documented_gaps", "items": [item]}]
+    assert nightly.documented_coverage(rows, "genesis") == []
+    ledger.write_text(metadata)
+    assert nightly.documented_coverage(rows, "genesis") == []
+    ledger.write_text(metadata + "  coverage_check: actuator_response.impedance\n")
+    assert nightly.documented_coverage(rows, "genesis") == [{"source": "fixture.xml", "ledger_keys": [feature]}]

@@ -113,7 +113,11 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   content checks and parity probes read a private snapshot reconstructed from
   the hash-checked ZIPs and external files. Compositions use the snapshots of
   their same-release parts too; rewriting scratch recipe paths does not change
-  the pinned recipe that gets released.
+  the pinned recipe that gets released. A measured drive response with a
+  documented live-impedance readback gap is admissible coverage, not a G7
+  pass. The publisher validates the backend and exact check against
+  `docs/backends/upstream/` in its source checkout, shared with nightly.
+  Without that ledger, the observation remains unverified.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
   each envelope has its own digest-bound report. Re-running `verify` on
   the same envelope can reuse a passing G7 after an unrelated index update.

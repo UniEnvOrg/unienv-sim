@@ -12,6 +12,7 @@ requires-python = ">=3.10"
 dependencies = [
     "unienv-sim[mjcf,mesh]==0.0.1",
     "huggingface_hub",
+    "PyYAML>=6",  # shared upstream coverage ledger used by the publisher
     "tomli; python_version < '3.11'",
 ]
 

@@ -44,6 +44,7 @@ DEFAULT_PAIRS = (
 )
 sys.path.insert(0, str(ROOT / "packages/unienv-sim/src"))
 try:
+    from unienv_sim import _coverage_ledger
     from unienv_sim.conformance.drift_contract import DRIFT_ANCHOR, DRIFT_SCENES, DRIFT_TEST, METRIC_UNITS
 finally:
     sys.path.pop(0)
@@ -513,39 +514,11 @@ def documented_coverage(rows, backend):
     candidates = [row for row in rows if row["status"] in {"incomplete", "passed_with_documented_gaps"}]
     if not candidates:
         return []
-    ledger = ROOT / "docs/backends/upstream" / f"{backend}.yaml"
-    try:
-        text = ledger.read_text(encoding="utf-8")
-    except FileNotFoundError:
-        return []
-    import yaml
-
-    try:
-        records = yaml.safe_load(text)
-    except yaml.YAMLError as exc:
-        raise ValueError(f"Invalid upstream limitation ledger {ledger}: {exc}") from exc
-    fields = {"feature", "rung", "fallback", "reason", "recheck_when"}
-    keys = {record["feature"] for record in records if isinstance(record, dict)
-            and all(isinstance(record.get(field), str) and record[field].strip() for field in fields)
-            and isinstance(record.get("checked_with"), dict) and record["checked_with"]
-            and "probe" in record} if isinstance(records, list) else set()
-    def verified_key(item):
-        if item["status"] != "unavailable":
-            return None
-        if item.get("coverage") == "documented_limitation" and isinstance(item.get("limitation"), str):
-            prefix = f"docs/backends/upstream/{backend}.yaml:"
-            reference = item["limitation"]
-            key = reference[len(prefix):] if reference.startswith(prefix) else None
-        elif item.get("cause") == "coverage":  # Reports from the previous nightly runner.
-            key = item.get("ledger_key")
-        else:
-            return None
-        return key if key in keys else None
-
+    ledger = _coverage_ledger.entries(backend, root=ROOT)
     documented = []
     for row in candidates:
         gaps = [item for item in row.get("items", ()) if item["status"] not in {"skipped", "approximated"}]
-        matched = {verified_key(item) for item in gaps}
+        matched = {_coverage_ledger.observation_key(item, backend, ledger, legacy=True) for item in gaps}
         if matched and None not in matched:
             documented.append({"source": row["source"], "ledger_keys": sorted(matched)})
     return documented
