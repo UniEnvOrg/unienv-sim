@@ -11,6 +11,7 @@ NO_PHYSICS = {"hdri", "texture", "layout"}
 SIDECAR = "sidecar.json"
 REPORT = "verify-report.json"
 VERIFY_REPORT_SCHEMA = 3
+LOADED_REPORT = "reports/loaded.json"
 FRAME_SHEET = "reports/frame-sheet.png"
 LOCK = "package.lock.json"
 

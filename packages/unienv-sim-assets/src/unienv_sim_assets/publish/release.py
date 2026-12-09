@@ -1,5 +1,6 @@
 """Publish a verified release or mark an immutable version yanked."""
 from copy import deepcopy
+from dataclasses import replace
 from datetime import datetime, timezone
 from hashlib import sha256
 from pathlib import Path
@@ -10,12 +11,12 @@ from ..layout import LAYOUT_METADATA, check_layout_documents, check_layout_paylo
 from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
+from ..spec import package_json, read_spec
+from . import checks, frame, parity
 from .checks import privacy, version_transition
-from . import frame
-from .common import FRAME_SHEET, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
+from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import record
-from .parity import BACKENDS
-from .verify import GATES
+from .verify import GATES, _loaded_evaluator
 
 
 def _now():
@@ -35,23 +36,57 @@ def _check_inputs(envelope, inputs, inventory, *, layout=False, when="since veri
             raise ValueError(f"Staged {name} changed {when}")
     if FRAME_SHEET in inputs and (not store._regular(envelope / FRAME_SHEET) or record(envelope / FRAME_SHEET) != inputs[FRAME_SHEET]):
         raise ValueError(f"Staged {FRAME_SHEET} changed {when}")
+    if LOADED_REPORT in inputs:
+        path = envelope / LOADED_REPORT
+        if path.parent.is_symlink() or not store._regular(path) or record(path) != inputs[LOADED_REPORT]:
+            raise ValueError(f"Staged {LOADED_REPORT} changed {when}")
     if store._file_stats(envelope / "tree", include_reserved=layout).keys() != inventory.hashes.keys():
         raise ValueError(f"Plain tree listing changed {when}")
     store._verify(envelope / "tree", inventory.hashes)
 
 
-def _read_verified_sidecar(path, expected, error):
+def _read_bound_json(path, expected, error):
     payload = path.read_bytes()
     if {"sha256": sha256(payload).hexdigest(), "size": len(payload)} != expected:
         raise ValueError(error)
     return store.parse_json(payload)
 
 
+def _check_dispositions(envelope, sidecar, inputs, inventory, catalog):
+    admitted = {backend for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
+    if not admitted and LOADED_REPORT not in inputs:
+        return
+    if LOADED_REPORT not in inputs:
+        raise ValueError("Missing bound raw gave_up evidence; rerun verify")
+    payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw gave_up report changed")
+    raw = parity.validate_disposition_matrix(payload) if parity.has_explicit_disposition(payload) else None
+    if {row["backend"] for row in payload["reports"] if row.get("status") == "gave_up"} != admitted:
+        raise ValueError("Raw and normalized gave_up backends disagree")
+    spec = read_spec(envelope / "package.toml")
+    tree = envelope / "tree"
+    if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=checks.labels(spec, inventory.hashes))):
+        raise ValueError("package.toml and digested package.json disagree")
+    with TemporaryDirectory(prefix="unienv-publish-g7-") as tmp:
+        work = Path(tmp)
+        recipe = catalog.recipe_tree(tree, sidecar, work)
+        asset = checks.canonical(recipe, spec.kind, inventory.hashes)
+        if checks.physics_class(asset) != sidecar["physics_class"]:
+            raise ValueError("Verification is not bound to the canonical physics class")
+        evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, parity.BACKENDS)
+        rows, errors = evaluate(payload)
+    if errors:
+        raise ValueError("; ".join(errors))
+    if rows != sidecar["parity"]:
+        raise ValueError("Raw and normalized parity rows disagree")
+    if raw is not None:
+        parity.require_measured_pass(raw, rows)
+
+
 def _verified(envelope, tier, parent):
     report = store.read_json(envelope / REPORT)
     if type(report.get("schema")) is not int or report["schema"] != VERIFY_REPORT_SCHEMA:
         raise ValueError("Unsupported verify report schema; rerun verify before publishing")
-    sidecar = _read_verified_sidecar(envelope / SIDECAR, report["inputs"][SIDECAR],
+    sidecar = _read_bound_json(envelope / SIDECAR, report["inputs"][SIDECAR],
                                     f"Staged {SIDECAR} changed since verification")
     if {"human_validated", "approver", "frame_sheet_confirmed"} & sidecar.keys():
         raise ValueError("Human-validation metadata is recorded at publish, not in staging")
@@ -80,7 +115,7 @@ def _verified(envelope, tier, parent):
         inputs = report["inputs"]
         if evidence.get("outcome") != "passed" or not inputs.get(FRAME_SHEET) or sheet != {"path": FRAME_SHEET, **inputs[FRAME_SHEET]}:
             raise ValueError("G13 requires a frame sheet bound to the verified release inputs")
-    if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(BACKENDS) or set(sidecar["parity"]) != set(BACKENDS)):
+    if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(parity.BACKENDS) or set(sidecar["parity"]) != set(parity.BACKENDS)):
         raise ValueError("Publish requires verify --backends all")
     inventory = store.Inventory.read(sidecar)
     layout = sidecar["kind"] == "layout"
@@ -146,6 +181,10 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     for sidecar in sidecars:
         for value in sidecar["parts"].values():
             catalog.select(value)
+    # Complete the catalog before revalidating raw G7: a recipe can reference
+    # another envelope in this release regardless of staging traversal order.
+    for envelope, (sidecar, report, inventory) in verified.items():
+        _check_dispositions(envelope, sidecar, report["inputs"], inventory, catalog)
     description = {"repo": REPOS[tier], "release": tag, "parent": snapshot.parent,
                    "paths": [*sorted(changes), "index.json"],
                    "packages": [{**s, **attestations.get((s["id"], s["version"]), {})} for s in sidecars]}
@@ -172,7 +211,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             shutil.copyfile(source, dest)
             _, report, inventory = verified[source.parent]
             if source.name == SIDECAR:
-                sidecar = _read_verified_sidecar(dest, report["inputs"][SIDECAR],
+                sidecar = _read_bound_json(dest, report["inputs"][SIDECAR],
                                                 f"Sidecar changed during approval: {relative}")
                 if attestation := attestations.get((sidecar["id"], sidecar["version"])):
                     # Approval is release metadata, not a mutation of the verified staging tree.

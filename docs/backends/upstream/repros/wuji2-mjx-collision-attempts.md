@@ -1,20 +1,50 @@
 # Wuji Hand 2.2 MJX collision experiments
 
-**FR3 × Wuji2 MJX disposition: `gave_up` (upstream).** No candidate was
-selected in the library. The assembly authors the reason and four attempts in
-`[parity.triage.mjx]`. Verification admits an explicit MJX `gave_up` row, not
-an empty report or a raw `resource_budget` interruption. Keep the raw results
-as evidence of the attempts, separate from that administrative disposition.
-For release verification, add the [administrative row](wuji2-mjx-give-up-row.json)
-only for its exact staged ID, version and digest; the verifier reads the
-attempts from the matched package spec. The stock simulator dispatcher does
-not generate this row. The other six backends still need their own rows.
-The [triage record](wuji2-mjx-collision-attempts.yaml) includes exact alias hashes.
-The [standalone MJX repro](mjx-mesh-pair-compile.md) (original investigation
-`e26daf0c`) isolates host XLA compilation of mesh-pair collision groups from
-UniEnv, the solver, and the size of the allocated contact arrays.
+## Current release candidate (2026-12-09)
 
-## Attempts
+The user approved an administrative `gave_up` for **MJX only** on
+`robots/assembled/fr3__wuji2@0.1.0` at
+`sha256:f2677e0ed05081ee187ff5d703b55d3ac01895f7c3f93d4b23459efe206af664`.
+This is the assembly of published FR3 0.1.1 (`b32addac…`) and Wuji2 right
+0.1.0 (`02a3993b…`), not either standalone Wuji2 hand or the earlier assembly.
+There is no MJX pass or native result behind this row. It does not change the
+package, its geometry, the solver, or parity tolerances.
+
+| Canonical FR3 × Wuji2 diagnostic | Sampled host RSS peak | Elapsed | Outcome |
+|---|---:|---:|---|
+| Stock before the audit fix (`920b738d`) | 23.545 GB | 861.482 s | RSS guard in `jit(position_rows)` |
+| Eager rest-state audit (`10d98a5a`) | 5.961 GB | 2200.216 s | Diagnostic time box after reaching the drive probe |
+| Bounded rest-state audit (`5c67005e`) | 18.069 GB | 1700.260 s | Audit finished; time box in XLA `jit(_advance)` |
+| Merged bounded audit, stock 3600 s deadline (`b7191daa`) | 23.614 GB | 1829.817 s | RSS guard in XLA `jit(_advance)`, before the first native step |
+
+The [earlier audit-trial logs](wuji2-mjx-audit-trial-logs.json) are separate
+from the final merged run. The merged audit uses independent blocks of at
+most eight mesh pairs. It completed without pruning contacts or changing
+dynamics. In the final run,
+`_advance` tracing took 156.322 s and peaked at 11.884 GB; MLIR lowering took
+29.233 s and peaked at 12.715 GB. XLA compile rose from about 13.0 GB to
+23.614 GB. The stop was a sampled crossing of the **23.5 GB guard**, not an
+observed crossing of the **24 GB user cap** or the 3600 s deadline. See the
+[compile-log excerpt, sampled RSS timeline, and full-log hashes](wuji2-mjx-advance-log.json).
+
+Supply the [raw administrative row](wuji2-mjx-give-up-row.json) to stock verify:
+
+```sh
+unienv-sim-assets verify "$STAGING" --backends all \
+  --disposition-row docs/backends/upstream/repros/wuji2-mjx-give-up-row.json
+```
+
+The row itself carries the reason and attempts. Verify skips MJX for the
+exact package and runs the other six backends normally. Publish checks the
+bound raw row again. This is not a workaround for an empty runner report or
+an unreviewed `resource_budget` interruption.
+
+## Earlier collision-shape experiments
+
+The [historical triage record](wuji2-mjx-collision-attempts.yaml) includes exact
+alias hashes for the older package. The [standalone MJX repro](mjx-mesh-pair-compile.md)
+(original investigation `e26daf0c`) isolates host XLA compilation of mesh-pair
+collision groups from UniEnv, the solver, and allocated contact-array sizes.
 
 Measurements are serial cold CPU runs (MuJoCo/MJX 4.1.0, JAX 0.12.1), seed 0,
 four configurations, `XLA_PYTHON_CLIENT_PREALLOCATE=false`, persistent JAX

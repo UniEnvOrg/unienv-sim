@@ -16,7 +16,7 @@ from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
 from ..spec import _variants, package_digest, package_json, read_lock, read_spec
 from . import _g7_reuse, checks, frame, frame_sheet, parity
-from .common import FRAME_SHEET, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
+from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import TOOLCHAIN, pack_tree, record
 from .stage import manifest_document, sidecar_manifest
 
@@ -116,7 +116,58 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work):
     return {**result, "compatibility_required": result["required"], "required": required, "previous": ref, "declared": declared}
 
 
-def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None, frame_sheets=False, supervisor=None):
+def _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends):
+    @cache
+    def resolve_part(path):
+        if not path:
+            raise ValueError("Runner part path is empty")
+        refs, part = inventory.parts, asset
+        for slot in path:
+            ref = refs[slot]
+            part = part.composition.parts[slot]
+            root, metadata = catalog.locate(ref, work)
+            refs = metadata["parts"]
+        # Provenance comes from the pinned part, not the raw runner report.
+        declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
+                                 store.read_json(root / "manifest.json")["sources"],
+                                 assembled=part.composition is not None)
+        findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
+        return ref, part.manifest.sources, declarations, findings, errors
+
+    def evaluate(payload):
+        return parity.evaluate(payload, spec, asset, checks.physics_class(asset), selected=backends,
+                               digest=sidecar["digest"], locked=inventory.external,
+                               resolve_part=resolve_part if spec.composition is not None else None)
+
+    return evaluate
+
+
+def _dispositions(envelopes, rows, backends):
+    if rows and set(backends) != set(parity.BACKENDS):
+        raise ValueError("--disposition-row requires verify --backends all")
+    by_envelope = {}
+    for row in rows:
+        identity = row.get("package") if isinstance(row, dict) else None
+        matches = [(p, sidecar) for p, sidecar in envelopes
+                   if identity == {key: sidecar[key] for key in ("id", "version", "digest")}]
+        if len(matches) != 1:
+            raise ValueError("gave_up row must match the staged package id, version and digest of exactly one envelope")
+        path, sidecar = matches[0]
+        parity.validate_disposition(row, identity)
+        if sidecar["kind"] in NO_PHYSICS:
+            raise ValueError("Cannot dispose a backend for a package without loaded parity")
+        skipped = by_envelope.setdefault(path, {})
+        backend = row["backend"]
+        if backend in skipped:
+            raise ValueError(f"Repeated disposition for {sidecar['id']}: {backend}")
+        skipped[backend] = row
+        if set(skipped) == set(backends):
+            raise ValueError("G7 needs at least one measured backend per package")
+    return by_envelope
+
+
+def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=None, frame_sheets=False, supervisor=None,
+           disposition_rows=()):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
@@ -124,7 +175,7 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
     if unknown:
         raise ValueError(f"Expected --host-env BACKEND=ENV for selected backends: {unknown}")
     if supervisor is not None:
-        if type(supervisor) is not parity.SupervisedRunner or host_env or not set(backends) <= supervisor.cells.keys():
+        if type(supervisor) is not parity.SupervisedRunner or host_env:
             raise ValueError("Pass a stock SupervisedRunner with one cell per selected backend instead of --host-env")
         supervisor = supervisor._snapshot()
         staging = Path(staging).absolute()
@@ -143,6 +194,11 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
         return fingerprints()
 
     envelopes = [(p, store.read_json(p / SIDECAR)) for p in staged(staging)]
+    dispositions = _dispositions(envelopes, disposition_rows, backends)
+    if supervisor is not None:
+        needed = {backend for p, _ in envelopes for backend in backends if backend not in dispositions.get(p, {})}
+        if not needed <= supervisor.cells.keys():
+            raise ValueError("Pass a stock SupervisedRunner with one cell per measured backend instead of --host-env")
     with TemporaryDirectory(prefix="unienv-verify-") as tmp:
         copies = []
         for i, (envelope, sidecar) in enumerate(envelopes):
@@ -156,7 +212,7 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
         reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                        frame_sheets, runtime, fingerprints, run)
+                        frame_sheets, runtime, fingerprints, run, dispositions.get(envelope, {}))
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
@@ -166,13 +222,15 @@ def verify(staging, *, catalog, backends=parity.BACKENDS, host_env=(), library=N
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-         frame_sheets, runtime, current_fingerprints, run):
+         frame_sheets, runtime, current_fingerprints, run, dispositions):
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
     g7_run = reused_from = None
-    sheet_record = None
+    sheet_record = loaded_record = None
     sidecar.pop("frame_check", None)
     reports = envelope / "reports"
+    if reports.is_symlink():
+        raise ValueError("G7 evidence directory cannot be a symlink")
     reports.mkdir(exist_ok=True)
     (envelope / FRAME_SHEET).unlink(missing_ok=True)
     tree = copy / "tree"
@@ -345,32 +403,12 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     elif (gates["G13"]["status"] in {"passed", "reported"} and
                           all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))):
                         portable = reports / "portable.json"
-                        loaded = reports / "loaded.json"
-                        @cache
-                        def resolve_part(path):
-                            if not path:
-                                raise ValueError("Runner part path is empty")
-                            refs, part = inventory.parts, asset
-                            for slot in path:
-                                ref = refs[slot]
-                                part = part.composition.parts[slot]
-                                root, metadata = catalog.locate(ref, work)
-                                refs = metadata["parts"]
-                            # Use provenance from package.json, which is part of the pinned digest.
-                            declarations = _variants(store.read_json(root / "package.json").get("variants", {}),
-                                                     store.read_json(root / "manifest.json")["sources"],
-                                                     assembled=part.composition is not None)
-                            findings, errors = parity._variant_findings(declarations, part, store.Inventory.read(metadata).external)
-                            return ref, part.manifest.sources, declarations, findings, errors
-
-                        def evaluate(payload):
-                            return parity.evaluate(payload, spec, asset, physics_class, selected=backends,
-                                                   digest=sidecar["digest"], locked=inventory.external,
-                                                   resolve_part=resolve_part if spec.composition is not None else None)
+                        loaded = envelope / LOADED_REPORT
+                        evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends)
 
                         def loaded_gate():
-                            nonlocal rows, g7_run, reused_from
-                            fingerprints = runtime()
+                            nonlocal rows, g7_run, reused_from, loaded_record
+                            fingerprints = None if dispositions else runtime()
                             key = _g7_reuse.binding(copy, sidecar, backends, fingerprints) if fingerprints is not None else None
                             cached = _g7_reuse.candidate(envelope, sidecar, key) if key is not None else None
                             if cached is not None:
@@ -379,7 +417,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 # even though the expensive native simulator evidence is unchanged.
                                 with suppress(KeyError, TypeError, ValueError, OSError):
                                     measured, errors = evaluate(payload)
-                                    if not errors and measured == original_rows:
+                                    if not errors and measured == original_rows and not any(
+                                            row["status"] == "gave_up" for row in measured.values()):
                                         reused_from = _g7_reuse.archive(envelope, original)
                                         rows = {backend: {**row, "reused_from": reused_from}
                                                 for backend, row in measured.items()}
@@ -390,10 +429,26 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 run(scratch, portable)
                             except Exception as exc:
                                 gates["G6"]["portable_detail"] = checks.scrub(str(exc), str(scratch))
-                            payload = run(scratch, loaded, backends=backends, host_env=host_env)
+                            measured_backends = tuple(backend for backend in backends if backend not in dispositions)
+                            measured_hosts = tuple(value for value in host_env if value.partition("=")[0] in measured_backends)
+                            payload = run(scratch, loaded, backends=measured_backends, host_env=measured_hosts)
+                            if dispositions:
+                                payload = {**payload, "reports": [*payload["reports"], *dispositions.values()]}
+                                write(loaded, payload)
                             rows, errors = evaluate(payload)
                             if errors:
                                 raise ValueError("; ".join(errors))
+                            for backend in dispositions:
+                                if rows[backend]["status"] != "gave_up" or not rows[backend]["admissible"]:
+                                    raise ValueError(f"{backend}: explicit gave_up disposition is not admissible")
+                            if any(row["status"] == "gave_up" for row in rows.values()):
+                                if parity.has_explicit_disposition(payload):
+                                    raw = parity.validate_disposition_matrix(payload)
+                                    parity.require_measured_pass(raw, rows)
+                                loaded_record = _g7_reuse.loaded_record(loaded, payload)
+                                if loaded_record is None:
+                                    raise ValueError("Cannot bind the raw gave_up report to the staged envelope")
+                                return  # An administrative row is not reusable native evidence.
                             # If an environment changed while a runner was active, don't cache it.
                             if (key is not None and (evidence := _g7_reuse.loaded_record(loaded, payload)) is not None
                                     and current_fingerprints() == fingerprints):
@@ -416,11 +471,12 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                   ok=all(gate["status"] in {"passed", "skipped"} or (key == "G7" and gate["status"] == "deferred")
                          or (key == "G13" and gate["status"] == "reported")
                          for key, gate in gates.items()),
-                  reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", "reports/loaded.json"),
+                  reports={key: name for key, name in (("portable", "reports/portable.json"), ("loaded", LOADED_REPORT),
                                                                 ("frame_sheet", FRAME_SHEET))
                            if (envelope / name).is_file()},
                   inputs={**{name: record(copy / name) for name in (SIDECAR, LOCK, "package.toml") if (copy / name).is_file()},
-                          **({FRAME_SHEET: sheet_record} if sheet_record is not None else {})})
+                          **({FRAME_SHEET: sheet_record} if sheet_record is not None else {}),
+                          **({LOADED_REPORT: loaded_record} if loaded_record is not None else {})})
     if g7_run is not None:
         report["g7_run"] = g7_run
     if reused_from is not None:
