@@ -1585,6 +1585,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#camera-parts-and-wrist-mounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Camera parts and wrist mounts
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9132,6 +9143,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#camera-parts-and-wrist-mounts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Camera parts and wrist mounts
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -9227,6 +9249,47 @@ the final, prefixed graft names.</p>
 physical kind and normal package gates, but appear under <strong>Test assets</strong> in
 both the Asset Library and the render catalogue, not in the normal robot or
 object sections.</p>
+<h3 id="camera-parts-and-wrist-mounts">Camera parts and wrist mounts<a class="headerlink" href="#camera-parts-and-wrist-mounts" title="Permanent link">&para;</a></h3>
+<p>A rigid camera part has <code>kind = "camera"</code>, ID <code>robots/parts/cameras/&lt;name&gt;</code>,
+and <code>[interface] role = "camera"</code>. Its normal <code>[frame]</code> convention describes
+its <em>housing</em>. Each sensor names an optical <code>[interface.frames]</code> entry with a
+link and an optional link-local <code>[x, y, z, qw, qx, qy, qz]</code> pose. Optical +X
+is image right, +Y image down, and +Z forward into the scene. Sensor metadata
+is stored in the hashed <code>package.json</code>; it does not create a simulator camera.
+For example (numbers illustrative):</p>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="k">[interface]</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">role</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"camera"</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">frames</span><span class="p">.</span><span class="n">left_optical</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"housing"</span><span class="p">,</span><span class="w"> </span><span class="n">pose</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.03</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">frames</span><span class="p">.</span><span class="n">mount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">link</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"housing"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="k">[metadata.camera]</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="n">optical_axes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"right_down_forward"</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="n">mount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">frame</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"mount"</span><span class="p">,</span><span class="w"> </span><span class="n">description</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Bottom 1/4-20 tapped tripod hole"</span><span class="w"> </span><span class="p">}</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="k">[metadata.camera.sensors.left]</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="n">frame</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"left_optical"</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="n">default_mode</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hd720"</span>
+<a id="__codelineno-2-13" name="__codelineno-2-13" href="#__codelineno-2-13"></a><span class="n">modes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[{</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"hd720"</span><span class="p">,</span><span class="w"> </span><span class="n">resolution</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="mi">1280</span><span class="p">,</span><span class="w"> </span><span class="mi">720</span><span class="p">],</span><span class="w"> </span><span class="n">fps</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="n">fx_fy_cx_cy</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[</span><span class="mi">600</span><span class="p">,</span><span class="w"> </span><span class="mi">600</span><span class="p">,</span><span class="w"> </span><span class="mf">639.5</span><span class="p">,</span><span class="w"> </span><span class="mf">359.5</span><span class="p">],</span><span class="w"> </span><span class="n">distortion</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">model</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"none"</span><span class="p">,</span><span class="w"> </span><span class="n">coefficients</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="p">[]</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="n">source</span><span class="w"> </span><span class="p">=</span><span class="w"> </span><span class="s2">"Vendor datasheet; nominal rectified pinhole approximation"</span><span class="w"> </span><span class="p">}]</span>
+</code></pre></div>
+<p>Resolution is per sensor in pixels. Intrinsics use zero-based pixel centres;
+<code>none</code> means an idealized undistorted image, not a claim about the raw lenses.
+Other supported distortion models are <code>brown_conrady</code> (<code>k1,k2,p1,p2,k3</code>),
+<code>inverse_brown_conrady</code> (same coefficient order), <code>rational_polynomial</code>
+(<code>k1,k2,p1,p2,k3,k4,k5,k6</code>), and <code>equidistant</code> (<code>k1,k2,k3,k4</code>). Cite the
+source and distinguish nominal estimates from factory calibration. Optional
+<code>[metadata.camera.stereo]</code> names the <code>left</code> and <code>right</code> sensors and records
+<code>baseline_m</code> and <code>source</code>; the two optical frame poses define the extrinsics.
+Two streams, such as colour and depth, may share one optical frame.</p>
+<p>A camera may be standalone without a mechanical frame. To graft it, declare
+<code>mount</code> and attach it as a leaf to a bracket's <code>camera_mount</code> (or <code>child</code>) frame
+or to an arm's <code>camera_mount</code> frame. A wrist bracket may attach to an EEF at
+its named <code>camera_mount</code>; numbered or named <code>camera_mount_*</code> variants are
+also allowed. <code>[metadata.camera_mount]</code> documents the <code>frame</code>, expected exact
+camera <code>package</code>, and <code>sensor</code>; this is descriptive, while an assembly's
+<code>[composition]</code> sets and locks the actual part and pose. An assembly can use a
+prefixed frame name in this metadata. G13 checks the calibration shape, optical
+frame references, and declared baseline against the authored geometry; it
+does not certify a camera's calibration or mechanical fit.</p>
 
 
 
