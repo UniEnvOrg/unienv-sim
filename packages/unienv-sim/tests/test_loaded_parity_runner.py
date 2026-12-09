@@ -381,7 +381,7 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     tuned_package = Asset.load(manifest)
     from unienv_sim.assets._soft_equality_probe import reference
     audit = SimpleNamespace(evidence={})
-    assert reference(audit, tuned_package, None, SimpleNamespace(backend_name='mjx'), 'asset', None, host=None) is None
+    assert reference(audit, tuned_package, None, SimpleNamespace(backend_name='genesis'), 'asset', None, host=None) is None
     assert audit.evidence['transient_oracle']['mode'] == 'hard_tangent'
     assert reference(audit, tuned_package, SimpleNamespace(world_timestep=.005),
                      SimpleNamespace(backend_name='mujoco'), 'asset', None, host=None) is None
@@ -389,6 +389,60 @@ def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constr
     untuned = run_loaded(Asset.load(manifest), 'mujoco', device='cpu', samples=2, seed=0)
     assert 'equality_parameters' not in untuned['checks'], untuned['items']
     assert untuned['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+
+    # The matching source can use the MJX reference; an alternate file may
+    # not inherit either the pinned result or an equality failure from it.
+    try:
+        import mujoco.mjx
+        import unienv_sim_mjx.spec
+    except (ImportError, OSError):
+        pass  # MJX is optional for the core test suite.
+    else:
+        exact = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
+        assert exact['status'] == 'passed', exact['items']
+        assert exact['evidence']['transient_oracle']['mode'] == 'canonical_mjcf_soft_equality'
+        from mujoco import mjx
+
+        # Faults only in lowered MJX state/options leave the host template intact.
+        # Soft, slow limits transmit less than the probe can resolve in one step.
+        soft = tmp_path / 'soft.xml'
+        soft.write_text(model.read_text().replace('solimp=".9999 .9999 .001" solref=".005 1"',
+                                                  'solimp=".0005 .0005 .001" solref=".02 1"'))
+        make_data = mjx.make_data
+        with monkeypatch.context() as patch:
+            def disabled_data(*args, **kwargs):
+                data = make_data(*args, **kwargs)
+                return data.replace(eq_active=data.eq_active * False)
+
+            patch.setattr(mjx, 'make_data', disabled_data)
+            broken = run_loaded(Asset.load(soft), 'mjx', device='cpu', samples=2, seed=0)
+        item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
+        assert item['status'] == 'failed'
+        assert item['expected']['loop']['eq_active'] and not item['actual']['loop']['eq_active']
+        assert item['expected']['loop']['eq_active0'] == item['actual']['loop']['eq_active0'] == 1
+        responses = broken['evidence']['transient_oracle']['responses']['actuator_response']['drive']
+        assert 0 < responses['expected'][1] < .002 and responses['native'][1] == 0.
+
+        put_model = mjx.put_model
+        for key in ('fricmix', 'solmix'):
+            with monkeypatch.context() as patch:
+                def changed_option(*args, **kwargs):
+                    native = put_model(*args, **kwargs)
+                    value = type(getattr(native.opt, key))(1)
+                    return native.replace(opt=native.opt.replace(**{key: value}))
+
+                patch.setattr(mjx, 'put_model', changed_option)
+                broken = run_loaded(asset, 'mjx', device='cpu', samples=2, seed=0)
+            assert broken['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+            item, = (i for i in broken['items'] if i['check'] == 'equality_parameters')
+            assert item['status'] == 'unavailable' and item['detail'].endswith(f': {key}')
+        changed_mjx = tmp_path / 'mjx.xml'
+        changed_mjx.write_text(model.read_text().replace('solimp=".9999 .9999 .001"', 'solimp=".9998 .9998 .001"'))
+        variant = Asset.load({'*': model, 'mjx': changed_mjx}, strict_sources={'mjx': False})
+        row = run_loaded(variant, 'mjx', device='cpu', samples=2, seed=0)
+        assert row['evidence']['asset_selection']['mjx:physics']['source_key'] == 'mjx'
+        assert row['evidence']['transient_oracle']['mode'] == 'hard_tangent'
+        assert 'equality_parameters' not in row['checks']
 
     # Disable the loaded equality without weakening the canonical IR. A light
     # follower or a second fault in the drive can hide the missing loop if

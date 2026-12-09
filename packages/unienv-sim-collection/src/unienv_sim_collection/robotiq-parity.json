@@ -1828,6 +1828,577 @@
         "transient_oracle": {
           "mode": "hard_tangent",
           "reason": "changed collision representation; not a matched canonical native reference"
+        },
+        "exact_canonical_probe": {
+          "status": "passed",
+          "seed": 0,
+          "samples": 2,
+          "route": "unchanged canonical source (scratch selection; no resource edits)",
+          "runtime": "MuJoCo MJX-JAX on CUDA",
+          "elapsed_s": 96.97,
+          "peak_rss_kib": 4511828,
+          "peak_gpu_mib": 1230,
+          "checks": {
+            "actuator_response": {
+              "passed": 1
+            },
+            "closed_chain_sustained": {
+              "passed": 2
+            },
+            "collision_filter": {
+              "passed": 66
+            },
+            "collision_geometry.count": {
+              "passed": 15
+            },
+            "collision_geometry.signed_distance": {
+              "passed": 14
+            },
+            "collision_geometry.volume": {
+              "passed": 14
+            },
+            "equality_parameters": {
+              "passed": 1
+            },
+            "inertia.com": {
+              "passed": 14
+            },
+            "inertia.mass": {
+              "passed": 15
+            },
+            "inertia.tensor": {
+              "passed": 15
+            },
+            "joint_limits.lower": {
+              "passed": 8
+            },
+            "joint_limits.upper": {
+              "passed": 8
+            },
+            "joint_state": {
+              "passed": 2
+            },
+            "kinematics.orientation": {
+              "passed": 32
+            },
+            "kinematics.position": {
+              "passed": 32
+            },
+            "native_build": {
+              "passed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            }
+          },
+          "items": [],
+          "before_soft_reference": {
+            "status": "failed",
+            "checks": {
+              "actuator_response": {
+                "failed": 1
+              },
+              "closed_chain_sustained": {
+                "passed": 2
+              },
+              "collision_filter": {
+                "passed": 66
+              },
+              "collision_geometry.count": {
+                "passed": 15
+              },
+              "collision_geometry.signed_distance": {
+                "passed": 14
+              },
+              "collision_geometry.volume": {
+                "passed": 14
+              },
+              "inertia.com": {
+                "passed": 14
+              },
+              "inertia.mass": {
+                "passed": 15
+              },
+              "inertia.tensor": {
+                "passed": 15
+              },
+              "joint_limits.lower": {
+                "passed": 8
+              },
+              "joint_limits.upper": {
+                "passed": 8
+              },
+              "joint_state": {
+                "passed": 2
+              },
+              "kinematics.orientation": {
+                "passed": 32
+              },
+              "kinematics.position": {
+                "passed": 32
+              },
+              "native_build": {
+                "passed": 1
+              },
+              "passive_spring_preload": {
+                "failed": 1
+              }
+            },
+            "items": [
+              {
+                "check": "passive_spring_preload",
+                "subject": "asset",
+                "status": "failed",
+                "cause": "unexplained",
+                "category": "approximated",
+                "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+                "expected": [
+                  0.009756684276820552,
+                  0.008621761594066572,
+                  0.03154159543854022,
+                  -0.07731569139980514,
+                  0.009756684276820552,
+                  0.02529318708424275,
+                  0.03435742328739678,
+                  -0.07145319025205472
+                ],
+                "actual": [
+                  0.008990202099084854,
+                  0.008536187931895256,
+                  0.048229657113552094,
+                  -0.07148157060146332,
+                  0.00891086459159851,
+                  0.020712949335575104,
+                  0.04978349059820175,
+                  -0.06693849712610245
+                ],
+                "tolerance": {
+                  "absolute": 0.002,
+                  "relative": 0.3
+                },
+                "source": null
+              },
+              {
+                "check": "actuator_response",
+                "subject": "fingers_actuator",
+                "status": "failed",
+                "cause": "unexplained",
+                "category": "approximated",
+                "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+                "expected": [
+                  0.03144155534550587,
+                  -0.016844422946829085,
+                  0.01813419929563742,
+                  0.003450647798170739,
+                  0.03144155534550587,
+                  -0.015904788899346115,
+                  0.019542046475086686,
+                  0.0016141072091939018
+                ],
+                "actual": [
+                  0.029073398560285568,
+                  -0.04457136243581772,
+                  0.050468556582927704,
+                  0.00984124094247818,
+                  0.029006093740463257,
+                  -0.042718879878520966,
+                  0.053828492760658264,
+                  0.004586588591337204
+                ],
+                "tolerance": {
+                  "absolute": 0.002,
+                  "relative": 0.3
+                },
+                "source": {
+                  "file": "/tmp/unienv-equality-solver.UDy86o/mjx-canonical/library/robots/parts/eefs/robotiq_2f85/model.xml",
+                  "line": 174,
+                  "column": 5,
+                  "element_path": "mujoco/actuator[1]/general[@name='fingers_actuator']"
+                }
+              }
+            ]
+          },
+          "canonical_sources": [
+            {
+              "part": [],
+              "files": {
+                "assets/base.stl": "1c7b9f2bd92d705fc4e897c94e905973a3c05f406845e942229433deb7041453",
+                "assets/base_mount.stl": "87971dfdd6e5311b5a723e7b73c4701ebf5c2364df671500f30dfc1c53c8e61a",
+                "assets/coupler.stl": "d5ee95e62f8415bf5b6e503c831a958f5fc1990bf9b2865329ec38a28932727c",
+                "assets/driver.stl": "bbd6e868b1778bead60d2516c7ede581d7ad4e431744b1828757d6ea5129c112",
+                "assets/follower.stl": "633793332c081641ce200df27a40643cc293b29956e3cb5cb29cb811c33ef1c7",
+                "assets/pad.stl": "4af1fa8d9bb285abecbf5dfc88e74cb30f059a7a074c2030dc35e9ee4316019d",
+                "assets/silicone_pad.stl": "ca20c0fa61e6d3ce7b04bed25360e048e31dfd88ace04187aa6d9e8f4ca3fd0f",
+                "assets/spring_link.stl": "4fb74a8a0d76c0e471cf19fd48bc676fd5b19123798e7a39eb6aa56869354283",
+                "model.xml": "0d0f88b1cdbb3a52d6abccee366510d9c3310ce7df6aa549a1a372eb20276111"
+              }
+            }
+          ],
+          "actuator_probe_q": [
+            0.3238461063742332,
+            -0.42266302912627846,
+            -0.11032802690477306,
+            0.8450864946236513,
+            0.3238461063742332,
+            -0.19638208280014446,
+            0.16096735737925244,
+            0.12098143456220724
+          ],
+          "transient_oracle": {
+            "mode": "canonical_mjcf_soft_equality",
+            "construction": "plain_mujoco_pinned_files",
+            "mujoco_version": "4.1.0",
+            "timestep_s": 0.002,
+            "integrator": "mjINT_IMPLICITFAST",
+            "scene_options": {
+              "timestep": 0.002,
+              "integrator": 3,
+              "gravity": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "solver": 2,
+              "iterations": 100,
+              "ls_iterations": 50,
+              "cone": 0,
+              "jacobian": 2,
+              "impratio": 1.0,
+              "disableflags": 1024,
+              "enableflags": 0,
+              "noslip_iterations": 0,
+              "tolerance": 1e-08,
+              "ls_tolerance": 0.01,
+              "noslip_tolerance": 1e-06,
+              "wind": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "viscosity": 0.0,
+              "density": 0.0
+            },
+            "canonical_sources": [
+              {
+                "part": [],
+                "files": {
+                  "assets/base.stl": "1c7b9f2bd92d705fc4e897c94e905973a3c05f406845e942229433deb7041453",
+                  "assets/base_mount.stl": "87971dfdd6e5311b5a723e7b73c4701ebf5c2364df671500f30dfc1c53c8e61a",
+                  "assets/coupler.stl": "d5ee95e62f8415bf5b6e503c831a958f5fc1990bf9b2865329ec38a28932727c",
+                  "assets/driver.stl": "bbd6e868b1778bead60d2516c7ede581d7ad4e431744b1828757d6ea5129c112",
+                  "assets/follower.stl": "633793332c081641ce200df27a40643cc293b29956e3cb5cb29cb811c33ef1c7",
+                  "assets/pad.stl": "4af1fa8d9bb285abecbf5dfc88e74cb30f059a7a074c2030dc35e9ee4316019d",
+                  "assets/silicone_pad.stl": "ca20c0fa61e6d3ce7b04bed25360e048e31dfd88ace04187aa6d9e8f4ca3fd0f",
+                  "assets/spring_link.stl": "4fb74a8a0d76c0e471cf19fd48bc676fd5b19123798e7a39eb6aa56869354283",
+                  "model.xml": "0d0f88b1cdbb3a52d6abccee366510d9c3310ce7df6aa549a1a372eb20276111"
+                }
+              }
+            ],
+            "joint_order": [
+              "right_driver_joint",
+              "right_coupler_joint",
+              "right_spring_link_joint",
+              "right_follower_joint",
+              "left_driver_joint",
+              "left_coupler_joint",
+              "left_spring_link_joint",
+              "left_follower_joint"
+            ],
+            "canonical_equalities": {
+              "right_four_bar": {
+                "eq_type": 0,
+                "eq_objtype": 1,
+                "eq_active0": true,
+                "eq_data": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.006098899999999996,
+                  0.04759599999999998,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "eq_solref": [
+                  0.005,
+                  1.0
+                ],
+                "eq_solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ],
+                "objects": [
+                  "right_follower",
+                  "right_coupler"
+                ]
+              },
+              "left_four_bar": {
+                "eq_type": 0,
+                "eq_objtype": 1,
+                "eq_active0": true,
+                "eq_data": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.006098899999999996,
+                  0.04759599999999998,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "eq_solref": [
+                  0.005,
+                  1.0
+                ],
+                "eq_solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ],
+                "objects": [
+                  "left_follower",
+                  "left_coupler"
+                ]
+              },
+              "driver_equality": {
+                "eq_type": 2,
+                "eq_objtype": 0,
+                "eq_active0": true,
+                "eq_data": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "eq_solref": [
+                  0.005,
+                  1.0
+                ],
+                "eq_solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ],
+                "objects": [
+                  "right_driver_joint",
+                  "left_driver_joint"
+                ]
+              }
+            },
+            "responses": {
+              "passive_spring_preload": {
+                "asset": {
+                  "expected": [
+                    0.013341375956289075,
+                    0.008447197218389947,
+                    0.048217663864778604,
+                    -0.07148971891139616,
+                    0.013302698989399616,
+                    0.020655409860747383,
+                    0.04978324039433472,
+                    -0.06693852440341827
+                  ],
+                  "native": [
+                    0.008990202099084854,
+                    0.008536187931895256,
+                    0.048229657113552094,
+                    -0.07148157060146332,
+                    0.00891086459159851,
+                    0.020712949335575104,
+                    0.04978349059820175,
+                    -0.06693849712610245
+                  ]
+                }
+              },
+              "actuator_response": {
+                "fingers_actuator": {
+                  "expected": [
+                    0.043238697367323733,
+                    -0.044789105477975565,
+                    0.05046847957333983,
+                    0.00984121755277214,
+                    0.04321043351612587,
+                    -0.042905484821900666,
+                    0.05382851225084893,
+                    0.004586630207007253
+                  ],
+                  "native": [
+                    0.029073398560285568,
+                    -0.04457136243581772,
+                    0.050468556582927704,
+                    0.00984124094247818,
+                    0.029006093740463257,
+                    -0.042718879878520966,
+                    0.053828492760658264,
+                    0.004586588591337204
+                  ]
+                }
+              }
+            }
+          },
+          "hard_tangent_transient": {
+            "passive_spring_preload": {
+              "asset": {
+                "expected": [
+                  0.009756684276820552,
+                  0.008621761594066572,
+                  0.03154159543854022,
+                  -0.07731569139980514,
+                  0.009756684276820552,
+                  0.02529318708424275,
+                  0.03435742328739678,
+                  -0.07145319025205472
+                ],
+                "native": [
+                  0.008990202099084854,
+                  0.008536187931895256,
+                  0.048229657113552094,
+                  -0.07148157060146332,
+                  0.00891086459159851,
+                  0.020712949335575104,
+                  0.04978349059820175,
+                  -0.06693849712610245
+                ],
+                "within_tolerance": false
+              }
+            },
+            "actuator_response": {
+              "fingers_actuator": {
+                "expected": [
+                  0.03144155534550587,
+                  -0.016844422946829085,
+                  0.01813419929563742,
+                  0.003450647798170739,
+                  0.03144155534550587,
+                  -0.015904788899346115,
+                  0.019542046475086686,
+                  0.0016141072091939018
+                ],
+                "native": [
+                  0.029073398560285568,
+                  -0.04457136243581772,
+                  0.050468556582927704,
+                  0.00984124094247818,
+                  0.029006093740463257,
+                  -0.042718879878520966,
+                  0.053828492760658264,
+                  0.004586588591337204
+                ],
+                "within_tolerance": false
+              }
+            }
+          },
+          "closed_chain_sustained": {
+            "asset": {
+              "status": "passed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                0.0009487288899953459,
+                0.034178266084586774,
+                0.06545387462513594,
+                -0.19622755788080207,
+                0.0009487288899953459,
+                0.07510301596046301,
+                0.07133354057877375,
+                -0.17986349702703192
+              ],
+              "native_travel": [
+                0.0009735478520698782,
+                0.04295020907317787,
+                0.06950762946815425,
+                -0.19820616596840834,
+                0.0009729518056221242,
+                0.07836029658722332,
+                0.07074350871438312,
+                -0.1800410283887396
+              ],
+              "max_point_gap_m": 5.192651179511876e-06,
+              "max_affine_gap": 5.960464477539062e-07,
+              "native_endpoints": [
+                [
+                  0.3248196542263031,
+                  -0.3797128200531006,
+                  -0.040820397436618805,
+                  0.6468803286552429,
+                  0.32481905817985535,
+                  -0.11802178621292114,
+                  0.23171086609363556,
+                  -0.05905959382653235
+                ]
+              ]
+            },
+            "fingers_actuator": {
+              "status": "passed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                0.0031138576859776118,
+                -0.0016839937059002288,
+                0.0017664114580961399,
+                0.0004310747181581476,
+                0.0031138576859776118,
+                -0.0016163154983291073,
+                0.0018968459824497547,
+                0.0002578364297488589
+              ],
+              "native_travel": [
+                0.003141254186630249,
+                -0.0017091035842895508,
+                0.0017804615199565887,
+                0.00043022632598876953,
+                0.0031412839889526367,
+                -0.0016015321016311646,
+                0.0019439756870269775,
+                0.00024982914328575134
+              ],
+              "max_point_gap_m": 5.192651179511876e-06,
+              "max_affine_gap": 5.960464477539062e-07,
+              "native_endpoints": [
+                [
+                  0.3248196542263031,
+                  -0.3797128200531006,
+                  -0.040820397436618805,
+                  0.6468803286552429,
+                  0.32481905817985535,
+                  -0.11802178621292114,
+                  0.23171086609363556,
+                  -0.05905959382653235
+                ],
+                [
+                  0.32796090841293335,
+                  -0.38142192363739014,
+                  -0.039039935916662216,
+                  0.6473105549812317,
+                  0.327960342168808,
+                  -0.11962331831455231,
+                  0.23365484178066254,
+                  -0.0588097646832466
+                ]
+              ]
+            }
+          }
         }
       }
     },
@@ -7260,6 +7831,1338 @@
         "transient_oracle": {
           "mode": "hard_tangent",
           "reason": "changed collision representation; not a matched canonical native reference"
+        },
+        "exact_canonical_probe": {
+          "status": "passed",
+          "seed": 0,
+          "samples": 2,
+          "route": "unchanged canonical source (scratch selection; no resource edits)",
+          "runtime": "MuJoCo MJX-JAX on CUDA",
+          "elapsed_s": 315.33,
+          "peak_rss_kib": 8675564,
+          "peak_gpu_mib": 1248,
+          "checks": {
+            "actuator_response": {
+              "passed": 8
+            },
+            "closed_chain_sustained": {
+              "passed": 2
+            },
+            "collision_filter": {
+              "passed": 190
+            },
+            "collision_geometry.count": {
+              "passed": 25
+            },
+            "collision_geometry.signed_distance": {
+              "passed": 22
+            },
+            "collision_geometry.volume": {
+              "passed": 22
+            },
+            "equality_parameters": {
+              "passed": 1
+            },
+            "inertia.com": {
+              "passed": 22
+            },
+            "inertia.mass": {
+              "passed": 25
+            },
+            "inertia.tensor": {
+              "passed": 25
+            },
+            "joint_limits.lower": {
+              "passed": 15
+            },
+            "joint_limits.upper": {
+              "passed": 15
+            },
+            "joint_state": {
+              "passed": 2
+            },
+            "kinematics.orientation": {
+              "passed": 62
+            },
+            "kinematics.position": {
+              "passed": 62
+            },
+            "native_build": {
+              "passed": 1
+            },
+            "passive_spring_preload": {
+              "passed": 1
+            }
+          },
+          "items": [],
+          "before_soft_reference": {
+            "status": "failed",
+            "checks": {
+              "actuator_response": {
+                "passed": 7,
+                "failed": 1
+              },
+              "closed_chain_sustained": {
+                "passed": 2
+              },
+              "collision_filter": {
+                "passed": 190
+              },
+              "collision_geometry.count": {
+                "passed": 25
+              },
+              "collision_geometry.signed_distance": {
+                "passed": 22
+              },
+              "collision_geometry.volume": {
+                "passed": 22
+              },
+              "inertia.com": {
+                "passed": 22
+              },
+              "inertia.mass": {
+                "passed": 25
+              },
+              "inertia.tensor": {
+                "passed": 25
+              },
+              "joint_limits.lower": {
+                "passed": 15
+              },
+              "joint_limits.upper": {
+                "passed": 15
+              },
+              "joint_state": {
+                "passed": 2
+              },
+              "kinematics.orientation": {
+                "passed": 62
+              },
+              "kinematics.position": {
+                "passed": 62
+              },
+              "native_build": {
+                "passed": 1
+              },
+              "passive_spring_preload": {
+                "passed": 1
+              }
+            },
+            "items": [
+              {
+                "check": "actuator_response",
+                "subject": "g_fingers_actuator",
+                "status": "failed",
+                "cause": "unexplained",
+                "category": "approximated",
+                "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+                "expected": [
+                  -8.504091528194202e-14,
+                  -3.8947968114544373e-13,
+                  -5.2776793352249385e-15,
+                  3.187727859454981e-14,
+                  8.656270145124267e-16,
+                  -1.734723475976807e-18,
+                  -1.0842021724855044e-19,
+                  0.03143812064210929,
+                  -0.016680852339854033,
+                  0.0187450828075005,
+                  0.002354063072047663,
+                  0.03143812064210929,
+                  -0.01669211805099617,
+                  0.018731775041769948,
+                  0.002388835544544818
+                ],
+                "actual": [
+                  1.7919596473348065e-08,
+                  1.599554025233374e-06,
+                  4.4024286438570925e-08,
+                  3.3019746297213715e-06,
+                  7.331306051128195e-07,
+                  -1.7451474150220747e-06,
+                  -3.1066427652604034e-08,
+                  0.02901025302708149,
+                  -0.04415637254714966,
+                  0.05185818672180176,
+                  0.006836749613285065,
+                  0.02905089780688286,
+                  -0.04409937188029289,
+                  0.05181159824132919,
+                  0.006836883723735809
+                ],
+                "tolerance": {
+                  "absolute": 0.002,
+                  "relative": 0.3
+                },
+                "source": {
+                  "file": "/tmp/unienv-equality-solver.UDy86o/mjx-canonical/library/robots/parts/eefs/robotiq_2f85/model.xml",
+                  "line": 174,
+                  "column": 5,
+                  "element_path": "mujoco/actuator[1]/general[@name='fingers_actuator']"
+                }
+              }
+            ]
+          },
+          "canonical_sources": [
+            {
+              "part": [],
+              "recipe": {
+                "composition.json": "2094402b71cfd42b35d2d2948b6d4f75783465b52b86e384a50692aa5ff98b47"
+              }
+            },
+            {
+              "part": [
+                "body"
+              ],
+              "files": {
+                "assets/link0.stl": "dfc6d94330de8ddb005b311bfdba9f3b8e1aa7c256b71592ee7ff32cb9a9a5aa",
+                "assets/link0_0.obj": "950b421d021e0b46ea779aaae5eea7595a148fe02ef9544c84dd49ae2e23b13a",
+                "assets/link0_1.obj": "bd2ee3607f89eb0116f2f720ddcb9edc859822b72d564302874bc47d51b81877",
+                "assets/link0_2.obj": "31db014373f92f4d2d89655e4d34a941b3c00274ad968cc8472789e5edd30fe5",
+                "assets/link0_3.obj": "065dd2ac0980f2c363daea2d6249d5b792d0598e3ff7af268ad5d0befb460f92",
+                "assets/link0_4.obj": "604d2be5a1ce328b96c4fcbbd1e5001f586c5ba202a73fa66269fd65aadfb17f",
+                "assets/link0_5.obj": "be42d1ad60330ed2f4315df768e7679a43e81e616ec694ed1cae3e4a20221793",
+                "assets/link0_6.obj": "909103fb33f866b5c63afbe7b3d072539f9bee923bdb082b6cfc39e24c5021e6",
+                "assets/link1.obj": "bb413ca7c1ac6a27b331d9f091e8b464db5b4c8d2ffe960100e0a6a125c43405",
+                "assets/link1.stl": "e41a39a94108fcf56aacff603fc91ec80541f4c1af17b51a0de5617f5566e6d2",
+                "assets/link2.obj": "43e2d5c5856ca9f969c0511dba49b0d67814353fbd0b00674bb3b5b22535f23f",
+                "assets/link2.stl": "370f7605a0fae3529db169ded50f52f171024aa792d4d773bc84197301f6a039",
+                "assets/link3.stl": "0a8d638b9349c6c0eefc4e888636ac4838c4b27170f18a51699321118af709c1",
+                "assets/link3_0.obj": "6fb31daec2259c62bc8846bb379d93f823bb8c216953a8169a050928cdffc297",
+                "assets/link3_1.obj": "78e76294b58f8bc5b92cbb98dc97603bdd3e784cab3a594eda237344b8ea91c4",
+                "assets/link4.stl": "0180ebb5772ec9840cb049750cffb29a9ddc90311752a16ea34757782ef9e48d",
+                "assets/link4_0.obj": "5eb4fa6a25703c0ff830432316ef1a734faf8de741639529e5644025020afb01",
+                "assets/link4_1.obj": "2d965356ff1ce2bf799c7c902c2eaa525ea3a88015b71f1c04714f43fd533183",
+                "assets/link5.stl": "dd17e688c7870e722283525879643d53a74c0024d328b0e14b034b54c8b6c31a",
+                "assets/link5_0.obj": "0089329c2b6b4b4c555ee06ee8eb61719f4e224fc3d4e61b56bf2e4709e28c16",
+                "assets/link5_1.obj": "4ba4092ce0a14f3bf433db0a8fc04a5edb4482a70fd5b7ede2d8b23b9d139c4f",
+                "assets/link5_2.obj": "2bddb2ff88526147e5fd9a64feeac5c4ef9acc2d254bdee35284ed7ce4d9d69d",
+                "assets/link6.stl": "20b768e99a0e0440b5754dcca108016434e57937cc356acd9c352ccd3cb27f77",
+                "assets/link6_0.obj": "7b69d29a49414c0693b75d9a4c861e06316b42ffe16810fc8e69b58cc4c8c133",
+                "assets/link6_1.obj": "c775767daa7bf7d2e33c779dc6ed30ca9df6d95e0e000d7eb5cf2dcee00a91e8",
+                "assets/link6_2.obj": "0d3f678a672952458a8d9829189d99964586866d60394ce36cbeebfff68010ae",
+                "assets/link6_3.obj": "02ca8bfb477cc62b0f356f816a2c84f220b8c7937a8736b5270cd627e4868012",
+                "assets/link6_4.obj": "24f35f802a018519c42de34490b3f83af1034bdcaac50bde80ff5c6f4babd238",
+                "assets/link6_5.obj": "a285493d59b508713be115249ecd3289fd2b2f1805bd2bb73d427e1ad58052f5",
+                "assets/link6_6.obj": "08f639431812852d3b5ab147dbfaa31a654291315b37146478b32337ee269c5c",
+                "assets/link6_7.obj": "6cd99b16e10f27730f578d0932fb5b0700ae69583f5f07141506cd76baadd095",
+                "assets/link7.stl": "92ac6afcf7574c034d3170d8a68e95ac9048ab9d0dd5bbd8311b86e551b9ab1c",
+                "assets/link7_0.obj": "8a9f980fa8a0bafab7450f652fdd81040af5669fcf882dae763457a19f11c9dd",
+                "assets/link7_1.obj": "50b122c3ad0d6949729f3c93b0d6896cef3733e10a84628dae083d182efc36c3",
+                "assets/link7_2.obj": "6d948e859398fa9373426fb9283741f68459ebcd5e4eb0eece9a44849793a762",
+                "assets/link7_3.obj": "8da04f4e750a91d272eabc6d709c252f28b8875c53edf30156537324583d0ce2",
+                "fr3_arm.xml": "02a18f63788e080cd91176ee2fb891d7d98d98b2427721fd476346b862fa03c2"
+              }
+            },
+            {
+              "part": [
+                "eef_arm"
+              ],
+              "files": {
+                "assets/base.stl": "1c7b9f2bd92d705fc4e897c94e905973a3c05f406845e942229433deb7041453",
+                "assets/base_mount.stl": "87971dfdd6e5311b5a723e7b73c4701ebf5c2364df671500f30dfc1c53c8e61a",
+                "assets/coupler.stl": "d5ee95e62f8415bf5b6e503c831a958f5fc1990bf9b2865329ec38a28932727c",
+                "assets/driver.stl": "bbd6e868b1778bead60d2516c7ede581d7ad4e431744b1828757d6ea5129c112",
+                "assets/follower.stl": "633793332c081641ce200df27a40643cc293b29956e3cb5cb29cb811c33ef1c7",
+                "assets/pad.stl": "4af1fa8d9bb285abecbf5dfc88e74cb30f059a7a074c2030dc35e9ee4316019d",
+                "assets/silicone_pad.stl": "ca20c0fa61e6d3ce7b04bed25360e048e31dfd88ace04187aa6d9e8f4ca3fd0f",
+                "assets/spring_link.stl": "4fb74a8a0d76c0e471cf19fd48bc676fd5b19123798e7a39eb6aa56869354283",
+                "model.xml": "0d0f88b1cdbb3a52d6abccee366510d9c3310ce7df6aa549a1a372eb20276111"
+              }
+            }
+          ],
+          "actuator_probe_q": [
+            -2.75736604495819e-07,
+            -1.715587248093103e-08,
+            -2.425158384077193e-07,
+            -1.5969500091312832,
+            -1.3376799896120822e-06,
+            2.5306999989307943,
+            -9.191108108753902e-07,
+            0.34107295520445574,
+            -0.3370019436552747,
+            0.034263877201824194,
+            0.472626595799095,
+            0.34107295520445574,
+            -0.33700194506143394,
+            0.03426387554078081,
+            0.4726266001393177
+          ],
+          "transient_oracle": {
+            "mode": "canonical_mjcf_soft_equality",
+            "construction": "plain_mujoco_pinned_files",
+            "mujoco_version": "4.1.0",
+            "timestep_s": 0.002,
+            "integrator": "mjINT_IMPLICITFAST",
+            "scene_options": {
+              "timestep": 0.002,
+              "integrator": 3,
+              "gravity": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "solver": 2,
+              "iterations": 100,
+              "ls_iterations": 50,
+              "cone": 0,
+              "jacobian": 2,
+              "impratio": 1.0,
+              "disableflags": 1024,
+              "enableflags": 0,
+              "noslip_iterations": 0,
+              "tolerance": 1e-08,
+              "ls_tolerance": 0.01,
+              "noslip_tolerance": 1e-06,
+              "wind": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "viscosity": 0.0,
+              "density": 0.0
+            },
+            "canonical_sources": [
+              {
+                "part": [],
+                "recipe": {
+                  "composition.json": "2094402b71cfd42b35d2d2948b6d4f75783465b52b86e384a50692aa5ff98b47"
+                }
+              },
+              {
+                "part": [
+                  "body"
+                ],
+                "files": {
+                  "assets/link0.stl": "dfc6d94330de8ddb005b311bfdba9f3b8e1aa7c256b71592ee7ff32cb9a9a5aa",
+                  "assets/link0_0.obj": "950b421d021e0b46ea779aaae5eea7595a148fe02ef9544c84dd49ae2e23b13a",
+                  "assets/link0_1.obj": "bd2ee3607f89eb0116f2f720ddcb9edc859822b72d564302874bc47d51b81877",
+                  "assets/link0_2.obj": "31db014373f92f4d2d89655e4d34a941b3c00274ad968cc8472789e5edd30fe5",
+                  "assets/link0_3.obj": "065dd2ac0980f2c363daea2d6249d5b792d0598e3ff7af268ad5d0befb460f92",
+                  "assets/link0_4.obj": "604d2be5a1ce328b96c4fcbbd1e5001f586c5ba202a73fa66269fd65aadfb17f",
+                  "assets/link0_5.obj": "be42d1ad60330ed2f4315df768e7679a43e81e616ec694ed1cae3e4a20221793",
+                  "assets/link0_6.obj": "909103fb33f866b5c63afbe7b3d072539f9bee923bdb082b6cfc39e24c5021e6",
+                  "assets/link1.obj": "bb413ca7c1ac6a27b331d9f091e8b464db5b4c8d2ffe960100e0a6a125c43405",
+                  "assets/link1.stl": "e41a39a94108fcf56aacff603fc91ec80541f4c1af17b51a0de5617f5566e6d2",
+                  "assets/link2.obj": "43e2d5c5856ca9f969c0511dba49b0d67814353fbd0b00674bb3b5b22535f23f",
+                  "assets/link2.stl": "370f7605a0fae3529db169ded50f52f171024aa792d4d773bc84197301f6a039",
+                  "assets/link3.stl": "0a8d638b9349c6c0eefc4e888636ac4838c4b27170f18a51699321118af709c1",
+                  "assets/link3_0.obj": "6fb31daec2259c62bc8846bb379d93f823bb8c216953a8169a050928cdffc297",
+                  "assets/link3_1.obj": "78e76294b58f8bc5b92cbb98dc97603bdd3e784cab3a594eda237344b8ea91c4",
+                  "assets/link4.stl": "0180ebb5772ec9840cb049750cffb29a9ddc90311752a16ea34757782ef9e48d",
+                  "assets/link4_0.obj": "5eb4fa6a25703c0ff830432316ef1a734faf8de741639529e5644025020afb01",
+                  "assets/link4_1.obj": "2d965356ff1ce2bf799c7c902c2eaa525ea3a88015b71f1c04714f43fd533183",
+                  "assets/link5.stl": "dd17e688c7870e722283525879643d53a74c0024d328b0e14b034b54c8b6c31a",
+                  "assets/link5_0.obj": "0089329c2b6b4b4c555ee06ee8eb61719f4e224fc3d4e61b56bf2e4709e28c16",
+                  "assets/link5_1.obj": "4ba4092ce0a14f3bf433db0a8fc04a5edb4482a70fd5b7ede2d8b23b9d139c4f",
+                  "assets/link5_2.obj": "2bddb2ff88526147e5fd9a64feeac5c4ef9acc2d254bdee35284ed7ce4d9d69d",
+                  "assets/link6.stl": "20b768e99a0e0440b5754dcca108016434e57937cc356acd9c352ccd3cb27f77",
+                  "assets/link6_0.obj": "7b69d29a49414c0693b75d9a4c861e06316b42ffe16810fc8e69b58cc4c8c133",
+                  "assets/link6_1.obj": "c775767daa7bf7d2e33c779dc6ed30ca9df6d95e0e000d7eb5cf2dcee00a91e8",
+                  "assets/link6_2.obj": "0d3f678a672952458a8d9829189d99964586866d60394ce36cbeebfff68010ae",
+                  "assets/link6_3.obj": "02ca8bfb477cc62b0f356f816a2c84f220b8c7937a8736b5270cd627e4868012",
+                  "assets/link6_4.obj": "24f35f802a018519c42de34490b3f83af1034bdcaac50bde80ff5c6f4babd238",
+                  "assets/link6_5.obj": "a285493d59b508713be115249ecd3289fd2b2f1805bd2bb73d427e1ad58052f5",
+                  "assets/link6_6.obj": "08f639431812852d3b5ab147dbfaa31a654291315b37146478b32337ee269c5c",
+                  "assets/link6_7.obj": "6cd99b16e10f27730f578d0932fb5b0700ae69583f5f07141506cd76baadd095",
+                  "assets/link7.stl": "92ac6afcf7574c034d3170d8a68e95ac9048ab9d0dd5bbd8311b86e551b9ab1c",
+                  "assets/link7_0.obj": "8a9f980fa8a0bafab7450f652fdd81040af5669fcf882dae763457a19f11c9dd",
+                  "assets/link7_1.obj": "50b122c3ad0d6949729f3c93b0d6896cef3733e10a84628dae083d182efc36c3",
+                  "assets/link7_2.obj": "6d948e859398fa9373426fb9283741f68459ebcd5e4eb0eece9a44849793a762",
+                  "assets/link7_3.obj": "8da04f4e750a91d272eabc6d709c252f28b8875c53edf30156537324583d0ce2",
+                  "fr3_arm.xml": "02a18f63788e080cd91176ee2fb891d7d98d98b2427721fd476346b862fa03c2"
+                }
+              },
+              {
+                "part": [
+                  "eef_arm"
+                ],
+                "files": {
+                  "assets/base.stl": "1c7b9f2bd92d705fc4e897c94e905973a3c05f406845e942229433deb7041453",
+                  "assets/base_mount.stl": "87971dfdd6e5311b5a723e7b73c4701ebf5c2364df671500f30dfc1c53c8e61a",
+                  "assets/coupler.stl": "d5ee95e62f8415bf5b6e503c831a958f5fc1990bf9b2865329ec38a28932727c",
+                  "assets/driver.stl": "bbd6e868b1778bead60d2516c7ede581d7ad4e431744b1828757d6ea5129c112",
+                  "assets/follower.stl": "633793332c081641ce200df27a40643cc293b29956e3cb5cb29cb811c33ef1c7",
+                  "assets/pad.stl": "4af1fa8d9bb285abecbf5dfc88e74cb30f059a7a074c2030dc35e9ee4316019d",
+                  "assets/silicone_pad.stl": "ca20c0fa61e6d3ce7b04bed25360e048e31dfd88ace04187aa6d9e8f4ca3fd0f",
+                  "assets/spring_link.stl": "4fb74a8a0d76c0e471cf19fd48bc676fd5b19123798e7a39eb6aa56869354283",
+                  "model.xml": "0d0f88b1cdbb3a52d6abccee366510d9c3310ce7df6aa549a1a372eb20276111"
+                }
+              }
+            ],
+            "joint_order": [
+              "fr3_joint1",
+              "fr3_joint2",
+              "fr3_joint3",
+              "fr3_joint4",
+              "fr3_joint5",
+              "fr3_joint6",
+              "fr3_joint7",
+              "g_right_driver_joint",
+              "g_right_coupler_joint",
+              "g_right_spring_link_joint",
+              "g_right_follower_joint",
+              "g_left_driver_joint",
+              "g_left_coupler_joint",
+              "g_left_spring_link_joint",
+              "g_left_follower_joint"
+            ],
+            "canonical_equalities": {
+              "g_right_four_bar": {
+                "eq_type": 0,
+                "eq_objtype": 1,
+                "eq_active0": true,
+                "eq_data": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0060988999999999835,
+                  0.047595999999999916,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "eq_solref": [
+                  0.005,
+                  1.0
+                ],
+                "eq_solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ],
+                "objects": [
+                  "g_right_follower",
+                  "g_right_coupler"
+                ]
+              },
+              "g_left_four_bar": {
+                "eq_type": 0,
+                "eq_objtype": 1,
+                "eq_active0": true,
+                "eq_data": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  -0.0,
+                  0.006098899999999994,
+                  0.047595999999999916,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "eq_solref": [
+                  0.005,
+                  1.0
+                ],
+                "eq_solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ],
+                "objects": [
+                  "g_left_follower",
+                  "g_left_coupler"
+                ]
+              },
+              "g_driver_equality": {
+                "eq_type": 2,
+                "eq_objtype": 0,
+                "eq_active0": true,
+                "eq_data": [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                "eq_solref": [
+                  0.005,
+                  1.0
+                ],
+                "eq_solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ],
+                "objects": [
+                  "g_right_driver_joint",
+                  "g_left_driver_joint"
+                ]
+              }
+            },
+            "responses": {
+              "passive_spring_preload": {
+                "asset": {
+                  "expected": [
+                    -1.4008555062835446e-09,
+                    -3.131094341561232e-06,
+                    2.2152176156038732e-09,
+                    4.937321941890643e-06,
+                    2.0959847366408356e-07,
+                    1.4248961176177086e-06,
+                    -9.52726585172694e-09,
+                    0.013216763418340927,
+                    0.018659332337137183,
+                    0.05262194632111183,
+                    -0.07118750099286764,
+                    0.013217704796134988,
+                    0.01797355122108185,
+                    0.05196746465101465,
+                    -0.07167481987882593
+                  ],
+                  "native": [
+                    7.952570824087957e-10,
+                    -2.4576847863500006e-06,
+                    6.710716426994168e-09,
+                    4.517075012699934e-06,
+                    2.5867819886116195e-07,
+                    9.852219591266476e-07,
+                    -1.1468472393971751e-08,
+                    0.008897137828171253,
+                    0.018872344866394997,
+                    0.052634552121162415,
+                    -0.07113026082515717,
+                    0.008860624395310879,
+                    0.017779458314180374,
+                    0.051915474236011505,
+                    -0.07177796959877014
+                  ]
+                }
+              },
+              "actuator_response": {
+                "fr3_joint1": {
+                  "expected": [
+                    0.008011608464466852,
+                    9.038633143991736e-06,
+                    -0.0042592471323492686,
+                    7.434590900418117e-06,
+                    -5.321322493331393e-05,
+                    4.38751398983181e-06,
+                    -1.5635028825818784e-06,
+                    -1.926969809742246e-07,
+                    -3.4472053430517624e-08,
+                    -4.023105932733639e-06,
+                    -1.0466491864452587e-06,
+                    -1.1334431206447282e-07,
+                    -1.979603473888092e-07,
+                    -1.9286605135587775e-06,
+                    1.0184007006724949e-06
+                  ],
+                  "native": [
+                    0.008012811653316021,
+                    8.955039447755553e-06,
+                    -0.004259984474629164,
+                    7.409305453620618e-06,
+                    -5.337874245014973e-05,
+                    4.45314435637556e-06,
+                    -1.5697271464887308e-06,
+                    -4.0153972804546356e-05,
+                    -0.0001519080251455307,
+                    0.00017259269952774048,
+                    2.1055340766906738e-05,
+                    4.001334309577942e-05,
+                    0.00028636492788791656,
+                    -8.407235145568848e-05,
+                    6.145983934402466e-05
+                  ]
+                },
+                "fr3_joint2": {
+                  "expected": [
+                    6.7341398580549055e-06,
+                    0.004371669138846439,
+                    1.7691980967261337e-07,
+                    0.0022259623826989556,
+                    1.607820427661401e-05,
+                    0.0003570965602982958,
+                    -8.924288441183528e-06,
+                    -0.00029235702579166224,
+                    -0.00031673897134899126,
+                    -0.0018943149650276284,
+                    0.0002262017370299324,
+                    -0.00017198610651773805,
+                    0.00020832864884371208,
+                    0.0013328496033726198,
+                    0.0012668758897286803
+                  ],
+                  "native": [
+                    6.72153009873e-06,
+                    0.004370801616460085,
+                    2.0252615229310322e-07,
+                    0.0022250209003686905,
+                    1.6076042811619118e-05,
+                    0.00035698924330063164,
+                    -8.91795934876427e-06,
+                    -0.00029251910746097565,
+                    -0.00038922019302845,
+                    -0.0018142573535442352,
+                    0.00023511797189712524,
+                    -1.884251832962036e-05,
+                    0.0003450028598308563,
+                    0.0012871809303760529,
+                    0.0012937262654304504
+                  ]
+                },
+                "fr3_joint3": {
+                  "expected": [
+                    -0.004382419228100266,
+                    -1.9887809705789333e-05,
+                    0.008831591403217246,
+                    -1.8339423642587158e-05,
+                    -3.7402411090723506e-05,
+                    -2.432756041697418e-06,
+                    -9.230598285889804e-07,
+                    6.806150349911166e-08,
+                    -5.647149446466604e-07,
+                    4.229788185802774e-06,
+                    -1.1111318286294303e-07,
+                    3.519941523168896e-07,
+                    1.1727312919963817e-06,
+                    1.2300454579936004e-05,
+                    1.6901057800500219e-06
+                  ],
+                  "native": [
+                    -0.00438303966075182,
+                    -1.9822855392703786e-05,
+                    0.008832044899463654,
+                    -1.8223448932985775e-05,
+                    -3.727679722942412e-05,
+                    -2.343114829272963e-06,
+                    -9.188721605823957e-07,
+                    -3.943592309951782e-05,
+                    -0.0001498386263847351,
+                    0.00017763301730155945,
+                    2.1539628505706787e-05,
+                    3.98075208067894e-05,
+                    0.00028314627707004547,
+                    -6.876513361930847e-05,
+                    6.107985973358154e-05
+                  ]
+                },
+                "fr3_joint4": {
+                  "expected": [
+                    2.9872998153866913e-06,
+                    0.0030040905499608794,
+                    -1.2060930733223373e-05,
+                    0.00963596131154924,
+                    6.801151994820587e-05,
+                    -0.0004864203766012153,
+                    -2.745877811541519e-05,
+                    8.431628342923762e-05,
+                    0.00038249370822976414,
+                    -0.0013161077981741279,
+                    -0.002750678291823405,
+                    0.00021849611913120348,
+                    -0.0002500296206057462,
+                    0.0023169753672736618,
+                    0.0019137557060870808
+                  ],
+                  "native": [
+                    2.9906102554377867e-06,
+                    0.003003102960065007,
+                    -1.2046599294990301e-05,
+                    0.00963531993329525,
+                    6.802051211707294e-05,
+                    -0.0004865009104833007,
+                    -2.7440666599432006e-05,
+                    -6.758980453014374e-05,
+                    0.00023935921490192413,
+                    -0.0011475235223770142,
+                    -0.002730146050453186,
+                    0.0002713240683078766,
+                    2.7254223823547363e-05,
+                    0.0022366195917129517,
+                    0.0019723623991012573
+                  ]
+                },
+                "fr3_joint5": {
+                  "expected": [
+                    -6.505655415565342e-05,
+                    -4.3598502995778145e-05,
+                    -8.465076087851784e-05,
+                    6.96707046960106e-05,
+                    0.0064616810806318896,
+                    3.0211384162436287e-05,
+                    3.532695748162423e-05,
+                    7.4066963635082556e-06,
+                    2.9602003857230608e-05,
+                    0.0002560505068825922,
+                    6.163261469210868e-05,
+                    -5.423156421959646e-06,
+                    -2.4125400744798298e-05,
+                    -7.784908457243722e-05,
+                    -3.6154942094732134e-05
+                  ],
+                  "native": [
+                    -6.495392881333828e-05,
+                    -4.358592923381366e-05,
+                    -8.47303235786967e-05,
+                    6.969824607949704e-05,
+                    0.0064616077579557896,
+                    3.0218405299820006e-05,
+                    3.5282278986414894e-05,
+                    -1.4299526810646057e-05,
+                    -7.521919906139374e-05,
+                    0.00037514418363571167,
+                    7.577240467071533e-05,
+                    1.5961937606334686e-05,
+                    0.0001743622124195099,
+                    -0.00013761594891548157,
+                    4.507601261138916e-06
+                  ]
+                },
+                "fr3_joint6": {
+                  "expected": [
+                    7.449194062526306e-07,
+                    -0.00012214475383751233,
+                    2.9200478668641837e-07,
+                    0.00039041727452261525,
+                    1.1286289948111177e-05,
+                    0.0026403939135126405,
+                    5.375978900331501e-06,
+                    -1.996422263483323e-05,
+                    5.896581594399403e-06,
+                    -0.0019543956271332596,
+                    -0.0014053735700862713,
+                    0.00014013213870649882,
+                    3.186826507578164e-05,
+                    0.0018230126032460353,
+                    0.0009776080413064353
+                  ],
+                  "native": [
+                    7.430068649227906e-07,
+                    -0.00012202521611470729,
+                    2.9336015927583503e-07,
+                    0.00039015087531879544,
+                    1.1261500731052365e-05,
+                    0.00264036119915545,
+                    5.37243295184453e-06,
+                    -0.0001367870718240738,
+                    -7.119961082935333e-05,
+                    -0.0018666647374629974,
+                    -0.0013954788446426392,
+                    0.0002181418240070343,
+                    0.00018393993377685547,
+                    0.0017745792865753174,
+                    0.0010081380605697632
+                  ]
+                },
+                "fr3_joint7": {
+                  "expected": [
+                    -2.0467028956775474e-06,
+                    -3.5069217267093614e-06,
+                    -2.6590687999429066e-06,
+                    -1.3002308717599118e-05,
+                    2.9144193648092113e-05,
+                    1.137787646580388e-05,
+                    0.004007590008838887,
+                    -2.1861857943047958e-07,
+                    -1.2427920274005189e-06,
+                    -9.030368716439474e-06,
+                    -2.2971272995581105e-06,
+                    2.3112176078012026e-07,
+                    1.0901320538839188e-06,
+                    3.4998506369884885e-06,
+                    1.2533350321891623e-06
+                  ],
+                  "native": [
+                    -2.044061602646252e-06,
+                    -3.510809619911015e-06,
+                    -2.66221627498453e-06,
+                    -1.297535709454678e-05,
+                    2.9108668968547136e-05,
+                    1.1420682312746067e-05,
+                    0.0040075997821986675,
+                    -2.3494474589824677e-05,
+                    -8.919090032577515e-05,
+                    8.963048458099365e-05,
+                    9.022653102874756e-06,
+                    2.393685281276703e-05,
+                    0.00016822852194309235,
+                    -4.832074046134949e-05,
+                    3.491342067718506e-05
+                  ]
+                },
+                "g_fingers_actuator": {
+                  "expected": [
+                    1.062083971723784e-08,
+                    -6.232130940026022e-07,
+                    2.9224028507056087e-08,
+                    4.6611243012881895e-06,
+                    5.771197460635959e-07,
+                    -4.0604019777428767e-07,
+                    -2.4770363382368334e-08,
+                    0.043210132715648206,
+                    -0.044286109906084364,
+                    0.05178281784545829,
+                    0.006827406481266132,
+                    0.04321039712646226,
+                    -0.044445414924170666,
+                    0.05185713572789273,
+                    0.006807950124074397
+                  ],
+                  "native": [
+                    1.7919564498924956e-08,
+                    1.5995542526070494e-06,
+                    4.402429709671196e-08,
+                    3.3019628062902484e-06,
+                    7.331313440772647e-07,
+                    -1.7451736766815884e-06,
+                    -3.1066456074313464e-08,
+                    0.029010262340307236,
+                    -0.044156357645988464,
+                    0.05185815691947937,
+                    0.006836742162704468,
+                    0.02905089035630226,
+                    -0.04409937188029289,
+                    0.051811620593070984,
+                    0.006836891174316406
+                  ]
+                }
+              }
+            }
+          },
+          "hard_tangent_transient": {
+            "passive_spring_preload": {
+              "asset": {
+                "expected": [
+                  -6.036620855964792e-14,
+                  -4.861566878233692e-13,
+                  -6.485914236242785e-15,
+                  3.9756392622436465e-14,
+                  1.0685896612017132e-15,
+                  -1.734723475976807e-18,
+                  -1.0842021724855044e-19,
+                  0.009690526514095542,
+                  0.020217366987179103,
+                  0.03573377701100743,
+                  -0.07754718276802494,
+                  0.009690526514095542,
+                  0.020180388904691527,
+                  0.035690096268642196,
+                  -0.0774330474202135
+                ],
+                "native": [
+                  7.952570824087957e-10,
+                  -2.4576847863500006e-06,
+                  6.710716426994168e-09,
+                  4.517075012699934e-06,
+                  2.5867819886116195e-07,
+                  9.852219591266476e-07,
+                  -1.1468472393971751e-08,
+                  0.008897137828171253,
+                  0.018872344866394997,
+                  0.052634552121162415,
+                  -0.07113026082515717,
+                  0.008860624395310879,
+                  0.017779458314180374,
+                  0.051915474236011505,
+                  -0.07177796959877014
+                ],
+                "within_tolerance": false
+              }
+            },
+            "actuator_response": {
+              "fr3_joint1": {
+                "expected": [
+                  0.008026918147473024,
+                  -2.1929853766256002e-13,
+                  -0.00423997001287844,
+                  1.7839896226945484e-14,
+                  4.787836793695988e-16,
+                  -1.734723475976807e-18,
+                  2.168404344971009e-19,
+                  -1.1827457888705095e-06,
+                  3.88535109240723e-06,
+                  3.1430956339631444e-06,
+                  -1.0143992688241288e-05,
+                  -1.1827457888705095e-06,
+                  -4.365878170164289e-06,
+                  -6.6037763004830885e-06,
+                  1.5324055751081422e-05
+                ],
+                "native": [
+                  0.008012811653316021,
+                  8.955039447755553e-06,
+                  -0.004259984474629164,
+                  7.409305453620618e-06,
+                  -5.337874245014973e-05,
+                  4.45314435637556e-06,
+                  -1.5697271464887308e-06,
+                  -4.0153972804546356e-05,
+                  -0.0001519080251455307,
+                  0.00017259269952774048,
+                  2.1055340766906738e-05,
+                  4.001334309577942e-05,
+                  0.00028636492788791656,
+                  -8.407235145568848e-05,
+                  6.145983934402466e-05
+                ],
+                "within_tolerance": true
+              },
+              "fr3_joint2": {
+                "expected": [
+                  2.253428780379929e-12,
+                  0.004363900380540471,
+                  1.0888208737402927e-14,
+                  0.0022561113466555427,
+                  -1.0894063429134349e-15,
+                  -6.938893903907228e-18,
+                  -3.2526065174565133e-19,
+                  -0.00015899534710535866,
+                  -0.0002128642243940347,
+                  -0.0004459037661050311,
+                  0.0009055057721392701,
+                  -0.00015899534710535866,
+                  -0.00010464897687281413,
+                  -0.00031807305891071863,
+                  0.0005714910482286506
+                ],
+                "native": [
+                  6.72153009873e-06,
+                  0.004370801616460085,
+                  2.0252615229310322e-07,
+                  0.0022250209003686905,
+                  1.6076042811619118e-05,
+                  0.00035698924330063164,
+                  -8.91795934876427e-06,
+                  -0.00029251910746097565,
+                  -0.00038922019302845,
+                  -0.0018142573535442352,
+                  0.00023511797189712524,
+                  -1.884251832962036e-05,
+                  0.0003450028598308563,
+                  0.0012871809303760529,
+                  0.0012937262654304504
+                ],
+                "within_tolerance": true
+              },
+              "fr3_joint3": {
+                "expected": [
+                  -0.0043643611948162,
+                  5.671461564271674e-14,
+                  0.008854405903727209,
+                  -4.701100619897147e-15,
+                  -1.1102230246251565e-16,
+                  1.734723475976807e-18,
+                  7.589415207398531e-19,
+                  -1.4023380973792604e-06,
+                  4.606712676859248e-06,
+                  3.7266516044048847e-06,
+                  -1.20273597247339e-05,
+                  -1.4023380973792604e-06,
+                  -5.176458101763953e-06,
+                  -7.829853402571696e-06,
+                  1.8169168741935526e-05
+                ],
+                "native": [
+                  -0.00438303966075182,
+                  -1.9822855392703786e-05,
+                  0.008832044899463654,
+                  -1.8223448932985775e-05,
+                  -3.727679722942412e-05,
+                  -2.343114829272963e-06,
+                  -9.188721605823957e-07,
+                  -3.943592309951782e-05,
+                  -0.0001498386263847351,
+                  0.00017763301730155945,
+                  2.1539628505706787e-05,
+                  3.98075208067894e-05,
+                  0.00028314627707004547,
+                  -6.876513361930847e-05,
+                  6.107985973358154e-05
+                ],
+                "within_tolerance": true
+              },
+              "fr3_joint4": {
+                "expected": [
+                  1.7170893613221994e-12,
+                  0.0030002626108907604,
+                  9.814198065338786e-15,
+                  0.009605488169579783,
+                  -1.0894063429134349e-15,
+                  -0.0004961311345987344,
+                  6.505213034913027e-19,
+                  0.00011345107951902036,
+                  0.0005575014446022632,
+                  0.0007973093650859575,
+                  -0.001898076834347881,
+                  0.00011345107951902036,
+                  -0.0003275251201640579,
+                  -0.0002481400797321176,
+                  0.0008336259717819372
+                ],
+                "native": [
+                  2.9906102554377867e-06,
+                  0.003003102960065007,
+                  -1.2046599294990301e-05,
+                  0.00963531993329525,
+                  6.802051211707294e-05,
+                  -0.0004865009104833007,
+                  -2.7440666599432006e-05,
+                  -6.758980453014374e-05,
+                  0.00023935921490192413,
+                  -0.0011475235223770142,
+                  -0.002730146050453186,
+                  0.0002713240683078766,
+                  2.7254223823547363e-05,
+                  0.0022366195917129517,
+                  0.0019723623991012573
+                ],
+                "within_tolerance": false
+              },
+              "fr3_joint5": {
+                "expected": [
+                  1.0398927812599323e-12,
+                  4.568650145697628e-13,
+                  6.227223597887743e-15,
+                  -3.7692071686024065e-14,
+                  0.006478887703470344,
+                  -2.6020852139652106e-18,
+                  -6.505213034913027e-19,
+                  -3.3317141879853074e-06,
+                  -2.180179595651782e-06,
+                  -6.650130745723681e-06,
+                  1.1936217923683157e-05,
+                  -3.3317141879853074e-06,
+                  -6.006609754138914e-06,
+                  -1.1170153833638119e-05,
+                  2.3746795213760996e-05
+                ],
+                "native": [
+                  -6.495392881333828e-05,
+                  -4.358592923381366e-05,
+                  -8.47303235786967e-05,
+                  6.969824607949704e-05,
+                  0.0064616077579557896,
+                  3.0218405299820006e-05,
+                  3.5282278986414894e-05,
+                  -1.4299526810646057e-05,
+                  -7.521919906139374e-05,
+                  0.00037514418363571167,
+                  7.577240467071533e-05,
+                  1.5961937606334686e-05,
+                  0.0001743622124195099,
+                  -0.00013761594891548157,
+                  4.507601261138916e-06
+                ],
+                "within_tolerance": true
+              },
+              "fr3_joint6": {
+                "expected": [
+                  6.978207074681553e-14,
+                  -1.6486855283770474e-13,
+                  -2.2896181478548883e-15,
+                  -3.9445877120236617e-14,
+                  -1.078998002057574e-15,
+                  0.0028386415546939403,
+                  3.2526065174565133e-19,
+                  1.877626935058163e-05,
+                  0.00010457523189052673,
+                  0.0001464947084327886,
+                  -0.0003521237824600093,
+                  1.877626935058163e-05,
+                  -6.67653115344509e-05,
+                  -5.590359618270341e-05,
+                  0.00017673203139778604
+                ],
+                "native": [
+                  7.430068649227906e-07,
+                  -0.00012202521611470729,
+                  2.9336015927583503e-07,
+                  0.00039015087531879544,
+                  1.1261500731052365e-05,
+                  0.00264036119915545,
+                  5.37243295184453e-06,
+                  -0.0001367870718240738,
+                  -7.119961082935333e-05,
+                  -0.0018666647374629974,
+                  -0.0013954788446426392,
+                  0.0002181418240070343,
+                  0.00018393993377685547,
+                  0.0017745792865753174,
+                  0.0010081380605697632
+                ],
+                "within_tolerance": true
+              },
+              "fr3_joint7": {
+                "expected": [
+                  1.194328490272678e-12,
+                  -3.257420375102349e-14,
+                  2.0734282346612787e-15,
+                  1.4085954624931674e-15,
+                  6.938893903907228e-17,
+                  2.6020852139652106e-18,
+                  0.004007724559586435,
+                  -4.132322208548478e-08,
+                  -2.489437130846761e-07,
+                  -3.446082093849778e-07,
+                  8.329710616677977e-07,
+                  -4.132322208548478e-08,
+                  2.5212786691763966e-07,
+                  2.4729017696067945e-07,
+                  -7.136285241349238e-07
+                ],
+                "native": [
+                  -2.044061602646252e-06,
+                  -3.510809619911015e-06,
+                  -2.66221627498453e-06,
+                  -1.297535709454678e-05,
+                  2.9108668968547136e-05,
+                  1.1420682312746067e-05,
+                  0.0040075997821986675,
+                  -2.3494474589824677e-05,
+                  -8.919090032577515e-05,
+                  8.963048458099365e-05,
+                  9.022653102874756e-06,
+                  2.393685281276703e-05,
+                  0.00016822852194309235,
+                  -4.832074046134949e-05,
+                  3.491342067718506e-05
+                ],
+                "within_tolerance": true
+              },
+              "g_fingers_actuator": {
+                "expected": [
+                  -8.504091528194202e-14,
+                  -3.8947968114544373e-13,
+                  -5.2776793352249385e-15,
+                  3.187727859454981e-14,
+                  8.656270145124267e-16,
+                  -1.734723475976807e-18,
+                  -1.0842021724855044e-19,
+                  0.03143812064210929,
+                  -0.016680852339854033,
+                  0.0187450828075005,
+                  0.002354063072047663,
+                  0.03143812064210929,
+                  -0.01669211805099617,
+                  0.018731775041769948,
+                  0.002388835544544818
+                ],
+                "native": [
+                  1.7919564498924956e-08,
+                  1.5995542526070494e-06,
+                  4.402429709671196e-08,
+                  3.3019628062902484e-06,
+                  7.331313440772647e-07,
+                  -1.7451736766815884e-06,
+                  -3.1066456074313464e-08,
+                  0.029010262340307236,
+                  -0.044156357645988464,
+                  0.05185815691947937,
+                  0.006836742162704468,
+                  0.02905089035630226,
+                  -0.04409937188029289,
+                  0.051811620593070984,
+                  0.006836891174316406
+                ],
+                "within_tolerance": false
+              }
+            }
+          },
+          "closed_chain_sustained": {
+            "asset": {
+              "status": "passed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                -4.225003962139707e-14,
+                -8.722350532813784e-14,
+                -1.3288015436249696e-15,
+                9.540892381698641e-15,
+                2.7501785571093493e-16,
+                1.8257964584655896e-19,
+                -6.03683769639929e-19,
+                0.0009405970272109816,
+                0.06290499609747924,
+                0.07545773897559721,
+                -0.19563112724190956,
+                0.0009405970272109816,
+                0.06282170452933218,
+                0.07535934997248188,
+                -0.19537404227219735
+              ],
+              "native_travel": [
+                4.52732513175432e-12,
+                -9.112384702553518e-07,
+                2.2594114241672092e-12,
+                -4.503741801720196e-08,
+                3.3455333521153374e-09,
+                -3.059278164130319e-08,
+                -1.2742132446915598e-10,
+                0.0009669577346159142,
+                0.06913574940707523,
+                0.07706460542604446,
+                -0.19608059436476882,
+                0.0009669577346159142,
+                0.06912946252321067,
+                0.07705708945126555,
+                -0.1960902844597675
+              ],
+              "max_point_gap_m": 5.74873720401376e-06,
+              "max_affine_gap": 0.0,
+              "native_endpoints": [
+                [
+                  -2.7573207717068726e-07,
+                  -9.283943427362829e-07,
+                  -2.425135789962951e-07,
+                  -1.5969500541687012,
+                  -1.3343344562599668e-06,
+                  2.5306999683380127,
+                  -9.192382321998593e-07,
+                  0.34203991293907166,
+                  -0.26786619424819946,
+                  0.11132848262786865,
+                  0.27654600143432617,
+                  0.34203991293907166,
+                  -0.26787248253822327,
+                  0.11132096499204636,
+                  0.27653631567955017
+                ]
+              ]
+            },
+            "g_fingers_actuator": {
+              "status": "passed",
+              "horizon_s": 0.1,
+              "expected_travel": [
+                6.172501745838083e-16,
+                1.591375035220337e-15,
+                2.368613118142245e-17,
+                -1.7152251841068313e-16,
+                -4.912736883966356e-18,
+                -3.4824573780234404e-19,
+                1.690813287991144e-19,
+                0.003113865334832118,
+                -0.001683697823832972,
+                0.001819440144785578,
+                0.000330397644313557,
+                0.003113865334832118,
+                -0.001684750045619611,
+                0.0018181971942068803,
+                0.0003336454070774486
+              ],
+              "native_travel": [
+                3.0468072509393096e-11,
+                3.272816684329882e-08,
+                2.672209120646585e-10,
+                0.0,
+                4.242451723257545e-09,
+                0.0,
+                -6.974687494221143e-11,
+                0.0031411349773406982,
+                -0.0016798973083496094,
+                0.001856490969657898,
+                0.0003231465816497803,
+                0.0031411349773406982,
+                -0.0016792714595794678,
+                0.0018569529056549072,
+                0.0003228187561035156
+              ],
+              "max_point_gap_m": 5.74873720401376e-06,
+              "max_affine_gap": 0.0,
+              "native_endpoints": [
+                [
+                  -2.7573207717068726e-07,
+                  -9.283943427362829e-07,
+                  -2.425135789962951e-07,
+                  -1.5969500541687012,
+                  -1.3343344562599668e-06,
+                  2.5306999683380127,
+                  -9.192382321998593e-07,
+                  0.34203991293907166,
+                  -0.26786619424819946,
+                  0.11132848262786865,
+                  0.27654600143432617,
+                  0.34203991293907166,
+                  -0.26787248253822327,
+                  0.11132096499204636,
+                  0.27653631567955017
+                ],
+                [
+                  -2.7570160909817787e-07,
+                  -8.95666175892984e-07,
+                  -2.4224635808423045e-07,
+                  -1.5969500541687012,
+                  -1.3300920045367093e-06,
+                  2.5306999683380127,
+                  -9.193079790748016e-07,
+                  0.34518104791641235,
+                  -0.2695460915565491,
+                  0.11318497359752655,
+                  0.27686914801597595,
+                  0.34518104791641235,
+                  -0.26955175399780273,
+                  0.11317791789770126,
+                  0.2768591344356537
+                ]
+              ]
+            }
+          },
+          "part_selections": [
+            {
+              "part": [
+                "body"
+              ],
+              "source_key": "*",
+              "different": false,
+              "links": {
+                "world": "world",
+                "base": "base",
+                "fr3_link0": "fr3_link0",
+                "fr3_link1": "fr3_link1",
+                "fr3_link2": "fr3_link2",
+                "fr3_link3": "fr3_link3",
+                "fr3_link4": "fr3_link4",
+                "fr3_link5": "fr3_link5",
+                "fr3_link6": "fr3_link6",
+                "fr3_link7": "fr3_link7"
+              }
+            },
+            {
+              "part": [
+                "eef_arm"
+              ],
+              "source_key": "*",
+              "different": false,
+              "links": {
+                "g_world": "world",
+                "g_base_mount": "base_mount",
+                "g_base": "base",
+                "g_right_driver": "right_driver",
+                "g_right_coupler": "right_coupler",
+                "g_right_spring_link": "right_spring_link",
+                "g_right_follower": "right_follower",
+                "g_right_pad": "right_pad",
+                "g_right_silicone_pad": "right_silicone_pad",
+                "g_left_driver": "left_driver",
+                "g_left_coupler": "left_coupler",
+                "g_left_spring_link": "left_spring_link",
+                "g_left_follower": "left_follower",
+                "g_left_pad": "left_pad",
+                "g_left_silicone_pad": "left_silicone_pad"
+              }
+            }
+          ]
         }
       }
     },
