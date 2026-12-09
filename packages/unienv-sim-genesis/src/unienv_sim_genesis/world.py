@@ -382,6 +382,7 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
 
     def _compile(self):
         self._build_native_scene()
+        self._record_equality_tuning()
         if self._soft_scene:
             self._soft_scene.finish(self._scene)
         self._rigids = {key: RigidBinding(native, ir, self, joint_names=names, asset_key=key) for key, (native, ir, names) in self._loaded.items()}

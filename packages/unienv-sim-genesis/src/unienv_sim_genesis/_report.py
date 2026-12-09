@@ -67,6 +67,34 @@ class WorldReports:
                 detail="No independent membrane shear; rigid contact is normal-only under the legacy coupler", **args))
         return row, tuple(items)
 
+    def _record_equality_tuning(self):
+        import numpy as np
+        from unienv_sim.assets.loss_policy import ASSET_RULES
+
+        for key, (native, _, _) in self._loaded.items():
+            ir = self.physics_assets[key].ir
+            authored = [(c.follower, "JOINT", f"couple_{c.follower}", c.solver_parameters) for c in ir.couplings]
+            authored += [(c.name, {"point": "CONNECT", "weld": "WELD"}[c.kind], c.name, c.solver_parameters)
+                         for c in ir.loop_closures]
+            if not any(params is not None for _, _, _, params in authored):
+                continue
+            equalities = {(eq.type.name, eq.name): eq for eq in native.equalities}
+            for subject, kind, name, params in authored:
+                if params is None:
+                    continue
+                rows = equalities[kind, name].get_sol_params().detach().cpu().numpy().reshape(-1, 7)
+                expected = (*params.solref, *params.solimp)
+                if np.all(rows == np.asarray(expected, dtype=rows.dtype)):
+                    action, detail = "restored", "Native solref and solimp match canonical IR"
+                else:
+                    effective = [tuple(float(str(v)) for v in row) for row in np.unique(rows, axis=0)]
+                    floor = 2. * native.solver.substep_dt
+                    action = "clamped"
+                    detail = (f"Genesis native equality bounds (time constant ≥ 2 * substep_dt = {floor:g} s); "
+                              f"authored solref + solimp {expected}; effective {effective}")
+                self._parity.add(ASSET_RULES.decide(f"asset.equality_solver_parameters.{action}",
+                    f"entity/{key}/{subject}", subject=subject, detail=detail, consumer="genesis:physics", role="physics"))
+
     def physics_adapter_decisions(self):
         consumer = f"{self.backend_name}:physics"
         def decision(rule, subject, detail):
