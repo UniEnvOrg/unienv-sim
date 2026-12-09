@@ -3,17 +3,36 @@
 from collections.abc import Mapping
 from math import cos, isfinite, sqrt
 
-from xbarray import ComputeBackend
-
 from unienv_interface.policy import FuncPolicy, FuncPolicyBasedPolicy
 from unienv_interface.space import DictSpace
 from unienv_sim.scene.spec import Pose
 from unienv_sim.state.kinematics import compose_pose, relative_pose
+from xbarray import ComputeBackend
+from xbarray.numpy import NumpyComputeBackend
 
 from .motion import canonical_quat, pose_error, step_toward
 from .obs import ActionMap, ObsMap, _path, _pose, _read, _world_tcp
-from .program import (MOVE, REPEAT, Carry, Check, EntryTCP, Fn, Graph, Hold, MoveTo,
-                      Obs, Repeat, Slot, World, _NO_DEADLINE, _TICKS_PER_SECOND, compile_graph)
+from .program import (
+    _NO_DEADLINE,
+    _TICKS_PER_SECOND,
+    MOVE,
+    REPEAT,
+    Carry,
+    Check,
+    EntryTCP,
+    Fn,
+    Graph,
+    Hold,
+    MoveTo,
+    Obs,
+    Repeat,
+    Slot,
+    World,
+    _GraspTarget,
+    _HomeCheck,
+    _Raised,
+    compile_graph,
+)
 
 _IDENTITY = (0., 0., 0., 1., 0., 0., 0.)
 _HANDOFF_DISTANCE = .05  # m
@@ -66,7 +85,8 @@ class RefFuncPolicy(FuncPolicy):
     Only the bound pose/gripper leaves (not the whole observation) are retained in state. Fn and
     Check callbacks are pure batched functions and must be defined for all rows, even when their
     phase is inactive. Poses, offsets and motion limits use metres, radians and seconds. Reset
-    accepts a full observation batch, with a mask if only some rows start a new episode.
+    accepts a full observation batch. Grasp graphs also accept UniEnv's packed
+    observations when a mask selects only some rows.
     ``dt`` is in seconds (less than 2,147 s per step); ``t`` and ``settled`` count int32 microseconds.
     """
 
@@ -81,7 +101,9 @@ class RefFuncPolicy(FuncPolicy):
         self._leaves = dict(obs.required_leaves)
         phases = program.phases if isinstance(program, Graph) else program.graph.phases
         self._motion = any(isinstance(p, (MoveTo, Hold)) for p in phases)
-        self._codecs = (action if action is not None else ActionMap()).bind(action_space, n) if self._motion else ()
+        action = ActionMap() if action is None else action
+        self._codecs = action.bind(action_space, n) if self._motion else ()
+        separate = action.bind_grippers(action_space, n) if self._motion else ()
         names = tuple(arm for codec in self._codecs for arm in codec.arms)
         arms = {name: i for i, name in enumerate(names)}
         if len(arms) != len(names):
@@ -107,7 +129,13 @@ class RefFuncPolicy(FuncPolicy):
         self._rows = xp.arange(n, dtype=xp.default_index_dtype, device=device)
         self._slots = {name: i for i, name in enumerate(obs.slots)}
         self._slot_readers = tuple(self._bind_world(path) for path in obs.slots.values())
+        binding = self.program.graph.grasp_binding
+        self._grasp = None if binding is None else binding.bind(self, arms)
+        if self._grasp is not None:
+            retry = [isinstance(phase, Check) and phase.retry for phase in phases]
+            self._retry_phases = xp.asarray(retry + [False, False], dtype=xp.bool, device=device)
         self._targets, self._carries, self._checks = [], [], []
+        home_phases = {codec.path: [] for codec in self._codecs if codec.home}
         arm_ids, offsets = [], []
         for i, phase in enumerate(phases):
             arm = 0
@@ -129,33 +157,59 @@ class RefFuncPolicy(FuncPolicy):
             else:
                 self._targets.append(self._bind_target(target, arm) if target is not None else self._idle_target)
             if isinstance(phase, Check):
-                if not callable(phase.predicate):
+                check = phase.predicate
+                if isinstance(check, _HomeCheck):
+                    codec = next((c for c in self._codecs if check.arm in c.arms and c.home), None)
+                    if codec is None or codec.arms != (check.arm,):
+                        raise ValueError(f"Retry home needs a dedicated EEF controller with home_joint_speed for {check.arm!r}")
+                    home_phases[codec.path].append(i)
+                    arm = arms[check.arm]
+                    check = self._bind_home_check(check, codec.home)
+                elif self._grasp is not None:
+                    check = self._grasp.bind_check(check, observation_space)
+                if not callable(check):
                     raise TypeError(f"Expected a predicate for phase {phase.name!r}")
-                self._checks.append((i, phase.predicate))
+                self._checks.append((i, check))
             arm_ids.append(arm)
             offsets.append(self._pose_array(phase.offset if isinstance(phase, MoveTo) else _IDENTITY))
+        self._home_phases = {path: xp.asarray([i in indices for i in range(len(phases) + 2)], dtype=xp.bool, device=device)
+                             for path, indices in home_phases.items()}
         self._arm_table = xp.asarray(arm_ids + [0, 0], dtype=xp.default_index_dtype, device=device)
         self._offsets = xp.stack((*offsets, self._pose_array(_IDENTITY), self._pose_array(_IDENTITY)))
-        self._grip, self._output = [], []
+        self._grip, self._output, self._separate = [], [], []
+        grip_arms = set()
         start = arm_start = 0
+
+        def bind_grip(name, span, width, *, required):
+            if name not in arms or name in grip_arms:
+                raise ValueError(f"Unknown or duplicate gripper for {name!r}")
+            grip_arms.add(name)
+            path = _path(obs.gripper[name]) if name in obs.gripper else None
+            if (required and path is None) or (path is not None and _read(observation_space, path).shape != (n, width)):
+                raise ValueError(f"Expected {width} observed gripper positions for {name!r}")
+            self._grip.append((path, span, *self._bind_grip(name, width, phases)))
+
         for codec in self._codecs:
             end, arm_end = start + codec.grip, arm_start + len(codec.arms)
-            grip = slice(start, end)
-            self._output.append((codec, slice(arm_start, arm_end), grip))
+            span = slice(start, end)
+            self._output.append((codec, slice(arm_start, arm_end), span))
             start, arm_start = end, arm_end
-            if not codec.grip:
-                continue
-            name = codec.arms[0]
-            path = _path(obs.gripper[name]) if name in obs.gripper else None
-            if path is None or _read(observation_space, path).shape != (n, codec.grip):
-                raise ValueError(f"Expected {codec.grip} observed gripper positions for {name!r}")
-            self._grip.append((path, grip, *self._bind_grip(codec, phases)))
+            if codec.grip:
+                bind_grip(codec.arms[0], span, codec.grip, required=True)
+        for path, arm, dtype in separate:
+            span = slice(start, start + 1)
+            bind_grip(arm, span, 1, required=False)
+            self._separate.append((path, span, dtype))
+            start += 1
         for phase in phases:
-            if isinstance(phase, (MoveTo, Hold)) and phase.gripper is not None and not any(
-                    codec.grip and phase.arm in codec.arms for codec in self._codecs):
+            if isinstance(phase, (MoveTo, Hold)) and phase.gripper is not None and phase.arm not in grip_arms:
                 raise ValueError(f"No gripper action for {phase.arm!r}")
         self._repeat_ids, self._repeat = self._bind_repeats(phases)
-        if self._motion and {path for path, _ in _boxes(action_space)} != {c.path for c in self._codecs}:
+        separate_paths = {span.start: path for path, span, _ in self._separate}
+        self._repeat_grip = tuple((path, None if path is not None else self._repeat[separate_paths[span.start]])
+                                  for path, span, *_ in self._grip) if self._repeat and self._motion else ()
+        paths = {c.path for c in self._codecs} | {p for p, _, _ in separate}
+        if self._motion and {path for path, _ in _boxes(action_space)} != paths:
             raise ValueError("Motion programs must bind all action leaves (use Combined for independent actions)")
 
     @classmethod
@@ -189,18 +243,41 @@ class RefFuncPolicy(FuncPolicy):
         if isinstance(target, Obs):
             reader = self._bind_world(target.path)
             return lambda o, st: reader(xp, o)
+        if isinstance(target, _GraspTarget) and self._grasp is not None:
+            return self._grasp.target(target.setback)
+        if isinstance(target, _Raised):
+            read = self._bind_target(target.target, arm)
+            dz = xp.asarray((0., 0., target.dz, 0., 0., 0., 0.), dtype=self._dtype, device=self.device)
+            return lambda o, st: read(o, st) + dz
         if isinstance(target, Fn) and callable(target.fn):
             return lambda o, st: target.fn(xp, o, st)
         raise TypeError(f"Invalid pose target {target!r}")
 
-    def _bind_grip(self, codec, phases):
+    def _bind_home_check(self, check, home):
+        xp, device = self.backend, self.device
+        path = _path(check.path)
+        box = _read(self.observation_space, path)
+        layout = box.metadata.get("joint_slices", {})
+        if len(box.shape) != 2 or box.shape[0] != self.batch_size or any(
+                name not in layout or layout[name][1] != 1 or not 0 <= layout[name][0] < box.shape[1] for name in home):
+            raise ValueError("Retry home needs named scalar joint coordinates in joint_pos")
+        columns = xp.asarray([layout[name][0] for name in home], dtype=xp.default_index_dtype, device=device)
+        target = xp.asarray(tuple(home.values()), dtype=box.dtype, device=device)
+        tolerance = check.tolerance
+
+        def at_home(xp, obs, _):
+            return xp.all(xp.abs(_read(obs, path)[:, columns] - target) <= tolerance, axis=-1)
+
+        return at_home
+
+    def _bind_grip(self, arm, width, phases):
         xp = self.backend
         rows, active = [], []
         for phase in (*phases, None, None):
-            value = phase.gripper if isinstance(phase, (MoveTo, Hold)) and phase.arm in codec.arms else None
+            value = phase.gripper if isinstance(phase, (MoveTo, Hold)) and phase.arm == arm else None
             active.append(value is not None)
             value = xp.asarray(0 if value is None else value, dtype=self._dtype, device=self.device)
-            rows.append(xp.broadcast_to(value, (codec.grip,)))
+            rows.append(xp.broadcast_to(value, (width,)))
         return xp.stack(rows), xp.asarray(active, dtype=xp.bool, device=self.device)
 
     def _bind_repeats(self, phases):
@@ -245,7 +322,8 @@ class RefFuncPolicy(FuncPolicy):
     def _measure_grip(self, observation):
         xp = self.backend
         if self._grip:
-            return xp.concat([_read(observation, path) for path, *_ in self._grip], axis=-1)
+            return xp.concat([_read(observation, path) if path is not None else self._identity[:, :1]
+                              for path, *_ in self._grip], axis=-1)
         return xp.zeros((self.batch_size, 0), dtype=self._dtype, device=self.device)
 
     def _enter(self, observation, state, entering):
@@ -269,7 +347,7 @@ class RefFuncPolicy(FuncPolicy):
                 for _, part, table, active in self._grip]
         return {**state, "cmd": cmd, "carry": carry, "grip": xp.concat(grip, axis=-1) if grip else state["grip"]}
 
-    def initial(self, context, observation, *, seed=None):
+    def _initial_motion(self, observation):
         xp, n = self.backend, self.batch_size
         tcp, base = self._measure(observation)
         grip = self._measure_grip(observation)
@@ -281,12 +359,45 @@ class RefFuncPolicy(FuncPolicy):
                                              cmd=tcp, entry=tcp, grip=grip, carry=self._identity, slots=slots,
                                              timeout=phase < 0, repeat_id=phase), phase >= 0)
 
+    def initial(self, context, observation, *, seed=None):
+        fresh = self._initial_motion(observation)
+        if self._grasp is not None:
+            fresh = self._grasp.reset(fresh, observation)
+        return fresh
+
     def reset(self, state, context, observation, *, seed=None, mask=None):
-        fresh = self.initial(context, observation, seed=seed)
         if mask is None:
-            return fresh
-        mask = self.backend.asarray(mask, dtype=self.backend.bool, device=self.device)
-        return {k: _select(self.backend, mask, value, state[k]) for k, value in fresh.items()}
+            return self.initial(context, observation, seed=seed)
+        xp = self.backend
+        if self._grasp is None:
+            fresh = self._initial_motion(observation)
+            mask = xp.asarray(mask, dtype=xp.bool, device=self.device)
+            return {k: _select(xp, mask, value, state[k]) for k, value in fresh.items()}
+
+        # UniEnv supplies packed observations on a masked reset. Preserve the
+        # full-batch phase kernel by repeating a selected row into the unused
+        # positions; these are discarded below. Ranking sees just the packed rows.
+        device_mask = xp.asarray(mask, dtype=xp.bool, device=self.device)
+        if isinstance(mask, (list, tuple)) or NumpyComputeBackend.is_backendarray(mask):  # already on the host
+            host = NumpyComputeBackend
+            ids, = host.nonzero(host.asarray(mask, dtype=host.bool))
+            rows = xp.asarray(ids, dtype=xp.default_index_dtype, device=self.device)
+        else:
+            rows, = xp.nonzero(device_mask)
+        if rows.shape[0] == 0:
+            return state
+        if self._grasp.obj(xp, observation).shape[0] != self.batch_size:
+            packed_id = xp.maximum(xp.cumulative_sum(xp.astype(device_mask, xp.default_index_dtype)) - 1, 0)
+
+            def expand(tree):
+                if isinstance(tree, Mapping):
+                    return {key: expand(value) for key, value in tree.items()}
+                return xp.take(tree, packed_id, axis=0) if xp.is_backendarray(tree) and tree.ndim else tree
+
+            observation = expand(observation)
+        fresh = self._initial_motion(observation)
+        merged = {k: _select(xp, device_mask, value, state[k]) for k, value in fresh.items()}
+        return self._grasp.reset(merged, observation, previous=state, mask=device_mask, rows=rows)
 
     def _target_pose(self, observation, state):
         xp, p = self.backend, state["phase"]
@@ -330,9 +441,20 @@ class RefFuncPolicy(FuncPolicy):
             move_ok = (kind == MOVE) & within & (settled >= table["settle"][p])
             active = (kind == MOVE)[:, None] & (arm[:, None] == self._arm_columns)
             cmd = xp.where(active[..., None], lead[:, None], cmd)
+            for phases in self._home_phases.values():
+                # Rebase the next Cartesian command to the measured home TCP,
+                # not a stale pregrasp command from before the joint move.
+                homing = phases[p][:, None] & (arm[:, None] == self._arm_columns)
+                cmd = xp.where(homing[..., None], tcp, cmd)
             if self._repeat:
                 cmd = _select(xp, kind == REPEAT, tcp, cmd)
-                grip = _select(xp, kind == REPEAT, self._measure_grip(obs), grip)
+                if self._repeat_grip:
+                    # Measured grips can rebase from a raw action. Without a
+                    # measurement, retain the separate normalized command.
+                    raw_idx = self._repeat_ids[p]
+                    repeated = xp.concat([_read(obs, path) if path is not None else raw[raw_idx, row]
+                                          for path, raw in self._repeat_grip], axis=-1)
+                    grip = _select(xp, kind == REPEAT, repeated, grip)
         current = {**state, "tcp": tcp, "base": base, "cmd": cmd, "t": t, "settled": settled, "grip": grip}
         duration = table["duration"][p]
         ok = move_ok | ((duration != _NO_DEADLINE) & (t >= duration))
@@ -341,6 +463,9 @@ class RefFuncPolicy(FuncPolicy):
         timeout = table["timeout"][p]
         expired = (timeout != _NO_DEADLINE) & (t >= timeout) & ~ok
         next_p = xp.where(ok, table["ok"][p], xp.where(expired, table["fail"][p], p))
+        if self._grasp is not None:
+            current, exhausted = self._grasp.advance(current, obs, expired & self._retry_phases[p])
+            next_p = xp.where(exhausted, program.failure, next_p)
         entering = ok | expired  # explicit self-edges restart dwell, timer and entry capture
         return self._enter(obs, {**current, "phase": next_p, "entry": _select(xp, entering, tcp, state["entry"]),
                                  "t": xp.where(entering, 0, xp.where(p < program.success, t, state["t"])),
@@ -361,18 +486,30 @@ class RefFuncPolicy(FuncPolicy):
         for codec, arms, grip in self._output:
             cmd, tcp, base = (state[k][:, arms] for k in ("cmd", "tcp", "base"))
             value = codec.encode(xp, cmd, tcp, base, state["grip"][:, grip])
+            if codec.home:
+                home = self._home_phases[codec.path][state["phase"]]
+                value = xp.concat((value, xp.astype(home[:, None], value.dtype, copy=False)), axis=-1)
             if self._repeat:
                 p = state["phase"]
                 raw = self._repeat[codec.path][self._repeat_ids[p], self._rows]
                 value = _select(xp, self.program.tables["kind"][p] == REPEAT, raw, value)
             leaves[codec.path] = value
+        for path, span, dtype in self._separate:
+            value = xp.astype(state["grip"][:, span], dtype, copy=False)
+            if self._repeat:
+                p = state["phase"]
+                raw = self._repeat[path][self._repeat_ids[p], self._rows]
+                value = _select(xp, self.program.tables["kind"][p] == REPEAT, raw, value)
+            leaves[path] = value
         return state, _tree(leaves)
 
     def status(self, state):
         phase = state["phase"]
-        return dict(phase=phase, success=phase == self.program.success, failure=phase == self.program.failure,
-                    timeout=state["timeout"])
-
+        result = dict(phase=phase, success=phase == self.program.success, failure=phase == self.program.failure,
+                      timeout=state["timeout"])
+        if self._grasp is not None:
+            result.update(retry=state["retry"], candidate=state["candidate"])
+        return result
 
     def _frames(self, state, observation):
         if self._motion:
@@ -382,6 +519,8 @@ class RefFuncPolicy(FuncPolicy):
             for _, arms, _ in self._output:
                 for i in range(arms.start, arms.stop):
                     yield state["cmd"][:, i], None, .6
+            if self._grasp is not None:
+                yield self._grasp.pose(observation, state), state["candidate"] >= 0, .8
 
 
 def _action_leaves(action, path=()):

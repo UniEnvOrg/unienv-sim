@@ -1,6 +1,7 @@
 """Reach and object relocation tasks with recorded world-frame targets."""
 from math import isfinite, pi
 
+from unienv_interface.space import DictSpace
 from unienv_sim.plugins import resolve_component
 from unienv_sim.scene import Dist
 from unienv_sim.state import fields as f
@@ -99,19 +100,20 @@ class ObjectRelocateTask(_PoseTask):
 
     def __init__(self, world, robot: EmbodimentHandle, object: str, goal: Region | Dist,
                  place_tol=.03, require_release=True, *, name="task", side=None,
-                 linear_tol=.02, angular_tol=.1, min_force=.1, grasp_bonus=.05, **episode):
+                 linear_tol=.02, angular_tol=.1, min_force=.1, grasp_bonus=.05, observe_contact=False, **episode):
         super().__init__(world, name, "goal", goal, **episode)
         _positive(place_tol=place_tol, linear_tol=linear_tol, angular_tol=angular_tol, min_force=min_force)
         if not isfinite(grasp_bonus) or grasp_bonus < 0:
             raise ValueError("grasp_bonus must be finite and nonnegative")
-        if type(require_release) is not bool:
-            raise TypeError("require_release must be boolean")
+        if type(require_release) is not bool or type(observe_contact) is not bool:
+            raise TypeError("require_release and observe_contact must be boolean")
         side = _eef(world, robot, side)
         eef = robot.embodiment.eefs[side]
         pads = eef.gripper.pads if eef.gripper else tuple(eef.hand.pads.values()) if eef.hand else ()
         if not pads:
             raise ValueError("ObjectRelocateTask needs an EEF with contact pads")
         self._object, self._require_release = object, require_release
+        self._observe_contact = observe_contact
         self._place_tol, self._linear_tol, self._angular_tol = place_tol, linear_tol, angular_tol
         self._min_force, self._grasp_bonus = min_force, grasp_bonus
         # Declare native sensors before scene freeze, but keep the raw contact
@@ -125,7 +127,18 @@ class ObjectRelocateTask(_PoseTask):
 
     def after_reload(self, *, priority=0, mask=None):
         self._contact.after_reload(priority=self._contact_priority, mask=mask)
+        rebuild = mask is None or self._steps is None
         super().after_reload(priority=priority, mask=mask)
+        if rebuild and self._observe_contact:
+            spaces = {key: self.observation_space[key] for key in self.observation_space.keys()}
+            spaces["pad_force"] = self._contact.observation_space["net_force"]
+            self.observation_space = DictSpace(self.backend, spaces, device=self.device)
+
+    def get_observation(self):
+        output = super().get_observation()
+        if self._observe_contact:
+            output["pad_force"] = self._contact.get_observation()["net_force"]
+        return output
 
     def evaluate(self, state):
         xp = self.backend

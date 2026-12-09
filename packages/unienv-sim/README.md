@@ -161,6 +161,18 @@ If `joints` is omitted, the controller uses the position-actuated ancestors of
 the links, excluding the gripper joints. It commands the actuators in canonical
 actuator order and intersects position control ranges with joint limits.
 
+For explicit joint-space recovery, set `home_joint_speed` to a positive speed
+in rad/s (revolute) or m/s (prismatic). This adds one last scalar, `joint_home`,
+after any gripper targets. A value of `0` leaves the normal pose command in
+control; a value of `1` commands the authored `home` keyframe's arm joints
+(or the reference coordinate for each missing joint). `home_joints` in the
+action metadata names the clamped targets. The joint command starts from the
+last commanded joint target and obeys both speed limits. Gripper targets are
+unchanged. Pose diagnostics are zero on home-command rows; observe joint
+positions to check arrival. This is not a collision-free planner: retreat to
+clearance before invoking it. Existing action layouts are unchanged unless
+the option is enabled.
+
 The default selects a native node if registered. `solver="portable"` forces
 portable IK; `solver="native"` fails if there is no override. A `Solver`
 instance can also be passed. The portable solver uses PyRoki (install the `ik`

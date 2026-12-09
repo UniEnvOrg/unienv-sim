@@ -5,14 +5,44 @@ from dataclasses import replace
 
 import numpy as np
 import pytest
-
-from unienv_sim import Pose, SceneSpec, make_env, make_world
-from unienv_sim.conformance.controllers import errors
+from unienv_sim import Asset, Pose, SceneSpec, make_env, make_world
+from unienv_sim.assets import Frame
+from unienv_sim.conformance.controllers import contract_arm, errors
 from unienv_sim.conformance.scenes import host, initialize
-from unienv_sim.controllers import NumpyDampedLeastSquaresIK
+from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
+from unienv_sim.plugins import BackendSpec, registry
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields
-from unienv_sim_collection.embodiments import Embodiment, assemble
+from unienv_sim_collection.embodiments import (
+    ArmControl,
+    Embodiment,
+    EmbodimentHandle,
+    assemble,
+)
+
+
+def test_nodes_does_not_forward_home_keyword_to_legacy_override(monkeypatch):
+    class LegacyController(EEFPoseController):
+        def __init__(self, world, name, entity, links, joints, *, mode, frame, rotation, solver, max_joint_speed):
+            assert solver == "native"
+            super().__init__(world, name, entity, links, joints, mode=mode, frame=frame, rotation=rotation,
+                             solver=NumpyDampedLeastSquaresIK(), max_joint_speed=max_joint_speed)
+
+    reference = registry.get_backend("reference")
+    spec = BackendSpec("legacy-eef", reference.contracts,
+                       physics=replace(reference.physics, overrides={"EEFPoseController": "local:LegacyController"}))
+    monkeypatch.setitem(registry._RUNTIME, spec.name, spec)
+    arm = Asset(replace(contract_arm(), frames=(Frame("tool", "tcp", Pose()),)))
+    embodiment = Embodiment("arm", arm, {"arm": ArmControl(tuple(f"q{i}" for i in range(6)))}, {}, {"arm": "tool"})
+    with closing(make_world(SceneSpec(.02), physics=spec.name)) as world:
+        monkeypatch.setattr(registry, "load_symbol", lambda _: LegacyController)
+        handle = EmbodimentHandle("arm", embodiment, world)
+        default, = handle.nodes(observe=())
+        assert type(default) is LegacyController
+        assert default.home_joint_speed is None
+        # Only explicit opt-in forwards the new keyword.
+        opted_in, = handle.nodes(observe=(), solver="portable", home_joint_speed=1.6)
+        assert opted_in.home_joint_speed == 1.6
 
 
 @pytest.mark.b7

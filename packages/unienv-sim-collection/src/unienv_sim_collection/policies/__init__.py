@@ -14,6 +14,7 @@ from .grasp_providers import (
 )
 from .move_object import move_object
 from .obs import ActionMap, ObsMap, PoseObservation
+from .pick_place import grasp, pick_place
 from .program import (
                       FAILURE,
                       SUCCESS,
@@ -62,7 +63,9 @@ __all__ = [
                       "World",
                       "compile_graph",
                       "goto",
+                      "grasp",
                       "move_object",
+                      "pick_place",
                       "rank_grasps",
                       "repeat",
                       "tabletop_cost",

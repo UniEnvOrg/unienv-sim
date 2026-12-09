@@ -18,11 +18,21 @@ solver actually used is recorded in the action metadata.
 
 from __future__ import annotations
 
-from unienv_sim.assets.ir import Frame, SCALAR_JOINT_TYPES
-
-from typing import Any, Literal, Mapping, Optional, Protocol, Sequence, Union, runtime_checkable
+from math import isfinite
+from typing import (
+    Any,
+    Literal,
+    Mapping,
+    Optional,
+    Protocol,
+    Sequence,
+    Union,
+    runtime_checkable,
+)
 
 from unienv_interface.space.space_utils.metadata_utils import action_metadata, metadata
+
+from unienv_sim.assets.ir import SCALAR_JOINT_TYPES, Frame
 
 from ..nodes._target_rate import bind_max_joint_speed, limit_target
 from ..nodes.generic import GenericNode
@@ -30,8 +40,8 @@ from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
 from ..state.layout import joint_slices, joint_units
 from ..world.sim_world import SimWorld
-from .ik_model import link_paths, position_limits
 from .ik import PortableIK
+from .ik_model import link_paths, position_limits
 
 
 @runtime_checkable
@@ -69,6 +79,11 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
 
     ``max_joint_speed`` optionally caps the change from the last commanded joint target per
     control step, in rad/s or m/s. A map caps only the named arm or gripper joints.
+
+    ``home_joint_speed`` opts into a trailing ``joint_home`` action lane. Values
+    >= 0.5 command the authored home joints (or reference coordinates if no
+    home keyframe exists) rather than the pose, limited to this speed in rad/s
+    or m/s and by any ordinary joint rate cap. Grip targets are unaffected.
     """
 
     _override_kind = "EEFPoseController"
@@ -82,7 +97,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
                  rotation: Literal["quat_wxyz", "axis_angle"] = "axis_angle",
                  solver: Union[Literal["native", "portable"], Solver, None] = None,
                  gripper_joints: Optional[Sequence[str]] = None,
-                 max_joint_speed: float | Mapping[str, float] | None = None):
+                 max_joint_speed: float | Mapping[str, float] | None = None,
+                 home_joint_speed: float | None = None):
         """``solver=None``: native where the backend has a built-in controller, otherwise portable."""
         super().__init__(world, name)
         if (mode not in {"absolute", "delta"} or frame not in {"base", "world"}
@@ -103,6 +119,9 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         self.mode, self.frame, self.rotation = mode, frame, rotation
         self.control_timestep = world.scene.control_dt
         self.max_joint_speed = max_joint_speed
+        if home_joint_speed is not None and (not isfinite(home_joint_speed) or home_joint_speed <= 0):
+            raise ValueError("home_joint_speed must be finite and positive")
+        self.home_joint_speed = home_joint_speed
         self._action = self._info = None
 
     def _index(self, values):
@@ -157,12 +176,21 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         names = [f"{link}.{key}" for link in target_names for key in ("x", "y", "z", *rotation_names)]
         pose_units = ["m"] * 3 + ["1" if self.rotation == "quat_wxyz" else "rad"] * len(rotation_names)
         gripper_units = [joint_units(by_name[j].type)[0][0] for j in gripper]
-        self.action_space = self._box((self._pose_size + len(gripper),), dtype, meta=action_metadata(
+        home_meta = {}
+        if self.home_joint_speed is not None:
+            keyframe = ir.keyframes.get("home", {})
+            home = {joint: min(limits[joint].upper, max(limits[joint].lower,
+                                                       keyframe.get(joint, by_name[joint].default_position)))
+                    for joint in arm}
+            self._home = self._array(list(home.values()), dtype)
+            home_meta = {"home_joints": home, "home_joint_speed": self.home_joint_speed}
+        self.action_space = self._box((self._pose_size + len(gripper) + bool(home_meta),), dtype, meta=action_metadata(
             control="eef_pose", mode=self.mode, frame=self.frame, rotation=self.rotation,
-            names=names + list(gripper), units=pose_units * len(self.links) + gripper_units,
+            names=names + list(gripper) + (["joint_home"] if home_meta else []),
+            units=pose_units * len(self.links) + gripper_units + (["1"] if home_meta else []),
             solver=getattr(self.solver, "name", type(self.solver).__name__), links=target_names,
             joint_names=list(arm), gripper_joints=list(gripper), gripper_mode="absolute" if gripper else None,
-            max_joint_speed=speed_metadata))
+            max_joint_speed=speed_metadata, **home_meta))
         saved = self.world._controller_state
         if not saved.registered(self.entity, self.name):
             space = self._box((len(arm),), dtype, meta=metadata(
@@ -254,7 +282,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
         else:
             target = self._target(action, state)
             q_init = current[:, :width]
-            grip = xp.clip(action[:, self._pose_size:], self._lo[width:], self._hi[width:])
+            grip = xp.clip(action[:, self._pose_size:self._pose_size + len(self.gripper_joints)],
+                           self._lo[width:], self._hi[width:])
             saved = self.world._controller_state
             if getattr(self.solver, "uses_joint_context", False):
                 fixed = xp.concat((q, grip), axis=-1)[:, self._grip_replace_ids] if self.gripper_joints else q
@@ -269,6 +298,12 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             solved = self._array(solved, self._dtype)
             if solved.shape != q_init.shape:
                 raise ValueError(f"IK solver must return joint positions with shape {q_init.shape}")
+            if self.home_joint_speed is not None:
+                home_active = action[:, -1:] >= .5
+                previous = saved.read(self.entity, self.name)
+                rate = self.home_joint_speed * dt
+                home_target = previous + xp.clip(self._home - previous, -rate, rate)
+                solved = xp.where(home_active, home_target, solved)
             values = xp.clip(xp.concat((solved, grip), axis=-1), self._lo, self._hi)
         commands = values[:, self._target_ids]
         if self._max_change is not None:
@@ -283,6 +318,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             error = relative_pose(target, compose_pose(pose, self._offsets, xp), xp)
             pos = xp.sqrt(xp.sum(error[..., :3] ** 2, axis=-1))
             rot = 2 * xp.arctan2(xp.sqrt(xp.sum(error[..., 4:] ** 2, axis=-1)), xp.abs(error[..., 3]))
+            if self.home_joint_speed is not None:
+                pos, rot = xp.where(home_active, 0., pos), xp.where(home_active, 0., rot)
             self._info = self._errors(pos, rot)
         self.world.set_actuator_targets(self.entity, "position", commands, self._actuator_ids)
         self.world._controller_state.write(self.entity, self.name, values[:, :width])

@@ -49,7 +49,16 @@ def rank_grasps(xp, table, asset_idx, obj_pose, tcp_pose, *, k=4, filter=None, c
         raise ValueError("k must be a positive integer")
     if temperature is not None and (not isfinite(temperature) or temperature < 0 or (temperature > 0 and rng is None)):
         raise ValueError("temperature must be nonnegative; positive temperature requires an RNG")
+    return _rank(xp, table, asset_idx, obj_pose, tcp_pose, k=k, filter=filter, cost=cost,
+                 reach=reach, temperature=temperature, rng=rng)
+
+
+def _rank(xp, table, asset_idx, obj_pose, tcp_pose, *, k, filter=None, cost=None,
+          reach=None, temperature=None, rng=None, exclude=None):
     view = world_grasps(xp, table, asset_idx, obj_pose)
+    if exclude is not None:
+        # Preference filters need to see which candidates are still eligible.
+        view = view._replace(valid=view.valid & ~exclude)
     valid = view.valid if filter is None else view.valid & filter(xp, view)
     if reach is None:
         pos, rot = pose_error(xp, tcp_pose[:, None, :], view.tcp)
@@ -73,13 +82,27 @@ def rank_grasps(xp, table, asset_idx, obj_pose, tcp_pose, *, k=4, filter=None, c
     return indices
 
 
+
+class _RowScorer:
+    """Keep a normal two-argument scorer, with a packed-row route for graphs."""
+
+    def __init__(self, score, values):
+        self.score, self.values = score, values
+
+    def __call__(self, xp, view):
+        return self.score(xp, view, self.values)
+
+    def for_rows(self, xp, view, rows):
+        values = self.values
+        return self.score(xp, view, values[rows] if getattr(values, "ndim", 0) else values)
+
 def tabletop_filter(gripper, *, table_z=None, min_table_clearance=0., prefer_top_down=False):
     """Prefer clear/top-down grasps, then top-down, then all, per row.
 
     Clearance includes the lowest corner of each open finger and its depth,
     not just the fingertip TCP. ``table_z`` is a scalar or packed [N] heights.
     """
-    def choose(xp, view):
+    def choose(xp, view, row_height):
         a, o = view.candidates.approach, view.candidates.opening
         z = a / xp.clip(norm(xp, a), min=1e-12)[..., None]
         y = o - xp.sum(o*z, axis=-1, keepdims=True)*z
@@ -88,15 +111,15 @@ def tabletop_filter(gripper, *, table_z=None, min_table_clearance=0., prefer_top
         if prefer_top_down:
             down = (z[..., 2] <= -.5) & valid
             valid = xp.where(xp.any(down, axis=-1, keepdims=True), down, valid)
-        if table_z is None:
+        if row_height is None:
             return valid
         lateral = cross(z, y, xp)
         drop = ((gripper.width*.5 + gripper.finger_thickness)*xp.abs(y[..., 2]) +
                 gripper.finger_width*.5*xp.abs(lateral[..., 2]) + xp.clip(gripper.depth*z[..., 2], min=0.))
-        height = table_z[:, None] if getattr(table_z, "ndim", 0) else table_z
+        height = row_height[:, None] if getattr(row_height, "ndim", 0) else row_height
         clear = valid & (view.candidates.position[..., 2] - drop >= height + min_table_clearance)
         return xp.where(xp.any(clear, axis=-1, keepdims=True), clear, valid)
-    return choose
+    return _RowScorer(choose, table_z)
 
 
 def tabletop_cost(aabb, *, min_contact_depth=.02, centering_scale=.05):
@@ -107,10 +130,10 @@ def tabletop_cost(aabb, *, min_contact_depth=.02, centering_scale=.05):
     if not all(isfinite(v) and v > 0 for v in (min_contact_depth, centering_scale)):
         raise ValueError("tabletop contact depth and centering scale must be positive")
 
-    def cost(xp, view):
+    def cost(xp, view, bounds):
         approach = view.candidates.approach
         contact = view.candidates.position - CONTACT_INSET * approach
-        shallow = xp.clip(1. - (aabb[:, 1:2, 2] - contact[..., 2])/min_contact_depth, 0., 1.)
-        center = ((aabb[:, :1] + aabb[:, 1:2])*.5)[..., :2]
+        shallow = xp.clip(1. - (bounds[:, 1:2, 2] - contact[..., 2])/min_contact_depth, 0., 1.)
+        center = ((bounds[:, :1] + bounds[:, 1:2])*.5)[..., :2]
         return 1. + approach[..., 2] + shallow + norm(xp, contact[..., :2] - center)/centering_scale
-    return cost
+    return _RowScorer(cost, aabb)

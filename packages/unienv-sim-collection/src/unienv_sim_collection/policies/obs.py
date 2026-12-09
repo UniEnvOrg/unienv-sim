@@ -95,10 +95,25 @@ class ActionMap:
     ``{(): ('arm',)}`` is the default for a single EEF Box. Controller leaves may be nested
     paths. An integrated gripper uses the first arm name for its observed joint positions;
     pose phases can set all those absolute targets to one value or pass one per joint.
+    A separate, normalized gripper action uses ``grippers={path: arm}`` and does
+    not require an observation unless the program must hold an initial command.
     Repeat-only programs need no motion bindings.
     """
 
     controllers: Mapping[Path, tuple[str, ...]] = field(default_factory=lambda: {(): ("arm",)})
+    grippers: Mapping[Path, str] = field(default_factory=dict)
+
+    def bind_grippers(self, action_space, n):
+        outputs = []
+        for path, arm in self.grippers.items():
+            path = _path(path)
+            box = _read(action_space, path)
+            if (not isinstance(box, BoxSpace) or box.shape != (n, 1)
+                    or box.metadata.get("control") != "gripper" or box.metadata.get("mode") != "absolute"
+                    or box.metadata.get("normalized") is not True):
+                raise ValueError(f"Expected one normalized gripper action at {path!r}")
+            outputs.append((path, arm, box.dtype))
+        return tuple(outputs)
 
     def bind(self, action_space, n):
         codecs = []
@@ -114,11 +129,12 @@ class ActionMap:
             width = 7 if rotation == "quat_wxyz" else 6
             grip = len(meta.get("gripper_joints") or ())
             links = meta.get("links")
+            home = meta.get("home_joints")
             if (not names or (links is not None and len(links) != len(names))
-                    or box.shape != (n, len(names) * width + grip)
+                    or box.shape != (n, len(names) * width + grip + bool(home))
                     or (grip and meta.get("gripper_mode") != "absolute")):
                 raise ValueError(f"Controller layout at {path!r} does not match arms {names!r}")
-            codecs.append(_Codec(path, names, mode, frame, rotation, grip, box.dtype))
+            codecs.append(_Codec(path, names, mode, frame, rotation, grip, home, box.dtype))
         return tuple(codecs)
 
 
@@ -130,6 +146,7 @@ class _Codec:
     frame: str
     rotation: str
     grip: int
+    home: Mapping | None
     dtype: object
 
     def encode(self, xp, cmd, tcp, base, grip):

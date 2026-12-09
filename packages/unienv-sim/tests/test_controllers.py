@@ -3,12 +3,28 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-
 from unienv_sim import Asset, Pose, RobotSpec, SceneSpec, make_env, make_world
 from unienv_sim._reference.backend import MemoryAsset
-from unienv_sim.assets import Actuator, AssetIR, Frame, Joint, JointCoupling, JointLimits, Link
-from unienv_sim.conformance.controllers import check_controller_contract, contract_arm, track_reference_trajectories
-from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK, PortableIK, PyRokiIK
+from unienv_sim.assets import (
+    Actuator,
+    AssetIR,
+    Frame,
+    Joint,
+    JointCoupling,
+    JointLimits,
+    Link,
+)
+from unienv_sim.conformance.controllers import (
+    check_controller_contract,
+    contract_arm,
+    track_reference_trajectories,
+)
+from unienv_sim.controllers import (
+    EEFPoseController,
+    NumpyDampedLeastSquaresIK,
+    PortableIK,
+    PyRokiIK,
+)
 from unienv_sim.state import fields as f
 from unienv_sim.state.compat import check_compatible, select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
@@ -40,6 +56,41 @@ def test_eef_speed_caps_position_commands_not_measured_joints():
         assert np.all(np.abs(delta) <= .4 * scene.control_dt)
         np.testing.assert_allclose(delta, [[.008, .008, .008], [-.008, -.008, -.008]], atol=1e-7)
         assert ctrl.get_info()["unreachable"].all()
+
+
+def test_eef_home_lane_rate_and_mixed_rows():
+    class FixedIK:
+        def setup(self, ir, links, joints):
+            pass
+
+        def solve(self, target_poses, q_init, mask=None, **kwargs):
+            return np.full_like(q_init, .8)
+
+    ir = replace(_branches(), keyframes={"home": {"left": -.2}})
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(ir), initial_joint_positions={"left": .5})])
+    world = make_world(scene, physics="reference", num_envs=2)
+    ctrl = EEFPoseController(world, "pick", "arm", "left_tcp", joints=("left",), gripper_joints=("finger",),
+                             solver=FixedIK(), home_joint_speed=1.5)
+    with make_env(world, [ctrl]) as env:
+        env.reset()
+        assert ctrl.action_space.shape == (2, 8)
+        assert ctrl.action_space.metadata["names"][-1] == "joint_home"
+        assert dict(ctrl.action_space.metadata["home_joints"]) == {"left": -.2}
+        action = np.zeros((2, 8), dtype=np.float32)
+        action[:, -2] = [.05, .06]
+        action[0, -1] = 1.
+        for step in range(26):
+            ctrl.set_next_action(action)
+            ctrl.pre_environment_step(scene.control_dt)
+            position = world.state()["arm"][f.ACTUATOR_TARGET_POS]
+            # No physics step: even with measured q held at .5, the rate cap
+            # progresses from the previous command and stops at the keyframe.
+            np.testing.assert_allclose(position[:, [0, 2]], [[.05, max(-.2, .5 - (step + 1) * .03)], [.06, .8]],
+                                       atol=1e-6)
+            np.testing.assert_array_equal(ctrl.get_info()["unreachable"], [False, True])
+        ctrl.set_next_action(np.zeros_like(action))
+        ctrl.pre_environment_step(scene.control_dt)
+        np.testing.assert_allclose(world.state()["arm"][f.ACTUATOR_TARGET_POS][:, 2], .8)
 
 
 def test_controller_contract_on_reference():
@@ -127,8 +178,7 @@ def test_multilink_gripper_and_l1_state_roundtrip_with_mask():
 
 
 def test_native_override_dispatch_through_registry(monkeypatch):
-    from unienv_sim.plugins import BackendSpec
-    from unienv_sim.plugins import registry
+    from unienv_sim.plugins import BackendSpec, registry
 
     class Native(EEFPoseController):
         def __init__(self, *args, solver, **kwargs):

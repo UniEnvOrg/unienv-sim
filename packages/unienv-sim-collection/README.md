@@ -17,8 +17,9 @@ for _ in range(250):  # or use the task's rollout horizon
     policy.observe_transition(action, obs, .02)  # pass the environment's actual control interval
 ```
 
-Use `RefFuncPolicy.from_env` for explicit, JIT-compatible state. A policy needs full batches even
-on a masked reset. `Graph.then` chains successful exits; `via=` rewires one phase, and `embed()`
+Use `RefFuncPolicy.from_env` for explicit, JIT-compatible state. Supply full batches on masked
+reset unless the graph supports packed reset observations (see grasp below). `Graph.then` chains
+successful exits; `via=` rewires one phase, and `embed()`
 namespaces reusable graphs. `Fn` and `Check` read observations and state, and must be pure and defined
 on the full batch (even inactive rows). `Carry` stores the grasp transform at entry and follows a
 world pose, observation, callback, or reset-initialized slot for the destination. Pose commands
@@ -563,6 +564,44 @@ rows. It returns ordered object-local candidate indices (`-1` for empty or unava
 `world_grasps` projects candidates at the object's current pose; `ReachScorer` adds bounded
 batched IK from the recorded base pose and joint positions. Ranking does not call the simulator,
 regenerate candidates, or transfer values to the host.
+
+### Grasp and pick-place reference graphs
+
+Use `grasp(object_pose_path, table, gripper=profile, pad_force=pad_force_path, …)`
+for a standalone grasp, or `pick_place(…, goal=Obs(goal_path), grasp_options={…})`
+for lift, transfer, lower, release and retreat. Bind each graph with `RefPolicy.from_env`
+and an `ActionMap` for the EEF and normalized gripper actions. With
+`ObjectRelocateTask(..., observe_contact=True)`, `('task', 'pad_force')` gives the
+forces on the pads **from the target object**, and `('task', 'goal')` gives the
+sampled world pose. Use the task's `info['success']` to measure placement; the
+policy's `status()['success']` only reports that the graph finished.
+
+Reset ranks only selected rows, including when `Env.reset(mask=...)` returns
+packed observations. Provide `asset_choice` for a table indexing an object slot,
+and optionally `reach=ReachScorer.from_embodiment(...)` and `joint_pos` when
+ranking should reject poses outside the arm's reach. Pregrasp, approach and close
+from object-local candidates track the object's live pose. On a failed grasp
+check, the default advances the saved rank on device. Use `retry_home=True`
+(in `grasp_options` for `pick_place`) to reopen, retreat upward by the
+pregrasp distance, and unwind the arm to its authored home joints before the
+next ranked pregrasp. Bind the arm with `robot.nodes(..., home_joint_speed=…)`
+and expose the named, canonical `joint_pos` observation. The recovery phase
+waits for the measured arm joints to reach home, not just the TCP pose. The
+nominal path does not visit the waypoint; the retry adds no IK ranking or host
+synchronization. `rerank_on_retry=True`
+can reconsider the pose while excluding attempted candidates; its eager `any()`
+gate synchronizes on **every** CUDA control step when enabled, even without a
+retry. `visualize_action` additionally draws the selected grasp's axes on the
+explicit debug overlay.
+
+For the FR3 acceptance fixture, set `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` for
+Franka Hand and stage the public Menagerie FR3 × Robotiq as above for
+`UNIENV_SIM_E2_STAGED_LIBRARY`. Run
+`tests/test_pick_place.py --collection-backend=<name>`. The
+[collection matrix](../../docs/backends/data/collection-matrix.json) reports
+nominal placement and both induced misses separately, with the same physical
+recovery gate for seeds 0 and 1 on every backend. Measurements on the
+retired local Robotiq are historical evidence, not results for the public asset.
 
 ## Rigid keypoint tracking
 
