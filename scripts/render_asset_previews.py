@@ -30,7 +30,8 @@ but a change to any existing file stops the export (except a re-render at a high
 the published digest, or a one-time correction listed in ``CORRECTIONS``), as does a Hub index that
 cannot be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
-staged ones from ``UNIENV_SIM_ASSETS_LOCAL``. A staged composite whose parts are
+staged ones from ``UNIENV_SIM_ASSETS_LOCAL`` (with parity rows from their release stage sidecars,
+``--stages`` or ``UNIENV_SIM_ASSETS_STAGES``, when package.json has none). A staged composite whose parts are
 Hub refs pinned by digest is listed when those parts are staged with exactly those
 digests; it renders once the resolver can load the parts (published, or in its store).
 
@@ -1114,7 +1115,23 @@ def _frame_note(record: Path) -> str:
         return ""
 
 
-def _card(package, sidecar, packages, store, files):
+def _staged(stages, meta, own) -> dict:
+    """The release-stage sidecar of exactly this staged tree (same id, version and digest), else {}."""
+    return (stages or {}).get((meta["id"], meta["version"], f"sha256:{own}"), {}) if own else {}
+
+
+def _stage_sidecars(roots) -> dict:
+    """{(id, version, digest): sidecar} for release stage dirs (``<stage>/<id>/<version>/sidecar.json``). Release
+    staging moves a package's parity rows from package.json into its sidecar, so a staged tree shows them from here."""
+    found = {}
+    for root in filter(None, roots):
+        for path in sorted(Path(root).expanduser().rglob("sidecar.json")):
+            sidecar = json.loads(path.read_text(encoding="utf-8"))
+            found.setdefault((sidecar.get("id"), sidecar.get("version"), sidecar.get("digest")), sidecar)
+    return found
+
+
+def _card(package, sidecar, packages, store, files, stages=None):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
     published = sidecar is not None
@@ -1162,7 +1179,8 @@ def _card(package, sidecar, packages, store, files):
             source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
     parity = {backend: {f: str(row[f]) for f in PARITY_FIELDS
                         if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)}
-              for backend, row in (meta.get("parity") or {}).items() if isinstance(row, dict)}
+              for backend, row in (meta.get("parity") or _staged(stages, meta, own).get("parity") or {}).items()
+              if isinstance(row, dict)}
     return {
         "id": pid, "version": meta["version"], "kind": meta.get("kind", ""), "title": title,
         "subtitle": next((a for a in reversed(short) if title.lower() in a.lower()), short[-1] if short else ""),
@@ -1292,7 +1310,7 @@ def _epoch_bump(record, entry, route, card, published) -> bool:
 
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
-                dry_run: bool = False, exclude=(), hold=()) -> dict:
+                dry_run: bool = False, exclude=(), hold=(), stage_roots=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -1315,7 +1333,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         if pid not in latest or rank > latest[pid][0]:
             latest[pid] = (rank, entry)
     files = {}
-    cards = [_card(package, sidecar, packages, store, files)
+    stages = _stage_sidecars(stage_roots)
+    cards = [_card(package, sidecar, packages, store, files, stages)
              for _, (package, sidecar) in sorted(latest.values(), key=lambda item: item[1][0].metadata["id"])]
     for card in cards:  # held: listed, but no media uploaded or shown yet
         if any(fnmatch(card["id"], pattern) for pattern in hold):
@@ -1434,12 +1453,16 @@ def main(argv=None):
     parser.add_argument("--hold", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: list matching packages without media for now (repeatable)")
     parser.add_argument("--published", help="A4 repos (dir://PATH, os.pathsep-separated; default: $UNIENV_SIM_ASSETS_PUBLISHED)")
+    parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
+                                         "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
     store = store_root(args.store)
     if args.export_docs:
         value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")
         roots = [p for p in re.split(rf"{re.escape(os.pathsep)}(?!//)", value) if p]  # keeps dir://
-        print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold), indent=1), flush=True)
+        stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
+        print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
+                                     stage_roots=stage_roots), indent=1), flush=True)
         return 0
     if args.renderer is None:
         parser.error("--renderer is required to render or plan")
