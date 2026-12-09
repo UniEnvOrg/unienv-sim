@@ -15,13 +15,13 @@ from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
                   PBRMaterial, SCALAR_JOINT_TYPES, Sphere, TriangleMesh, VisualGeom)
-from ..repair import inertia_from_collisions
+from ..repair import derive_missing_inertia, inertia_from_collisions
 from .primitives import Findings, Location, compose_pose, inverse, name_for, rotation, tensor_components, vec
 
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "8"  # preserve isolated USD root placement and authored mesh cooking
+    version = "11"  # keep the synthetic world massless; preserve signed volume
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -296,10 +296,13 @@ class _Reader:
             if free is not None:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
-        return self.f.result(AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
-                                    loop_closures=tuple(loops), collision_filter=filt,
-                                    provenance=(self.f.provenance("usd", "usd", version) if file_backed else
-                                                Provenance(str(self.f.path), "usd", "", "usd", version))))
+        ir = AssetIR(model_name, pseudo_world, tuple(links), tuple(ordered), frames, tuple(drives),
+                     loop_closures=tuple(loops), collision_filter=filt,
+                     provenance=(self.f.provenance("usd", "usd", version) if file_backed else
+                                 Provenance(str(self.f.path), "usd", "", "usd", version)))
+        # Derivation is a portable import policy. An effective stage readback
+        # must expose what is actually authored, not repair the realization.
+        return self.f.result(derive_missing_inertia(ir, self.f, skip=(self.link_names[self.world],)) if file_backed else ir)
 
     def _isolated_free_body(self, links, joints, frames, loops, filt, model, paths):
         # An unjointed single rigid USD body has an entity pose/twist, not an
@@ -365,16 +368,18 @@ class _Reader:
                 return None
             return Inertial(mass, com, tensor_components(I))
         density = float(api.GetDensityAttr().Get() or 0.) * self.kg / self.m**3
+        notes = []
         try:
-            inertial, _ = inertia_from_collisions(collisions, self.f.path.parent, mass=mass)
-            if mass <= 0 and density > 0:
-                factor = density / 1000
-                inertial = replace(inertial, mass=inertial.mass * factor, inertia=tuple(i * factor for i in inertial.inertia))
+            inertial, hull = inertia_from_collisions(collisions, self.f.path.parent, mass=mass,
+                                                     density=density if density > 0 else 1000., notes=notes)
         except ValueError as exc:
             self.loss(prim, "usd_inertia", f"no explicit inertia and {exc}; link left massless")
             return None
-        self.f.add("warning", "USD_INERTIA_COMPUTED", "computed inertia from collision volumes because no diagonal tensor was authored",
-                   _loc(prim), "Author UsdPhysics mass and diagonal inertia explicitly for reproducible dynamics.")
+        assumption = f'{mass:g} kg authored mass' if mass > 0 else f'{density if density > 0 else 1000.:g} kg/m³'
+        self.f.loss("USD_INERTIA_COMPUTED", "derived_inertia", f"computed inertia from collision volumes using {assumption}"
+                    + (" (convex hull for non-volume meshes)" if hull else "")
+                    + ("; " + "; ".join(notes) if notes else ""), _loc(prim),
+                    "Author UsdPhysics mass and diagonal inertia explicitly for reproducible dynamics.", action="approximated")
         return inertial
 
     def local_linear(self, path):

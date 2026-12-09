@@ -15,7 +15,7 @@ from ...state.kinematics import planar_axes
 from .._kinematics import compose, quaternion, tensor
 from .._resources import resolve
 from ..convert import AssetError, Diagnostic, native_exception
-from ..ir import Box, Capsule, Cylinder, Mesh, Plane, Sphere
+from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Mesh, Plane, Sphere
 from .primitives import Output, collision_groups_exclude, groups_for
 from ._mesh import collision_mesh, geometry, image, material, material_color, visuals
 
@@ -170,8 +170,9 @@ def add_asset(spec, out, *, pose=Pose(), prefix="", fixed=True, collision_policy
         bodies[link.name] = body
         if out.physics and body != spec.worldbody:
             body.gravcomp = link.gravity_compensation
-            if link.inertial:
-                inertial = link.inertial
+            if inertial := (MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial):
+                if link.fixed_massless:
+                    out.loss("inertia", link.name, "authored the common floor for an explicitly massless fixed link", "approximated")
                 principal, axes = np.linalg.eigh(tensor(inertial.inertia))
                 mass = inertial.mass
                 if (j and j.type != "fixed") or (not j and not fixed):

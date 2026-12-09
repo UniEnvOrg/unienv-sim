@@ -1122,6 +1122,13 @@ class AssetHandle:
         accepted = self._targets()
         convert = self._material_forces_conversion or (
             self._resolve_authored_materials and target not in self._preserve_native_material_formats)
+        source = self._asset._alternative_imports.get(path)
+        if self.role != "render" and target in ('urdf+glb', 'mjcf') and source is not None:
+            # An underspecified native description would bypass the shared
+            # approximation. Leave supplied USD verbatim by policy.
+            convert |= (any(l.fixed_massless for l in source.ir.links)
+                        or any(e.feature in ('derived_inertia', 'inertia_inferred') and e.action == 'approximated'
+                               for e in source.loss.entries))
         if self.role == "physics" and disables_colliders(self.overrides):
             # MJCF and Isaac USD can edit native masks on a working scene.
             # Other transports must materialize the edited IR.

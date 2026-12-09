@@ -15,7 +15,7 @@ from . import _gltf_physics as physics
 
 class GLTFImporter:
     formats = ("gltf", "glb")
-    version = "4"
+    version = "6"  # derive missing portable inertia from collision geometry
 
     def load(self, path: Path):
         f = Findings(path)
@@ -197,7 +197,10 @@ def _read(f, gltf, version):
               Location("glTF/scenes"), "Supply a separate authored collision model if a different approximation is needed.")
     link = Link(name, inertial=inertial, visuals=(VisualGeom("visual", shape, material=material, source=mesh_source),),
                 collisions=collisions, source=f.source(scene_loc))
-    return f.result(AssetIR(name, name, (link,), provenance=f.provenance(f.path.suffix.lower()[1:], "gltf", version)))
+    from ..repair import derive_missing_inertia
+
+    ir = AssetIR(name, name, (link,), provenance=f.provenance(f.path.suffix.lower()[1:], "gltf", version))
+    return f.result(derive_missing_inertia(ir, f))
 
 
 def _indexed(kind, index, name):

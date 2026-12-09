@@ -219,8 +219,11 @@ def _plan_backdrops(scene, render):
     return backdrop_plans
 
 
-def _check_physics_assets(spec, handles):
+def _check_physics_assets(spec, handles, scene=None):
     physics = spec.name
+    fixed = ({**{r.name: r.fixed_base for r in scene.robots},
+              **{o.name: o.fixed for o in scene.objects},
+              **{f'{slot.name}/{o.name}': o.fixed for slot in scene.slots for o in slot.choices}} if scene else {})
     def refuse_asset(feature, entity, message):
         item = ASSET_RULES.decide(f"asset.{feature}.unsupported", f"entity/{entity}", subject=entity,
                                   detail=message, consumer=f"{physics}:physics", role="physics")
@@ -228,6 +231,31 @@ def _check_physics_assets(spec, handles):
 
     for entity, handle in handles[physics][0].items():
         ir = handle.ir
+        if entity in fixed:
+            # A fixed scene placement only restrains the root's fixed-joint
+            # island. Descendants of a movable joint still need mass properties.
+            stationary = set()
+            if fixed[entity]:
+                children = {}
+                for joint in ir.joints:
+                    if joint.type == 'fixed':
+                        children.setdefault(joint.parent, []).append(joint.child)
+                pending = [ir.root]
+                while pending:
+                    link = pending.pop()
+                    if link not in stationary:
+                        stationary.add(link)
+                        pending.extend(children.get(link, ()))
+            undefined_mass = [l.name for l in ir.links if l.name not in stationary and l.collisions
+                              and l.inertial is None and not l.fixed_massless]
+            if undefined_mass:
+                path = handle.input_path
+                supplied_usd = path is not None and path.suffix.lower() in ('.usd', '.usda', '.usdc', '.usdz')
+                if supplied_usd:
+                    handle.prepare()
+                if not (supplied_usd and handle.native):
+                    raise ValueError(f'{entity!r}: moving colliders lack usable mass properties: {undefined_mass}. '
+                                     'Author explicit mass and inertia or repair the source collision volume.')
         caps = spec.physics.capabilities
         missing = sorted({joint.type for joint in ir.movable_joints} & caps.unsupported_internal_joints)
         if missing:
@@ -260,7 +288,7 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
                                                       caps.renderers[0], backdrop_plans.get(name, {}))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])
             render_asset_variants[name], render_groups[name] = by_variant, groups
-    _check_physics_assets(spec, handles)
+    _check_physics_assets(spec, handles, scene if simulate else None)
     override_plans = {entity: bind_overrides(handle.ir, assets[entity].overrides, entity)
              for entity, handle in handles[physics][0].items()} if simulate else {}
     split = split_slot_assets(scene, handles[physics][0])

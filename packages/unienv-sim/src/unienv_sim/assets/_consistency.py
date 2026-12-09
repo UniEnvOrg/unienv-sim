@@ -6,6 +6,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .ir import MINIMAL_LINK_INERTIAL
+
+
 @dataclass(frozen=True)
 class Difference:
     feature: str
@@ -152,6 +155,13 @@ def compare_structure(expected, actual, joint_map=None, body_map=None, *, physic
                 add("gravity_compensation", link.name, "gravity compensation", link.gravity_compensation,
                     other.gravity_compensation, obj=link, tolerance=tolerance(1e-7))
             a, b = link.inertial, other.inertial
+            # Generated native files carry the explicit common floor. Accept
+            # exactly that floor for a marked massless child, not auto mass or
+            # an arbitrary inertial. Two marked IR links still compare as None.
+            if link.fixed_massless and b is not None:
+                a = MINIMAL_LINK_INERTIAL
+            if other.fixed_massless and a is not None:
+                b = MINIMAL_LINK_INERTIAL
             if (a is None) != (b is None):
                 add("inertia", link.name, "inertial presence", a is not None, b is not None, obj=link)
             if a is None or b is None:

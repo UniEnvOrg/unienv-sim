@@ -36,6 +36,7 @@ def test_closed_volume_in_si_and_asset_serialization(tmp_path, kind):
     assert result.mesh_options == options and result.ir == loaded.ir
     report = loaded.export('ir-json', tmp_path / 'out')
     assert 'derived_collision' in report.loss.features()
+    assert any(e.feature == 'derived_inertia' and e.action == 'approximated' for e in report.loss.entries)
     assert Asset.load(path, mesh=MeshImport(mass=2.)).ir.links[0].inertial.mass == 2.
 
 
