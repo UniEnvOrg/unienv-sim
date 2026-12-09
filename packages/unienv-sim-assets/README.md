@@ -145,12 +145,17 @@ front = "+x"  # or "none" for a rotationally symmetric object
 origin = "base"
 ```
 
-For an end effector use `approach = "+z"` and `open = "+y"` instead.
-`pads` optionally identifies the canonical pad links or frames. For a
-parallel jaw, list exactly two in negative-to-positive opening order to
-check the signed axis; with unordered geometry only its line can be inferred.
+End effectors preserve the vendor mount frame. Declare `approach` and `open`
+as the signed axes in that mount frame; no particular axes are required.
+`pads` identifies two canonical pad links or frames in negative-to-positive
+opening order; with unordered geometry only the opening line can be inferred.
+For dexterous hands, `palm` and `thumb` name a palm-centre link or frame and
+a thumb link or frame. `open` is the unique signed cardinal axis nearest to
+palm-to-thumb at the authored home keyframe, measured in the mount frame.
+Canonical names can be inferred for audits, but are not a declaration.
 A mirrored EEF declares `side = "left"` or `"right"` and `mirror` as an exact
-selector for the opposite side staged together or already indexed. A
+selector for the opposite side staged together or already indexed. The peer
+opening axes reflect across XZ (only the Y sign flips). A
 nonstandard declaration needs a `reason`; it remains a reported deviation,
 not a pass. An object's front is reviewed by a human, never guessed from the
 collision hull. HDRIs, textures and layouts have no physical frame.
@@ -160,25 +165,29 @@ broad category size bounds (longest home extent: 2.5 cm–1 m for EEFs,
 0.15–5 m for arms, 0.15–12 m for assemblies, 5 mm–4 m for objects,
 0.025–8 m for fixtures, 5 mm–8 m for mounts, 0.02–8 m for bases, and
 0.1–100 m for scenes). An object's authored +Z rest pose passes if the centre
-of mass projects inside its support polygon with clearance of at least 1% of
-its maximum extent, capped at 1 mm. Support vertices are measured within 0.1%
+of mass projects strictly inside its support polygon with more than 1% of
+its maximum extent in clearance, capped at 1 mm. A projection on or within
+that margin of the boundary is inconclusive. Support vertices are measured within 0.1%
 of the extent (capped at 0.1 mm) of the lowest point. The lowest-COM stable
 pose is reported only for comparison; a tall upright object may be stable.
 Origin uses 1 mm for ground height and 5% of the full X/Y dimension for
 centring. Robot bases use a 1 mm ground tolerance. Front uses the authored
-`home` keyframe (otherwise the designated default keyframe): the home TCP
-(or a bare arm's flange) must lie forward and within 15° in XY. A missing
+`home` keyframe (otherwise the designated default keyframe): all exported
+home TCPs, including names such as `left_tcp` (or a bare arm's flanges),
+must lie forward and within 15° in XY. A missing
 home is insufficient evidence, not a failed direction. A nonstandard origin
 with a reason is shown independently as a deviation, with the standard
 origin measurement retained. For paired stations, the common forward
 heading is measured from their midpoint. The same angular tolerance is used
-for mount/pad axes. Mirroring compares the largest nearest-vertex distance
+for approach and parallel-pad axes. Mirroring compares the largest nearest-vertex distance
 in both directions after XZ reflection, within 1 mm or 2% of extent, whichever
 is larger. The report lists missing and inconclusive evidence separately and
 may suggest a root quaternion (w, x, y, z), never applying it.
 
 `verify --frame-sheets` writes a front/side/top orthographic sheet at
 `reports/frame-sheet.png`; it uses CPU MuJoCo (Mesa `libOSMesa` and PyOpenGL).
+A collision-only asset uses visible neutral collision geometry. Every panel
+must contain visible geometry pixels before the sheet can be used as evidence.
 At `0.x` the gate is advisory. For releases with numeric version `X.0.0`
 (`X >= 1`, including prereleases), a passing gate and a hash-bound sheet are
 required for physical assets. Review the sheet before using

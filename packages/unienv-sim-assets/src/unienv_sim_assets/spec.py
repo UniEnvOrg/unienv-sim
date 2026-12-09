@@ -191,14 +191,18 @@ def _frame(value):
     if value is None:
         return None
     value = _mapping(value, "frame")
-    if extra := value.keys() - {"up", "front", "origin", "approach", "open", "side", "reason", "pads", "mirror"}:
+    if extra := value.keys() - {"up", "front", "origin", "approach", "open", "side", "reason", "pads", "mirror", "palm", "thumb"}:
         raise ValueError(f"Unknown [frame] fields: {sorted(extra)}")
     for key in ("up", "front", "approach", "open"):
         if key in value and _string(value[key], f"frame.{key}") not in (_AXES | ({"none"} if key == "front" else set())):
             raise ValueError(f"frame.{key} must be a signed axis" + (" or 'none'" if key == "front" else ""))
-    for key in ("origin", "reason"):
+    for key in ("origin", "reason", "palm", "thumb"):
         if key in value:
             _string(value[key], f"frame.{key}")
+    if ("palm" in value) != ("thumb" in value) or ("palm" in value and value["palm"] == value["thumb"]):
+        raise ValueError("frame.palm and frame.thumb must specify two distinct links or frames")
+    if "palm" in value and "pads" in value:
+        raise ValueError("Frame opening uses either palm/thumb links or a pair of gripper pads, not both")
     if "side" in value and value["side"] not in ("left", "right"):
         raise ValueError("frame.side must be 'left' or 'right'")
     if "mirror" in value:

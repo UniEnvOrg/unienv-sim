@@ -20,6 +20,7 @@ SIZE = {"eef": (.025, 1.), "arm": (.15, 5.), "assembled": (.15, 12.), "mount": (
 HEIGHT = .001
 ANGLE = cos(radians(15))
 MIRROR = np.array([1., -1., 1.])
+DEXTEROUS = {"allegro", "dex3", "leap_v1", "wuji2_left", "wuji2_right"}
 
 
 def required(version):
@@ -55,15 +56,16 @@ def _direction(x):
 
 
 def _declared(kind, declaration):
-    defaults = ({"approach": "+z", "open": "+y"} if kind == "eef" else
+    defaults = ({"approach": "authored mount-to-fingers direction", "open": "authored opening direction"} if kind == "eef" else
                 {"up": "+z", "front": "+x", "origin": "base"})
     if missing := defaults.keys() - declaration.keys():
         return defaults, row("missing", "[frame] declaration required: " + ", ".join(sorted(missing)))
-    pairs = (("approach", "open"),) if kind == "eef" else (("up", "front"),)
-    if any(declaration[b] != "none" and declaration[a][-1] == declaration[b][-1] for a, b in pairs):
+    if kind != "eef" and declaration["front"] != "none" and declaration["up"][-1] == declaration["front"][-1]:
         return defaults, row("failed", "Declared frame directions must be perpendicular")
-    if set(declaration) & {"side", "mirror", "pads"} and kind != "eef":
-        return defaults, row("failed", "Pad and mirror fields apply only to end effectors")
+    if set(declaration) & {"side", "mirror", "pads", "palm", "thumb"} and kind != "eef":
+        return defaults, row("failed", "Pad, palm/thumb and mirror fields apply only to end effectors")
+    if kind == "eef":
+        return defaults, row("passed", "Required fields declare the vendor mount-frame axes")
     deviations = [key for key, val in defaults.items() if declaration[key] != val
                   and not (key == "front" and declaration[key] == "none" and kind in OBJECTS | ROBOTS)]
     if deviations:
@@ -150,7 +152,7 @@ def _stable(ir, poses, points):
         clearance = float(-(polygon[:, :2] @ center[:2] + polygon[:, 2]).max())
     except QhullError:
         clearance = None  # point or line contact cannot support a static rest with margin
-    stable = clearance is not None and clearance >= margin and center[2] > floor
+    stable = clearance is not None and clearance > margin and center[2] > floor
     evidence = {"center_source": center_source, "support_margin_m": round(margin, 8),
                 "support_clearance_m": round(clearance, 8) if clearance is not None else None,
                 "support_band_m": round(epsilon, 8), "com_m": _vector(center)}
@@ -160,28 +162,26 @@ def _stable(ir, poses, points):
     distances = -(normals @ center + offsets)
     best = None
     best_up = None
-    for i in np.argsort(distances, kind="stable"):
+    for i in sorted(range(len(distances)), key=lambda i: (round(distances[i], 8), normals[i, 2])):
         normal, distance = normals[i], distances[i]
         if distance <= 0:
             continue
-        if best is not None and distance > best + max(HEIGHT, best * .05):
-            break
         projected = center + distance * normal
         # Project other supporting plane normals into the candidate face.
         # Coplanar/parallel planes provide no edge and do not bound clearance.
         cross = np.linalg.norm(np.cross(normals, normal), axis=1)
         edges = cross > 1e-7
         margins = -(normals[edges] @ projected + offsets[edges]) / cross[edges]
-        if len(margins) and np.all(margins >= margin):
-            if best is None:
-                best = float(distance)
-                best_up = -normal
-            elif -normal[2] > best_up[2]:
-                best_up = -normal
+        if len(margins) and np.all(margins > margin):
+            best, best_up = float(distance), -normal
+            break
     if best is not None:
         evidence["lowest_stable_pose"] = {"com_height_m": round(best, 8), "up": _vector(best_up)}
+    if clearance is None or abs(clearance) <= margin:
+        return row("inconclusive", "COM clearance or contact polygon is insufficient to establish a stable +Z rest",
+                   **evidence), None
     up = _axis("+z") if stable else best_up
-    return result(stable, "Authored +Z rest pose has COM inside its support polygon with margin", **evidence), up
+    return result(stable, "Authored +Z rest pose has COM strictly inside its support polygon with margin", **evidence), up
 
 
 def _frames(ir, asset, poses):
@@ -209,9 +209,9 @@ def _robot(ir, points, poses, frames, declaration):
     else:
         checks["origin"] = row("inconclusive", "No collision bounds on the static base chain")
     # A bare arm ends at its flange; prefer TCPs when the assembly exports them.
-    ends = [(n, frame[:3, 3]) for n, frame in frames.items() if n == "tcp" or n.startswith("tcp_")]
+    ends = [(n, frame[:3, 3]) for n, frame in frames.items() if n == "tcp" or n.startswith("tcp_") or n.endswith("_tcp")]
     if not ends:
-        ends = [(n, frame[:3, 3]) for n, frame in frames.items() if n == "flange" or n.startswith("flange_")]
+        ends = [(n, frame[:3, 3]) for n, frame in frames.items() if n == "flange" or n.startswith("flange_") or n.endswith("_flange")]
     positions = [pose.position for pose in poses.values()]
     root_z = poses[ir.root].position[2]
     rise = max(z for _, _, z in positions) - root_z
@@ -232,7 +232,8 @@ def _robot(ir, points, poses, frames, declaration):
         front = _unit(np.r_[xy.mean(0), 0.])
         fac = np.tan(radians(15))
         ok = front is not None and front[0] >= ANGLE and all(x > HEIGHT and abs(y) <= x * fac + HEIGHT for x, y in xy)
-        if len(ends) >= 2 and all(n.endswith(("_left", "_right")) for n, _ in ends):
+        stations = {n.split("_")[0] if n.startswith(("left_", "right_")) else n.rsplit("_", 1)[-1] for n, _ in ends}
+        if stations == {"left", "right"}:
             ok = front is not None and front[0] >= ANGLE and bool(np.all(xy[:, 0] > HEIGHT))
         checks["front"] = result(ok, "Home TCP (or bare flange) looks along +X within 15 degrees in XY",
                                   home_keyframe=_home_name(ir), endpoints={n: _vector(p) for n, p in ends})
@@ -250,26 +251,78 @@ def _pad_points(clouds, frames, pads):
             for name in pads if name in clouds or name in frames}, pads
 
 
-def _eef(clouds, frames, declaration, pad_hints):
+def _named_point(names, candidates):
+    for level in candidates:
+        if matches := set(level) & names:
+            return next(iter(matches)) if len(matches) == 1 else None
+    return None
+
+
+def _hand_open(ir, poses, frames, mount, declaration, infer):
+    home = _home_name(ir)
+    if home is None:
+        return row("inconclusive", "No authored home keyframe for palm-to-thumb direction"), None
+    palm, thumb = declaration.get("palm"), declaration.get("thumb")
+    names = poses.keys() | frames.keys()
+    inferred = infer and not palm
+    if inferred:
+        palm = _named_point(names, (("palm_center", "palm_centre"), ("palm",), ("leap_palm",)))
+        thumb = _named_point(names, (("thumb_tip", "th_tip"), ("thumb_tip_sensor_frame",),
+                                     ("thumb_distal", "th_distal", "th_ds")))
+    if not palm or not thumb or palm == thumb or palm not in names or thumb not in names:
+        return row("inconclusive", "Need distinct, unambiguous canonical palm-centre and thumb links or frames",
+                   palm=palm, thumb=thumb, inferred=inferred, home_keyframe=home), None
+
+    def point(name):
+        return frames[name][:3, 3] if name in frames else np.asarray(poses[name].position)
+
+    delta = mount[:3, :3].T @ (point(thumb) - point(palm))
+    opening = _unit(delta)
+    evidence = dict(palm=palm, thumb=thumb, inferred=inferred, home_keyframe=home, palm_to_thumb_m=_vector(delta))
+    if opening is None:
+        return row("inconclusive", "Palm-centre and thumb coincide at home", **evidence), None
+    nearest = _direction(opening)
+    if np.isclose(*sorted(abs(opening))[-2:], rtol=0, atol=1e-8):
+        return row("inconclusive", "Palm-to-thumb direction has no unique closest cardinal axis",
+                   **evidence), None
+    evidence.update(nearest_axis=nearest, declared_axis=declaration.get("open"))
+    if "open" not in declaration or inferred:
+        return row("inconclusive", "Measured for audit; declare the links and opening direction", **evidence), opening
+    return result(nearest == declaration["open"], "Declared opening is the nearest palm-to-thumb cardinal axis in the mount frame",
+                  **evidence), opening
+
+
+def _eef(ir, poses, clouds, frames, declaration, pad_hints, dexterous, infer):
     checks = {}
     mount = frames.get("mount")
     if mount is None:
         return {key: row("inconclusive", "No authored mount frame") for key in ("mount", "approach", "open")}, None, None
     center = mount[:3, 3]
-    checks["mount"] = result(mount[2, 2] >= ANGLE, "Mount +Z aligns with canonical +Z within 15 degrees",
-                             z_axis=_vector(mount[:3, 2]), origin_m=_vector(center))
+    axes = mount[:3, :3]
+    checks["mount"] = row("passed", "Authored mount frame is present with a proper transform",
+                          basis_in_root=[_vector(axis) for axis in axes.T], origin_m=_vector(center))
+    if dexterous:
+        checks["open"], opening = _hand_open(ir, poses, frames, mount, declaration, infer)
     explicit = declaration.get("pads")
     pads, requested = _pad_points(clouds, frames, explicit or pad_hints)
     if len(pads) < 2 or len(pads) != len(requested):
-        for key in ("approach", "open"):
-            checks[key] = row("inconclusive", "Need at least two canonical pad centres", pads=list(pads), requested=list(requested))
-        return checks, None, None
-    points = np.array(list(pads.values()))
-    approach = _unit(points.mean(0) - center)
-    approach_ok = approach is not None and approach[2] >= ANGLE and np.dot(approach, mount[:3, 2]) >= ANGLE
-    checks["approach"] = result(approach_ok, "Mount-to-pad centroid points out of the flange along +Z",
-                                 axis=_vector(approach) if approach is not None else None,
-                                 pads={name: _vector(p) for name,p in pads.items()})
+        missing = row("inconclusive", "Need at least two canonical pad centres", pads=list(pads), requested=list(requested))
+        checks["approach"] = missing
+        if not dexterous:
+            checks["open"] = missing
+        return checks, None, opening if dexterous else None
+    points = (np.array(list(pads.values())) - center) @ axes
+    approach = _unit(points.mean(0))
+    axis = declaration.get("approach")
+    approach_evidence = dict(axis=_vector(approach) if approach is not None else None,
+                             pads_in_mount_m={name: _vector(p) for name, p in zip(pads, points)})
+    if approach is None or axis is None:
+        checks["approach"] = row("inconclusive", "Need a measured and declared mount-to-pad direction", **approach_evidence)
+    else:
+        checks["approach"] = result(np.dot(approach, _axis(axis)) >= ANGLE,
+                                     "Mount-to-pad centroid aligns with declared approach within 15 degrees", **approach_evidence)
+    if dexterous:
+        return checks, approach, opening
     _, spread, axes = np.linalg.svd(points - points.mean(0), full_matrices=False)
     if spread[0] < HEIGHT or (len(points) > 2 and spread[1] / spread[0] > .8):
         checks["open"] = row("inconclusive", "Pad geometry has no distinct opening axis")
@@ -277,15 +330,17 @@ def _eef(clouds, frames, declaration, pad_hints):
     else:
         signed = explicit is not None and len(points) == 2
         opening = _unit(points[1] - points[0]) if signed else axes[0] * (1 if axes[0, 1] >= 0 else -1)
-        checks["open"] = result(opening[1] >= ANGLE, "Pad separation aligns with +Y within 15 degrees",
+        target = _axis(declaration.get("open"))
+        if not signed or target is None:
+            checks["open"] = row("inconclusive", "Declare the opening axis and ordered pads to verify its sign",
                                  axis=_vector(opening), signed=signed)
-        if not signed and checks["open"]["status"] == "passed":
-            checks["open"] = row("inconclusive", "Opening line aligns with Y; declare an ordered pair to establish its sign",
-                                 axis=_vector(opening), signed=False)
+        else:
+            checks["open"] = result(np.dot(opening, target) >= ANGLE, "Pad separation aligns with the declared axis within 15 degrees",
+                                    axis=_vector(opening), signed=True)
     return checks, approach, opening
 
 
-def _mirror(points, peer, declaration, inferred_side=None, inferred_peer=None):
+def _mirror(points, mount, peer, declaration, inferred_side=None, inferred_peer=None):
     side = declaration.get("side", inferred_side)
     if not side:
         return row("not_applicable", "No mirrored side declared")
@@ -300,42 +355,54 @@ def _mirror(points, peer, declaration, inferred_side=None, inferred_peer=None):
         return row("failed", "Mirror peer must declare the opposite side", peer=ref)
     if not asset.interface or asset.interface.role != "eef" or _orientation(asset.ir, asset)["status"] != "passed":
         return row("failed", "Mirror peer needs a valid EEF interface and proper transforms", peer=ref)
-    collisions, _ = _new_clouds(asset.ir, _home(asset.ir))
-    if not points or not collisions:
-        return row("inconclusive", "Both sides need collision geometry", peer=ref)
-    a = np.concatenate(list(points.values())) * MIRROR
-    b = np.concatenate(list(collisions.values()))
+    if declaration.get("open") and other.get("open"):
+        reflected = _direction(_axis(declaration["open"]) * MIRROR)
+        if reflected != other["open"]:
+            return row("failed", "Peer opening axis must reflect across XZ", peer=pin,
+                       expected_peer_open=reflected, observed_peer_open=other["open"])
+    elif inferred_side is None:
+        return row("inconclusive", "Both sides must declare their opening axis", peer=pin)
+    poses = _home(asset.ir)
+    their_mount = _frames(asset.ir, asset, poses).get("mount")
+    collisions, _ = _new_clouds(asset.ir, poses)
+    if not points or not collisions or mount is None or their_mount is None:
+        return row("inconclusive", "Both sides need mount frames and collision geometry", peer=ref)
+
+    def local(clouds, m):
+        return (np.concatenate(list(clouds.values())) - m[:3, 3]) @ m[:3, :3]
+
+    a = local(points, mount) * MIRROR
+    b = local(collisions, their_mount)
     # A symmetric nearest-vertex distance is conservative when tessellations differ.
     distance = max(float(cKDTree(a).query(b)[0].max()), float(cKDTree(b).query(a)[0].max()))
     limit = max(HEIGHT, max(np.max(np.ptp(a, axis=0)), np.max(np.ptp(b, axis=0))) * .02)
-    return result(distance <= limit, "Home collision geometry reflects across the canonical XZ plane",
+    return result(distance <= limit, "Home collision geometry reflects across XZ in the declared mount frames",
                   peer=pin, max_distance_m=round(distance, 8), tolerance_m=round(limit, 8))
 
 
-def _suggest(up, front=None, opening=None):
+def _suggest(up, front=None):
     if up is None:
         return None
     z = _unit(up)
-    if opening is not None:
-        x = _unit(np.cross(opening, z))
-    else:
-        f = front if front is not None else np.array([1., 0., 0.])
+    f = front if front is not None else np.array([1., 0., 0.])
+    x = _unit(f - np.dot(f, z) * z)
+    if x is None:
+        f = np.array([0., 1., 0.])
         x = _unit(f - np.dot(f, z) * z)
-        if x is None:
-            f = np.array([0., 1., 0.])
-            x = _unit(f - np.dot(f, z) * z)
     if x is None:
         return None
     y = np.cross(z, x)
     return _vector(quaternion(np.stack((x, y, z))))
 
 
-def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hint=None):
+def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hint=None, infer_hand_links=False, package_id=None):
     """Measure an already loaded asset. Missing data is explicit, never an implicit pass."""
     if kind in NO_FRAME:
         return {"outcome": "not_applicable", "declared": declaration, "inferred": {}, "checks": {},
                 "suggested_root_rotation_wxyz": None}
     declaration = declaration or {}
+    dexterous = kind == "eef" and ("palm" in declaration or asset.ir.name in DEXTEROUS or
+                                   (package_id or "").rsplit("/", 1)[-1] in DEXTEROUS)
     expected, declared = _declared(kind, declaration)
     checks = {"declaration": declared, "transforms": _orientation(asset.ir, asset)}
     findings = {"declared": declaration or None, "expected": expected, "inferred": {}, "checks": checks}
@@ -357,7 +424,7 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
         else:
             checks["size"] = row("inconclusive", "No finite geometry to measure")
         if kind == "eef":
-            rows, up, opening = _eef(all_points, frames, declaration, pad_hints)
+            rows, up, opening = _eef(ir, poses, all_points, frames, declaration, pad_hints, dexterous, infer_hand_links)
             checks.update(rows)
         elif kind in ROBOTS:
             rows, front = _robot(ir, collision, poses, frames, declaration)
@@ -385,20 +452,21 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
             standard = checks["origin"]
             checks["origin"] = row("deviation", f"Authored origin is the {datum!r} datum, not the resting surface",
                                    reason=declaration["reason"], standard_check=standard)
-        checks["mirror"] = _mirror(collision, peer, declaration, *(mirror_hint or (None, None)))
+        checks["mirror"] = _mirror(collision, frames.get("mount"), peer, declaration, *(mirror_hint or (None, None)))
     observations = {"approach" if kind == "eef" else "up": up,
                     **({"open": opening} if kind == "eef" else {"front": front})}
     findings["inferred"] = {key: {"nearest_axis": _direction(vec), "vector": _vector(vec)}
                             for key, vec in observations.items() if vec is not None}
-    suggestion = _suggest(up, front=front, opening=opening)
-    # An unknown robot up/EEF opening is not a complete fit, even if one axis is known.
-    if kind == "eef" and opening is None or kind in ROBOTS and front is None and declaration.get("front") != "none":
+    # Vendor EEF frames are intentional; never recommend a correction for them.
+    suggestion = None if kind == "eef" else _suggest(up, front=front)
+    if kind in ROBOTS and front is None and declaration.get("front") != "none":
         suggestion = None
     statuses = {r["status"] for r in checks.values()}
     # Keep passes stable: a sub-tolerance orientation is not a recommendation to rotate.
-    oriented = ("mount", "approach", "open") if kind == "eef" else ("up", "front")
+    oriented = ("up", "front")
     if suggestion is not None and not any(checks.get(key, {}).get("status") == "failed" for key in oriented):
         suggestion = [1., 0., 0., 0.]
     findings["suggested_root_rotation_wxyz"] = suggestion
-    findings["outcome"] = next((s for s in ("failed", "deviation", "missing", "inconclusive") if s in statuses), "passed")
+    priority = ("missing", "failed", "inconclusive") if kind == "eef" else ("failed", "deviation", "missing", "inconclusive")
+    findings["outcome"] = next((s for s in priority if s in statuses), "passed")
     return findings

@@ -268,7 +268,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             return Asset.load(mirror_tree), store.read_json(root / "package.json").get("frame"), pin
 
                         try:
-                            evidence = frame.inspect(asset, spec.kind, spec.frame, peer=mirror)
+                            evidence = frame.inspect(asset, spec.kind, spec.frame, peer=mirror, package_id=spec.id)
                             if frame_sheets or blocking:
                                 try:
                                     image = work / "frame-sheet.png"

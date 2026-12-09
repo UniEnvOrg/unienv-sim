@@ -70,7 +70,7 @@ def test_eef_checks_signed_pads_and_mirrored_peer():
                 "side": "left", "mirror": "robots/parts/eefs/test_right@0.1.0"}
 
     def peer(asset):
-        return lambda ref: (asset, {"side": "right"}, ref)
+        return lambda ref: (asset, {"side": "right", "open": "-y"}, ref)
 
     good = frame.inspect(a, "eef", declared, peer=peer(hand()))
     assert good["outcome"] == "passed" and good["checks"]["open"]["signed"]
@@ -81,3 +81,74 @@ def test_eef_checks_signed_pads_and_mirrored_peer():
     inferred = frame.inspect(a, "eef", {k: v for k, v in declared.items() if k != "pads"}, pad_hints=declared["pads"])
     assert inferred["checks"]["open"]["status"] == "inconclusive"
     assert inferred["checks"]["mirror"]["status"] == "inconclusive"
+
+
+def test_support_edge_is_inconclusive_even_if_a_different_face_is_stable():
+    from scipy.spatial import ConvexHull
+    from unienv_sim.assets.ir import TriangleMesh
+
+    vertices = tuple((x + .06 - 3*z, y, z) for z in (0., .04) for x in (-.05, .05) for y in (-.05, .05))
+    mesh = TriangleMesh(vertices, tuple(map(tuple, ConvexHull(vertices).simplices)))
+    a = Asset(AssetIR("edge", "base", (Link("base", Inertial(1., com=(.01, 0., .01)), collisions=(CollisionGeom("h", mesh),)),)))
+    finding = frame.inspect(a, "object")["checks"]["up"]
+    assert finding["status"] == "inconclusive" and finding["support_clearance_m"] == 0
+    assert 0 < finding["lowest_stable_pose"]["up"][2] < 1
+
+
+def test_robot_uses_every_sided_tcp_before_falling_back_to_flanges():
+    frames = (Frame("left_tcp", "base", Pose((-.4, .15, .3))), Frame("right_tcp", "base", Pose((.4, -.15, .3))),
+              Frame("flange_left", "base", Pose((.4, .15, .3))), Frame("flange_right", "base", Pose((.4, -.15, .3))))
+    a = Asset(AssetIR("sided", "base", (Link("base"),), frames=frames, keyframes={"home": {}}))
+    finding = frame.inspect(a, "assembled")["checks"]["front"]
+    assert finding["status"] == "failed" and set(finding["endpoints"]) == {"left_tcp", "right_tcp"}
+
+
+def test_dexterous_open_uses_home_rotation_in_mount_coordinates():
+    from math import pi, sqrt
+
+    root, palm, thumb = Link("base"), Link("palm"), Link("thumb_tip")
+    joints = (Joint("wrist", "fixed", "base", "palm"), Joint("thumb_joint", "continuous", "palm", "thumb_tip"))
+    frames = (Frame("mount", "base", Pose(quat=(sqrt(.5), 0, 0, sqrt(.5)))),
+              Frame("thumb_end", "thumb_tip", Pose((.05, 0, 0))))
+    a = Asset(AssetIR("allegro", "base", (root, palm, thumb), joints, frames,
+                      keyframes={"home": {"thumb_joint": pi}}))
+    declared = {"approach": "+z", "open": "+y", "palm": "palm", "thumb": "thumb_end"}
+    finding = frame.inspect(a, "eef", declared)["checks"]["open"]
+    assert finding["status"] == "passed" and finding["palm_to_thumb_m"] == [0., .05, 0.]
+    assert frame.inspect(a, "eef", {**declared, "open": "-y"})["checks"]["open"]["status"] == "failed"
+    assert frame.inspect(a, "eef", {"approach": "+z", "open": "+y"})["checks"]["open"]["status"] == "inconclusive"
+    a._interface = hand().interface
+    mirrored = {**declared, "side": "left", "mirror": "robots/parts/eefs/test_right@0.1.0"}
+    wrong = frame.inspect(a, "eef", mirrored, peer=lambda ref: (hand(), {"side": "right", "open": "+y"}, ref))
+    assert wrong["checks"]["mirror"]["status"] == "failed" and wrong["checks"]["mirror"]["expected_peer_open"] == "-y"
+
+
+def test_software_frame_sheet_has_geometry_in_every_panel(tmp_path):
+    from ctypes.util import find_library
+    import pytest
+    from unienv_sim_assets.publish import frame_sheet
+
+    if not find_library("OSMesa"):
+        pytest.skip("software frame sheet fixture needs libOSMesa")
+    pytest.importorskip("OpenGL")
+    plane = Asset(AssetIR("empty", "base", (Link("base"),)))
+    a = object_asset(Box((.04, .04, .04)), Pose((0, 0, .02)))
+    preview = tmp_path / "preview.png"
+    frame_sheet.generate(a, frame.inspect(a, "object"), tmp_path, preview, title="Collision-only preview")
+    assert preview.is_file()
+    work = tmp_path / "empty"
+    work.mkdir()
+    with pytest.raises(ValueError, match="no visible geometry pixels"):
+        frame_sheet.generate(plane, frame.inspect(plane, "mount"), work, work / "empty.png", title="Empty preview")
+
+
+def test_vendor_gripper_axes_need_no_convention_exception():
+    from math import sqrt
+
+    a = hand()
+    a._interface = PartInterface("eef", {**a.interface.frames,
+        "mount": Frame("mount", "base", Pose(quat=(sqrt(.5), 0, sqrt(.5), 0)))})
+    declared = {"approach": "-x", "open": "+y", "pads": ["negative_pad", "positive_pad"]}
+    g = frame.inspect(a, "eef", declared)
+    assert g["outcome"] == "passed" and g["suggested_root_rotation_wxyz"] is None
+    assert frame.inspect(a, "eef", {**declared, "approach": "+z"})["checks"]["approach"]["status"] == "failed"

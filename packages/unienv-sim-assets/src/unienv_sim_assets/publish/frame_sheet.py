@@ -53,6 +53,13 @@ def _render(request, target):
     for i, (_, normal, right, up) in enumerate(views):
         ET.SubElement(world, "camera", name=f"_g13_view_{i}", pos=xyz(center + normal * span * 2),
                       xyaxes=xyz((*right, *up)), projection="orthographic", fovy=str(span))
+    # The canonical exporter deliberately hides collider geometry. Only reveal
+    # it in this preview when there is no visual representation to render.
+    geoms = world.findall(".//geom")
+    collision_only = bool(geoms) and all(g.get("group") == "3" for g in geoms)
+    if collision_only:
+        for geom in geoms:
+            geom.set("rgba", ".65 .75 .85 1")
     preview = model.with_name("frame-cameras.xml")
     doc.write(preview)
     m = mujoco.MjModel.from_xml_path(str(preview))
@@ -70,7 +77,7 @@ def _render(request, target):
     draw.text((12, 45), "Inferred: " + (", ".join(f"{k}={v['nearest_axis']}" for k, v in spec["inferred"].items()) or "insufficient evidence") + f"    Grid {step:g} m", fill="white")
     opt = mujoco.MjvOption()
     opt.sitegroup[:] = 0
-    if not any(g == 0 or g == 1 or g == 2 for g in m.geom_group):
+    if collision_only:
         opt.geomgroup[3] = 1
     with mujoco.Renderer(m, width=size, height=size) as renderer:
         # OSMesa must report a software implementation; never silently fall back to a GPU.
@@ -80,7 +87,14 @@ def _render(request, target):
             raise ValueError("Frame sheets require a software renderer")
         for i, (label, _, right, up) in enumerate(views):
             renderer.update_scene(d, camera=f"_g13_view_{i}", scene_option=opt)
-            panel = Image.fromarray(renderer.render()).convert("RGBA")
+            rgb = renderer.render()
+            renderer.enable_segmentation_rendering()
+            segmentation = renderer.render()
+            renderer.disable_segmentation_rendering()
+            geometry = segmentation[..., 1] == mujoco.mjtObj.mjOBJ_GEOM
+            if not np.any(geometry) or not np.any(rgb[geometry]):
+                raise ValueError(f"{label}: frame sheet has no visible geometry pixels")
+            panel = Image.fromarray(rgb).convert("RGBA")
             overlay = Image.new("RGBA", panel.size)
             ann = ImageDraw.Draw(overlay)
             dx, dy = (float(np.dot(center, axis)) for axis in (right, up))
