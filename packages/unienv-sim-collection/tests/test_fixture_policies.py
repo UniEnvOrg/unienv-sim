@@ -137,7 +137,13 @@ def _prop(name, mass, shapes, com=(0., 0., 0.), friction=1.):
 
 
 @pytest.mark.b7
-def test_bimanual_sweep_policy(collection_backend, fr3_parts, record_property):
+def test_bimanual_sweep_policy(collection_backend, monkeypatch, record_property):
+    monkeypatch.setenv('UNIENV_SIM_ASSETS_POLICY', 'public-only')
+    try:
+        parts = tuple(Asset.load(f'local://robots/parts/{part}@0.1.0')
+                      for part in ('arms/fr3', 'eefs/franka_hand'))
+    except PackageNotFound:
+        pytest.skip('Set UNIENV_SIM_ASSETS_LOCAL to the staged public FR3 and Franka Hand parts')
     brush = _prop('brush', .025, (('bristles', (.10, .020, .023), (0., 0., .0115)),
                                  ('stem', (.021, .018, .075), (.018, 0., .058)),
                                  ('grip', (.071, .056, .058), (.018, 0., .109)),
@@ -150,7 +156,6 @@ def test_bimanual_sweep_policy(collection_backend, fr3_parts, record_property):
                                  ('handle', (.083, .027, .027), (.236, 0., .042))), com=(.108, 0., .008))
     paper = _prop('paper', .012, (('crumple', (.026, .024, .042), (0., 0., 0.)),))
     with closing(_world(collection_backend)) as world:
-        parts = fr3_parts['arm'], fr3_parts['eef']
         # Opposite sides of a common tabletop, with the reach volumes
         # overlapping only in the task's work area.
         left = assemble(*parts, name='left').attach(world, disable_gravity=True,

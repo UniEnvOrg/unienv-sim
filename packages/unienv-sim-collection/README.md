@@ -669,8 +669,9 @@ simulator. These policies do not supply a multi-finger hand synergy.
 
 Run the contact-driven CPU acceptance in `tests/test_fixture_policies.py`.
 The drawer uses the staged E2 FR3 × Robotiq package
-(`UNIENV_SIM_E2_STAGED_LIBRARY`); the sweep uses public FR3/Franka Hands and
-original test-only primitives. The task's `info['success']` and policy
+(`UNIENV_SIM_E2_STAGED_LIBRARY`); the sweep uses two copies of the staged
+public FR3 and Franka Hand 0.1.0 parts (`UNIENV_SIM_ASSETS_LOCAL`) and original
+test-only primitives. The task's `info['success']` and policy
 completion are checked separately.
 
 
