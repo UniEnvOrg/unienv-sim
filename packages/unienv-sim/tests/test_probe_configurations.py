@@ -454,3 +454,28 @@ def test_source_clock_survives_pinned_probe_paths(tmp_path, floor):
         pin = report['evidence']['actuator_probe_pin']
         assert pin['source_match'] and pin['native_subtimestep_s'] == .004, report['items']
         assert 'physics_timestep' not in report['checks']
+
+
+def test_refused_mjcf_tendon_drive_does_not_block_exact_collision_observation(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets._probe_configurations import _blocking_source_losses
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    path = tmp_path / 'tendon.xml'
+    path.write_text('''<mujoco><worldbody>
+      <body name="a"><joint name="a" type="slide" range="-.1 .1"/><geom name="a" size=".01"/></body>
+      <body name="b" pos=".2 0 0"><joint name="b" type="slide" range="-.1 .1"/><geom name="b" size=".01"/></body>
+      </worldbody><tendon><fixed name="pair"><joint joint="a" coef="1"/><joint joint="b" coef="1"/>
+      </fixed></tendon><actuator><motor name="drive" tendon="pair"/></actuator></mujoco>''')
+    # Use an otherwise native source, including the drive that cannot be
+    # represented as a portable scalar transmission.
+    asset = Asset.load({'*': path})
+    source = asset._imports[asset._canonical]
+    loss, = [entry for entry in source.loss.entries if entry.feature == 'tendon_actuator']
+    assert loss.category == 'refused' and loss.collision_exact is True
+    assert not list(_blocking_source_losses(asset))
+    report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert report['checks']['collision_geometry.volume'] == {'passed': 2}, report['items']
+    assert report['status'] == 'incomplete'
+    assert any(item['check'].startswith('actuator_response') and item['status'] == 'unavailable'
+               for item in report['items'])

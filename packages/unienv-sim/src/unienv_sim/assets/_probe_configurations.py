@@ -132,14 +132,24 @@ def active_pairs(data):
     return hits
 
 
-def _blocking_source_losses(asset):
+def _blocks_collision_reference(loss):
+    # An explicitly exact collision translation can still refuse a different
+    # feature, such as an actuator. Unknown refusals remain fail-closed.
+    return loss.collision_exact is False or (loss.collision_exact is None and loss.category == 'refused')
+
+
+def _canonical_source_losses(asset):
     if asset.composition is None:
         if (source := asset._imports.get(asset._canonical)) is not None:
-            yield from (entry for entry in source.loss.entries if entry.collision_exact is False or entry.category == 'refused')
+            yield from source.loss.entries
     else:
         # Supplied files on a composition are alternatives, not its canonical graft.
         for part in asset.composition.parts.values():
-            yield from _blocking_source_losses(part)
+            yield from _canonical_source_losses(part)
+
+
+def _blocking_source_losses(asset):
+    yield from (loss for loss in _canonical_source_losses(asset) if _blocks_collision_reference(loss))
 
 
 class CanonicalContacts:
@@ -171,7 +181,7 @@ class CanonicalContacts:
                                     tendons=(), keyframes={}, default_keyframe=None)
             with TemporaryDirectory(prefix='unienv-parity-collision-') as directory:
                 result = get_exporter('mjcf').export(contact_ir, directory, role='physics')
-                loss = next((e for e in result.loss.entries if e.category == 'refused' or e.collision_exact is False), None)
+                loss = next((e for e in result.loss.entries if _blocks_collision_reference(e)), None)
                 if loss is not None:
                     raise ProbeUnavailable(f'canonical collision export refused ({loss.feature}, {loss.item}): {loss.detail}')
                 self.model = mj.MjModel.from_xml_path(str(result.path))

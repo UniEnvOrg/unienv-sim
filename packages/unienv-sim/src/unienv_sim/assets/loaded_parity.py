@@ -1763,10 +1763,18 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                          if key != 'materials' and 'asset' in values}
         adapter = world._composed_world
         handle = world.physics_assets['asset']
-        from ._probe_configurations import _blocking_source_losses
+        from ._probe_configurations import _blocks_collision_reference, _canonical_source_losses
 
         # The reference itself may already be inexact before backend selection.
-        collision_losses = (*_blocking_source_losses(asset), *_collision_transport_losses(handle))
+        source_losses = tuple(_canonical_source_losses(asset))
+        collision_losses = (*filter(_blocks_collision_reference, source_losses), *_collision_transport_losses(handle))
+        for loss in dict.fromkeys(source_losses):
+            if (loss.category == 'refused' and loss.collision_exact is True
+                    and loss.feature in {'actuator', 'actuator_dynamics', 'tendon_actuator'}):
+                # The collider can be checked, but its actuator cannot. This
+                # also covers a native model with no remaining scalar drives.
+                a.item('actuator_response.native_only', loss.item, 'unavailable',
+                       cause='canonical_representation_gap', detail=loss.detail)
 
         def read_model():
             model = {}
