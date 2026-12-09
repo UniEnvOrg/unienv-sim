@@ -51,10 +51,10 @@ include = ["assets/base_link.stl", "assets/link_0.0.stl", "assets/link_1.0.stl",
 "manifest.json" = "Apache-2.0"
 
 [attribution]
-"base_color_source" = "Retained colours from the pinned Wonik Allegro Menagerie MJCF (BSD-2-Clause)."
-"changes" = { "allegro.xml" = "Root-relative mesh filenames, legacy palm orientation and home keyframe.", "pbr-materials.xml" = "UniEnv metallic-roughness estimates; original material colours retained." }
+"base_color_source" = "UniEnv visual estimates of black anodized aluminium and warm white silicone using linear albedo; source meshes have no textures."
+"changes" = { "allegro.xml" = "Root-relative mesh filenames, legacy palm orientation and home keyframe; visual RGBA fallback matches each PBR base colour.", "pbr-materials.xml" = "UniEnv linear albedo and metallic-roughness estimates for anodized aluminium and silicone." }
 "material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
-"materials" = { "black" = { "metallic" = 0, "rationale" = "Dark matte housing and link covers.", "roughness" = 0.64 }, "white" = { "metallic" = 0, "rationale" = "Light elastomer fingertip covers.", "roughness" = 0.9 } }
+"materials" = { "black" = { "base_color_linear" = [0.055, 0.060, 0.068, 1.0], "metallic" = 0.80, "roughness" = 0.40, "rationale" = "Black anodized aluminium housings and links, with a restrained cool tint." }, "white" = { "base_color_linear" = [0.82, 0.81, 0.77, 1.0], "metallic" = 0, "roughness" = 0.82, "rationale" = "Warm white matte silicone fingertip covers." } }
 "model" = "Wonik Allegro (right)"
 "path" = "wonik_allegro"
 "rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521"

@@ -1,4 +1,4 @@
 <mujocoinclude>
-  <material name="black" rgba="0.2 0.2 0.2 1" metallic="0" roughness="0.64" />
-  <material name="white" rgba="0.9 0.9 0.9 1" metallic="0" roughness="0.9" />
+  <material name="black" rgba="0.055 0.060 0.068 1" metallic="0.80" roughness="0.40" />
+  <material name="white" rgba="0.82 0.81 0.77 1" metallic="0" roughness="0.82" />
 </mujocoinclude>
