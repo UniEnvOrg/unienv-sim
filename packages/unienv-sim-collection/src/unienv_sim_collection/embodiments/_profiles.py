@@ -53,7 +53,6 @@ class EefControl:
 _FR3_CONTROL = ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4)
 ARMS: Mapping[str, ArmControl] = {
     "fr3": _FR3_CONTROL,
-    "fr3_legacy_local": _FR3_CONTROL,
     **{f"marvin_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)
        for side in ("left", "right")},
 }
@@ -80,9 +79,9 @@ EEFS: Mapping[str, EefControl] = {
     "robotiq_2f85": EefControl(gripper=GripperProfile(
         # The single position command drives the equality coordinate. The
         # right joint follows the closed mechanism, not a second servo.
-        joints=("left_driver_joint",), scale=(.45,), offset=(.45,),
+        joints=("left_driver_joint",), scale=(.4,), offset=(.4,),
         width=.085, depth=.035, finger_width=.022, finger_thickness=.004,
-        approach_axis=(0., 0., 1.), open_axis=(1., 0., 0.), pads=("left_pad", "right_pad"))),
+        approach_axis=(0., 0., 1.), open_axis=(0., 1., 0.), pads=("left_pad", "right_pad"))),
     "allegro": EefControl(hand=HandProfile(
         joints=tuple(f"{finger}j{i}" for finger in _ALLEGRO_FINGERS for i in range(4)),
         pads={name: name for name in _ALLEGRO_PADS},

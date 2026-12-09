@@ -244,34 +244,48 @@ It checks the authored home, gripper widths and masked reset, and tracks the
 12 control ticks per target at 20 ms, no gain tuning).
 
 
-### Locally staged FR3 × Robotiq 2F-85
+### FR3 × Robotiq 2F-85 from the audited Menagerie pin
 
-With the local resolver installed and the MJCF, USD and mesh tooling available,
-stage into a **new** local library directory:
+Use the audited A6 Menagerie FR3 stage (see [`library/README.md`](../../library/README.md)),
+a local Menagerie Git object store containing
+`98a70c569c4c1b6da467a20012f766ee1f8dc521`, and the mesh and USD tools to stage
+into a new library directory:
 
 ```sh
-python -m unienv_sim_collection.stage_robotiq "$UNIENV_SIM_LEGACY_GENESIS_ROBOTS" /tmp/robotiq-library
+python -m unienv_sim_collection.stage_robotiq "$WORK/public-stage" /path/to/mujoco_menagerie /tmp/robotiq-library
 export UNIENV_SIM_ASSETS_LOCAL=/tmp/robotiq-library
 ```
 
-Use `Embodiment.from_assembled("local://robots/assembled/fr3__robotiq_2f85@0.1.0")`.
-If loading in Kit, prepare Kit before opening the USD. Staging preserves both
-point closures and the coupled driver; one action commands the left driver,
-not two independent finger drives. MuJoCo and MJWarp use the original MJCF
-physics, MJX selects the `strict=false` collision-hull variant, and the Isaac
-family selects the supplied USD with explicit loop joints and driver mimic.
-The stage copies only local legacy data and records variant provenance. The
-legacy Robotiq mesh dependencies are **local-only**: the cleared Menagerie
-licence does not cover these unverified cached bytes. Before any publish, A6
-must source a licensed Robotiq dependency closure and rerun the acceptance
-against it. That pilot also stages the legacy arm as
-`local://robots/parts/arms/fr3_legacy_local@0.1.0`, not the audited Menagerie
-`robots/parts/arms/fr3`. Stage into a new directory if you have an older E2
-library. This command does not download or publish anything.
+Load `Embodiment.from_assembled("local://robots/assembled/fr3__robotiq_2f85@0.1.0")`.
+The original `robotiq_2f85` (not `robotiq_2f85_v4`) is designed by Robotiq and
+redistributed under ROS-Industrial's BSD-2-Clause notice. The eight vendor
+STLs are pinned external resources with per-file hashes. The assembly's USD
+contains the Apache-2.0 FR3 geometry and retains both upstream notices. The
+Robotiq visual materials retain the vendor base colours and add scalar PBR
+estimates for the satin metal, matte black housing and elastomer pads. No
+finer, redistributable visual source for this hardware revision was verified;
+the v4 model is a different revision. No textures or physics geometry were
+changed by the material pass. The stage
+neither downloads nor publishes anything. Restage into a new library; do not
+put a retired legacy stage on the same resolver path.
 
-`test_robotiq.py --collection-backend=<name>` checks actual loaded pad poses and
-loop gaps across the open/close sweep. Set `UNIENV_SIM_E2_STAGED_LIBRARY` to
-reuse an existing stage across runtime processes.
+The assembly keeps both four-bar point closures and the 1:1 driver equality.
+One action commands the tendon coordinate with the original 100/10 drive gains
+and the vendor's 0–0.8 rad driver range. MuJoCo/MJWarp use the canonical MJCF;
+MJX selects a `strict=false` collision-only variant, and Kit, Newton and OvPhysX
+select supplied physics USDs. Newton keeps the pinned knee preload with native
+passive DOF attributes (no extra actuators). Prepare Kit before opening its USD.
+Kit, OvPhysX and unmodified Genesis build both point loops, but stop at about
+35–37 mm between pad centres instead of about 9 mm on MuJoCo. The standard B7
+fixture records these as `gave_up` for full travel, not as build refusals. The
+E2 MuJoCo contact settings (`implicitfast`, elliptic cone,
+`impratio=10`) are scene-owned: pass `CONTACT_OPTIONS` from `stage_robotiq` as
+`PhysicsSpec.backends[backend]["option"]` to reproduce the loaded-grasp fixture.
+
+Set `UNIENV_SIM_E2_STAGED_LIBRARY=/tmp/robotiq-library` and run
+`test_robotiq.py --collection-backend=<name>` for closed-chain travel, symmetry,
+and the loaded MuJoCo-family grasp. The collection matrix records the measured
+routes and coverage limits separately from the standard seed-0 G7 reports.
 
 ## Task state and success
 

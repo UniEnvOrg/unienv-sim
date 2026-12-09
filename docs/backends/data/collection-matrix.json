@@ -1285,12 +1285,10 @@
     "mujoco": {
       "status": "pass",
       "rung": "exact",
-      "variant": "MuJoCo 4.1.0 (CPU); verbatim",
+      "variant": "4.1.0",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero for the unloaded sweep; 9.81 m/s² downward for the loaded grasp",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1299,55 +1297,86 @@
           1.0,
           -1.0
         ],
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture",
+        "world_timestep_s": 0.002
+      },
+      "attempts": [
+        {
+          "remedy": "Preserve the Menagerie point connections and equality in native MJCF",
+          "variant": "*",
+          "params": {
+            "integrator": "implicitfast",
+            "cone": "elliptic",
+            "impratio": 10
+          },
+          "result": "Verbatim readback and loaded grasp passed",
+          "evidence": "Verbatim readback and loaded grasp passed"
+        }
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
+        ],
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
         "native_options": {
           "integrator": "implicitfast",
           "cone": "elliptic",
           "impratio": 10.0
-        }
-      },
-      "attempts": [
-        "Original MJCF with unnamed point closures: C9 read-back refused mismatched equality names.",
-        "Named the original constraints before attach; FK, anchors and native dynamics retained.",
-        "Requested the legacy scene option explicitly and checked compiled readback; held a free 20 g payload under gravity with bilateral contact."
-      ],
-      "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
+        },
         "realization": "verbatim",
-        "realization_reason": "Exact four-bar closure under the legacy implicitfast/elliptic/impratio=10 scene; only the documented sweep and loaded grasp are claimed.",
-        "closure_anchor_tolerance_mm": 0.1,
-        "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
-          90.63953594370541,
-          69.75042103745373,
-          46.061918563408355,
-          20.783239498633893,
-          3.9999153902572497,
-          90.5641690630409
+          93.1615170706401,
+          73.85192518294082,
+          52.32656688788155,
+          29.399001064006253,
+          8.841503754016317,
+          93.08638772353736
         ],
-        "worst_pad_symmetry_mm": 0.0014751452889919022,
-        "worst_closure_mm": 0.00429013658684288,
+        "worst_pad_symmetry_mm": 0.03222015904142172,
+        "worst_closure_mm": 0.1433718354136444,
         "loaded_grasp": {
           "mass_g": 20,
           "pad_forces_n": [
-            45.08331298828125,
-            45.08362579345703
+            45.70508575439453,
+            45.708106994628906
           ],
-          "displacement_mm": 27.481382357519948,
-          "settled_slip_mm": 0.4963706014677882,
-          "closure_gap_mm": 0.1788976833462217
-        }
+          "displacement_mm": 10.328685566467625,
+          "settled_slip_mm": 0.49862696323543787,
+          "closure_gap_mm": 0.26888009281971265
+        },
+        "closed_pad_centres_delta_from_mujoco_mm": 0.0,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          },
+          "hand": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          }
+        },
+        "unloaded_anchor_tolerance_mm": 0.1
       }
     },
     "mjwarp": {
       "status": "pass",
       "rung": "exact",
-      "variant": "MuJoCo Warp 4.1.0 (CUDA); verbatim",
+      "variant": "4.1.0",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero for the unloaded sweep; 9.81 m/s² downward for the loaded grasp",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1356,55 +1385,86 @@
           1.0,
           -1.0
         ],
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture",
+        "world_timestep_s": 0.002
+      },
+      "attempts": [
+        {
+          "remedy": "Attach canonical MJCF with the original E2 contact options",
+          "variant": "*",
+          "params": {
+            "integrator": "implicitfast",
+            "cone": "elliptic",
+            "impratio": 10
+          },
+          "result": "Verbatim and loaded-grasp checks passed",
+          "evidence": "Verbatim and loaded-grasp checks passed"
+        }
+      ],
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
+        ],
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
         "native_options": {
           "integrator": "implicitfast",
           "cone": "elliptic",
           "impratio": 10.000000134435878
-        }
-      },
-      "attempts": [
-        "Inherited the original MJCF naming blocker and correction from the shared MuJoCo importer/attach path.",
-        "Ran the corrected authored MJCF unchanged through native MJWarp.",
-        "Requested the legacy scene option explicitly and checked compiled readback; held a free 20 g payload under gravity with bilateral contact."
-      ],
-      "evidence": {
-        "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
+        },
         "realization": "verbatim",
-        "realization_reason": "Exact four-bar closure under the legacy implicitfast/elliptic/impratio=10 scene; only the documented sweep and loaded grasp are claimed.",
-        "closure_anchor_tolerance_mm": 0.1,
-        "pad_symmetry_tolerance_mm": 0.5,
         "pad_centers_mm": [
-          90.63952074856896,
-          69.75056143006168,
-          46.06202897750162,
-          20.783291408583025,
-          3.999928728363654,
-          90.56419575756306
+          93.16180674572759,
+          73.85181110199156,
+          52.32649207630163,
+          29.39900010953556,
+          8.841598201636176,
+          93.08641866299946
         ],
-        "worst_pad_symmetry_mm": 0.0013814393564263935,
-        "worst_closure_mm": 0.004278708569180352,
+        "worst_pad_symmetry_mm": 0.02780314937890786,
+        "worst_closure_mm": 0.14235581868560548,
         "loaded_grasp": {
           "mass_g": 20,
           "pad_forces_n": [
-            45.08149719238281,
-            45.07917404174805
+            45.71058654785156,
+            45.718650817871094
           ],
-          "displacement_mm": 27.459376039574227,
-          "settled_slip_mm": 0.48848928418010473,
-          "closure_gap_mm": 0.1787556474922712
-        }
+          "displacement_mm": 11.449754929653713,
+          "settled_slip_mm": 0.5032093031331897,
+          "closure_gap_mm": 0.27306323897290147
+        },
+        "closed_pad_centres_delta_from_mujoco_mm": 9.444761985832884e-05,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          },
+          "hand": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          }
+        },
+        "unloaded_anchor_tolerance_mm": 0.1
       }
     },
     "mjx": {
       "status": "pass",
       "rung": "approximated",
-      "variant": "MJX-JAX 4.1.0 (CUDA); mjx (strict=false): inscribed collision hull variant",
+      "variant": "4.1.0 (JAX); mjx",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1413,49 +1473,94 @@
           1.0,
           -1.0
         ],
-        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture"
       },
       "attempts": [
-        "Enclosing boxes ran but introduced spurious contacts and stopped closing at 46.659 mm.",
-        "Inscribed 46–54 vertex collision hulls ran with full travel, preserving the point joints and coupling; final 0.7 s hold sweep passed.",
-        "Removed left_four_bar only from the selected strict=false MJX file; composition build refused with CompositionMismatch before accepting a weakened graft."
+        {
+          "remedy": "54-direction inscribed support hull",
+          "variant": "coarse hull",
+          "params": {
+            "axis_directions": 6,
+            "fibonacci_directions": 48
+          },
+          "result": "Hull did not meet the proposed bound; stopped the obsolete acceptance run",
+          "evidence": {
+            "worst_directed_distance_mm": 4.96,
+            "worst_volume_loss_pct": 6.41
+          }
+        },
+        {
+          "remedy": "Refine the inscribed hull at its worst source vertex until certified",
+          "variant": "mjx",
+          "params": {
+            "max_vertex_distance_mm": 0.75,
+            "min_volume_ratio": 0.96
+          },
+          "result": "B7 travel, symmetry and both loop anchors pass; removal of the selected variant loop refuses on a fresh build and warns on compatible replay",
+          "evidence": {
+            "six_meshes": true,
+            "worst_directed_distance_mm": 0.69895,
+            "worst_volume_loss_pct": 2.4013
+          }
+        }
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
-        "realization": "verbatim",
-        "realization_reason": "Verbatim MJCF with simplified EEF collision hulls only; point equalities, coupling and actuation unchanged.",
-        "closure_anchor_tolerance_mm": 0.7,
-        "pad_symmetry_tolerance_mm": 0.5,
-        "pad_centers_mm": [
-          90.63955279641687,
-          69.74987951485988,
-          46.06129801016416,
-          20.782588450091108,
-          4.001858037925868,
-          90.55613318830744
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
         ],
-        "worst_pad_symmetry_mm": 0.0013271848315423768,
-        "worst_closure_mm": 0.004448991683765103,
-        "asset_decisions": {
-          "source_key": "mjx",
-          "collision_variant": "nine link-level asset.collision_variant decisions under parts/eef_arm",
-          "scene_owned": {
-            "cone": "authored elliptic; scene pyramidal",
-            "impratio": "authored 10.0; scene 1.0"
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
+        "realization": "verbatim",
+        "variant": "mjx (strict=false)",
+        "pad_centers_mm": [
+          93.16155098600298,
+          73.85132126947592,
+          52.3259665661939,
+          29.39831941662434,
+          8.867233070981959,
+          93.0800987339814
+        ],
+        "worst_pad_symmetry_mm": 0.03246762509473607,
+        "worst_closure_mm": 0.14455744962490283,
+        "closed_pad_centres_delta_from_mujoco_mm": 0.025729316965641402,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          },
+          "hand": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
+        },
+        "scene_option_losses": {
+          "cone": "elliptic → pyramidal",
+          "impratio": "10 → 1"
+        },
+        "closure_guard": {
+          "fresh": "CompositionMismatch names missing left_four_bar",
+          "compatible_replay": "warns that physics differs; selects the same source"
         }
       }
     },
     "genesis": {
-      "status": "pass",
-      "rung": "approximated",
-      "variant": "Genesis 1.5.0 (CUDA); generated",
+      "status": "gave_up",
+      "rung": "mapped",
+      "variant": "Genesis 1.5.0",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1464,43 +1569,119 @@
           1.0,
           -1.0
         ],
-        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture",
+        "world_timestep_s": 0.002
       },
       "attempts": [
-        "Audited the generated URDF tree plus Genesis-native reconstruction from IR (two point connections and one driver equality). Opening and symmetry fit without an additional backend variant."
+        {
+          "remedy": "Generated URDF and constraints; native timestep sweep",
+          "variant": "generated",
+          "params": {
+            "timestep_ms": [
+              10,
+              2
+            ]
+          },
+          "result": "Neither timestep closes fully; 10 ms also worsens symmetry",
+          "evidence": {
+            "closed_pad_centres_mm": [
+              36.335,
+              34.522
+            ],
+            "worst_pad_symmetry_mm": [
+              4.256,
+              1.393
+            ]
+          }
+        },
+        {
+          "remedy": "Monotonic fine ramp at 2 ms",
+          "variant": "generated",
+          "params": {
+            "ramp_samples": 14,
+            "hold_s_per_target": 0.7
+          },
+          "result": "Still entered wrong mode; positive follower, tight loop anchors",
+          "evidence": {
+            "closed_pad_centres_mm": 35.724,
+            "max_symmetry_mm": 1.6,
+            "driver_at_closed_rad": 0.79998,
+            "follower_at_closed_rad": [
+              0.84172,
+              0.78852
+            ]
+          }
+        },
+        {
+          "remedy": "One-shot native position-drive diagnostic on passive knee joints",
+          "variant": "diagnostic only",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "damping_Nms_per_rad": 0.00125,
+            "target_rad": 2.62
+          },
+          "result": "Restores the intended mode and fits; not staged because the adapter cannot carry a native preload preset without an extra commanded channel or core changes",
+          "evidence": {
+            "closed_pad_centres_mm": 8.33,
+            "worst_pad_symmetry_mm": 0.104,
+            "worst_closure_mm": 0.369
+          }
+        }
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
-        "realization": "generated",
-        "realization_reason": "Generated URDF transports the tree. Genesis reconstructs both point connections and the 1:1 driver equality from IR; passive joint springs are not imported and the fixed-tendon drive is reduced to its equivalent drive on the equality manifold.",
-        "closure_anchor_tolerance_mm": 0.7,
-        "pad_symmetry_tolerance_mm": 0.5,
-        "pad_centers_mm": [
-          90.87814620219092,
-          70.00908306555873,
-          46.32098751227367,
-          21.027124267197898,
-          4.0066410505025445,
-          90.79668513187792
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
         ],
-        "worst_pad_symmetry_mm": 0.00785114679993228,
-        "worst_closure_mm": 0.008024030397128517,
-        "asset_decisions": {
-          "source_key": "*",
-          "import_losses": "two passive joint springs; fixed-tendon transmission reduced on the coupling manifold"
-        }
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
+        "realization": "generated",
+        "pad_centers_mm": [
+          93.400091636019,
+          75.23065368553166,
+          56.74530186920972,
+          38.799324123172475,
+          34.52184408085379,
+          93.11424306923035
+        ],
+        "worst_pad_symmetry_mm": 1.3931466092596887,
+        "worst_closure_mm": 0.036697403526201156,
+        "closed_pad_centres_delta_from_mujoco_mm": 25.680340326837474,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          },
+          "hand": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
+          }
+        },
+        "realization_reason": "Portable URDF+GLB keeps the exact topology and both point anchors but drops the MJCF preload, leaving a second valid assembly mode."
+      },
+      "give_up": {
+        "scope": "full travel and symmetry, not source load or geometric closure",
+        "reason": "Portable URDF+GLB keeps the exact topology and both point anchors but drops the MJCF preload, leaving a second valid assembly mode.",
+        "attempt_count": 3
       }
     },
     "isaaclab": {
-      "status": "pass",
-      "rung": "approximated",
-      "variant": "Isaac Lab / Kit 6.2 (CUDA); supplied",
+      "status": "gave_up",
+      "rung": "mapped",
+      "variant": "Kit; isaaclab:physics",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.005,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1509,82 +1690,87 @@
           1.0,
           -1.0
         ],
-        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture"
       },
       "attempts": [
-        "First attempt staged USD in the simulation process before Kit startup; refused due to the already-loaded standalone USD.",
-        "Staged offline in a separate process, registered the Kit schema before loading assets, and verified both loop joints and the driven sweep on the supplied USD."
+        {
+          "remedy": "Strict supplied USD; inspect solver body transforms",
+          "variant": "isaaclab:physics",
+          "params": {},
+          "result": "Both closure anchors hold and symmetry fits; full travel does not",
+          "evidence": {
+            "closed_pad_centres_mm": 36.673,
+            "worst_pad_symmetry_mm": 0.239
+          }
+        },
+        {
+          "remedy": "Author standard UsdPhysics angular force-drive preload on both knees",
+          "variant": "diagnostic only",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "target_rad": 2.62
+          },
+          "result": "Adapter rebuilds native drives; measured trajectory unchanged; not shipped",
+          "evidence": {
+            "closed_pad_centres_mm": 36.673,
+            "worst_pad_symmetry_mm": 0.239
+          }
+        }
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
-        "realization": "supplied",
-        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
-        "closure_anchor_tolerance_mm": 0.7,
-        "pad_symmetry_tolerance_mm": 0.5,
-        "pad_centers_mm": [
-          90.87821004704611,
-          70.01019394242874,
-          46.32218143303343,
-          21.028456915597257,
-          3.9996217999348493,
-          90.80086558985987
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
         ],
-        "worst_pad_symmetry_mm": 0.001372390074979779,
-        "worst_closure_mm": 0.00018979362894061473,
-        "massless_links": {
-          "world": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
+        "realization": "supplied",
+        "pad_centers_mm": [
+          93.39993396368686,
+          75.23174879506938,
+          56.741293080192946,
+          38.77782381657023,
+          36.672569012435616,
+          92.70241645018379
+        ],
+        "worst_pad_symmetry_mm": 0.23875097107877327,
+        "worst_closure_mm": 0.00014260881974610115,
+        "closed_pad_centres_delta_from_mujoco_mm": 27.8310652584193,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 3,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           },
-          "base": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
-          },
-          "g_world": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
-          },
-          "g_fr3_flange": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
+          "hand": {
+            "status": "incomplete",
+            "items": 3,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "loaded_audit": {
-          "raw_status": "incomplete",
-          "passed_checks": 202,
-          "gaps": [
-            {
-              "check": "collision_geometry",
-              "subject": "fr3__robotiq_2f85",
-              "detail": "PhysX tensor view does not expose cooked hulls",
-              "cause": "coverage"
-            },
-            {
-              "check": "collision_filter",
-              "subject": "fr3__robotiq_2f85",
-              "detail": "PhysX tensor view does not expose per-pair cooked filter state",
-              "cause": "coverage"
-            },
-            {
-              "check": "actuator_response",
-              "subject": "asset",
-              "detail": "small-signal oracle requires a scalar tree without loop closures",
-              "cause": "coverage"
-            }
-          ]
-        }
+        "realization_reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized."
+      },
+      "give_up": {
+        "scope": "full travel and symmetry, not source load or geometric closure",
+        "reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized.",
+        "attempt_count": 2
       }
     },
     "isaaclab-newton": {
       "status": "pass",
       "rung": "approximated",
-      "variant": "Isaac Lab Newton / Newton 1.6.1 (CUDA); supplied",
+      "variant": "Newton 1.6.1; isaaclab-newton:physics",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.002,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1593,73 +1779,88 @@
           1.0,
           -1.0
         ],
-        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture",
+        "world_timestep_s": 0.002
       },
       "attempts": [
-        "Opening the standalone USD before Newton schema registration failed to resolve the mimic; registered schemas before loading.",
-        "Read native link poses since regular portable state does not include all closure links.",
-        "Initial 5 ms / 0.35 s sweep passed opening but left a 1.328 mm reopening anchor gap.",
-        "2 ms / 0.7 s settled opening, symmetry and both closure anchors passed; this does not assert transient parity.",
-        "Intentionally removed g_left_four_bar from supplied USD: C10 refused with CompositionMismatch at initialize, naming the missing equality."
+        {
+          "remedy": "Strict common USD without the native spring",
+          "variant": "supplied common USD",
+          "params": {
+            "timestep_ms": 2
+          },
+          "result": "Anchors hold but fails opening and symmetry",
+          "evidence": {
+            "closed_pad_centres_mm": 30.852,
+            "worst_pad_symmetry_mm": 11.856,
+            "worst_closure_mm": 0.016
+          }
+        },
+        {
+          "remedy": "Author the original preload as Newton MuJoCo-solver DOF attributes",
+          "variant": "isaaclab-newton:physics",
+          "params": {
+            "timestep_ms": 2,
+            "mjc:stiffness": 0.05,
+            "mjc:springref": 2.62
+          },
+          "result": "Close, symmetry and loop checks pass; supplied strict check still passes and no command channels added",
+          "evidence": {
+            "closed_pad_centres_mm": 8.149,
+            "worst_pad_symmetry_mm": 0.109,
+            "worst_closure_mm": 0.471
+          }
+        }
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
-        "realization": "supplied",
-        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
-        "closure_anchor_tolerance_mm": 0.7,
-        "pad_symmetry_tolerance_mm": 0.5,
-        "pad_centers_mm": [
-          90.87839298838196,
-          70.01573602844141,
-          46.32838175611828,
-          21.03463236280221,
-          4.015883360352343,
-          90.76942034526608
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
         ],
-        "worst_pad_symmetry_mm": 0.011669274841529206,
-        "worst_closure_mm": 0.01580850701704712,
-        "massless_links": {
-          "world": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
+        "realization": "supplied",
+        "pad_centers_mm": [
+          92.98353709922236,
+          73.56731494324097,
+          51.95668830807108,
+          28.951030902844565,
+          8.149405135808795,
+          92.9166131563755
+        ],
+        "worst_pad_symmetry_mm": 0.10947438808346444,
+        "worst_closure_mm": 0.471325538297408,
+        "closed_pad_centres_delta_from_mujoco_mm": -0.6920986182075222,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           },
-          "base": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
-          },
-          "g_world": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
-          },
-          "g_fr3_flange": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
+          "hand": {
+            "status": "incomplete",
+            "items": 1,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "loaded_audit": {
-          "raw_status": "incomplete",
-          "passed_checks": 442,
-          "gaps": [
-            {
-              "check": "actuator_response",
-              "subject": "asset",
-              "detail": "small-signal oracle requires a scalar tree without loop closures",
-              "cause": "coverage"
-            }
-          ]
-        }
+        "realization_reason": "The supplied Newton USD uses the pinned passive DOF spring law on both knees. Unloaded width and symmetry fit, but native contact and servo behavior are not claimed exact."
       }
     },
     "ovphysx": {
-      "status": "pass",
-      "rung": "approximated",
-      "variant": "Isaac Lab OvPhysX (CUDA); supplied",
+      "status": "gave_up",
+      "rung": "mapped",
+      "variant": "OvPhysX; ovphysx:physics",
       "tuning": {
         "control_dt_s": 0.02,
-        "world_timestep_s": 0.005,
         "hold_s_per_target": 0.7,
-        "gravity": "zero to isolate gripper closure",
         "normalized_targets": [
           -1.0,
           -0.5,
@@ -1668,77 +1869,78 @@
           1.0,
           -1.0
         ],
-        "legacy_mjcf_scene_options": "not applied; narrower settled closure/opening/symmetry scope"
+        "gravity": "off for unloaded travel; 9.81 m/s² downward for the 20 g loaded fixture"
       },
       "attempts": [
-        "First load without schema bootstrap could not resolve the mimic; registered Newton and OvPhysX schemas before loading.",
-        "Read native link poses and verified the two loop anchors and swept opening on the supplied USD."
+        {
+          "remedy": "Strict supplied USD; inspect solver body transforms",
+          "variant": "ovphysx:physics",
+          "params": {},
+          "result": "Both closure anchors hold and symmetry fits; full travel does not",
+          "evidence": {
+            "closed_pad_centres_mm": 36.674,
+            "worst_pad_symmetry_mm": 0.234
+          }
+        },
+        {
+          "remedy": "Author standard UsdPhysics angular force-drive preload on both knees",
+          "variant": "diagnostic only",
+          "params": {
+            "stiffness_Nm_per_rad": 0.05,
+            "target_rad": 2.62
+          },
+          "result": "Adapter rebuilds native drives; measured trajectory unchanged; not shipped",
+          "evidence": {
+            "closed_pad_centres_mm": 36.674,
+            "worst_pad_symmetry_mm": 0.234
+          }
+        }
       ],
       "evidence": {
         "test": "packages/unienv-sim-collection/tests/test_robotiq.py::test_fr3_robotiq_four_bar",
-        "fixture": "fr3_legacy_local arm and legacy Robotiq 2F-85 (staged locally, no Hub)",
-        "realization": "supplied",
-        "realization_reason": "Both loop closures and the coupled drive are preserved. The portable reader does not retain passive joint springs; the fixed-tendon drive reduces to a single joint on the 1:1 driver equality.",
-        "closure_anchor_tolerance_mm": 0.7,
-        "pad_symmetry_tolerance_mm": 0.5,
-        "pad_centers_mm": [
-          90.87816402847514,
-          70.01028714733513,
-          46.322467626108576,
-          21.028343878348615,
-          3.999396495736357,
-          90.80140582201243
+        "fixture": "Menagerie FR3 and 2F-85 at 98a70c56; exact 0.1.0 local refs",
+        "travel_goal_closed_pad_centres_mm": [
+          2.0,
+          10.0
         ],
-        "worst_pad_symmetry_mm": 0.0013626621387960013,
-        "worst_closure_mm": 0.0002142415534268286,
-        "massless_links": {
-          "world": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
+        "symmetry_tolerance_mm": 0.5,
+        "anchor_tolerance_mm": 0.7,
+        "realization": "supplied",
+        "pad_centers_mm": [
+          93.40003122981608,
+          75.23166620448639,
+          56.741477391443816,
+          38.777753985384145,
+          36.674190005497735,
+          92.70153549905585
+        ],
+        "worst_pad_symmetry_mm": 0.2339206950648636,
+        "worst_closure_mm": 0.00014419663587233805,
+        "closed_pad_centres_delta_from_mujoco_mm": 27.83268625148142,
+        "g7": {
+          "assembly": {
+            "status": "incomplete",
+            "items": 4,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           },
-          "base": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
-          },
-          "g_world": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
-          },
-          "g_fr3_flange": {
-            "mass_kg": 0.0010000000474974513,
-            "max_inertia_kg_m2": 9.999999974752427e-07
+          "hand": {
+            "status": "incomplete",
+            "items": 4,
+            "causes": [
+              "coverage"
+            ],
+            "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json"
           }
         },
-        "loaded_audit": {
-          "raw_status": "incomplete",
-          "passed_checks": 92,
-          "gaps": [
-            {
-              "check": "kinematics",
-              "subject": "asset",
-              "detail": "backend does not expose loaded link poses",
-              "cause": "coverage"
-            },
-            {
-              "check": "collision_geometry",
-              "subject": "fr3__robotiq_2f85",
-              "detail": "PhysX tensor view does not expose cooked hulls",
-              "cause": "coverage"
-            },
-            {
-              "check": "collision_filter",
-              "subject": "fr3__robotiq_2f85",
-              "detail": "PhysX tensor view does not expose per-pair cooked filter state",
-              "cause": "coverage"
-            },
-            {
-              "check": "actuator_response",
-              "subject": "asset",
-              "detail": "small-signal oracle requires a scalar tree without loop closures",
-              "cause": "coverage"
-            }
-          ]
-        }
+        "realization_reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized."
+      },
+      "give_up": {
+        "scope": "full travel and symmetry, not source load or geometric closure",
+        "reason": "The common USD preserves both out-of-articulation spherical closure joints and 1:1 driver mimic. The adapter overrides imported standard drive targets and gains; the pinned passive preload is not realized.",
+        "attempt_count": 2
       }
     }
   },
