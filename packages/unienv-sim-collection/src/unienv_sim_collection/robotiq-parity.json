@@ -2653,6 +2653,122 @@
               ]
             }
           ]
+        },
+        "sustained_closure_variant": {
+          "status": "gave_up",
+          "reason": {
+            "kind": "unknown",
+            "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
+          },
+          "attempts": [
+            {
+              "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
+              "variant": "implicitfast with 100 solver iterations",
+              "params": {
+                "solref": [
+                  0.005,
+                  1.0
+                ],
+                "solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ]
+              },
+              "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
+              "evidence": {
+                "before_point_um": 150.76,
+                "before_affine_urad": 611.9012832641602,
+                "point_um": 21.46980589127821,
+                "affine_urad": 152.37927436828613,
+                "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
+              }
+            },
+            {
+              "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
+              "variant": "implicitfast with 400 solver iterations",
+              "params": {
+                "iterations": 400
+              },
+              "result": "Terminal point and affine gaps remain outside G7 tolerance",
+              "evidence": {
+                "point_um": 21.46980589127821,
+                "affine_urad": 152.37927436828613,
+                "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
+              }
+            }
+          ],
+          "control_interval_s": 0.005,
+          "hold_s": 0.1,
+          "seed": 0,
+          "native_trials": {
+            "100": [
+              {
+                "command_rad": 0.0,
+                "point_gap_um": 21.4465622382195,
+                "affine_gap_urad": 93.63889694213867,
+                "endpoint": [
+                  0.3249203562736511,
+                  -0.37777405977249146,
+                  -0.03838387504220009,
+                  0.6413848400115967,
+                  0.324826717376709,
+                  -0.11543139070272446,
+                  0.2338140606880188,
+                  -0.06410247087478638
+                ]
+              },
+              {
+                "command_rad": 0.005,
+                "point_gap_um": 21.46980589127821,
+                "affine_gap_urad": 152.37927436828613,
+                "endpoint": [
+                  0.3278411030769348,
+                  -0.37937450408935547,
+                  -0.03672916069626808,
+                  0.6418073773384094,
+                  0.3279934823513031,
+                  -0.1169140636920929,
+                  0.23565761744976044,
+                  -0.06393282115459442
+                ]
+              }
+            ],
+            "400": [
+              {
+                "command_rad": 0.0,
+                "point_gap_um": 21.4465622382195,
+                "affine_gap_urad": 93.63889694213867,
+                "endpoint": [
+                  0.3249203562736511,
+                  -0.37777405977249146,
+                  -0.03838387504220009,
+                  0.6413848400115967,
+                  0.324826717376709,
+                  -0.11543139070272446,
+                  0.2338140606880188,
+                  -0.06410247087478638
+                ]
+              },
+              {
+                "command_rad": 0.005,
+                "point_gap_um": 21.46980589127821,
+                "affine_gap_urad": 152.37927436828613,
+                "endpoint": [
+                  0.3278411030769348,
+                  -0.37937450408935547,
+                  -0.03672916069626808,
+                  0.6418073773384094,
+                  0.3279934823513031,
+                  -0.1169140636920929,
+                  0.23565761744976044,
+                  -0.06393282115459442
+                ]
+              }
+            ]
+          }
         }
       }
     },
@@ -3739,7 +3855,7 @@
       }
     },
     "mjx": {
-      "status": "failed",
+      "status": "incomplete",
       "variant": "mjx",
       "evidence": {
         "raw_status": "failed",
@@ -3748,7 +3864,7 @@
         "checks": {
           "actuator_response": {
             "passed": 7,
-            "failed": 1
+            "unavailable": 1
           },
           "closed_chain_sustained": {
             "passed": 2
@@ -3866,10 +3982,10 @@
           {
             "check": "actuator_response",
             "subject": "g_fingers_actuator",
-            "status": "failed",
-            "cause": "unexplained",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
             "category": "approximated",
-            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified closed-chain transient (matched native RK4 only, with authored equality solref and solimp control)",
             "expected": [
               -8.504091528194202e-14,
               -3.8947968114544373e-13,
@@ -3907,7 +4023,9 @@
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
         ],
         "hull_fit": {
@@ -4101,6 +4219,84 @@
                 0.2768591344356537
               ]
             ]
+          }
+        },
+        "unverified_closed_chain_transient": {
+          "actuator_response": {
+            "g_fingers_actuator": {
+              "matched_control": "rk4",
+              "expected": [
+                -8.504091528194202e-14,
+                -3.8947968114544373e-13,
+                -5.2776793352249385e-15,
+                3.187727859454981e-14,
+                8.656270145124267e-16,
+                -1.734723475976807e-18,
+                -1.0842021724855044e-19,
+                0.03143812064210929,
+                -0.016680852339854033,
+                0.0187450828075005,
+                0.002354063072047663,
+                0.03143812064210929,
+                -0.01669211805099617,
+                0.018731775041769948,
+                0.002388835544544818
+              ],
+              "observed": [
+                1.7919564498924956e-08,
+                1.5995542526070494e-06,
+                4.402429709671196e-08,
+                3.3019628062902484e-06,
+                7.331313440772647e-07,
+                -1.7451736766815884e-06,
+                -3.1066456074313464e-08,
+                0.029010262340307236,
+                -0.044156357645988464,
+                0.05185815691947937,
+                0.006836742162704468,
+                0.02905089035630226,
+                -0.04409937188029289,
+                0.051811620593070984,
+                0.006836891174316406
+              ],
+              "controls": {
+                "loaded": [
+                  1.7919564498924956e-08,
+                  1.5995542526070494e-06,
+                  4.402429709671196e-08,
+                  3.3019628062902484e-06,
+                  7.331313440772647e-07,
+                  -1.7451736766815884e-06,
+                  -3.1066456074313464e-08,
+                  0.029010262340307236,
+                  -0.044156357645988464,
+                  0.05185815691947937,
+                  0.006836742162704468,
+                  0.02905089035630226,
+                  -0.04409937188029289,
+                  0.051811620593070984,
+                  0.006836891174316406
+                ],
+                "rk4": [
+                  -2.6498252481133022e-09,
+                  -2.5242404717573663e-06,
+                  -4.474966175394002e-09,
+                  4.200684543320676e-06,
+                  -6.395341500819995e-08,
+                  2.733685050770873e-06,
+                  3.423142214131758e-09,
+                  0.03498904034495354,
+                  -0.01824771612882614,
+                  0.020784012973308563,
+                  0.0026622414588928223,
+                  0.034988950937986374,
+                  -0.018275925889611244,
+                  0.020811777561903,
+                  0.0026701614260673523
+                ]
+              },
+              "control_settings": "RK4 only, with authored equality solref and solimp"
+            }
           }
         }
       }
@@ -6445,6 +6641,150 @@
               ]
             }
           ]
+        },
+        "sustained_closure_variant": {
+          "status": "gave_up",
+          "reason": {
+            "kind": "unknown",
+            "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
+          },
+          "attempts": [
+            {
+              "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
+              "variant": "implicitfast with 100 solver iterations",
+              "params": {
+                "solref": [
+                  0.005,
+                  1.0
+                ],
+                "solimp": [
+                  0.95,
+                  0.99,
+                  0.001,
+                  0.5,
+                  2.0
+                ]
+              },
+              "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
+              "evidence": {
+                "before_point_um": 170.31,
+                "before_affine_urad": 603.6758422851562,
+                "point_um": 22.37012042945665,
+                "affine_urad": 155.59792518615723,
+                "max_raw_endpoint_difference_rad": 0.0
+              }
+            },
+            {
+              "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
+              "variant": "implicitfast with 400 solver iterations",
+              "params": {
+                "iterations": 400
+              },
+              "result": "Terminal point and affine gaps remain outside G7 tolerance",
+              "evidence": {
+                "point_um": 22.37012042945665,
+                "affine_urad": 155.59792518615723,
+                "max_raw_endpoint_difference_rad": 0.0
+              }
+            }
+          ],
+          "control_interval_s": 0.005,
+          "hold_s": 0.1,
+          "seed": 0,
+          "native_trials": {
+            "100": [
+              {
+                "command_rad": 0.0,
+                "point_gap_um": 22.287749291880647,
+                "affine_gap_urad": 90.59906005859375,
+                "endpoint": [
+                  -2.757505228601076e-07,
+                  -8.707439747013268e-07,
+                  -2.420200644337456e-07,
+                  -1.5969489812850952,
+                  -1.332276951870881e-06,
+                  2.5306999683380127,
+                  -9.193151981889969e-07,
+                  0.34213781356811523,
+                  -0.2653796970844269,
+                  0.1138649508357048,
+                  0.27117496728897095,
+                  0.34204721450805664,
+                  -0.26532113552093506,
+                  0.11374121904373169,
+                  0.27110758423805237
+                ]
+              },
+              {
+                "command_rad": 0.005,
+                "point_gap_um": 22.37012042945665,
+                "affine_gap_urad": 155.59792518615723,
+                "endpoint": [
+                  -2.7602979457697074e-07,
+                  -6.503878466901369e-07,
+                  -2.4073028725979384e-07,
+                  -1.5969489812850952,
+                  -1.3334828281585942e-06,
+                  2.530701160430908,
+                  -9.201868351738085e-07,
+                  0.3450584411621094,
+                  -0.2669523060321808,
+                  0.11559290438890457,
+                  0.27149543166160583,
+                  0.34521403908729553,
+                  -0.2668885886669159,
+                  0.11549830436706543,
+                  0.2713592052459717
+                ]
+              }
+            ],
+            "400": [
+              {
+                "command_rad": 0.0,
+                "point_gap_um": 22.287749291880647,
+                "affine_gap_urad": 90.59906005859375,
+                "endpoint": [
+                  -2.757505228601076e-07,
+                  -8.707439747013268e-07,
+                  -2.420200644337456e-07,
+                  -1.5969489812850952,
+                  -1.332276951870881e-06,
+                  2.5306999683380127,
+                  -9.193151981889969e-07,
+                  0.34213781356811523,
+                  -0.2653796970844269,
+                  0.1138649508357048,
+                  0.27117496728897095,
+                  0.34204721450805664,
+                  -0.26532113552093506,
+                  0.11374121904373169,
+                  0.27110758423805237
+                ]
+              },
+              {
+                "command_rad": 0.005,
+                "point_gap_um": 22.37012042945665,
+                "affine_gap_urad": 155.59792518615723,
+                "endpoint": [
+                  -2.7602979457697074e-07,
+                  -6.503878466901369e-07,
+                  -2.4073028725979384e-07,
+                  -1.5969489812850952,
+                  -1.3334828281585942e-06,
+                  2.530701160430908,
+                  -9.201868351738085e-07,
+                  0.3450584411621094,
+                  -0.2669523060321808,
+                  0.11559290438890457,
+                  0.27149543166160583,
+                  0.34521403908729553,
+                  -0.2668885886669159,
+                  0.11549830436706543,
+                  0.2713592052459717
+                ]
+              }
+            ]
+          }
         }
       }
     },

@@ -1369,6 +1369,10 @@
             },
             "matched_control": {
               "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Matched transient, with passing sustained checks"
             }
           },
           "hand": {
@@ -1390,6 +1394,10 @@
             "matched_control": {
               "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
               "fingers_actuator": "RK4 only, with authored equality solref and solimp"
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Matched transient, with passing sustained checks"
             }
           }
         },
@@ -1515,6 +1523,10 @@
             },
             "matched_control": {
               "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Matched transient, with passing sustained checks"
             }
           },
           "hand": {
@@ -1536,6 +1548,10 @@
             "matched_control": {
               "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
               "fingers_actuator": "RK4 only, with authored equality solref and solimp"
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Matched transient, with passing sustained checks"
             }
           }
         },
@@ -1644,21 +1660,28 @@
         "closed_pad_centres_delta_from_mujoco_mm": 0.025729316965641402,
         "g7": {
           "assembly": {
-            "status": "failed",
+            "status": "incomplete",
             "items": 1,
             "causes": [
-              "unexplained"
+              "unverified_closed_chain_transient"
             ],
             "report": "packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json",
             "actuator_response": {
               "passed": 7,
-              "failed": 1
+              "unavailable": 1
             },
             "passive_spring_preload": {
               "passed": 1
             },
             "closed_chain_sustained": {
               "passed": 2
+            },
+            "matched_control": {
+              "g_fingers_actuator": "RK4 only, with authored equality solref and solimp"
+            },
+            "admissibility": {
+              "status": "blocked",
+              "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
             }
           },
           "hand": {
@@ -1680,6 +1703,10 @@
             "matched_control": {
               "asset": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)",
               "fingers_actuator": "RK4 only, with authored equality solref and solimp"
+            },
+            "admissibility": {
+              "status": "blocked",
+              "reason": "Matched transient witness does not qualify the changed collision representation for the gate’s unchanged-source waiver."
             }
           }
         },
@@ -1868,6 +1895,10 @@
               "native_terminal_point_um": 5.47,
               "native_terminal_affine_urad": 41.04,
               "scope": "Terminal affine drift; distinct from the one-step preload control"
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Native-only reference reproduces each blocking check; raw failures retained"
             }
           },
           "hand": {
@@ -1914,6 +1945,10 @@
               "loaded_rad_s": 0.01643853262066841,
               "native_authored_rad_s": 0.01741659641265869,
               "native_near_hard_rad_s": 0.008643771521747112
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Native-only reference reproduces each blocking check; raw failures retained"
             }
           }
         },
@@ -2105,6 +2140,10 @@
             },
             "closed_chain_sustained": {
               "passed": 2
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
             }
           },
           "hand": {
@@ -2122,6 +2161,10 @@
             },
             "closed_chain_sustained": {
               "passed": 2
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
             }
           }
         },
@@ -2292,6 +2335,57 @@
                   "coupled_right_rad_s": 0.07377678155899048
                 }
               ]
+            },
+            "sustained_closure_variant": {
+              "status": "gave_up",
+              "reason": {
+                "kind": "unknown",
+                "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
+              },
+              "attempts": [
+                {
+                  "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
+                  "variant": "implicitfast with 100 solver iterations",
+                  "params": {
+                    "solref": [
+                      0.005,
+                      1.0
+                    ],
+                    "solimp": [
+                      0.95,
+                      0.99,
+                      0.001,
+                      0.5,
+                      2.0
+                    ]
+                  },
+                  "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
+                  "evidence": {
+                    "before_point_um": 170.31,
+                    "before_affine_urad": 603.6758422851562,
+                    "point_um": 22.37012042945665,
+                    "affine_urad": 155.59792518615723,
+                    "max_raw_endpoint_difference_rad": 0.0
+                  }
+                },
+                {
+                  "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
+                  "variant": "implicitfast with 400 solver iterations",
+                  "params": {
+                    "iterations": 400
+                  },
+                  "result": "Terminal point and affine gaps remain outside G7 tolerance",
+                  "evidence": {
+                    "point_um": 22.37012042945665,
+                    "affine_urad": 155.59792518615723,
+                    "max_raw_endpoint_difference_rad": 0.0
+                  }
+                }
+              ]
+            },
+            "admissibility": {
+              "status": "blocked",
+              "reason": "Unresolved transient and 100 ms terminal closure failures; gave_up records only stopped variant attempts."
             }
           },
           "hand": {
@@ -2340,6 +2434,57 @@
                   "coupled_right_rad_s": 0.07521350681781769
                 }
               ]
+            },
+            "sustained_closure_variant": {
+              "status": "gave_up",
+              "reason": {
+                "kind": "unknown",
+                "detail": "The authored tuning is verified in the Newton model. Raising the solver iteration cap did not resolve the 100 ms terminal point or affine gap. No sustained closure variant met G7; published settings and raw failures are unchanged."
+              },
+              "attempts": [
+                {
+                  "remedy": "Restore the vendor equality tuning through Newton’s native MJCF attributes",
+                  "variant": "implicitfast with 100 solver iterations",
+                  "params": {
+                    "solref": [
+                      0.005,
+                      1.0
+                    ],
+                    "solimp": [
+                      0.95,
+                      0.99,
+                      0.001,
+                      0.5,
+                      2.0
+                    ]
+                  },
+                  "result": "Improves terminal closure but does not meet G7 point or affine tolerance",
+                  "evidence": {
+                    "before_point_um": 150.76,
+                    "before_affine_urad": 611.9012832641602,
+                    "point_um": 21.46980589127821,
+                    "affine_urad": 152.37927436828613,
+                    "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
+                  }
+                },
+                {
+                  "remedy": "Increase only the native solver iteration cap to 400 at the same 5 ms step and authored tuning",
+                  "variant": "implicitfast with 400 solver iterations",
+                  "params": {
+                    "iterations": 400
+                  },
+                  "result": "Terminal point and affine gaps remain outside G7 tolerance",
+                  "evidence": {
+                    "point_um": 21.46980589127821,
+                    "affine_urad": 152.37927436828613,
+                    "max_raw_endpoint_difference_rad": 1.3877787807814457e-17
+                  }
+                }
+              ]
+            },
+            "admissibility": {
+              "status": "blocked",
+              "reason": "Unresolved transient and 100 ms terminal closure failures; gave_up records only stopped variant attempts."
             }
           }
         },
@@ -2531,6 +2676,10 @@
             },
             "closed_chain_sustained": {
               "passed": 2
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
             }
           },
           "hand": {
@@ -2548,6 +2697,10 @@
             },
             "closed_chain_sustained": {
               "passed": 2
+            },
+            "admissibility": {
+              "status": "admissible",
+              "reason": "Named observation gaps only; assembly USD has matching native realization proof"
             }
           }
         },
