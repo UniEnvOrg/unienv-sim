@@ -9,6 +9,7 @@ import torch
 from pxr import Gf, Sdf, UsdGeom, UsdLux
 
 from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
+from unienv_sim.scene.lighting_math import saturation_luminance
 from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
@@ -27,17 +28,30 @@ def _label_type(level):
     return f"unienv_{level}"
 
 
+# Native RTX camera defaults: 20 ms exposure, f/5, ISO 100, zero EV offset,
+# responsivity 1.10267091. UsdGeomCamera::ComputeLinearExposureScale is
+# responsivity * time * (ISO/100) * 2**offset / fStop**2.
+# https://nvidia-omniverse.github.io/ovrtx/0.7.0/sensors/cameras/usd_camera_attributes.html#exposure
+_RTX_CAMERA_LINEAR_EXPOSURE = 1.10267091 * .02 / 5.**2
+
+
+def _rtx_light_gain(ev100):
+    """Map native light units through the camera's fixed response to the scene EV."""
+    return 1. / (_RTX_CAMERA_LINEAR_EXPOSURE * saturation_luminance(ev100))
+
+
+def _usdlux_2505(light):
+    # Programmatic UsdLux lights otherwise use RTX's legacy 24.11 semantics.
+    light.GetPrim().CreateAttribute("omni:rtx:usdluxVersion", Sdf.ValueTypeNames.Int).Set(2505)
+
+
 def author_dome(stage, rig, dome_texture):
-    """Shared native RTX rig. Scene EV sets the gain relative to the default EV9."""
-    # Match the camera's linear EV9 grey-card response; only the scene EV
-    # changes this reference gain. Use the same exposure for native UsdLux types.
-    exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
     if rig.dome is None:
         stage.RemovePrim("/World/UniEnvDome")
     else:
         dome_cfg = rig.dome
         dome = UsdLux.DomeLight.Define(stage, "/World/UniEnvDome")
-        dome.CreateIntensityAttr(float(dome_cfg.intensity) * exposure)
+        dome.CreateIntensityAttr(float(dome_cfg.intensity) * _rtx_light_gain(rig.exposure_ev100))
         dome.CreateColorAttr(Gf.Vec3f(*dome_cfg.color))
         if dome_cfg.texture is None:
             dome.GetTextureFileAttr().Clear()
@@ -78,7 +92,7 @@ def kit_direct_lights(rigs):
 def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False):
     from ._upstream import partition_light
 
-    exposure = 1.45 * 2 ** (9 - rig.exposure_ev100)
+    exposure = _rtx_light_gain(rig.exposure_ev100)
     root_path = "/World/UniEnvOvrtxLights" if ovrtx else _direct_light_path(row)
     root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
@@ -90,9 +104,10 @@ def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False):
         if isinstance(spec, DistantLight):
             light = UsdLux.DistantLight.Define(stage, path)
             light.CreateAngleAttr(spec.angle)
-            # Kit's native scene-camera exposure differs from the contract's
-            # linear Lambertian calibration at EV9 (see the grey-card probe).
-            intensity = .45 * spec.illuminance
+            # With UsdLux 25.05 normalization, intensity is on-axis lux.
+            _usdlux_2505(light)
+            light.CreateNormalizeAttr(True)
+            intensity = spec.illuminance
         elif isinstance(spec, RectLight):
             light = UsdLux.RectLight.Define(stage, path)
             light.CreateWidthAttr(spec.size[0])
@@ -104,13 +119,18 @@ def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False):
             intensity = candela(spec) / (math.pi * spec.radius ** 2)
         elif isinstance(spec, PointLight):
             light = UsdLux.SphereLight.Define(stage, path)
-            # A small finite emitter works in RTX's tiled camera pipeline with
-            # both shaped and unshaped lights; TreatAsPoint uses a different
-            # normalization and does not light the calibration card correctly.
+            # Keep a small finite emitter for ideal point sources; the RTX
+            # tiled camera does not consistently light the card with TreatAsPoint.
             radius = max(.01, spec.radius)
             light.CreateRadiusAttr(radius)
+            # A uniformly luminous sphere has projected area pi*r^2; the
+            # on-axis candela equals luminance times that area. For a spot,
+            # candela() already divides flux by the cone's effective steradians.
             intensity = candela(spec) / (math.pi * radius ** 2)
             if isinstance(spec, SpotLight):
+                # Legacy cone softness attenuates even on axis; the 25.05
+                # mapping preserves peak radiance for our candela conversion.
+                _usdlux_2505(light)
                 shaping = UsdLux.ShapingAPI.Apply(light.GetPrim())
                 shaping.CreateShapingConeAngleAttr(spec.cone_angle)
                 shaping.CreateShapingConeSoftnessAttr(spec.cone_softness)
