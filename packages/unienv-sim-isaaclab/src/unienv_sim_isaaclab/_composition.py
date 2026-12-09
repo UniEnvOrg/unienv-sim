@@ -191,6 +191,12 @@ def reference_stage(composition, *, newton):
             placement.SetTranslateOnly(Gf.Vec3d(*p.position))
             placement *= UsdGeom.XformCache().GetLocalToWorldTransform(links[mount.parent])
         mapped = _reference_part(stage, f"/Asset/Mount{index}", part, part_ir, local, prefix, index, placement, newton=newton)
+        if ir.movable_joints and not part.native and not part_ir.movable_joints:
+            # A generated standalone fixed part has static xforms. Once
+            # grafted into an articulation its links must be rigid bodies so
+            # both mounting joints bind, just as in a full graft export.
+            for prim in mapped.values():
+                UsdPhysics.RigidBodyAPI.Apply(prim)
         links.update(mapped)
         prefixes.update(dict.fromkeys(mapped, prefix))
     part_roots = set(roots.values())

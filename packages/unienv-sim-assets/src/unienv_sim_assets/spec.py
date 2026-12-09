@@ -222,12 +222,13 @@ def _frame(value):
     if value is None:
         return None
     value = _mapping(value, "frame")
-    if extra := value.keys() - {"up", "front", "origin", "approach", "open", "side", "reason", "pads", "mirror", "palm", "thumb"}:
+    if extra := value.keys() - {"up", "front", "origin", "approach", "open", "side", "reason", "pads", "mirror", "palm", "thumb",
+                               "mount_face", "mount_to"}:
         raise ValueError(f"Unknown [frame] fields: {sorted(extra)}")
     for key in ("up", "front", "approach", "open"):
         if key in value and _string(value[key], f"frame.{key}") not in (_AXES | ({"none"} if key == "front" else set())):
             raise ValueError(f"frame.{key} must be a signed axis" + (" or 'none'" if key == "front" else ""))
-    for key in ("origin", "reason", "palm", "thumb"):
+    for key in ("origin", "reason", "palm", "thumb", "mount_face", "mount_to"):
         if key in value:
             _string(value[key], f"frame.{key}")
     if ("palm" in value) != ("thumb" in value) or ("palm" in value and value["palm"] == value["thumb"]):

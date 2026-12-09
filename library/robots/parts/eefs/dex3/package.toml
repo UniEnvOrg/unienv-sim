@@ -1,8 +1,9 @@
 id = "robots/parts/eefs/dex3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "eef"
 
 [frame]
+mount_face = "mount_face"
 approach = "+x"
 open = "+y"
 # The two parallel main fingers define approach.
@@ -14,7 +15,7 @@ thumb = "thumb_distal"
 "*" = "dex3.xml"
 
 [interface]
-"frames" = { "mount" = { "link" = "housing" }, "tcp" = { "link" = "palm" } }
+"frames" = { "mount" = { "link" = "housing" }, "tcp" = { "link" = "palm" }, mount_face = { link = "housing", pose = [0, 0, 0, 0.5, 0.5, 0.5, 0.5] } }
 "role" = "eef"
 
 [[external]]

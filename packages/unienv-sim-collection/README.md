@@ -245,6 +245,14 @@ It checks the authored home, gripper widths and masked reset, and tracks the
 12 control ticks per target at 20 ms, no gain tuning).
 
 
+### FR3 mechanical mount audit
+
+Use the digest-pinned publishing recipes under `library/robots/assembled` for
+Allegro, ALOHA, Dex3, LEAP v1 and Wuji2. The older `stage_*` intake commands and
+parity JSONs below describe the historical local fixtures; they are not evidence
+for the new poses or pins. See [FR3 mount audit](../../library/robots/assembled/FR3-mount-audit.md)
+for geometry, primary sources and measured clearance.
+
 ### FR3 × Robotiq 2F-85 from the audited Menagerie pin
 
 Use the audited A6 Menagerie FR3 stage (see [`library/README.md`](../../library/README.md)),
@@ -268,7 +276,10 @@ finer, redistributable visual source for this hardware revision was verified;
 the v4 model is a different revision. No textures or physics geometry were
 changed by the material pass. The stage
 neither downloads nor publishes anything. Restage into a new library; do not
-put a retired legacy stage on the same resolver path.
+put a retired legacy stage on the same resolver path. The generated recipe
+uses the bottom face of the pinned Menagerie coupling, 7 mm behind its link
+origin. Old assembly parity rows do not apply to this corrected pose; the
+stager no longer copies them into the generated assembly metadata.
 
 The assembly keeps both four-bar point closures and the 1:1 driver equality.
 One action commands the tendon coordinate with the original 100/10 drive gains

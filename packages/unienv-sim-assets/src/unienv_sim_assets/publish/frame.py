@@ -254,6 +254,22 @@ def _frames(ir, asset, poses):
     return {name: matrix(poses[f.link]) @ matrix(f.origin) for name, f in frames.items()}
 
 
+def _mount_face(kind, frames, declaration):
+    name, target = declaration.get("mount_face"), declaration.get("mount_to")
+    if kind not in {"eef", "assembled"} or not name or (kind == "assembled") != (target is not None) or name == target:
+        return row("failed", "Declare one mount_face for an EEF, or distinct mount_face and mount_to for an assembly")
+    if name not in frames or (target and target not in frames):
+        return row("failed", "Declared mounting landmark is absent from the canonical frames")
+    if not target:
+        return row("human", "Review the mounting landmark against the vendor mating face (+Z into the hand)", frame=name)
+    face, mate = frames[name], frames[target]
+    delta = mate[:3, :3].T @ (face[:3, 3] - mate[:3, 3])
+    dot = float(face[:3, 2] @ mate[:3, 2])
+    return result(np.linalg.norm(delta) <= HEIGHT and dot >= cos(radians(1)),
+                  "Mount-face datums coincide within 1 mm with aligned normals within 1 degree",
+                  face=name, mate=target, offset_m=_vector(delta), normal_dot=round(dot, 8))
+
+
 def _robot(ir, points, poses, frames, declaration):
     checks = {}
     # Skip virtual fixed wrappers such as MJCF's world/base. Stop at the
@@ -508,6 +524,8 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
         ir = asset.ir
         poses = _home(ir)
         frames = _frames(ir, asset, poses)
+        if declaration.keys() & {"mount_face", "mount_to"}:
+            checks["mount_face"] = _mount_face(kind, frames, declaration)
         collision, all_points = _new_clouds(ir, poses)
         if all_points:
             points = np.concatenate(list(all_points.values()))

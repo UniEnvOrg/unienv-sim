@@ -3,13 +3,15 @@ version = "0.1.0"
 kind = "assembled"
 
 [frame]
+mount_face = "g_mount_face"
+mount_to = "flange"
 up = "+z"
 front = "+x"
 origin = "base"
 
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
-"mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_leap_palm"], ["fr3_link6", "g_leap_palm"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.00707001, -0.0224301, 0.0646], "quat" = [0.0, 0.9999999999998328, 5.783529999999033e-07, 0.0] }, "prefix" = "g_" }]
+"mounts" = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0575, -0.03325, 0.0113], quat = [0, 1, 0, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_leap_palm"]] }]
 "parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", "eef_arm" = "robots/parts/eefs/leap_v1@0.1.0" }
 "root" = "body"
 
@@ -21,7 +23,7 @@ origin = "base"
 "**" = "Apache-2.0"
 
 [attribution]
-"changes" = "Legacy palm-to-flange mount, palm TCP and legacy position gains."
+"changes" = "Centre the vendor Franka-pattern dorsal lid datum, retaining the existing 180-degree roll. The existing blank lid represents the same 3 mm plate envelope; no second plate is stacked."
 "parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/leap_v1"]
 "text" = "UniEnv FR3 × leap_v1 audited pairing. The source licences and material attribution are pinned on the component packages."
 "notices" = ["LICENSE", "NOTICE"]

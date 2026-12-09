@@ -3,6 +3,7 @@ version = "0.1.0"
 kind = "eef"
 
 [frame]
+mount_face = "mount_face"
 approach = "-z"
 open = "+x"
 palm = "palm_site"
@@ -15,7 +16,7 @@ mirror = "robots/parts/eefs/wuji2_left@0.1.0"
 
 [interface]
 role = "eef"
-frames = { mount = { link = "mount" }, tcp = { link = "palm" } }
+frames = { mount = { link = "mount" }, tcp = { link = "palm" }, mount_face = { link = "mount", pose = [0, 0, 0, 0, 0.9238795325112867, 0.3826834323650898, 0] } }
 
 [[external]]
 name = "wuji_meshes"

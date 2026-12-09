@@ -1,0 +1,16 @@
+<mujoco model="allegro_fr3_adapter">
+  <asset>
+    <material name="aluminium" rgba="0.55 0.57 0.59 1" metallic="0.85" roughness="0.38" />
+    <mesh name="seat_hull" file="round-prism.obj" scale="0.0375 0.0375 0.01" />
+    <mesh name="stem_hull" file="round-prism.obj" scale="0.019 0.019 0.04" />
+  </asset>
+  <worldbody>
+    <body name="plate">
+      <inertial pos="0 0 0.0176655556530129" mass="0.241766760444146" diaginertia="0.000108084122800441 0.000108084122800441 0.000105978836372905" />
+      <geom name="seat_visual" type="cylinder" size="0.0375 0.005" pos="0 0 0.005" material="aluminium" group="2" contype="0" conaffinity="0" density="0" />
+      <geom name="seat_collision" type="mesh" pos="0 0 0.005" group="3" rgba="0 0 0 0" mesh="seat_hull" />
+      <geom name="stem_visual" type="cylinder" size="0.019 0.02" pos="0 0 0.03" material="aluminium" group="2" contype="0" conaffinity="0" density="0" />
+      <geom name="stem_collision" type="mesh" pos="0 0 0.03" group="3" rgba="0 0 0 0" mesh="stem_hull" />
+    </body>
+  </worldbody>
+</mujoco>
