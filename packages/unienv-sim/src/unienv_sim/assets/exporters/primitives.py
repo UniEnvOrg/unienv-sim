@@ -63,8 +63,8 @@ class Output:
             self.memo[key] = path
         return path
 
-    def loss(self, feature, item, detail, action="dropped"):
-        entry = LossEntry(feature, item, action, detail)
+    def loss(self, feature, item, detail, action="dropped", *, collision_exact=None):
+        entry = LossEntry(feature, item, action, detail, collision_exact=collision_exact)
         if entry not in self._loss_set:
             self._loss_set.add(entry)
             self.losses.append(entry)

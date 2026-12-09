@@ -77,9 +77,10 @@ class Findings:
     def add(self, severity, code, message, loc, hint, *, native=()):
         self.diagnostics.append(Diagnostic.at(severity, code, message, self.source(loc), hint=hint, native=native))
 
-    def loss(self, code, feature, message, loc, hint, *, action="dropped", native=()):
+    def loss(self, code, feature, message, loc, hint, *, action="dropped", native=(), collision_exact=None):
         self.add("warning", code, message, loc, hint, native=native)
-        self.losses.append(LossEntry(feature, loc.element if loc else "", action, message))
+        self.losses.append(LossEntry(feature, loc.element if loc else "", action, message,
+                                     collision_exact=collision_exact))
 
     def check(self):
         if any(d.severity == "error" for d in self.diagnostics):
