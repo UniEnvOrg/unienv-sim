@@ -19,7 +19,7 @@ reason = "The datum is the metal base mount joining both arms; the stand is a se
 [[composition.mounts]]
 at = "child_left"
 child = "left"
-exclude = [["base", "left_Link1_L"]]
+exclude = [["base", "left_Link1_L"], ["right_right_arm_mount", "left_Link1_L"]]
 keyframes = "source"
 parent = "base"
 pose = { "position" = [0.0, 0.2145, 0.139999], "quat" = [0.7071052811843601, -0.707108281185553, 0.0, 0.0] }
@@ -28,7 +28,7 @@ prefix = "left_"
 [[composition.mounts]]
 at = "child_right"
 child = "right"
-exclude = []
+exclude = [["base", "right_Link1_R"], ["left_left_arm_mount", "right_Link1_R"]]
 keyframes = "source"
 parent = "base"
 pose = { "position" = [0.0, -0.2145, 0.139999], "quat" = [0.7071052811843601, 0.707108281185553, 0.0, 0.0] }
@@ -87,5 +87,5 @@ origin = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] }
 "**" = "LicenseRef-Tianji-Marvin"
 
 [attribution]
-"text" = "UniEnv E4 pairing of licensed Tianji Marvin CCS 696 parts on their common base mount (stand separate): preserved shoulder poses, bilateral flanges, controller home and joint gains. The recipe itself contains no model meshes."
+"text" = "UniEnv E4 pairing of licensed Tianji Marvin CCS 696 parts on their common base mount (stand separate): preserved shoulder poses, bilateral flanges, controller home and joint gains. The recipe inherits the UCMA figure PBR materials from the pinned parts. It preserves the original vendor base/Link1 exclusions for all three fixed housings. The recipe itself contains no model meshes."
 "notices" = ["LICENSE"]

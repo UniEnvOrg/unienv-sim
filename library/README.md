@@ -72,7 +72,9 @@ so the collision AABB is centred in XY and starts at `z = 0`. The cracker box
 stays upright. The Marvin arms use the legacy runtime home. `marvin_dual`
 is rooted at the shared base mount, with the illustrative stand available
 as a separate mount. Those mounting origins are documented deviations, not
-floor-plane origins. The current locks include the `[frame]` declarations.
+floor-plane origins. The current locks include the `[frame]` declarations. See the [Marvin finishes
+and shoulder split](robots/assembled/marvin_dual/README.md) for the figure
+materials, fixed shoulder ownership and collision evidence.
 
 ## Local preflight evidence
 
@@ -96,10 +98,10 @@ edits. This is interchange evidence, not GPU renderer acceptance.
 | `robots/assembled/fr3__franka_hand` | public | `44abd362bcd0` | deferred |
 | `robots/parts/arms/fr3` | public | `c679a60c233e` | deferred |
 | `robots/parts/eefs/franka_hand` | public | `4f88480f13ad` | deferred |
-| `robots/assembled/marvin_dual` | nc | `297e6532e88e` | deferred |
-| `robots/parts/arms/marvin_left` | nc | `ada239514be6` | deferred |
-| `robots/parts/arms/marvin_right` | nc | `cba54a8cbd00` | deferred |
-| `robots/parts/mounts/marvin_base` | nc | `ad1293c87abe` | deferred |
+| `robots/assembled/marvin_dual` | nc | `d5575cf8b247` | deferred |
+| `robots/parts/arms/marvin_left` | nc | `d27fc4eb09ec` | deferred |
+| `robots/parts/arms/marvin_right` | nc | `e69e1e263bf1` | deferred |
+| `robots/parts/mounts/marvin_base` | nc | `85be1dd5581c` | deferred |
 | `robots/parts/mounts/tianji_stand` | nc | `6cc9f1581521` | deferred |
 
 **Alternate visual sources checked.** Franka's `franka_description` at

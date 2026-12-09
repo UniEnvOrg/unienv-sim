@@ -95,12 +95,20 @@ def test_marvin_dual(collection_backend, monkeypatch, record_property):
         home = body.composition.parts[side].ir.keyframes["home"]
         assert home == {name.removeprefix(side + "_"): value for name, value in body.ir.keyframes["home"].items()
                         if name.startswith(side + "_")}
-    # The supplier's right shoulder exclusion follows the reparented shell
-    # into the part and propagates through the stand-free assembly.
-    right = body.composition.parts["right"]
-    pair = {"right_arm_mount", "Link1_R"}
-    assert any(set(excluded) == pair for excluded in right.ir.collision_filter.exclude_pairs)
-    assert any(set(excluded) == {"right_" + name for name in pair} for excluded in body.ir.collision_filter.exclude_pairs)
+    # The centre block owns no shoulder. Each shell attaches to its own
+    # fixed mount, and restores the supplier's base/Link1 exclusion there.
+    base = body.composition.parts["base"].ir
+    assert {Path(g.geometry.path).stem for l in base.links for g in l.collisions} == {"BASE_696"}
+    for side in _SIDES:
+        label = side[0].upper()
+        arm = body.composition.parts[side].ir
+        mount, link1 = f"{side}_arm_mount", f"Link1_{label}"
+        assert any(set(p) == {mount, link1} for p in arm.collision_filter.exclude_pairs)
+        assert {Path(g.geometry.path).stem for g in next(l for l in arm.links if l.name == mount).collisions} == {f"Base_{label}"}
+        other = "right" if side == "left" else "left"
+        assembled_excludes = {frozenset(p) for p in body.ir.collision_filter.exclude_pairs}
+        assert all(frozenset((fixed, f"{side}_{link1}")) in assembled_excludes
+                   for fixed in ("base", f"{side}_{mount}", f"{other}_{other}_arm_mount"))
     stand = ObjectSpec("tianji_stand", f"local://{STAND}@{VERSION}", fixed=True)
     hand = Asset.load("local://robots/parts/eefs/aloha_gripper@0.1.0")
     bare = marvin(left=None, right=None)

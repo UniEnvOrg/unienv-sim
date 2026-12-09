@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 from unienv_sim import Pose
 from unienv_sim.assets.ir import Frame
 from unienv_sim.assets.composition import Mount, PartInterface
+from unienv_sim.assets.importers.primitives import compose_pose, inverse
 
 STAND = "robots/parts/mounts/tianji_stand"
 BASE = "robots/parts/mounts/marvin_base"
@@ -31,10 +32,17 @@ _FRAME_DATUMS = {
 _ARM_XML = {"left": "tianji_marvin_arms/tianji_marvin_base_left_arm.xml",
             "right": "tianji_marvin_arms/tianji_marvin_right_arm.xml"}
 _STAND_XML = "tianji_marvin_stand/tianji_stand.xml"
-_RIGHT_SHOULDER_CONTACT = (
-    "The original Tianji dual MJCF excludes base/Link1_R at the shoulder. "
-    "After splitting the right shoulder shell from base, preserve that adjacent exclusion as right_arm_mount/Link1_R."
+_SHOULDER_CONTACT = (
+    "The original Tianji dual MJCF excludes base/Link1_{label} at the shoulder. "
+    "Preserve that adjacent exclusion as {side}_arm_mount/Link1_{label}."
 )
+# The vendor's base↔Link1 exclusions cover all three stationary housings.
+# Each shoulder carries its own exclusion in the arm part; keep the other
+# two housing pairs explicit in the assembly after the pose-preserving split.
+_SHOULDER_EXCLUDES = {
+    "left": (("base", "left_Link1_L"), ("right_right_arm_mount", "left_Link1_L")),
+    "right": (("base", "right_Link1_R"), ("left_left_arm_mount", "right_Link1_R")),
+}
 # The runtime legacy arm controller uses these values, rather than the
 # embedded source keyframe and lower drive gains found in its source models.
 _HOME = {"left": (.2, -.963, 0., -.85, .356, 0., 0.),
@@ -85,26 +93,25 @@ def _pose(pos, quat):
     return Pose(p, tuple(x / length for x in q))
 
 
-def _genesis_base_hulls(folder, canonical):
-    """Keep the two MJCF convex contact hulls on Genesis' standalone base route."""
+def _genesis_base_hull(folder, canonical):
+    """Keep the central block's MJCF convex collider on standalone Genesis."""
     import trimesh
 
     doc = deepcopy(canonical)
     assets, body = doc.find("asset"), doc.find("./worldbody/body")
-    for index, geom in enumerate(body.findall("geom")):
-        source = assets.find(f"mesh[@name='{geom.get('mesh')}']")
-        mesh_name, path = source.get("name") + "_collision_hull", Path(source.attrib["file"])
-        hull = trimesh.load_mesh(folder / path).convex_hull
-        hull_path = path.with_suffix(".hull.obj")
-        (folder / hull_path).write_text(hull.export(file_type="obj"), encoding="utf-8")
-        attrs = {"scale": source.attrib["scale"]} if "scale" in source.attrib else {}
-        ET.SubElement(assets, "mesh", name=mesh_name, file=hull_path.as_posix(), **attrs)
-        collision = deepcopy(geom)
-        # Preserve rendering and the canonical computed inertia in the
-        # original geom. The two collision proxies contribute no mass.
-        collision.attrib.update(mesh=mesh_name, name=f"base_hull_{index}", group="3", mass="0")
-        body.append(collision)
-        geom.attrib.update(contype="0", conaffinity="0")
+    geom, = body.findall("geom")
+    source = assets.find(f"mesh[@name='{geom.get('mesh')}']")
+    mesh_name, path = source.get("name") + "_collision_hull", Path(source.attrib["file"])
+    hull = trimesh.load_mesh(folder / path).convex_hull
+    hull_path = path.with_suffix(".hull.obj")
+    (folder / hull_path).write_text(hull.export(file_type="obj"), encoding="utf-8")
+    attrs = {"scale": source.attrib["scale"]} if "scale" in source.attrib else {}
+    ET.SubElement(assets, "mesh", name=mesh_name, file=hull_path.as_posix(), **attrs)
+    collision = deepcopy(geom)
+    # Keep the original visual geom's computed inertia.
+    collision.attrib.update(mesh=mesh_name, name="base_hull_0", group="3", mass="0")
+    body.append(collision)
+    geom.attrib.update(contype="0", conaffinity="0")
     file = "genesis.xml"
     (folder / file).write_bytes(ET.tostring(doc, encoding="utf-8") + b"\n")
     return file
@@ -125,16 +132,17 @@ def _package(folder, key, kind, manifest, *, variants=None):
     hashes = {p.relative_to(folder).as_posix(): sha256(p.read_bytes()).hexdigest()
               for p in sorted(folder.rglob("*")) if p.is_file()}
     _write(folder / "manifest.json", {**manifest, "hashes": hashes, "licenses": dict.fromkeys(hashes, LICENSE)})
-    # The historical stand/base diagnostics still apply to their unchanged
-    # model bytes, not to the new arm home or the stand-free assembly.
-    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if key in {STAND, BASE} and _PARITY.is_file() else {}
+    # Only the stand retains the same model bytes as the historical diagnostics.
+    parity = json.loads(_PARITY.read_text(encoding="utf-8")) if key == STAND and _PARITY.is_file() else {}
     datum, reason = _FRAME_DATUMS[key]
+    attribution = {"source": "Tianji Marvin CCS 696 via lab collaboration, UniEnv legacy collection",
+                   "notice": "LICENSE-Tianji-Marvin"}
+    for side, arm in ARM.items():
+        if arm == key:
+            attribution["shoulder_contact"] = _SHOULDER_CONTACT.format(side=side, label=side[0].upper())
     _write(folder / "package.json", {"id": key, "kind": kind, "version": VERSION, "licenses": {"**": LICENSE},
                                     "frame": {"up": "+z", "front": "+x", "origin": datum, "reason": reason},
-                                    "attribution": {"source": "Tianji Marvin CCS 696 via lab collaboration, UniEnv legacy collection",
-                                                    "notice": "LICENSE-Tianji-Marvin",
-                                                    **({"right_shoulder_contact": _RIGHT_SHOULDER_CONTACT}
-                                                       if key == ARM["right"] else {})}, "parity": parity.get(key, {}),
+                                    "attribution": attribution, "parity": parity.get(key, {}),
                                     **({"variants": variants} if variants else {})})
 
 
@@ -149,6 +157,8 @@ def stage(legacy: Path, library: Path) -> Path:
     nums = {n.get("name"): n.get("data") for n in docs["right"].findall("./custom/numeric")}
     poses["right"] = _pose(nums["mount_pos"], nums["mount_quat"])
     left.remove(shoulder)
+    shell = left.find("geom[@mesh='Base_L']")
+    left.remove(shell)
     base = deepcopy(docs["left"])
     for key in ("actuator", "contact", "keyframe", "option", "default"):
         base.remove(base.find(key))
@@ -156,9 +166,15 @@ def stage(legacy: Path, library: Path) -> Path:
     for geom in left.findall("geom"):
         left.remove(geom)
     left.set("name", "left_arm_mount")
+    # Re-express the original base-relative pose in the FIXED mount frame.
+    pose = compose_pose(inverse(poses["left"]), _pose(shell.attrib["pos"], shell.attrib["quat"]))
+    shell.attrib.update(pos=" ".join(map(str, pose.position)), quat=" ".join(map(str, pose.quat)),
+                        name="left_shoulder_shell")
+    left.append(shell)
     left.append(shoulder)
+    shoulder.find("geom[@mesh='Link1_L']").set("name", "left_shoulder_link1")
     contact = docs["left"].find("contact")
-    contact.remove(contact.find("exclude[@body1='base']"))
+    contact.find("exclude[@body1='base'][@body2='Link1_L']").set("body1", "left_arm_mount")
     right = docs["right"]
     right.remove(right.find("custom"))
     # Base_R was a geom on the original combined base. The legacy split
@@ -187,11 +203,11 @@ def stage(legacy: Path, library: Path) -> Path:
             (folder / "SOURCE.txt").write_bytes(src.read("tianji_marvin_stand/SOURCE.txt"))
         sources, variants = {"*": "model.xml", "*:render": "model.xml"}, None
         if key == BASE:
-            sources["genesis"] = {"file": _genesis_base_hulls(folder, doc), "strict": False}
+            sources["genesis"] = {"file": _genesis_base_hull(folder, doc), "strict": False}
             variants = {"genesis": {"limit": "The default static Genesis route decomposes each concave visual mesh; "
-                                             "the original MJCF uses one convex collider per mesh.",
-                                    "generated": {"tool": "unienv_sim_collection.stage_marvin", "version": "1",
-                                                  "params": {"hull": "full", "count": 2}}}}
+                                             "the original MJCF uses one convex collider for the central block.",
+                                    "generated": {"tool": "unienv_sim_collection.stage_marvin", "version": "2",
+                                                  "params": {"hull": "full", "count": 1}}}}
         _part(folder, key, kind, sources, PartInterface(kind, frames), variants=variants)
 
     folder = library / DUAL
@@ -207,8 +223,7 @@ def stage(legacy: Path, library: Path) -> Path:
         frame = Frame(f"flange_{side}", f"{prefix}Link7_{label}")
         flanges[frame.name] = frame
         frames.append(frame)
-        excludes = (("base", "left_Link1_L"),) if side == "left" else ()
-        mounts.append(Mount(side, "base", f"child_{side}", poses[side], prefix, excludes))
+        mounts.append(Mount(side, "base", f"child_{side}", poses[side], prefix, _SHOULDER_EXCLUDES[side]))
         for i, (q, kp, kd) in enumerate(zip(_HOME[side], _KP, _KD), 1):
             joint = f"{prefix}Joint{i}_{label}"
             home[joint] = q

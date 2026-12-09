@@ -18,6 +18,7 @@ reason = "The arm preserves its vendor shoulder mounting datum and is installed 
 
 [files]
 "LICENSE" = "intake:robots/parts/arms/marvin_left/LICENSE-Tianji-Marvin"
+"meshes/Base_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Base_L.STL"
 "meshes/Link1_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link1_L.STL"
 "meshes/Link2_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link2_L.STL"
 "meshes/Link3_L.STL" = "intake:robots/parts/arms/marvin_left/meshes/Link3_L.STL"
@@ -34,10 +35,14 @@ reason = "The arm preserves its vendor shoulder mounting datum and is installed 
 "text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The home keyframe uses the legacy Genesis runtime controller joint values."
 "notices" = ["LICENSE"]
 modified = ["model.xml"]
-material_input_sha256 = { "model.xml" = "381920c540f62c142e6c4502b4e8fc5c813920a235b0d916ddc3d6cd8c35d9a9" }
+material_input_sha256 = { "model.xml" = "ce6e3963900fed614b7014f45736ef4a8bcfdb1307dc5d0a4ed8f543bbb5c45e" }
 
-material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
+material_factors_author = "UniEnv UCMA figure session: scene_render.py, PBR shoulder chrome and glossy white arm links."
+base_color_source = "Constant linear albedos from the UCMA figure materials; opaque MJCF grey/white uses the same values."
 
 [attribution.materials]
-arm_white = { metallic = 0, roughness = 0.42, rationale = "White coated joint housing." }
+shoulder_chrome = { rgba = [0.80, 0.80, 0.82, 1.0], metallic = 1.0, roughness = 0.22, meshes = ["Base_L"], rationale = "Chrome stationary shoulder actuator shell." }
+arm_white = { rgba = [0.86, 0.86, 0.85, 1.0], metallic = 0, roughness = 0.20, meshes = ["Link1_L", "Link2_L", "Link3_L", "Link4_L", "Link5_L", "Link6_L", "Link7_L"], rationale = "Glossy white moving arm links." }
+
+[attribution.contact]
+left_shoulder = "Preserve the vendor base/Link1_L exclusion as left_arm_mount/Link1_L. The fixed left shoulder shell shares that mount, not the first moving link."

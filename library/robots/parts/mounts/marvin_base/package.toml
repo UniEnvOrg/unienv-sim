@@ -22,25 +22,23 @@ reason = "The datum is the metal base mount joining both arms, not a floor plane
 "genesis.xml" = "intake:robots/parts/mounts/marvin_base/genesis.xml"
 "meshes/BASE_696.hull.obj" = "intake:robots/parts/mounts/marvin_base/meshes/BASE_696.hull.obj"
 "meshes/BASE_696.stl" = "intake:robots/parts/mounts/marvin_base/meshes/BASE_696.stl"
-"meshes/Base_L.STL" = "intake:robots/parts/mounts/marvin_base/meshes/Base_L.STL"
-"meshes/Base_L.hull.obj" = "intake:robots/parts/mounts/marvin_base/meshes/Base_L.hull.obj"
 "model.xml" = "intake:robots/parts/mounts/marvin_base/model.xml"
 
 [licenses]
 "**" = "LicenseRef-Tianji-Marvin"
 
 [variants.genesis]
-"generated" = { "params" = { "count" = 2, "hull" = "full" }, "tool" = "unienv_sim_collection.stage_marvin", "version" = "1" }
-"limit" = "The default static Genesis route decomposes each concave visual mesh; the original MJCF uses one convex collider per mesh."
+"generated" = { "params" = { "count" = 1, "hull" = "full" }, "tool" = "unienv_sim_collection.stage_marvin", "version" = "2" }
+"limit" = "The default static Genesis route decomposes each concave visual mesh; the original MJCF uses one convex collider for the central block."
 
 [attribution]
-"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. Genesis uses explicitly authored convex collision hulls; visual meshes and inertia are unchanged."
+"text" = "Tianji Marvin CCS 696 geometry credited to Tianji via the UniEnv legacy collection and lab collaboration. Gated non-commercial use only; see the shipped LicenseRef-Tianji-Marvin notice. E4 separates the pedestal and arms while retaining legacy mesh geometry and measured transforms. The fixed left shoulder shell now belongs to the left arm part. Genesis uses an explicit convex collision hull for the centre block."
 "notices" = ["LICENSE"]
-"modified" = ["model.xml", "genesis.xml", "meshes/BASE_696.hull.obj", "meshes/Base_L.hull.obj"]
-material_input_sha256 = { "model.xml" = "3ce997962669a455bb9b0255f218129f53f8ed48e9c8185159c200032922c904", "genesis.xml" = "12ca9eb8485c15873f0c410c9bea26b0d54252d863dbed138225d152d0a55e4f" }
+"modified" = ["model.xml", "genesis.xml", "meshes/BASE_696.hull.obj"]
+material_input_sha256 = { "model.xml" = "4fdf35803dc0c43acff0d42623ec8b11b1d6131a3a4d98c85fa952f1e559d50c", "genesis.xml" = "b3b7599ae7b48601459af9a8ef5e8abd3f7554daa99a25c3ddbfd7541f282aae" }
 
-material_factors_author = "UniEnv, original visual estimates of the physical finishes"
-base_color_source = "Legacy Tianji Marvin colours retained by E4 (NC only)."
+material_factors_author = "UniEnv UCMA figure session: scene_render.py, PBR base_0 (brushed aluminium)."
+base_color_source = "Constant linear albedo from the UCMA figure material; opaque MJCF grey uses the same value."
 
 [attribution.materials]
-arm_white = { metallic = 0, roughness = 0.48, rationale = "White painted base housing; retain legacy colour." }
+base_aluminium = { rgba = [0.72, 0.72, 0.74, 1.0], metallic = 1.0, roughness = 0.32, meshes = ["BASE_696"], rationale = "Brushed aluminium centre block." }
