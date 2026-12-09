@@ -71,6 +71,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import gc
+from functools import lru_cache
 import json
 import os
 import posixpath
@@ -1568,6 +1569,82 @@ def _parity_rows(parity) -> dict:
             if isinstance(row, dict) and any(row.get(f) not in (None, "") for f in PARITY_FIELDS)}
 
 
+@lru_cache(maxsize=None)
+def _inspection_ledger(backend):
+    from unienv_sim._coverage_ledger import entries
+
+    return entries(backend, root=DOCS.parents[1])
+
+
+# The legacy gate accepted these exact scoped readback gaps. Do not promote a generic coverage diagnosis.
+_LEGACY_INSPECTIONS = {
+    ("collision_geometry", "PhysX tensor view does not expose cooked hulls", "asset_parity.cooked_collision_readback"),
+    ("collision_filter", "PhysX tensor view does not expose per-pair cooked filter state", "asset_parity.cooked_collision_readback"),
+    ("collision_filter", "RepX contains per-shape filter data, not the eligible pair table", "asset_parity.cooked_collision_pair_table"),
+    ("actuator_response.impedance", "No public readback of same-pose live constraint impedance", "asset_parity.live_constraint_rows"),
+    ("equality_parameters", "Checked part references do not pin the loaded USD closure for the transient oracle",
+     "asset_parity.referenced_equality_oracle"),
+}
+_LEGACY_OVPHYSX_POSES = ("kinematics", "backend does not expose loaded link poses", None)
+
+
+def _parity_inspection(row, backend, pid) -> dict:
+    """Project inspection-only evidence into card notes without changing the original status or cause."""
+    from unienv_sim._coverage_ledger import observation_key
+
+    legacy = row.get("status") == "incomplete" and row.get("cause") == "coverage"
+    current = row.get("status") in ("pass", "passed") and isinstance(row.get("inspection_notes"), list)
+    if not (legacy or current):
+        return {}
+    ledger = _inspection_ledger(backend)
+    evidence = row.get("evidence") if isinstance(row.get("evidence"), dict) else {}
+    items = evidence.get("items") if legacy else row["inspection_notes"]
+    if not isinstance(items, list):
+        return {}
+    # The older normalizer set `admissible` for these observations only after native build and other checks
+    # passed. The counters were not retained by every published envelope, but its full blocking items were.
+    checks = row.get("checks", evidence.get("checks"))
+    measured = checks is None or (isinstance(checks, dict) and all(isinstance(counts, dict) for counts in checks.values())
+                                  and type(built := checks.get("native_build", {}).get("passed")) is int and built > 0
+                                  and not any(counts.get("failed") or counts.get("approximated") for counts in checks.values()))
+    attested = (legacy and row.get("admissible") is True and row.get("rung") == "loaded" and measured
+                and not evidence.get("reason") and not row.get("give_up") and not row.get("tracking"))
+    notes, signatures = [], set()
+    for item in items:
+        if not isinstance(item, dict):
+            attested = False
+            continue
+        if legacy and (item.get("status") == "passed" or
+                       item.get("status") == "skipped" and item.get("cause") == "not_applicable"):
+            continue
+        check, detail = item.get("check"), item.get("detail")
+        if not all(isinstance(value, str) and value.strip() and _public(value, "inspection note", pid)
+                   for value in (check, detail)):
+            attested = False
+            continue
+        if current:
+            key = item.get("ledger_key")
+            entry = ledger.get(key, {}) if isinstance(key, str) else {}
+            key = key if check in entry.get("coverage_checks", ()) else None
+        else:
+            native = item.get("evidence") if isinstance(item.get("evidence"), dict) else {}
+            scoped = {**{k: native[k] for k in ("coverage", "limitation") if k in native}, **item}
+            key = observation_key(scoped, backend, ledger, legacy=True)
+            signature = (check, detail, key)
+            signatures.add(signature)
+            old_poses = backend == "ovphysx" and signature == _LEGACY_OVPHYSX_POSES and item.get("ledger_key") is None
+            attested &= (item.get("status") == "unavailable" and
+                         (item.get("cause") == "coverage" and old_poses or signature in _LEGACY_INSPECTIONS))
+        # A null key is intentional: some older evidence named a check but had no ledger reference.
+        note = {"check": check, "detail": detail, "ledger_key": key}
+        if note not in notes:
+            notes.append(note)
+    if _LEGACY_OVPHYSX_POSES in signatures:
+        attested &= {signature for signature in _LEGACY_INSPECTIONS
+                     if signature[2] == "asset_parity.cooked_collision_readback"} <= signatures
+    return {"inspection_notes" if current or attested else "coverage_gaps": notes} if notes else {}
+
+
 def _parity_references(row, pid) -> list[dict]:
     """The named triage of a parity row: each attributed item's upstream reference (or adapter-refusal tracker)
     with its check and subject (``evidence.item_triage``), else the row's legacy ``evidence.reference``."""
@@ -1666,6 +1743,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
             source = {"url": url, "rev": rev[:8] if re.fullmatch(r"[0-9a-fA-F]{7,64}", rev) else ""}
     parity = {backend: {**{f: str(row[f]) for f in PARITY_FIELDS
                            if row.get(f) not in (None, "") and _public(str(row[f]), f"parity {f}", pid)},
+                        **_parity_inspection(row, backend, pid),
                         **({"references": references} if (references := _parity_references(row, pid)) else {}),
                         **({"give_up": give_up} if (give_up := _parity_give_up(row, pid)) else {})}
               for backend, row in (_parity_rows(meta.get("parity"))
