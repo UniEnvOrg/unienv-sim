@@ -234,7 +234,7 @@ class _Reader:
         by_parent = defaultdict(list)
         for joint in joints:
             by_parent[joint.parent].append(joint)
-        by_name = self.body_paths = {name: path for path, name in self.link_names.items()}
+        by_name = {name: path for path, name in self.link_names.items()}
         links, ordered, stack = [], [], [(pseudo_world, None)]
         seen = set()
         while stack:
@@ -277,7 +277,7 @@ class _Reader:
                 ordered.remove(boundary[0])
                 filt = replace(filt, exclude_pairs=tuple(pair for pair in filt.exclude_pairs if "__usd_stage__" not in pair))
         elif file_backed:
-            free = self._isolated_free_body(links, ordered, frames, loops, filt, model)
+            free = self._isolated_free_body(links, ordered, frames, loops, filt, model, by_name)
             if free is not None:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
@@ -286,7 +286,7 @@ class _Reader:
                                     provenance=(self.f.provenance("usd", "usd", version) if file_backed else
                                                 Provenance(str(self.f.path), "usd", "", "usd", version))))
 
-    def _isolated_free_body(self, links, joints, frames, loops, filt, model):
+    def _isolated_free_body(self, links, joints, frames, loops, filt, model, paths):
         # An unjointed single rigid USD body has an entity pose/twist, not an
         # internal floating coordinate. Only collapse the synthetic world; never
         # discard authored topology, geometry, frames or collision relationships.
@@ -298,7 +298,7 @@ class _Reader:
                 or any(frame.link == world.name for frame in frames)
                 or any(world.name in pair for pair in filt.exclude_pairs)
                 or any(world.name in members for members in filt.groups.values())
-                or not self.body_paths[body.name].HasPrefix(model.GetPath())):
+                or not paths[body.name].HasPrefix(model.GetPath())):
             return None
         offset = joint.origin
         self.f.add("info", "USD_FREE_BASE", "isolated USD body mobility is represented by the scene root pose and twist",
@@ -306,7 +306,9 @@ class _Reader:
         if offset != Pose():
             self.f.add("info", "USD_FREE_BASE_REBASED", "authored body-local quantities expressed about the original stage origin",
                        Location(joint.source.element_path), "Use a portable export when the native body frame is needed.")
-        transform = lambda item: replace(item, origin=compose_pose(offset, item.origin))
+        def transform(item):
+            return replace(item, origin=compose_pose(offset, item.origin))
+
         inertia = body.inertial
         if inertia is not None and offset != Pose():
             from .._kinematics import tensor
