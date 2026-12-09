@@ -69,7 +69,10 @@ def build(*, backend='mujoco', seed=83, num_envs=1, directory=None, preview=Fals
     robots = [RobotSpec(name, asset, base_pose=Pose(pos)) for name, pos in zip(BOXES, starts, strict=True)]
     keys = ('rgb', 'depth', 'seg_link') if preview else ('depth', 'seg_link')
     camera = CameraSpec(CAMERA, (160, 120), Intrinsics(110., 110., 80., 60.), outputs=dict.fromkeys(keys, ROUTES[backend]))
-    physics = PhysicsSpec(gravity=(0., 0., 0.), backends={backend: {'adapter': {'timestep': .002}}})
+    adapter = {'timestep': .002}
+    if backend == 'mjwarp':
+        adapter['deterministic'] = True
+    physics = PhysicsSpec(gravity=(0., 0., 0.), backends={backend: {'adapter': adapter}})
     world = make_world(SceneSpec(.02, robots=robots, cameras=[camera], physics=physics), physics=backend,
                        num_envs=num_envs, seed=seed, device='cpu' if backend == 'mujoco' else 'cuda:0',
                        render_options={'mujoco': {'device': 'cpu'}} if backend in {'mujoco', 'mjx'} else None)

@@ -37,7 +37,7 @@ def world(backend, seed, num_envs, preview):
     if backend == 'mjx':
         adapter.update(impl='warp', naconmax=192, njmax=768)
     if backend == 'mjwarp':
-        adapter.update(nconmax=192, nccdmax=192, njmax=768)
+        adapter.update(nconmax=192, nccdmax=192, njmax=768, deterministic=True)
     if backend in {'mujoco', 'mjwarp', 'mjx'}:
         settings['option'] = CONTACT_OPTIONS
     if backend == 'isaaclab-newton':
