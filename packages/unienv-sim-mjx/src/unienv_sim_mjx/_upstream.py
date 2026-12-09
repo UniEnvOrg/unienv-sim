@@ -85,11 +85,15 @@ def audit_position_constraints(row_model, state):
         return None
 
     data, params = jax.tree.map(lambda a: a[0], (state.data, state.parameters))
-    # Keep the one-shot audit eager. Jitting all of fwd_position fuses every
-    # static collision group and constraint row into one compile; on large
-    # mesh assemblies that can dwarf the memory cost of the actual rows.
-    # This is still MJX's own position pipeline, without pruning any contacts.
-    data = fwd_position(row_model(data, params), data)
+    model = row_model(data, params)
+    # Compiling the entire position pipeline fuses every static mesh pair.
+    # Use the pinned MJX stages and bounded blocks of its existing kernels.
+    if _supported_data_layout():
+        from ._position_audit import bounded_position
+
+        data = bounded_position(model, data)
+    else:
+        data = fwd_position(model, data)
     return tuple(data_field(data, key) for key in (
         "efc_type", "efc_J", "efc_D", "efc_pos", "efc_frictionloss"))
 

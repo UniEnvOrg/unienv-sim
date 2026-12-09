@@ -775,13 +775,16 @@ def test_mjx_warp_masked_mass_recomputes_only_edited_rows(monkeypatch):
         world.close()
 
 
-def test_eager_position_constraint_audit_matches_fused_rows():
+@pytest.mark.parametrize('batch', [1, 8])
+def test_bounded_position_constraint_audit_matches_fused_rows(monkeypatch, batch):
     from types import SimpleNamespace
 
     import mujoco
     from mujoco import mjx
+    from unienv_sim_mjx import _position_audit
     from unienv_sim_mjx._upstream import audit_position_constraints, data_field
 
+    monkeypatch.setattr(_position_audit, '_COLLISION_BATCH', batch)
     host_model = mujoco.MjModel.from_xml_string('''<mujoco><worldbody>
         <geom type="plane" size="1 1 0.1"/>
         <body name="base" pos="0 0 .04">
