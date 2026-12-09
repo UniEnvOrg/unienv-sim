@@ -1,5 +1,5 @@
 id = "robots/assembled/marvin_dual"
-version = "0.2.0"
+version = "0.1.0"
 kind = "assembled"
 
 [frame]
@@ -13,8 +13,8 @@ reason = "The datum is the metal base mount joining both arms; the stand is a se
 
 [composition.parts]
 "base" = "robots/parts/mounts/marvin_base@0.1.0"
-"left" = "robots/parts/arms/marvin_left@0.2.0"
-"right" = "robots/parts/arms/marvin_right@0.2.0"
+"left" = "robots/parts/arms/marvin_left@0.1.0"
+"right" = "robots/parts/arms/marvin_right@0.1.0"
 
 [[composition.mounts]]
 at = "child_left"
