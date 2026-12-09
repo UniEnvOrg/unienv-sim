@@ -632,3 +632,182 @@ def test_g7_observes_native_mjcf_explicit_pair_identities(tmp_path, monkeypatch,
     assert report['status'] == 'failed', report['items']
     assert report['checks']['collision_filter.explicit_pairs'] == {'failed': 1}
     assert report['checks']['collision_filter'] == {'failed': 1}
+
+
+def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monkeypatch):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim import Asset, HostConfig
+    from unienv_sim.assets._probe_configurations import ProbeUnavailable
+    from unienv_sim.assets._soft_equality_probe import _pin_source_root
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    path = tmp_path / 'free.xml'
+    # Adjacent body geoms would collide with parent filtering disabled. The
+    # source's implicit parent exclusion must be kept before pinning the root.
+    path.write_text('''<mujoco><option timestep=".001"/><worldbody>
+      <body name="base" pos="0 0 1"><freejoint name="placement"/><geom name="base" size=".02"/>
+        <body name="left"><joint name="slide" type="slide" axis="1 0 0" range="-.3 .3"/>
+          <geom name="slider" size=".01" mass=".1"/>
+        </body>
+        <body name="right" pos="0 .2 0"><joint name="follower" type="slide" axis="1 0 0" range="-.3 .3"/>
+          <geom name="follower" size=".01" mass=".1"/>
+        </body>
+      </body></worldbody><actuator><position name="drive" joint="slide" kp="100"/></actuator>
+      <equality><joint name="follow" joint1="follower" joint2="slide" solref=".01 1"/></equality></mujoco>''')
+    asset = Asset.load(path)
+    assert any(d.code == 'MJCF_FREE_BASE' for d in asset.diagnostics)
+    source = mj.MjModel.from_xml_path(str(path))
+    assert (source.nq, source.nv, source.nexclude) == (9, 8, 0)
+    for host in (None, HostConfig()):
+        report = run_loaded(asset, 'mujoco', samples=1, seed=0, device='cpu', host=host)
+        oracle = report['evidence']['transient_oracle']
+        assert oracle['mode'] == 'canonical_mjcf_soft_equality', report['items']
+        assert oracle['root_pin'] == {'body': 'base', 'nq': 2, 'nv': 2, 'source_free_joint': 'placement'}
+        assert oracle['canonical_sources'][0]['files'][path.name] == asset.ir.provenance.source_hash
+        assert report['checks']['equality_parameters'] == {'passed': 1}
+        assert report['checks']['actuator_response'] == {'passed': 1}
+        assert report['evidence']['actuator_probe_sampling']['selected']['native']['active_pairs'] == 0
+
+    # Same dimensions are not enough: another source body cannot stand in for
+    # the canonical root of this asset.
+    with pytest.raises(ProbeUnavailable, match='source root free joint'):
+        _pin_source_root(mj, mj.MjSpec.from_file(str(path)), 'left')
+
+    compile_physics = MujocoWorld._compile_physics
+    def wrong_root(self, native):
+        # Keep the scalar space intact but move the actual pinned body, not
+        # UniEnv's stored entity pose. Native readback must catch this.
+        if native.nmocap:
+            native.body_pos[native.body('__entity0:base').id, 2] += .1
+        return compile_physics(self, native)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MujocoWorld, '_compile_physics', wrong_root)
+        wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert wrong['checks']['equality_parameters'] == {'unavailable': 1}
+    assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+    assert 'matching isolated native root pin' in wrong['evidence']['transient_oracle']['reason']
+
+    def detached_root(self, native):
+        if native.nmocap:
+            # The dimensions and poses remain, but the native root is detached.
+            part = self._parts['asset']
+            assert part.fixed
+            native.body_parentid[native.body('__entity0:base').id] = 0
+        return compile_physics(self, native)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MujocoWorld, '_compile_physics', detached_root)
+        wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert wrong['checks']['equality_parameters'] == {'unavailable': 1}
+    assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+
+    # A static branch leaves nq/nv and the source root's immediate placement
+    # unchanged. Inject it only in the adapter's pinned scene, not the MJCF.
+    compile_scene = MujocoWorld.compile
+    plugin = '<extension><plugin plugin="mujoco.sdf.torus"><instance name="native_plugin"/></plugin></extension>'
+    with pytest.raises(ProbeUnavailable, match='native plugins'):
+        spec = mj.MjSpec.from_string(path.read_text().replace('<worldbody>', plugin + '<worldbody>'))
+        assert spec.compile().nplugin == 1
+        _pin_source_root(mj, spec, 'base')
+
+    def extra_scaffold(self, location):
+        part = self._parts['asset']
+        if part.fixed:
+            body = self._spec.worldbody
+            if location == 'wrapper':
+                body = self._spec.body(part.wrapper)
+            if location == 'plugin':
+                xml = self._spec.to_xml().replace('<worldbody>', plugin + '<worldbody>')
+                self._spec = mj.MjSpec.from_string(xml)
+                assert self._spec.compile().nplugin == 1
+            elif location == 'camera_target':
+                root = self._spec.body(part.prefix + 'base')
+                root.add_camera(name='outside_target', mode=mj.mjtCamLight.mjCAMLIGHT_TARGETBODY,
+                                targetbody=part.wrapper, pos=(0., 0., .3))
+                self._spec.add_sensor(name='camera_quat', type=mj.mjtSensor.mjSENS_FRAMEQUAT,
+                                      objtype=mj.mjtObj.mjOBJ_CAMERA, objname='outside_target')
+            elif location == 'flex':
+                self._spec.add_flex(name='foreign_flex', dim=2, vertbody=[part.wrapper] * 3,
+                                    vert=[1., 0., 0., 1., .1, 0., 1., 0., .1], elem=[0, 1, 2],
+                                    radius=.001, contype=1, conaffinity=1)
+            elif location in ('world_exclude', 'wrapper_exclude'):
+                outside = 'world' if location == 'world_exclude' else part.wrapper
+                self._spec.add_exclude(bodyname1=outside, bodyname2=part.prefix + 'left')
+            else:
+                if location != 'world_geom':
+                    body = body.add_body(name='not_from_source', pos=(1., 0., 0.))
+                body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
+        return compile_scene(self)
+
+    for location in ('wrapper', 'world', 'world_geom', 'flex', 'world_exclude', 'wrapper_exclude', 'plugin', 'camera_target'):
+        with monkeypatch.context() as patch:
+            patch.setattr(MujocoWorld, 'compile', lambda w: extra_scaffold(w, location))
+            wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+        assert wrong['checks']['equality_parameters'] == {'unavailable': 1}, wrong['items']
+        assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+
+    # Inject the sibling in a fresh host process too. The client must honor
+    # the actual worker's refusal; its declared scene has no extra geometry.
+    import os
+
+    (tmp_path / 'sitecustomize.py').write_text('''from unienv_sim_mujoco.world import MujocoWorld
+_compile = MujocoWorld.compile
+def compile(self):
+    part = self._parts['asset']
+    if part.fixed:
+        wrapper = self._spec.body(part.wrapper)
+        body = wrapper.add_body(name='not_from_source', pos=(1., 0., 0.))
+        body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
+    return _compile(self)
+MujocoWorld.compile = compile
+''')
+    with monkeypatch.context() as patch:
+        patch.setenv('PYTHONPATH', str(tmp_path) + os.pathsep + os.environ.get('PYTHONPATH', ''))
+        wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu', host=HostConfig())
+    assert wrong['checks']['equality_parameters'] == {'unavailable': 1}, wrong['items']
+    assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+
+    def wrong_equality(self, native):
+        if native.nmocap:
+            native.eq_solref[0, 0] *= 2
+        return compile_physics(self, native)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MujocoWorld, '_compile_physics', wrong_equality)
+        fault = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert fault['status'] == 'failed'
+    item, = [item for item in fault['items'] if item['check'] == 'equality_parameters']
+    assert item['expected']['follow']['eq_solref'][0] == .01
+    assert item['actual']['follow']['eq_solref'][0] == .02
+
+
+def test_native_pin_accepts_warp_scaffold_and_reads_mjx_warp_implementation():
+    from types import SimpleNamespace as NS
+
+    mj = pytest.importorskip('mujoco')
+    mw = pytest.importorskip('mujoco_warp')
+    wp = pytest.importorskip('warp')
+    jax = pytest.importorskip('jax')
+    from mujoco import mjx
+    from unienv_sim.assets._soft_equality_probe import _loaded_root_pin
+
+    host = mj.MjModel.from_xml_string('''<mujoco><worldbody><body name="wrapper" mocap="true">
+        <body name="asset" pos="0 0 0"><light target="tip" mode="targetbody"/>
+          <body name="tip"><joint type="slide"/><geom size=".02"/></body>
+        </body></body></worldbody></mujoco>''')
+    part = NS(fixed=True, root=host.body('wrapper').id, ir=NS(root='asset'), prefix='',
+              body_id=lambda m, name: m.body(name).id)
+    expected = {'body': 'asset', 'nq': 1, 'nv': 1}
+    equalities = dict.fromkeys(('eq_type', 'eq_objtype', 'eq_obj1id', 'eq_obj2id'), ())
+    with wp.ScopedDevice('cpu'):
+        direct = mw.put_model(host)
+    assert direct.mocap_bodyid.numpy().tolist() == [part.root]
+    assert _loaded_root_pin(mj, part, host, direct, equalities) == expected
+
+    lowered = mjx.put_model(host, impl='warp', device=jax.devices('cpu')[0])
+    assert 'light_targetbodyid' not in dir(lowered)
+    assert _loaded_root_pin(mj, part, host, lowered, equalities) == expected
+    fault = lowered._impl.replace(light_targetbodyid=np.asarray([part.root], dtype=np.int32))
+    assert _loaded_root_pin(mj, part, host, lowered.replace(_impl=fault), equalities) is None

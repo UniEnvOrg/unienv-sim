@@ -1079,8 +1079,9 @@ def _loop_transient(a, check, subject, expected, observed, controls, detail):
 
 
 def _step_response(a, world, entity, initial, configuration, effort, adapter, asset, *, host,
-                   stepped_contacts, neutralize):
+                   stepped_contacts, neutralize, isolated_root_pin=False):
     from ._closed_chain_probe import linked_joints, native_integration_control
+    from ._probe_configurations import ProbeUnavailable
     from ._soft_equality_probe import reference
 
     a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
@@ -1125,7 +1126,11 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                     target[0, column] += delta
                 world.set_actuator_targets(entity, k, target, actuator_ids=[i for i, _ in entries])
 
-    oracle = reference(a, asset, world, adapter, entity, initial, host=host)
+    try:
+        oracle = reference(a, asset, world, adapter, entity, initial, host=host, isolated_root_pin=isolated_root_pin)
+    except ProbeUnavailable as exc:
+        a.item('actuator_response', entity, 'unavailable', cause='coverage', detail=str(exc))
+        return
     hard_tree = not ir.loop_closures and oracle is None
     if hard_tree and a.backend in ('genesis', 'isaaclab-newton') and (ir.couplings or any(j.friction for j in joints)):
         a.item('actuator_response.impedance', entity, 'unavailable', cause='upstream_observation_unavailable',
@@ -1448,7 +1453,8 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                 a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
 
 
-def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=False, floors=(), reference_ir=None):
+def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=False, floors=(), reference_ir=None,
+                    isolated_root_pin=False):
     from ._probe_configurations import CanonicalContacts, ProbeUnavailable, select_configuration
 
     entity = 'asset'
@@ -1507,7 +1513,7 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
         return q, tangent, canonical, same_q, native_drives, trial
 
     _step_response(a, world, entity, initial, configuration, read('effort', native_effort), adapter, asset,
-                   host=host, stepped_contacts=stepped, neutralize=neutralize)
+                   host=host, stepped_contacts=stepped, neutralize=neutralize, isolated_root_pin=isolated_root_pin)
 
 
 def _kit_stage_pairs(a, observed):
@@ -1655,7 +1661,8 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, c
         # The MJCF-family adapters assemble the same part; fixed_base changes only its
         # outer placement from a free joint to mocap. Internal joints cannot be pinned here.
         a.evidence['actuator_probe_pin']['source_match'] = True
-        _actuator_probe(a, asset, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed)
+        _actuator_probe(a, asset, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
+                        isolated_root_pin=True)
         clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host)
     finally:
         audit_world.close()

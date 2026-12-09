@@ -1,6 +1,7 @@
 """Independent, native MJCF reference for the one-step equality probe."""
 
 from dataclasses import MISSING, fields
+from itertools import product
 from os.path import relpath
 
 import numpy as np
@@ -184,6 +185,146 @@ def _native_spec(mj, asset):
     return spec
 
 
+def _pin_source_root(mj, spec, root):
+    """Reproduce an isolated entity placement with only native MjSpec edits."""
+    if len(spec.worldbody.bodies) != 1 or spec.worldbody.geoms or spec.worldbody.sites or any(b.mocap for b in spec.bodies):
+        raise ProbeUnavailable('reference pin needs one isolated, non-mocap source body')
+    body = spec.worldbody.bodies[0]
+    free = [joint for joint in spec.joints if joint.type == mj.mjtJoint.mjJNT_FREE]
+    if body.name != root or len(free) != 1 or len(body.joints) != 1 or free[0].parent != body:
+        raise ProbeUnavailable('reference pin does not match the unique source root free joint')
+
+    source = spec.compile()
+    if source.nflex or source.nplugin:
+        raise ProbeUnavailable('reference pin requires a rigid source without flexes or native plugins')
+    excludes = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
+    if not source.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
+        # Preserve the source's implicit exclusions before the free root's
+        # weld island becomes static. The isolated G7 scene disables native
+        # automatic parent filtering so these must become explicit pairs.
+        groups = {}
+        for body_id, (offset, count, island) in enumerate(
+                zip(source.body_geomadr, source.body_geomnum, source.body_weldid)):
+            if island and count:
+                geoms = slice(offset, offset + count)
+                if np.any(source.geom_contype[geoms] | source.geom_conaffinity[geoms]):
+                    groups.setdefault(int(island), []).append(source.body(body_id).name)
+        for island, names in groups.items():
+            parent = source.body_weldid[source.body_parentid[island]]
+            for pair in product(names, groups.get(int(parent), ())):
+                if frozenset(pair) not in excludes:
+                    spec.add_exclude(bodyname1=pair[0], bodyname2=pair[1])
+    # Keyframes are not replayed; G7 supplies the full qpos and control vector.
+    removed = free[0].name
+    spec.delete(free[0])
+    for key in tuple(spec.keys):
+        spec.delete(key)
+    # Runtime places this body at the entity origin, not at its XML spawn pose.
+    # Normalize only the root; its descendants and scalar joint frames stay put.
+    body.pos, body.quat = (0., 0., 0.), (1., 0., 0., 0.)
+    body.alt.type = mj.mjtOrientation.mjORIENTATION_QUAT
+    return removed
+
+
+def _loaded_root_pin(mj, part, host, model, equalities):
+    """Observe the rebuilt model, not just the requested fixed-base flag."""
+    impl = getattr(model, '_impl', None)
+    if not part.fixed or host.nflex or model.nflex or host.nplugin or getattr(impl if impl is not None else model, 'nplugin', 0):
+        return None  # Native plugins can affect the solver without a checked endpoint.
+    root = part.body_id(host, part.ir.root)
+    wrapper = part.root
+    if root == wrapper or wrapper <= 0 or root <= 0:
+        return None  # The explicitly supported pin is the isolated MJCF entity.
+
+    def get(field, compiled=model):
+        raw = getattr(compiled, field)
+        return raw.numpy() if hasattr(raw, 'numpy') else np.asarray(raw)
+
+    def pose(i):
+        xyz, quat = get('body_pos'), get('body_quat')
+        if xyz.ndim == 3:
+            xyz, quat = xyz[0], quat[0]
+        return np.r_[xyz[i], quat[i]]
+
+    parent, joints, mocap = (get(field) for field in ('body_parentid', 'body_jntnum', 'body_mocapid'))
+    identity = np.asarray([0., 0., 0., 1., 0., 0., 0.])
+    if (parent[root] != wrapper or parent[wrapper] != 0 or joints[root] or joints[wrapper]
+            or mocap[wrapper] < 0 or mocap[root] >= 0
+            or not np.allclose(pose(root), identity, rtol=0, atol=1e-7)
+            or not np.allclose(pose(wrapper), identity, rtol=0, atol=1e-7)):
+        return None
+    # In the isolated probe every other native body belongs to the source
+    # subtree. An unrelated static body need not change nq/nv, but can still
+    # participate in contacts. Read the solver topology, not the scene spec.
+    subtree = {root}
+    for body_id in range(1, len(parent)):
+        if body_id in (root, wrapper):
+            continue
+        if parent[body_id] not in subtree or mocap[body_id] >= 0:
+            return None
+        subtree.add(body_id)
+    # A body ID may be a parent, owner, or target. Derive the list from
+    # compiled model fields so newly introduced body references are checked
+    # too. The two scaffold parent edges were accounted for above; no
+    # outside reference is allowed from an actual solver element. Also
+    # inspect host-only arrays (e.g. skins that aren't in the GPU model).
+    runtime_fields = set()
+    blocks = (host,) if model is host else (host, model)
+    if impl is not None:
+        blocks += (impl,)
+    for compiled in blocks:
+        names = {field for field in dir(compiled) if field.endswith('bodyid')}
+        if compiled is not host or model is host:
+            runtime_fields.update(names)
+        for field in names:
+            ids = get(field, compiled)
+            if field == 'mocap_bodyid':
+                # Warp materializes MuJoCo's inverse body_mocapid map. Its
+                # sole entry belongs to the approved placement scaffold.
+                if not np.array_equal(ids, [wrapper]):
+                    return None
+            elif not set(ids.flat).issubset(subtree | {-1}):
+                return None
+    required = {'geom_bodyid', 'jnt_bodyid', 'dof_bodyid', 'site_bodyid', 'cam_bodyid', 'cam_targetbodyid'}
+    # Warp also executes these bindings; JAX's lowering has no light table
+    # or inverse mocap map, so check host lights above but do not require
+    # JAX to expose fields it does not use.
+    if type(model).__module__.startswith('mujoco_warp.') or model is not host and (
+            getattr(getattr(model, 'impl', None), 'value', None) == 'warp'):
+        required.update({'mocap_bodyid', 'light_bodyid', 'light_targetbodyid'})
+    if not required <= runtime_fields:
+        return None
+    for signature in get('exclude_signature'):
+        a, b = (int(signature) >> 16) & 0xffff, int(signature) & 0xffff
+        if a not in subtree or b not in subtree:
+            return None
+    # Pair and tendon geom/site/joint references are already contained by the
+    # ownership checks above. Sensors with a direct body endpoint need their
+    # own check (refid -1 is the implicit global coordinate frame).
+    body_types = {int(mj.mjtObj.mjOBJ_BODY), int(mj.mjtObj.mjOBJ_XBODY)}
+    for kind_field, id_field in (('sensor_objtype', 'sensor_objid'), ('sensor_reftype', 'sensor_refid')):
+        if any(kind in body_types and obj >= 0 and obj not in subtree
+               for kind, obj in zip(get(kind_field), get(id_field))):
+            return None
+
+    # A constraint or a transmission can involve the wrapper/world without
+    # owning a body. Read the runtime targets as well. Fixed tendon wraps have
+    # already been covered by the joint/geom/site ownership checks.
+    for kind, objtype, first, second in zip(*(equalities[k] for k in
+            ('eq_type', 'eq_objtype', 'eq_obj1id', 'eq_obj2id'))):
+        if kind in (int(mj.mjtEq.mjEQ_JOINT), int(mj.mjtEq.mjEQ_TENDON)):
+            continue
+        if objtype == mj.mjtObj.mjOBJ_BODY:
+            if first not in subtree or second not in subtree:
+                return None
+        elif objtype != mj.mjtObj.mjOBJ_SITE:
+            return None
+    if not set(get('actuator_trntype')).issubset({int(mj.mjtTrn.mjTRN_JOINT), int(mj.mjtTrn.mjTRN_JOINTINPARENT),
+                                                   int(mj.mjtTrn.mjTRN_TENDON)}):
+        return None
+    return {'body': host.body(root).name.removeprefix(part.prefix), 'nq': int(model.nq), 'nv': int(model.nv)}
+
+
 _OPTIONS = ('timestep', 'integrator', 'gravity', 'solver', 'iterations', 'ls_iterations', 'cone',
             'jacobian', 'impratio', 'disableflags', 'enableflags', 'noslip_iterations',
             'tolerance', 'ls_tolerance', 'noslip_tolerance', 'wind', 'viscosity', 'density')
@@ -252,6 +393,7 @@ def loaded_equalities(adapter, entity):
     native = {field: getattr(got, field) for field in _FIELDS}
     backend = adapter.backend_name
     options = _options(got.opt)
+    runtime = got
     if backend in {'mjwarp', 'mjx'}:
         runtime, state = adapter.native
         for field in _FIELDS:
@@ -266,6 +408,7 @@ def loaded_equalities(adapter, entity):
     else:
         native['eq_active'] = adapter.native_snapshot(0)[1].eq_active
     return {'scene_options': options, 'fixed': part.fixed, 'scale': part.scale,
+            'root_pin': _loaded_root_pin(mj, part, got, runtime, native),
             'equalities': _signature(got, native, mj, prefix=part.prefix, wrapper=part.wrapper, root=part.ir.root)}
 
 
@@ -371,7 +514,7 @@ def _control(mj, model, drive, aid, jid):
 
 
 class SoftEqualityReference:
-    def __init__(self, asset, world, entity, initial, observed, *, backend, step, tolerance):
+    def __init__(self, asset, world, entity, initial, observed, *, backend, step, tolerance, isolated_root_pin=False):
         import mujoco as mj
 
         self.mj = mj
@@ -400,8 +543,14 @@ class SoftEqualityReference:
         inputs, checks = [], []
         _pin(asset, world.physics_assets[entity], (), inputs, checks, newton=newton,
              supplied=observed.get('realization'))
+        pin = None
         try:
             spec = _native_spec(mj, asset)
+            if isolated_root_pin:
+                expected = {'body': asset.ir.root, 'nq': len(asset.ir.movable_joints), 'nv': len(asset.ir.movable_joints)}
+                if newton or asset.composition is not None or observed.get('root_pin') != expected:
+                    raise ProbeUnavailable('loaded model does not expose the matching isolated native root pin and DoF counts')
+                pin = {**expected, 'source_free_joint': _pin_source_root(mj, spec, asset.ir.root)}
             existing = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
             for a, b in asset.ir.collision_filter.exclude_pairs:
                 if frozenset((a, b)) not in existing:
@@ -438,6 +587,8 @@ class SoftEqualityReference:
                          'timestep_s': opt.timestep, 'integrator': mj.mjtIntegrator(int(opt.integrator)).name,
                          'scene_options': want_options, 'canonical_sources': inputs, 'joint_order': joint_order,
                          'canonical_equalities': self.expected_constraints}
+        if pin is not None:
+            self.evidence['root_pin'] = pin
         if newton:
             self.evidence.update(solver=observed['solver'], runtime_mujoco_version=observed['mujoco_version'])
 
@@ -455,7 +606,7 @@ class SoftEqualityReference:
         return data.qvel[self.v].copy()
 
 
-def reference(a, asset, world, adapter, entity, initial, *, host):
+def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_pin=False):
     """Decide the oracle before stepping; never use native reference for a variant."""
     record = a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
     if not (asset.ir.loop_closures or asset.ir.couplings):
@@ -477,14 +628,21 @@ def reference(a, asset, world, adapter, entity, initial, *, host):
                 record['reason'] = 'native canonical reference requires Newton SolverMuJoCo'
                 return None
         oracle = SoftEqualityReference(asset, world, entity, initial, observed, backend=backend,
-                                       step=step, tolerance=a.tol)
+                                       step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin)
     except DifferentSource as exc:
         record['reason'] = str(exc)
+        if isolated_root_pin:
+            a.item('equality_parameters', entity, 'unavailable', cause='coverage', detail=str(exc))
+            raise ProbeUnavailable(str(exc)) from exc
         return None
     except (ProbeUnavailable, OSError, RemoteError) as exc:
         record['reason'] = str(exc)
         a.item('equality_parameters', entity, 'failed' if isinstance(exc, SourceChanged) else 'unavailable',
                detail=str(exc))
+        if isolated_root_pin:
+            # Do not silently fall back to a hard equality after failing to
+            # prove the exact source pin requested by this audit.
+            raise ProbeUnavailable(str(exc)) from exc
         return None
     a.evidence['transient_oracle'] = oracle.evidence
     a.item('equality_parameters', entity, 'failed' if oracle.changed else 'passed',
