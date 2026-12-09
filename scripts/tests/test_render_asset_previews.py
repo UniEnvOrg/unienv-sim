@@ -150,3 +150,68 @@ def test_a_render_json_that_is_not_an_object_is_reported_as_unknown():
     found = rap._published_mismatch(frozen, [], {folder}, {}, lambda f: ["not", "an", "object"],
                                     lambda pid, version: "a" * 64)
     assert found == [{"folder": folder, "shows": None, "published": "a" * 64}]
+
+
+def test_off_recipe_flags_published_assemblies_built_from_other_parts():
+    frozen = {("robots/assembled/arm__hand", "0.1.0"): "a" * 64, ("objects/x", "0.1.0"): "b" * 64}
+    cards = [{"id": "robots/assembled/arm__hand", "version": "0.1.0", "digest": "a" * 64, "render_key": "d" * 64},
+             {"id": "objects/x", "version": "0.1.0", "digest": "b" * 64, "render_key": "b" * 64}]
+
+    def recipe(pid, version):
+        assert pid != "objects/x", "a leaf showing its published digest needs no recipe"
+        return "e" * 64
+
+    assert rap._off_recipe(cards, frozen, set(), recipe) == [
+        f"robots/assembled/arm__hand@0.1.0: {'d' * 64} (published recipe: {'e' * 64})"]
+    assert rap._off_recipe(cards, frozen, {"robots/assembled/arm__hand"}, recipe) == []
+    assert rap._off_recipe(cards, frozen, set(), lambda pid, version: "d" * 64) == []
+
+
+@pytest.mark.parametrize("case", ["replace", "new", "pinned"])
+def test_export_refuses_writes_for_a_published_assembly_with_draft_parts(tmp_path, monkeypatch, case):
+    import huggingface_hub
+
+    pid, version, child = "robots/assembled/arm__hand", "0.1.0", "robots/parts/eefs/hand"
+    assembly, pinned, draft = "a" * 64, "c" * 64, "f" * 64
+    published_key = rap.combine(assembly, [pinned])
+    key = published_key if case == "pinned" else rap.combine(assembly, [draft])
+    folder = f"{rap.MEDIA}/{pid}/{version}/{rap.class_key(rap.RENDERERS[OVRTX])}"
+    still = tmp_path / "still.webp"
+    still.write_bytes(b"new still")
+    card = {"id": pid, "version": version, "digest": assembly, "render_key": key, "published": False,
+            "snippet": {"local": f"local://{pid}@{version}"},
+            "media": {rap.class_key(rap.RENDERERS[OVRTX]): {"still": f"{folder}/still.webp", "motion": None,
+                                                           "render_key": key, "note": ""}}}
+    files = {f"packages/{pid}/{version}/sidecar.json": {
+                 "digest": f"sha256:{assembly}",
+                 "parts": {"eef": f"hf://{rap.REPOS['public']}/{child}@{version}#sha256:{pinned}"}},
+             f"packages/{child}/{version}/sidecar.json": {"digest": f"sha256:{pinned}"}}
+    remote = {}
+    if case == "replace":  # an epoch 1 OVRTX folder already uploaded from the same draft parts
+        files[f"{folder}/{rap.RECORD}"] = {**rap._identity(key, OVRTX), "render_epoch": 1, "motion": False, "note": ""}
+        remote = {f"{folder}/still.webp": ("0" * 64, "blob"), f"{folder}/{rap.RECORD}": (None, "blob")}
+
+    class Api(_Hub):
+        def hf_hub_download(self, repo, path, repo_type, revision=None):
+            if path.startswith(rap.MEDIA) and path in self.files:
+                repo = rap.REPOS["public"]
+            return super().hf_hub_download(repo, path, repo_type)
+
+    def card_of(package, sidecar, packages, store, found, stages=None):
+        found[f"{folder}/still.webp"] = still
+        return card
+
+    package = rap.Package(f"local://{pid}@{version}", tmp_path, {"id": pid, "version": version})
+    monkeypatch.setattr(huggingface_hub, "HfApi", lambda: Api(tmp_path / "hub", files))
+    monkeypatch.setattr(rap, "_published", lambda roots: {})
+    monkeypatch.setattr(rap, "discover", lambda: [package])
+    monkeypatch.setattr(rap, "_card", card_of)
+    monkeypatch.setattr(rap, "_hub_published", lambda api: {(pid, version): assembly, (child, version): pinned})
+    monkeypatch.setattr(rap, "_remote", lambda api, repo: ("head", remote))
+    monkeypatch.setattr(rap, "_readme", lambda api, repo, head, cards: "readme")
+    if case == "pinned":
+        summary = rap.export_docs(None, (), docs=tmp_path, dry_run=True)
+        assert f"{folder}/still.webp" in summary["upload"] and summary["published_mismatch"] == []
+    else:
+        with pytest.raises(SystemExit, match="published recipe"):
+            rap.export_docs(None, (), docs=tmp_path, dry_run=True)

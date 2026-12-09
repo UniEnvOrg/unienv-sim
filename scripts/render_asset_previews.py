@@ -1336,6 +1336,20 @@ def _frozen_at(frozen) -> dict:
     return {posixpath.normpath(f"{MEDIA}/{pid}/{version}"): digest for (pid, version), digest in frozen.items()}
 
 
+def _off_recipe(cards, frozen, held, recipe_key) -> list:
+    """Cards of published versions, not held, whose render key is not the published recipe's: a leaf's key is its
+    published digest; an assembly's combines the part digests the Hub recipe pins (``recipe_key``), so parts staged
+    here under the same id@version with another digest make it differ, and so does a recipe that cannot be read."""
+    off = []
+    for card in cards:
+        published = frozen.get((card["id"], card["version"]))
+        if card["id"] in held or published is None or card["render_key"] == card["digest"] == published:
+            continue
+        if (want := recipe_key(card["id"], card["version"])) != card["render_key"]:
+            off.append(f"{card['id']}@{card['version']}: {card['render_key']} (published recipe: {want})")
+    return off
+
+
 def _published_mismatch(frozen, cards, folders, new, record_at, hub_key) -> list:
     """Every existing class folder of every published version (held, unlisted and older versions too) whose
     render.json is missing, not an object, or shows a render key other than the published recipe's, unless this
@@ -1435,6 +1449,13 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         raise SystemExit("export-docs: these package versions are published on the Hub with another digest, so their "
                          "frozen render folders cannot show this card's package (export from the published "
                          "package):\n  " + "\n  ".join(stale))
+    hub_keys = {}
+    recipe_key = lambda pid, version: _hub_render_key(api, pid, version, frozen[(pid, version)], hub_keys)
+    if off := _off_recipe(cards, frozen, held, recipe_key):
+        # its parts as staged here are not the ones the published recipe pins: no folder of it may be written
+        raise SystemExit("export-docs: these published versions' cards resolve parts other than the ones their "
+                         "published recipe pins, so their render key is not the published one (stage the pinned "
+                         "parts, or hold them):\n  " + "\n  ".join(off))
     for card in cards:  # the Hub index, not only a local A4 copy, says which versions are published
         if card["digest"] and frozen.get((card["id"], card["version"])) == card["digest"]:
             card["published"] = True
@@ -1489,10 +1510,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
                     continue
             new.update(writes)
-    hub_keys = {}
-    mismatched = _published_mismatch(
-        frozen, cards, folders, new, record_at,
-        lambda pid, version: _hub_render_key(api, pid, version, frozen[(pid, version)], hub_keys))
+    mismatched = _published_mismatch(frozen, cards, folders, new, record_at, recipe_key)
     if mismatched:
         _say("published versions with render folders of another digest (each needs an approved CORRECTIONS entry):\n  "
              + "\n  ".join(f"{m['folder']}: {m['shows']}" for m in mismatched))
