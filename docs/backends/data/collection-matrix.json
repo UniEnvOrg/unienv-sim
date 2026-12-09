@@ -1694,6 +1694,20 @@
             "transient_oracle": {
               "mode": "hard_tangent",
               "reason": "changed collision representation; not a matched canonical native reference"
+            },
+            "exact_canonical_probe": {
+              "status": "passed",
+              "route": "unchanged canonical source (scratch selection; no resource edits)",
+              "runtime": "MuJoCo MJX-JAX on CUDA",
+              "elapsed_s": 297.67,
+              "peak_rss_kib": 8672372,
+              "peak_gpu_mib": 1248,
+              "max_point_gap_um": 5.800273455039967,
+              "max_affine_gap_urad": 0.029802322387695312,
+              "maximum_absolute_velocity_error_rad_s": 0.014179720540875247,
+              "oracle_mode": "canonical_mjcf_soft_equality",
+              "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row.",
+              "fixture": "Mount-face recipe"
             }
           },
           "hand": {
@@ -1723,6 +1737,20 @@
             "transient_oracle": {
               "mode": "hard_tangent",
               "reason": "changed collision representation; not a matched canonical native reference"
+            },
+            "exact_canonical_probe": {
+              "status": "passed",
+              "route": "unchanged canonical source (scratch selection; no resource edits)",
+              "runtime": "MuJoCo MJX-JAX on CUDA",
+              "elapsed_s": 86.28999999999999,
+              "peak_rss_kib": 4526200,
+              "peak_gpu_mib": 1228,
+              "max_point_gap_um": 5.192651179511876,
+              "max_affine_gap_urad": 0.5960464477539062,
+              "maximum_absolute_velocity_error_rad_s": 0.014204339775662614,
+              "oracle_mode": "canonical_mjcf_soft_equality",
+              "publication": "Not a witness for the currently selected hull variant; requires a canonical-route package and a fresh digest-bound row.",
+              "fixture": "Mount-face interface"
             }
           }
         },

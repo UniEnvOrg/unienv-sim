@@ -84,7 +84,7 @@ positive time-constant/damping-ratio form and refuses the unsupported direct
 form. Plain USD, URDF, GLB and the PhysX build report the unsupported tuning
 as a loss; they do not silently change the closure or certify the transient.
 
-For authored MJCF equality tuning, MuJoCo and MJWarp can instead compare the
+For authored MJCF equality tuning, MuJoCo, MJWarp and MJX can instead compare the
 one-step response against a separate native MuJoCo solve of the pinned
 canonical file or verbatim recipe. Plain MuJoCo compiles the original files,
 without the tested adapter's model loader or controller binding. The reference
