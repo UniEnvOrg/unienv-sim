@@ -1,0 +1,48 @@
+asset: robots/assembled/fr3__wuji2@0.1.0
+digest: sha256:fd1a6f6557456a6c9c4601ad762f1f343521c3b8c39f22aa27704b6244b5a7be
+backend: mjx
+status: gave_up
+measured_g7_status: incomplete
+cause: resource_budget
+give_up:
+  reason:
+    kind: upstream
+    reference: mjx-mesh-pair-compile.py (e26daf0c)
+    detail: >-
+      MJX-JAX specializes collision groups by mesh ID; cold host compilation
+      exceeded the guard even after approximating 16 of 27 hand colliders
+      and aliasing exact duplicate mesh assets. Replacing all hand meshes
+      fit the resource budget but not the geometric error cutoff.
+  attempts:
+    - remedy: Exact reference, CPU control
+      variant: '*'
+      params: {device: cpu, seed: 0, samples: 4}
+      result: resource_budget; no measured row
+      evidence: {peak_rss_bytes: 22622851072, elapsed_s: 614.84, groups: 549, reference: mjx-mesh-pair-compile.md}
+    - remedy: Fit one primitive per hand collider
+      variant: primitive
+      params: {shapes: [box, capsule], fit_threshold: null}
+      result: Rejected for collider shape error, not compute budget
+      evidence: {peak_rss_bytes: 3519549440, elapsed_s: 85.13, actuator_rows: 27, max_sampled_error_mm: 25.63}
+    - remedy: Keep exact vendor meshes where the fit exceeds the cutoff
+      variant: mixed
+      params: {max_sampled_error_m: 0.005, max_error_fraction: 0.15}
+      result: resource_budget; no measured row
+      evidence: {peak_rss_bytes: 22529093632, elapsed_s: 455.02, groups: 197, mesh_mesh_groups: 156}
+    - remedy: Same mixed fit, sharing byte-identical and identically configured meshes
+      variant: aliased
+      params: {max_sampled_error_m: 0.005, max_error_fraction: 0.15, exact_aliases: true}
+      result: resource_budget; no measured row
+      evidence: {peak_rss_bytes: 22554140672, elapsed_s: 278.97, groups: 129, mesh_mesh_groups: 96, reference: wuji2-mjx-collision-attempts.md}
+exact_aliases:
+  left:
+    - {link: middle_distal, canonical: meshes/left/l_middle_finger_distal.STL, selected: meshes/left/l_index_finger_distal.STL, sha256: 47630a76817e938ec60141a1f100cf022394d9d2db7d96bb3ca6c258356e6574}
+    - {link: middle_tip_sensor_frame, canonical: meshes/left/l_middle_finger_tip_sensor_frame.STL, selected: meshes/left/l_index_finger_tip_sensor_frame.STL, sha256: 4961c77d85083321feae6fdd4134084c7ac40b438cb416f74b29a77b20f14a71}
+  right:
+    - {link: middle_distal, canonical: meshes/right/r_middle_finger_distal.STL, selected: meshes/right/r_index_finger_distal.STL, sha256: 7b11dd372a4a155e2bf1305c7d3cf0bacfbfd526f6659c467ccf35efd7553b7d}
+    - {link: middle_tip_sensor_frame, canonical: meshes/right/r_middle_finger_tip_sensor_frame.STL, selected: meshes/right/r_index_finger_tip_sensor_frame.STL, sha256: d5a13c52478576aa461d9739957bcf4612b359be58e449bb199a9ad01cb75cb6}
+    - {link: ring_distal, canonical: meshes/right/r_ring_finger_distal.STL, selected: meshes/right/r_index_finger_distal.STL, sha256: 7b11dd372a4a155e2bf1305c7d3cf0bacfbfd526f6659c467ccf35efd7553b7d}
+    - {link: ring_tip_sensor_frame, canonical: meshes/right/r_ring_finger_tip_sensor_frame.STL, selected: meshes/right/r_index_finger_tip_sensor_frame.STL, sha256: d5a13c52478576aa461d9739957bcf4612b359be58e449bb199a9ad01cb75cb6}
+experimental_hand_rows:
+  left: {status: passed_with_approximation, peak_rss_bytes: 17357463552, elapsed_s: 261.22, groups: 57, mesh_mesh_groups: 36, actuator_rows: 20}
+  right: {status: passed_with_approximation, peak_rss_bytes: 14623117312, elapsed_s: 190.99, groups: 39, mesh_mesh_groups: 22, actuator_rows: 20}

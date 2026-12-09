@@ -75,3 +75,8 @@ them. Do not remove eligible pairs, replace hulls globally, or weaken G7 to
 admit an interruption. Retest if upstream groups across IDs, or test a
 separately authored and measured collision variant. MJX-Warp is an explicit
 alternative implementation, not a passing MJX-JAX replacement row.
+
+Follow-up: [guarded Wuji2 collision variants](wuji2-mjx-collision-attempts.md)
+reduced the number of collision groups while preserving exclusions. The
+variants that met the sampled fit cutoffs still reached the RSS guard on the
+assembly; the upstream triage disposition is `gave_up`.
