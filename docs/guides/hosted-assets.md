@@ -66,3 +66,12 @@ and `mount_to = "flange"` (or the adapter's prefixed child frame) tell G13 to
 compare the assembled datums at home. The centres must agree within 1 mm and
 normals within 1°; clocking, fasteners, surface fit and collision clearance
 require separate review.
+
+### Asset-library Frame sheets
+
+Arm sheets mark the interface and named mounting sites at home, with small
+triads showing their local axes. End-effector sheets mark authored fingertip,
+pad and TCP sites. `[frame]` can also name landmarks using `tips`, `thumb`,
+`pads` and `tcp`. A declared link reference is shown as a link origin, not
+as a fingertip or pad centre. Missing points are listed on the sheet; no
+unlabelled fingers or mesh-derived contact points are drawn.

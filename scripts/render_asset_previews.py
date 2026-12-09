@@ -119,7 +119,7 @@ RENDERERS = {
     "mujoco.filament.keyframe": Renderer("MuJoCo Filament", None, "mujoco", 1),
 }
 #: A route's epoch for one kind, where a change redrew only that kind's cards: (route, kind) -> render_epoch.
-KIND_EPOCHS = {("g13.frame", "eef"): 2}   # end effectors: the mount point and declared approach/open, no axis triad
+KIND_EPOCHS = {("g13.frame", "eef"): 3, ("g13.frame", "arm"): 2}  # declared tip points and arm attachment frames
 
 
 def render_epoch(route: str, kind: str | None = None) -> int:
@@ -860,10 +860,55 @@ SIGNED = {f"{sign}{name}": tuple(float(sign == "+") * 2 - 1 if i == k else 0. fo
           for k, name in enumerate("xyz") for sign in "+-"}
 
 
+def _frame_names(value):
+    """The string references in a declaration (singular or an ordered list)."""
+    if isinstance(value, str):
+        return [value] if value else []
+    return [name for name in value if isinstance(name, str) and name] if isinstance(value, (list, tuple)) else []
+
+
+def _eef_landmarks(declaration, frames, poses):
+    """Use authored site/IF positions and explicit link references, never centroids or guessed finger links."""
+    wanted = {"tip": {}, "pad": {}, "tcp": {}}
+    # Canonical sites and interface frames are authored positions. Match semantic components, not body names.
+    for name in sorted(frames):
+        words = set(re.split(r"[^a-z0-9]+", name.lower()))
+        for role, aliases in (("tip", {"tip", "fingertip"}), ("pad", {"pad"}), ("tcp", {"tcp"})):
+            if words & aliases:
+                wanted[role][name] = None
+    for role, fields in (("tip", ("tips", "thumb")), ("pad", ("pads",)), ("tcp", ("tcp",))):
+        for field in fields:
+            wanted[role].update(dict.fromkeys(_frame_names(declaration.get(field))))
+
+    points, missing = {}, []
+    for role, names in wanted.items():
+        if not names:
+            missing.append({"tip": "fingertip points", "pad": "pad centres", "tcp": "TCP"}[role])
+        for name in names:
+            if name in frames:
+                points[name] = (frames[name][:3, 3], "pad" if role == "pad" else "landmark", name)
+            elif name in poses and role != "tcp":
+                # E.g. a G13 pad declaration may be a link, not a pad-centre site. Show its authored datum honestly.
+                points[name] = (poses[name].position, "pad" if role == "pad" else "landmark", f"{name} (link)")
+                missing.append(f"{name} {'pad centre' if role == 'pad' else 'tip site'}")
+            else:
+                missing.append(f"{name} ({role})")
+    return list(points.values()), missing
+
+
+def _arm_attachment_names(asset, declaration):
+    """Explicit arm interface frames and named attachment sites authored in the source IR."""
+    names = dict.fromkeys(asset.interface.frames if asset.interface else ())
+    names.update(dict.fromkeys(f.name for f in asset.ir.frames if
+                               set(re.split(r"[^a-z0-9]+", f.name.lower())) & {"flange", "mount", "attach", "attachment"}))
+    names.update(dict.fromkeys(_frame_names(declaration.get("mount_face"))))
+    return names
+
+
 def _frame_marks(asset, package):
     """G13 findings for a package and the marks to draw, in root coordinates at the home pose:
-    declared (else measured) up/front and the origin; for an end effector its mount frame,
-    approach/open axes, palm/thumb landmarks and pad centres."""
+    declared (else measured) up/front and the origin, declared arm attachment frames, and EEF mount,
+    approach/open and contact landmarks."""
     import numpy as np
     from unienv_sim_assets.publish import frame as g13
 
@@ -872,7 +917,7 @@ def _frame_marks(asset, package):
     kind = meta.get("kind", "")
     findings = g13.inspect(asset, kind, declaration or None, package_id=meta["id"], infer_hand_links=True)
     checks, inferred = findings.get("checks", {}), findings.get("inferred", {})
-    marks, points, landmarks, undeclared = [], [np.zeros(3)], [], []
+    marks, points, undeclared = [], [np.zeros(3)], []
 
     def arrow(origin, direction, key, label, scale=.3):
         marks.append({"type": "arrow", "origin": list(map(float, origin)), "dir": list(map(float, direction)),
@@ -882,10 +927,13 @@ def _frame_marks(asset, package):
         marks.append({"type": "point", "at": list(map(float, position)), "color": key, "label": label})
         points.append(np.asarray(position, float))
 
-    if kind == "eef":  # where it mounts and how it grasps: the mount point and the declared approach/open only
-        mount = None
-        if findings.get("checks", {}).get("transforms", {}).get("status") == "passed":
-            mount = g13._frames(asset.ir, asset, g13._home(asset.ir)).get("mount")
+    poses, frames = {}, {}
+    if kind in ("eef", "arm") and checks.get("transforms", {}).get("status") == "passed":
+        poses = g13._home(asset.ir)
+        frames = g13._frames(asset.ir, asset, poses)
+
+    if kind == "eef":
+        mount = frames.get("mount")
         if mount is not None:
             rotation, origin = mount[:3, :3], mount[:3, 3]
             point(origin, "mount", "mount")
@@ -896,6 +944,10 @@ def _frame_marks(asset, package):
                     undeclared.append(key)
         else:
             undeclared.append("mount frame")
+        tips, missing = _eef_landmarks(declaration, frames, poses)
+        for position, color, label in tips:
+            point(position, color, label)
+        undeclared.extend(missing)
     else:
         for key in ("up", "front"):
             if declaration.get(key) in SIGNED:
@@ -909,6 +961,37 @@ def _frame_marks(asset, package):
             if not any(float(np.dot(axis, d)) > .999 for d in covered):
                 marks.insert(0, {"type": "arrow", "origin": [0., 0., 0.], "dir": list(axis), "color": name,
                                  "label": "+" + name.upper(), "scale": .08})
+    if kind == "arm":
+        names = _arm_attachment_names(asset, declaration)
+        if not names:
+            undeclared.append("mounting sites")
+        places = []
+        for name in names:
+            if (frame := frames.get(name)) is None:
+                undeclared.append(f"{name} (mounting site)")
+                continue
+            origin = frame[:3, 3]
+            group = next((group for group in places if np.allclose(origin, group[0][1][:3, 3], rtol=0., atol=1e-8)), None)
+            if group is None:
+                group = []
+                places.append(group)
+            same = next((labels for labels, other in group if np.allclose(frame, other, rtol=0., atol=1e-8)), None)
+            if same is None:
+                group.append(([name], frame))
+            else:
+                same.append(name)
+        for group in places:
+            for rank, (names, frame) in enumerate(group):
+                origin = frame[:3, 3]
+                scale = .065 + rank * .05 / max(1, len(group) - 1)
+                for i, axis in enumerate("xyz"):
+                    arrow(origin, frame[:3, i], axis, "", scale=scale)
+                label = " / ".join(names)
+                if len(group) == 2:
+                    label += " (short)" if rank == 0 else " (long)"
+                elif len(group) > 2:
+                    label += f" ({rank + 1})"
+                point(origin, "mount", label)
     bounds = findings.get("bounds_m") or []
     statuses = [f"{key} {row['status'].replace('_', ' ')}" for key, row in checks.items()
                 if key != "transforms" and isinstance(row, dict) and row.get("status") not in (None, "not_applicable")]
@@ -916,7 +999,7 @@ def _frame_marks(asset, package):
     legend = {"title": f"{meta['id']} @ {meta['version']}", "kind": kind,
               "declared": ", ".join(f"{k}={v}" for k, v in shown.items()) if shown else "no [frame] declared yet",
               "measured": ", ".join(f"{k}≈{v['nearest_axis']}" for k, v in inferred.items()) or "insufficient evidence",
-              "checks": statuses, "outcome": findings.get("outcome", ""), "landmarks": ", ".join(landmarks),
+              "checks": statuses, "outcome": findings.get("outcome", ""),
               "undeclared": ", ".join(undeclared)}
     return findings, marks, [*bounds, *[list(map(float, p)) for p in points]], legend
 
@@ -973,12 +1056,17 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
 
     small, label_font, title_font = font(12), font(13, True), font(16, True)
     sheet = Image.new("RGB", (2 * width, 2 * height), (21, 24, 28))
+    mounting_or_eef = legend["kind"] in ("arm", "eef")
+    label_offsets = ([0, *(offset for i in range(1, 9) for offset in (14 * i, -14 * i))]
+                     if mounting_or_eef else range(0, 112, 14))
     with mujoco.Renderer(model, width=width, height=height) as renderer:
         for i, (name, normal, right, up) in enumerate(SHEET_VIEWS):
             renderer.update_scene(data, camera=f"_sheet_{i}", scene_option=option)
             panel = Image.fromarray(renderer.render()).convert("RGBA")
             layer = Image.new("RGBA", panel.size)
             draw = ImageDraw.Draw(layer)
+            labels = Image.new("RGBA", panel.size) if mounting_or_eef else layer
+            label_draw = ImageDraw.Draw(labels)
             right, up = np.array(right, float), np.array(up, float)
             dx, dy = float(center @ right), float(center @ up)
 
@@ -994,21 +1082,35 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
                 draw.line((0, y, width, y), fill=SHEET_COLORS["grid"])
             placed = []
 
-            def text(at, label, fill, size, anchor="la", draw=draw, placed=placed):
-                """Draw a label, moved down a line at a time while it overlaps one already placed."""
+            def text(at, label, fill, size, anchor="la", source=None):
+                """Find a clear position for a label; link displaced point labels back to their point."""
                 if not label:
                     return
                 x, y = at
-                for _ in range(8):
+                for dy_label in label_offsets:
+                    y = at[1] + dy_label
                     box = draw.textbbox((x, y), label, font=size, anchor=anchor)
                     if box[0] < 4 or box[2] > width - 4:  # keep labels inside the panel
                         x += 4 - box[0] if box[0] < 4 else width - 4 - box[2]
                         box = draw.textbbox((x, y), label, font=size, anchor=anchor)
+                    if mounting_or_eef and (box[1] < 24 or box[3] > height - 23):
+                        continue
                     if not any(box[0] < o[2] and o[0] < box[2] and box[1] < o[3] and o[1] < box[3] for o in placed):
                         break
-                    y += 14
+                else:
+                    if mounting_or_eef:
+                        y = min(max(at[1], 24), height - 36)
+                        box = draw.textbbox((x, y), label, font=size, anchor=anchor)
+                    else:
+                        y += 14  # preserve the other kinds' existing placement
                 placed.append(box)
-                draw.text((x, y), label, fill=fill, font=size, anchor=anchor, stroke_width=2, stroke_fill=(21, 24, 28))
+                if mounting_or_eef and source is not None:
+                    sx, sy = source
+                    target = min(max(sx, box[0]), box[2]), min(max(sy, box[1]), box[3])
+                    if (distance := math.dist(source, target)) > 12:
+                        dx, dy = target[0] - sx, target[1] - sy
+                        draw.line((sx + 5 * dx / distance, sy + 5 * dy / distance, *target), fill=(*fill, 155), width=1)
+                label_draw.text((x, y), label, fill=fill, font=size, anchor=anchor, stroke_width=2, stroke_fill=(21, 24, 28))
 
             for mark in marks:
                 color = SHEET_COLORS[mark["color"]] if "color" in mark else SHEET_COLORS["landmark"]
@@ -1027,7 +1129,8 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
                         else:
                             draw.line((a[0] - r * .7, a[1] - r * .7, a[0] + r * .7, a[1] + r * .7), fill=color, width=2)
                             draw.line((a[0] - r * .7, a[1] + r * .7, a[0] + r * .7, a[1] - r * .7), fill=color, width=2)
-                        text((a[0] + 8, a[1] + 3), mark["label"] + (" ⊙" if toward else " ⊗"), color, small)
+                        if mark["label"]:
+                            text((a[0] + 8, a[1] + 3), mark["label"] + (" ⊙" if toward else " ⊗"), color, small)
                         continue
                     draw.line((*a, *b), fill=color, width=thick)
                     ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
@@ -1039,7 +1142,7 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
                     a = pixel(mark["at"])
                     r = 5 if mark["label"] else 3
                     draw.ellipse((a[0] - r, a[1] - r, a[0] + r, a[1] + r), outline=(21, 24, 28), width=1, fill=color)
-                    text((a[0] + 8, a[1] - 7), mark["label"], color, label_font)
+                    text((a[0] + 8, a[1] - 7), mark["label"], color, label_font, source=a)
                 elif mark["type"] == "label":
                     a = pixel(mark["at"])
                     text((a[0] - 8, a[1] + 6), mark["label"], SHEET_COLORS["text"], small, anchor="ra")
@@ -1049,7 +1152,10 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
                     text((a[0] - 8, a[1] + 8), mark["label"], color, small, anchor="ra")
             draw.text((10, 8), name, fill=SHEET_COLORS["text"], font=label_font, stroke_width=2, stroke_fill=(21, 24, 28))
             draw.text((10, height - 22), f"grid {step:g} m", fill=SHEET_COLORS["muted"], font=small)
-            sheet.paste(Image.alpha_composite(panel, layer).convert("RGB"), ((i % 2) * width, (i // 2) * height))
+            panel = Image.alpha_composite(panel, layer)
+            if mounting_or_eef:
+                panel = Image.alpha_composite(panel, labels)
+            sheet.paste(panel.convert("RGB"), ((i % 2) * width, (i // 2) * height))
     draw = ImageDraw.Draw(sheet)
     x, y = width + 20, height + 18
 
@@ -1073,24 +1179,29 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
     line(f"Kind: {legend['kind'] or 'unknown'}", SHEET_COLORS["muted"])
     line(f"Declared: {legend['declared']}", SHEET_COLORS["text"])
     line(f"Measured: {legend['measured']}", SHEET_COLORS["text"])
-    if legend["landmarks"]:
-        line(f"Landmarks: {legend['landmarks']}", SHEET_COLORS["text"])
     if legend.get("undeclared"):
-        line(f"Not declared, not drawn: {legend['undeclared']}", SHEET_COLORS["text"])
+        line(f"Missing points or declarations: {legend['undeclared']}", SHEET_COLORS["text"])
     if legend["checks"]:
         line("G13 checks: " + ", ".join(legend["checks"]), SHEET_COLORS["muted"])
     y += 8
     for key, text in (("up", "up"), ("front", "front"), ("mount", "mount point"), ("approach", "approach"), ("open", "open"),
-                      ("landmark", "palm / thumb"), ("pad", "pads")):
+                      ("landmark", "fingertip / TCP"), ("pad", "pad landmark")):
         if any(m.get("color") == key for m in marks):
             draw.rectangle((x, y + 3, x + 18, y + 9), fill=SHEET_COLORS[key])
             draw.text((x + 26, y), text, fill=SHEET_COLORS["text"], font=small)
             y += 18
     y = max(y, 2 * height - 62)
-    line("Home pose. The mount point with the declared approach and opening directions (in the mount frame). "
-         "⊙ toward the viewer, ⊗ away." if legend["kind"] == "eef" else
-         "Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
-         "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.", SHEET_COLORS["muted"], font(11), 15)
+    if legend["kind"] == "eef":
+        footer = ("Home pose. Approach/open are in the mount frame. A (link) label marks a declared link origin, "
+                  "not a measured tip or pad centre. ⊙ toward the viewer, ⊗ away.")
+    elif legend["kind"] == "arm":
+        footer = ("Home pose. Small triads show local mounting axes: x red, y green, z blue. "
+                  "Short/long distinguishes frames at the same point. ≈ marks a measured root axis. "
+                  "⊙ toward the viewer, ⊗ away.")
+    else:
+        footer = ("Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
+                  "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.")
+    line(footer, SHEET_COLORS["muted"], font(11), 15)
     sheet.save(target)
 
 
@@ -1120,10 +1231,14 @@ def render_frame(ref: str, store: Path) -> dict:
         _refuse_blank([np.asarray(sheet)], {"still"}, FRAME, f"MuJoCo {os.environ.get('MUJOCO_GL', 'default')}")
         sheet.save(scratch / "still.webp", quality=92, method=6)
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
+        if kind in ("arm", "eef") and not package.metadata.get("frame"):
+            note = "no [frame] declared yet; authored sites shown where available"
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": render_epoch(FRAME, kind),
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
+        if kind in ("arm", "eef"):
+            record.update(marks=marks, missing=legend["undeclared"])
         (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
         written = ["still"] if _commit(scratch / "still.webp", scratch / "still.json", files["still"]) else []
     return {"ref": ref, "renderer": FRAME, "written": written, "outcome": findings.get("outcome")}
