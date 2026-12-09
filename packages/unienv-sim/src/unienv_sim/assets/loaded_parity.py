@@ -571,6 +571,32 @@ def _step_response(a, world, entity, initial, configuration, effort):
     # cannot overcome a dry-friction bound within this perturbation, the
     # probe has inadequate signal rather than evidence of a changed drive.
     rest, dt = step()
+    # First-order step with implicit damping on all independent coordinates.
+    effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
+    resolution = a.tol.response_velocity
+    baseline_prediction = np.zeros(len(joints))
+    preload = np.zeros(projection.shape[1])
+    if ir.loop_closures and any(j.stiffness for j in joints):
+        # Gravity and initial velocity are zero. With position targets set to
+        # q and velocity/effort targets zero, only authored biases and passive
+        # preload drive the resting model. Don't subtract this check away.
+        load = np.asarray([j.stiffness * (j.springref - value) for j, value in zip(joints, q[0])])
+        for _, drive in drives:
+            load[col[drive.joint]] += drive.effort_bias
+        preload = projection.T @ load
+        baseline_prediction = _impulse_response(effective, projection, dt * preload, friction, dt)
+        if not np.allclose(baseline_prediction, rest, atol=resolution, rtol=a.tol.response_rtol):
+            a.compare('passive_spring_preload', entity, baseline_prediction.tolist(), rest.tolist(),
+                      atol=resolution, rtol=a.tol.response_rtol, detail='all DOFs; zero-command baseline with authored springs and actuator biases')
+        elif not np.any(abs(baseline_prediction) > resolution) or not np.any(abs(rest) > resolution):
+            a.item('passive_spring_preload', entity, 'unavailable', expected=baseline_prediction.tolist(), actual=rest.tolist(),
+                   tolerance={'resolution': resolution}, detail='projected spring preload is below the probe resolution')
+        else:
+            a.item('passive_spring_preload', entity, 'passed')
+    def response(index, torque):
+        return _impulse_response(effective, projection, (preload + projection[index] * torque) * dt,
+                                 friction, dt) - baseline_prediction
+
     for kind, entries in by_kind.items():
         for column, (_, d) in enumerate(entries):
             i = col[d.joint]
@@ -602,11 +628,7 @@ def _step_response(a, world, entity, initial, configuration, effort):
             if room <= 0 or x < lo or x > hi or abs(delta) < 1e-8 or not np.any(projection[i]):
                 a.item('actuator_response', d.name, 'unavailable', detail='no interior small-signal command or DOF')
                 continue
-            # First-order step with implicit linear damping on *all* DOFs;
-            # preserve dynamic coupling and affine mimic constraints.
-            effective = reduced + dt * (projection.T @ np.diag(damping) @ projection)
-            dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
-            resolution = a.tol.response_velocity
+            dv = response(i, gain * delta)
             probe = {}
             if abs(dv[i]) <= resolution:
                 second = larger_command(delta, span, room, cap, gain)
@@ -614,7 +636,7 @@ def _step_response(a, world, entity, initial, configuration, effort):
                          'authored_friction': float(friction[i])}
                 if second != delta:
                     delta = second
-                    dv = _impulse_response(effective, projection, projection[i] * gain * delta * dt, friction, dt)
+                    dv = response(i, gain * delta)
                     probe.update(retry_command_step=float(delta), retry_prediction=float(dv[i]))
                 a.evidence.setdefault('actuator_probe_resolution', {})[d.name] = probe
 
@@ -630,11 +652,18 @@ def _step_response(a, world, entity, initial, configuration, effort):
             if not np.isclose(dt, elapsed, rtol=1e-6) or not np.isclose(dt, baseline_dt, rtol=1e-6):
                 a.item('actuator_response', d.name, 'unavailable', detail='baseline and perturbed integrations advanced different durations')
                 continue
-            actual = float(observed[i] - baseline_velocity[i])
+            observed_delta = observed - baseline_velocity
+            actual = float(observed_delta[i])
             if probe:
                 probe['native_response'] = actual
-            finite = np.isfinite(expected) and np.isfinite(actual)
             detail = f'{kind}, one control interval ({dt:g} s), command step {delta:g}; canonical M(q), drive gains and dry friction'
+            if ir.loop_closures and not np.allclose(dv, observed_delta, atol=resolution, rtol=a.tol.response_rtol):
+                # Faults in passive coordinates (including a missing loop)
+                # cannot be hidden by a coincidentally correct driven speed.
+                a.compare('actuator_response', d.name, dv.tolist(), observed_delta.tolist(),
+                          atol=resolution, rtol=a.tol.response_rtol, detail=f'{detail}; all DOFs in canonical order')
+                continue
+            finite = np.isfinite(expected) and np.isfinite(actual)
             if not finite:
                 a.item('actuator_response', d.name, 'failed', expected=expected, actual=actual, detail='non-finite actuator response')
             elif abs(expected) <= resolution < abs(actual):

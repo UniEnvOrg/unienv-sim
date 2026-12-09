@@ -65,7 +65,9 @@ It projects inertia, damping and the drive perturbation onto the tangent of
 the point closures and affine joint equalities. The report records the anchor
 residual, Jacobian rank and remaining degrees of freedom. The fitted pose must
 still clear the same canonical and available native contact checks described
-above.
+above. The response must agree across all joint velocities, including passive
+followers. Where a spring is authored, a separate zero-command baseline checks
+its projected preload; a subresolution baseline is a coverage gap.
 
 Weld closures, non-scalar joints, and point loops without a feasible pose or
 usable tangent remain `incomplete` with cause `coverage`. The transient test
