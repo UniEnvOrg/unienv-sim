@@ -99,13 +99,13 @@ RENDERERS = {
     "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 1,
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
-    "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 2),
+    "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 3),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
     "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 1),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
     "mjwarp.raytrace": Renderer("MJWarp ray tracer", None, "mjwarp", 1),
     "genesis.raster": Renderer("Genesis rasterizer", None, "genesis", 1),
-    "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", None, "isaaclab", 1),
+    "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", None, "isaaclab", 2),
     "blender.cycles": Renderer("Blender Cycles", None, "mujoco", 1),
 }
 #: The viewer's tabs, in order.
