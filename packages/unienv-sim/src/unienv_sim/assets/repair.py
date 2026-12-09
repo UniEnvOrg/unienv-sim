@@ -50,7 +50,36 @@ def repair_inertia(ir: AssetIR) -> tuple[AssetIR, tuple[Diagnostic, ...]]:
     return replace_ir(ir, links=tuple(links)), tuple(diagnostics)
 
 
-def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None, resource=None):
+def derive_missing_inertia(ir, findings, *, density=1000., mass=None, skip=()):
+    """Resolve unspecified physics once in the portable source, never on a solver step."""
+    from ._resources import replace_ir, resolve
+    from .importers.primitives import Location
+
+    links = []
+    mesh_cache = {}
+    for link in ir.links:
+        parts = link.collisions
+        if (link.inertial is None and not link.fixed_massless and link.name not in skip
+                and any(not isinstance(g.geometry, Plane) for g in parts)):
+            src = link.source
+            loc = Location(src.element_path or link.name, src.line, src.file, src.column) if src else Location(link.name)
+            hint = 'Author mass and inertia explicitly, or supply solid collision geometry for a movable link.'
+            try:
+                inertial, hull = inertia_from_collisions(parts, findings.path.parent, mass=mass, density=density,
+                                                         mesh_cache=mesh_cache, resource=lambda ref: resolve(ir, ref))
+            except ValueError as exc:
+                findings.loss('COLLISION_INERTIA_UNAVAILABLE', 'derived_inertia', str(exc), loc, hint)
+            else:
+                assumed = f'at {density:g} kg/m³' if mass is None else f'using {mass:g} kg authored mass'
+                findings.loss('COLLISION_INERTIA_DERIVED', 'derived_inertia',
+                              f'computed mass, COM and tensor from collision volumes {assumed}'
+                              + (' (convex hull for non-volume meshes)' if hull else ''), loc, hint, action='approximated')
+                link = replace(link, inertial=inertial)
+        links.append(link)
+    return replace_ir(ir, links=tuple(links)) if any(a is not b for a, b in zip(ir.links, links)) else ir
+
+
+def inertia_from_collisions(collisions, base, *, mass=None, density=1000., mesh_cache=None, resource=None):
     """Integrate collision volumes in link coordinates or raise a value error."""
     parts = []
     hull = False
@@ -100,8 +129,8 @@ def inertia_from_collisions(collisions, base, *, mass=None, mesh_cache=None, res
     for m, c, I in parts:
         delta = c - com
         inertia += I + m * (np.dot(delta, delta) * np.eye(3) - np.outer(delta, delta))
-    actual = mass if mass is not None and isfinite(mass) and mass > 0 else total
+    actual = mass if mass is not None and isfinite(mass) and mass > 0 else total * (density / 1000.)
     output = Inertial(actual, vec(com), tensor_components(inertia * (actual / total)), "computed")
-    if not np.isfinite(com).all() or not isfinite(actual) or _tensor_problem(output):
+    if not np.isfinite(com).all() or not isfinite(actual) or actual <= 0 or _tensor_problem(output):
         raise ValueError("integrated mass properties are not finite and physical")
     return output, hull

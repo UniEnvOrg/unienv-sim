@@ -317,7 +317,8 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
                             local_contact["backends"] = dict(geom.contact.backends, usd=values)
                         props["contact"] = replace(geom.contact, **local_contact)
                     out.append(replace(geom, **props))
-        links.append(replace(link, inertial=old, visuals=tuple(visuals), collisions=tuple(collisions)))
+        links.append(replace(link, inertial=old, visuals=tuple(visuals), collisions=tuple(collisions),
+                             fixed_massless=link.fixed_massless and old is None))
     joints = []
     for joint in ir.joints:
         props = {}

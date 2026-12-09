@@ -173,6 +173,8 @@ class Link:
     source: Optional[SourceLocation] = field(default=None, compare=False)
     #: Fraction of gravity cancelled at the link's COM (MJCF gravcomp).
     gravity_compensation: float = 0.0
+    #: Explicitly massless fixed-joint link: generated solvers use the common floor.
+    fixed_massless: bool = False
 
 
 @dataclass(frozen=True)
@@ -380,8 +382,8 @@ class AssetIR:
                     item = getattr(value, f.name)
                     if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
-                    if isinstance(value, Link) and f.name == "gravity_compensation" and not item:
-                        continue  # keep existing canonical hashes for uncompensated assets
+                    if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
+                        continue  # preserve hashes of links that use the defaults
                     if isinstance(value, Joint) and f.name in ("actuator_gravity_compensation", "stiffness", "springref") and not item:
                         continue
                     if isinstance(value, JointLimits) and f.name in ("planning_velocity", "effort_range") and item is None:
@@ -418,6 +420,9 @@ class AssetIR:
         from ..scene._codec import encode
 
         data = encode(self)
+        for link in data['links']:
+            if not link['fixed_massless']:
+                del link['fixed_massless']
         if not self.keyframes:
             data.pop("keyframes")
         if self.default_keyframe is None:

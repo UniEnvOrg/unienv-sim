@@ -325,7 +325,8 @@ def _author_welded_mass(root, ir):
     from unienv_sim.state.kinematics import link_pose_map
 
     poses = link_pose_map(ir)
-    aggregate = aggregate_inertial((link.inertial, poses[link.name]) for link in ir.links)
+    aggregate = aggregate_inertial((MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial, poses[link.name])
+                                   for link in ir.links)
     if aggregate is None:
         return  # No canonical mass; leave native static geometry handling intact.
     mass, com, tensor = aggregate

@@ -80,7 +80,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "17"  # retain original fixed-tendon actuator association
+    version = "18"  # derive missing inertia outside the static world
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -304,6 +304,12 @@ class _Reader:
         ir = AssetIR(self.spec.modelname or self.f.path.stem, links[0].name, tuple(links), tuple(joints), frames,
                      tuple(actuators), tuple(couplings), tuple(loops), tuple(tendons), filt, provenance=provenance,
                      keyframes=keys, default_keyframe=default_name if default_name in keys else None)
+        if file_backed:
+            from ..repair import derive_missing_inertia
+
+            # MuJoCo has already applied all per-geom densities. Only derive
+            # if the source did not define positive mass properties at all.
+            ir = derive_missing_inertia(ir, self.f, skip=(world.name,))
         return self.f.result(ir)
 
     def authored_equality_tuning(self, ir):

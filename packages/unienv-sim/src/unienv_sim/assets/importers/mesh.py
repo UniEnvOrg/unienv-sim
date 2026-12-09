@@ -22,7 +22,7 @@ from .primitives import Findings, Location, name_for, tensor_components, vec
 
 class MeshImporter:
     formats = ('obj', 'stl', 'ply', 'dae', 'off', 'fbx')
-    version = '1'
+    version = '2'  # canonical inertia for finite collision approximations
 
     def load(self, path: Path, *, mesh: MeshImport | None = None) -> ImportResult:
         path = Path(path).resolve()
@@ -193,8 +193,17 @@ class MeshImporter:
                 collisions.append(CollisionGeom('collision', Box(vec(np.maximum(upper - lower, 1e-4))),
                                                 origin=Pose(vec((upper + lower) * .5)), source=source))
         name = f.path.stem
-        return f.result(AssetIR(name, name, (Link(name, inertial, tuple(visuals), tuple(collisions), f.source(None)),),
-                                provenance=Provenance(str(f.path), fmt, digest, type(self).__name__, self.version, options)))
+        ir = AssetIR(name, name, (Link(name, inertial, tuple(visuals), tuple(collisions), f.source(None)),),
+                     provenance=Provenance(str(f.path), fmt, digest, type(self).__name__, self.version, options))
+        if inertial is None and collisions:
+            from ..repair import derive_missing_inertia
+            from .._resources import bind
+
+            # Cached collision meshes are still in the staging directory here.
+            paths = {g.geometry.path: staged / Path(g.geometry.path).name for g in collisions if isinstance(g.geometry, Mesh)}
+            ir = derive_missing_inertia(bind(ir, paths), f, density=options.density or 1000., mass=options.mass)
+            ir = bind(ir, {})
+        return f.result(ir)
 
 
 def _convex_hull(surface):

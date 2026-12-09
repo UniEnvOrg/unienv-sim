@@ -9,7 +9,7 @@ from ...scene.spec import Pose
 from ...state.kinematics import joint_motion_pose
 from .._kinematics import compose, rotation
 from ..convert import AssetError
-from ..ir import Box, Cylinder, Mesh, Sphere
+from ..ir import Box, Cylinder, MINIMAL_LINK_INERTIAL, Mesh, Sphere
 from .primitives import Output
 from ._mesh import collision_mesh, visual_glb
 
@@ -53,9 +53,11 @@ def write(out):
         top = ET.SubElement(xml, "link", name=link.name)
         if out.physics and link.gravity_compensation:
             out.loss("gravity_compensation", link.name, "URDF has no body gravity compensation")
-        if out.physics and (link.inertial or link.collisions):
+        if out.physics and (link.inertial or link.collisions or link.fixed_massless):
             inertial = ET.SubElement(top, "inertial")
-            authored = link.inertial
+            authored = MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial
+            if link.fixed_massless:
+                out.loss("inertia", link.name, "authored the common floor for an explicitly massless fixed link", "approximated")
             origin(inertial, Pose(authored.com) if authored else Pose())
             ET.SubElement(inertial, "mass", value=str(authored.mass if authored else 0.))
             ET.SubElement(inertial, "inertia", dict(zip(("ixx", "iyy", "izz", "ixy", "ixz", "iyz"),

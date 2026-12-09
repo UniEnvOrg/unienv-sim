@@ -200,15 +200,92 @@ def test_override_and_repair_warnings_are_actionable():
 
 
 @pytest.mark.parametrize(('target','fmt'), [('urdf+glb','urdf'), ('usd','usda')])
-def test_static_collision_roundtrip_preserves_authored_massless_link(tmp_path, target, fmt):
+def test_import_derives_mass_for_a_collidable_root_without_inertial(tmp_path, target, fmt):
     if fmt == 'usda':
         pytest.importorskip('pxr')
     from unienv_sim.assets import AssetIR, Box, CollisionGeom, Link, get_exporter
 
     ir = AssetIR('demo','body',(Link('body', collisions=(CollisionGeom('collider', Box((1.,1.,1.))),)),))
     result = get_exporter(target).export(ir,tmp_path)
-    reimport = get_importer(fmt).load(result.path).ir
+    imported = get_importer(fmt).load(result.path)
+    reimport = imported.ir
     body = next(l for l in reimport.links if l.name == 'body')
-    assert body.inertial is None
+    assert body.inertial.mass == 1000. and body.inertial.source == 'computed'
+    assert body.inertial.inertia == pytest.approx((1000/6, 1000/6, 1000/6, 0., 0., 0.))
+    assert any(entry.feature == 'derived_inertia' and entry.action == 'approximated' for entry in imported.loss.entries)
     assert [(g.name, g.geometry, g.origin) for g in body.collisions] == [("collider", Box((1.,1.,1.)), ir.links[0].collisions[0].origin)]
     assert not reimport.collision_filter.group_exclusions
+
+
+def test_only_explicitly_zero_fixed_urdf_children_keep_massless_marker(tmp_path):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr')
+    from unienv_sim import Asset
+    from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL
+    from unienv_sim.assets._consistency import compare_structure
+
+    path = tmp_path / 'hand.urdf'
+    zero = '<inertial><mass value="0"/><inertia ixx="0" iyy="0" izz="0" ixy="0" ixz="0" iyz="0"/></inertial>'
+    box = '<collision><geometry><box size=".1 .1 .1"/></geometry></collision>'
+    path.write_text(f'''<robot name="hand"><link name="base"/><link name="fixed">{zero}{box}</link>
+        <link name="moving">{zero}{box}</link><link name="implicit">{box}</link>
+        <joint type="fixed" name="weld"><parent link="base"/><child link="fixed"/></joint>
+        <joint type="fixed" name="implicit_weld"><parent link="base"/><child link="implicit"/></joint>
+        <joint type="continuous" name="hinge"><parent link="base"/><child link="moving"/></joint></robot>''')
+    asset = Asset.load(path)
+    links = {l.name:l for l in asset.ir.links}
+    assert links['fixed'].fixed_massless and links['fixed'].inertial is None
+    assert not links['moving'].fixed_massless and links['moving'].inertial.mass == pytest.approx(1.)
+    assert not links['implicit'].fixed_massless and links['implicit'].inertial.mass == pytest.approx(1.)
+    assert asset.ir.from_dict(asset.ir.to_dict()) == asset.ir
+    for target, ext in [('urdf+glb', 'urdf'), ('usd', 'usda'), ('mjcf', 'xml')]:
+        result = asset.export(target, tmp_path / ext)
+        imported = get_importer(ext).load(result.path).ir
+        actual = next(l for l in imported.links if l.name == 'fixed')
+        assert actual.inertial.mass == pytest.approx(MINIMAL_LINK_INERTIAL.mass)
+        assert actual.inertial.inertia == pytest.approx(MINIMAL_LINK_INERTIAL.inertia)
+        assert any(entry.item == 'fixed' and entry.feature == 'inertia' and entry.action == 'approximated' for entry in result.loss.entries)
+    from dataclasses import replace
+    ir = asset.ir
+    malformed = replace(ir, links=tuple(replace(l, inertial=replace(MINIMAL_LINK_INERTIAL, mass=10.), fixed_massless=False)
+                                       if l.name=='fixed' else l for l in ir.links))
+    assert any(diff.item=='fixed' and diff.field=='inertial.mass' for diff in compare_structure(ir, malformed))
+
+
+def test_usd_density_is_used_in_portable_ir_not_reauthored_to_native(tmp_path):
+    pytest.importorskip('pxr')
+    from unienv_sim import Asset
+
+    path = tmp_path/'density.usda'
+    path.write_text('''#usda 1.0
+    (defaultPrim = "Body"; upAxis = "Z"; metersPerUnit = 1)
+    def Xform "Body" (prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]) {
+      float physics:density = 2700
+      def Cube "Collider" (prepend apiSchemas = ["PhysicsCollisionAPI"]) {
+        double size = 0.2
+      }
+    }
+    ''')
+    original = path.read_bytes()
+    asset = Asset.load({'*': path, 'isaaclab': path})
+    body = next(l for l in asset.ir.links if l.collisions)
+    assert body.inertial.mass == pytest.approx(2700 * .2**3)
+    assert body.inertial.inertia == pytest.approx((body.inertial.mass * .2**2 / 6,) * 3 + (0.,) * 3)
+    assert any(d.code == 'USD_INERTIA_COMPUTED' for d in asset.diagnostics)
+    handle = asset.handle('isaaclab', 'physics')
+    assert handle.file('usd') == path and handle.native and path.read_bytes() == original
+
+
+def test_dynamic_nonvolumetric_collider_refuses_before_solver_build():
+    from types import SimpleNamespace as NS
+    from unienv_sim import Asset, ObjectSpec, SceneSpec
+    from unienv_sim.assets import AssetIR, CollisionGeom, Link, Plane
+    from unienv_sim.world._asset_plan import _check_physics_assets
+    from unienv_sim.plugins import get_backend
+
+    asset = Asset(AssetIR('floor', 'floor', (Link('floor', collisions=(CollisionGeom('floor', Plane()),)),)))
+    backend = get_backend('mujoco')
+    handles = {'mujoco': ({'surface': NS(ir=asset.ir, input_path=None)}, {})}
+    with pytest.raises(ValueError, match='moving colliders lack usable mass properties.*repair'):
+        _check_physics_assets(backend, handles, SceneSpec(.01, objects=[ObjectSpec('surface',asset)]))
+    _check_physics_assets(backend, handles, SceneSpec(.01, objects=[ObjectSpec('surface',asset,fixed=True)]))

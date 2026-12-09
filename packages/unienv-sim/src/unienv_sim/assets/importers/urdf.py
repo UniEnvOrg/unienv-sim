@@ -27,7 +27,7 @@ class _InvalidElement(ValueError):
 
 class URDFImporter:
     formats = ("urdf",)
-    version = "4"
+    version = "5"  # preserve explicit zero inertia only on fixed children
 
     def load(self, path: Path):
         reader = _Reader(path)
@@ -191,8 +191,14 @@ class _Reader(Findings):
                 self.add("error", "TREE_DISCONNECTED", f"links unreachable from root: {sorted(links.keys() - seen)!r}",
                          self.locations[root], "Attach disconnected branches and remove cycles.")
         self.check()
-        return self.result(AssetIR(root.get("name") or self.path.stem, roots[0], tuple(ordered_links), tuple(ordered_joints),
-                                   couplings=tuple(couplings), provenance=self.provenance("urdf", "urdf", URDFImporter.version)))
+        from ..repair import derive_missing_inertia
+
+        fixed = {j.child for j in ordered_joints if j.type == 'fixed'}
+        ordered_links = tuple(replace(link, fixed_massless=False)
+                              if link.fixed_massless and link.name not in fixed else link for link in ordered_links)
+        ir = AssetIR(root.get("name") or self.path.stem, roots[0], ordered_links, tuple(ordered_joints),
+                     couplings=tuple(couplings), provenance=self.provenance("urdf", "urdf", URDFImporter.version))
+        return self.result(derive_missing_inertia(ir, self))
 
     def invalid(self, e, message, *, code="URDF_INVALID_ELEMENT"):
         self.add("error", code, message, self.locations[e], "Correct the element using the URDF schema and SI units.")
@@ -379,6 +385,7 @@ class _Reader(Findings):
                 except _InvalidElement:
                     continue
         inertia = e.find("inertial")
+        fixed_massless = False
         if inertia is None:
             inertial = self.compute_inertial(e, collisions)
         else:
@@ -390,14 +397,16 @@ class _Reader(Findings):
                 R = rotation(origin.quat)
                 I = R @ [[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]] @ R.T
                 if mass == 0 and not np.any(I):
-                    self.add("info", "URDF_MASSLESS_INERTIAL", "represented explicit zero mass and tensor as a massless link",
-                             self.locations[inertia], "Omit the inertial block for massless frames.")
+                    self.add("info", "URDF_MASSLESS_INERTIAL", "found explicit zero mass and tensor",
+                             self.locations[inertia], "Only fixed-joint children stay explicitly massless.")
                     inertial = None
+                    fixed_massless = True
                 else:
                     inertial = Inertial(mass, origin.position, tensor_components(I))
             except _InvalidElement:
                 inertial = None
-        return Link(name, inertial, tuple(visuals), tuple(collisions), self.source(self.locations[e]))
+        return Link(name, inertial, tuple(visuals), tuple(collisions), self.source(self.locations[e]),
+                    fixed_massless=fixed_massless)
 
     def joint(self, e, name):
         kind = self.required(e, "type")

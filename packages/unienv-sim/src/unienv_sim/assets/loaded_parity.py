@@ -182,7 +182,8 @@ def _welded_aggregate(a, observed, placement):
     a.compare('kinematics.orientation', label, 0., float(_angle(native_pose[3:], np.asarray(placement.quat))),
               atol=a.tol.rotation_rad, detail=detail)
     poses = link_pose_map(ir)
-    reference = aggregate_inertial((link.inertial, poses[link.name]) for link in ir.links)
+    reference = aggregate_inertial((MINIMAL_LINK_INERTIAL if link.fixed_massless else link.inertial, poses[link.name])
+                                   for link in ir.links)
     if reference is None:
         a.item('inertia.welded', label, 'unavailable', cause='native_welded_ownership',
                detail='canonical welded tree has no positive mass to define aggregate COM and inertia')
@@ -214,7 +215,7 @@ def _static(a, model, placement=None):
         observed = model.get('bodies', {}).get(link.name)
         i = link.inertial
         if i is None:
-            if link.name in frames:
+            if link.fixed_massless or link.name in frames:
                 _massless_inertia(a, link.name, observed or {})
             continue
         if observed is None:
