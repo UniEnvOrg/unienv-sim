@@ -90,7 +90,7 @@ RENDERERS = {
     "mujoco.gl": Renderer("MuJoCo GL", "Raster · no PBR", "mujoco", 1,
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
-    "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 1),
+    "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 2),
     # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
     "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 1),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
@@ -1256,6 +1256,14 @@ def _record_bytes(entry, route) -> bytes:
     return (json.dumps(_record(entry, route), indent=1, sort_keys=True) + "\n").encode()
 
 
+def _epoch_bump(record, entry, route, card, published) -> bool:
+    """The one exception to a published version's frozen folders: a pipeline fix re-rendered it at a higher
+    renderer epoch, recorded in render.json, from the very package digest that was published."""
+    return bool(record and entry and card["digest"] == published and entry["render_key"] == card["render_key"]
+                and record.get("renderer") == route and record.get("render_key") == entry["render_key"]
+                and _record(entry, route)["render_epoch"] > record.get("render_epoch", 0))
+
+
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
@@ -1339,7 +1347,9 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     replaced.append(folder)
                 writes = {path: ours[path] for path, value in state.items() if value != "same"}
                 writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
-            if writes and (card["id"], card["version"]) in frozen and folder in folders:
+            published = frozen.get((card["id"], card["version"]))
+            if writes and published is not None and folder in folders and not _epoch_bump(record, entry, route, card,
+                                                                                         published):
                 conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
             else:
                 new.update(writes)
