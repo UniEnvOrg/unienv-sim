@@ -1369,6 +1369,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#loaded-parity-for-closed-chains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded parity for closed chains
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8854,6 +8865,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#loaded-parity-for-closed-chains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded parity for closed chains
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -8943,6 +8965,12 @@ self-contact, record the row as <code>incomplete</code> with cause <code>coverag
 contact pair and configuration. Keep the raw result; a diagnostic rerun does
 not replace it. The tracked fix is deterministic contact-free sampling for
 all assets in the standard probe, rather than picking a new seed per asset.</p>
+<h3 id="loaded-parity-for-closed-chains">Loaded parity for closed chains<a class="headerlink" href="#loaded-parity-for-closed-chains" title="Permanent link">&para;</a></h3>
+<p>The standard small-signal actuator oracle requires a scalar joint tree. For an
+asset with loop closures it reports <code>incomplete</code> with cause <code>coverage</code>; that
+is not evidence that its actuators passed or failed. Record any separate
+loaded travel, symmetry and loop-anchor tests alongside that result, without
+replacing the standard probe row.</p>
 <h2 id="refreshing-the-reports-on-this-site">Refreshing the reports on this site<a class="headerlink" href="#refreshing-the-reports-on-this-site" title="Permanent link">&para;</a></h2>
 <p>Use the GPU verification entry point on the verification host. It needs no
 self-hosted GitHub runner and does not install packages:</p>
