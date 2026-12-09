@@ -346,13 +346,24 @@ def link_poses(world, entity):
     if bind is None or bind.native is None or bind.welded_static:
         return None
     # Explicitly flush joint writes before reading link transforms, without
-    # advancing dynamics or using the canonical FK fallback.
+    # advancing dynamics or using the canonical FK fallback. Scene anchors
+    # have negative IDs; Binding.link_poses synthesizes their poses for
+    # application use, but they are not native observations.
     world.native.forward()
-    if bind.scene_base:
-        return array(bind.link_poses()).tolist()
-    raw = array(bind.native.data.body_link_pose_w)[:, bind.index.native_body_ids].copy()
-    raw[:, :, :3] -= array(world._origins)[:, None]
-    return raw[:, :, [0, 1, 2, 6, 3, 4, 5]].tolist()
+    raw = array(bind.native.data.body_link_pose_w)
+    ids = bind.index.native_body_ids
+    if all(0 <= i < raw.shape[1] for i in ids):
+        poses = raw[:, ids].copy()
+        poses[:, :, :3] -= array(world._origins)[:, None]
+        return poses[:, :, [0, 1, 2, 6, 3, 4, 5]].tolist()
+    origins = array(world._origins)
+    result = {}
+    for name, i in zip(bind.index.body_names, ids, strict=True):
+        if 0 <= i < raw.shape[1]:
+            pose = raw[:, i, [0, 1, 2, 6, 3, 4, 5]].copy()
+            pose[:, :3] -= origins
+            result[name] = pose.tolist()
+    return result
 
 
 def _mujoco(world, entity):

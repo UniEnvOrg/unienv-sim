@@ -66,6 +66,55 @@ def test_ovphysx_loaded_link_poses_flush_and_use_native_link_order():
     assert link_poses(world, 'asset') is None  # No canonical FK substitute.
 
 
+def test_ovphysx_loaded_link_poses_do_not_certify_synthetic_scene_anchors(tmp_path):
+    from dataclasses import replace
+
+    from unienv_sim.assets import Asset
+    from unienv_sim.assets._loaded_model import link_poses
+    from unienv_sim.assets.ir import Frame
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _kinematics
+    from unienv_sim.state import fields as f
+    from unienv_sim.state.kinematics import body_poses_from_joints
+
+    model = tmp_path / 'floating.xml'
+    model.write_text('''<mujoco><worldbody>
+      <geom name="curb" type="box" size=".05 .05 .05" pos=".5 0 .05"/>
+      <body name="base" pos="0 0 .1"><freejoint name="floating"/><geom size=".03"/></body>
+    </worldbody></mujoco>''')
+    ir = Asset.load(model).ir
+    assert ir.scene_base == 'floating' and ir.anchored_links == {'world'}
+    ir = replace(ir, frames=(Frame('curb_frame', 'world'),))
+    root = np.array([[0., 0., 0., 1., 0., 0., 0.]])
+    raw = np.zeros((1, 1, 7))
+    current = {f.ROOT_POSE: root}
+
+    def write_state(state):
+        current.update(state['asset'])
+
+    def forward():
+        mobile = body_poses_from_joints(ir, root, current[f.JOINT_POS])[:, 1]
+        raw[:, 0] = mobile[:, [0, 1, 2, 4, 5, 6, 3]]
+
+    def synthetic_poses():
+        pytest.fail('the application pose helper synthesizes a world anchor')
+
+    binding = SimpleNamespace(native=SimpleNamespace(data=SimpleNamespace(body_link_pose_w=raw)),
+                              welded_static=False, scene_base=ir.scene_base_joint, link_poses=synthetic_poses,
+                              index=SimpleNamespace(body_names=['world', 'base'], native_body_ids=[-1, 0]))
+    world = SimpleNamespace(backend_name='ovphysx', index={'asset': binding.index}, _rigids={'asset': binding},
+                            native=SimpleNamespace(forward=forward), _origins=np.zeros((1, 3)),
+                            state=lambda: {'asset': current}, write_state=write_state)
+    audit = Audit('ovphysx', ir, ParityTolerances())
+    _kinematics(audit, world, 'asset', current, 2, 0, lambda: link_poses(world, 'asset'), {})
+    result = audit.result()
+    assert result['status'] == 'incomplete'
+    assert result['checks']['kinematics.position'] == {'passed': 2}
+    assert result['checks']['kinematics.orientation'] == {'passed': 2}
+    assert [(i['subject'], i['status'], i['cause']) for i in result['items']] == [
+        (name, 'unavailable', 'native_observation_unavailable')
+        for _ in range(2) for name in ('world', 'curb_frame')]
+
+
 def test_missing_coverage_only_fails_in_strict_mode(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, '_files', lambda args: ['unavailable.xml'])
     monkeypatch.setattr(runner, '_run_asset', lambda tmp, config, env: {
