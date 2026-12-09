@@ -1,7 +1,8 @@
 """Stage a selection from the pinned legacy checkout into local A2 roots.
 
 No network and no publication. Stage the local geometry and texture files
-unchanged, adding finish layers and catalogue metadata beside them.
+unchanged, adding finish layers and catalogue metadata beside them. The Jenga wrapper
+also puts its scanned resting face on the Z-up ground plane.
 """
 from __future__ import annotations
 
@@ -16,6 +17,8 @@ import shutil
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
+from unienv_sim import Pose
+from unienv_sim.assets._kinematics import matrix
 from unienv_sim.assets._resources import resource_files
 from unienv_sim_assets.licenses import package_tier
 
@@ -24,6 +27,8 @@ from .catalog import GRASPABLE
 
 _GSO_REPO = "https://github.com/kevinzakka/mujoco_scanned_objects"
 _GSO_REV = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
+_YCB_BOTTOM_DATUM = {"cracker_box", "hammer", "power_drill"}
+_BASE_FRAME = {"up": "+z", "front": "+x", "origin": "base"}
 
 _DATASETS = {
     "ycb": ("textured.obj", {"**": "MIT"}),
@@ -42,6 +47,54 @@ def _geometry(mesh):
     extents = bounds[1] - bounds[0]
     return {"obb": [bounds.mean(axis=0).tolist(), extents.tolist(), [1., 0., 0., 0.]],
             "radius": float(np.linalg.norm(extents[:2]) / 2)}
+
+
+
+def _bottom_center(geometry):
+    offset = -geometry.bounds.mean(axis=0)
+    offset[2] = -geometry.bounds[0, 2]
+    geometry.apply_translation(offset)
+    return offset
+
+
+def _ycb_frame(path, geometry):
+    # Legacy local URDF staging and the A4 MJCF wrappers expose the same
+    # datum for these package IDs. Translate each origin without rotating it.
+    import numpy as np
+
+    offset = _bottom_center(geometry)
+    doc = ElementTree.parse(path)
+    link, = doc.findall("link")
+    for item in link:
+        if item.tag not in {"visual", "collision", "inertial"}:
+            continue
+        origin = item.find("origin")
+        if origin is None:
+            origin = ElementTree.SubElement(item, "origin")
+        xyz = np.array(list(map(float, origin.get("xyz", "0 0 0").split())))
+        origin.set("xyz", " ".join(f"{x:.12g}" for x in xyz + offset))
+    doc.write(path, encoding="utf-8")
+
+
+def _jenga_frame(path, geometry):
+    """Set a stable scan face down using only the derived freejoint wrapper."""
+    # The pinned collision hull's lowest stable face has outward normal
+    # (0.99975864, -0.01877262, -0.01141321) in source coordinates.
+    # Map its inward normal to +Z and the old long axis towards +X.
+    quat = (0.71109918, 0.00659986, 0.70302904, 0.00667562)
+    rotation = matrix(Pose(quat=quat))
+    geometry.apply_transform(rotation)
+    offset = _bottom_center(geometry)
+    doc = ElementTree.parse(path)
+    body = doc.find("./worldbody/body")
+    geoms = body.findall("geom")
+    if body.find("freejoint") is None or body.find("inertial") is not None or body.find("body") is not None or any(
+            geom.attrib.keys() & {"pos", "quat", "euler", "axisangle", "xyaxes", "zaxis", "fromto"} for geom in geoms):
+        raise ValueError("Unexpected Jenga source frame; recheck the pinned wrapper before applying its offset")
+    for geom in geoms:
+        geom.set("quat", " ".join(map(str, quat)))
+        geom.set("pos", " ".join(f"{x:.12g}" for x in offset))
+    doc.write(path, encoding="utf-8")
 
 
 def _gso_masses(legacy):
@@ -169,6 +222,10 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
             hulls = {element.get("file") for element in mjcf.iter("mesh") if element.get("file")}
             paths = [incoming / name for name in sorted(hulls)
                      if Path(name).name.startswith("model_collision_")] or paths
+        elif collection == "ycb" and raw in _YCB_BOTTOM_DATUM:
+            paths = sorted(incoming.glob("textured_coacd_*.stl"))
+            if not paths:
+                raise ValueError(f"No collision meshes for the YCB datum: {raw}")
         geometry = trimesh.util.concatenate([trimesh.load(path, force="mesh") for path in paths])
         metadata.update(_geometry(geometry))
         if collection == "gso":
@@ -181,6 +238,12 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
                 shutil.copyfile(source / "LICENSE", payload / "LICENSE")
             record = {"id": id, "version": "0.1.0", "kind": "object", "metadata": metadata,
                       "tier": package_tier(licenses.values()), "licenses": licenses}
+            if collection == "ycb" and raw in _YCB_BOTTOM_DATUM:
+                _ycb_frame(payload / model, geometry)
+                metadata.update(_geometry(geometry))
+                record["frame"] = _BASE_FRAME
+                record["attribution"] = {"modified": [model],
+                    "frame": "UniEnv wrapper offset from collision bounds; unchanged orientation, texture and mesh bytes."}
             if collection != "ycb":
                 record["attribution"] = _scan_material(payload, model, collection, metadata["tags"])
             if collection == "abo":
@@ -188,6 +251,13 @@ def stage_catalogue(legacy: Path, destination: Path, collection: str, ids: list[
                                              source_id=raw, source_sha256=sha256((incoming / model).read_bytes()).hexdigest(),
                                              modified=[model, "pbr-materials.mtl"])
             if collection == "gso":
+                if raw == "2_of_Jenga_Classic_Game":
+                    _jenga_frame(payload / model, geometry)
+                    record["frame"] = _BASE_FRAME
+                    metadata.update(_geometry(geometry))
+                    record["attribution"]["frame"] = (
+                        "UniEnv freejoint wrapper: rotate a stable scan face to ground and translate the collision "
+                        "AABB to bottom-centre. All source meshes and textures are unchanged.")
                 files = {name: sha256((incoming / name).read_bytes()).hexdigest()
                          for path in resource_files(payload / model)
                          if (name := path.relative_to(payload).as_posix()).endswith((".obj", ".png"))}

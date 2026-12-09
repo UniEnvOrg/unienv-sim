@@ -15,7 +15,7 @@ import pytest
 from unienv_sim_assets import external, store
 from unienv_sim_assets.cli import main
 from unienv_sim_assets.ref import Version
-from unienv_sim_assets.publish import checks, frame_sheet, parity, release, stage, verify
+from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
 from unienv_sim_assets.publish.common import FRAME_SHEET, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
@@ -90,6 +90,7 @@ class Project:
 def project(tmp_path, monkeypatch):
     prj = Project(tmp_path)
     monkeypatch.setattr(parity, "run", prj.run)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda *args: None)
     return prj
 
 
@@ -1176,3 +1177,229 @@ def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutati
         sidecar = store.read_json(version)
         assert sidecar["attribution"] == plan["packages"][0]["attribution"] == {"text": "Original attribution"}
         assert sidecar["approver"] == "UniEnvOrg maintainers" and sidecar["human_validated"] is True
+
+
+def test_g7_reuse_after_unrelated_publish_recomputes_the_index_transition(project, monkeypatch):
+    p = project
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda selected, host: {"backends": dict.fromkeys(selected, "fixture-v1")})
+    p.author()
+    p.stage()
+    assert p.verify()[0]["ok"]
+    p.publish()
+    p.author(xml=XML.replace('mass="1"', 'mass="1.1"'), version="0.2.0")
+    inflight = p.base / "inflight"
+    envelope, = p.stage(out=inflight)
+    first, = p.verify(inflight)
+    original = (envelope / REPORT).read_bytes()
+    assert first["ok"] and first["gates"]["G8"]["evidence"]["previous"]
+    assert first["g7_run"]["binding"]["digest"] == first["digest"]
+    other = p.base / "second"
+    id = "objects/ycb/other"
+    p.author(id=id)
+    p.stage(id, out=other)
+    assert p.verify(other)[0]["ok"]
+    p.publish(other)
+    with pytest.raises(ValueError, match="Index race"):
+        p.publish(inflight)
+    monkeypatch.setattr(parity, "run", lambda *args, **kwargs: pytest.fail("Cached G7 should not call parity.run"))
+    for _ in range(2):
+        current, = p.verify(inflight)
+        assert current["ok"] and current["index_parent"] != first["index_parent"]
+        assert current["gates"]["G8"] == first["gates"]["G8"]
+        source = current["g7_reused_from"]
+        assert source["sha256"] == sha256(original).hexdigest()
+        assert (envelope / source["report"]).read_bytes() == original
+        assert all(row["reused_from"] == source for row in current["parity"].values())
+    p.publish(inflight)
+    indexed, = p.verify(inflight)
+    assert not indexed["ok"] and indexed["gates"]["G8"]["status"] == "failed"
+
+
+@pytest.mark.parametrize("change", ["digest", "backend_version", "backend_set", "authored_bytes", "runner_output", "gate_version"])
+def test_g7_reuse_misses_when_binding_changes(project, monkeypatch, change):
+    p = project
+    versions = dict.fromkeys(parity.BACKENDS, "fixture-1")
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda selected, host: {"backends": {b: versions[b] for b in selected}})
+    p.author()
+    envelope, = p.stage()
+    first, = p.verify()
+    assert first["ok"] and first["g7_run"]
+    out = p.out
+    selected = parity.BACKENDS
+    if change == "digest":
+        p.author(xml=XML.replace('mass="1"', 'mass="1.1"'))
+        out = p.base / "restaged"
+        fresh, = p.stage(out=out)
+        for name in (REPORT, "reports"):
+            source, target = envelope / name, fresh / name
+            if source.is_dir():
+                shutil.copytree(source, target)
+            else:
+                shutil.copyfile(source, target)
+    elif change == "backend_version":
+        versions["mujoco"] = "fixture-2"
+    elif change == "backend_set":
+        selected = ("mujoco",)
+    elif change == "authored_bytes":
+        path = envelope / "package.toml"
+        path.write_text(path.read_text() + "\n# nonsemantic authored bytes\n")
+    elif change == "runner_output":
+        path = envelope / "reports/loaded.json"
+        path.write_bytes(path.read_bytes() + b"\n")
+    elif change == "gate_version":
+        monkeypatch.setattr(_g7_reuse, "SCHEMA", 222)
+    calls = []
+
+    def run(*args, **kwargs):
+        calls.append(kwargs.get("backends", ()))
+        return p.run(*args, **kwargs)
+
+    monkeypatch.setattr(parity, "run", run)
+    current, = p.verify(out, backends=selected)
+    assert current["ok"] == (change != "backend_set") and "g7_reused_from" not in current
+    assert calls == [(), selected]
+
+
+def test_g7_fingerprint_rejects_nonstock_dispatch(monkeypatch):
+    monkeypatch.setattr(parity, "run", lambda *args, **kwargs: None)
+    monkeypatch.setattr(_g7_reuse.subprocess, "run", lambda *args, **kwargs: pytest.fail("Must not probe the wrong interpreter"))
+    assert _g7_reuse.runtime_fingerprints(parity.BACKENDS, ()) is None
+
+
+def test_g7_probe_fingerprints_actual_native_and_shared_adapter_code(tmp_path, monkeypatch):
+    from importlib import metadata
+
+    monkeypatch.setattr(_g7_reuse, "COMMON_IMPORTS", ())
+    monkeypatch.setattr(_g7_reuse, "RUNTIME_IMPORTS", {"mjx": ("unienv_sim_mujoco",), "mjwarp": ("unienv_sim_mujoco",)})
+    providers = {backend: f"unienv_sim_{backend}" for backend in ("genesis", "mjx", "mjwarp", "mujoco")}
+    modules = (*providers.values(), "genesis", "mujoco", "jax", "jaxlib", "mujoco_warp", "warp")
+    for name in modules:
+        module = tmp_path / name
+        module.mkdir()
+        (module / "__init__.py").write_text('raise RuntimeError("probe must not import native code")\n')
+    monkeypatch.syspath_prepend(str(tmp_path))
+    for name in modules:
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    entries = [SimpleNamespace(name=name, module=module + ".spec", value=module + ".spec:BACKEND",
+                               dist=SimpleNamespace(version="same")) for name, module in providers.items()]
+    monkeypatch.setattr(metadata, "entry_points", lambda **kwargs: entries)
+    monkeypatch.setattr(metadata, "distribution", lambda name: SimpleNamespace(version="same", read_text=lambda _: ""))
+    required = {b: _g7_reuse.RUNTIMES[b] for b in providers}
+    initial = _g7_reuse._probe(required)["backends"]
+    (tmp_path / "genesis/__init__.py").write_text('raise RuntimeError("same version, changed native")\n')
+    changed = _g7_reuse._probe(required)["backends"]
+    assert changed["genesis"] != initial["genesis"] and changed["mjx"] == initial["mjx"]
+    (tmp_path / "unienv_sim_mujoco/assembly.py").write_text("# changed shared adapter\n")
+    related = _g7_reuse._probe(required)["backends"]
+    assert {b for b in related if related[b] != changed[b]} == {"mjx", "mjwarp", "mujoco"}
+
+
+def test_supervised_stock_commands_can_seed_and_reuse_g7(project, monkeypatch):
+    p = project
+    p.author()
+    p.stage()
+    calls = []
+    original = Path.cwd()
+    foreign = p.base / "foreign"
+    foreign.mkdir()
+    monkeypatch.setenv("PYTHONPATH", "expected-path")
+
+    def popen(command, *, cwd, env, stdout, stderr, start_new_session):
+        backend = command[command.index("--backends") + 1]
+        assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
+        assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
+        assert cwd == original and env["PYTHONPATH"] == "expected-path"
+        assert env["CUDA_VISIBLE_DEVICES"] == ""
+        calls.append(backend)
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]), backends=(backend,))
+        class Child:
+            pid = 12345
+            polls = 0
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                pass
+
+            def poll(self):
+                self.polls += 1
+                return 0 if self.polls > 1 else None
+
+        return Child()
+
+    def portable(command, **kwargs):
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]))
+        return SimpleNamespace(returncode=0)
+
+    def actual_fingerprints(backends, env, *, supervisor):
+        cwd, base_env = supervisor._context
+        assert cwd == original and base_env["PYTHONPATH"] == "expected-path"
+        return {"cells": {backend: supervisor.cells[backend].device for backend in backends}}
+
+    monkeypatch.setattr(parity.subprocess, "run", portable)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", actual_fingerprints)
+    monkeypatch.setattr(parity.subprocess, "Popen", popen)
+    monkeypatch.setattr(parity, "sleep", lambda _: None)
+    observed = []
+    cells = dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu", (("CUDA_VISIBLE_DEVICES", ""),)))
+    def before(backend):
+        monkeypatch.chdir(foreign)
+        monkeypatch.setenv("PYTHONPATH", str(foreign))
+        policy.cells = {}
+
+    policy = parity.SupervisedRunner(cells, before=before, observe=lambda *args: observed.append(args))
+    first, = p.verify(supervisor=policy)
+    monkeypatch.chdir(original)
+    monkeypatch.setenv("PYTHONPATH", "expected-path")
+    second, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda *_: pytest.fail("reused G7 launched a child")))
+    assert first["ok"] and first["g7_run"] and second["ok"] and second["g7_reused_from"]
+    assert calls == list(parity.BACKENDS) and observed == [(b, 12345) for b in calls]
+
+
+def test_supervisor_cannot_supply_a_launcher_or_accept_rows_after_a_stop(project, monkeypatch):
+    p = project
+    p.author()
+    p.stage()
+    cells = dict.fromkeys(parity.BACKENDS, parity.Cell(sys.executable, "cpu"))
+    with pytest.raises(TypeError):
+        parity.SupervisedRunner(cells, lambda *args: 0)  # Former replacement launcher.
+    stopped = []
+
+    class Child:
+        pid = 12345
+        returncode = None
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def poll(self):
+            return self.returncode
+
+        def terminate(self):
+            stopped.append(self.pid)
+            self.returncode = -15
+
+        def wait(self, **kwargs):
+            return self.returncode
+
+    def popen(command, **kwargs):
+        # Valid-looking rows already hit disk, then the supervisor stops the
+        # process. Verification must discard them rather than cache a pass.
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]),
+              backends=(command[command.index("--backends") + 1],))
+        return Child()
+
+    def portable(command, **kwargs):
+        p.run(Path(command[5]), Path(command[command.index("--out") + 1]))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(parity.subprocess, "run", portable)
+    monkeypatch.setattr(parity.subprocess, "Popen", popen)
+    monkeypatch.setattr(_g7_reuse, "runtime_fingerprints", lambda *args, **kwargs: {"fixture": "v1"})
+    result, = p.verify(supervisor=parity.SupervisedRunner(cells, observe=lambda backend, pid: True))
+    assert stopped == [12345] and not result["ok"]
+    assert "stopped its child" in result["gates"]["G7"]["detail"] and "g7_run" not in result

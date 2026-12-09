@@ -2,6 +2,12 @@ id = "robots/parts/mounts/marvin_base"
 version = "0.1.0"
 kind = "mount"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "base_mount"
+reason = "The datum is the metal base mount joining both arms, not a floor plane."
+
 [sources]
 "*" = "model.xml"
 "*:render" = "model.xml"

@@ -10,10 +10,11 @@
   <worldbody>
     <body name="cracker_box" pos="0 0 0" euler="0 0 0">
       <freejoint name="cracker_box_joint" />
-      <geom name="cracker_box_visual_geom" type="mesh" mesh="cracker_box_visual_mesh" material="cracker_box_material" pos="-0.0 -0.0 -0.0" euler="0 0 0" contype="0" conaffinity="0" group="0" />
-      <geom name="cracker_box_collision_geom_0" type="mesh" mesh="cracker_box_collision_mesh_0" pos="-0.0 -0.0 -0.0" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <geom name="cracker_box_collision_geom_1" type="mesh" mesh="cracker_box_collision_mesh_1" pos="-0.0 -0.0 -0.0" euler="0 0 0" contype="1" conaffinity="1" group="3" />
-      <inertial pos="0 0 0" euler="0 0 0" mass="0.411" diaginertia="0.001 0.001 0.001" />
+      <!-- Shift the collision AABB to bottom-centre; translate the visual and COM with it. -->
+      <geom name="cracker_box_visual_geom" type="mesh" mesh="cracker_box_visual_mesh" material="cracker_box_material" pos="-0.000682087615 0.00051632151 0.106691285968" euler="0 0 0" contype="0" conaffinity="0" group="0" />
+      <geom name="cracker_box_collision_geom_0" type="mesh" mesh="cracker_box_collision_mesh_0" pos="-0.000682087615 0.00051632151 0.106691285968" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <geom name="cracker_box_collision_geom_1" type="mesh" mesh="cracker_box_collision_mesh_1" pos="-0.000682087615 0.00051632151 0.106691285968" euler="0 0 0" contype="1" conaffinity="1" group="3" />
+      <inertial pos="-0.000682087615 0.00051632151 0.106691285968" euler="0 0 0" mass="0.411" diaginertia="0.001 0.001 0.001" />
     </body>
   </worldbody>
 </mujoco>

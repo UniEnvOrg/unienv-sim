@@ -16,7 +16,10 @@ LOCK = "package.lock.json"
 
 
 def write(path, data):
-    payload = _json_bytes(data) + b"\n"
+    write_bytes(path, _json_bytes(data) + b"\n")
+
+
+def write_bytes(path, payload):
     with NamedTemporaryFile(dir=path.parent, delete=False) as stream:
         temp = Path(stream.name)
         try:
