@@ -48,12 +48,18 @@ def compare(rows):
         baseline = legacy.get((row['device'], row['envs'], row['policy']))
         if row['policy'] == 'open_joint':
             row['vs_legacy'] = {'status': 'not_comparable', 'reason': NO_OPEN_JOINT}
+        elif row.get('asset') != ASSET:
+            row['vs_legacy'] = {'status': 'not_comparable', 'reason': 'The asset is not the pinned default legacy comparison fixture.'}
         elif not baseline or baseline['status'] != 'measured':
             row['vs_legacy'] = {'status': 'unavailable', 'reason': 'No measured legacy row on the same device and batch size.'}
         else:
-            row['vs_legacy'] = {'status': 'matched_fixture', 'speedup': {
+            comparison = {'status': 'matched_fixture', 'basis': 'fixed_horizon_tick_cost', 'speedup': {
                 mode: baseline['modes'][mode]['median_us_per_step'] / row['modes'][mode]['median_us_per_step']
                 for mode in MODES}}
+            if row['policy'] == 'pickplace':
+                comparison.update(task_work='unequal', current_task='ObjectRelocateTask contact and dwell',
+                                  legacy_task='bare fixture without task contact or dwell')
+            row['vs_legacy'] = comparison
 
 
 def memory_findings(rows):
@@ -155,6 +161,9 @@ def bench(args, card, specifications):
                     command.extend(('--backend', backend, '--asset', args.asset))
                     if backend == 'isaaclab':
                         child_env['UNIENV_SIM_KIT_AUDIT_ROOT'] = str(logs / f'{label}-kit')
+                else:
+                    # Both the retained interpreter prefix and its editable checkout are read-only.
+                    child_env['PYTHONDONTWRITEBYTECODE'] = '1'
                 cell_gpu = card if device.startswith('cuda') else None
                 if cell_gpu:
                     child_env.update(cell_gpu.environment())
@@ -165,7 +174,7 @@ def bench(args, card, specifications):
                     reason = watched(command, child_env, workdir, log, cell_gpu, args)
                     if reason:
                         raise ValueError(reason)
-                    rows.append(load_cell(receipt, row))
+                    rows.append(load_cell(receipt, {**row, 'asset': args.asset} if stack == 'current' else row))
                 except (ValueError, OSError, subprocess.SubprocessError) as exc:
                     rows.append({**row, 'status': 'unmeasured', 'reason': str(exc), 'log': str(log)})
                     print(f'  unmeasured: {exc}', flush=True)

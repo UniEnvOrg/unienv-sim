@@ -119,33 +119,36 @@ def growth(samples, noise, window):
 
 
 def measure(reset, sync, sample, args, *, clock=perf_counter_ns):
-    """reset(mode) returns a step callable and an end-of-run diagnostic callable."""
+    """Pass final outputs to the fence; never synchronize inside the step loop.
+
+    reset(mode) returns a step callable and an end-of-run diagnostic callable.
+    """
     result = {}
     for mode in MODES:
         step, _ = reset(mode)
         for _ in range(args.warmup):
-            step()
-        sync()
+            last = step()
+        sync(last)
         values, end_states = [], []
         for _ in range(args.runs):
             step, status = reset(mode)
-            sync()  # drain reset before starting the clock
+            sync(None)  # drain reset before starting the clock
             start = clock()
             for _ in range(args.steps):
-                step()
-            sync()  # the only explicit sync inside this timed interval
+                last = step()
+            sync(last)  # the only explicit sync inside this timed interval
             values.append((clock() - start) / (args.steps * 1e3))
             end_states.append(status())
         # Memory counters are sampled in a separate (untimed) run. They are
         # observed peaks, not a guarantee of catching a between-window spike.
         step, _ = reset(mode)
-        sync()
+        sync(None)
         window = max(1, args.steps // 5)
         samples = [sample()]
         for _ in range(5):
             for _ in range(window):
-                step()
-            sync()
+                last = step()
+            sync(last)
             samples.append(sample())
         memory = {}
         for key, noise in [('rss_bytes', 2 * MIB), ('vram_bytes', 3 * MIB)]:
@@ -158,7 +161,7 @@ def measure(reset, sync, sample, args, *, clock=perf_counter_ns):
 
 def kernel_sync(device):
     if device == 'cpu':
-        return lambda: None
+        return lambda _outputs: None
     import torch
 
-    return lambda: torch.cuda.synchronize(device)
+    return lambda _outputs: torch.cuda.synchronize(device)

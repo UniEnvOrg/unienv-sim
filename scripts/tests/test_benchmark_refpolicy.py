@@ -4,16 +4,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages/unienv-sim-collection/benchmarks"))
-from _measure import MODES, growth, measure
+from _measure import ASSET, MODES, growth, measure
 from benchmark_refpolicy import compare
 
 
 def test_timed_repeats_reset_and_use_one_explicit_sync_each():
-    events = []
+    events, fences = [], []
 
     def reset(mode):
         events.append(mode)
-        return lambda: events.append('step'), lambda: events.append('status')
+        def step():
+            events.append('step')
+            return mode, len(events), ('action', 'observation', 'reward', 'flags', 'info')
+
+        return step, lambda: events.append('status')
 
     def clock():
         events.append('clock')
@@ -23,8 +27,16 @@ def test_timed_repeats_reset_and_use_one_explicit_sync_each():
         events.append('sample')
         return {'rss_bytes': 10, 'vram_bytes': None}
 
-    out = measure(reset, lambda: events.append('sync'), sample,
+    def sync(outputs):
+        fences.append(outputs)
+        if outputs is not None:
+            # The final result is passed directly, not represented by policy state.
+            assert outputs[1] + int(events[-1] == 'clock') == len(events) and outputs[2][-1] == 'info'
+        events.append('sync')
+
+    out = measure(reset, sync, sample,
                   argparse.Namespace(warmup=2, steps=5, runs=2), clock=clock)
+    assert fences.count(None) == 2 * 3  # pre-repeat and pre-memory reset fences only
     for mode in MODES:
         row = out[mode]
         assert row['median_us_per_step'] == 1.4
@@ -46,7 +58,7 @@ def test_growth_keeps_plateau_separate_and_does_not_guess_missing_counters():
 
 def test_compare_only_measured_matched_cells_never_open_joint():
     def row(stack, policy, device, size, us):
-        return {'stack': stack, 'device': device, 'policy': policy, 'envs': size, 'status': 'measured',
+        return {'stack': stack, 'device': device, 'policy': policy, 'envs': size, 'asset': ASSET, 'status': 'measured',
                     'modes': {mode: {'median_us_per_step': us} for mode in MODES}}
 
     baseline = row('legacy', 'goto', 'cuda:0', 64, 10)
@@ -54,7 +66,16 @@ def test_compare_only_measured_matched_cells_never_open_joint():
     wrong_device = row('current', 'goto', 'cpu', 64, 5)
     wrong_size = row('current', 'goto', 'cuda:0', 1024, 5)
     open_joint = row('current', 'open_joint', 'cuda:0', 64, 5)
-    compare([baseline, matched, wrong_device, wrong_size, open_joint])
-    assert matched['vs_legacy'] == {'status': 'matched_fixture', 'speedup': dict.fromkeys(MODES, 2)}
+    override = {**matched, 'asset': '/tmp/custom.xml'}
+    pick_legacy = row('legacy', 'pickplace', 'cuda:0', 64, 20)
+    pick_current = row('current', 'pickplace', 'cuda:0', 64, 4)
+    compare([baseline, matched, wrong_device, wrong_size, open_joint, override, pick_legacy, pick_current])
+    assert matched['vs_legacy'] == {'status': 'matched_fixture', 'basis': 'fixed_horizon_tick_cost',
+                                    'speedup': dict.fromkeys(MODES, 2)}
+    assert override['vs_legacy']['status'] == 'not_comparable'
+    assert 'speedup' not in override['vs_legacy']
+    assert pick_current['vs_legacy']['basis'] == 'fixed_horizon_tick_cost'
+    assert pick_current['vs_legacy']['task_work'] == 'unequal'
+    assert pick_current['vs_legacy']['speedup'] == dict.fromkeys(MODES, 5)
     assert open_joint['vs_legacy']['status'] == 'not_comparable'
     assert wrong_device['vs_legacy']['status'] == wrong_size['vs_legacy']['status'] == 'unavailable'

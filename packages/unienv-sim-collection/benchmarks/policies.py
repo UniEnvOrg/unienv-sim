@@ -170,9 +170,12 @@ def run(args, count):
             def step():
                 nonlocal obs
                 action = policy.get_action()
+                result = None
                 if mode == 'env_policy':
-                    obs, *_ = env.step(action)
+                    result = env.step(action)
+                    obs = result[0]
                 policy.observe_transition(action, obs, DT)
+                return action, obs, result
 
             def status():
                 return {key: int(xp.to_numpy(policy.status()[key]).sum()) for key in ('success', 'failure', 'timeout')}
@@ -182,10 +185,9 @@ def run(args, count):
         if args.backend == 'mjx':
             import jax
 
-            def sync():
-                # JAX host-side dispatch can still be queued when a different
-                # library fences CUDA. Join both simulation and policy results.
-                jax.block_until_ready((world.world_state, policy.state))
+            def sync(outputs):
+                # An action or env output need not be a dependency of either state.
+                jax.block_until_ready((world.world_state, policy.state, outputs))
         else:
             sync = kernel_sync(args.device)
         modes = measure(reset, sync, lambda: counters(args.device), args)

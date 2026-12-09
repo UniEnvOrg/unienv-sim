@@ -40,9 +40,9 @@ The CPU smoke report is labeled separately. Review the complete GPU-matrix
 report (which also includes the MuJoCo/CPU rows) before copying it to the data
 path above. The current stack runs from checkout sources, with optional
 `--uni-env-source` for an editable UniEnv dependency. The legacy child uses its
-own interpreter and ordinary user site; the current checkout overlay and
-`PYTHONPATH` are never applied to it. Keep the legacy environment until the
-measured baseline has been archived.
+own interpreter and ordinary user site; bytecode writes are disabled, and the
+current checkout overlay and `PYTHONPATH` are never applied to it. Keep the
+legacy environment until the measured baseline has been archived.
 
 ## What is compared
 
@@ -64,15 +64,18 @@ measured baseline has been archived.
   terminal success/failure or insert resets in the loop: both modes run the
   full fixed horizon. End-state counts make terminal runs visible. For GPU
   rows the driver issues one explicit CUDA synchronization at the end of each
-  timed repeat (a fence on the final JAX outputs for MJX); internal
-  synchronizations inherent to a runtime or legacy policy remain part of the
-  cost.
+  timed repeat. MJX instead fences both final states and the final action,
+  observation, and other environment outputs. Internal synchronizations
+  inherent to a runtime or legacy policy remain part of the cost.
 - Time is **µs per batched control tick**, not per environment. The JSON keeps
   raw repeats and medians. `vs_legacy.speedup` is legacy median divided by
   current median on the same device class, batch size and policy in the same
   matrix run; greater than one means the current path ran ticks faster. It
   does not mean it completed the task faster; check `final_states` next to
-  every timing comparison.
+  every timing comparison. `--asset` overrides do not produce ratios. For
+  PickPlace, `task_work: unequal` records that the current environment also
+  runs relocation-task contact and dwell logic, while the legacy one is a
+  bare fixture.
 
 ## Memory
 
