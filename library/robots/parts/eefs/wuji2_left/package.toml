@@ -91,3 +91,33 @@ matte_black = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4fea
 metal_silver = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Satin aluminium finger links.", metallic = 0.92, roughness = 0.42 }
 mount_white = { source = "UniEnv scalar authoring for the white physical mount; no texture.", rationale = "Matte white plastic wrist mount.", metallic = 0.0, roughness = 0.72 }
 sensor_pad = { source = "Base colour from hand2/hand2_2/body/mjcf/left.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte sensor pad elastomer.", metallic = 0.0, roughness = 0.92 }
+
+# Exact canonical hulls over the PhysX GPU convex cook cap (64 vertices or 64 polygons).
+[attribution.kit_sdf]
+'index_distal/__mj_geom_21' = 'dc64c2a957139b864e9c42ca95152ee206fb7f4ff2b6cad73d5a7ead2c63a76c'
+'index_middle/__mj_geom_19' = '5cb7a4020ca456e60fb6a891729a98f2740c21bc19baa3b6fc3a389e535ee797'
+'index_proximal/__mj_geom_15' = '7511bf6cb466fcda80d697e466e9ed4fd86f7122b4efda1e3690caf835be06cb'
+'index_proximal_abd/__mj_geom_17' = '909416a46b31754dc86117c158e64d6046e9b43a4a3b61d5bc6417518e51df15'
+'index_tip_sensor_frame/__mj_geom_23' = 'f2107a8f958e804a7e99a95a098d53d9dcacee10c9d4545d1779727ff71beb44'
+'middle_distal/__mj_geom_31' = 'dc64c2a957139b864e9c42ca95152ee206fb7f4ff2b6cad73d5a7ead2c63a76c'
+'middle_middle/__mj_geom_29' = 'bee5c3b4023ec3f5e521b45132a0d8f7497347320c3ccb9bccc7dfbab04eac70'
+'middle_proximal/__mj_geom_25' = 'c76db2d2ace1a576929c0219af47c8ce5262d96bb58c52ad37e8c2bb85705089'
+'middle_proximal_abd/__mj_geom_27' = 'bc778a735976ddda2c1a847ad6d91a6186a93f53297728fd589280210eac522c'
+'middle_tip_sensor_frame/__mj_geom_33' = 'f2107a8f958e804a7e99a95a098d53d9dcacee10c9d4545d1779727ff71beb44'
+'mount/__mj_geom_1' = '4ef3d4ed5c9f8c5a32e7441b351b8be5b94259461573e00f93ba39cdc246b3d3'
+'pinky_distal/__mj_geom_51' = 'cb015449e31591c88a9450716be409db03e619b0b45c058932b496ab56dc73f6'
+'pinky_middle/__mj_geom_49' = '791b4845b02fcc202f2f40373dc8488fc454d7b48ca3af89ec16389d0283e480'
+'pinky_proximal/__mj_geom_45' = '3fa5e66e25efeccc12329ade5505df949501f91760b1b06231116c299fe96aa5'
+'pinky_proximal_abd/__mj_geom_47' = '8a2d9ec3becb19c2a17e194c9f3aff32b1038e77ce7b2cc5925053c2a8aa8cdc'
+'pinky_tip_sensor_frame/__mj_geom_53' = 'bd9d56becf62ac68e90a56449f13e52d845f5d8ef96ce6fe192c291cc6ba240e'
+'ring_distal/__mj_geom_41' = '1534ba3c3d8ccc856de9910c93e6015e30dc8a10ae9b3e41530b0a498ee962c6'
+'ring_middle/__mj_geom_39' = '6720266371980d093e54c0c070847c953ef2f7c04884864526963d640d508180'
+'ring_proximal/__mj_geom_35' = '0740a95010fd6444b0d7a50273795ab904311be66bdc4a0d892faa0a726235b3'
+'ring_proximal_abd/__mj_geom_37' = '6cf36019fd5a5f4351251c1f335dd51fa97081bee794e54c6c8b839c9c48d01a'
+'ring_tip_sensor_frame/__mj_geom_43' = '26c7ab3209f9e7a78852e4a6d973ad8a037938f5b60928f6159ca1ad3ec622fc'
+'thumb_distal/__mj_geom_11' = 'c1d7d9a623a6e963a2a01250de38854fc3c6f60716cb3754b51c49b939d37253'
+'thumb_middle/__mj_geom_9' = 'd0036a2d0549b006ae1251bf2cfd895ebfe85877b7e327726296aa66c027a5cc'
+'thumb_proximal/__mj_geom_5' = '421500b1ba86a45ec5218c7600381a89fc0544d051924f38210d936099d51253'
+'thumb_proximal_abd/__mj_geom_7' = 'f5a0188fa262da4368bc23f09c143650dda87f50a56341d032f1aa26e2ba1e49'
+'thumb_tip_sensor_frame/__mj_geom_13' = 'e95c3fde145be4e11276088b1423d1753579b36ab0e5e0ac60da0344256134c9'
+'wrist/__mj_geom_3' = 'c7b6a0b686b710cd225f291379ff0f868872633bf94e1ec7122a8f95395cef5e'
