@@ -27,7 +27,7 @@ from unienv_sim_collection.policies import (
     pick_place,
     tabletop_filter,
 )
-from unienv_sim_collection.stage_robotiq import ASSEMBLY
+from unienv_sim_collection.stage_robotiq import ASSEMBLY, CONTACT_OPTIONS, VERSION
 from unienv_sim_collection.state import Leaf, PrivilegedStateNode
 from unienv_sim_collection.tasks import ObjectRelocateTask
 
@@ -61,10 +61,11 @@ def _embodiment(variant, backend, request, root, monkeypatch):
     if variant == 'franka_hand':
         parts = request.getfixturevalue('fr3_parts')
         return assemble(parts['arm'], parts['eef'])
-    workspace = _library(root)
+    workspace = _library()
     # Keep both the E2 assembly and the S2 object catalogue visible after build.
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', os.pathsep.join((str(root), str(workspace))))
-    monkeypatch.delenv('UNIENV_SIM_ASSETS_POLICY')
+    # Both the staged Menagerie robot and the fixture cube are public.
+    monkeypatch.setenv('UNIENV_SIM_ASSETS_POLICY', 'public-only')
     if backend in {'isaaclab', 'isaaclab-newton', 'ovphysx'}:
         from unienv_sim_isaaclab._runtime import (
             prepare_kit_assets,
@@ -78,7 +79,7 @@ def _embodiment(variant, backend, request, root, monkeypatch):
             prepare_newton_assets()
             if backend == 'ovphysx':
                 prepare_ovphysx_assets()
-    asset = Asset.load(f'local://{ASSEMBLY}@0.1.0')
+    asset = Asset.load(f'local://{ASSEMBLY}@{VERSION}')
     if backend == 'ovphysx':
         # The cloned rigid route refuses nested collision groups in supplied
         # USD. Generate this same recipe from its canonical portable rules.
@@ -101,7 +102,8 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
     newton = {'adapter': {'timestep': .002}}
     if variant == 'robotiq_2f85':
         newton['solver'] = {'nconmax': 96, 'cone': 'elliptic', 'impratio': 10.}
-    physics = PhysicsSpec(backends={'mjwarp': {'adapter': {'njmax': 256}},
+    contact = {'option': CONTACT_OPTIONS} if variant == 'robotiq_2f85' else {}
+    physics = PhysicsSpec(backends={'mujoco': contact, 'mjwarp': {'adapter': {'njmax': 256}, **contact},
                                     'mjx': {'adapter': {'impl': os.environ.get('UNIENV_SIM_P3_MJX_IMPL', 'warp')}},
                                     'isaaclab-newton': newton})
     scene = SceneSpec(DT, objects=[ObjectSpec('table', table, Pose((.55, 0, -.025)), fixed=True),
