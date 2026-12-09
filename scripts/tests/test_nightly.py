@@ -150,6 +150,43 @@ def test_plan_starts_no_simulator(tmp_path, capsys):
     assert not (tmp_path / "absent").exists()
 
 
+def test_ovphysx_plan_supports_explicit_interpreter_or_deferral(tmp_path, capsys):
+    config = tmp_path / "unienv-sim/nightly.toml"
+    config.write_text(f"[python]\nmujoco = {json.dumps(sys.executable)}\n")
+    command = ["--backend", "ovphysx", "--plan", "--output-dir", str(tmp_path / "absent")]
+    assert nightly.main(command) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["backends"] == ["ovphysx"] and "ovphysx" not in plan["interpreters"]
+    assert "no [python].ovphysx interpreter" in plan["unconfigured"]["ovphysx"]
+    assert nightly.main([*command, "--python", f"ovphysx={sys.executable}"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["interpreters"]["ovphysx"] == sys.executable and not plan["unconfigured"]
+    assert plan["gpu"]["needs_mib"]["ovphysx"] == 10240
+    assert "ovphysx" not in plan["gpu"]["pinned_to_gpu0"]
+    assert not (tmp_path / "absent").exists()
+
+
+def test_configured_ovphysx_dispatches_suite_and_native_audit(tmp_path, monkeypatch):
+    python = tmp_path / "ov-python"
+    python.symlink_to(sys.executable)
+    args = nightly.parse_args(["--backend", "ovphysx", "--python", f"ovphysx={python}"])
+    spec = {"physics": True, "physics_devices": ["cuda"]}
+    seen = []
+
+    def execute(name, command, cwd, env, args, *, gpu):
+        assert command[0] == python and cwd == tmp_path and gpu == nightly.need("ovphysx")
+        assert command[command.index("--backend" if name == "ovphysx" else "--backends") + 1] == "ovphysx"
+        seen.append(name)
+        return {"name": name, "status": "deferred", "reason": "busy"}
+
+    monkeypatch.setattr(nightly, "execute", execute)
+    suites, raw = nightly.run_suites(tmp_path, args, {}, ["ovphysx"], {"ovphysx": spec}, sys.executable,
+                                     "source", {}, {})
+    assert suites["ovphysx"]["status"] == "deferred" and raw["ovphysx"] is None
+    asset = nightly.loaded_asset_job(tmp_path, {}, args, "ovphysx", spec, [])
+    assert asset["status"] == "deferred" and seen == ["ovphysx", "asset-loaded-ovphysx"]
+
+
 def test_missing_report_does_not_hide_admission_failure(tmp_path):
     job = {"status": "failed", "reason": "GPU admission: nvidia-smi not found"}
     assert nightly.conformance_report("isaaclab", tmp_path / "no-report.json", job) is None
@@ -222,7 +259,10 @@ def test_gpu_telemetry_ignores_devices_with_unavailable_counters(monkeypatch):
 
 
 def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, monkeypatch, capsys):
-    args = nightly.parse_args(["--reports-dir", str(tmp_path / "support")])
+    config = tmp_path / "unienv-sim/nightly.toml"
+    config.write_text("[python]\n" + "".join(f"{name} = {json.dumps(sys.executable)}\n"
+                       for name in nightly.BACKENDS if name != "ovphysx"))
+    args = nightly.parse_args(["--reports-dir", str(tmp_path / "support"), "--pair", "mujoco=ovphysx.ovrtx"])
     directory = tmp_path / "run"
     directory.mkdir()
     args.reports_dir.mkdir()
@@ -236,7 +276,8 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     monkeypatch.setattr(nightly, "full_specs", lambda *_: specs)
     loaded = {"name": "asset-loaded-mjx", "status": "deferred", "reason": "busy", "backend": "mjx",
               "log": "asset-loaded-mjx.log", "seconds": 0., "wait_seconds": 60.}
-    monkeypatch.setattr(nightly, "run_assets", lambda *_: [loaded])
+    monkeypatch.setattr(nightly, "run_assets", lambda *a: [
+        loaded, nightly.loaded_asset_job(directory, a[2], args, "ovphysx", specs["ovphysx"], [])])
     advisory = "mujoco: mujoco 1 → 2; new release → rescan docs/backends/upstream/mujoco.yaml"
 
     def check_upstream(directory, python, env, discovered):
@@ -246,6 +287,7 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     monkeypatch.setattr(nightly, "upstream_advisories", check_upstream)
 
     def defer(name, command, cwd, env, args, *, gpu=None):
+        assert "ovphysx" not in name  # No child is started for an unconfigured interpreter.
         return {"name": name, "status": "deferred", "reason": "busy", "log": f"{name}.log",
                 "seconds": 0., "wait_seconds": 60.}
 
@@ -254,6 +296,10 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     outcome = nightly.load_json(directory / "summary.json")
     assert outcome["status"] == "deferred" and not outcome["failures"] and not outcome["regressions"]
     assert outcome["backends"]["isaaclab"]["drift"]["status"] == "deferred"
+    assert outcome["backends"]["ovphysx"]["drift"]["status"] == "deferred"
+    assert outcome["backends"]["ovphysx"]["checks"]["asset-loaded-ovphysx"] == "deferred"
+    assert next(job for job in outcome["pairings"] if job["renderer"] == "ovphysx.ovrtx")["status"] == "deferred"
+    assert "no [python].ovphysx interpreter" in (directory / "ovphysx.log").read_text()
     assert outcome["backends"]["mjx"]["checks"][loaded["name"]] == "deferred"
     assert loaded["name"] not in outcome["backends"]["isaaclab"]["checks"]
     assert outcome["upstream_advisories"] == [advisory]
