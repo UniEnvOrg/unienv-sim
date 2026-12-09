@@ -84,6 +84,8 @@ def _status_class(row):
     status = (row or {}).get("status", "")
     if not status:
         return "none", "not run"
+    if status == "not_verified":  # admissible but outside the release gate's checks: neutral, not a failure
+        return "none", "Not verified"
     if status in GOOD:
         return "ok", status.replace("_", " ")
     if status in QUALIFIED:
@@ -163,9 +165,9 @@ def _reference(reference, checks):
 
 
 def _notes(rows):
-    """Each backend's status and notes as readable text, in a block that starts closed. A plain pass
-    with nothing to add is listed on one line."""
-    items, plain = [], []
+    """Each backend's status and notes as readable text, in a block that starts closed. Plain passes, and
+    plain ``not_verified`` rows, with nothing to add are each listed on one line."""
+    items, plain, unverified = [], [], []
     for key, name in BACKENDS.items():
         row = rows.get(key) or {}
         css, text = _status_class(row)
@@ -175,6 +177,9 @@ def _notes(rows):
         give_up = row.get("give_up") if isinstance(row.get("give_up"), dict) else {}
         if css == "ok" and not fields and not references and not give_up:
             plain.append(name)
+            continue
+        if row.get("status") == "not_verified" and not fields and not references and not give_up:
+            unverified.append(name)
             continue
         detail = " · ".join([*(f'<span class="av-muted">{field}</span> '
                                f'{_tracking(value) if field == "tracking" else escape(value)}' for field, value in fields),
@@ -187,6 +192,8 @@ def _notes(rows):
                      f'</span><span class="av-note-name">{escape(name)}</span> {escape(text)}</span>{detail}</li>')
     passed = (f'<p class="av-note--ok av-notes-plain"><span class="av-dot" aria-hidden="true"></span>'
               f'Passed, no notes: {escape(", ".join(plain))}</p>' if plain else "")
+    passed += (f'<p class="av-note--none av-notes-plain"><span class="av-dot" aria-hidden="true"></span>'
+               f'Not verified: {escape(", ".join(unverified))}</p>' if unverified else "")
     listed = f'<ul class="av-notes-list">{"".join(items)}</ul>' if items else ""
     return f'<details class="av-details av-notes"><summary>Notes per backend</summary>{listed}{passed}</details>'
 
@@ -318,7 +325,7 @@ def main():
                ' data-av-search></div>')
     legend = "".join(f'<span class="av-chip av-chip--{css}"><span class="av-dot"></span>{text}</span>' for css, text in (
         ("ok", "passed"), ("qualified", "passed with approximation or documented gaps"),
-        ("refused", "refused with evidence"), ("bad", "unexplained"), ("none", "not run")))
+        ("refused", "refused with evidence"), ("bad", "unexplained"), ("none", "not run or not verified")))
     lines = ["---", "hide:", "  - navigation", "  - toc", "---", "", "# Asset Library", "", INTRO, "", toolbar, "",
              f'<div class="av-legend" aria-label="Parity legend">{legend}</div>', ""]
     if not cards:
