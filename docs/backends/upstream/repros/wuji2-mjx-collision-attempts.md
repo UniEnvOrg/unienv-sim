@@ -1,8 +1,14 @@
 # Wuji Hand 2.2 MJX collision experiments
 
 **FR3 × Wuji2 MJX disposition: `gave_up` (upstream).** No candidate was
-selected in the library. The exact package retains its measured `incomplete` G7
-resource-budget result, not a `passed` or `passed_with_approximation`.
+selected in the library. The assembly authors the reason and four attempts in
+`[parity.triage.mjx]`. Verification admits an explicit MJX `gave_up` row, not
+an empty report or a raw `resource_budget` interruption. Keep the raw results
+as evidence of the attempts, separate from that administrative disposition.
+For release verification, add the [administrative row](wuji2-mjx-give-up-row.json)
+only for its exact staged ID, version and digest; the verifier reads the
+attempts from the matched package spec. The stock simulator dispatcher does
+not generate this row. The other six backends still need their own rows.
 The [triage record](wuji2-mjx-collision-attempts.yaml) includes exact alias hashes.
 The [standalone MJX repro](mjx-mesh-pair-compile.md) (original investigation
 `e26daf0c`) isolates host XLA compilation of mesh-pair collision groups from
