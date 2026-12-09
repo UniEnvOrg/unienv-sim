@@ -73,8 +73,11 @@ The same pose and each drive that actuates the loop are used for a second,
 100 ms constant-command check. It compares all joint travel against the local
 constrained model and checks terminal point-anchor and affine equality
 residuals. The zero-command spring hold is measured separately. The tolerances
-and horizon are identical for every backend; contact and stops are outside this
-local model's coverage. The tool records non-default MJCF equality `solref`
+and horizon are identical for every backend. It reuses the standard G7 position
+tolerance (10 μm) at the point anchors and the joint limit tolerance (10⁻⁵ m or
+rad) for affine errors. The absolute travel tolerance is the G7 response
+velocity resolution times 100 ms, with the same relative response tolerance.
+Contact and stops are outside the local model's coverage. The tool records non-default MJCF equality `solref`
 and `solimp` as a portable import loss; verbatim MJCF still uses those values.
 
 The one-step check models ideal constraints, not finite compliance. A mismatch

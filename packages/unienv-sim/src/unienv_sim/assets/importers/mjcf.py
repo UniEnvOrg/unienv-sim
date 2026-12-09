@@ -79,7 +79,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "14"  # record non-default equality solver tuning
+    version = "15"  # preserve mesh hull semantics and record non-default equality solver tuning
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -222,7 +222,7 @@ class _Reader:
         for i, (a, b) in enumerate(zip(m.pair_geom1, m.pair_geom2)):
             ga, gb = (self.names["geom"][g] for g in (a, b))
             self.unsupported("explicit_contact_pair", f"{ga!r} / {gb!r}: native pair overrides masks and contact parameters",
-                             Location(f"mujoco/contact/pair[{i}]"))
+                             Location(f"mujoco/contact/pair[{i}]"), collision_exact=False)
         links, joints = self.links_and_joints()
         frames = tuple(Frame(name, self.names["body"][m.site_bodyid[i]], Pose(vec(m.site_pos[i]), vec(m.site_quat[i])),
                              self.f.source(self.loc("site", i)))
@@ -374,9 +374,10 @@ class _Reader:
     def loc(self, kind, i):
         return self.native_locations.get((kind, i), Location(f"mujoco/{kind}[{i}]"))
 
-    def unsupported(self, feature, message, loc):
+    def unsupported(self, feature, message, loc, *, collision_exact=None):
         self.f.loss("UNSUPPORTED_ELEMENT", feature, message, loc,
-                    "Remove this feature or use the original MJCF for backend-specific behavior.")
+                    "Remove this feature or use the original MJCF for backend-specific behavior.",
+                    collision_exact=collision_exact)
 
     def object_names(self, kind, count):
         attr = self.mj.mjtObj.__members__[f"mjOBJ_{'EQUALITY' if kind == 'equality' else kind.upper()}"]
@@ -465,11 +466,19 @@ class _Reader:
         xyz = vec(m.geom_size[i]); x, y, z = xyz
         typ = G(int(m.geom_type[i]))
         pose = Pose(vec(m.geom_pos[i]), vec(m.geom_quat[i]))
+        contact = int(m.geom_contype[i]), int(m.geom_conaffinity[i])
         if typ == G.mjGEOM_MESH:
             meshid = int(m.geom_dataid[i])
             shape = self.mesh(meshid)
             if shape is None:
+                if any(contact):
+                    self.unsupported("collision_geometry", "colliding mesh omitted", self.current, collision_exact=False)
                 return
+            mesh_spec = self.spec_by_id["mesh"].get(meshid)
+            if any(contact) and mesh_spec is not None and 0 < mesh_spec.maxhullvert < m.mesh_vertnum[meshid]:
+                self.f.loss("UNSUPPORTED_ELEMENT", "mesh_collision", "native convex hull vertex cap is not retained",
+                            self.current, "Remove maxhullvert or use the original MJCF.",
+                            action="approximated", collision_exact=False)
             # Compilation recenters and rotates mesh vertex data, and bakes the inverse
             # adjustment into geom_pos/quat. Remove it when keeping the authored mesh file.
             pose = compose_pose(pose, inverse(Pose(vec(m.mesh_pos[meshid]), vec(m.mesh_quat[meshid]))))
@@ -486,9 +495,9 @@ class _Reader:
         elif typ == G.mjGEOM_PLANE:
             shape = Plane((2*x, 2*y))
         else:
-            self.unsupported("geometry", f"{typ.name} cannot be represented as a rigid IR geometry", self.current)
+            self.unsupported("geometry", f"{typ.name} cannot be represented as a rigid IR geometry", self.current,
+                             collision_exact=False if any(contact) else None)
             return
-        contact = int(m.geom_contype[i]), int(m.geom_conaffinity[i])
         if any(contact):
             group = f"mjcf:{contact[0]:x}/{contact[1]:x}"
             self.groups.setdefault(contact, group)
@@ -497,7 +506,11 @@ class _Reader:
                 "condim": int(m.geom_condim[i]), "margin": float(m.geom_margin[i]), "gap": float(m.geom_gap[i]),
                 "priority": int(m.geom_priority[i]),
             }})
-            collisions.append(CollisionGeom(name, shape, pose, params, (group,), source=self.f.source(self.current)))
+            # MJCF mesh geoms collide as convex hulls, regardless of the mesh
+            # surface or its inertia integration mode. Keep that authored intent.
+            collisions.append(CollisionGeom(name, shape, pose, params, (group,),
+                                            mesh_approximation="convex_hull" if typ == G.mjGEOM_MESH else None,
+                                            source=self.f.source(self.current)))
         if m.geom_group[i] < 3:
             rgba = vec(m.geom_rgba[i])
             mat_id = int(m.geom_matid[i])
