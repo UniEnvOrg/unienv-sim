@@ -6985,9 +6985,156 @@
             "xla_reset_compile_s": 0.318964243
           },
           "robotiq_2f85": {
-            "status": "incomplete",
-            "reason": "Joint-home two-seed rerun has not finished.",
-            "public_assembly_manifest_sha256": "9866a0c70fcbe9f52bf570ea392f716d2f0a3fa05ed1d61b8fe5c968524c88c9"
+            "status": "pass",
+            "public_assembly_manifest_sha256": "9866a0c70fcbe9f52bf570ea392f716d2f0a3fa05ed1d61b8fe5c968524c88c9",
+            "peak_sampled_rss_gb": 3.657,
+            "peak_sampled_gpu_mib": 808,
+            "test_elapsed_s": 1770.767,
+            "nominal": {
+              "steps": 322,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.47975191473960876,
+                  0.12984178960323334,
+                  0.019892234355211258
+                ],
+                [
+                  0.4797622561454773,
+                  0.1298452466726303,
+                  0.019892234355211258
+                ]
+              ],
+              "miss_seed": null,
+              "measured_home_joints": [
+                null,
+                null
+              ]
+            },
+            "induced_miss": [
+              {
+                "steps": 538,
+                "grasped": [
+                  true,
+                  true
+                ],
+                "placed": [
+                  true,
+                  true
+                ],
+                "graph_completed": [
+                  true,
+                  true
+                ],
+                "retry": [
+                  1,
+                  0
+                ],
+                "final_xyz": [
+                  [
+                    0.47976261377334595,
+                    0.130031555891037,
+                    0.019892234355211258
+                  ],
+                  [
+                    0.4797627627849579,
+                    0.12984567880630493,
+                    0.019892234355211258
+                  ]
+                ],
+                "miss_seed": 0,
+                "measured_home_joints": [
+                  [
+                    -7.543295942014083e-05,
+                    -0.0003192554577253759,
+                    -9.114694694289938e-05,
+                    -1.5785354375839233,
+                    -0.00012573479034472257,
+                    1.5959210395812988,
+                    -0.8115103840827942
+                  ],
+                  null
+                ]
+              },
+              {
+                "steps": 530,
+                "grasped": [
+                  true,
+                  true
+                ],
+                "placed": [
+                  true,
+                  true
+                ],
+                "graph_completed": [
+                  true,
+                  true
+                ],
+                "retry": [
+                  0,
+                  1
+                ],
+                "final_xyz": [
+                  [
+                    0.4797528386116028,
+                    0.12984172999858856,
+                    0.019892239943146706
+                  ],
+                  [
+                    0.4784943759441376,
+                    0.12997004389762878,
+                    0.019892236217856407
+                  ]
+                ],
+                "miss_seed": 1,
+                "measured_home_joints": [
+                  null,
+                  [
+                    -5.275555304251611e-05,
+                    -0.0002228735975222662,
+                    -5.67836468690075e-05,
+                    -1.577895998954773,
+                    -9.924638288794085e-05,
+                    1.5985909700393677,
+                    -0.8032146096229553
+                  ]
+                ]
+              }
+            ],
+            "joint_order": [
+              "fr3_joint1",
+              "fr3_joint2",
+              "fr3_joint3",
+              "fr3_joint4",
+              "fr3_joint5",
+              "fr3_joint6",
+              "fr3_joint7"
+            ],
+            "nominal_max_final_goal_error_mm": 0.313,
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "induced_miss_recovered_by_seed": [
+              true,
+              true
+            ],
+            "time_to_first_step_entry_s": 75.865,
+            "time_to_first_step_return_s": 83.755,
+            "wall_elapsed_s": 1772.957,
+            "xla_reset_compile_s": 0.291398287
           }
         },
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
