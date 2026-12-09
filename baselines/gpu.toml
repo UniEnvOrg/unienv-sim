@@ -21,5 +21,9 @@ primary_only = true
 [isaaclab-newton]
 free_mib = 10240
 
+# Kit-less PhysX + OVRTX can use either verification GPU.
+[ovphysx]
+free_mib = 10240
+
 [blender]
 free_mib = 8192

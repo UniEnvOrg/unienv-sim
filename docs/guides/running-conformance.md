@@ -129,7 +129,13 @@ Configure one executable per backend under `[python]` in
 `$XDG_CONFIG_HOME/unienv-sim/nightly.toml` (default: `~/.config/unienv-sim/nightly.toml`).
 For example, `mujoco = "/absolute/path/to/bin/python"`. `--config` selects another
 file; repeat `--python BACKEND=/absolute/path/to/bin/python` to supply or override
-entries. `--plan` validates the configuration without starting simulators.
+entries. Configure OvPhysX with `ovphysx = "/absolute/path/to/bin/python"`
+using an interpreter with the Kit-less OvPhysX/OVRTX runtime. On the
+verification host this is the `unienv-sim-newton-ovrtx` environment, also used
+for OvPhysX G7 cells. If the `ovphysx` entry is absent, the nightly defers its
+conformance, loaded-asset checks, and any requested pairings that require it.
+Other backends still run; a deferred nightly does not publish support reports.
+`--plan` lists unconfigured interpreters without starting simulators.
 The remote Blender benchmark uses `[python].blender` or `--host-python`.
 
 ```bash

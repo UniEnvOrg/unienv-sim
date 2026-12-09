@@ -25,6 +25,7 @@ from _interpreters import config_path, python_path, read_config
 from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
 
 BACKENDS = tuple(NEEDS)
+OPTIONAL_INTERPRETERS = frozenset({"ovphysx"})
 
 
 def cache_dir():
@@ -419,10 +420,13 @@ def parse_args(argv=None):
         if unknown := sources.keys() - set(BACKENDS):
             raise ValueError(f"Unknown backends in interpreter map: {', '.join(sorted(unknown))}")
         required = set(args.backend or BACKENDS) | {"mujoco"}
-        if missing := required - sources.keys():
+        unconfigured = required - sources.keys()
+        if missing := unconfigured - OPTIONAL_INTERPRETERS:
             raise ValueError(f"Missing Python interpreters for {', '.join(sorted(missing))}; "
                              f"set [python] in {args.config} or pass --python BACKEND=/ABS/PYTHON")
-        args.interpreters = {name: python_path(sources[name]) for name in BACKENDS if name in required}
+        args.interpreters = {name: python_path(sources[name]) for name in BACKENDS if name in required and name in sources}
+        args.unconfigured = {name: f"no [python].{name} interpreter configured; pass --python {name}=/ABS/PYTHON"
+                             for name in sorted(unconfigured)}
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     pairs = list(DEFAULT_PAIRS)
@@ -547,10 +551,23 @@ def documented_coverage(rows, backend):
     return documented
 
 
+def unconfigured_job(directory, label, args, *backends):
+    reasons = [args.unconfigured[name] for name in dict.fromkeys(backends) if name in args.unconfigured]
+    if not reasons:
+        return None
+    reason = "; ".join(reasons)
+    log = directory / f"{label}.log"
+    log.write_text(f"[nightly] {label}: deferred: {reason}\n", encoding="utf-8")
+    return {"name": label, "status": "deferred", "reason": reason, "seconds": 0., "wait_seconds": 0.,
+            "log": log.name, "command": []}
+
+
 def loaded_asset_job(directory, env, args, backend, spec, packages):
     """Run one native audit per physics backend with its own admission and report."""
     label = f"asset-loaded-{backend}"
     path = directory / f"{label}.json"
+    if job := unconfigured_job(directory, label, args, backend):
+        return {**job, "report": path.name, "backend": backend}
     python = args.interpreters[backend]
     command = [python, "-m", "unienv_sim", "assets", "parity", *packages,
                "--backends", backend, "--out", path, "--timeout", "300"]
@@ -613,16 +630,18 @@ def run_suites(directory, args, env, selected, specs, cpu_python, source, config
     drift_candidates = {name for name, spec in specs.items() if spec["physics"] and name != DRIFT_ANCHOR}
     for name in selected:
         report = directory / f"{name}.json"
-        python = cpu_python if name == "blender" else interpreters[name]
-        command = [python, "-m", "pytest", "-p", "unienv_sim_conformance", "--pyargs",
-                   "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
-                   "-p", "no:cacheprovider"]
-        if name in drift_candidates:
-            command += ["--drift-anchor", DRIFT_ANCHOR, "--anchor-subprocess", "--anchor-python", cpu_python]
-        if args.dry_run:
-            command += ["-k", SMOKE_TESTS]
-        runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
-        job = execute(name, command, directory, runtime_env, args, gpu=SUITE_NEEDS[name])
+        job = unconfigured_job(directory, name, args, name)
+        if job is None:
+            python = cpu_python if name == "blender" else interpreters[name]
+            command = [python, "-m", "pytest", "-p", "unienv_sim_conformance", "--pyargs",
+                       "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
+                       "-p", "no:cacheprovider"]
+            if name in drift_candidates:
+                command += ["--drift-anchor", DRIFT_ANCHOR, "--anchor-subprocess", "--anchor-python", cpu_python]
+            if args.dry_run:
+                command += ["-k", SMOKE_TESTS]
+            runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
+            job = execute(name, command, directory, runtime_env, args, gpu=SUITE_NEEDS[name])
         job.update(timestamp=now(), source_commit=source, report=report.name)
         raw[name] = None if job["status"] == "deferred" else conformance_report(name, report, job, require_gpu=name != "mujoco")
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
@@ -661,9 +680,11 @@ def run_pairings(directory, args, env, selected, specs):
             raise ValueError(f"Invalid physics/render pairing {physics}+{renderer}")
         label = f"pair-{physics}+{renderer}"
         path = directory / f"{label}.json"
-        job = execute(label, [interpreters[physics], ROOT / "scripts/nightly_pairing.py", physics, renderer,
-                              "--renderer-python", interpreters[backend], "--report", path], directory,
-                      {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=need(physics, backend))
+        job = unconfigured_job(directory, label, args, physics, backend)
+        if job is None:
+            job = execute(label, [interpreters[physics], ROOT / "scripts/nightly_pairing.py", physics, renderer,
+                                  "--renderer-python", interpreters[backend], "--report", path], directory,
+                          {**env, "JAX_PLATFORMS": "cuda"} if physics == "mjx" else env, args, gpu=need(physics, backend))
         job.update(physics=physics, renderer=renderer, report=path.name)
         if job["status"] == "passed":
             try:
@@ -775,8 +796,8 @@ def run(args, directory):
     selected = tuple(dict.fromkeys(args.backend or BACKENDS))
     full = not args.backend and not args.dry_run
     specs = full_specs(directory, cpu_python, env)
-    if full and specs.keys() != interpreters.keys():
-        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(specs.keys() ^ interpreters.keys())}")
+    if full and (difference := specs.keys() ^ set(selected)):
+        raise ValueError(f"nightly plan and discovered simulator specs differ: {sorted(difference)}")
     if "blender" in selected:
         (directory / "unienv_sim.toml").write_text(
             f"[hosting.blender]\ninterpreter = {json.dumps(str(interpreters['blender']))}\n"
@@ -804,6 +825,7 @@ def main(argv=None):
     if args.plan:
         print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
                           "backends": args.backend or list(BACKENDS), "pairings": args.pairs,
+                          "unconfigured": args.unconfigured,
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,
                                   "needs_mib": {k: v.free_mib for k, v in NEEDS.items()},
