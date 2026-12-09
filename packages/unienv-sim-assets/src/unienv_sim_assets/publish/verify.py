@@ -9,7 +9,8 @@ from tempfile import TemporaryDirectory
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import bump, external, store
-from ..layout import LAYOUT_FILE, LAYOUT_METADATA, check_layout_payload, read_layout
+from ..layout import (LAYOUT_FILE, LAYOUT_METADATA, check_layout_documents, check_layout_payload,
+                      check_layout_sidecar, read_layout)
 from ..licenses import LicensePolicyError
 from ..ref import AssetRef, Version, parse_ref
 from ..resolver import _repo
@@ -50,11 +51,13 @@ def _snapshot(envelope, sidecar, work):
             raise ValueError(f"Non-regular staged input {name}")
         shutil.copyfile(source, work / name)
     inventory = _locks(work, sidecar)
-    if sidecar["kind"] == "layout" or sidecar["id"].startswith("layouts/"):
+    layout = sidecar["kind"] == "layout" or sidecar["id"].startswith("layouts/")
+    if layout:
         check_layout_payload(inventory.files, sidecar["attribution"], external=inventory.external,
                              metadata=LAYOUT_METADATA)
+        check_layout_sidecar(sidecar, inventory, REPOS[sidecar["tier"]])
     live = envelope / "tree"
-    if set(store._file_stats(live)) != inventory.hashes.keys():
+    if store._file_stats(live, include_reserved=layout).keys() != inventory.hashes.keys():
         raise ValueError("Plain tree and sidecar file lists differ")
     store._verify(live, inventory.hashes)
     if sidecar.get("packing") != TOOLCHAIN:
@@ -210,6 +213,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
             def authored():
                 if spec.kind == "layout":
                     check_layout_payload(inventory.files, spec.attribution, metadata=LAYOUT_METADATA, root=tree)
+                    check_layout_documents(store.read_json(tree / "package.json"), store.read_json(tree / "manifest.json"),
+                                           id=spec.id, version=spec.version, files=inventory.files, hashes=inventory.hashes)
                 if (tree / "package.json").read_bytes() != package_json(replace(spec, licenses=licences)):
                     raise ValueError("package.toml and digested package.json disagree")
                 hashes = {name: sha for name, sha in inventory.hashes.items() if name != "manifest.json"}

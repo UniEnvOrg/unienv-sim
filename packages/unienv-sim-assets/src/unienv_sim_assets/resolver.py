@@ -11,7 +11,8 @@ from unienv_sim.assets.manifest import ResolvedAssetSource, Tier, read_local_pac
 
 from . import store
 from .errors import GatedAccessRequired, IntegrityError, PackageNotFound
-from .layout import LAYOUT_FILE, LAYOUT_METADATA, check_layout_payload, read_layout
+from .layout import (LAYOUT_FILE, LAYOUT_METADATA, check_layout_documents, check_layout_payload,
+                     check_layout_sidecar, read_layout)
 from .licenses import LicensePolicy, LicensePolicyError, package_tier
 from .ref import AssetRef, Version, _version_spec, parse_ref
 from .spec import _exact_ref, _mapping, _parse_spec, _path, _sha, _string, package_digest, read_lock
@@ -140,6 +141,9 @@ def _remote_candidate(repo, ref, version, release, digest, sidecar, policy):
             raise ValueError("Layout id and sidecar kind disagree")
         if is_layout:
             check_layout_payload(inventory.files, attribution or {}, external=inventory.external, metadata=LAYOUT_METADATA)
+            if (sidecar.get("id"), sidecar.get("version")) != (ref.id, str(version)):
+                raise ValueError("Layout sidecar identity mismatch")
+            check_layout_sidecar(sidecar, inventory, repo)
     except (KeyError, TypeError, ValueError) as exc:
         raise IntegrityError(f"Invalid sidecar for {label}: {exc}") from exc
     pinned = str(AssetRef(ref.id, str(version), repo, digest))
@@ -250,23 +254,30 @@ def _recipe_parts(root, manifest, kind=None):
 def _validate_tree(root, entry):
     from unienv_sim.assets.manifest import read_manifest
 
-    parsed = read_manifest(root)
+    is_layout = entry.package.id.startswith("layouts/")
     manifest = _mapping(store.read_json(root / "manifest.json"), "manifest")
-    if entry.sidecar is not None:
-        if any(p.relative_to(root).as_posix() not in entry.inventory.hashes for p in parsed.files()):
-            raise IntegrityError(f"Manifest references files outside the verified inventory for {entry.package.ref}")
-        metadata = _mapping(store.read_json(root / "package.json"), "package metadata")
-        is_layout = entry.package.id.startswith("layouts/")
-        if is_layout != (metadata.get("kind") == "layout"):
-            raise ValueError("Layout id and package kind disagree")
-        if is_layout:
-            attribution = metadata.get("attribution", {})
-            if attribution != (entry.package.attribution or {}):
-                raise ValueError("Layout package and sidecar attribution disagree")
-            check_layout_payload(store._file_stats(root), attribution, external=entry.inventory.external,
-                                 metadata=LAYOUT_METADATA, root=root)
+    if is_layout:
+        files = store._file_stats(root, include_reserved=entry.sidecar is None)
+        metadata = _mapping(store.read_json(root / "package.json"), "layout package.json")
+        attribution = metadata.get("attribution", {})
+        if attribution != (entry.package.attribution or {}):
+            raise ValueError("Layout package attribution disagrees with the selected metadata")
+        inventory = entry.inventory
+        check_layout_payload(files, attribution, metadata=LAYOUT_METADATA, root=root)
+        check_layout_documents(metadata, manifest, id=entry.package.id, version=entry.package.version,
+                               files=files, hashes=inventory.hashes if inventory else entry.hashes)
+        if inventory and metadata["licenses"] != entry.sidecar["sidecar"]["file_licenses"]:
+            raise ValueError("Layout package licenses disagree with its sidecar")
     else:
-        _, metadata = read_local_package(root)
+        parsed = read_manifest(root)
+        if entry.sidecar is not None:
+            if any(p.relative_to(root).as_posix() not in entry.inventory.hashes for p in parsed.files()):
+                raise IntegrityError(f"Manifest references files outside the verified inventory for {entry.package.ref}")
+            metadata = _mapping(store.read_json(root / "package.json"), "package metadata")
+        else:
+            _, metadata = read_local_package(root)
+        if metadata.get("kind") == "layout":
+            raise ValueError("A layout must be in the layouts/ namespace")
     if _recipe_parts(root, manifest, metadata.get("kind")) != entry.parts:
         raise IntegrityError(f"Recipe parts do not match the declared lock for {entry.package.ref}")
     if entry.sidecar is not None:
@@ -300,8 +311,16 @@ def _local_paths(ref):
 
 def _local_candidate(path, ref, policy, *, metadata_only=False):
     try:
+        is_layout = ref.id.startswith("layouts/")
+        if is_layout:
+            files = store._file_stats(path, include_reserved=True)
+            if not LAYOUT_METADATA <= files.keys():
+                raise ValueError("Local layouts must be staged trees containing package.json and manifest.json")
+            metadata_path = path / "package.json"
+            metadata = _mapping(store.read_json(metadata_path), "layout package.json")
+        else:
+            metadata_path, metadata = read_local_package(path)
         manifest = _mapping(store.read_json(path / "manifest.json"), "manifest")
-        metadata_path, metadata = read_local_package(path)
         spec = None
         if metadata_path.suffix == ".toml":
             spec = _parse_spec(metadata)
@@ -316,13 +335,11 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
             return None
         tier = package_tier(licenses)
         _require_tier(policy, tier, str(ref))
-        is_layout = ref.id.startswith("layouts/")
         if is_layout != (metadata.get("kind") == "layout"):
             raise ValueError("Layout id and package kind disagree")
         if is_layout:
-            files = store._file_stats(path)
-            control = {"package.toml", "package.lock.json", "package.json"} & files.keys()
-            check_layout_payload(files, attribution, metadata={"manifest.json", *control}, root=path)
+            check_layout_payload(files, attribution, metadata=LAYOUT_METADATA, root=path)
+            check_layout_documents(metadata, manifest, id=id, version=version, files=files)
         hashes = None
         if (path / "package.lock.json").is_file():
             locked = read_lock(path / "package.lock.json")
@@ -419,9 +436,10 @@ class _Resolver:
                     return _download(package.repo, f"packages/{package.id}/{package.version}/{name}",
                                      package.release, self.token, destination)
 
+                layout = package.id.startswith("layouts/")
                 store.materialize(package.path, digest=package.digest, sidecar=entry.sidecar, inventory=entry.inventory,
                                   fetch=None if self.offline else fetch, validate=lambda path: _validate_tree(path, entry),
-                                  strict=self.strict or package.id.startswith("layouts/"))
+                                  strict=self.strict or layout, layout=layout)
             self.done.add(package.ref)
         return result
 

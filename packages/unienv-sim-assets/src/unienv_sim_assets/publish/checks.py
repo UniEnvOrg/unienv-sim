@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 from unienv_sim.assets._resources import dependencies, references, resolve
 from unienv_sim.assets.asset import _read
 
+from ..layout import is_notice_filename
 from ..licenses import LicensePolicyError, file_license, read_denylist
 from ..ref import INITIAL_VERSION, Version
 from ..spec import _path
@@ -208,7 +209,7 @@ def privacy(tree, paths, *, external=()):
     for name in paths:
         path = tree / name
         suffix = path.suffix.lower().lstrip(".")
-        legal = path.stem.upper() in {"LICENSE", "LICENCE", "COPYING", "NOTICE", "ATTRIBUTION"}
+        legal = is_notice_filename(path.name)
         # Preserve locked upstream USD shader closures. Never pack authored MDL
         # or execute it; inspect these files as text, just like USDA.
         locked_mdl = suffix == "mdl" and name in external

@@ -52,8 +52,9 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
     if world.scene.frozen:
         raise RuntimeError('Cannot contribute a room after the scene is frozen')
     package = resolve(layout_ref)
-    _, metadata = read_local_package(package.path)
-    if metadata.get('kind') != 'layout':
+    # The resolver has validated the package identity and metadata. The only
+    # layout input interpreted by the room builder is the recipe itself.
+    if not package.id.startswith('layouts/'):
         raise ValueError(f'{layout_ref!r} is not a layout package')
     recipe = read_layout(package.path / LAYOUT_FILE, pinned=True)
     # Do not partially mutate the scene if a name, pinned part or joint is bad.

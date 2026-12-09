@@ -1676,11 +1676,16 @@ def test_layout_pins_and_resolves_parts_without_running_g7(project, monkeypatch)
     shell, fixture, room = 'scenes/test', 'fixtures/test', 'layouts/test'
     p.author(id=shell, kind='scene')
     p.author(id=fixture, kind='fixture')
-    p.author(id=room, kind='layout', name='layout.json', xml='''{
+    folder = p.author(id=room, kind='layout', name='layout.json', xml='''{
       "version": 1, "shell": {"ref": "scenes/test@0.1.0"},
       "fixtures": {"cabinet": {"ref": "fixtures/test@^0.1"}},
       "receptacles": {"top": {"entity": "cabinet", "size": [1, 1, 0.05]}}
-    }''')
+    }''', attribution='notices = ["NOTICE.md", "LICENSE-MIT", "NOTICE.txt"]',
+                      file_extra='"NOTICE.md" = "repo:NOTICE.md"\n"LICENSE-MIT" = "repo:LICENSE-MIT"\n'
+                                 '"NOTICE.txt" = "repo:NOTICE.txt"')
+    (folder / 'NOTICE.md').write_text('[UniEnv](https://example.org) room attribution.\n')
+    (folder / 'LICENSE-MIT').write_text('MIT licence notice.\n')
+    (folder / 'NOTICE.txt').write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n')  # Inert, not format-sniffed.
     *_, envelope = p.stage(room, shell, fixture)
     locked = read_layout(envelope / 'tree/layout.json', pinned=True)
     assert locked.parts == store.read_json(envelope / 'sidecar.json')['parts']
@@ -1707,6 +1712,10 @@ def test_layout_pins_and_resolves_parts_without_running_g7(project, monkeypatch)
     pkg = resolve(f'hf://{REPOS["public"]}/{room}@0.1.0', strict=True)
     assert read_layout(pkg.path / 'layout.json', pinned=True) == locked
     assert all(resolve(ref, offline=True, strict=True).id in {shell, fixture} for ref in locked.parts.values())
+    local = p.base / 'local'
+    shutil.copytree(envelope / 'tree', local / room)
+    monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(local))
+    assert resolve(f'local://{room}@0.1.0', offline=True, strict=True).digest == pkg.digest
 
 
 @pytest.mark.parametrize('invalid, detail', [
@@ -1780,7 +1789,8 @@ _LAYOUT_RECIPE = '{"version": 1, "shell": {"ref": "scenes/test@0.1.0"}, "fixture
 @pytest.mark.parametrize('name, notice, extra, detail', [
     ('extra.xml', '', '', 'only layout.json'),
     ('extra.xml', 'notices = ["extra.xml"]', '', 'plain root-level license or notice files'),
-    ('NOTICE.txt', 'notices = ["NOTICE.txt"]', '', 'plain notice text'),
+    ('NOTICE.txt', 'notices = ["NOTICE.txt"]', '', 'without control characters'),
+    ('LICENSE-MIT', 'notices = ["LICENSE-MIT"]', '', 'exceeds 64 KiB'),
     (None, '', external_spec(), 'cannot contain external payloads'),
 ])
 def test_layout_stage_rejects_physics_payload(project, name, notice, extra, detail):
@@ -1789,13 +1799,13 @@ def test_layout_stage_rejects_physics_payload(project, name, notice, extra, deta
     author = p.author(id='layouts/test', kind='layout', name='layout.json', xml=_LAYOUT_RECIPE,
                       attribution=notice, extra=extra, file_extra=f'"{name}" = "repo:{name}"' if name else '')
     if name:
-        (author / name).write_text(XML)
+        (author / name).write_text({'NOTICE.txt': 'broken\x00notice', 'LICENSE-MIT': 'a' * 65537}.get(name, XML))
     with pytest.raises(ValueError, match=detail):
         p.stage('layouts/test', 'scenes/test')
 
 
-@pytest.mark.parametrize('name', ['extra.xml', 'NOTICE.txt'])
-def test_verify_and_resolve_refuse_preexisting_layout_archive_with_physics(project, monkeypatch, name):
+@pytest.mark.parametrize('name', ['extra.xml', 'NOTICE.txt', 'package.json', 'raw package.json', 'manifest.json'])
+def test_verify_and_resolve_refuse_preexisting_layout_with_invalid_payload(project, monkeypatch, name):
     from unienv_sim_assets import IntegrityError, resolve
     from unienv_sim_assets.spec import _json_bytes, package_digest
 
@@ -1815,27 +1825,38 @@ def test_verify_and_resolve_refuse_preexisting_layout_archive_with_physics(proje
         for folder in (author, envelope):
             toml = folder / 'package.toml'
             toml.write_text(toml.read_text().replace('[files]\n', '[files]\n"extra.xml" = "repo:extra.xml"\n'))
-    (tree / name).write_text(XML)
     manifest = store.read_json(tree / 'manifest.json')
-    manifest['hashes'][name] = record(tree / name)['sha256']
-    manifest['licenses'][name] = 'MIT'
     meta = store.read_json(tree / 'package.json')
-    meta['licenses'][name] = 'MIT'
-    (tree / 'package.json').write_bytes(_json_bytes(meta))
+    if name in ('extra.xml', 'NOTICE.txt'):
+        (tree / name).write_text('broken\x00notice' if name == 'NOTICE.txt' else XML)
+        manifest['hashes'][name] = record(tree / name)['sha256']
+        manifest['licenses'][name] = meta['licenses'][name] = 'MIT'
+    elif name == 'package.json':
+        meta['unexpected'] = XML
+    elif name == 'manifest.json':
+        # Old core accepted an arbitrary manifest package provenance object.
+        manifest['package'] = {'unexpected': XML}
+    (tree / 'package.json').write_bytes(XML.encode() if name == 'raw package.json' else _json_bytes(meta))
     manifest['hashes']['package.json'] = record(tree / 'package.json')['sha256']
     write(tree / 'manifest.json', manifest)
     sidecar = store.read_json(envelope / SIDECAR)
     files = sidecar['files'] = {f.name: record(f) for f in tree.iterdir()}
     hashes = {key: row['sha256'] for key, row in files.items()}
     sidecar['digest'] = package_digest(hashes)
-    sidecar['file_licenses'][name] = 'MIT'
+    sidecar['file_licenses'] = meta['licenses']
     sidecar['manifest'] = stage.sidecar_manifest(manifest, sidecar)
     (envelope / 'package.zip').unlink()
     sidecar['archives'] = pack_tree(tree, files, envelope)
     write(envelope / SIDECAR, sidecar)
     write(envelope / 'package.lock.json', {'digest': sidecar['digest'], 'files': hashes,
                                            'external': {}, 'parts': sidecar['parts']})
-    gate, detail = ('G11', 'only layout.json') if name == 'extra.xml' else ('G1', 'plain notice text')
+    gate, detail = {
+        'extra.xml': ('G11', 'only layout.json'),
+        'NOTICE.txt': ('G1', 'without control characters'),
+        'package.json': ('G1', 'layout package.json:.*unknown fields'),
+        'raw package.json': ('G1', 'Expecting value'),
+        'manifest.json': ('G1', 'layout manifest.json:.*unknown fields'),
+    }[name]
     # A previously passing, input-bound report is not enough to publish it now.
     report.update(digest=sidecar['digest'], file_licenses=sidecar['file_licenses'],
                   inputs={n: record(envelope / n) for n in (SIDECAR, 'package.lock.json', 'package.toml')})
@@ -1844,7 +1865,9 @@ def test_verify_and_resolve_refuse_preexisting_layout_archive_with_physics(proje
         p.publish(envelope, dry_run=True)
     report, = [row for row in p.verify() if row['id'] == room]
     assert not report['ok'] and report['gates'][gate]['status'] == 'failed'
-    assert detail in report['gates'][gate]['detail']
+    import re
+
+    assert re.search(detail, report['gates'][gate]['detail'])
     assert report['gates']['G7']['status'] == 'blocked'
 
     # The resolver must independently reject the same package, including in an
@@ -1867,3 +1890,46 @@ def test_verify_and_resolve_refuse_preexisting_layout_archive_with_physics(proje
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(local))
     with pytest.raises(IntegrityError, match=detail):
         resolve(f'local://{room}@0.1.0', offline=True)
+
+
+@pytest.mark.parametrize('name, detail', [
+    (store.STAMP, 'Invalid layout .complete schema'),
+    (store.SIDECAR, 'Invalid layout .sidecar.json schema'),
+    ('.last-use', 'Layout .last-use must be empty'),
+    ('embedded sidecar', 'layout sidecar:.*unknown fields'),
+])
+def test_layout_cache_rejects_payload_in_bookkeeping(project, monkeypatch, name, detail):
+    from unienv_sim_assets import IntegrityError, resolve
+    from unienv_sim_assets.ref import parse_ref
+
+    p = project
+    room = 'layouts/test'
+    p.author(id='scenes/test', kind='scene')
+    p.author(id=room, kind='layout', name='layout.json', xml=_LAYOUT_RECIPE)
+    monkeypatch.setenv('UNIENV_SIM_CACHE', str(p.base / 'cache'))
+    for envelope in p.stage(room, 'scenes/test'):
+        sidecar = store.read_json(envelope / SIDECAR)
+        ref = parse_ref(exact(sidecar))
+        installed = store.repo_store(ref.repo) / ref.id / ref.spec
+        shutil.copytree(envelope / 'tree', installed)
+        write(installed / store.SIDECAR, {'release': 'test', 'sidecar': sidecar})
+        write(installed / store.STAMP, {'digest': ref.digest, 'files': store._file_stats(installed)})
+        if ref.id == room:
+            layout_ref, root = ref, installed
+    assert resolve(str(layout_ref), offline=True, strict=True).path == root
+    if name == '.last-use':
+        (root / name).write_text(XML)
+    else:
+        path = root / (store.SIDECAR if name == 'embedded sidecar' else name)
+        record = store.read_json(path)
+        (record['sidecar'] if name == 'embedded sidecar' else record)['surprise'] = XML
+        write(path, record)
+    with pytest.raises(IntegrityError, match=detail):
+        resolve(str(layout_ref), offline=True, strict=True)
+
+    # A local source tree is not a store entry: no hidden bookkeeping is allowed.
+    local = p.base / 'local'
+    shutil.copytree(root, local / room)
+    monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(local))
+    with pytest.raises(IntegrityError, match='only layout.json'):
+        resolve(f'local://{room}@0.1.0', offline=True, strict=True)

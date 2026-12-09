@@ -91,3 +91,38 @@ def test_drawer_room_masked_reset(collection_backend, num_envs, room_ref, record
         assert np.max(before[2][:, 0] - tray[:, 0]) > .07
         with pytest.raises(RuntimeError, match='frozen'):
             build_room(world, room_ref)
+
+
+def test_room_builder_interprets_only_layout_json(tmp_path, monkeypatch):
+    import io
+    from types import SimpleNamespace
+    import unienv_sim_assets
+    from unienv_sim_assets.layout import read_layout
+
+    root = tmp_path / 'layout'
+    root.mkdir()
+    shell = tmp_path / 'shell'
+    shell.mkdir()
+    (shell / 'package.json').write_text(dumps({'kind': 'scene'}))
+    (root / 'NOTICE.txt').write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n')
+    pin = 'hf://UniEnvOrg/unienv-sim-assets/scenes/test@0.1.0#sha256:' + '1' * 64
+    (root / 'layout.json').write_text(dumps({'version': 1, 'shell': {'ref': pin}, 'fixtures': {}}))
+    assert read_layout(root / 'layout.json', pinned=True).shell.ref == pin
+    room = SimpleNamespace(path=root, ref='layouts/test@0.1.0', id='layouts/test')
+    part = SimpleNamespace(path=shell, ref=pin, id='scenes/test')
+    monkeypatch.setattr(unienv_sim_assets, 'resolve', {room.ref: room, pin: part}.__getitem__)
+    ir = SimpleNamespace(root='base', movable_joints=(), deformable_rest=None, couplings=())
+    monkeypatch.setattr(unienv_sim_assets, 'load', {pin: SimpleNamespace(ir=ir)}.__getitem__)
+    added, opened = [], []
+    scene = SimpleNamespace(frozen=False, owners={}, add=lambda spec, **_: added.append(spec))
+    original = io.open
+
+    def audit(file, *args, **kwargs):
+        if isinstance(file, (str, Path)) and Path(file).is_relative_to(root):
+            opened.append(Path(file).name)
+        return original(file, *args, **kwargs)
+
+    monkeypatch.setattr(io, 'open', audit)
+    handle = build_room(SimpleNamespace(scene=scene), room.ref)
+    assert handle.shell == 'shell' and len(added) == 1
+    assert opened == ['layout.json']

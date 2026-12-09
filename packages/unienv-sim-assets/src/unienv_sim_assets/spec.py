@@ -283,6 +283,8 @@ def _parse_spec(data) -> PackageSpec:
         if (tables["sources"] != {"*": LAYOUT_FILE}
                 or any(value is not None for value in optional.values()) or variants):
             raise ValueError(f"A layout requires {LAYOUT_FILE} as its only source and cannot be a robot composition")
+        if tables["parity"] or tables["metadata"] or "frame" in data:
+            raise ValueError("A layout cannot declare parity, extension metadata or a physical frame")
         check_layout_payload(files, tables["attribution"], external=external)
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
                        frame=_frame(data.get("frame")), **tables, **optional)

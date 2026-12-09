@@ -5,6 +5,7 @@ from hashlib import sha256
 import json
 import os
 from pathlib import Path, PurePosixPath
+import re
 import shutil
 import stat
 import warnings
@@ -175,16 +176,16 @@ def read_stamp(path):
     return _mapping(read_json(path / STAMP), "completion stamp")
 
 
-def _file_stats(root):
+def _file_stats(root, *, include_reserved=False):
     files = {}
     for path in root.rglob("*"):
         name = path.relative_to(root).as_posix()
         info = path.lstat()
-        if stat.S_ISDIR(info.st_mode):
+        if stat.S_ISDIR(info.st_mode) and name not in _RESERVED:
             continue
         if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or not os.access(path, os.R_OK):
             raise IntegrityError(f"Non-regular, linked or unreadable cached file: {name!r}")
-        if name not in _RESERVED:
+        if include_reserved or name not in _RESERVED:
             files[name] = [info.st_size, info.st_mtime_ns]
     return files
 
@@ -262,7 +263,24 @@ def record_yank(path, yanked):
             pending.write_text(json.dumps({**metadata[1], "yanked": yanked}), encoding="utf-8")
             pending.replace(path / SIDECAR)
 
-def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, strict=False):
+def _check_layout_cache(path, stamp, stored, actual):
+    """Cache bookkeeping is not part of a layout's released inventory."""
+    if stamp.keys() != {'digest', 'files'}:
+        raise ValueError('Invalid layout .complete schema')
+    files = _mapping(stamp['files'], 'layout .complete files')
+    if files.keys() != actual.keys() or any(
+            not isinstance(stats, list) or len(stats) != 2 or any(type(x) is not int for x in stats)
+            or stats[0] != actual[name][0] for name, stats in files.items()):
+        raise ValueError('Invalid layout .complete file records')
+    if (stored.keys() not in ({'release', 'sidecar'}, {'release', 'sidecar', 'yanked'})
+            or type(stored.get('yanked', False)) is not bool
+            or not isinstance(stored['release'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_./-]{0,127}', stored['release'])):
+        raise ValueError('Invalid layout .sidecar.json schema')
+    if (path / '.last-use').exists() and (path / '.last-use').stat().st_size != 0:
+        raise ValueError('Layout .last-use must be empty')
+
+
+def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, strict=False, layout=False):
     """Publish one version under the same entry lock used by cache eviction."""
     with lock(entry_lock(path)):
         _recover(path)
@@ -283,6 +301,8 @@ def materialize(path, *, digest, sidecar, inventory, fetch=None, validate, stric
                 if strict:
                     if actual.keys() != inventory.hashes.keys():
                         raise IntegrityError(f"Unexpected or missing cached files: {sorted(actual.keys() ^ inventory.hashes.keys())}")
+                    if layout:
+                        _check_layout_cache(path, stamp, stored, actual)
                     _verify(path, inventory.hashes)
                     validate(path)
                 elif actual is None or actual != stamp.get("files") or actual.keys() != inventory.hashes.keys():
