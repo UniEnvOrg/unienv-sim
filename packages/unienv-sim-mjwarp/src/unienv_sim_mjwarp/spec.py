@@ -33,6 +33,12 @@ RESTITUTION_RULES = ParityRules("physics.mjwarp", (
 ))
 
 
+PID_RULES = ParityRules("physics.mjwarp.pid", (
+    ParityRule("physics.mjwarp.pid.native", "actuator.pid", "mapped",
+               "native no-slew builtin PID, early activation and integral bounds"),
+))
+
+
 SPATIAL_TENDON_RULES = ParityRules("physics.mjwarp", (
     ParityRule("physics.mjwarp.spatial_tendon.unsupported", "tendon.spatial", "refused", "reject"),
 ))
@@ -45,7 +51,7 @@ BACKEND = BackendSpec(
     "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
-        PhysicsCapabilities(contact_partner_filter=True, actuator_kinds=frozenset({"position", "velocity", "effort"}),
+        PhysicsCapabilities(contact_partner_filter=True, actuator_kinds=frozenset({"position", "velocity", "effort", "pid"}),
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             adapter_rules=(
                                 ("deformable", "rod", "deformable.rod.axial",
@@ -60,6 +66,7 @@ BACKEND = BackendSpec(
                             body_properties_per_env=True, per_env_collision_toggle=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
         select_capabilities="unienv_sim_mjwarp.spec:select_capabilities",
+        validate_scene="unienv_sim_mjwarp._pid:validate_scene",
         components={"Contact": "unienv_sim_mjwarp.components:Contact",
                     "BodyProperties": "unienv_sim_mjwarp.components:BodyProperties",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
@@ -82,7 +89,7 @@ BACKEND = BackendSpec(
     ),
     families=("mujoco",),
     parity_rule_tables=('unienv_sim_mjwarp.spec:SPLAT_RULES', 'unienv_sim_mjwarp.spec:RESTITUTION_RULES',
-                        'unienv_sim_mjwarp.spec:SPATIAL_TENDON_RULES'),
+                        'unienv_sim_mjwarp.spec:SPATIAL_TENDON_RULES', 'unienv_sim_mjwarp.spec:PID_RULES'),
     native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
     verified_with={"mujoco": "4.1.0", "mujoco-warp": "4.1.0", "warp-lang": "1.19.0"},

@@ -11,6 +11,10 @@ def native_tendon_drives(ir):
     return {i: a for i, a in enumerate(ir.actuators) if a.tendon is not None and a.kind == "position"}
 
 
+def native_pid_drives(ir):
+    return {i: a for i, a in enumerate(ir.actuators) if a.kind == 'pid'}
+
+
 def drive_plan(ir, overrides=(), *, skip=()):
     """Use implicit drives for ordinary servo joints; keep independent limits for compound drives."""
     count = Counter(a.joint for a in ir.actuators)

@@ -11,7 +11,7 @@ from unienv_sim.state.layout import joint_slices
 from unienv_sim.state.kinematics import compose_pose, link_pose_map, relative_pose, rotate
 from unienv_sim.world.index import EntityIndex
 
-from ._drives import bound, drive_plan, native_tendon_drives, physx_drive_damping
+from ._drives import bound, drive_plan, native_pid_drives, native_tendon_drives, physx_drive_damping
 
 TARGET = {"position": f.ACTUATOR_TARGET_POS, "velocity": f.ACTUATOR_TARGET_VEL, "effort": f.ACTUATOR_EFFORT}
 
@@ -124,7 +124,15 @@ class Binding:
                 self.compliant_material = bool((wp.to_torch(view.get_material_properties())[..., 2] < 0).any())
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         tendons = native_tendon_drives(ir) if world.uses_newton else {}
-        self.servo = drive_plan(ir, overrides, skip=tendons)
+        pids = native_pid_drives(ir) if world.uses_newton else {}
+        if pids:
+            from newton.actuators import DrivePID
+
+            group = native.actuators['native_pid']
+            drives = group if isinstance(group, tuple) else (group,)
+            if not drives or any(not isinstance(getattr(actuator, 'drive', None), DrivePID) for actuator in drives):
+                raise ValueError(f"{world.backend_name}: PID group did not bind a native DrivePID")
+        self.servo = drive_plan(ir, overrides, skip=tendons.keys() | pids.keys())
         self._tendon_commands = ()
         if tendons:
             from ._refusals import refuse
@@ -140,12 +148,12 @@ class Binding:
             self._tendon_ids = world._ids_tensor(tuple(names.index(labels[a.tendon]) for a in tendons.values()))
         self.drive_damped = physx_drive_damping(ir, self.servo, overrides) if not world.uses_newton else set()
         self.explicit = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
-                              for i, a in enumerate(ir.actuators) if i not in tendons and a.joint not in self.servo)
+                              for i, a in enumerate(ir.actuators) if i not in tendons and i not in pids and a.joint not in self.servo)
         self.servos = tuple((i, a, self.joints[a.joint][0], self.joint_specs[a.joint])
-                           for i, a in enumerate(ir.actuators) if i not in tendons and a.joint in self.servo)
+                           for i, a in enumerate(ir.actuators) if i not in tendons and (i in pids or a.joint in self.servo))
         self._servo_groups = {}
         for kind in ("position", "velocity"):
-            batch = tuple((i, a, dof, j) for i, a, dof, j in self.servos if a.kind == kind)
+            batch = tuple((i, a, dof, j) for i, a, dof, j in self.servos if a.command_kind == kind)
             if batch:
                 self._servo_groups[kind] = batch, world._ids_tensor(tuple(dof for _, _, dof, _ in batch))
         if not world.uses_newton:
