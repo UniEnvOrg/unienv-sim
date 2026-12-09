@@ -11187,6 +11187,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_floating_6dof.py::test_floating_franka_hand</code></td>
 </tr>
 <tr>
+<td><code>asset_parity.cooked_collision_readback</code></td>
+<td><strong>refused</strong>: Report only these two loaded checks as incomplete. Keep live link poses, mass and drive observations; never substitute authored USD or current contacts for the cooked hulls and eligible pair table.</td>
+<td>The OvPhysX 0.6.4 Python TensorType and PhysX API expose per-shape contact offsets and material, ray/scene queries, and contacts at a given step. They do not expose the native cooked rigid hull vertex/topology data or the complete eligible collider pair table. The four standard loaded nightly inputs report both exact checks unavailable after a successful native build.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>The public OvPhysX API exposes cooked rigid geometry or compiled pair eligibility readback.</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>runtime.ovrtx_schema_order</code></td>
 <td><strong>mapped</strong>: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.</td>
 <td>The Lab 3.0.0 renderer concept and release notes specify a Kit-less renderer. The installed OvrtxLauncher registers SDK paths, but the installed OvPhysxManager may first populate a separate OVStage USD registry. The OVRTX projection probe gave background at the expected box pixel before registration and passes with the published OpenCV pinhole schema registered first.</td>

@@ -12,6 +12,14 @@
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: OvPhysX accepts truly massless articulation frames without synthesizing mass or inertia.
   probe: test_floating_6dof.py::test_floating_franka_hand
+- feature: asset_parity.cooked_collision_readback
+  rung: refused
+  coverage_checks: [collision_geometry, collision_filter]
+  fallback: Report only these two loaded checks as incomplete. Keep live link poses, mass and drive observations; never substitute authored USD or current contacts for the cooked hulls and eligible pair table.
+  reason: The OvPhysX 0.6.4 Python TensorType and PhysX API expose per-shape contact offsets and material, ray/scene queries, and contacts at a given step. They do not expose the native cooked rigid hull vertex/topology data or the complete eligible collider pair table. The four standard loaded nightly inputs report both exact checks unavailable after a successful native build.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: The public OvPhysX API exposes cooked rigid geometry or compiled pair eligibility readback.
+  probe: null
 - feature: runtime.ovrtx_schema_order
   rung: mapped
   fallback: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.
