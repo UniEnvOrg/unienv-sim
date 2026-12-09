@@ -195,7 +195,7 @@ def _floor_contacts(ir, poses, points):
     return np.concatenate([*poly.values(), *(_primitive_contacts(shape, pose) for shape, pose in curated)]), True
 
 
-def _stable(ir, poses, points):
+def _stable(ir, poses, points, *, exact, floor, curved):
     """Test the authored resting surface; lowest COM is diagnostic only."""
     try:
         hull = ConvexHull(points)
@@ -207,8 +207,6 @@ def _stable(ir, poses, points):
     # mesh precision (10 nm), not a projected near-floor contact band.
     epsilon = max(1e-8, 32 * np.finfo(float).eps * float(np.abs(points).max()))
     margin = min(HEIGHT, length * .01)
-    exact, curved = _floor_contacts(ir, poses, points)
-    floor = float(exact[:, 2].min())
     support = exact[exact[:, 2] <= floor + epsilon, :2]
     try:
         polygon = ConvexHull(support).equations
@@ -217,7 +215,7 @@ def _stable(ir, poses, points):
         clearance = None  # point or line contact cannot support a static rest with margin
     stable = clearance is not None and clearance > margin and center[2] > floor
     evidence = {"center_source": center_source, "support_margin_m": round(margin, 8),
-                "contact_points": len(np.unique(support, axis=0)),
+                "contact_points": len(np.unique(support, axis=0)), "bottom_z_m": round(floor, 8),
                 "support_clearance_m": round(clearance, 8) if clearance is not None else None,
                 "support_band_m": round(epsilon, 8), "com_m": _vector(center)}
 
@@ -536,10 +534,12 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
                 points = np.concatenate(list(collision.values()))
                 minimum, maximum = points.min(0), points.max(0)
                 center = (minimum + maximum) / 2
-                checks["origin"] = result(abs(minimum[2]) <= HEIGHT and np.all(np.abs(center[:2]) <= .05 * (maximum - minimum)[:2]),
+                exact, curved = _floor_contacts(ir, poses, points)
+                floor = float(exact[:, 2].min())
+                checks["origin"] = result(abs(floor) <= HEIGHT and np.all(np.abs(center[:2]) <= .05 * (maximum - minimum)[:2]),
                                           "Collision bounds rest at z=0 ±1 mm and are XY-centred within 5% of full extents",
-                                          bottom_z_m=round(minimum[2], 8), center_xy_m=_vector(center[:2]))
-                checks["up"], up = _stable(ir, poses, points)
+                                          bottom_z_m=round(floor, 8), center_xy_m=_vector(center[:2]))
+                checks["up"], up = _stable(ir, poses, points, exact=exact, floor=floor, curved=curved)
             else:
                 for key in ("origin", "up"):
                     checks[key] = row("inconclusive", "No finite collision geometry")

@@ -251,3 +251,18 @@ def test_asymmetric_palm_bounds_are_measured_in_mount_coordinates(angle):
     finding = frame.inspect(a, "eef", declaration)["checks"]["open"]
     assert finding["status"] == "passed" and finding["palm_to_thumb_m"] == [-.01, -.004, 0.]
     assert frame.inspect(a, "eef", {**declaration, "open": "+y"})["checks"]["open"]["status"] == "failed"
+
+
+def test_object_origin_uses_same_analytic_floor_as_primitive_support():
+    from scipy.spatial.transform import Rotation
+    from unienv_sim.assets.ir import Sphere
+
+    feet = tuple(CollisionGeom(f"foot_{i}", Sphere(.25), Pose((x, y, .248), tuple(
+        Rotation.from_euler("xyz", (2., angle, 0.), degrees=True).as_quat(scalar_first=True))))
+        for i, (x, y, angle) in enumerate(((-.25, -.2, 6.), (.25, -.2, 8.), (0., .2, 12.))))
+    a = Asset(AssetIR("three_foot", "base", (Link("base", Inertial(1., (0., 0., .248)), collisions=feet),)))
+    evidence = frame.inspect(a, "object", {"up": "+z", "front": "+x", "origin": "base"})
+    checks = evidence["checks"]
+    assert evidence["outcome"] == "failed"
+    assert checks["up"]["status"] == "passed" and checks["origin"]["status"] == "failed"
+    assert checks["up"]["bottom_z_m"] == checks["origin"]["bottom_z_m"] == -.002
