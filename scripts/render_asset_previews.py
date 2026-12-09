@@ -1260,10 +1260,17 @@ def _record_bytes(entry, route) -> bytes:
 #: One-time corrections to published render folders, each approved individually; not a rule. Each entry names one
 #: class folder of one published version, the render key it wrongly shows and the published one that replaces it.
 CORRECTIONS = {
-    ("objects/gso/2_of_jenga_classic_game", "0.1.0", key): (
-        "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
-        "d92709a44c5f88127c1c71600fc082fc000fb31638839f4043045acac4391b5e",
-        "media were rendered from a pre-publish staging that doesn't match the published digest (approved 2026-12-08)")
+    (pid, version, key): (old, new, reason)
+    for pid, version, old, new, reason in (
+        ("objects/gso/2_of_jenga_classic_game", "0.1.0",
+         "4cc221ee5b48920aa01debd132b6d47bfd7e6d67e5f612c2040969443b707c2c",
+         "d92709a44c5f88127c1c71600fc082fc000fb31638839f4043045acac4391b5e",
+         "media were rendered from a pre-publish staging that doesn't match the published digest (approved 2026-12-08)"),
+        ("robots/parts/eefs/dex3", "0.1.0",
+         "20598b7e90341d495b41eaf976ed8a2ede79546bdc962b9ad70309f76d745cc6",
+         "c321b73b16c4414dd26f28fd75a1593ed97bee470f9d35018821c5ab38624b6e",
+         "media were rendered from a pre-publish E3 staging that doesn't match the published digest (approved 2026-12-08)"),
+    )
     for key in ("frame", "raster-no-pbr", "raster-pbr", "ray-traced-pbr")
 }
 
