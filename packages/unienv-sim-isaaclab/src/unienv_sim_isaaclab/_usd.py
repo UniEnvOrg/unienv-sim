@@ -4,7 +4,7 @@ from itertools import combinations
 import math
 
 import numpy as np
-from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
+from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 
 from unienv_sim import Pose
 from unienv_sim.assets.handles import AdapterAssetHandle
@@ -204,7 +204,7 @@ def _newton_equality_parameters(prim, schema, constraint):
         return
     prim.AddAppliedSchema(schema)
     for key in ("solref", "solimp"):
-        prim.CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.DoubleArray, custom=False).Set(getattr(params, key))
+        prim.CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.DoubleArray, custom=False).Set(Vt.DoubleArray(getattr(params, key)))
 
 
 def _couplings(ir, prims, consumer, *, newton):
