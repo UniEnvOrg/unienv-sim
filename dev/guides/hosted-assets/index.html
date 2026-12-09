@@ -1502,6 +1502,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1518,6 +1536,36 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mechanical-mount-landmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mechanical mount landmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -9023,6 +9071,25 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#mechanical-mount-landmarks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Mechanical mount landmarks
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -9089,6 +9156,16 @@ with <code>UNIENV_SIM_CACHE_MAX_AGE_DAYS</code> (nonpositive disables it). <code
 least recently used entries to its size budget. Don't run <code>prune</code> against files
 needed by a live hosted session that may reopen them later. Native simulators
 own their own preprocessing caches and the core does not evict them.</p>
+<h3 id="mechanical-mount-landmarks">Mechanical mount landmarks<a class="headerlink" href="#mechanical-mount-landmarks" title="Permanent link">&para;</a></h3>
+<p>An end-effector package can set <code>[frame] mount_face = "mount_face"</code> and define
+that landmark in <code>[interface].frames</code> on the link with the mounting surface.
+Place the landmark at the mating centre with local +Z pointing into the tool.
+This does not replace the <code>mount</code> attachment frame or change approach, opening
+or TCP conventions. For a composition, <code>[frame] mount_face = "g_mount_face"</code>
+and <code>mount_to = "flange"</code> (or the adapter's prefixed child frame) tell G13 to
+compare the assembled datums at home. The centres must agree within 1 mm and
+normals within 1°; clocking, fasteners, surface fit and collision clearance
+require separate review.</p>
 
 
 
