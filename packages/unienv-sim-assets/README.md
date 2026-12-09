@@ -125,13 +125,14 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   ID with a variant label, parameters object, and nonempty evidence object. Verify
   skips only that backend for the matching package and binds the raw row into
   the envelope; publish validates it independently. `gave_up` is not a pass.
+  A matrix with any `gave_up` row neither consumes nor seeds reuse receipts.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
   each envelope has its own digest-bound report. To consider prior stock
   receipts, use `verify --backends all --reuse-from <prior-stage>` (repeatable).
   The verifier chooses fresh or reused evidence **per backend**. Both source
   and current code must be on the first-parent history of `origin/main`; the
   current checkout must be clean. Package and exact part digests, authored
-  spec/lock, effective sample/seed/tolerance/device settings, worker, CLI
+  spec/lock, effective sample/seed/tolerance/thread settings, worker, CLI
   dispatcher and owned-host environments, and the G7 spec and harness must
   agree. Stock processes fingerprint their loaded repo Python
   module files and all tracked non-Python files under the corresponding
@@ -142,18 +143,17 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   fingerprint includes installed versions and wheel RECORD digests. It assumes
   RECORD-owned installs are immutable (reinstall, don't patch site-packages
   in place). Source-checkout dependencies without RECORDs are hashed directly,
-  including package data. Linux mapped native objects not covered by RECORD
-  are byte-hashed; GPU cells bind physical device identities and driver.
-  Loader injection such as `LD_PRELOAD` or `LD_AUDIT` disables reuse.
+  including package data. Reuse assumes simulators produce equivalent
+  results on supported devices. Changing the compute device, GPU model, or
+  driver alone does not invalidate a receipt.
 
-  Stock release CLI subprocesses use a private `PYTHONPYCACHEPREFIX` for each
-  invocation, shared with owned workers and hosts and removed on exit. This
-  avoids reusing stale timestamp bytecode from repo/site `__pycache__`.
-  Python API users who require reuse should likewise launch their release
-  code with `PYTHONPYCACHEPREFIX` and `UNIENV_SIM_G7_PYCACHE` set to the same
-  fresh temporary directory before importing UniEnv, then remove it on exit.
-  Owned audit subprocesses still use a private cache when the caller was
-  started without one.
+  Reuse is supported through the stock release CLI and its standard launch
+  environments. It guards against accidentally stale evidence, not deliberately
+  altered environments, e.g. shadowed installed modules or injected native
+  libraries. Use a fresh verify in a clean environment when those assumptions
+  do not hold. The CLI starts verify and publish with a fresh private
+  `PYTHONPYCACHEPREFIX` per invocation, shared with owned workers and hosts
+  and removed on exit; repo and site `__pycache__` are never read.
 
   Original raw cell receipts are stored by SHA-256 under `reports/g7/`.
   Keep the prior envelopes intact; the verifier copies the exact reused

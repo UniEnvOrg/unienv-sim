@@ -416,8 +416,9 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             package = _g7_reuse.package_inputs(copy, sidecar)
                             cached = {} if dispositions else _g7_reuse.candidates(reuse_from, package, backends, checkout, runtime)
                             _g7_reuse.clear_outputs(envelope)
+                            without_capture = {k: v for k, v in launch.items() if k != "capture"}
                             try:
-                                run(scratch, portable, **{k: v for k, v in launch.items() if k != "capture"})
+                                run(scratch, portable, **without_capture)
                             except Exception as exc:
                                 gates["G6"]["portable_detail"] = checks.scrub(str(exc), str(scratch))
 
@@ -425,39 +426,37 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 if not backends:
                                     return [], {}
                                 environments = tuple(rule for rule in host_env if rule.split('=', 1)[0] in backends)
-                                payload = run(scratch, loaded, backends=backends, host_env=environments,
-                                              **({k: v for k, v in launch.items() if k != "capture"} if dispositions else launch))
-                                observed = {}
-                                for raw in payload['reports']:
-                                    observed[raw['backend']] = raw.pop('_g7_inputs', None)
+                                options = without_capture if dispositions else launch
+                                payload = run(scratch, loaded, backends=backends, host_env=environments, **options)
+                                observed = {raw['backend']: raw.pop('_g7_inputs', None) for raw in payload['reports']}
                                 return payload['reports'], observed
 
-                            def matrix(measured):
+                            def matrix():
+                                raw = [*measured, *dispositions.values(), *(body['row'] for _, body, _ in cached.values())]
                                 rank = {backend: i for i, backend in enumerate(backends)}
-                                return {'schema': 1, 'reports': sorted(measured, key=lambda r: rank.get(r['backend'], len(rank))),
-                                        'failed': sum(r['status'] == 'failed' for r in measured),
-                                        'incomplete': sum(r['status'] == 'incomplete' for r in measured),
+                                return {'schema': 1, 'reports': sorted(raw, key=lambda r: rank.get(r['backend'], len(rank))),
+                                        'failed': sum(r['status'] == 'failed' for r in raw),
+                                        'incomplete': sum(r['status'] == 'incomplete' for r in raw),
                                         'failure_causes': dict(Counter(item.get('cause', 'unexplained')
-                                                                      for row in measured for item in row['items']
+                                                                      for row in raw for item in row.get('items', ())
                                                                       if item['status'] == 'failed'))}
 
                             measured, observed = fresh(tuple(b for b in backends if b not in cached and b not in dispositions))
-                            payload = matrix(measured + list(dispositions.values()) + [body['row'] for _, body, _ in cached.values()])
-                            rows, errors = evaluate(payload)
-                            # Always apply today's normalization; if it changes
-                            # a reused verdict, measure that backend instead.
-                            stale = tuple(b for b in cached if rows.get(b) != cached[b][1]['verdict']
-                                          or any(row['status'] == 'gave_up' for row in rows.values()))
-                            while stale:
+                            while True:
+                                payload = matrix()
+                                rows, errors = evaluate(payload)
+                                # A changed verdict needs a new measurement. A
+                                # disposition returned by a runner also disables
+                                # reuse for the entire matrix, just like the CLI.
+                                given_up = any(row['status'] == 'gave_up' for row in rows.values())
+                                stale = tuple(b for b in cached if given_up or rows.get(b) != cached[b][1]['verdict'])
+                                if not stale:
+                                    break
                                 rerun, extra = fresh(stale)
                                 for b in stale:
                                     del cached[b]
                                 measured.extend(rerun)
                                 observed.update(extra)
-                                payload = matrix(measured + [body['row'] for _, body, _ in cached.values()])
-                                rows, errors = evaluate(payload)
-                                stale = tuple(b for b in cached if rows.get(b) != cached[b][1]['verdict']
-                                              or any(row['status'] == 'gave_up' for row in rows.values()))
                             write(loaded, payload)
                             if errors:
                                 raise ValueError("; ".join(errors))

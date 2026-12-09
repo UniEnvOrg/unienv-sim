@@ -162,7 +162,7 @@ def _run(args):
                 from ._g7_inputs import CHECKOUT, parameters, snapshot
 
                 controller = snapshot('controller')
-                effective = parameters(args, backend) if os.environ.get(CHECKOUT) and controller is not None else None
+                effective = parameters(args) if os.environ.get(CHECKOUT) and controller is not None else None
                 if backend in host_pythons:
                     config['host_python'] = host_pythons[backend]
                 for path in paths:

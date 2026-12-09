@@ -1849,7 +1849,7 @@ def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutati
 
 @pytest.mark.parametrize('change', ('unloaded_python', 'loaded_python', 'host_python', 'data', 'new_data',
                                     'environment', 'host_environment', 'missing_host', 'origin', 'old_schema',
-                                    'receipt', 'claim', 'harness', 'controller_default', 'preload'))
+                                    'receipt', 'claim', 'harness', 'controller_default', 'thread_mode', 'device', 'disposition', 'runner_disposition'))
 def test_g7_backend_receipts(project, monkeypatch, change):
     """Stock verify accepts only exact observed inputs, and publish reopens the receipt."""
     p = project
@@ -1881,19 +1881,18 @@ def test_g7_backend_receipts(project, monkeypatch, change):
         git('update-ref', 'refs/remotes/origin/main', sha)
         return sha
 
+    monkeypatch.setenv('CUDA_VISIBLE_DEVICES', '0')
+    monkeypatch.setenv('OMP_NUM_THREADS', '1')
     previous_sha = commit('previous main')
     monkeypatch.setattr(_g7_reuse, 'checkout', lambda: _g7_reuse.Checkout(root))
     worker_env = dict.fromkeys(parity.BACKENDS, 'worker-v1')
     host_version = 'host-v1'
 
     def probe(self, b, observed):
-        from unienv_sim.assets._g7_inputs import injectable
-
-        if injectable(self.env):
-            return _g7_reuse.Runtime._plan(self, b)  # Actual stock launcher must refuse the injection.
+        dispatch = self._plan(b)[-1]
         if b == 'isaaclab' and 'host' not in observed:
             raise ValueError('Missing hosted observation')
-        return {'worker': {'environment': worker_env[b], 'import_path': 'fixture'}, 'dispatch': 'fixture',
+        return {'worker': {'environment': worker_env[b], 'import_path': 'fixture'}, 'dispatch': dispatch,
                 **({'host': {'environment': host_version, 'import_path': 'fixture'}} if b == 'isaaclab' else {})}
 
     calls = []
@@ -1903,7 +1902,7 @@ def test_g7_backend_receipts(project, monkeypatch, change):
         for row in data['reports']:
             b = row['backend']
             def inputs(version, modules):
-                return {'environment': version, 'import_path': 'fixture', 'external': {}, 'package_dirs': [], 'native': [],
+                return {'environment': version, 'import_path': 'fixture', 'external': {}, 'package_dirs': [],
                         'modules': {path: sha256((root / path).read_bytes()).hexdigest() for path in modules}}
             observed = {'worker': inputs(worker_env[b], [common] + ([mj] if b == 'mujoco' else [])),
                         'controller': inputs(worker_env[b], [commands])}
@@ -1938,14 +1937,34 @@ def test_g7_backend_receipts(project, monkeypatch, change):
         write(old / REPORT, {**previous, 'schema': VERIFY_REPORT_SCHEMA - 1})
     elif change == 'harness':
         monkeypatch.setattr(_g7_reuse, 'HARNESS', 19)
-    elif change == 'preload':
-        monkeypatch.setenv('LD_PRELOAD', str(root / 'injected-mj-step.so'))
+    elif change == 'thread_mode':
+        monkeypatch.setenv('OMP_NUM_THREADS', '7')
+    elif change == 'device':
+        monkeypatch.setenv('CUDA_VISIBLE_DEVICES', '4')
+    elif change == 'runner_disposition':
+        worker_env['mjx'] = 'worker-v2'
+        p.rows = [_disposition(new) if row['backend'] == 'mjx' else row for row in p.rows]
     calls.clear()
+    if change in ('disposition', 'runner_disposition'):
+        admin = _disposition(new)
+        admin.pop('items')  # An administrative row need not specify empty checks.
+        options = {'disposition_rows': [admin]} if change == 'disposition' else {}
+        verified, = p.verify(current, reuse_from=(old,), **options)
+        measured = set(parity.BACKENDS) - {'mjx'}
+        expected = measured if options else set(parity.BACKENDS)
+        assert set(calls) == expected and len(calls) == len(expected)
+        assert verified['ok'] and verified['parity']['mjx']['status'] == 'gave_up'
+        assert LOADED_REPORT in verified['inputs']
+        assert 'g7_cells' not in verified and not (new / 'reports/g7').exists()
+        plan = p.publish(current, dry_run=True)
+        assert plan['g7_cells'][ID]['mjx'] == {'mode': 'disposition'}
+        assert all('reused_from' not in row for row in verified['parity'].values())
+        return
     verified, = p.verify(current, reuse_from=(p.base / 'missing', old))
     assert verified['ok'] and verified['g7_sha'] == current_sha
     changed = {'mujoco'} if change in ('loaded_python', 'data', 'new_data', 'environment') else (
         {'isaaclab'} if change in ('host_python', 'host_environment', 'missing_host') else (
-        set(parity.BACKENDS) if change in ('origin', 'old_schema', 'harness', 'controller_default', 'preload') else set()))
+        set(parity.BACKENDS) if change in ('origin', 'old_schema', 'harness', 'controller_default', 'thread_mode') else set()))
     assert calls == [b for b in parity.BACKENDS if b in changed]
     for backend, cell in verified['g7_cells'].items():
         if backend in changed:
@@ -1955,10 +1974,8 @@ def test_g7_backend_receipts(project, monkeypatch, change):
             assert verified['parity'][backend]['reused_from']['source_sha'] == previous_sha
     plan = p.publish(current, dry_run=True)
     assert {b for b, cell in plan['g7_cells'][ID].items() if cell['mode'] == 'fresh'} == changed
-    if change in ('receipt', 'claim', 'unloaded_python'):
-        if change == 'unloaded_python':
-            monkeypatch.setenv('LD_PRELOAD', str(root / 'injected-mj-step.so'))
-        elif change == 'receipt':
+    if change in ('receipt', 'claim'):
+        if change == 'receipt':
             digest = verified['g7_cells']['mujoco']['receipt_sha256']
             path = new / 'reports/g7' / f'{digest}.json'
             path.write_bytes(path.read_bytes() + b'\n')
@@ -1975,7 +1992,7 @@ def test_g7_probe_reads_actual_cli_defaults(monkeypatch):
 
     launch = _g7_reuse.Runtime((), None)
     argv = launch._plan('mujoco')[3]
-    before = cli_parameters(argv, 'mujoco')
+    before = cli_parameters(argv)
     assert before['samples'] == 4 and before['seed'] == 0 and before['tolerances']['position_m'] == 1e-5
     install_parser = commands.install_parser
 
@@ -1985,8 +2002,20 @@ def test_g7_probe_reads_actual_cli_defaults(monkeypatch):
         action.choices['parity'].set_defaults(samples=1)
 
     monkeypatch.setattr(commands, 'install_parser', install)
-    after = cli_parameters(argv, 'mujoco')
+    after = cli_parameters(argv)
     assert after == {**before, 'samples': 1}
+
+
+def test_g7_fingerprint_ignores_supervised_device_selection():
+    from unienv_sim.assets._g7_inputs import cli_parameters
+
+    def plan(device, ordinal):
+        cell = parity.Cell(sys.executable, device, env=(('CUDA_VISIBLE_DEVICES', ordinal), ('EGL_DEVICE_ID', ordinal)))
+        supervisor = parity.SupervisedRunner({'mujoco': cell}, observe=lambda *_: None)._snapshot()
+        _, _, _, argv, launch = _g7_reuse.Runtime((), supervisor)._plan('mujoco')
+        return cli_parameters(argv), launch
+
+    assert plan('cpu', '') == plan('cuda:0', '2')
 
 
 def test_g7_private_python_uses_source_despite_timestamp_valid_bytecode(tmp_path):
@@ -2010,6 +2039,44 @@ def test_g7_private_python_uses_source_despite_timestamp_valid_bytecode(tmp_path
         assert subprocess.check_output(command, env=child, cwd=tmp_path).strip() == b'1'
         assert list(prefix.rglob('measured*.pyc'))
     assert not prefix.exists()
+
+
+def test_g7_release_cli_replaces_inherited_private_cache(tmp_path, monkeypatch):
+    from unienv_sim.assets import _g7_inputs
+
+    inherited = tmp_path / 'previous-verify'
+    inherited.mkdir()
+    (inherited / 'sentinel.pyc').touch()
+    monkeypatch.setenv(_g7_inputs.PYCACHE, str(inherited))
+    monkeypatch.setenv('PYTHONPYCACHEPREFIX', str(inherited))
+    monkeypatch.delenv('_UNIENV_SIM_G7_CLI_CHILD', raising=False)
+    monkeypatch.setattr(sys, 'argv', ['unienv-sim-assets', 'verify', str(tmp_path)])
+    monkeypatch.setattr(_g7_inputs, 'isolated_bytecode', lambda: True)
+    prefixes = []
+
+    def child(command, env):
+        assert command[-2:] == sys.argv[1:]
+        prefix = Path(env[_g7_inputs.PYCACHE])
+        assert prefix != inherited and env['PYTHONPYCACHEPREFIX'] == str(prefix)
+        assert not tuple(prefix.iterdir()) and env['_UNIENV_SIM_G7_CLI_CHILD'] == '1'
+        prefixes.append(prefix)
+        return 0
+
+    monkeypatch.setattr(subprocess, 'call', child)
+    assert main() == 0
+    assert len(prefixes) == 1 and not prefixes[0].exists()
+
+
+def test_g7_probe_resolves_nested_source_namespace_without_importing(tmp_path, monkeypatch):
+    from unienv_sim.assets._g7_inputs import _find
+
+    source = tmp_path / 'g7_source' / 'backends' / '_implementations' / 'backend.py'
+    source.parent.mkdir(parents=True)
+    (tmp_path / 'g7_source' / '__init__.py').write_text('raise RuntimeError("must not import fixtures")\n')
+    source.touch()
+    monkeypatch.syspath_prepend(str(tmp_path))
+    assert _find('g7_source.backends._implementations.backend') == str(source)
+    assert 'g7_source' not in sys.modules
 
 
 @pytest.mark.parametrize("hosted", (False, True))

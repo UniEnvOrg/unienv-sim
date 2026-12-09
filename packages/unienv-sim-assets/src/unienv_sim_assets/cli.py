@@ -77,15 +77,15 @@ def main(argv=None, *, supervisor=None):
 
         from unienv_sim.assets._g7_inputs import isolated_bytecode
 
-        if not isolated_bytecode():
+        if not os.environ.get('_UNIENV_SIM_G7_CLI_CHILD'):
             import subprocess
 
-            if os.environ.get('_UNIENV_SIM_G7_CLI_CHILD'):
-                print('unienv-sim-assets: could not isolate Python bytecode', file=sys.stderr)
-                return 1
             with parity.private_python(os.environ) as env:
                 return subprocess.call([sys.executable, '-m', 'unienv_sim_assets.cli', *sys.argv[1:]],
                                        env={**env, '_UNIENV_SIM_G7_CLI_CHILD': '1'})
+        if not isolated_bytecode():
+            print('unienv-sim-assets: could not isolate Python bytecode', file=sys.stderr)
+            return 1
     args = _parser().parse_args(argv)
     try:
         if args.command == "licenses":

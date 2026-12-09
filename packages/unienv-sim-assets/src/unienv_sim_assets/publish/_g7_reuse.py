@@ -16,7 +16,7 @@ from .pack import record
 
 # Bump for G7 contract changes not reflected in the observed source bytes.
 SPEC = 1
-HARNESS = 2
+HARNESS = 3
 _HEX = re.compile(r"[0-9a-f]{64}")
 _POLICY = ("_g7_reuse.py", "verify.py", "parity.py", "checks.py", "common.py")
 _POLICY_ROOT = Path(__file__).resolve().parent
@@ -158,20 +158,14 @@ class Runtime:
         self.files = FileDigests()
         self.probe_env = None
         self._probed = {}
-        self._gpus = {}
 
     def _environment(self, interpreter, env, argv, backend, external):
         from unienv_sim.assets import _g7_inputs
         from contextlib import nullcontext
         from .parity import private_python
 
-        key = interpreter, tuple(sorted(env.items())), tuple(argv), backend if argv else None
-        if key in self._probed:
-            previous = self._probed[key]
-            if set(external) <= previous['external'].keys():
-                return {**previous, 'external': {name: previous['external'][name] for name in external}}
-        else:
-            previous = None
+        key = interpreter, tuple(sorted(env.items())), tuple(argv)
+        previous = self._probed.get(key)
         if previous is None or not set(external) <= previous['external'].keys():
             import json
 
@@ -183,35 +177,22 @@ class Runtime:
             else:
                 context = private_python(env, use_current=True)
             with context as isolated:
-                raw = subprocess.check_output([interpreter, '-c',
+                request = [str(self.root), argv, sorted(set(external) |
+                           (previous['external'].keys() if previous else set()))]
+                proc = subprocess.run([interpreter, '-c',
                     f'from {_g7_inputs.__name__} import probe; import json, sys; '
-                    'print(json.dumps(probe(*json.loads(sys.argv[1]))))',
-                    json.dumps([str(self.root), argv, backend, sorted(set(external) | (previous['external'].keys() if previous else set()))])],
-                    cwd=self.cwd, env=isolated, stderr=subprocess.PIPE, timeout=90)
-            self._probed[key] = store.parse_json(raw)
+                    'print(json.dumps(probe(*json.load(sys.stdin))))'],
+                    input=json.dumps(request).encode(), cwd=self.cwd, env=isolated, capture_output=True, timeout=90)
+            if proc.returncode:
+                error = proc.stderr.decode(errors='replace').splitlines()
+                raise ValueError(f'G7 environment reprobe failed: {error[-1][:400] if error else proc.returncode}')
+            self._probed[key] = store.parse_json(proc.stdout)
             print(f'G7 input reprobe {backend}: {monotonic() - start:.3f}s', flush=True)
         result = self._probed[key]
         return {**result, 'external': {name: result['external'][name] for name in external}}
 
-    def _devices(self, effective, env, backend):
-        # With no visible GPU, the cell cannot have a CUDA device input. On
-        # GPU lanes conservatively bind every physical device visible to the
-        # machine (Kit graphics can ignore CUDA_VISIBLE_DEVICES), order/UUID,
-        # and the driver. The effective device/env are bound separately.
-        if (env.get('CUDA_VISIBLE_DEVICES') in ('', '-1')
-                and (str(effective['device']).startswith('cpu') or backend == 'mujoco' and effective['device'] is None)):
-            return None
-        if 'all' not in self._gpus:
-            raw = subprocess.check_output(['nvidia-smi', '--query-gpu=index,uuid,name,driver_version,pci.bus_id',
-                                           '--format=csv,noheader'], env=env, cwd=self.cwd, timeout=15)
-            rows = [line.split(', ') for line in raw.decode().splitlines()]
-            if not rows or any(len(row) != 5 or not row[1].startswith('GPU-') for row in rows):
-                raise ValueError('Cannot identify the accelerator and driver')
-            self._gpus['all'] = _digest(rows)
-        return self._gpus['all']
-
     def _plan(self, backend):
-        from unienv_sim.assets._g7_inputs import PYCACHE, injectable
+        from unienv_sim.assets._g7_inputs import PYCACHE
         from unienv_sim.remote.launch import _env_interpreter
         from .parity import _command
 
@@ -219,20 +200,22 @@ class Runtime:
         worker, patch = (cell.interpreter, dict(cell.env)) if cell else (sys.executable, {})
         host = cell.host_python if cell else (_env_interpreter(self.host_env[backend]) if backend in self.host_env else None)
         env = {**self.env, **patch}
-        if injectable(env):
-            raise ValueError('Native loader injection is not attestable')
+        if env.get('LD_PRELOAD'):
+            raise ValueError('G7 reuse does not support LD_PRELOAD')
         # Keep the externally visible metadata path-free. User-owned arbitrary
         # env values (including secrets) aren't needed in the public claim.
         prefixes = ('CUDA_', 'NVIDIA_', 'JAX_', 'XLA_', 'WARP_', 'GENESIS_', 'ISAAC_', 'ISAACLAB_',
                     'OVPHYSX_', 'NEWTON_', 'MUJOCO_', 'UNIENV_SIM_', 'OMNI_KIT_', 'OMP_', 'MKL_',
-                    'OPENBLAS_', 'BLIS_', 'VECLIB_', 'NUMEXPR_', 'TBB_', 'GOMP_', 'KMP_', 'LD_',
-                    'DYLD_', 'PYTHON', 'PXR_', 'EGL_', 'VK_')
+                    'OPENBLAS_', 'BLIS_', 'VECLIB_', 'NUMEXPR_', 'TBB_', 'GOMP_', 'KMP_',
+                    'PYTHON', 'PXR_', 'EGL_', 'VK_')
         skip = {PYCACHE, 'PYTHONPYCACHEPREFIX', 'PYTHONDONTWRITEBYTECODE', 'UNIENV_SIM_G7_CHECKOUT',
-                'UNIENV_SIM_KIT_AUDIT_ROOT'}
+                'UNIENV_SIM_KIT_AUDIT_ROOT', 'CUDA_VISIBLE_DEVICES', 'CUDA_DEVICE_ORDER', 'NVIDIA_VISIBLE_DEVICES',
+                'EGL_DEVICE_ID', 'MUJOCO_EGL_DEVICE_ID', 'JAX_PLATFORMS', 'JAX_PLATFORM_NAME'}
         relevant = {key: value.replace(str(self.root), '<checkout>') for key, value in env.items()
                     if key not in skip and (key == 'PATH' or key.startswith(prefixes))}
         cell_spec = asdict(cell) if cell else None
         if cell_spec:
+            cell_spec.pop('device')
             cell_spec['env'] = sorted((key, value.replace(str(self.root), '<checkout>'))
                                       for key, value in patch.items() if key not in skip)
         cfg = self.cwd / 'unienv_sim.toml'
@@ -259,8 +242,7 @@ class Runtime:
             if role == 'controller' and packet['parameters'] != inputs['parameters']:
                 raise ValueError('Effective G7 run parameters changed')
             signature[role] = inputs
-        effective = signature['controller']['parameters']
-        return {'dispatch': dispatch, 'devices': self._devices(effective, env, backend), 'processes': signature}
+        return {'dispatch': dispatch, 'processes': signature}
 
 
 def _binding(checkout, runtime, backend, observed):
@@ -276,7 +258,7 @@ def _binding(checkout, runtime, backend, observed):
                 if module_digests.setdefault(path, digest) != digest:
                     return None
             external[role] = runtime.files.inputs(actual)
-        print(f'G7 native and external input hashing {backend}: {monotonic() - start:.3f}s', flush=True)
+        print(f'G7 source dependency hashing {backend}: {monotonic() - start:.3f}s', flush=True)
         modules = sorted(module_digests)
         files = {path: checkout.live_hash(path) for path in sorted(checkout.files(modules, backend))}
         if any(files.get(path) != digest for path, digest in module_digests.items()) or not checkout.matches(
@@ -390,7 +372,8 @@ def validate_publish(envelope, report, sidecar, checkout, runtime):
     if not reused and not cells:
         return
     try:
-        if (LOADED_REPORT in report.get('inputs', {}) or any(row['status'] == 'gave_up' for row in sidecar['parity'].values())):
+        if (LOADED_REPORT in report.get('inputs', {})
+                or any(row['status'] == 'gave_up' for row in sidecar['parity'].values())):
             raise ValueError('G7 disposition matrices cannot contain reuse receipts')
         if (set(cells) != set(sidecar['parity']) or any(c['mode'] not in ('fresh', 'reused') for c in cells.values())
                 or set(reused) != {b for b, c in cells.items() if c['mode'] == 'reused'}):
