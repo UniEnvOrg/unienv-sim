@@ -8945,5 +8945,1325 @@
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
       }
     }
+  },
+  "P4_drawer": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "public E2 canonical composition; MuJoCo CPU",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "controller": "World-frame EEFPoseController, solver=portable"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=mujoco",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "Policy completed and the drawer task succeeded; no-op did not.",
+        "runtime": {
+          "mujoco": "4.1.0"
+        },
+        "measured_at_commit": "a0cd35d025ed700b5ddb73c037edef7423e0ec8e",
+        "start_utc": "2026-12-09T10:41:31.287472+00:00",
+        "elapsed_s": 11.446,
+        "exit_code": 0,
+        "timeout_s": 210.0,
+        "stop": null,
+        "gpu_index": null,
+        "gpu_preflight_free_mib": null,
+        "max_sampled_rss_bytes": 1736974336,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "3c6fae5f14c6b80f277ddec56e3da281ef83e158769fdd007cd1f3acbcec84f5",
+        "audit": "unienv-sim-audits/p4-traces/a0cd35d0/portable-drawer/mujoco/drawer/",
+        "policy_status": {
+          "phase": [
+            7
+          ],
+          "success": [
+            true
+          ],
+          "failure": [
+            false
+          ],
+          "timeout": [
+            false
+          ],
+          "retry": [
+            0
+          ],
+          "candidate": [
+            0
+          ]
+        },
+        "task_success": [
+          true
+        ],
+        "no_op_hold_ticks": 20,
+        "drawer_steps": 200,
+        "drawer_open_fraction": [
+          0.4287988543510437
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "public E2 canonical composition; MJWarp CUDA",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": {
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "controller": "World-frame EEFPoseController, solver=portable"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=mjwarp",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "Policy completed and the drawer task succeeded; no-op did not.",
+        "runtime": {
+          "mujoco-warp": "4.1.0",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "a0cd35d025ed700b5ddb73c037edef7423e0ec8e",
+        "start_utc": "2026-12-09T11:20:13.327539+00:00",
+        "elapsed_s": 171.942,
+        "exit_code": 0,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96363,
+        "max_sampled_rss_bytes": 4093558784,
+        "max_sampled_vram_bytes": 1497366528,
+        "pytest_outcome": "passed",
+        "jax_platforms": null,
+        "pytest_log_sha256": "c5651e66614d7b53b981ca44f88c836714840c36a3ad044e22a3b165d8a616a3",
+        "audit": "unienv-sim-audits/p4-traces/a0cd35d0/capacity-warp/mjwarp/drawer/",
+        "policy_status": {
+          "phase": [
+            7
+          ],
+          "success": [
+            true
+          ],
+          "failure": [
+            false
+          ],
+          "timeout": [
+            false
+          ],
+          "retry": [
+            0
+          ],
+          "candidate": [
+            0
+          ]
+        },
+        "task_success": [
+          true
+        ],
+        "no_op_hold_ticks": 20,
+        "drawer_steps": 200,
+        "drawer_open_fraction": [
+          0.4288536012172699
+        ]
+      }
+    },
+    "mjx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Public E2 canonical composition; MJX Warp",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": {
+          "naconmax": 192,
+          "njmax": 768,
+          "integrator": "implicitfast",
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "controller": "World-frame EEFPoseController, solver=portable"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=mjx",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "200-tick rollout succeeded with no measured overflow.",
+        "runtime": {
+          "mujoco-mjx": "4.1.0",
+          "jax": "0.12.1",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "a0cd35d025ed700b5ddb73c037edef7423e0ec8e",
+        "start_utc": "2026-12-09T10:44:07.463838+00:00",
+        "elapsed_s": 420.102,
+        "exit_code": 0,
+        "timeout_s": 2300.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 90385,
+        "max_sampled_rss_bytes": 3204161536,
+        "max_sampled_vram_bytes": 1442840576,
+        "pytest_outcome": "passed",
+        "jax_platforms": null,
+        "pytest_log_sha256": "448b0cd924791e6c977195a6378d59059fd56769cefba6335cc97141a8b3fec1",
+        "audit": "unienv-sim-audits/p4-traces/a0cd35d0/capacity-warp/mjx/drawer/",
+        "policy_status": {
+          "phase": [
+            7
+          ],
+          "success": [
+            true
+          ],
+          "failure": [
+            false
+          ],
+          "timeout": [
+            false
+          ],
+          "retry": [
+            0
+          ],
+          "candidate": [
+            0
+          ]
+        },
+        "task_success": [
+          true
+        ],
+        "no_op_hold_ticks": 20,
+        "drawer_steps": 200,
+        "drawer_open_fraction": [
+          0.4288349747657776
+        ]
+      }
+    },
+    "genesis": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Public E2 canonical composition; Genesis CUDA",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Default Genesis contact",
+        "controller": "World-frame EEFPoseController, solver=portable; JAX_PLATFORMS=cpu if PyRoki is installed"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=genesis",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "203-tick rollout passed with the portable IK selector; the policy and the task both passed.",
+        "runtime": {
+          "genesis-world": "1.5.0"
+        },
+        "measured_at_commit": "7c9bd5f9a8a8673951db3351050651ba120458e1",
+        "start_utc": "2026-12-09T10:36:47.312928+00:00",
+        "elapsed_s": 126.81,
+        "exit_code": 0,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 3530764288,
+        "max_sampled_vram_bytes": 781189120,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "75ef98f3612e7053fbd9556a786c78979dae1381570c2fbbddc2317c9957b8e5",
+        "audit": "unienv-sim-audits/p4-traces/7c9bd5f9/portable-ik/genesis/drawer/",
+        "drawer_steps": 203,
+        "drawer_open_fraction": [
+          0.4280332028865814
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Stock world-frame native IK",
+            "variant": "Public E2 canonical composition; Genesis CUDA",
+            "params": {},
+            "result": "Timed out by 315 ticks; unchanged drawer open fraction 0.18.",
+            "evidence": {
+              "runtime": {
+                "genesis-world": "1.5.0"
+              },
+              "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+              "start_utc": "2026-12-09T10:01:07.399774+00:00",
+              "elapsed_s": 144.004,
+              "exit_code": 1,
+              "timeout_s": 480.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 95891,
+              "max_sampled_rss_bytes": 3339522048,
+              "max_sampled_vram_bytes": 2014228480,
+              "pytest_outcome": "failure",
+              "jax_platforms": null,
+              "pytest_log_sha256": "f63de690fd4281351510346d4ed4c17e12c42ceffd25b969a72074eefb6ce5aa",
+              "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/genesis/drawer/",
+              "drawer_steps": 315,
+              "drawer_open_fraction": [
+                0.18000000715255737
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Supplied public E2 Kit stage (hull-based 0.1.0); physics only",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Default Kit contact",
+        "controller": "World-frame EEFPoseController, solver=portable; JAX_PLATFORMS=cpu if PyRoki is installed"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=isaaclab",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "199-tick rollout passed with portable IK; the policy and the task both passed.",
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0"
+        },
+        "measured_at_commit": "7c9bd5f9a8a8673951db3351050651ba120458e1",
+        "start_utc": "2026-12-09T11:24:26.654725+00:00",
+        "elapsed_s": 78.452,
+        "exit_code": 0,
+        "timeout_s": 600.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96277,
+        "max_sampled_rss_bytes": 9309827072,
+        "max_sampled_vram_bytes": 6060802048,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "7ce22b54462a0ce0a6b4e2be98d29200d3aeac1cb0941268f621b4f13775bdb3",
+        "audit": "unienv-sim-audits/p4-traces/7c9bd5f9/portable-ik/isaaclab/drawer/",
+        "drawer_steps": 199,
+        "drawer_open_fraction": [
+          0.4307560324668884
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Stock world-frame native IK",
+            "variant": "Supplied public E2 Kit stage (hull-based 0.1.0)",
+            "params": {},
+            "result": "Timed out by 315 ticks; drawer open fraction unchanged at 0.18.",
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "isaacsim": "6.2.0.0"
+              },
+              "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+              "start_utc": "2026-12-09T10:06:00.051459+00:00",
+              "elapsed_s": 446.822,
+              "exit_code": 1,
+              "timeout_s": 480.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97195,
+              "max_sampled_rss_bytes": 18033184768,
+              "max_sampled_vram_bytes": 5964333056,
+              "pytest_outcome": "failure",
+              "jax_platforms": null,
+              "pytest_log_sha256": "b1d15506a21f963b4247ba9c9297729ceb2ed9102dc2756f891ad86a8cdbf1d1",
+              "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/isaaclab/drawer/",
+              "drawer_steps": 315,
+              "drawer_open_fraction": [
+                0.18000000715255737
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Supplied public E2 Newton stage; physics only",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Default Newton contact",
+        "controller": "World-frame EEFPoseController, solver=portable; JAX_PLATFORMS=cpu if PyRoki is installed"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=isaaclab-newton",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "207-tick rollout passed with portable IK; the policy and the task both passed.",
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "newton": "1.6.1"
+        },
+        "measured_at_commit": "7c9bd5f9a8a8673951db3351050651ba120458e1",
+        "start_utc": "2026-12-09T11:25:45.251933+00:00",
+        "elapsed_s": 62.26,
+        "exit_code": 0,
+        "timeout_s": 600.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96151,
+        "max_sampled_rss_bytes": 2523201536,
+        "max_sampled_vram_bytes": 794820608,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "5d88a8a6ccb11f02bebde82b1a9c04638bb7a91c71b45b833f812b180eabe20f",
+        "audit": "unienv-sim-audits/p4-traces/7c9bd5f9/portable-ik/isaaclab-newton/drawer/",
+        "drawer_steps": 207,
+        "drawer_open_fraction": [
+          0.4415426552295685
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Stock world-frame native IK",
+            "variant": "Supplied public E2 Newton stage; physics only",
+            "params": {},
+            "result": "Timed out by 315 ticks; drawer open fraction unchanged at 0.18.",
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "newton": "1.6.1"
+              },
+              "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+              "start_utc": "2026-12-09T10:17:45.321178+00:00",
+              "elapsed_s": 351.627,
+              "exit_code": 1,
+              "timeout_s": 480.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 92725,
+              "max_sampled_rss_bytes": 3143802880,
+              "max_sampled_vram_bytes": 868220928,
+              "pytest_outcome": "failure",
+              "jax_platforms": null,
+              "pytest_log_sha256": "7de5951de7f2f0b50c42816f15cb2588a764471ca0ca79ee4150df2bbc709ad2",
+              "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/isaaclab-newton/drawer/",
+              "drawer_steps": 315,
+              "drawer_open_fraction": [
+                0.18000000715255737
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Supplied public E2 OvPhysX stage; physics only",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Default OvPhysX contact",
+        "controller": "World-frame EEFPoseController, solver=portable; JAX_PLATFORMS=cpu if PyRoki is installed"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_open_drawer_policy --collection-backend=ovphysx",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/robotiq_2f85@0.1.0": "9589dfccb2558ccaf32da05bf2f44cc7c12e1afb85d147990d2bd951a69467f1",
+            "robots/assembled/fr3__robotiq_2f85@0.1.0": "390086cee9de98d984aceea26fe4065b8148ba89714fb4224799af9e7a7c56b6"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "cabinet": "library/fixtures/drawer/drawer.xml",
+          "cabinet_sha256": "ecfd8804194a0814dcb51bd0ef1e400e89d2a7933c7faac5d786402b154fa10a"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 900,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "199-tick rollout passed with the portable IK selector; the policy and the task both passed.",
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "ovphysx": "0.6.4.72118723"
+        },
+        "measured_at_commit": "7c9bd5f9a8a8673951db3351050651ba120458e1",
+        "start_utc": "2026-12-09T10:38:54.265763+00:00",
+        "elapsed_s": 66.232,
+        "exit_code": 0,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 3392069632,
+        "max_sampled_vram_bytes": 2673868800,
+        "pytest_outcome": "passed",
+        "jax_platforms": "cpu",
+        "pytest_log_sha256": "a0ad08adb1f1dce02c1d72daa37dc58a3c70dd60705effa6d3d0c6fa59b28708",
+        "audit": "unienv-sim-audits/p4-traces/7c9bd5f9/portable-ik/ovphysx/drawer/",
+        "drawer_steps": 199,
+        "drawer_open_fraction": [
+          0.4307803511619568
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Stock world-frame native IK",
+            "variant": "Supplied public E2 OvPhysX stage; physics only",
+            "params": {},
+            "result": "Timed out by 315 ticks; unchanged drawer open fraction 0.18.",
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "ovphysx": "0.6.4.72118723"
+              },
+              "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+              "start_utc": "2026-12-09T10:31:01.107903+00:00",
+              "elapsed_s": 132.669,
+              "exit_code": 1,
+              "timeout_s": 480.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 3604238336,
+              "max_sampled_vram_bytes": 2715811840,
+              "pytest_outcome": "failure",
+              "jax_platforms": null,
+              "pytest_log_sha256": "2be81b677b3303d974a30cd785c310a1aefa8e06e2d7b3e59848c33e625eb13d",
+              "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/ovphysx/drawer/",
+              "drawer_steps": 315,
+              "drawer_open_fraction": [
+                0.18000000715255737
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  "P4_sweep": {
+    "mujoco": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "public FR3 and Franka Hand parts; MuJoCo CPU",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Authored fixture friction, default solver",
+        "controller": "Default world-frame EEFPoseController"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=mujoco",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "Policy completed and the paper stayed inside the upright pan at rest; no-op did not succeed.",
+        "runtime": {
+          "mujoco": "4.1.0"
+        },
+        "measured_at_commit": "f253aa0afd317bf69808227c194e10d4e426805d",
+        "start_utc": "2026-12-09T09:54:23.380360+00:00",
+        "elapsed_s": 14.736,
+        "exit_code": 0,
+        "timeout_s": 210.0,
+        "stop": null,
+        "gpu_index": null,
+        "gpu_preflight_free_mib": null,
+        "max_sampled_rss_bytes": 1778638848,
+        "max_sampled_vram_bytes": 0,
+        "pytest_outcome": "passed",
+        "jax_platforms": null,
+        "pytest_log_sha256": "298a99ace1970f348bf2fafa92411c7d26b999ad7c5c93ea3e8b7a7d2bcbd2fd",
+        "audit": "unienv-sim-audits/p4-traces/f253aa0a/capacity-warp/mujoco/sweep/",
+        "policy_status": {
+          "phase": {
+            "left": [
+              23
+            ],
+            "right": [
+              7
+            ]
+          },
+          "success": [
+            true
+          ],
+          "failure": [
+            false
+          ],
+          "timeout": [
+            false
+          ]
+        },
+        "task_success": [
+          true
+        ],
+        "no_op_hold_ticks": 20,
+        "sweep_steps": 386,
+        "sweep_paper_in_pan": [
+          [
+            true
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.5816538333892822,
+            -0.2337764948606491,
+            0.0323936901986599
+          ]
+        ]
+      }
+    },
+    "mjwarp": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Public FR3 and Franka Hand parts; MJWarp CUDA",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": {
+          "nconmax": 192,
+          "nccdmax": 192,
+          "njmax": 768
+        },
+        "controller": "Default world-frame EEFPoseController",
+        "motion": {
+          "bristle_clearance_m": 0.012,
+          "sweep_speed_m_s": 0.1
+        }
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=mjwarp",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "530 ticks; paper was in the upright pan and at rest (task succeeded), but the brush graph timed out. No contact overflow was reported.",
+        "runtime": {
+          "mujoco-warp": "4.1.0",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "5d22322476eceeaf33fb28b490c071f6571003d0",
+        "start_utc": "2026-12-09T11:32:56.700059+00:00",
+        "elapsed_s": 64.608,
+        "exit_code": 1,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96145,
+        "max_sampled_rss_bytes": 3591680000,
+        "max_sampled_vram_bytes": 931135488,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "95b90e532cb18eb94acdc98118fbd2df8c0900acf1f8361bec84600b1aa3fa3e",
+        "audit": "unienv-sim-audits/p4-traces/5d223224/lower-slower/mjwarp/sweep/",
+        "policy_status": {
+          "phase": {
+            "left": [
+              24
+            ],
+            "right": [
+              7
+            ]
+          },
+          "success": [
+            false
+          ],
+          "failure": [
+            true
+          ],
+          "timeout": [
+            true
+          ]
+        },
+        "task_success": [
+          true
+        ],
+        "no_op_hold_ticks": 20,
+        "sweep_steps": 530,
+        "sweep_paper_in_pan": [
+          [
+            true
+          ]
+        ],
+        "sweep_paper_at_rest": [
+          [
+            true
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.6204686760902405,
+            -0.2001524120569229,
+            0.027026455849409103
+          ]
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Stock contact capacity (48 contacts, 192 constraints)",
+            "variant": "Public FR3 and Franka Hand parts; MJWarp CUDA",
+            "params": {},
+            "result": "770 ticks with apparent task success, but repeated narrowphase and constraint overflow; not accepted as a pass.",
+            "evidence": {
+              "runtime": {
+                "mujoco-warp": "4.1.0"
+              },
+              "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+              "start_utc": "2026-12-09T09:47:34.536060+00:00",
+              "elapsed_s": 129.296,
+              "exit_code": 0,
+              "timeout_s": 360.0,
+              "stop": null,
+              "gpu_index": 1,
+              "gpu_preflight_free_mib": 20039,
+              "max_sampled_rss_bytes": 4041388032,
+              "max_sampled_vram_bytes": 645922816,
+              "pytest_outcome": "passed",
+              "jax_platforms": null,
+              "pytest_log_sha256": "660e3014e9d43b544a42f7b0aaa51515aec5f658385ff3f19cb77b0ed063f9fc",
+              "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/mjwarp/sweep/",
+              "sweep_steps": 770,
+              "sweep_paper_in_pan": [
+                [
+                  true
+                ]
+              ],
+              "sweep_paper_xyz": [
+                [
+                  0.5953236222267151,
+                  -0.13334111869335175,
+                  0.026127368211746216
+                ]
+              ]
+            }
+          },
+          {
+            "remedy": "Increase narrowphase and constraint capacity; keep the default stroke",
+            "variant": "Public FR3 and Franka Hand parts; MJWarp CUDA",
+            "params": {
+              "nconmax": 192,
+              "nccdmax": 192,
+              "njmax": 768,
+              "bristle_clearance_m": 0.024,
+              "sweep_speed_m_s": 0.15
+            },
+            "result": "Clean-capacity run reached 528 ticks; pan graph completed, brush graph timed out and the paper stayed outside.",
+            "evidence": {
+              "runtime": {
+                "mujoco-warp": "4.1.0",
+                "warp-lang": "1.19.0"
+              },
+              "measured_at_commit": "a0cd35d025ed700b5ddb73c037edef7423e0ec8e",
+              "start_utc": "2026-12-09T11:23:05.428938+00:00",
+              "elapsed_s": 80.95,
+              "exit_code": 1,
+              "timeout_s": 480.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97195,
+              "max_sampled_rss_bytes": 4054056960,
+              "max_sampled_vram_bytes": 1266679808,
+              "pytest_outcome": "failure",
+              "jax_platforms": null,
+              "pytest_log_sha256": "5ac1dfc4e89d44f4565646554ace38b42c887f4f65d47d49d6919399b67c419e",
+              "audit": "unienv-sim-audits/p4-traces/a0cd35d0/capacity-warp/mjwarp/sweep/",
+              "policy_status": {
+                "phase": {
+                  "left": [
+                    24
+                  ],
+                  "right": [
+                    7
+                  ]
+                },
+                "success": [
+                  false
+                ],
+                "failure": [
+                  true
+                ],
+                "timeout": [
+                  true
+                ]
+              },
+              "task_success": [
+                false
+              ],
+              "no_op_hold_ticks": 20,
+              "sweep_steps": 528,
+              "sweep_paper_in_pan": [
+                [
+                  false
+                ]
+              ],
+              "sweep_paper_xyz": [
+                [
+                  0.606681764125824,
+                  -0.094542495906353,
+                  0.011892260052263737
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "code": "policy_timeout"
+    },
+    "mjx": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Public FR3 and Franka Hand parts; MJX Warp",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": {
+          "naconmax": 192,
+          "njmax": 768
+        },
+        "controller": "Default world-frame EEFPoseController; Warp physics chosen to avoid pure-JAX mesh compilation"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=mjx",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "Physical rollout reached 528 ticks; pan graph passed but brush graph timed out with paper outside the pan. No contact overflow was reported. The lower/slower MJWarp trial did not pass both gates, so it was not carried over to MJX.",
+        "runtime": {
+          "mujoco-mjx": "4.1.0",
+          "jax": "0.12.1",
+          "warp-lang": "1.19.0"
+        },
+        "measured_at_commit": "a0cd35d025ed700b5ddb73c037edef7423e0ec8e",
+        "start_utc": "2026-12-09T11:01:59.130111+00:00",
+        "elapsed_s": 1093.925,
+        "exit_code": 1,
+        "timeout_s": 2300.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 93378,
+        "max_sampled_rss_bytes": 2961743872,
+        "max_sampled_vram_bytes": 1191182336,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "081c911a8e1334cba5d77c54c507b5e5f325115b0bfbde8e2099a576be30a2d4",
+        "audit": "unienv-sim-audits/p4-traces/a0cd35d0/capacity-warp/mjx/sweep/",
+        "policy_status": {
+          "phase": {
+            "left": [
+              24
+            ],
+            "right": [
+              7
+            ]
+          },
+          "success": [
+            false
+          ],
+          "failure": [
+            true
+          ],
+          "timeout": [
+            true
+          ]
+        },
+        "task_success": [
+          false
+        ],
+        "no_op_hold_ticks": 20,
+        "sweep_steps": 528,
+        "sweep_paper_in_pan": [
+          [
+            false
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.6067144870758057,
+            -0.09454160183668137,
+            0.011892258189618587
+          ]
+        ]
+      },
+      "code": "policy_timeout"
+    },
+    "genesis": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Public FR3 and Franka Hand parts; Genesis CUDA",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Authored fixture friction; default Genesis solver",
+        "controller": "Default world-frame EEFPoseController (native Genesis IK)"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=genesis",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "918-tick rollout failed with paper outside the pan.",
+        "runtime": {
+          "genesis-world": "1.5.0"
+        },
+        "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+        "start_utc": "2026-12-09T10:03:31.558871+00:00",
+        "elapsed_s": 148.352,
+        "exit_code": 1,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 95163,
+        "max_sampled_rss_bytes": 2982223872,
+        "max_sampled_vram_bytes": 2014228480,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "f2caae94b86c0fa647e9a5d126746f9c61eb8d9566cfe7e3b52c1cf64ce8aa01",
+        "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/genesis/sweep/",
+        "sweep_steps": 918,
+        "sweep_paper_in_pan": [
+          [
+            false
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.6031110286712646,
+            -0.10393495112657547,
+            0.011953025124967098
+          ]
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Portable IK for both arms, with phase/contact tracing",
+            "variant": "Public FR3 and Franka Hand parts; Genesis CUDA",
+            "params": {
+              "solver": "portable",
+              "JAX_PLATFORMS": "cpu"
+            },
+            "result": "915-tick rollout reached the third lower phase but its brush graph timed out with paper outside the pan. Pan graph completed.",
+            "evidence": {
+              "runtime": {
+                "genesis-world": "1.5.0"
+              },
+              "measured_at_commit": "7c9bd5f9a8a8673951db3351050651ba120458e1",
+              "start_utc": "2026-12-09T11:26:47.799515+00:00",
+              "elapsed_s": 114.097,
+              "exit_code": 1,
+              "timeout_s": 600.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 96145,
+              "max_sampled_rss_bytes": 3044618240,
+              "max_sampled_vram_bytes": 2014228480,
+              "pytest_outcome": "failure",
+              "jax_platforms": "cpu",
+              "pytest_log_sha256": "3fdbfd970b7bfaae24191cea1231cc141ce292131f8f04413d9ad077a336a1d4",
+              "audit": "unienv-sim-audits/p4-traces/7c9bd5f9/portable-ik/genesis/sweep/",
+              "sweep_steps": 915,
+              "sweep_paper_in_pan": [
+                [
+                  false
+                ]
+              ],
+              "sweep_paper_xyz": [
+                [
+                  0.6061198711395264,
+                  -0.10281295329332352,
+                  0.011955639347434044
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "code": "policy_timeout"
+    },
+    "isaaclab": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Public FR3 and Franka Hand parts; generated Kit physics stage",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Authored fixture friction; default Kit solver",
+        "controller": "Default world-frame EEFPoseController"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=isaaclab",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "407-tick rollout: both graphs completed and the paper stayed in the upright pan at rest.",
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "isaacsim": "6.2.0.0"
+        },
+        "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+        "start_utc": "2026-12-09T10:13:27.020984+00:00",
+        "elapsed_s": 258.167,
+        "exit_code": 0,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 93167,
+        "max_sampled_rss_bytes": 10701332480,
+        "max_sampled_vram_bytes": 6132105216,
+        "pytest_outcome": "passed",
+        "jax_platforms": null,
+        "pytest_log_sha256": "44a641e719df218ea491e32c230fbd24c72f02945114bd217b9cf7de4154e984",
+        "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/isaaclab/sweep/",
+        "sweep_steps": 407,
+        "sweep_paper_in_pan": [
+          [
+            true
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.6011055111885071,
+            -0.13746845722198486,
+            0.015036862343549728
+          ]
+        ]
+      }
+    },
+    "isaaclab-newton": {
+      "status": "failed",
+      "rung": "direct",
+      "variant": "Public FR3 and Franka Hand parts; generated Newton physics stage",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": {
+          "nconmax": 192,
+          "njmax": 768,
+          "cone": "elliptic",
+          "impratio": 10.0
+        },
+        "controller": "Default world-frame EEFPoseController (Isaac DifferentialIK)"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=isaaclab-newton",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "752-tick clean-capacity rollout; brush graph timed out, with paper at rest outside the pan. Pan graph completed.",
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "newton": "1.6.1"
+        },
+        "measured_at_commit": "ec5454f6cc6a99d8eff12e544b8fc6a9042f7205",
+        "start_utc": "2026-12-09T11:28:42.184368+00:00",
+        "elapsed_s": 254.243,
+        "exit_code": 1,
+        "timeout_s": 720.0,
+        "stop": null,
+        "gpu_index": 0,
+        "gpu_preflight_free_mib": 96145,
+        "max_sampled_rss_bytes": 2576171008,
+        "max_sampled_vram_bytes": 866123776,
+        "pytest_outcome": "failure",
+        "jax_platforms": null,
+        "pytest_log_sha256": "1ed531d777dda21c2556d943823f2c90ae7d94c792142f26602a23797bf812ee",
+        "audit": "unienv-sim-audits/p4-traces/ec5454f6/contact-budget/isaaclab-newton/sweep/",
+        "policy_status": {
+          "phase": {
+            "left": [
+              24
+            ],
+            "right": [
+              7
+            ]
+          },
+          "success": [
+            false
+          ],
+          "failure": [
+            true
+          ],
+          "timeout": [
+            true
+          ]
+        },
+        "task_success": [
+          false
+        ],
+        "no_op_hold_ticks": 20,
+        "sweep_steps": 752,
+        "sweep_paper_in_pan": [
+          [
+            false
+          ]
+        ],
+        "sweep_paper_at_rest": [
+          [
+            true
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.6121599078178406,
+            -0.17485280334949493,
+            0.014864758588373661
+          ]
+        ],
+        "earlier_attempts": [
+          {
+            "remedy": "Stock Newton contact settings",
+            "variant": "Public FR3 and Franka Hand parts; generated Newton physics stage",
+            "params": {},
+            "result": "564 ticks, both graphs completed and paper was inside, but task success was false at the fixed terminal bound. The solver also reported repeated constraint capacity overflow.",
+            "evidence": {
+              "runtime": {
+                "isaaclab": "3.0.0",
+                "newton": "1.6.1"
+              },
+              "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+              "start_utc": "2026-12-09T10:23:37.096909+00:00",
+              "elapsed_s": 247.601,
+              "exit_code": 1,
+              "timeout_s": 480.0,
+              "stop": null,
+              "gpu_index": 0,
+              "gpu_preflight_free_mib": 97177,
+              "max_sampled_rss_bytes": 2917715968,
+              "max_sampled_vram_bytes": 870318080,
+              "pytest_outcome": "failure",
+              "jax_platforms": null,
+              "pytest_log_sha256": "f78dbf63dcbdad13c5df9ce2860c2e7bf6cf8fced916a9063fc880f216b91cd5",
+              "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/isaaclab-newton/sweep/",
+              "sweep_steps": 564,
+              "sweep_paper_in_pan": [
+                [
+                  true
+                ]
+              ],
+              "sweep_paper_xyz": [
+                [
+                  0.6061625480651855,
+                  -0.2139706164598465,
+                  0.01834857277572155
+                ]
+              ]
+            }
+          }
+        ]
+      },
+      "code": "policy_timeout"
+    },
+    "ovphysx": {
+      "status": "pass",
+      "rung": "direct",
+      "variant": "Public FR3 and Franka Hand parts; generated OvPhysX stage (physics only)",
+      "tuning": {
+        "gains": "Authored staged robot drives",
+        "contact": "Authored fixture friction; default OvPhysX solver",
+        "controller": "Default world-frame EEFPoseController"
+      },
+      "evidence": {
+        "test": "packages/unienv-sim-collection/tests/test_fixture_policies.py::test_bimanual_sweep_policy --collection-backend=ovphysx",
+        "fixture": {
+          "packages": {
+            "robots/parts/arms/fr3@0.1.0": "ca47baa5c8bacf57617c9e7c43e596fc1795877a41f9cd949bdfafe7eda51a41",
+            "robots/parts/eefs/franka_hand@0.1.0": "dccf1a426c9ff2ca34d1f11a889bcd2327049e273b438dfe34b429eec928f345"
+          },
+          "package_checksum": "SHA-256 of the staged public package manifest",
+          "props": "Original test-only rigid brush, dustpan and paper; no legacy or NC inputs"
+        },
+        "envs": 1,
+        "seed": 83,
+        "physics_dt_s": 0.002,
+        "control_dt_s": 0.02,
+        "step_limit": 1050,
+        "max_terminal_hold_ticks": 3,
+        "protocol": "20 no-op ticks must fail; policy completion and task success are checked independently",
+        "outcome": "401-tick rollout: both graphs completed and the paper stayed in the upright pan at rest.",
+        "runtime": {
+          "isaaclab": "3.0.0",
+          "ovphysx": "0.6.4.72118723"
+        },
+        "measured_at_commit": "e9cfd76fa40ade94c4127d23b062bd8807e5a699",
+        "start_utc": "2026-12-09T10:33:13.932769+00:00",
+        "elapsed_s": 198.184,
+        "exit_code": 0,
+        "timeout_s": 480.0,
+        "stop": null,
+        "gpu_index": 1,
+        "gpu_preflight_free_mib": 20039,
+        "max_sampled_rss_bytes": 3362074624,
+        "max_sampled_vram_bytes": 2715811840,
+        "pytest_outcome": "passed",
+        "jax_platforms": null,
+        "pytest_log_sha256": "43f99d9472d0793d8fd0bcbc1b9e132896b2414e002ee29dea2b7cd5a3472612",
+        "audit": "unienv-sim-audits/p4-traces/e9cfd76f/stock/ovphysx/sweep/",
+        "sweep_steps": 401,
+        "sweep_paper_in_pan": [
+          [
+            true
+          ]
+        ],
+        "sweep_paper_xyz": [
+          [
+            0.6012129783630371,
+            -0.13682511448860168,
+            0.015938065946102142
+          ]
+        ]
+      }
+    }
   }
 }
