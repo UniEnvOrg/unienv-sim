@@ -1,0 +1,59 @@
+id = "robots/parts/eefs/dex3"
+version = "0.1.0"
+kind = "eef"
+
+[sources]
+"*" = "dex3.xml"
+
+[interface]
+"frames" = { "mount" = { "link" = "housing" }, "tcp" = { "link" = "palm" } }
+"role" = "eef"
+
+[[external]]
+name = "unitree-dex3"
+url = "https://github.com/unitreerobotics/unitree_ros"
+rev = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82"
+path = "robots/dexterous_hand_description/dex3_1"
+mount = "."
+include = ["meshes/right_hand_index_0_link.STL", "meshes/right_hand_index_1_link.STL", "meshes/right_hand_middle_0_link.STL", "meshes/right_hand_middle_1_link.STL", "meshes/right_hand_palm_link.STL", "meshes/right_hand_thumb_0_link.STL", "meshes/right_hand_thumb_1_link.STL", "meshes/right_hand_thumb_2_link.STL"]
+
+[[external]]
+name = "unitree_license"
+url = "https://github.com/unitreerobotics/unitree_ros"
+rev = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+"NOTICE" = "repo:NOTICE"
+"dex3.xml" = "repo:dex3.xml"
+"pbr-materials.xml" = "repo:pbr-materials.xml"
+
+[licenses]
+"unienv/LICENSE" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"dex3.xml" = "Apache-2.0"
+"meshes/right_hand_index_0_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_index_1_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_middle_0_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_middle_1_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_palm_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_thumb_0_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_thumb_1_link.STL" = "BSD-3-Clause"
+"meshes/right_hand_thumb_2_link.STL" = "BSD-3-Clause"
+"pbr-materials.xml" = "Apache-2.0"
+"LICENSE" = "BSD-3-Clause"
+"package.json" = "Apache-2.0"
+"manifest.json" = "Apache-2.0"
+
+[attribution]
+"base_color_source" = "Retained per-geom colours from the pinned UniEnv Dex3-1 MJCF."
+"material_factors_author" = "UniEnv, original visual estimates of the physical finishes"
+"materials" = { "dex3_fingertip" = { "metallic" = 0, "rationale" = "Matte fingertip finish; each distal link is one undifferentiated mesh.", "roughness" = 0.88 }, "dex3_shell" = { "metallic" = 0, "rationale" = "Low sheen dark-coated housing and finger links.", "roughness" = 0.63 } }
+"unienv" = { "builder" = "scripts/build_fr3_dex3_mjcf.py", "changes" = "Rebased mesh paths; replace legacy motor dispatch with position gains in the assembled recipe.", "rev" = "e8d053069f8bcec5f7e45d248f964576d9ae85f7", "source" = "unienv_genesis_collection/assets/robots/eef/dex3_right.xml", "source_sha256" = "5f3f42b154849b3dfd1f181bb864865f080e48e381cd55c16fce40aaddd2144a" }
+"unitree" = { "files" = { "LICENSE" = "84aac59fd3246e3ddc49d1387644e8fcf43b0def4f0b9fe687f372e90446df2d", "robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf" = "a388e69058ec6b84306ff05a7b2b613548c833c3f8455127ab3488324553da57", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_index_0_link.STL" = "12ab4300c95e437e834f9aef772b3b431c671bf34338930b52ad11aef73bbd0d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_index_1_link.STL" = "c9c34efce4563cacdcfd29fc838a982976d40f5442c71219811dcbbf3923a33d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_middle_0_link.STL" = "12ab4300c95e437e834f9aef772b3b431c671bf34338930b52ad11aef73bbd0d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_middle_1_link.STL" = "c9c34efce4563cacdcfd29fc838a982976d40f5442c71219811dcbbf3923a33d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_palm_link.STL" = "86c0b231cc44477d64a6493e5a427ba16617a00738112dd187c652675b086fb9", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_thumb_0_link.STL" = "544298d0ea1088f5b276a10cc6a6a9e533efdd91594955fdc956c46211d07f83", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_thumb_1_link.STL" = "0a9a820da8dd10f298778b714f1364216e8a5976f4fd3a05689ea26327d44bf6", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_thumb_2_link.STL" = "3f1bfb37668e8f61801c8d25f171fa1949e08666be86c67acad7e0079937cc45" }, "path" = "robots/dexterous_hand_description/dex3_1", "rev" = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82", "url" = "https://github.com/unitreerobotics/unitree_ros" }
+"text" = "Unitree Robotics; redistributable source meshes from https://github.com/unitreerobotics/unitree_ros/tree/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/robots/dexterous_hand_description/dex3_1. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
+"notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
+"modified" = ["dex3.xml", "pbr-materials.xml"]

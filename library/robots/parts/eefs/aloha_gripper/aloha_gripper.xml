@@ -1,0 +1,125 @@
+<mujoco model="eef_aloha">
+  
+  
+  <!-- UniEnv: right-gripper extraction, modified from aloha/aloha.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521; --><!-- UniEnv: normalize mesh filenames; modified from unienv_genesis_collection/assets/robots/eef/aloha.xml@e8d053069f8bcec5f7e45d248f964576d9ae85f7. --><!-- UniEnv: added base↔finger exclusions (not present upstream at 98a70c569c4c1b6da467a20012f766ee1f8dc521). See baseline evidence in docs/backends/data/collection-matrix.json, E3_aloha_gripper. --><compiler angle="radian" autolimits="true" />
+  <option integrator="implicitfast" />
+  <default>
+    <default class="fr3">
+      <joint damping="0.21" armature="0.195" frictionloss="1.137" />
+      <position inheritrange="1" />
+      <default class="visual">
+        <geom type="mesh" group="2" contype="0" conaffinity="0" />
+      </default>
+      <default class="collision">
+        <geom type="mesh" group="3" mass="0" density="0" />
+      </default>
+      <site size="0.001" rgba="0.5 0.5 0.5 0.3" group="4" />
+    </default>
+    <default class="aloha_vx300s">
+      <joint axis="0 1 0" actuatorfrcrange="-35 35" />
+      <site group="4" />
+      <default class="aloha_waist">
+        <joint axis="0 0 1" range="-3.14158 3.14158" damping="5.76" />
+        <position ctrlrange="-3.14158 3.14158" kp="43" />
+      </default>
+      <default class="aloha_shoulder">
+        <joint range="-1.85005 1.25664" armature="0.395" frictionloss="2.0" damping="20.0" actuatorfrcrange="-144 144" />
+        <position ctrlrange="-1.85005 1.25664" kp="265" />
+      </default>
+      <default class="aloha_elbow">
+        <joint range="-1.76278 1.6057" armature="0.383" frictionloss="1.15" damping="18.49" actuatorfrcrange="-59 59" />
+        <position ctrlrange="-1.76278 1.6057" kp="227" />
+      </default>
+      <default class="aloha_forearm_roll">
+        <joint axis="1 0 0" range="-3.14158 3.14158" armature="0.14" damping="6.78" actuatorfrcrange="-22 22" />
+        <position ctrlrange="-3.14158 3.14158" kp="78" />
+      </default>
+      <default class="aloha_wrist_angle">
+        <joint range="-1.8675 2.23402" armature="0.008" damping="6.28" />
+        <position ctrlrange="-1.8675 2.23402" kp="37" />
+      </default>
+      <default class="aloha_wrist_rotate">
+        <joint axis="1 0 0" range="-3.14158 3.14158" damping="1.2" />
+        <position ctrlrange="-3.14158 3.14158" kp="10.4" />
+      </default>
+      <default class="aloha_finger">
+        <joint type="slide" armature="0.243" damping="40" />
+        <position ctrlrange="0.002 0.037" kp="2000" kv="124" />
+        <default class="aloha_left_finger">
+          <joint range="0 0.041" axis="0 0 -1" />
+        </default>
+        <default class="aloha_right_finger">
+          <joint range="0 0.041" axis="0 0 -1" />
+        </default>
+      </default>
+      <default class="aloha_visual">
+        <geom type="mesh" mass="0" group="2" material="aloha_black" contype="0" conaffinity="0" />
+      </default>
+      <default class="aloha_collision">
+        <geom group="3" type="mesh" condim="6" friction="1 5e-3 5e-4" solref=".01 1" />
+        <default class="aloha_sphere_collision">
+          <geom type="sphere" size="0.0006" rgba="1 0 0 1" />
+        </default>
+      </default>
+    </default>
+  </default>
+  <asset>
+    <mesh file="assets/vx300s_7_gripper_prop.stl" name="aloha_vx300s_7_gripper_prop" />
+    <mesh file="assets/vx300s_7_gripper_bar.stl" name="aloha_vx300s_7_gripper_bar" />
+    <mesh file="assets/vx300s_7_gripper_wrist_mount.stl" name="aloha_vx300s_7_gripper_wrist_mount" />
+    <mesh file="assets/vx300s_8_custom_finger_left.stl" name="aloha_vx300s_8_custom_finger_left" />
+    <mesh file="assets/vx300s_8_custom_finger_right.stl" name="aloha_vx300s_8_custom_finger_right" />
+    <mesh file="assets/d405_solid.stl" name="aloha_d405_solid" />
+  <include file="pbr-materials.xml" /></asset>
+  <worldbody>
+    <body name="gripper_base" childclass="fr3">
+      <inertial pos="0.000182154 -0.0341589 -0.0106026" quat="0.435286 0.557074 -0.551539 0.442718" mass="0.42158" diaginertia="0.00110438 0.000790537 0.000469727" />
+      <geom class="aloha_visual" mesh="aloha_vx300s_7_gripper_prop" />
+      <geom class="aloha_collision" mesh="aloha_vx300s_7_gripper_prop" />
+      <geom class="aloha_visual" mesh="aloha_vx300s_7_gripper_bar" />
+      <geom class="aloha_collision" mesh="aloha_vx300s_7_gripper_bar" />
+      <geom class="aloha_visual" pos="0 -0.03525 -0.0227" quat="0 -0.707107 0 -0.707107" type="mesh" mesh="aloha_vx300s_7_gripper_wrist_mount" />
+      <geom class="aloha_collision" pos="0 -0.03525 -0.0227" quat="0 -0.707107 0 -0.707107" type="mesh" mesh="aloha_vx300s_7_gripper_wrist_mount" />
+      <geom class="aloha_visual" pos="0 -0.0824748 -0.0095955" quat="0 0 -0.21644 -0.976296" type="mesh" mesh="aloha_d405_solid" material="aloha_camera" />
+      <geom class="aloha_collision" pos="0 -0.0824748 -0.0095955" quat="0 0 -0.21644 -0.976296" type="mesh" mesh="aloha_d405_solid" />
+      <body name="left_finger" pos="0.0191 -0.0141637 0.0211727" quat="1 -1 -1 1">
+        <inertial pos="0.0143478 -0.0284791 0.0122897" quat="0.535486 0.458766 -0.450407 0.547651" mass="0.0862937" diaginertia="5.86848e-05 4.46887e-05 1.8397e-05" />
+        <joint name="left_finger_joint" class="aloha_left_finger" />
+        <geom pos="0.0141637 0.0211727 0.06" class="aloha_visual" quat="1 1 1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_left" material="aloha_finger" />
+        <geom pos="0.0141637 0.0211727 0.06" class="aloha_collision" quat="1 1 1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_left" />
+        <geom name="right/left_g0" pos="0.013 -0.0892 0.0268" class="aloha_sphere_collision" />
+        <geom name="right/left_g1" pos="0.0222 -0.0892 0.0268" class="aloha_sphere_collision" />
+        <geom name="right/left_g2" pos="0.0182 -0.0845 0.0266" class="aloha_sphere_collision" />
+        <site name="left_finger_joint" pos="0.015 -0.06 0.02" />
+      </body>
+      <body name="right_finger" pos="-0.0191 -0.0141637 0.0211727" quat="1 1 1 1">
+        <inertial pos="0.0143711 0.0284792 0.0121421" quat="0.461317 0.537615 -0.545478 0.447894" mass="0.0862932" diaginertia="5.86828e-05 4.46887e-05 1.83949e-05" />
+        <joint name="right_finger_joint" class="aloha_right_finger" />
+        <geom pos="0.0141637 -0.0211727 0.0597067" class="aloha_visual" quat="1 -1 -1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_right" material="aloha_finger" />
+        <geom pos="0.0141637 -0.0211727 0.0597067" class="aloha_collision" quat="1 -1 -1 -1" type="mesh" mesh="aloha_vx300s_8_custom_finger_right" />
+        <geom name="right/right_g0" pos="0.013 0.0892 0.0268" class="aloha_sphere_collision" />
+        <geom name="right/right_g1" pos="0.0222 0.0892 0.0268" class="aloha_sphere_collision" />
+        <geom name="right/right_g2" pos="0.0182 0.0845 0.0266" class="aloha_sphere_collision" />
+        <site name="right_finger_joint" pos="0.015 0.06 0.02" />
+      </body>
+      <body name="palm" pos="0 0.0034 0.1104" quat="0.707107 0 0 -0.707107">
+        <site name="palm_site" size="0.005" rgba="1 0.5 0 0.5" group="4" />
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="left_finger_joint_actuator" joint="left_finger_joint" class="aloha_finger" />
+    <position name="right_finger_joint_actuator" joint="right_finger_joint" class="aloha_finger" />
+  </actuator>
+  <equality>
+    <joint joint1="right_finger_joint" joint2="left_finger_joint" polycoef="0 1 0 0 0" solref="0.005 1" />
+  </equality>
+  <keyframe>
+    <key name="home" qpos="0.037 0.037" />
+  </keyframe>
+  <custom>
+    
+    <numeric name="mount_pos" data="0.0034 0 0.0437" />
+    <numeric name="mount_quat" data="0.707107 0 0 0.707106" />
+  </custom>
+<contact><exclude body1="gripper_base" body2="left_finger" /><exclude body1="gripper_base" body2="right_finger" /></contact></mujoco>

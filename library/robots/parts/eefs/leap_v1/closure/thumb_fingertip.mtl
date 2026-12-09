@@ -1,0 +1,5 @@
+# UniEnv closure for unresolved OBJ material names. Runtime PBR is authored in pbr-materials.xml.
+newmtl White_tip
+Kd 0.85 0.85 0.85
+newmtl black_metal
+Kd 0.07 0.07 0.07
