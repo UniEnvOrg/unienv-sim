@@ -391,6 +391,75 @@ def _observation_gap(backend, raw, items, checks):
                     for i in items))
 
 
+def _certified_closed_chain(backend, raw, items, checks, evidence, ir):
+    """Check the witnessed numbers against stock tolerances, not report labels."""
+    import numpy as np
+
+    from unienv_sim.assets._closed_chain_probe import HOLD_SECONDS, TRANSIENT_CAUSE, linked_joints
+    from unienv_sim.assets.loaded_parity import ParityTolerances
+
+    tol = ParityTolerances()
+    dofs = len(ir.movable_joints)
+    travel_atol = HOLD_SECONDS * tol.response_velocity
+
+    def vector(value):
+        if (not isinstance(value, list) or len(value) != dofs
+                or not all(type(x) in (float, int) for x in value)):
+            return None
+        result = np.asarray(value, dtype=float)
+        return result if np.isfinite(result).all() else None
+
+    def bounded(value, limit):
+        return type(value) in (float, int) and 0 <= value <= limit
+
+    sustained = evidence.get("closed_chain_sustained", {})
+    transients = evidence.get(TRANSIENT_CAUSE, {})
+    closed = checks.get("closed_chain_sustained", {})
+    linked = linked_joints(ir)
+    commands = {d.name for d in ir.actuators if d.joint in linked}
+    subjects = commands | ({"asset"} if any(j.stiffness for j in ir.movable_joints) else set())
+    if (raw != "incomplete" or not checks.get("native_build", {}).get("passed") or not commands
+            or closed != {"passed": len(subjects)} or not isinstance(sustained, dict)
+            or sustained.keys() != subjects or not isinstance(transients, dict)):
+        return False
+    for row in sustained.values():
+        if (not isinstance(row, dict) or row.get("status") != "passed" or row.get("horizon_s") != HOLD_SECONDS
+                or not bounded(row.get("max_point_gap_m"), tol.position_m)
+                or not bounded(row.get("max_affine_gap"), tol.limits)):
+            return False
+        want, got = (vector(row.get(key)) for key in ("expected_travel", "native_travel"))
+        if (want is None or got is None or not np.allclose(got, want, atol=travel_atol, rtol=tol.response_rtol)
+                or not np.any(abs(want) > travel_atol) or not np.any(abs(got) > travel_atol)):
+            return False
+
+    unresolved = []
+    found = False
+    for item in items:
+        if item.get("cause") != TRANSIENT_CAUSE:
+            unresolved.append(item)
+            continue
+        check, subject = item.get("check"), item.get("subject")
+        if (item.get("status") != "unavailable" or check not in {"actuator_response", "passive_spring_preload"}
+                or subject not in sustained):
+            return False
+        by_check = transients.get(check)
+        control = by_check.get(subject) if isinstance(by_check, dict) else None
+        if (not isinstance(control, dict) or control.get("matched_control") not in ("rk4", "rk4_near_hard")
+                or not isinstance(control.get("controls"), dict)
+                or control.get("expected") != item.get("expected") or control.get("observed") != item.get("actual")):
+            return False
+        want, observed = vector(item.get("expected")), vector(item.get("actual"))
+        loaded = vector(control["controls"].get("loaded"))
+        matched = vector(control["controls"].get(control["matched_control"]))
+        if (any(v is None for v in (want, observed, loaded, matched))
+                or np.allclose(observed, want, atol=tol.response_velocity, rtol=tol.response_rtol)
+                or not np.allclose(loaded, observed, rtol=1e-4, atol=1e-6)
+                or not np.allclose(matched, want, atol=tol.response_velocity, rtol=tol.response_rtol)):
+            return False
+        found = True
+    return found and (not unresolved or _observation_gap(backend, raw, unresolved, checks))
+
+
 def _geometry_only_items(items):
     checks = {"collision_geometry.count", "collision_geometry.volume", "collision_geometry.signed_distance",
               "collision_geometry.plane", "collision_geometry.plane_origin", "collision_geometry.plane_normal"}
@@ -614,6 +683,13 @@ def evaluate(payload, spec, asset, physics_class, *, selected=BACKENDS, locked=N
             status, cause, admissible = "failed", "asset_defect", False
         elif invalid_evidence:
             status, admissible = "incomplete", False
+        elif (asset is not None and asset.ir.loop_closures
+              and not (key in variants and (measured.get("different") or variants[key]["changed"]))
+              and not part_changed and not measured.get("different")
+              and _certified_closed_chain(backend, raw, items, report.get("checks", {}), evidence, asset.ir)):
+            from unienv_sim.assets._closed_chain_probe import TRANSIENT_CAUSE
+
+            status, cause, admissible = "incomplete", TRANSIENT_CAUSE, True
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
               and not variant.get("changed") and not part_changed and not measured.get("different")):
             # Keep coverage incomplete; this row does not count as a pass and

@@ -162,22 +162,37 @@ class CanonicalContacts:
             for pair in deepest]}
 
 
-def select_configuration(ir, seed, canonical, native, evidence, *, budget=BUDGET):
+def select_configuration(ir, seed, canonical, native, evidence, *, budget=BUDGET, project=None):
     """Take the first admissible pose, without choosing by measured drive response."""
     evidence.update(seed=seed, budget=budget, screened=0, canonical_rejections=0, native_rejections=0, trials=[])
+    if project is not None:
+        _, bounds, _, affine = _intervals(ir)
+        evidence['loop_rejections'] = 0
     for attempt, q in _candidates(ir, seed, budget):
+        trial = {'attempt': attempt}
+        if project is not None:
+            fit = project(q)
+            if fit is None or any(not lo <= value <= hi or
+                                  affine[name][0] is not None and min(value - lo, hi - value) <= 1e-6
+                                  for (name, (lo, hi)), value in zip(bounds.items(), fit[0][0])):
+                evidence['loop_rejections'] += 1
+                continue
+            q, tangent, metrics = fit
+            trial['point_loops'] = metrics
         evidence['screened'] += 1
         result = canonical(q)
-        trial = {'attempt': attempt, 'q': q[0].tolist(), 'canonical': result}
+        trial.update(q=q[0].tolist(), canonical=result)
         if result['active_pairs']:
             evidence['canonical_rejections'] += 1
         else:
             trial['native'] = native(q)
             if trial['native'] is None or not trial['native']['active_pairs']:
                 evidence['selected'] = trial
-                return q
+                return q if project is None else (q, tangent)
             evidence['native_rejections'] += 1
         if len(evidence['trials']) < 8:
             evidence['trials'].append(trial)
+    if project is not None and not evidence['screened']:
+        raise ProbeUnavailable(f'no feasible interior scalar point-loop pose with a usable tangent within {budget} candidates')
     raise ProbeUnavailable(f'no contact-free actuator probe pose within {budget} deterministic candidates '
                            f"({evidence['screened']} in range and screened); the linear oracle has no contact Jacobian")
