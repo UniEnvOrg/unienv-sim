@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 from unienv_sim import Asset, Pose, SceneSpec, make_env, make_world
 from unienv_sim.assets import Frame
+from unienv_sim.assets.composition import Composition, Mount
 from unienv_sim.conformance.controllers import contract_arm, errors
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.controllers import EEFPoseController, NumpyDampedLeastSquaresIK
@@ -43,6 +44,31 @@ def test_nodes_does_not_forward_home_keyword_to_legacy_override(monkeypatch):
         # Only explicit opt-in forwards the new keyword.
         opted_in, = handle.nodes(observe=(), solver="portable", home_joint_speed=1.6)
         assert opted_in.home_joint_speed == 1.6
+
+
+def test_assembly_gripper_targets_use_author_prefix(tmp_path):
+    def part(name, role, frames):
+        path = tmp_path / name
+        path.mkdir()
+        model = replace(contract_arm(), name=name)
+        (path / "model.json").write_text(json.dumps(model.to_dict()))
+        (path / "manifest.json").write_text(json.dumps({
+            "package": {"id": f"robots/parts/{role}s/{name}"}, "sources": {"*": "model.json"},
+            "interface": {"role": role, "frames": frames},
+        }))
+        return Asset.load(path)
+
+    arm = part("fr3", "arm", {"flange": {"link": "tcp"}})
+    jaw = part("umi_gripper", "eef", {"mount": {"link": "base"}, "tcp": {"link": "tcp"}})
+    mount = Mount("jaw", "arm", "flange", prefix="tool_")
+    asset = Asset.compose(Composition("arm", {"arm": arm, "jaw": jaw}, (mount,), controllers={
+        "tool_gripper": {"joints": ["tool_q6"], "open_targets": {"tool_q6": .01},
+                         "close_targets": {"tool_q6": .05}},
+    }), name="arm_with_gripper")
+    grip = Embodiment.from_assembled(asset).eefs["arm"].gripper
+    assert grip.joints == ("tool_q6",)
+    assert grip.offset[0] + grip.scale[0] * grip.open == pytest.approx(.01)
+    assert grip.offset[0] + grip.scale[0] * grip.close == pytest.approx(.05)
 
 
 @pytest.mark.b7

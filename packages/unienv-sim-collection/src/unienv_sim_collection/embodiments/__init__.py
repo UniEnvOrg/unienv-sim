@@ -125,6 +125,25 @@ def _side(frame):
     return frame.partition("_")[2] or "arm"
 
 
+def _gripper_defaults(gripper, row):
+    """Use the effective targets without changing the geometric/contact profile."""
+    joints = tuple(row.get("joints", gripper.joints))
+    op, cl = row.get("open_targets"), row.get("close_targets")
+    if joints != gripper.joints and (op is None or cl is None):
+        raise ValueError("Gripper joint overrides need open and close targets")
+    if op is None and cl is None:
+        return gripper
+    if op is None:
+        op = {j: m * gripper.open + b for j, m, b in zip(joints, gripper.scale, gripper.offset)}
+    if cl is None:
+        cl = {j: m * gripper.close + b for j, m, b in zip(joints, gripper.scale, gripper.offset)}
+    if op.keys() != set(joints) or cl.keys() != set(joints):
+        raise ValueError("Gripper defaults require an open and close target for each commanded joint")
+    scale = tuple((cl[j] - op[j]) / (gripper.close - gripper.open) for j in joints)
+    offset = tuple(op[j] - gripper.open * m for j, m in zip(joints, scale))
+    return replace(gripper, joints=joints, scale=scale, offset=offset)
+
+
 @dataclass(frozen=True)
 class Embodiment:
     name: str
@@ -164,9 +183,12 @@ class Embodiment:
                 eef = EEFS[identity]
                 gripper, hand = eef.gripper, eef.hand
                 if gripper:
-                    gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)), pads=tuple(map(rename, gripper.pads)))
+                    gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)),
+                                      pads=tuple(map(rename, gripper.pads)))
+                    gripper = _gripper_defaults(gripper, ir.controllers.get(rename("gripper"), {}))
                 if hand:
-                    hand = replace(hand, joints=tuple(map(rename, hand.joints)), pads={k: rename(v) for k, v in hand.pads.items()})
+                    joints = ir.controllers.get(rename("hand"), {}).get("joints", tuple(map(rename, hand.joints)))
+                    hand = replace(hand, joints=tuple(joints), pads={k: rename(v) for k, v in hand.pads.items()})
                 eef_parts[path] = EefControl(gripper, hand)
 
         arms, eefs, frames, flange_frames = {}, {}, {}, {}
@@ -205,25 +227,6 @@ class Embodiment:
                 arms[side] = selected[0]
             elif joints := tuple(j for j in mounts if j in ancestors):
                 arms[side] = ArmControl(joints)
-        # Geometry and contact profiles still come from the embodiment. The
-        # package may replace the controller's commanded joints and endpoints.
-        for side, eef in eefs.items():
-            prefix = "" if side == "arm" else f"{side}_"
-            if eef.gripper and (row := ir.controllers.get(prefix + "g_gripper")):
-                gripper = eef.gripper
-                joints = tuple(row.get("joints", gripper.joints))
-                op, cl = row.get("open_targets"), row.get("close_targets")
-                patch = {"joints": joints}
-                if op is not None and cl is not None:
-                    if op.keys() != set(joints) or cl.keys() != set(joints):
-                        raise ValueError("Gripper defaults require an open and close target for each commanded joint")
-                    scale = tuple((cl[j] - op[j]) / (gripper.close - gripper.open) for j in joints)
-                    patch.update(scale=scale, offset=tuple(op[j] - gripper.open * m for j, m in zip(joints, scale)))
-                elif joints != gripper.joints:
-                    raise ValueError("Gripper joint overrides need open and close targets")
-                eefs[side] = replace(eef, gripper=replace(gripper, **patch))
-            elif eef.hand and (row := ir.controllers.get(prefix + "g_hand")):
-                eefs[side] = replace(eef, hand=replace(eef.hand, joints=tuple(row.get("joints", eef.hand.joints))))
         return cls(name, asset, arms, eefs, frames, flange_frames)
 
     def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset",
