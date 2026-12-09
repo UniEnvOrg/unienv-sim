@@ -10,6 +10,7 @@ from unienv_sim_assets.spec import read_lock, read_spec
 
 LIBRARY = Path(__file__).resolve().parents[1] / "library"
 FR3 = "robots/parts/arms/fr3"
+ROBOTIQ_ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 
 
 def checked(path, digest):
@@ -63,6 +64,8 @@ def prepare(out, *, fr3=None, marvin=None, tier=None, library=LIBRARY):
         root.mkdir()
         for authored in sorted(library.rglob("package.toml")):
             spec = read_spec(authored)
+            if spec.id == ROBOTIQ_ASSEMBLY:
+                continue  # Separate public intake: prepare_robotiq_intake.py.
             is_nc = "LicenseRef-Tianji-Marvin" in spec.licenses.values()
             if tier is not None and is_nc != (tier == "nc"):
                 continue

@@ -1,0 +1,73 @@
+id = "robots/assembled/fr3__robotiq_2f85"
+version = "0.1.0"
+kind = "assembled"
+
+[frame]
+"front" = "+x"
+"mount_face" = "g_mount_face"
+"mount_to" = "flange"
+"origin" = "base"
+"up" = "+z"
+
+[sources]
+"isaaclab-newton:physics" = "isaac/asset.usda"
+"isaaclab:physics" = "isaac/asset.usda"
+"ovphysx:physics" = "isaac/asset.usda"
+
+[composition]
+"frames" = [{ "link" = "g_base", "name" = "tcp", "origin" = { "position" = [0, 0, 0.145], "quat" = [1, 0, 0, 0] } }]
+"mounts" = [{ "at" = "flange", "child" = "eef_arm", "exclude" = [["fr3_link7", "g_base_mount"], ["fr3_link7", "g_base"]], "keyframes" = "source", "parent" = "body", "pose" = { "position" = [0.0, 0.0, 0.007], "quat" = [0.9238795325112867, 0.0, 0.0, 0.3826834323650898] }, "prefix" = "g_" }]
+"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", "eef_arm" = "robots/parts/eefs/robotiq_2f85@0.1.0" }
+"root" = "body"
+
+[files]
+"LICENSE-FR3" = "repo:LICENSE-FR3"
+"LICENSE-Robotiq" = "repo:LICENSE-Robotiq"
+"isaac/asset.usda" = "intake:robots/assembled/fr3__robotiq_2f85/isaac/asset.usda"
+
+[licenses]
+"LICENSE-FR3" = "Apache-2.0"
+"LICENSE-Robotiq" = "BSD-2-Clause"
+"composition.json" = "Apache-2.0"
+"isaac/asset.usda" = "Apache-2.0"
+"**" = "Apache-2.0"
+
+[attribution]
+"contact_options" = { "cone" = "elliptic", "impratio" = 10.0, "integrator" = "implicitfast" }
+"designer" = "Robotiq"
+"menagerie_rev" = "98a70c569c4c1b6da467a20012f766ee1f8dc521"
+"notices" = ["LICENSE-FR3", "LICENSE-Robotiq"]
+"parts" = ["robots/parts/arms/fr3", "robots/parts/eefs/robotiq_2f85"]
+"passive_springs" = "robotiq_2f85/2f85.xml@98a70c569c4c1b6da467a20012f766ee1f8dc521#default.spring_link"
+"text" = "UniEnv FR3 × Robotiq 2F-85 pairing. The mounting face is the rear face of the vendor base_mount, 7 mm behind its origin. Component licences, material sources, and modified-file notices are retained. The supplied Physics USD is generated from the public-lane canonical parts; no Isaac Sim asset is used."
+"modified" = ["isaac/asset.usda"]
+
+[variants."isaaclab-newton:physics".realization]
+"author" = "UniEnv"
+"files" = { "asset.usda" = "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2" }
+"license" = "Apache-2.0"
+"recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
+"tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
+"version" = "3"
+
+[variants."isaaclab:physics".realization]
+"author" = "UniEnv"
+"files" = { "asset.usda" = "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2" }
+"license" = "Apache-2.0"
+"recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
+"tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
+"version" = "3"
+
+[variants."ovphysx:physics".realization]
+"author" = "UniEnv"
+"files" = { "asset.usda" = "bb08d7e107eec963c2af8a840996322deb07030c01c3dce5facd78d52d3ccae2" }
+"license" = "Apache-2.0"
+"recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
+"tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
+"version" = "3"
+
+[parity.triage.genesis]
+items = [
+  { "check" = "closed_chain_sustained", "subject" = "asset", "cause" = "upstream", "reference" = "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md" },
+  { "check" = "closed_chain_sustained", "subject" = "g_fingers_actuator", "cause" = "upstream", "reference" = "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md" },
+]
