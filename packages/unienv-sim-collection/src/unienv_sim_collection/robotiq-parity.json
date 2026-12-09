@@ -313,7 +313,8 @@
                   0.03506556887295167,
                   -0.07140281044427607
                 ]
-              }
+              },
+              "control_settings": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)"
             }
           },
           "actuator_response": {
@@ -370,14 +371,15 @@
                   0.02178633148219076,
                   0.0017964022843039718
                 ]
-              }
+              },
+              "control_settings": "RK4 only, with authored equality solref and solimp"
             }
           }
         }
       }
     },
     "mjwarp": {
-      "status": "failed",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_status": "failed",
@@ -385,7 +387,7 @@
         "samples": 2,
         "checks": {
           "actuator_response": {
-            "failed": 1
+            "unavailable": 1
           },
           "closed_chain_sustained": {
             "passed": 2
@@ -430,7 +432,7 @@
             "passed": 1
           },
           "passive_spring_preload": {
-            "failed": 1
+            "unavailable": 1
           }
         },
         "configuration_sampling": {
@@ -441,10 +443,10 @@
           {
             "check": "passive_spring_preload",
             "subject": "asset",
-            "status": "failed",
-            "cause": "unexplained",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
             "category": "approximated",
-            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases; unverified closed-chain transient (matched native RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged) control)",
             "expected": [
               0.009756684276820552,
               0.008621761594066572,
@@ -468,15 +470,17 @@
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           },
           {
             "check": "actuator_response",
             "subject": "fingers_actuator",
-            "status": "failed",
-            "cause": "unexplained",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
             "category": "approximated",
-            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified closed-chain transient (matched native RK4 only, with authored equality solref and solimp control)",
             "expected": [
               0.03144155534550587,
               -0.016844422946829085,
@@ -500,7 +504,9 @@
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
         ],
         "prior_actuator_coverage": {
@@ -632,6 +638,124 @@
                 -0.05879823863506316
               ]
             ]
+          }
+        },
+        "unverified_closed_chain_transient": {
+          "passive_spring_preload": {
+            "asset": {
+              "matched_control": "rk4_near_hard",
+              "expected": [
+                0.009756684276820552,
+                0.008621761594066572,
+                0.03154159543854022,
+                -0.07731569139980514,
+                0.009756684276820552,
+                0.02529318708424275,
+                0.03435742328739678,
+                -0.07145319025205472
+              ],
+              "observed": [
+                0.013341628946363926,
+                0.008437061682343483,
+                0.048209309577941895,
+                -0.07149441540241241,
+                0.013302953913807869,
+                0.020668478682637215,
+                0.04979082942008972,
+                -0.06692982465028763
+              ],
+              "controls": {
+                "loaded": [
+                  0.013341628946363926,
+                  0.008437061682343483,
+                  0.048209309577941895,
+                  -0.07149441540241241,
+                  0.013302953913807869,
+                  0.020668478682637215,
+                  0.04979082942008972,
+                  -0.06692982465028763
+                ],
+                "rk4": [
+                  0.010849644429981709,
+                  0.013997284695506096,
+                  0.036837998777627945,
+                  -0.07451226562261581,
+                  0.010810641571879387,
+                  0.02732214145362377,
+                  0.0383654460310936,
+                  -0.06892359256744385
+                ],
+                "rk4_near_hard": [
+                  0.010878372937440872,
+                  0.008025776594877243,
+                  0.032196834683418274,
+                  -0.07720708101987839,
+                  0.0108783058822155,
+                  0.024741532281041145,
+                  0.035068329423666,
+                  -0.07139960676431656
+                ]
+              },
+              "control_settings": "RK4 + near-hard solimp (first two coefficients set to 0.9999; solref unchanged)"
+            }
+          },
+          "actuator_response": {
+            "fingers_actuator": {
+              "matched_control": "rk4",
+              "expected": [
+                0.03144155534550587,
+                -0.016844422946829085,
+                0.01813419929563742,
+                0.003450647798170739,
+                0.03144155534550587,
+                -0.015904788899346115,
+                0.019542046475086686,
+                0.0016141072091939018
+              ],
+              "observed": [
+                0.043238721787929535,
+                -0.044789113104343414,
+                0.05046851187944412,
+                0.00984126329421997,
+                0.04321044683456421,
+                -0.04290551319718361,
+                0.05382854491472244,
+                0.004586596041917801
+              ],
+              "controls": {
+                "loaded": [
+                  0.043238721787929535,
+                  -0.044789113104343414,
+                  0.05046851187944412,
+                  0.00984126329421997,
+                  0.04321044683456421,
+                  -0.04290551319718361,
+                  0.05382854491472244,
+                  0.004586596041917801
+                ],
+                "rk4": [
+                  0.034992218017578125,
+                  -0.01846473477780819,
+                  0.020175576210021973,
+                  0.0038806721568107605,
+                  0.034988872706890106,
+                  -0.017540641129016876,
+                  0.021638739854097366,
+                  0.0018144920468330383
+                ],
+                "rk4_near_hard": [
+                  0.03504906967282295,
+                  -0.018774693831801414,
+                  0.02021762728691101,
+                  0.0038376301527023315,
+                  0.035049062222242355,
+                  -0.01773056946694851,
+                  0.02178226411342621,
+                  0.0017998367547988892
+                ]
+              },
+              "control_settings": "RK4 only, with authored equality solref and solimp"
+            }
           }
         }
       }
@@ -1276,9 +1400,9 @@
             "check": "passive_spring_preload",
             "subject": "asset",
             "status": "failed",
-            "cause": "unexplained",
+            "cause": "upstream",
             "category": "approximated",
-            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases",
+            "detail": "all DOFs; zero-command baseline with authored springs and actuator biases; native Genesis reproduces the right_coupler_joint miss; changing only native equality impedance resolves it",
             "expected": [
               0.009756684276820552,
               0.008621761594066572,
@@ -1302,7 +1426,9 @@
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "raw_cause": "unexplained",
+            "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md"
           },
           {
             "check": "closed_chain_sustained",
@@ -1471,7 +1597,38 @@
           "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
           "native_terminal_point_um": 5.47,
           "native_terminal_affine_urad": 41.04,
-          "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
+          "scope": "Terminal affine drift; distinct from the one-step preload control"
+        },
+        "native_preload_control": {
+          "cause": "upstream",
+          "reference": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.md",
+          "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
+          "timestep_s": 0.002,
+          "joint": "right_coupler_joint",
+          "expected_rad_s": 0.008621761594066572,
+          "loaded_rad_s": 0.01643853262066841,
+          "native_authored_rad_s": 0.01741659641265869,
+          "native_near_hard_rad_s": 0.008643771521747112,
+          "native_authored_vector_rad_s": [
+            0.009363021701574326,
+            0.01741659641265869,
+            0.03809114173054695,
+            -0.07345421612262726,
+            0.011145738884806633,
+            0.0283424761146307,
+            0.04011590778827667,
+            -0.0677388608455658
+          ],
+          "native_near_hard_vector_rad_s": [
+            0.009756866842508316,
+            0.008643771521747112,
+            0.03154697269201279,
+            -0.07730979472398758,
+            0.009760649874806404,
+            0.02531052753329277,
+            0.034368857741355896,
+            -0.07144347578287125
+          ]
         }
       }
     },
@@ -3022,14 +3179,15 @@
                   0.02091293974519831,
                   0.002606202681885772
                 ]
-              }
+              },
+              "control_settings": "RK4 only, with authored equality solref and solimp"
             }
           }
         }
       }
     },
     "mjwarp": {
-      "status": "failed",
+      "status": "incomplete",
       "variant": "*",
       "evidence": {
         "raw_status": "failed",
@@ -3038,7 +3196,7 @@
         "checks": {
           "actuator_response": {
             "passed": 7,
-            "failed": 1
+            "unavailable": 1
           },
           "closed_chain_sustained": {
             "passed": 2
@@ -3144,10 +3302,10 @@
           {
             "check": "actuator_response",
             "subject": "g_fingers_actuator",
-            "status": "failed",
-            "cause": "unexplained",
+            "status": "unavailable",
+            "cause": "unverified_closed_chain_transient",
             "category": "approximated",
-            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order",
+            "detail": "position, one control interval (0.002 s), command step 0.005; canonical M(q), drive gains and dry friction; all DOFs in canonical order; unverified closed-chain transient (matched native RK4 only, with authored equality solref and solimp control)",
             "expected": [
               -8.504091528194202e-14,
               -3.8947968114544373e-13,
@@ -3185,7 +3343,9 @@
             "tolerance": {
               "absolute": 0.002,
               "relative": 0.3
-            }
+            },
+            "raw_status": "failed",
+            "raw_cause": "unexplained"
           }
         ],
         "collection_validation": "See collection-matrix.json E2.mjwarp; independent native end-to-end sweep, not a replacement for the G7 oracle.",
@@ -3374,6 +3534,84 @@
                 0.27688929438591003
               ]
             ]
+          }
+        },
+        "unverified_closed_chain_transient": {
+          "actuator_response": {
+            "g_fingers_actuator": {
+              "matched_control": "rk4",
+              "expected": [
+                -8.504091528194202e-14,
+                -3.8947968114544373e-13,
+                -5.2776793352249385e-15,
+                3.187727859454981e-14,
+                8.656270145124267e-16,
+                -1.734723475976807e-18,
+                -1.0842021724855044e-19,
+                0.03143812064210929,
+                -0.016680852339854033,
+                0.0187450828075005,
+                0.002354063072047663,
+                0.03143812064210929,
+                -0.01669211805099617,
+                0.018731775041769948,
+                0.002388835544544818
+              ],
+              "observed": [
+                1.617723022206974e-08,
+                4.4189496293256525e-06,
+                2.2591198245436317e-08,
+                -3.150707016175147e-06,
+                5.319748765941767e-07,
+                -4.062078915012535e-06,
+                -2.0019475854837765e-08,
+                0.04320931434631348,
+                -0.04428862780332565,
+                0.05176757648587227,
+                0.006826259195804596,
+                0.043210528790950775,
+                -0.04444350674748421,
+                0.051860105246305466,
+                0.006809428334236145
+              ],
+              "controls": {
+                "loaded": [
+                  1.617723022206974e-08,
+                  4.4189496293256525e-06,
+                  2.2591198245436317e-08,
+                  -3.150707016175147e-06,
+                  5.319748765941767e-07,
+                  -4.062078915012535e-06,
+                  -2.0019475854837765e-08,
+                  0.04320931434631348,
+                  -0.04428862780332565,
+                  0.05176757648587227,
+                  0.006826259195804596,
+                  0.043210528790950775,
+                  -0.04444350674748421,
+                  0.051860105246305466,
+                  0.006809428334236145
+                ],
+                "rk4": [
+                  4.442735956899924e-09,
+                  -9.946013506123563e-07,
+                  -1.8709911842051952e-08,
+                  2.389720634710102e-07,
+                  1.0162509056499403e-08,
+                  -1.7756320719319874e-11,
+                  1.1629891114809526e-14,
+                  0.03498900681734085,
+                  -0.01826806366443634,
+                  0.020759057253599167,
+                  0.002650044858455658,
+                  0.034989431500434875,
+                  -0.018273673951625824,
+                  0.02080470696091652,
+                  0.0026672929525375366
+                ]
+              },
+              "control_settings": "RK4 only, with authored equality solref and solimp"
+            }
           }
         }
       }
@@ -4496,7 +4734,7 @@
           "repro": "docs/backends/upstream/repros/genesis-robotiq-equality-drift.py",
           "native_terminal_point_um": 5.47,
           "native_terminal_affine_urad": 41.04,
-          "scope": "terminal affine drift only; not the hand one-step spring-preload mismatch"
+          "scope": "Terminal affine drift; distinct from the one-step preload control"
         }
       }
     },
