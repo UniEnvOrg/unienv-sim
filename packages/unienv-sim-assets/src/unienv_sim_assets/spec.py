@@ -92,6 +92,7 @@ class PackageSpec:
     metadata: Mapping
     interface: Mapping | None
     composition: Mapping | None
+    frame: Mapping | None = None
 
 
 @dataclass(frozen=True)
@@ -183,6 +184,34 @@ def _variants(value, sources):
     return variants
 
 
+_AXES = frozenset(f"{sign}{axis}" for axis in "xyz" for sign in "+-")
+
+
+def _frame(value):
+    if value is None:
+        return None
+    value = _mapping(value, "frame")
+    if extra := value.keys() - {"up", "front", "origin", "approach", "open", "side", "reason", "pads", "mirror"}:
+        raise ValueError(f"Unknown [frame] fields: {sorted(extra)}")
+    for key in ("up", "front", "approach", "open"):
+        if key in value and _string(value[key], f"frame.{key}") not in (_AXES | ({"none"} if key == "front" else set())):
+            raise ValueError(f"frame.{key} must be a signed axis" + (" or 'none'" if key == "front" else ""))
+    for key in ("origin", "reason"):
+        if key in value:
+            _string(value[key], f"frame.{key}")
+    if "side" in value and value["side"] not in ("left", "right"):
+        raise ValueError("frame.side must be 'left' or 'right'")
+    if "mirror" in value:
+        _exact_ref(value["mirror"], "frame.mirror")
+        if "side" not in value:
+            raise ValueError("frame.mirror requires frame.side")
+    if "pads" in value:
+        pads = value["pads"]
+        if not isinstance(pads, list) or not pads or any(not isinstance(p, str) or not p.strip() for p in pads) or len(set(pads)) != len(pads):
+            raise ValueError("frame.pads must list distinct, nonempty canonical link names")
+    return value
+
+
 def read_spec(path: Path) -> PackageSpec:
     """Read ``package.toml``. Core validates its source and interface payloads when staged."""
     with Path(path).open("rb") as stream:
@@ -216,7 +245,7 @@ def _parse_spec(data) -> PackageSpec:
     optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
     variants = _variants(data.get("variants", {}), tables["sources"])
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
-                       **tables, **optional)
+                       frame=_frame(data.get("frame")), **tables, **optional)
 
 
 def _json_bytes(data) -> bytes:
@@ -227,7 +256,7 @@ def package_json(spec: PackageSpec) -> bytes:
     """Canonical metadata bytes written by stage before hashing the package."""
     return _json_bytes({"id": spec.id, "version": str(spec.version), "kind": spec.kind, "variants": spec.variants,
                         "licenses": spec.licenses, "attribution": spec.attribution, "parity": spec.parity,
-                        "metadata": spec.metadata})
+                        "metadata": spec.metadata, **({"frame": spec.frame} if spec.frame is not None else {})})
 
 
 def package_digest(files: Mapping[str, str]) -> str:

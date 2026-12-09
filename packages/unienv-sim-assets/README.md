@@ -98,7 +98,7 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   and composites together, or pin a part already in the target index. Only
   `stage` writes staged ZIPs. `zip-v1` records the packer format/version and
   build/runtime zlib versions; split parts are independently readable ZIPs.
-- **Verify** records G1–G12 against a target index snapshot. It uses the core
+- **Verify** records G1–G13 against a target index snapshot. It uses the core
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
   environments. Use `--backends all` for a publishable physics package; a
   selection is useful for diagnosis only and cannot pass G7. Use
@@ -132,6 +132,54 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   writes `NOTICE` and `licenses.json` using recording/scene/build provenance,
   including NC restrictions and composition parts. `--offline` uses cached
   package files when fetching the named notices.
+
+### Canonical frames and graduation (G13)
+
+Declare the existing canonical IR frame in `package.toml`; this declaration
+never rotates or translates the asset:
+
+```toml
+[frame]
+up = "+z"
+front = "+x"  # or "none" for a rotationally symmetric object
+origin = "base"
+```
+
+For an end effector use `approach = "+z"` and `open = "+y"` instead.
+`pads` optionally identifies the canonical pad links or frames. For a
+parallel jaw, list exactly two in negative-to-positive opening order to
+check the signed axis; with unordered geometry only its line can be inferred.
+A mirrored EEF declares `side = "left"` or `"right"` and `mirror` as an exact
+selector for the opposite side staged together or already indexed. A
+nonstandard declaration needs a `reason`; it remains a reported deviation,
+not a pass. An object's front is reviewed by a human, never guessed from the
+collision hull. HDRIs, textures and layouts have no physical frame.
+
+G13 checks finite proper rotations and positive mesh scales, and applies
+broad category size bounds (longest home extent: 2.5 cm–1 m for EEFs,
+0.15–5 m for arms, 0.15–12 m for assemblies, 5 mm–4 m for objects,
+0.025–8 m for fixtures, 5 mm–8 m for mounts, 0.02–8 m for bases, and
+0.1–100 m for scenes). For objects it searches stable support planes of the
+convex collision hull using the IR centre of mass, falling back to a uniform
+hull. It allows 1 mm or 5% of COM height for near ties, 1 mm for ground
+height, and 5% of the full X/Y dimension for centring. Robot bases use a
+1 mm ground tolerance, and the home TCP (or a bare arm's flange) must lie
+forward and within 15° in XY. For paired stations, the common forward
+heading is measured from their midpoint. The same angular tolerance is used
+for mount/pad axes. Mirroring compares the largest nearest-vertex distance
+in both directions after XZ reflection, within 1 mm or 2% of extent, whichever
+is larger. The report lists missing and inconclusive evidence separately and
+may suggest a root quaternion (w, x, y, z), never applying it.
+
+`verify --frame-sheets` writes a front/side/top orthographic sheet at
+`reports/frame-sheet.png`; it uses CPU MuJoCo (Mesa `libOSMesa` and PyOpenGL).
+At `0.x` the gate is advisory. For releases with numeric version `X.0.0`
+(`X >= 1`, including prereleases), a passing gate and a hash-bound sheet are
+required for physical assets. Review the sheet before using
+`publish --human-validated --approver 'Public name or role'`. The publish
+plan shows the local sheet path and SHA-256; the release sidecar records
+`frame_sheet_confirmed.sha256`, not the local path. The PNG remains local
+verification evidence and does not add another file to the release.
 
 `[licenses]` rules apply in author order to every file, including generated
 JSON metadata. Vetted upstream GitHub folders (`github:org/name`) and HF

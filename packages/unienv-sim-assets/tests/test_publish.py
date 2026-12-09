@@ -15,9 +15,9 @@ import pytest
 from unienv_sim_assets import external, store
 from unienv_sim_assets.cli import main
 from unienv_sim_assets.ref import Version
-from unienv_sim_assets.publish import checks, parity, release, stage, verify
+from unienv_sim_assets.publish import checks, frame_sheet, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
-from unienv_sim_assets.publish.common import REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
+from unienv_sim_assets.publish.common import FRAME_SHEET, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
 
 ID = "objects/ycb/test"
@@ -159,7 +159,8 @@ def test_deferred_g7_cannot_publish(project, monkeypatch):
     report = store.read_json(envelope / "verify-report.json")
     assert report["ok"] and not report["backends"] and not report["parity"]
     assert report["gates"]["G7"]["status"] == "deferred"
-    assert all(row["status"] == "passed" for gate, row in report["gates"].items() if gate != "G7")
+    assert report["gates"]["G13"]["status"] == "reported"
+    assert all(row["status"] == "passed" for gate, row in report["gates"].items() if gate not in {"G7", "G13"})
     with pytest.raises(ValueError, match="G7 is deferred"):
         project.publish(dry_run=True)
     assert not project.target.exists()
@@ -983,9 +984,68 @@ mounts = [{mounts}]
                     p.publish()
 
 
-def test_major_release_requires_explicit_public_attestation(project, monkeypatch, capsys):
+FRAME = '[frame]\nup = "+z"\nfront = "+x"\norigin = "base"'
+FLOOR_BOX = XML.replace('size=".02 .02 .02"', 'size=".02 .02 .02" pos="0 0 .02"')
+
+
+@pytest.fixture
+def frame_preview(monkeypatch):
+    # Gate/attestation integration needs only stable image bytes. Real
+    # renderer and annotation are exercised separately with software MuJoCo.
+    monkeypatch.setattr(frame_sheet, "generate", lambda asset, evidence, work, dest, **kwargs:
+                        dest.write_bytes(b"synthetic frame-sheet evidence"))
+
+
+@pytest.mark.parametrize("declaration,xml,expected", [
+    ("", FLOOR_BOX, "missing"),
+    (FRAME, XML, "failed"),
+    (FRAME.replace('front = "+x"', 'front = "-x"') + '\nreason = "Legacy fixture"', FLOOR_BOX, "deviation"),
+])
+def test_frame_gate_advisory_then_blocks_graduation(project, frame_preview, declaration, xml, expected):
     p = project
-    p.author(version=None)
+    p.author(xml=xml, extra=declaration)
+    p.stage()
+    report, = p.verify()
+    g13 = report["gates"]["G13"]
+    assert report["ok"] and g13["status"] == "reported" and g13["evidence"]["outcome"] == expected
+    p.publish()
+    p.author(xml=xml, extra=declaration, version="1.0.0")
+    stable = p.base / "stable"
+    p.stage(out=stable)
+    report, = p.verify(stable)
+    assert not report["ok"] and report["gates"]["G13"]["status"] == "failed"
+    with pytest.raises(ValueError, match="G13 frame verification"):
+        p.publish(stable, human_validated=True, approver="UniEnvOrg maintainers")
+
+
+@pytest.mark.parametrize("when", ["before", "during"])
+def test_major_release_refuses_a_replaced_frame_sheet(project, frame_preview, when):
+    p = project
+    p.author(xml=FLOOR_BOX, extra=FRAME)
+    p.stage()
+    assert p.verify()[0]["ok"]
+    p.publish()
+    stable = p.base / "stable"
+    p.author(xml=FLOOR_BOX, extra=FRAME, version="1.0.0")
+    envelope, = p.stage(out=stable)
+    report, = p.verify(stable)
+    assert report["ok"] and report["frame_check"]["sheet"]["sha256"] == record(envelope / FRAME_SHEET)["sha256"]
+
+    def approve(_):
+        if when == "during":
+            (envelope / FRAME_SHEET).write_bytes(b"replaced")
+        return True
+
+    if when == "before":
+        (envelope / FRAME_SHEET).write_bytes(b"replaced")
+    with pytest.raises(ValueError, match="frame-sheet.png changed"):
+        release.publish(stable, catalog=p.catalog(), approve=approve, human_validated=True, approver="Maintainers")
+    assert not (p.target / f"packages/{ID}/1.0.0").exists()
+
+
+def test_major_release_requires_explicit_public_attestation(project, monkeypatch, capsys, frame_preview):
+    p = project
+    p.author(xml=FLOOR_BOX, extra=FRAME, version=None)
     envelope, = p.stage()
     assert envelope.name == "0.1.0"
     assert p.verify()[0]["ok"]
@@ -993,12 +1053,12 @@ def test_major_release_requires_explicit_public_attestation(project, monkeypatch
     pre1 = p.target / f"packages/{ID}/0.1.0/sidecar.json"
     assert "human_validated" not in store.read_json(pre1)
 
-    p.author(version="1.0.1")
+    p.author(xml=FLOOR_BOX, extra=FRAME, version="1.0.1")
     skip = p.base / "skip-validation"
     p.stage(out=skip)
     assert "requires an explicit, human-validated 1.0.0" in p.verify(skip)[0]["gates"]["G8"]["detail"]
 
-    p.author(version="1.0.0")
+    p.author(xml=FLOOR_BOX, extra=FRAME, version="1.0.0")
     stable = p.base / "stable"
     envelope, = p.stage(out=stable)
     assert p.verify(stable)[0]["ok"]
@@ -1021,9 +1081,10 @@ def test_major_release_requires_explicit_public_attestation(project, monkeypatch
     assert store.read_json(version)["human_validated"] is True
     assert store.read_json(version)["approver"] == "UniEnvOrg maintainers"
     assert "approver" not in store.read_json(envelope / "sidecar.json")
+    assert store.read_json(version)["frame_sheet_confirmed"] == {"sha256": record(envelope / FRAME_SHEET)["sha256"]}
 
     for later_version in ("2.0.0", "2.0.0-rc1"):
-        p.author(version=later_version)
+        p.author(xml=FLOOR_BOX, extra=FRAME, version=later_version)
         later = p.base / later_version
         p.stage(out=later)
         assert p.verify(later)[0]["ok"]
@@ -1037,16 +1098,16 @@ def test_major_release_requires_explicit_public_attestation(project, monkeypatch
     ("0.1.0", "2.0.0", "Leaving 0.x requires"),
     ("0.1.0", "1.0.0-rc1", "Leaving 0.x requires"),
 ])
-def test_publish_refuses_legacy_report_and_rechecks_current_index(project, monkeypatch, prior, proposed, expected):
+def test_publish_refuses_legacy_report_and_rechecks_current_index(project, monkeypatch, prior, proposed, expected, frame_preview):
     p = project
     if prior:
-        p.author(version=prior)
+        p.author(version=prior, xml=FLOOR_BOX, extra=FRAME)
         p.stage()
         assert p.verify()[0]["ok"]
         p.publish()
     parent = p.catalog().snapshot("public").parent
     out = p.base / "legacy-verify"
-    p.author(version=proposed)
+    p.author(version=proposed, xml=FLOOR_BOX, extra=FRAME)
     envelope, = p.stage(out=out)
     # Emulate the reports produced before pre-1.0: a first 1.0.0 was mandatory,
     # and any later monotonic major jump was allowed without a graduation rule.
@@ -1068,17 +1129,17 @@ def test_publish_refuses_legacy_report_and_rechecks_current_index(project, monke
 
 
 @pytest.mark.parametrize("mutation", ["plan", "catalog", "sidecar", "sidecar_and_report"])
-def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutation):
+def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutation, frame_preview):
     p = project
     credit = 'text = "Original attribution"'
-    p.author(attribution=credit)
+    p.author(xml=FLOOR_BOX, extra=FRAME, attribution=credit)
     p.stage()
     assert p.verify()[0]["ok"]
     p.publish()
     parent = p.catalog().snapshot("public").parent
 
     stable = p.base / "stable"
-    p.author(version="1.0.0", attribution=credit)
+    p.author(xml=FLOOR_BOX, extra=FRAME, version="1.0.0", attribution=credit)
     envelope, = p.stage(out=stable)
     assert p.verify(stable)[0]["ok"]
 
