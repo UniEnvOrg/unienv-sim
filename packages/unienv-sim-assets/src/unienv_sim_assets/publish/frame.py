@@ -75,7 +75,11 @@ def _declared(kind, declaration):
 
 
 def _home_name(ir):
-    return next((name for name in ("home", ir.default_keyframe) if name in ir.keyframes), None)
+    key = ir.default_keyframe or "home"
+    positions = ir.keyframes.get(key)
+    if positions is None or any(j.name not in positions for j in ir.movable_joints):
+        return None
+    return key
 
 
 def _home(ir):
@@ -143,7 +147,9 @@ def _stable(ir, poses, points):
     except QhullError:
         return row("inconclusive", "Collision hull has no volume"), None
     length = float(np.max(np.ptp(points, axis=0)))
-    epsilon = min(1e-4, length * 1e-3)
+    # Only coplanar contacts support the authored rest. The tolerance is for
+    # mesh precision (10 nm), not a projected near-floor contact band.
+    epsilon = max(1e-8, 32 * np.finfo(float).eps * float(np.abs(points).max()))
     margin = min(HEIGHT, length * .01)
     floor = float(points[:, 2].min())
     support = points[points[:, 2] <= floor + epsilon, :2]
@@ -154,6 +160,7 @@ def _stable(ir, poses, points):
         clearance = None  # point or line contact cannot support a static rest with margin
     stable = clearance is not None and clearance > margin and center[2] > floor
     evidence = {"center_source": center_source, "support_margin_m": round(margin, 8),
+                "contact_points": len(np.unique(support, axis=0)),
                 "support_clearance_m": round(clearance, 8) if clearance is not None else None,
                 "support_band_m": round(epsilon, 8), "com_m": _vector(center)}
 
@@ -222,7 +229,7 @@ def _robot(ir, points, poses, frames, declaration):
     if declaration.get("front") == "none":
         checks["front"] = row("human", "Declared rotational symmetry must be confirmed on the frame sheet")
     elif _home_name(ir) is None:
-        checks["front"] = row("inconclusive", "No authored home keyframe; the default joint coordinates are not evidence")
+        checks["front"] = row("inconclusive", "No complete authored home keyframe; default joint coordinates are not evidence")
     elif not ends:
         checks["front"] = row("inconclusive", "No authored home TCP or flange frame")
     else:
@@ -258,15 +265,17 @@ def _named_point(names, candidates):
     return None
 
 
-def _hand_open(ir, poses, frames, mount, declaration, infer):
+def _hand_open(ir, poses, clouds, frames, mount, declaration, infer):
     home = _home_name(ir)
     if home is None:
-        return row("inconclusive", "No authored home keyframe for palm-to-thumb direction"), None
+        return row("inconclusive", "No complete authored home keyframe for palm-to-thumb direction"), None
     palm, thumb = declaration.get("palm"), declaration.get("thumb")
     names = poses.keys() | frames.keys()
     inferred = infer and not palm
     if inferred:
-        palm = _named_point(names, (("palm_center", "palm_centre"), ("palm",), ("leap_palm",)))
+        geometric_names = ((frames.keys() - poses.keys()) & {"palm_center", "palm_centre", "palm_site"}
+                           | clouds.keys() & {"palm", "leap_palm"})
+        palm = _named_point(geometric_names, (("palm_center", "palm_centre"), ("palm", "leap_palm"), ("palm_site",)))
         thumb = _named_point(names, (("thumb_tip", "th_tip"), ("thumb_tip_sensor_frame",),
                                      ("thumb_distal", "th_distal", "th_ds")))
     if not palm or not thumb or palm == thumb or palm not in names or thumb not in names:
@@ -276,9 +285,19 @@ def _hand_open(ir, poses, frames, mount, declaration, infer):
     def point(name):
         return frames[name][:3, 3] if name in frames else np.asarray(poses[name].position)
 
-    delta = mount[:3, :3].T @ (point(thumb) - point(palm))
+    if palm in poses:
+        if palm not in clouds:
+            return row("inconclusive", "Palm link needs geometry or an explicitly named palm-centre frame",
+                       palm=palm, thumb=thumb, home_keyframe=home, inferred=inferred), None
+        points = clouds[palm]
+        center = (points.min(0) + points.max(0)) / 2
+        source = "palm_geometry_bounds"
+    else:
+        center, source = point(palm), "palm_centre_frame"
+    delta = mount[:3, :3].T @ (point(thumb) - center)
     opening = _unit(delta)
-    evidence = dict(palm=palm, thumb=thumb, inferred=inferred, home_keyframe=home, palm_to_thumb_m=_vector(delta))
+    evidence = dict(palm=palm, thumb=thumb, inferred=inferred, home_keyframe=home,
+                    palm_center_source=source, palm_to_thumb_m=_vector(delta))
     if opening is None:
         return row("inconclusive", "Palm-centre and thumb coincide at home", **evidence), None
     nearest = _direction(opening)
@@ -301,8 +320,11 @@ def _eef(ir, poses, clouds, frames, declaration, pad_hints, dexterous, infer):
     axes = mount[:3, :3]
     checks["mount"] = row("passed", "Authored mount frame is present with a proper transform",
                           basis_in_root=[_vector(axis) for axis in axes.T], origin_m=_vector(center))
+    if ir.movable_joints and _home_name(ir) is None:
+        checks["approach"] = checks["open"] = row("inconclusive", "No complete authored EEF home keyframe")
+        return checks, None, None
     if dexterous:
-        checks["open"], opening = _hand_open(ir, poses, frames, mount, declaration, infer)
+        checks["open"], opening = _hand_open(ir, poses, clouds, frames, mount, declaration, infer)
     explicit = declaration.get("pads")
     pads, requested = _pad_points(clouds, frames, explicit or pad_hints)
     if len(pads) < 2 or len(pads) != len(requested):
@@ -340,7 +362,7 @@ def _eef(ir, poses, clouds, frames, declaration, pad_hints, dexterous, infer):
     return checks, approach, opening
 
 
-def _mirror(points, mount, peer, declaration, inferred_side=None, inferred_peer=None):
+def _mirror(points, mount, peer, declaration, own_open, opening, inferred_side=None, inferred_peer=None):
     side = declaration.get("side", inferred_side)
     if not side:
         return row("not_applicable", "No mirrored side declared")
@@ -355,18 +377,33 @@ def _mirror(points, mount, peer, declaration, inferred_side=None, inferred_peer=
         return row("failed", "Mirror peer must declare the opposite side", peer=ref)
     if not asset.interface or asset.interface.role != "eef" or _orientation(asset.ir, asset)["status"] != "passed":
         return row("failed", "Mirror peer needs a valid EEF interface and proper transforms", peer=ref)
-    if declaration.get("open") and other.get("open"):
-        reflected = _direction(_axis(declaration["open"]) * MIRROR)
-        if reflected != other["open"]:
-            return row("failed", "Peer opening axis must reflect across XZ", peer=pin,
-                       expected_peer_open=reflected, observed_peer_open=other["open"])
-    elif inferred_side is None:
-        return row("inconclusive", "Both sides must declare their opening axis", peer=pin)
     poses = _home(asset.ir)
-    their_mount = _frames(asset.ir, asset, poses).get("mount")
-    collisions, _ = _new_clouds(asset.ir, poses)
+    their_frames = _frames(asset.ir, asset, poses)
+    their_mount = their_frames.get("mount")
+    collisions, clouds = _new_clouds(asset.ir, poses)
     if not points or not collisions or mount is None or their_mount is None:
         return row("inconclusive", "Both sides need mount frames and collision geometry", peer=ref)
+    evidence = {"peer": pin}
+    audit = inferred_side is not None
+    their_rows, _, their_open = _eef(asset.ir, poses, clouds, their_frames, other, (),
+                                    "palm" in other or asset.ir.name in DEXTEROUS, audit)
+    peer_check = their_rows["open"]
+    def signed(check):
+        return check and ("palm_to_thumb_m" in check or check.get("signed"))
+
+    measured = signed(own_open) and signed(peer_check) and opening is not None and their_open is not None
+    if measured:
+        reflected = _direction(opening * MIRROR)
+        observed = _direction(their_open)
+        evidence.update(expected_peer_open=reflected, observed_peer_open=observed)
+        if reflected != observed:
+            return row("failed", "Measured opening directions do not reflect across XZ", **evidence)
+    if not audit:
+        failures = [name for name, check in (("own", own_open), ("peer", peer_check)) if check and check["status"] == "failed"]
+        if failures:
+            return row("failed", "Opening measurement disagrees with the declaration: " + ", ".join(failures), **evidence)
+        if not measured or own_open["status"] != "passed" or peer_check["status"] != "passed":
+            return row("inconclusive", "Both sides need verified signed opening measurements", **evidence)
 
     def local(clouds, m):
         return (np.concatenate(list(clouds.values())) - m[:3, 3]) @ m[:3, :3]
@@ -376,8 +413,12 @@ def _mirror(points, mount, peer, declaration, inferred_side=None, inferred_peer=
     # A symmetric nearest-vertex distance is conservative when tessellations differ.
     distance = max(float(cKDTree(a).query(b)[0].max()), float(cKDTree(b).query(a)[0].max()))
     limit = max(HEIGHT, max(np.max(np.ptp(a, axis=0)), np.max(np.ptp(b, axis=0))) * .02)
+    distances = dict(max_distance_m=round(distance, 8), tolerance_m=round(limit, 8))
+    if audit and not measured and distance <= limit:
+        return row("inconclusive", "The collision geometry reflects, but the opening landmarks are insufficient",
+                   **distances, **evidence)
     return result(distance <= limit, "Home collision geometry reflects across XZ in the declared mount frames",
-                  peer=pin, max_distance_m=round(distance, 8), tolerance_m=round(limit, 8))
+                  **distances, **evidence)
 
 
 def _suggest(up, front=None):
@@ -452,7 +493,7 @@ def inspect(asset, kind, declaration=None, *, peer=None, pad_hints=(), mirror_hi
             standard = checks["origin"]
             checks["origin"] = row("deviation", f"Authored origin is the {datum!r} datum, not the resting surface",
                                    reason=declaration["reason"], standard_check=standard)
-        checks["mirror"] = _mirror(collision, frames.get("mount"), peer, declaration, *(mirror_hint or (None, None)))
+        checks["mirror"] = _mirror(collision, frames.get("mount"), peer, declaration, checks.get("open"), opening, *(mirror_hint or (None, None)))
     observations = {"approach" if kind == "eef" else "up": up,
                     **({"open": opening} if kind == "eef" else {"front": front})}
     findings["inferred"] = {key: {"nearest_axis": _direction(vec), "vector": _vector(vec)}

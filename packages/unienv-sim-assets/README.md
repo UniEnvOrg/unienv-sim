@@ -150,13 +150,15 @@ as the signed axes in that mount frame; no particular axes are required.
 `pads` identifies two canonical pad links or frames in negative-to-positive
 opening order; with unordered geometry only the opening line can be inferred.
 For dexterous hands, `palm` and `thumb` name a palm-centre link or frame and
-a thumb link or frame. `open` is the unique signed cardinal axis nearest to
-palm-to-thumb at the authored home keyframe, measured in the mount frame.
+a thumb link or frame. A palm link uses its geometry bounds centre (not its
+link origin); use an explicit palm-centre frame when it has no geometry.
+`open` is the unique signed cardinal axis nearest to palm-to-thumb at the
+authored home keyframe, measured in the mount frame.
 Canonical names can be inferred for audits, but are not a declaration.
 A mirrored EEF declares `side = "left"` or `"right"` and `mirror` as an exact
 selector for the opposite side staged together or already indexed. The peer
-opening axes reflect across XZ (only the Y sign flips). A
-nonstandard declaration needs a `reason`; it remains a reported deviation,
+opening axes are measured on both sides and must reflect across XZ (only
+the Y sign flips). A nonstandard declaration needs a `reason`; it remains a reported deviation,
 not a pass. An object's front is reviewed by a human, never guessed from the
 collision hull. HDRIs, textures and layouts have no physical frame.
 
@@ -167,16 +169,16 @@ broad category size bounds (longest home extent: 2.5 cm–1 m for EEFs,
 0.1–100 m for scenes). An object's authored +Z rest pose passes if the centre
 of mass projects strictly inside its support polygon with more than 1% of
 its maximum extent in clearance, capped at 1 mm. A projection on or within
-that margin of the boundary is inconclusive. Support vertices are measured within 0.1%
-of the extent (capped at 0.1 mm) of the lowest point. The lowest-COM stable
+that margin of the boundary is inconclusive. Only coplanar lowest vertices
+support the body (10 nm mesh precision floor); near-floor vertices are not projected into the polygon. The lowest-COM stable
 pose is reported only for comparison; a tall upright object may be stable.
 Origin uses 1 mm for ground height and 5% of the full X/Y dimension for
 centring. Robot bases use a 1 mm ground tolerance. Front uses the authored
-`home` keyframe (otherwise the designated default keyframe): all exported
+default keyframe when specified (otherwise the key named `home`): all exported
 home TCPs, including names such as `left_tcp` (or a bare arm's flanges),
-must lie forward and within 15° in XY. A missing
-home is insufficient evidence, not a failed direction. A nonstandard origin
-with a reason is shown independently as a deviation, with the standard
+must lie forward and within 15° in XY. A missing or incomplete
+home on an articulated asset is insufficient evidence, not a failed
+direction. A nonstandard origin with a reason is shown independently as a deviation, with the standard
 origin measurement retained. For paired stations, the common forward
 heading is measured from their midpoint. The same angular tolerance is used
 for approach and parallel-pad axes. Mirroring compares the largest nearest-vertex distance

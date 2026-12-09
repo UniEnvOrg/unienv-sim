@@ -1,4 +1,8 @@
 """Synthetic canonical IR fixtures for build-time G13 measurements."""
+import pytest
+
+from dataclasses import replace
+
 from unienv_sim import Asset, Pose
 from unienv_sim.assets import AssetIR, Box, CollisionGeom, Frame, Inertial, Joint, Link, Mesh
 from unienv_sim.assets.composition import PartInterface
@@ -55,11 +59,12 @@ def test_negative_mesh_scale_is_reported_without_loading_the_mesh():
     assert g["suggested_root_rotation_wxyz"] is None
 
 
-def hand(offset=0.):
+def hand(offset=0., *, home=False):
     def attachment(name, y):
         return Frame(name, "base", Pose((offset, y, .075)))
     points = {"negative_pad": attachment("negative_pad", -.02), "positive_pad": attachment("positive_pad", .02)}
-    a = object_asset(Box((.025, .05, .075)), Pose((offset, 0, .0375)))
+    ir = object_asset(Box((.025, .05, .075)), Pose((offset, 0, .0375))).ir
+    a = Asset(replace(ir, keyframes={"home": {}})) if home else Asset(ir)
     a._interface = PartInterface("eef", {"mount": Frame("mount", "base"), "tcp": Frame("tcp", "base"), **points})
     return a
 
@@ -70,7 +75,7 @@ def test_eef_checks_signed_pads_and_mirrored_peer():
                 "side": "left", "mirror": "robots/parts/eefs/test_right@0.1.0"}
 
     def peer(asset):
-        return lambda ref: (asset, {"side": "right", "open": "-y"}, ref)
+        return lambda ref: (asset, {"side": "right", "open": "-y", "pads": ["positive_pad", "negative_pad"]}, ref)
 
     good = frame.inspect(a, "eef", declared, peer=peer(hand()))
     assert good["outcome"] == "passed" and good["checks"]["open"]["signed"]
@@ -106,7 +111,8 @@ def test_robot_uses_every_sided_tcp_before_falling_back_to_flanges():
 def test_dexterous_open_uses_home_rotation_in_mount_coordinates():
     from math import pi, sqrt
 
-    root, palm, thumb = Link("base"), Link("palm"), Link("thumb_tip")
+    root, thumb = Link("base"), Link("thumb_tip")
+    palm = Link("palm", collisions=(CollisionGeom("palm", Box((.04, .04, .02))),))
     joints = (Joint("wrist", "fixed", "base", "palm"), Joint("thumb_joint", "continuous", "palm", "thumb_tip"))
     frames = (Frame("mount", "base", Pose(quat=(sqrt(.5), 0, 0, sqrt(.5)))),
               Frame("thumb_end", "thumb_tip", Pose((.05, 0, 0))))
@@ -117,10 +123,7 @@ def test_dexterous_open_uses_home_rotation_in_mount_coordinates():
     assert finding["status"] == "passed" and finding["palm_to_thumb_m"] == [0., .05, 0.]
     assert frame.inspect(a, "eef", {**declared, "open": "-y"})["checks"]["open"]["status"] == "failed"
     assert frame.inspect(a, "eef", {"approach": "+z", "open": "+y"})["checks"]["open"]["status"] == "inconclusive"
-    a._interface = hand().interface
-    mirrored = {**declared, "side": "left", "mirror": "robots/parts/eefs/test_right@0.1.0"}
-    wrong = frame.inspect(a, "eef", mirrored, peer=lambda ref: (hand(), {"side": "right", "open": "+y"}, ref))
-    assert wrong["checks"]["mirror"]["status"] == "failed" and wrong["checks"]["mirror"]["expected_peer_open"] == "-y"
+
 
 
 def test_software_frame_sheet_has_geometry_in_every_panel(tmp_path):
@@ -152,3 +155,56 @@ def test_vendor_gripper_axes_need_no_convention_exception():
     g = frame.inspect(a, "eef", declared)
     assert g["outcome"] == "passed" and g["suggested_root_rotation_wxyz"] is None
     assert frame.inspect(a, "eef", {**declared, "approach": "+z"})["checks"]["approach"]["status"] == "failed"
+
+
+def test_near_floor_vertices_do_not_support_an_off_center_single_contact():
+    from scipy.spatial import ConvexHull
+    from unienv_sim.assets.ir import TriangleMesh
+
+    vertices = tuple((x, y, z) for z in (.000075, .100075) for x in (-.05, .05) for y in (-.05, .05)) + ((-.04, 0, 0),)
+    mesh = TriangleMesh(vertices, tuple(map(tuple, ConvexHull(vertices).simplices)))
+    a = Asset(AssetIR("foot", "base", (Link("base", Inertial(1., com=(0, 0, .05)), collisions=(CollisionGeom("h", mesh),)),)))
+    finding = frame.inspect(a, "object")["checks"]["up"]
+    assert finding["status"] == "inconclusive" and finding["contact_points"] == 1
+
+
+@pytest.mark.parametrize("deployed,status", [({"turn": 3.141592653589793, "second": 0.}, "failed"),
+                                               ({}, "inconclusive"), ({"turn": 0.}, "inconclusive")])
+def test_declared_home_wins_and_must_cover_every_movable_joint(deployed, status):
+    links = (Link("base"), Link("wrist"), Link("tool"))
+    joints = (Joint("turn", "continuous", "base", "wrist", Pose((0, 0, .2))),
+              Joint("second", "continuous", "wrist", "tool"))
+    a = Asset(AssetIR("arm", "base", links, joints, (Frame("tcp", "tool", Pose((.25, 0, 0))),),
+                      keyframes={"home": {"turn": 0., "second": 0.}, "deployed_home": deployed},
+                      default_keyframe="deployed_home"))
+    finding = frame.inspect(a, "arm")["checks"]["front"]
+    assert finding["status"] == status
+    if status == "failed":
+        assert finding["home_keyframe"] == "deployed_home" and finding["endpoints"]["tcp"][0] == -.25
+
+
+def test_offset_palm_link_uses_geometry_not_link_origin():
+    palm = Link("palm", collisions=(CollisionGeom("palm", Box((.04, .04, .02)), Pose((0, -.06, 0))),))
+    a = Asset(AssetIR("hand", "base", (Link("base"), palm),
+                      (Joint("weld", "fixed", "base", "palm", Pose((0, .04, .08))),),
+                      (Frame("mount", "base"), Frame("thumb_tip", "base", Pose((0, .01, .08)))), keyframes={"home": {}}))
+    declared = {"approach": "+z", "open": "-y", "palm": "palm", "thumb": "thumb_tip"}
+    finding = frame.inspect(a, "eef", declared)["checks"]["open"]
+    assert finding["status"] == "failed" and finding["nearest_axis"] == "+y"
+    assert finding["palm_center_source"] == "palm_geometry_bounds" and finding["palm_to_thumb_m"] == [0., .03, 0.]
+
+
+def test_mirror_measures_peer_landmarks_even_when_peer_declares_reflected_axis():
+    left, right = hand(home=True), hand(home=True)
+    mount = left.interface.frames["mount"]
+    declaration = {"approach": "+z", "open": "+y", "palm": "palm_centre", "thumb": "thumb_tip", "side": "left",
+                   "mirror": "robots/parts/eefs/test_right@0.1.0"}
+    for asset in (left, right):
+        asset._interface = PartInterface("eef", {**asset.interface.frames, "mount": mount,
+            "palm_centre": Frame("palm_centre", "base", Pose((0, 0, .075))),
+            "thumb_tip": Frame("thumb_tip", "base", Pose((0, .025, .075)))})
+    right_declared = {**declaration, "side": "right", "open": "-y", "mirror": "robots/parts/eefs/test_left@0.1.0"}
+    g = frame.inspect(left, "eef", declaration, peer=lambda ref: (right, right_declared, ref))
+    mirror = g["checks"]["mirror"]
+    assert g["checks"]["open"]["status"] == "passed" and mirror["status"] == "failed"
+    assert mirror["expected_peer_open"] == "-y" and mirror["observed_peer_open"] == "+y"
