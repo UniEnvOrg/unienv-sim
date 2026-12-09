@@ -28,6 +28,7 @@ LIBRARY = HERE / "asset-library"
 SNAPSHOT, MEDIA = LIBRARY / "packages.json", LIBRARY / "renders"
 OUT = Path("asset-library/index.md")
 MATRIX = HERE / "backends" / "data" / "collection-matrix.json"
+REPROS = HERE / "backends" / "upstream" / "repros"
 RESOLUTION = (640, 480)
 #: Media entries are relative paths under docs/asset-library (checked) or pinned Hub URLs (not checked).
 HUB_MEDIA = "https://huggingface.co/"
@@ -106,6 +107,8 @@ def _parity(rows, label, note=""):
             if row.get(field):
                 detail.append(f"{field} {row[field]}")
         detail += [f"reference {reference}" for reference in _references(row)]
+        if isinstance(row.get("give_up"), dict) and row["give_up"].get("reference"):
+            detail.append(f"reference {row['give_up']['reference']}")
         chips.append(f'<li class="av-chip av-chip--{css}" title="{escape("; ".join(detail))}">'
                      f'<span class="av-dot" aria-hidden="true"></span>{escape(name)}'
                      f'<span class="av-sr"> {escape(text)}</span></li>')
@@ -114,8 +117,18 @@ def _parity(rows, label, note=""):
             f'{_notes(rows)}</div>')
 
 
+def _repro_page(name):
+    """The upstream repro page that links ``name``, a bare file name among the repro files (e.g. a log a give-up
+    row cites), as a docs path; None unless exactly one page links it."""
+    if "/" in name or "\\" in name or ":" in name or not (REPROS / name).is_file():
+        return None
+    pages = [page for page in sorted(REPROS.glob("*.md")) if f"]({name})" in page.read_text(encoding="utf-8")]
+    return f"docs/{pages[0].relative_to(HERE).as_posix()}" if len(pages) == 1 else None
+
+
 def _tracking(value):
-    """A tracking reference as a link when it is a web URL or a page of these docs, else as code."""
+    """A tracking reference as a link when it is a web URL or a page of these docs (or a repro file its repro
+    page links), else as code."""
     if value.startswith(("https://", "http://")):
         return f'<a href="{escape(value)}">{escape(value)}</a>'
     path, _, anchor = value.partition("#")
@@ -123,6 +136,8 @@ def _tracking(value):
         page = path.removeprefix("docs/").removesuffix(".md")
         page = page.removesuffix("index") if page == "index" or page.endswith("/index") else page + "/"
         return f'<a href="../{escape(page)}{"#" + escape(anchor) if anchor else ""}">{escape(value)}</a>'
+    if page := _repro_page(value):
+        return _tracking(page)
     return f"<code>{escape(value)}</code>"
 
 
@@ -157,12 +172,16 @@ def _notes(rows):
         fields = [(field, str(row[field])) for field in ("variant", "rung", "cause", "tracking")
                   if row.get(field) and not (field == "variant" and row[field] == "*")]
         references = _references(row)
-        if css == "ok" and not fields and not references:
+        give_up = row.get("give_up") if isinstance(row.get("give_up"), dict) else {}
+        if css == "ok" and not fields and not references and not give_up:
             plain.append(name)
             continue
         detail = " · ".join([*(f'<span class="av-muted">{field}</span> '
                                f'{_tracking(value) if field == "tracking" else escape(value)}' for field, value in fields),
-                             *(_reference(reference, checks) for reference, checks in references.items())])
+                             *(_reference(reference, checks) for reference, checks in references.items()),
+                             *([f'<span class="av-muted">gave up</span> {escape(str(give_up["detail"]))}']
+                               if give_up.get("detail") else []),
+                             *([_reference(str(give_up["reference"]), {})] if give_up.get("reference") else [])])
         detail = f'<span class="av-note-detail">{detail}</span>' if detail else ""
         items.append(f'<li class="av-note--{css}"><span class="av-note-head"><span class="av-dot" aria-hidden="true">'
                      f'</span><span class="av-note-name">{escape(name)}</span> {escape(text)}</span>{detail}</li>')
