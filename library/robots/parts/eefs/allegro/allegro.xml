@@ -10,7 +10,7 @@
       <geom density="800" />
 
       <default class="visual">
-        <geom type="mesh" contype="0" conaffinity="0" group="2" material="black" />
+        <geom type="mesh" contype="0" conaffinity="0" group="2" material="black" rgba="0.055 0.060 0.068 1" />
         <default class="palm_visual">
           <geom mesh="base_link" />
         </default>
@@ -27,10 +27,10 @@
           <geom mesh="link_3.0" />
         </default>
         <default class="fingertip_visual">
-          <geom pos="0 0 0.0267" material="white" mesh="link_3.0_tip" />
+          <geom pos="0 0 0.0267" material="white" rgba="0.82 0.81 0.77 1" mesh="link_3.0_tip" />
         </default>
         <default class="thumbtip_visual">
-          <geom pos="0 0 0.0423" material="white" mesh="link_15.0_tip" />
+          <geom pos="0 0 0.0423" material="white" rgba="0.82 0.81 0.77 1" mesh="link_15.0_tip" />
         </default>
       </default>
 
