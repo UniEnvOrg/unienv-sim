@@ -729,3 +729,35 @@ def test_mjcf_does_not_cache_an_asset_search_fallback(tmp_path, monkeypatch, com
     updated = Asset.load(root)
     assert updated.ir.links[-1].inertial.mass == pytest.approx(32000. / 3.)
     assert preferred_file.relative_to(tmp_path).as_posix() in updated._imports['*'].native_files
+
+
+@pytest.mark.parametrize('force_policy', [False, True])
+def test_mjcf_uncached_import_preserves_reference_texture(tmp_path, monkeypatch, force_policy):
+    mj = pytest.importorskip('mujoco')
+    from PIL import Image
+
+    assets = tmp_path / 'assets'
+    assets.mkdir()
+    tex = assets / 'tex.png'
+    Image.new('RGB', (2, 2), (23, 42, 61)).save(tex)
+    root = tmp_path / 'root.xml'
+    embed = 'auto' if force_policy else 'false'
+    root.write_text(f'''<mujoco><compiler texturedir="assets"/><asset>
+        <texture name="tex" type="2d" file="tex.png" embed="{embed}"/>
+        <material name="finish" texture="tex"/></asset>
+        <worldbody><body name="b"><geom size=".05" material="finish"/></body></worldbody></mujoco>''')
+    if force_policy:
+        class NativeSpec:
+            @staticmethod
+            def from_file(*args, native=mj.MjSpec.from_file, **kwargs):
+                spec = native(*args, **kwargs)
+                spec.compiler.passthrough = mj.mjtPassthrough.mjPASSTHROUGH_TEXTURES
+                return spec
+
+        monkeypatch.setattr(mj, 'MjSpec', NativeSpec)
+    model = mj.MjSpec.from_file(str(root)).compile()
+    assert model.tex_adr.tolist() == [-1]
+    asset = Asset.load(root)
+    import_result = asset._imports['*']
+    assert import_result.native_files['assets/tex.png']
+    assert asset.ir.links[-1].visuals[0].material.base_color_texture == 'assets/tex.png'

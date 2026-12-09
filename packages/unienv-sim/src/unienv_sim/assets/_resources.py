@@ -158,15 +158,34 @@ def mjcf_compile_with_fresh_assets(mujoco, spec):
     compiler = spec.compiler
     files = {resolved(compiler.meshdir, asset.file)
              for asset in (*spec.meshes, *spec.hfields, *spec.skins)}
-    files.update(resolved(compiler.texturedir, name)
-                 for texture in spec.textures for name in (texture.file, *texture.cubefiles))
+    # Ineligible automatic passthrough textures fall back to embedding and
+    # still need fresh bytes. Explicit embed=false ineligible textures must
+    # retain the compiler's own diagnostic, not get silently embedded.
+    embed = mujoco.mjtEmbed
+    passthrough = int(compiler.passthrough) & int(mujoco.mjtPassthrough.mjPASSTHROUGH_TEXTURES)
+    referenced, embedded = set(), set()
+    for texture in spec.textures:
+        by_ref = texture.embed == embed.mjEMBED_FALSE or (
+            texture.embed == embed.mjEMBED_AUTO and passthrough and texture.file and not len(texture.data)
+            and texture.builtin == mujoco.mjtBuiltin.mjBUILTIN_NONE and not (texture.hflip or texture.vflip)
+            and tuple(texture.gridsize) == (1, 1))
+        if by_ref:
+            referenced.add(resolved(compiler.texturedir, texture.file))
+        else:
+            embedded.update(resolved(compiler.texturedir, name) for name in (texture.file, *texture.cubefiles))
     files.discard(None)
+    referenced.discard(None)
+    # VFS performs a basename fallback even for an unmounted full path.
+    # Leave all colliding texture paths on disk. The IR takes their path,
+    # not their decoded pixels; file hashes still use current disk bytes.
+    reference_names = {file.name.lower() for file in referenced}
+    files.update(file for file in embedded if file is not None and file.name.lower() not in reference_names)
     if not files:
         return spec.compile()
     # A VFS falls back to case-insensitive basename lookup for an unmounted
     # path. Never let such a match satisfy an unrelated, missing asset.
     present = {file for file in files if file.is_file()}
-    missing_names = {file.name.lower() for file in files - present}
+    missing_names = {file.name.lower() for file in (files - present) | referenced}
     if any(file.name.lower() in missing_names for file in present):
         raise ValueError('Cannot isolate MJCF assets with a missing path and a competing basename')
     with mujoco.MjVfs() as vfs:
