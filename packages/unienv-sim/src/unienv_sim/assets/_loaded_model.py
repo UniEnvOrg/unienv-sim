@@ -290,8 +290,14 @@ def stepped_contact_evidence(world, entity):
         return None
     try:
         if backend == 'mujoco':
-            _, (d,) = world.native
-            return {'engine': backend, 'active_contacts': sum(c.efc_address >= 0 for c in d.contact[:d.ncon])}
+            import mujoco as mj
+
+            from ._probe_configurations import active_limits
+
+            model, (d,) = world.native
+            limits = active_limits(mj, model, d)
+            return {**({'active_limits': limits} if limits else {}), 'engine': backend,
+                    'active_contacts': sum(c.efc_address >= 0 for c in d.contact[:d.ncon])}
         if backend == 'mjwarp':
             return warp_active_contacts(world.native[1], backend)
         if backend == 'mjx':

@@ -5,7 +5,7 @@ import numpy as np
 
 def contact_rows(mj, model, data, geoms, *, dofs=None, engine='mujoco'):
     mj.mj_fwdPosition(model, data)
-    from unienv_sim.assets._probe_configurations import active_pairs
+    from unienv_sim.assets._probe_configurations import active_limits, active_pairs
 
     pairs = {pair: distance for pair, distance in active_pairs(data).items() if geoms.intersection(pair)}
     deepest = sorted(pairs, key=lambda pair: (pairs[pair], pair))[:4]
@@ -13,6 +13,8 @@ def contact_rows(mj, model, data, geoms, *, dofs=None, engine='mujoco'):
               'penetrating_pairs': sum(distance < -1e-5 for distance in pairs.values()),
               'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name or f'#{i}' for i in pair],
                            'bodies': [model.body(model.geom_bodyid[i]).name for i in pair]} for pair in deepest]}
+    if limits := active_limits(mj, model, data):
+        result['active_limits'] = limits
     if not data.ncon and dofs is not None:
         # A diagnostic for the zero-velocity scalar audit, not a second native
         # integration. Only forward-position data enter the diagnosis.

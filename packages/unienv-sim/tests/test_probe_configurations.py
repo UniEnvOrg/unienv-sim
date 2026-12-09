@@ -25,6 +25,52 @@ def test_probe_stream_respects_coupled_and_signed_control_limits():
     np.testing.assert_allclose(q[:, 2], q[:, 1] + .2)
 
 
+@pytest.mark.parametrize('margin,pass_expected', [(.005, True), (.03, False)])
+def test_actuator_probe_stays_outside_authored_limit_margins(tmp_path, margin, pass_expected):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    xml = tmp_path / 'limited.xml'
+    xml.write_text(f'''<mujoco model="limited"><option timestep=".002"/>
+      <worldbody><body name="mount"><body name="slide_body">
+      <joint name="slide" type="slide" range="0 .05" margin="{margin}"/>
+      <geom type="sphere" size=".02" mass="1"/>
+      </body></body></worldbody>
+      <actuator><position name="servo" joint="slide" kp="600"/></actuator></mujoco>''')
+    asset = Asset.load(xml)
+    report = run_loaded(asset, 'mujoco', device='cpu', seed=0, samples=1)
+    if pass_expected:
+        q, = report['evidence']['actuator_probe_q']
+        assert margin < q < .05 - margin
+        assert report['checks']['actuator_response'] == {'passed': 1}
+    else:
+        assert 'actuator_probe_q' not in report['evidence']
+        item, = (x for x in report['items'] if x['check'] == 'actuator_response')
+        assert item['status'] == 'unavailable' and item['cause'] == 'coverage'
+        assert "joint 'slide'" in item['detail'] and 'authored limit margin' in item['detail']
+
+
+def test_contact_free_pose_with_active_tendon_limit_is_rejected(tmp_path):
+    pytest.importorskip('mujoco')
+    from unienv_sim.assets._probe_configurations import CanonicalContacts
+
+    xml = tmp_path / 'tendon.xml'
+    xml.write_text('''<mujoco model="limited_tendon"><worldbody><body name="mount">
+      <body name="slide_body"><joint name="slide" type="slide" range="0 .1"/>
+      <geom type="sphere" size=".02" mass="1"/></body></body></worldbody>
+      <tendon><fixed name="stroke" range="0 .04" margin=".005">
+      <joint joint="slide" coef="1"/></fixed></tendon></mujoco>''')
+    asset = Asset.load(xml)
+    screen = CanonicalContacts(asset, asset.ir)
+    at_midpoint = screen(np.array([[.05]]))
+    assert at_midpoint['active_pairs'] == 0
+    assert at_midpoint['active_limits'] == [{'kind': 'tendon', 'name': 'stroke'}]
+    evidence = {}
+    chosen = select_configuration(asset.ir, 0, screen, lambda _: None, evidence)
+    assert .005 < chosen.item() < .035
+    assert evidence['limit_rejections'] > 0
+    assert 'active_limits' not in screen(chosen)
+
+
 @pytest.fixture
 def contact_arm(tmp_path):
     pytest.importorskip('mujoco')
