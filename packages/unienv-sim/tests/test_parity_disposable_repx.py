@@ -320,8 +320,9 @@ def test_repx_rebases_supplied_composition_collider_paths_not_graft_locations(tm
     assert audit.result()['checks']['collision_filter.stage_declarations'] == {('failed' if drop_pair else 'passed'): 1}
 
 
-@pytest.mark.parametrize('animated', ['points', 'collider_transform', 'owner_transform', 'orientation'])
-def test_kit_sdf_preserves_only_static_effective_collider_data(tmp_path, monkeypatch, animated):
+@pytest.mark.parametrize('opinion', ['points', 'collider_transform', 'owner_transform', 'animated_orientation',
+                                     'holes', 'left_handed', 'owner_scale'])
+def test_kit_sdf_preserves_only_canonical_effective_collider_data(tmp_path, monkeypatch, opinion):
     pytest.importorskip('mujoco')
     pytest.importorskip('pxr.Usd')
     from pxr import Gf, Usd, UsdGeom, UsdPhysics, Vt
@@ -353,12 +354,18 @@ def test_kit_sdf_preserves_only_static_effective_collider_data(tmp_path, monkeyp
     mesh.CreateFaceVertexIndicesAttr(faces.ravel().tolist())
     UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
     UsdPhysics.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr('convexHull')
-    if animated in {'collider_transform', 'owner_transform'}:
-        op = (mesh if animated == 'collider_transform' else owner).AddTranslateOp()
+    if opinion in {'collider_transform', 'owner_transform'}:
+        op = (mesh if opinion == 'collider_transform' else owner).AddTranslateOp()
         op.Set(Gf.Vec3d(0))
         op.Set(Gf.Vec3d(.010, .020, .030), 0)
-    elif animated == 'orientation':
+    elif opinion == 'animated_orientation':
         mesh.CreateOrientationAttr('rightHanded').Set('leftHanded', 0)
+    elif opinion == 'holes':
+        mesh.CreateHoleIndicesAttr(list(range(len(faces))))
+    elif opinion == 'left_handed':
+        mesh.CreateOrientationAttr('leftHanded')
+    elif opinion == 'owner_scale':
+        owner.AddScaleOp().Set(Gf.Vec3f(2, 2, 2))
     else:
         mesh.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(points * 2), 0)
     upstream.GetRootLayer().Save()
@@ -368,8 +375,8 @@ def test_kit_sdf_preserves_only_static_effective_collider_data(tmp_path, monkeyp
     link.GetReferences().AddReference(upstream.GetRootLayer().identifier)
     collider = live.GetPrimAtPath('/Asset/arm/C0_hull')
     handle = SimpleNamespace(_asset=asset, ir=asset.ir)
-    if animated != 'points':
-        with pytest.raises(ValueError, match='time-sampled (transform|collider data)'):
+    if opinion != 'points':
+        with pytest.raises(ValueError, match='time-sampled (transform|collider data)|collider topology|non-rigid owner'):
             _sdf.author(handle, live, {'arm': link}, ())
         assert not applied
     else:

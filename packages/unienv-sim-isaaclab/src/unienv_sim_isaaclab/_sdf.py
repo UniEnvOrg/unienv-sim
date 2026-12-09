@@ -15,6 +15,8 @@ def _require_static_collider(prim, owner, collision, mesh_api):
                   mesh.GetOrientationAttr(), mesh.GetSubdivisionSchemeAttr())
     if any(attr.GetNumTimeSamples() for attr in attributes):
         raise ValueError(f'Kit SDF: time-sampled collider data at {prim.GetPath()}')
+    if mesh.GetHoleIndicesAttr().Get() or mesh.GetOrientationAttr().Get() != 'rightHanded':
+        raise ValueError(f'Kit SDF: collider topology has holes or noncanonical winding at {prim.GetPath()}')
     path = prim.GetPath()
     if not path.HasPrefix(owner.GetPath()):
         raise ValueError(f'Kit SDF: collider {path} is not under its canonical rigid link')
@@ -68,7 +70,11 @@ def author(handle, stage, links, collider_paths):
                 raise ValueError(f'Kit SDF: not an unmodified convex-hull collider at {path}')
             # Check the transform even on a supplied USD, which otherwise
             # could carry the same local points on a different link frame.
-            relative = cache.GetLocalToWorldTransform(prim) * cache.GetLocalToWorldTransform(owner).GetInverse()
+            world_owner = cache.GetLocalToWorldTransform(owner)
+            basis = np.asarray(world_owner)[:3, :3]
+            if not np.allclose(basis.T @ basis, np.eye(3), rtol=0, atol=1e-7) or np.linalg.det(basis) <= 0:
+                raise ValueError(f'Kit SDF: non-rigid owner transform at {owner.GetPath()}')
+            relative = cache.GetLocalToWorldTransform(prim) * world_owner.GetInverse()
             wanted = np.eye(4)
             wanted[:3, :3] = rotation(geom.origin.quat).T
             wanted[3, :3] = geom.origin.position
@@ -83,7 +89,9 @@ def author(handle, stage, links, collider_paths):
             mesh.GetExtentAttr().Set(Vt.Vec3fArray.FromNumpy(np.stack((points.min(axis=0), points.max(axis=0)))))
             mesh.GetFaceVertexCountsAttr().Set(Vt.IntArray.FromNumpy(np.full(len(faces), 3, dtype=np.int32)))
             mesh.GetFaceVertexIndicesAttr().Set(Vt.IntArray.FromNumpy(faces.ravel()))
-            for attr in (mesh.GetPointsAttr(), mesh.GetExtentAttr(), mesh.GetFaceVertexCountsAttr(), mesh.GetFaceVertexIndicesAttr()):
+            mesh.GetSubdivisionSchemeAttr().Set('none')
+            for attr in (mesh.GetPointsAttr(), mesh.GetExtentAttr(), mesh.GetFaceVertexCountsAttr(),
+                         mesh.GetFaceVertexIndicesAttr(), mesh.GetSubdivisionSchemeAttr()):
                 if attr.GetNumTimeSamples():
                     raise ValueError(f'Kit SDF: authored defaults did not replace time samples on {attr.GetPath()}')
             mesh_api.GetApproximationAttr().Set('sdf')

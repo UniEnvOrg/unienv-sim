@@ -675,6 +675,46 @@ def _part_geometry_items(items, links, asset):
     return True
 
 
+def _kit_sdf_repx_inventory(ir, repx):
+    """Join the full native shape inventory to the opaque RepX filter words."""
+    from unienv_sim.assets.exporters.primitives import usd_identifier
+
+    shapes = repx["shapes"]
+    if shapes.keys() != {link.name for link in ir.links}:
+        return {}
+    by_path, by_slot = {}, {}
+    for link in ir.links:
+        native = shapes[link.name]
+        if len(native) != len(link.collisions):
+            return {}
+        for shape in native:
+            slot, path = shape.get("canonical_slot"), shape.get("shape")
+            if (type(slot) is not int or not 0 <= slot < len(link.collisions)
+                    or not isinstance(path, str) or not path.startswith("/") or path in by_path
+                    or (link.name, slot) in by_slot):
+                return {}
+            geom = link.collisions[slot]
+            if (shape.get("original_name") or path.rsplit("/", 1)[-1]) != f"C{slot}_{usd_identifier(geom.name)}":
+                return {}
+            by_path[path] = link.name, slot
+            by_slot[link.name, slot] = shape
+    words_by_path, nonzero = set(), Counter()
+    for row in repx["filter_words"]:
+        path, slot, words = row["shape"], row["canonical_slot"], row["words"]
+        if (path in words_by_path or type(slot) is not int or by_path.get(path) != (row["link"], slot)
+                or not isinstance(words, list) or len(words) != 4
+                or any(type(word) is not int or not 0 <= word < 2**32 for word in words)):
+            return {}
+        words_by_path.add(path)
+        if words[1] != 0:
+            nonzero[row["link"]] += 1
+    exclusions = {link for pair in ir.collision_filter.exclude_pairs for link in pair}
+    if (words_by_path != by_path.keys() or any(nonzero[link.name] != (len(link.collisions) if link.name in exclusions else 0)
+                                              for link in ir.links)):
+        return {}
+    return by_slot
+
+
 def _kit_sdf_evidence(backend, asset, evidence, checks):
     """An overlay is never admitted on the ordinary RepX coverage gap alone."""
     witnessed = evidence.get("kit_sdf", {})
@@ -692,20 +732,18 @@ def _kit_sdf_evidence(backend, asset, evidence, checks):
                 or checks.get("collision_filter.stage_declarations", {}).get("passed", 0) < 1):
             return False
         tol = ParityTolerances()
-        geometry = {(link.name, geom.name): geom for link in asset.ir.links for geom in link.collisions}
-        shapes = evidence.get("physx_repx", {}).get("shapes", {})
-        seen = set()
-        for (link, geom), digest in locked.items():
-            row = witnessed[f"{link}/{geom}"]
+        geometry = {(link.name, geom.name): (slot, geom) for link in asset.ir.links
+                    for slot, geom in enumerate(link.collisions)}
+        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}))
+        for (link, name), digest in locked.items():
+            row = witnessed[f"{link}/{name}"]
+            slot, geom = geometry[link, name]
+            shape = inventory.get((link, slot), {})
             if (not bounded_witness(row, digest, tol.hull_distance_m, tol.hull_volume_rtol)
-                    or triangle_hash(*canonical_hull(asset.ir, geometry[link, geom])) != digest):
+                    or triangle_hash(*canonical_hull(asset.ir, geom)) != digest
+                    or shape.get("shape") != row.get("shape")
+                    or shape.get("type") not in {"mesh", "repx_unserialized"}):
                 return False
-            path = row.get("shape")
-            if (not isinstance(path, str) or not path.startswith("/") or path in seen
-                    or sum(shape.get("shape") == path and shape.get("type") in {"mesh", "repx_unserialized"}
-                           for shape in shapes.get(link, ())) != 1):
-                return False
-            seen.add(path)
         return True
     except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError):
         return False

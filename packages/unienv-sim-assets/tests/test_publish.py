@@ -2335,7 +2335,8 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
                                    'approximated_geometry', 'missing_geometry', 'stage_pair_failure',
                                    'sdf_valid', 'sdf_missing', 'sdf_bad_hash', 'sdf_bad_sign', 'sdf_bad_distance',
                                    'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape',
-                                   'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership'])
+                                   'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership',
+                                   'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape'])
 def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
     sdf = fault is not None and fault.startswith('sdf_')
     if sdf:
@@ -2343,7 +2344,9 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkey
         from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
 
         xml = ('<mujoco><asset><mesh name="m" file="mesh.obj"/></asset><worldbody><body name="base">'
-               '<geom name="hull" type="mesh" mesh="m"/></body></worldbody></mujoco>')
+               '<geom name="hull" type="mesh" mesh="m"/><body name="pad">'
+               '<geom name="tip" type="box" size=".1 .1 .1"/></body></body></worldbody>'
+               '<contact><exclude body1="base" body2="pad"/></contact></mujoco>')
         inputs = project.base / 'inputs'
         inputs.mkdir()
         (inputs / 'mesh.obj').write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n'
@@ -2397,7 +2400,7 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkey
             monkeypatch.setattr(_coverage_ledger, 'entries', lambda _: records)
         if fault != 'sdf_no_filters':
             checks['collision_filter.stage_declarations'] = {'passed': 1}
-        path = '/World/Env/asset/C0_hull'
+        path = '/World/Env/asset/base/C0_hull'
         witness = dict(shape=path, triangles_sha256='0'*64 if fault == 'sdf_bad_hash' else digest, resolution=384, band=.05,
                        max_surface_residual_m=.0003, max_sampled_distance_error_m=.01 if fault == 'sdf_bad_distance' else .0005,
                        inside_median_m=.001 if fault == 'sdf_bad_sign' else -.001, outside_median_m=.001,
@@ -2405,8 +2408,20 @@ def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkey
                        paired_volume_error_fractions=[.001, .001, -.003, .06 if fault == 'sdf_bad_volume' else -.001])
         if fault != 'sdf_missing':
             kit['evidence']['kit_sdf'] = {'base/hull': witness}
-            kit['evidence']['physx_repx'] = {'shapes': {'base': [
-                {'shape': path + ('other' if fault == 'sdf_wrong_shape' else ''), 'type': 'repx_unserialized'}]}}
+            paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
+            observed = {link.name: [] for link in a.ir.links}
+            filter_words = []
+            for link, name in paths.items():
+                if fault == 'sdf_missing_unlocked_shape' and link == 'pad':
+                    continue
+                name += 'other' if link == 'base' and fault == 'sdf_wrong_shape' else ''
+                observed[link].append(dict(shape=name, canonical_slot=0,
+                                           type='repx_unserialized' if link == 'base' else 'box'))
+                filter_words.append(dict(link=link, shape=name, canonical_slot=0,
+                                         words=[0, 0 if link == 'base' and fault == 'sdf_wrong_filter_word' else 1, 0, 0]))
+            repx = kit['evidence']['physx_repx'] = dict(shapes=observed, filter_words=filter_words)
+            if fault == 'sdf_missing_filter_words':
+                del repx['filter_words']
     project.stage()
     report, = project.verify()
     okay = fault in (None, 'sdf_valid')
