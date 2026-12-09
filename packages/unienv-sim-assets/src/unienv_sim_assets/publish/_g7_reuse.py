@@ -15,7 +15,7 @@ from .pack import record
 
 
 # Bump for G7 contract changes not reflected in the observed source bytes.
-SPEC = 1
+SPEC = 2
 HARNESS = 3
 _HEX = re.compile(r"[0-9a-f]{64}")
 _POLICY = ("_g7_reuse.py", "verify.py", "parity.py", "checks.py", "common.py")
@@ -148,11 +148,12 @@ def checkout():
 
 class Runtime:
     """Use the same worker and owned-host interpreters as stock dispatch."""
-    def __init__(self, host_env, supervisor):
+    def __init__(self, host_env, supervisor, *, ovphysx_smoke=False):
         from unienv_sim.assets._g7_inputs import FileDigests
 
         self.host_env = dict(value.split('=', 1) for value in host_env)
         self.supervisor = supervisor
+        self.ovphysx_smoke = ovphysx_smoke
         self.cwd, self.env = supervisor._context if supervisor else (Path.cwd(), dict(os.environ))
         self.root = Path(__file__).resolve().parents[5]
         self.files = FileDigests()
@@ -164,7 +165,7 @@ class Runtime:
         from contextlib import nullcontext
         from .parity import private_python
 
-        key = interpreter, tuple(sorted(env.items())), tuple(argv)
+        key = interpreter, tuple(sorted(env.items())), tuple(argv), backend if argv else None
         previous = self._probed.get(key)
         if previous is None or not set(external) <= previous['external'].keys():
             import json
@@ -178,7 +179,7 @@ class Runtime:
                 context = private_python(env, use_current=True)
             with context as isolated:
                 request = [str(self.root), argv, sorted(set(external) |
-                           (previous['external'].keys() if previous else set()))]
+                           (previous['external'].keys() if previous else set())), backend]
                 proc = subprocess.run([interpreter, '-c',
                     f'from {_g7_inputs.__name__} import probe; import json, sys; '
                     'print(json.dumps(probe(*json.load(sys.stdin))))'],
@@ -222,8 +223,9 @@ class Runtime:
         argv = _command('g7-input', 'g7-output', backends=(backend,), interpreter=worker,
                         host_env=(f'{backend}={self.host_env[backend]}',) if backend in self.host_env else (),
                         host_python=cell.host_python if cell else None, device=cell.device if cell else None,
-                        timeout=cell.timeout if cell else None)[3:]
-        dispatch = _digest((worker, host, cell_spec, relevant, record(cfg) if cfg.is_file() else None))
+                        timeout=cell.timeout if cell else None, ovphysx_smoke=self.ovphysx_smoke)[3:]
+        dispatch = _digest((worker, host, cell_spec, relevant, record(cfg) if cfg.is_file() else None,
+                            backend == "ovphysx" and self.ovphysx_smoke))
         return worker, host, env, argv, dispatch
 
     def probe(self, backend, observed):
@@ -338,7 +340,9 @@ def candidates(roots, package, backends, checkout, runtime):
                 previous = _read(envelope / REPORT)
                 sidecar = _read(envelope / SIDECAR)
                 if (previous['schema'] != VERIFY_REPORT_SCHEMA or not previous['ok']
-                        or previous['gates']['G7']['status'] != 'passed' or LOADED_REPORT in previous['inputs']
+                        or (previous['gates']['G7']['status'] != 'passed'
+                            and not (previous['gates']['G7']['status'] == 'deferred'
+                                     and previous.get('g7_pending_ovrtx') is True)) or LOADED_REPORT in previous['inputs']
                         or any(row['status'] == 'gave_up' for row in sidecar['parity'].values())
                         or previous['inputs'][SIDECAR] != record(envelope / SIDECAR)
                         or previous['parity'] != sidecar['parity'] or previous.get('g7_sha') not in checkout.main
@@ -375,7 +379,7 @@ def validate_publish(envelope, report, sidecar, checkout, runtime):
         if (LOADED_REPORT in report.get('inputs', {})
                 or any(row['status'] == 'gave_up' for row in sidecar['parity'].values())):
             raise ValueError('G7 disposition matrices cannot contain reuse receipts')
-        if (set(cells) != set(sidecar['parity']) or any(c['mode'] not in ('fresh', 'reused') for c in cells.values())
+        if (set(cells) != {b for b, row in sidecar['parity'].items() if row['status'] != 'not_verified'} or any(c['mode'] not in ('fresh', 'reused') for c in cells.values())
                 or set(reused) != {b for b, c in cells.items() if c['mode'] == 'reused'}):
             raise ValueError('G7 reuse claims do not match the verified rows')
         if reused and (checkout is None or report['g7_sha'] != checkout.tip):

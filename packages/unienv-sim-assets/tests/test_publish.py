@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from hashlib import sha256
 import io
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ import pytest
 from unienv_sim_assets import external, store
 from unienv_sim_assets.cli import main
 from unienv_sim_assets.ref import Version
-from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, parity, release, stage, verify
+from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, ovrtx, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
 from unienv_sim_assets.publish.common import FRAME_SHEET, LOADED_REPORT, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
@@ -81,6 +82,8 @@ class Project:
         return stage.stage(ids or [ID], library=self.library, intake=None, out=out or self.out, catalog=self.catalog(tier))
 
     def verify(self, path=None, tier="public", **kwargs):
+        kwargs.setdefault('backends', parity.BACKENDS)  # Exercise the full diagnostic policy in existing fixtures.
+        kwargs.setdefault('ovrtx_store', self.base / 'renders')
         return verify.verify(path or self.out, catalog=self.catalog(tier), library=self.library, **kwargs)
 
     def publish(self, path=None, tier="public", **kwargs):
@@ -91,7 +94,29 @@ class Project:
 def project(tmp_path, monkeypatch):
     prj = Project(tmp_path)
     monkeypatch.setattr(parity, "run", prj.run)
+    # Acceptance uses a synthetic card artifact, not a simulator startup.
+    stock_bind = ovrtx.bind
+
+    def fake_render(render_store, envelope, sidecar, catalog, work):
+        _write_ovrtx(render_store, ovrtx.render_key(sidecar, catalog, work))
+        return stock_bind(render_store, envelope, sidecar, catalog, work)
+
+    monkeypatch.setattr(ovrtx, 'bind', fake_render)
     return prj
+
+
+def _write_ovrtx(root, key):
+    from PIL import Image
+
+    folder = Path(root) / key / ovrtx.ROUTE / 'epoch-3/env-test'
+    folder.mkdir(parents=True, exist_ok=True)
+    image = Image.new('RGB', (2, 2))
+    image.putpixel((0, 0), (255, 0, 0))
+    image.save(folder / 'still.webp', lossless=True)
+    write(folder / 'still.json', {'content_hash': key, 'renderer': ovrtx.ROUTE, 'physics': ovrtx.PHYSICS,
+                                  'frames': 1, 'resolution': [2, 2]})
+    return folder / 'still.webp'
+
 
 
 def fake_external(prj, monkeypatch):
@@ -123,7 +148,7 @@ def test_cli_dir_round_trip(project, monkeypatch):
     p.author()
     target = ["--target", p.uri]
     assert main(["stage", ID, "--library", str(p.library), "--out", str(p.out), *target]) == 0
-    assert main(["verify", str(p.out), "--backends", "all", *target]) == 0
+    assert main(["verify", str(p.out), "--backends", "all", "--ovrtx-store", str(p.base / "renders"), *target]) == 0
     assert main(["publish", str(p.out), "--dry-run", *target]) == 0
     assert not p.target.exists()
     monkeypatch.setattr("builtins.input", lambda _: "no")
@@ -146,6 +171,57 @@ def test_cli_dir_round_trip(project, monkeypatch):
     index = store.read_json(p.target / "index.json")
     assert index["packages"][ID]["0.1.0"]["yanked"]["reason"] == "superseded"
     assert before == {f.name: f.read_bytes() for f in version.iterdir()}
+
+
+def test_reduced_release_needs_ovrtx_and_only_measures_required_backends(project, monkeypatch):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    measured = []
+
+    def run(tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
+        if backends:
+            assert ovphysx_smoke
+            measured.extend(backends)
+        return p.run(tree, output, backends=backends, host_env=host_env)
+
+    monkeypatch.setattr(parity, 'run', run)
+    target = ['--target', p.uri]
+    assert main(['verify', str(p.out), *target]) == 0
+    assert measured == list(parity.REQUIRED_BACKENDS)
+    report = store.read_json(envelope / REPORT)
+    assert report['gates']['G7']['status'] == 'deferred' and report['g7_pending_ovrtx'] is True
+    assert {b for b, r in report['parity'].items() if r == parity.not_verified()} == set(parity.BACKENDS) - set(measured)
+    with pytest.raises(ValueError, match='OVRTX still'):
+        p.publish(dry_run=True)
+    assert main(['verify', str(p.out), '--ovrtx-store', str(p.base / 'renders'), *target]) == 0
+    plan = p.publish(dry_run=True)
+    assert plan['g7_cells'][ID]['mjx'] == {'mode': 'not_verified'}
+    (envelope / ovrtx.STILL).write_bytes(b'not the verified frame')
+    with pytest.raises(ValueError, match='changed bound OVRTX evidence'):
+        p.publish(dry_run=True)
+
+
+def test_ovrtx_store_binding_checks_digest_and_part_closure(tmp_path):
+    class Catalog:
+        def locate(self, ref, work):
+            return None, {'digest': 'sha256:' + ref, 'parts': {}}
+
+    sidecar = {'digest': 'sha256:' + 'a' * 64, 'parts': {'arm': 'b' * 64}}
+    catalog = Catalog()
+    key = sha256(json.dumps(['a' * 64, 'b' * 64]).encode()).hexdigest()
+    store_root = tmp_path / 'renders'
+    image = _write_ovrtx(store_root, key)
+    envelope = tmp_path / 'envelope'
+    (envelope / 'reports').mkdir(parents=True)
+    inputs = ovrtx.bind(store_root, envelope, sidecar, catalog, tmp_path)
+    ovrtx.check(envelope, sidecar, inputs, catalog)
+    with pytest.raises(ValueError, match='render key'):
+        ovrtx.check(envelope, {**sidecar, 'parts': {'arm': 'c' * 64}}, inputs, catalog)
+    metadata = store.read_json(image.with_suffix('.json'))
+    write(image.with_suffix('.json'), {**metadata, 'content_hash': '0' * 64})
+    with pytest.raises(ValueError, match='render key'):
+        ovrtx.bind(store_root, envelope, sidecar, catalog, tmp_path)
 
 
 def test_deferred_g7_cannot_publish(project, monkeypatch):
@@ -543,8 +619,9 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
         fail(p.rows[3], "adapter_refusal", tracking="https://github.com/example/adapter/issues/23")
     elif scenario == "nonrigid":
         monkeypatch.setattr(checks, "physics_class", lambda asset: "nonrigid")
-        for row in p.rows[1:]:
-            fail(row)
+        for row in p.rows:
+            if row["backend"] not in parity.REQUIRED_BACKENDS:
+                fail(row)
     elif scenario.startswith("give_up"):
         p.rows[2].update(status="gave_up", give_up={"reason": {"kind": "unknown", "detail": "no viable hull"},
                             "attempts": [] if scenario.endswith("without_attempts") else [{"remedy": "convex hull", "backend": "mjx",
@@ -743,7 +820,7 @@ def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
     args = ["--disposition-row", str(path)]
     if scenario == "duplicate":
         args *= 2
-    assert main(["verify", str(p.out), "--target", p.uri, *args]) == int(error is not None)
+    assert main(["verify", str(p.out), "--backends", "all", "--ovrtx-store", str(p.base / "renders"), "--target", p.uri, *args]) == int(error is not None)
     if error:
         assert not calls
         assert error in capsys.readouterr().err
@@ -1217,7 +1294,7 @@ def test_hf_transport_fake_auto_gates_and_resolver_reads_release(project, monkey
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(p.base / "cache"))
     p.author(license="CC-BY-NC-4.0", attribution='text = "By test authors"')
     p.stage(tier="nc")
-    assert verify.verify(p.out, catalog=Catalog("nc"))[0]["ok"]
+    assert verify.verify(p.out, catalog=Catalog("nc"), backends=parity.BACKENDS, ovrtx_store=p.base / "renders")[0]["ok"]
     args = {"create_repo": True, "approve": lambda _: True}
     release.publish(p.out, catalog=Catalog("nc"), dry_run=True, **args)
     assert hub.calls == []
@@ -1245,7 +1322,7 @@ def test_hf_failure_never_exposes_index_and_can_retry(project, monkeypatch, step
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", hub.download)
     p.author()
     p.stage()
-    assert verify.verify(p.out, catalog=Catalog("public"))[0]["ok"]
+    assert verify.verify(p.out, catalog=Catalog("public"), backends=parity.BACKENDS, ovrtx_store=p.base / "renders")[0]["ok"]
     approve = lambda _: True
     hub.fail_step = step
     with pytest.raises(RuntimeError, match="injected"):
@@ -1849,7 +1926,7 @@ def test_approval_callback_cannot_rebind_nested_sidecar_metadata(project, mutati
 
 @pytest.mark.parametrize('change', ('unloaded_python', 'loaded_python', 'host_python', 'data', 'new_data',
                                     'environment', 'host_environment', 'missing_host', 'origin', 'old_schema',
-                                    'receipt', 'claim', 'harness', 'controller_default', 'thread_mode', 'device', 'disposition', 'runner_disposition'))
+                                    'receipt', 'claim', 'harness', 'controller_default', 'thread_mode', 'device', 'disposition', 'runner_disposition', 'pending_ovrtx'))
 def test_g7_backend_receipts(project, monkeypatch, change):
     """Stock verify accepts only exact observed inputs, and publish reopens the receipt."""
     p = project
@@ -1896,7 +1973,7 @@ def test_g7_backend_receipts(project, monkeypatch, change):
                 **({'host': {'environment': host_version, 'import_path': 'fixture'}} if b == 'isaaclab' else {})}
 
     calls = []
-    def run(tree, output, *, backends=(), host_env=(), capture=None, python_cache=None):
+    def run(tree, output, *, backends=(), host_env=(), capture=None, python_cache=None, ovphysx_smoke=False):
         calls.extend(backends)
         data = p.run(tree, output, backends=backends, host_env=host_env)
         for row in data['reports']:
@@ -1917,9 +1994,13 @@ def test_g7_backend_receipts(project, monkeypatch, change):
     monkeypatch.setattr(parity, '_stock_run', run)
     p.author()
     old, = p.stage()
-    previous, = p.verify()
+    options = {'backends': parity.REQUIRED_BACKENDS} if change == 'pending_ovrtx' else {}
+    previous, = p.verify(**options, **({'ovrtx_store': None} if options else {}))
     assert previous['ok'] and previous['g7_sha'] == previous_sha
-    assert ('receipt_sha256' in previous['g7_cells']['isaaclab']) == (change != 'missing_host')
+    if not options:
+        assert ('receipt_sha256' in previous['g7_cells']['isaaclab']) == (change != 'missing_host')
+    else:
+        assert previous['g7_pending_ovrtx'] and set(previous['g7_cells']) == set(parity.REQUIRED_BACKENDS)
     current = p.base / 'current'
     new, = p.stage(out=current)
     edited = {'loaded_python': mj, 'host_python': hosted, 'data': 'packages/mujoco/src/data.json',
@@ -1960,7 +2041,7 @@ def test_g7_backend_receipts(project, monkeypatch, change):
         assert plan['g7_cells'][ID]['mjx'] == {'mode': 'disposition'}
         assert all('reused_from' not in row for row in verified['parity'].values())
         return
-    verified, = p.verify(current, reuse_from=(p.base / 'missing', old))
+    verified, = p.verify(current, reuse_from=(p.base / 'missing', old), **options)
     assert verified['ok'] and verified['g7_sha'] == current_sha
     changed = {'mujoco'} if change in ('loaded_python', 'data', 'new_data', 'environment') else (
         {'isaaclab'} if change in ('host_python', 'host_environment', 'missing_host') else (
@@ -2384,7 +2465,7 @@ def test_layout_pins_and_resolves_parts_without_running_g7(project, monkeypatch)
     monkeypatch.setattr(huggingface_hub, 'HfApi', lambda: hub)
     monkeypatch.setattr(huggingface_hub, 'hf_hub_download', hub.download)
     monkeypatch.setenv('UNIENV_SIM_CACHE', str(p.base / 'cache'))
-    rows = verify.verify(p.out, catalog=Catalog('public'))
+    rows = verify.verify(p.out, catalog=Catalog('public'), backends=parity.BACKENDS, ovrtx_store=p.base / 'renders')
     assert all(row['ok'] for row in rows)
     report, = [row for row in rows if row['id'] == room]
     assert report['gates']['G7']['status'] == 'skipped' and report['parity'] == {}

@@ -287,7 +287,7 @@ def _welded_aggregate(a, observed, placement):
               atol=max(a.tol.inertia_kg_m2, precision), rtol=a.tol.static_rtol)
 
 
-def _static(a, model, placement=None):
+def _static(a, model, placement=None, *, joints=True):
     for feature, why in model.get('unavailable', {}).items():
         limitation = model.get('documented_unavailable', {}).get(feature)
         ledger_key = model.get('coverage_ledger', {}).get(feature)
@@ -337,6 +337,8 @@ def _static(a, model, placement=None):
             a.item('inertia.tensor', link.name, 'approximated' if evidence['prediction'] is not None else 'unavailable',
                    cause=cause, detail=detail, explanation=evidence,
                    expected=reference.tolist(), actual=observed['tensor'], tolerance={'absolute': atol, 'relative': rtol})
+    if not joints:
+        return
     for j in a.ir.movable_joints:
         if j.type not in ('revolute','continuous','prismatic'):
             continue
@@ -1769,7 +1771,65 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
     return probe.result()
 
 
-def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None, disposable=False, defer_surrogate=False):
+_OVPHYSX_REST_STEPS = 5
+
+
+def _ovphysx_rest(a, world, state, model, placement, observe):
+    """Read one native configuration, then step it at rest without a sweep."""
+    mass_checks = {'inertia', 'model'}
+    _static(a, {**model, 'unavailable': {key: why for key, why in model.get('unavailable', {}).items()
+                                        if key in mass_checks}}, placement, joints=False)
+    expected_root = np.asarray((*placement.position, *placement.quat))
+
+    def check_pose(state, *, after):
+        root = state[f.ROOT_POSE][0] if 'welded_body' not in model else np.array(model['welded_body']['pose'])
+        label = 'settled' if after else 'initial'
+        a.compare('kinematics.position', a.ir.root, 0., np.linalg.norm(root[:3] - expected_root[:3]),
+                  atol=a.tol.position_m, detail=f'{label} rest pose')
+        a.compare('kinematics.orientation', a.ir.root, 0., _angle(root[3:], expected_root[3:]),
+                  atol=a.tol.rotation_rad, detail=f'{label} rest pose')
+        if 'welded_body' in model or len(a.ir.links) < 2:
+            return
+        poses = observe()
+        if poses is None:
+            a.item('kinematics', a.ir.name, 'unavailable', detail='no native link transforms')
+            return
+        expected = body_poses_from_joints(a.ir, expected_root[None], state.get(f.JOINT_POS, np.empty((1, 0))))
+        for index, link in enumerate(a.ir.links):
+            actual = poses.get(link.name) if isinstance(poses, dict) else np.asarray(poses)[:, index]
+            if actual is None:
+                # A scene anchor is static and does not own a native rigid body.
+                if link.name not in model.get('static_links', ()):
+                    a.item('kinematics', link.name, 'unavailable', detail='no native link transform')
+                continue
+            got = np.asarray(actual)[0]
+            a.compare('kinematics.position', link.name, 0., np.linalg.norm(expected[0, index, :3] - got[:3]),
+                      atol=a.tol.position_m, detail=f'{label} rest pose')
+            a.compare('kinematics.orientation', link.name, 0., _angle(expected[0, index, 3:], got[3:]),
+                      atol=a.tol.rotation_rad, detail=f'{label} rest pose')
+
+    check_pose(state, after=False)
+    elapsed = 0.
+    max_speed = 0.
+    for _ in range(_OVPHYSX_REST_STEPS):
+        dt = world.step()
+        state = _host_state(world, 'asset')
+        if not np.isfinite(dt) or dt <= 0. or any(not np.isfinite(x).all() for x in state.values()):
+            a.item('rest.stability', a.ir.name, 'failed', detail='nonfinite state or invalid native step')
+            return
+        elapsed += dt
+        for key in (f.ROOT_TWIST, f.JOINT_VEL):
+            if key in state:
+                max_speed = max(max_speed, float(np.max(np.abs(state[key]), initial=0.)))
+    # A generous bound catches a finite blow-up without testing joint servo
+    # response here. Position and orientation still use the normal G7 bounds.
+    a.compare('rest.stability', a.ir.name, 0., max_speed, atol=100., detail='maximum absolute velocity in SI units')
+    check_pose(state, after=True)
+    a.evidence['ovphysx_rest'] = {'steps': _OVPHYSX_REST_STEPS, 'elapsed_s': elapsed, 'peak_speed_si': max_speed}
+
+
+def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None,
+               disposable=False, defer_surrogate=False, ovphysx_smoke=False):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
@@ -1780,6 +1840,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
 
     if not isinstance(samples, int) or samples < 1:
         raise ValueError('samples must be a positive integer')
+    if ovphysx_smoke and (backend != 'ovphysx' or visual):
+        raise ValueError('The OvPhysX smoke is a physics-only OvPhysX profile')
     a = Audit(backend, asset.ir, tolerances or ParityTolerances())
     spec = get_backend(backend)
     cams = []
@@ -1796,10 +1858,10 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     placement = Pose()
     kwargs = ({'robots': [RobotSpec('asset', asset, base_pose=placement, fixed_base=not free_base)]} if movable_joints
               else {'objects': [ObjectSpec('asset', asset, pose=placement, fixed=not free_base)]})
-    pin = bool(a.ir.actuators) and ((free_base and scalar)
+    pin = not ovphysx_smoke and bool(a.ir.actuators) and ((free_base and scalar)
                                   or (a.ir.scene_base is not None and not a.ir.loop_closures
                                       and all(j.type in SCALAR_JOINT_TYPES for j in movable_joints if j.name != a.ir.scene_base)))
-    sensors = _probe_sensors(backend, a.ir, not pin and bool(a.ir.actuators) and scalar)
+    sensors = _probe_sensors(backend, a.ir, not ovphysx_smoke and not pin and bool(a.ir.actuators) and scalar)
     world = None
     loaded = False
     host_inputs, unowned_host = None, False
@@ -1824,7 +1886,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         loaded = True
         a.item('native_build',asset.name,'passed')
         state = _host_state(world, 'asset')
-        a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
+        if not ovphysx_smoke:
+            a.evidence['configuration_sampling'] = {'count': samples, 'seed': seed}
         if asset.ir.provenance is not None:
             a.evidence['canonical'] = asdict(asset.ir.provenance)
         a.evidence['asset_selection'] = {key: values['asset'].to_metadata()
@@ -1837,7 +1900,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         # The reference itself may already be inexact before backend selection.
         source_losses = tuple(_canonical_source_losses(asset))
         collision_losses = (*filter(_blocks_collision_reference, source_losses), *_collision_transport_losses(handle))
-        for loss in dict.fromkeys((*source_losses, *_selected_native_source_losses(handle))):
+        for loss in (() if ovphysx_smoke else dict.fromkeys((*source_losses, *_selected_native_source_losses(handle)))):
             if loss.category != 'refused' or loss.collision_exact is not True:
                 continue
             if loss.feature in {'actuator', 'actuator_dynamics', 'tendon_actuator'}:
@@ -1871,14 +1934,18 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         except Exception as exc:
             model = {'unavailable': {'model': f'{type(exc).__name__}: {exc}'},
                      'unavailable_cause': {'model': 'unexplained'}}
-        a.evidence['frame_source'] = 'native attachment transforms' if 'sites' in model else 'IR attachment offsets on native link poses'
-        checks = [('model', lambda: _static(a, model, placement)),
-                  ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses, asset=asset))]
-        if 'welded_body' not in model:
-            checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)))
-        if not pin:
-            checks.append(('actuator_response', lambda: _actuator_probe(
-                a, asset, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
+        if ovphysx_smoke:
+            checks = [('rest', lambda: _ovphysx_rest(a, world, state, model, placement, observe))]
+        else:
+            a.evidence['frame_source'] = ('native attachment transforms' if 'sites' in model
+                                          else 'IR attachment offsets on native link poses')
+            checks = [('model', lambda: _static(a, model, placement)),
+                      ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses, asset=asset))]
+            if 'welded_body' not in model:
+                checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)))
+            if not pin:
+                checks.append(('actuator_response', lambda: _actuator_probe(
+                    a, asset, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
         for name, check in checks:
             try:
                 check()
@@ -1886,7 +1953,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                 raise
             except Exception as exc:
                 a.item(name,asset.name,'unavailable',detail=f'{type(exc).__name__}: {exc}')
-        if not pin and a.ir.actuators and scalar:
+        if not ovphysx_smoke and not pin and a.ir.actuators and scalar:
             # Also inspect after integration, when e.g. SolverMuJoCo has set
             # its effective native model timestep from NewtonManager's clock.
             clock.observe(world, a.evidence.setdefault('timestep_after_probe', {}), host=host)

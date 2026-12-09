@@ -168,6 +168,7 @@ def install_parser(commands):
     p.add_argument("--samples", type=int, default=4, help="loaded FK configurations, including the reference configuration")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--visuals", action="store_true")
+    p.add_argument("--ovphysx-smoke", action="store_true", help="use only the OvPhysX rest, mass and pose checks")
     p.add_argument("--require-coverage", action="store_true", help="fail on exclusions or missing observations not covered by a documented limitation")
     p.add_argument("--out", required=True, type=Path)
     p.add_argument("--workers", default=2, type=int)

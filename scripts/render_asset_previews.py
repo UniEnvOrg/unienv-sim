@@ -632,7 +632,7 @@ def _encode_motion(ffmpeg: str | None, frames, out: Path) -> None:
 
 
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
-               hdri: str | None = None) -> dict:
+               hdri: str | None = None, *, still_only: bool = False) -> dict:
     """Render one asset with one renderer, writing only outputs not committed yet, all or none of them."""
     import numpy as np
     from PIL import Image
@@ -649,11 +649,13 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     digest = content_hash(ref)
     asset, embodiment = _load(package)
     trajectory = motion(asset.ir, package, embodiment)
-    files = outputs(render_dir(store / digest, renderer), animated=len(trajectory) > 1)
+    files = outputs(render_dir(store / digest, renderer), animated=not still_only and len(trajectory) > 1)
     todo = {k: v for k, v in files.items() if not _committed(v)}
     if not todo:
         return {"ref": ref, "renderer": renderer, "skipped": sorted(files)}
     lighting, studio_values = studio(hdri_path(hdri))
+    if still_only:
+        trajectory = trajectory[:1]
     pose, intrinsics, lift, distance = framing(_points(asset.ir, trajectory), _points(asset.ir, trajectory[:1]))
     started = time.time()
     world = make_world(_scene(asset, embodiment, pose, intrinsics, lift, renderer, lighting),
@@ -713,17 +715,16 @@ def _versions(renderer):
     return found  # recorded for provenance only; a version bump alone never re-renders
 
 
-def plan(renderer: str, store: Path):
+def plan(renderer: str, store: Path, *, still_only=False):
     """(ref, missing outputs) for every staged package and this renderer."""
     rows = []
     for package in discover():
         if not _applies(package, renderer):
             continue
-        if renderer == PREVIEW:
-            animated = False
-        else:
+        animated = False
+        if not still_only and renderer not in (FRAME, PREVIEW):
             asset, embodiment = _load(package)
-            animated = renderer != FRAME and len(motion(asset.ir, package, embodiment)) > 1
+            animated = len(motion(asset.ir, package, embodiment)) > 1
         files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
         rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
@@ -1829,6 +1830,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--renderer", choices=sorted(RENDERERS))
     parser.add_argument("--store", help=f"render store root (default: ${STORE_ENV})")
+    parser.add_argument("--still-only", action="store_true", help="render the A8 still, without a motion clip")
     parser.add_argument("--physics", help="override the world that hosts the camera")
     parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
     parser.add_argument("--hdri", help=f"local copy of the pinned HDRI (default: ${HDRI_ENV})")
@@ -1869,12 +1871,13 @@ def main(argv=None):
         parser.error(f"set --store or ${STORE_ENV}")
     store.mkdir(parents=True, exist_ok=True)
     if args.plan:
-        for ref, missing in plan(args.renderer, store):
+        for ref, missing in plan(args.renderer, store, still_only=args.still_only):
             print(f"{ref:60s} {', '.join(missing) or 'complete'}")
         return 0
     if args.ref:
         for ref in args.ref:  # a failure stops the batch; --all then renders what is left one card per process
-            result = render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri)
+            result = render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri,
+                                **({'still_only': True} if args.still_only else {}))
             gc.collect()
             print(json.dumps({**result, **_rss_mb()}), flush=True)  # growth across a batch shows card by card
         return 0
@@ -1883,16 +1886,16 @@ def main(argv=None):
         cmd = [sys.executable, __file__, "--renderer", args.renderer, "--store", str(store),
                *[arg for ref in refs for arg in ("--ref", ref)],
                *(["--ffmpeg", args.ffmpeg] if args.ffmpeg else []), *(["--physics", args.physics] if args.physics else []),
-               *(["--hdri", args.hdri] if args.hdri else [])]
+               *(["--hdri", args.hdri] if args.hdri else []), *(["--still-only"] if args.still_only else [])]
         rc = subprocess.run(cmd, check=False).returncode
         print(f"{' '.join(refs)} {args.renderer} exit={rc}", flush=True)
         return rc
 
-    todo = [ref for ref, missing in plan(args.renderer, store) if missing]
+    todo = [ref for ref, missing in plan(args.renderer, store, still_only=args.still_only) if missing]
     if todo and not args.one_process_per_card and run(todo) == 0:
         return 0
     status = 0
-    for ref in [ref for ref, missing in plan(args.renderer, store) if missing and ref in todo]:
+    for ref in [ref for ref, missing in plan(args.renderer, store, still_only=args.still_only) if missing and ref in todo]:
         status = run([ref]) or status
     return status
 

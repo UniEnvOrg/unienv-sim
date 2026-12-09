@@ -83,7 +83,7 @@ Use `unienv-sim-assets[publish]` and run from the package directory (or pass
 
 ```sh
 unienv-sim-assets stage objects/ycb/example --out staging --target dir:///tmp/assets-public
-unienv-sim-assets verify staging --backends all --target dir:///tmp/assets-public
+unienv-sim-assets verify staging --ovrtx-store renders --target dir:///tmp/assets-public
 unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-public --dry-run
 unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-public
 unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target dir:///tmp/assets-public
@@ -104,11 +104,18 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   build/runtime zlib versions; split parts are independently readable ZIPs.
 - **Verify** records G1–G13 against a target index snapshot. It uses the core
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
-  environments. Use `--backends all` for a publishable physics package; a
-  selection is useful for diagnosis only and cannot pass G7. Use
-  `--backends none` for a non-simulator preflight: it verifies all other
-  gates and marks G7 `deferred` for physics packages. Publish refuses
-  deferred G7 reports. Core's raw
+  environments. The default release matrix runs the full MuJoCo audit and one
+  native OvPhysX rest configuration (mass, inertia, pose and five steps; no
+  collision/actuator sweeps). Genesis, Kit, Newton, MJX and MJWarp report
+  `not_verified`: admissible, but never passes. At least one required physics
+  row must pass and neither may be omitted. `--backends all` runs the full
+  seven-platform diagnostic, and `--backends none` is a simulator-free
+  preflight. A physics release also needs a nonblank A8 OVRTX still from the
+  exact package and part digests. Run the card renderer with
+  `--renderer isaaclab-newton.ovrtx --still-only` on the OVRTX lane and give
+  its `--store` to `verify --ovrtx-store`. Without the frame, a successful
+  physics run stays deferred. The publisher reopens the bound WebP and metadata.
+  HDRI, texture and layout keep the existing G7 exemption. Core's raw
   portable and loaded outputs live under the envelope's `reports/`. All
   content checks and parity probes read a private snapshot reconstructed from
   the hash-checked ZIPs and external files. Compositions use the snapshots of
@@ -128,7 +135,7 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   A matrix with any `gave_up` row neither consumes nor seeds reuse receipts.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
   each envelope has its own digest-bound report. To consider prior stock
-  receipts, use `verify --backends all --reuse-from <prior-stage>` (repeatable).
+  receipts, use `verify --reuse-from <prior-stage>` (repeatable).
   The verifier chooses fresh or reused evidence **per backend**. Both source
   and current code must be on the first-parent history of `origin/main`; the
   current checkout must be clean. Package and exact part digests, authored
@@ -163,7 +170,8 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   same checkout and launch environments (`publish --host-env BACKEND=ENV`
   or the same `supervisor=` through Python). Omitting `--reuse-from` always
   measures fresh; all other gates and the current index parent are checked
-  even when every backend is reused.
+  even when every measured backend is reused. A physics-complete envelope
+  awaiting its OVRTX still can seed reuse for the measured rows.
 
   A local supervisor can pass a `parity.SupervisedRunner` to `verify.verify`
   or `cli.main`. The verifier owns the stock subprocess and binds its

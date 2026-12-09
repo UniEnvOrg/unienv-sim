@@ -158,11 +158,12 @@ def _run(args):
                     continue
                 config = {'backend': backend, 'device': devices.get(backend, args.device),
                           'timeout': args.timeout, 'visual': args.visuals,
-                          'samples': args.samples, 'seed': args.seed}
+                          'samples': args.samples, 'seed': args.seed,
+                          'ovphysx_smoke': getattr(args, 'ovphysx_smoke', False) and backend == 'ovphysx'}
                 from ._g7_inputs import CHECKOUT, parameters, snapshot
 
                 controller = snapshot('controller')
-                effective = parameters(args) if os.environ.get(CHECKOUT) and controller is not None else None
+                effective = parameters(args, backend) if os.environ.get(CHECKOUT) and controller is not None else None
                 if backend in host_pythons:
                     config['host_python'] = host_pythons[backend]
                 for path in paths:
@@ -328,7 +329,8 @@ def _worker(config, result):
             else:
                 report = run_loaded(asset, backend, device=config['device'], host=host, samples=config['samples'],
                                     seed=config['seed'], visual=config['visual'], disposable=config['disposable'],
-                                    defer_surrogate=config.get('defer_surrogate', False))
+                                    defer_surrogate=config.get('defer_surrogate', False),
+                                    ovphysx_smoke=config.get('ovphysx_smoke', False))
             report['source'] = path
         except HostCallUncertain as exc:
             # A timed-out or disconnected call can have committed. Report the
