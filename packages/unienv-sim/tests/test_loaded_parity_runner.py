@@ -632,3 +632,86 @@ def test_g7_observes_native_mjcf_explicit_pair_identities(tmp_path, monkeypatch,
     assert report['status'] == 'failed', report['items']
     assert report['checks']['collision_filter.explicit_pairs'] == {'failed': 1}
     assert report['checks']['collision_filter'] == {'failed': 1}
+
+
+def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monkeypatch):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim import Asset, HostConfig
+    from unienv_sim.assets._probe_configurations import ProbeUnavailable
+    from unienv_sim.assets._soft_equality_probe import _pin_source_root
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    path = tmp_path / 'free.xml'
+    # Adjacent body geoms would collide with parent filtering disabled. The
+    # source's implicit parent exclusion must be kept before pinning the root.
+    path.write_text('''<mujoco><option timestep=".001"/><worldbody>
+      <body name="base" pos="0 0 1"><freejoint name="placement"/><geom name="base" size=".02"/>
+        <body name="left"><joint name="slide" type="slide" axis="1 0 0" range="-.3 .3"/>
+          <geom name="slider" size=".01" mass=".1"/>
+        </body>
+        <body name="right" pos="0 .2 0"><joint name="follower" type="slide" axis="1 0 0" range="-.3 .3"/>
+          <geom name="follower" size=".01" mass=".1"/>
+        </body>
+      </body></worldbody><actuator><position name="drive" joint="slide" kp="100"/></actuator>
+      <equality><joint name="follow" joint1="follower" joint2="slide" solref=".01 1"/></equality></mujoco>''')
+    asset = Asset.load(path)
+    assert any(d.code == 'MJCF_FREE_BASE' for d in asset.diagnostics)
+    source = mj.MjModel.from_xml_path(str(path))
+    assert (source.nq, source.nv, source.nexclude) == (9, 8, 0)
+    for host in (None, HostConfig()):
+        report = run_loaded(asset, 'mujoco', samples=1, seed=0, device='cpu', host=host)
+        oracle = report['evidence']['transient_oracle']
+        assert oracle['mode'] == 'canonical_mjcf_soft_equality', report['items']
+        assert oracle['root_pin'] == {'body': 'base', 'nq': 2, 'nv': 2, 'source_free_joint': 'placement'}
+        assert oracle['canonical_sources'][0]['files'][path.name] == asset.ir.provenance.source_hash
+        assert report['checks']['equality_parameters'] == {'passed': 1}
+        assert report['checks']['actuator_response'] == {'passed': 1}
+        assert report['evidence']['actuator_probe_sampling']['selected']['native']['active_pairs'] == 0
+
+    # Same dimensions are not enough: another source body cannot stand in for
+    # the canonical root of this asset.
+    with pytest.raises(ProbeUnavailable, match='source root free joint'):
+        _pin_source_root(mj, mj.MjSpec.from_file(str(path)), 'left')
+
+    compile_physics = MujocoWorld._compile_physics
+    def wrong_root(self, native):
+        # Keep the scalar space intact but move the actual pinned body, not
+        # UniEnv's stored entity pose. Native readback must catch this.
+        if native.nmocap:
+            native.body_pos[native.body('__entity0:base').id, 2] += .1
+        return compile_physics(self, native)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MujocoWorld, '_compile_physics', wrong_root)
+        wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert wrong['checks']['equality_parameters'] == {'unavailable': 1}
+    assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+    assert 'matching isolated native root pin' in wrong['evidence']['transient_oracle']['reason']
+
+    def detached_root(self, native):
+        if native.nmocap:
+            # The dimensions and poses remain, but the native root is detached.
+            part = self._parts['asset']
+            assert part.fixed
+            native.body_parentid[native.body('__entity0:base').id] = 0
+        return compile_physics(self, native)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MujocoWorld, '_compile_physics', detached_root)
+        wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert wrong['checks']['equality_parameters'] == {'unavailable': 1}
+    assert wrong['checks']['actuator_response'] == {'unavailable': 1}
+
+    def wrong_equality(self, native):
+        if native.nmocap:
+            native.eq_solref[0, 0] *= 2
+        return compile_physics(self, native)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(MujocoWorld, '_compile_physics', wrong_equality)
+        fault = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    assert fault['status'] == 'failed'
+    item, = [item for item in fault['items'] if item['check'] == 'equality_parameters']
+    assert item['expected']['follow']['eq_solref'][0] == .01
+    assert item['actual']['follow']['eq_solref'][0] == .02
