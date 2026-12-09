@@ -19,9 +19,15 @@ This script fills a local store for staged packages.
 The docs never read a store: ``--export-docs`` uploads the displayed classes'
 media of the latest version of each package to the public dataset
 ``UniEnvOrg/unienv-sim-asset-renders`` (``renders/<id>/<version>/<class>/``, one
-commit, never overwriting a path) and writes the card snapshot
-``docs/asset-library/packages.json`` with URLs pinned to that commit; only the
-snapshot is committed. ``--dry-run`` lists the upload. Published packages come
+commit) and writes the card snapshot ``docs/asset-library/packages.json`` with
+URLs pinned to that commit; only the snapshot is committed. ``--dry-run`` lists
+the upload. Each class folder's ``render.json`` records the package's visual key:
+a hash of what is drawn (visual files, sources, interface frames, variants, the
+normalized composition recipe and its parts' visual keys), not of licence files,
+parity or other metadata. When the uploaded media show the same visual key, a
+metadata-only change reuses them and only updates the card. Otherwise a version
+path is replaced, until that version is published on the Hub; then it is frozen
+and the export stops. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
 staged ones from ``UNIENV_SIM_ASSETS_LOCAL``.
 
@@ -590,7 +596,9 @@ Each render's licence follows its package's licence; renders of non-commercial (
 [`renders/README`](renders/README). For citation, see [unienvorg.github.io](https://unienvorg.github.io).
 
 Files are `renders/<package id>/<version>/<rendering class>/still.webp` and, for assets with joints, `motion.webm`
-(a kinematic showcase). A version path is immutable: it is never overwritten once uploaded.
+(a kinematic showcase), with `render.json` recording what they show. A version path can be re-rendered until that
+package version is published, and is frozen from then on; the docs pin a commit, so a page keeps the media it was
+built with.
 """
 README_HEAD = ("# Licences of the renders\n\nEach render is licensed like the package it shows; NC marks packages "
                "licensed for non-commercial use only.\n\n| Package | Version | Licences | Tier | Attribution |\n|---|---|---|---|---|\n")
@@ -603,6 +611,10 @@ EXACT_BAKES = {"output.isaac.dome_latlong_orientation"}
 #: An absolute local path (POSIX, home-relative or Windows drive); such text never reaches the docs.
 LOCAL_PATH = re.compile(r"(?<![\w.:/])(?:/[\w.~+-]+){2,}|(?<![\w/])~/|\b[A-Za-z]:\\|\bfile:", re.IGNORECASE)
 PARITY_FIELDS = ("status", "variant", "rung", "cause", "tracking")
+#: Licence, notice and readme files: metadata, never drawn (LICENSE, unienv/LICENSE, LICENSE-Wuji, NOTICE...).
+METADATA_FILE = re.compile(r"(?:^|/)(?:licen[cs]e|copying|notice|authors|readme|citation)(?:[-_.][^/]*)?$", re.IGNORECASE)
+#: Per class folder on the renders dataset: what its media show (visual key, render key, epoch, note).
+RECORD = "render.json"
 
 
 def class_key(renderer: Renderer) -> str:
@@ -738,6 +750,67 @@ def _render_key(package, sidecar, packages):
     return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
 
 
+def _read(package, sidecar, name) -> bytes:
+    """One file of a staged package tree, or from a published version's archives."""
+    if sidecar is None:
+        return (package.path / name).read_bytes()
+    for archive in sidecar.get("archives") or []:
+        with zipfile.ZipFile(package.path / archive["name"]) as bundle:
+            if name in bundle.namelist():
+                return bundle.read(name)
+    raise FileNotFoundError(name)
+
+
+def _recipe(recipe):
+    """A composition recipe without its part refs, defaults filled in, so equal recipes compare equal."""
+    from unienv_sim.assets.composition import Mount
+    from unienv_sim.assets.ir import Frame
+    from unienv_sim.scene._codec import decode, encode
+
+    recipe = recipe.get("composition", recipe)
+    return {**{key: value for key, value in recipe.items() if key != "parts"},
+            "mounts": encode(decode(recipe.get("mounts", []), tuple[Mount, ...]), tuple[Mount, ...]),
+            "frames": encode(decode(recipe.get("frames", []), tuple[Frame, ...]), tuple[Frame, ...]),
+            "keyframes": recipe.get("keyframes") or {}, "default_keyframe": recipe.get("default_keyframe", "home")}
+
+
+def _visual_key(package, sidecar, packages) -> str:
+    """A hash of what a render draws: every file but metadata (licences, notices, package.json,
+    manifest.json), the sources, interface frames and variants, and for an assembled package its
+    normalized recipe and its parts' visual keys. Parity, licences and attribution are left out."""
+    manifest = json.loads(_read(package, sidecar, "manifest.json"))
+    metadata = json.loads(_read(package, sidecar, "package.json"))
+    recipe = manifest.get("composition")
+    hashes = manifest.get("hashes") or {}
+    if not hashes and sidecar is None:  # an older stage without manifest hashes: hash the tree itself
+        hashes = {p.relative_to(package.path).as_posix(): sha256(p.read_bytes()).hexdigest()
+                  for p in sorted(package.path.rglob("*")) if p.is_file()}
+    document = {"files": {path: digest for path, digest in sorted(hashes.items())
+                          if path not in {"package.json", "manifest.json", recipe} and not METADATA_FILE.search(path)},
+                "sources": manifest.get("sources") or {}, "interface": manifest.get("interface"),
+                "variants": metadata.get("variants") or {}}
+    if recipe:
+        raw = json.loads(_read(package, sidecar, recipe))
+        document["composition"] = _recipe(raw)
+        document["parts"] = {role: _visual_key(*packages[_key(ref["ref"] if isinstance(ref, dict) else ref)], packages)
+                             for role, ref in sorted(raw.get("composition", raw).get("parts", {}).items())}
+    return sha256(json.dumps(document, sort_keys=True).encode()).hexdigest()
+
+
+def _hub_published(api) -> set:
+    """(id, version) of every package version in the Hub asset repos' indexes; their render paths are frozen."""
+    from huggingface_hub.utils import EntryNotFoundError, RepositoryNotFoundError
+
+    found = set()
+    for repo in REPOS.values():
+        try:
+            index = json.loads(Path(api.hf_hub_download(repo, "index.json", repo_type="dataset")).read_text(encoding="utf-8"))
+        except (RepositoryNotFoundError, EntryNotFoundError):
+            continue
+        found |= {(pid, version) for pid, versions in index.get("packages", {}).items() for version in versions}
+    return found
+
+
 def _card(package, sidecar, packages, store, files):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
@@ -757,6 +830,11 @@ def _card(package, sidecar, packages, store, files):
     except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         _say(f"cannot hash {pid}: {type(exc).__name__}")
         digest = None
+    try:
+        visual = _visual_key(package, sidecar, packages)
+    except (OSError, ValueError, KeyError) as exc:  # then uploaded media are never reused for it
+        _say(f"cannot compute the visual key of {pid}: {type(exc).__name__}")
+        visual = None
     roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
     media = {}
     for route, renderer in VIEWER.items():
@@ -766,7 +844,7 @@ def _card(package, sidecar, packages, store, files):
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
-                 "note": renderer.note or _lighting_note(hit["still"].with_suffix(".json"))}
+                 "visual_key": visual, "note": renderer.note or _lighting_note(hit["still"].with_suffix(".json"))}
         files[entry["still"]] = hit["still"]
         if hit["motion"].is_file():
             entry["motion"] = (folder / "motion.webm").as_posix()
@@ -794,7 +872,7 @@ def _card(package, sidecar, packages, store, files):
         "source": source, "attribution": _attribution(meta), "parity": parity, "published": published,
         "snippet": {"repo": REPOS[tier], "ref": f"{pid}@{_caret(meta['version'])}",
                     "local": None if published else f"local://{pid}@{meta['version']}"},
-        "media": media,
+        "media": media, "visual_key": visual,
     }
 
 
@@ -864,10 +942,31 @@ def _readme(api, repo, head, cards) -> str:
     return README_HEAD + "\n".join(rows[key] for key in sorted(rows)) + "\n"
 
 
+def _identity(visual_key, route) -> dict:
+    """What makes two renders of one class interchangeable: the same drawn inputs, renderer epoch,
+    showcase motion and studio HDRI."""
+    return {"visual_key": visual_key, "renderer": route, "render_epoch": RENDERERS[route].render_epoch,
+            "motion_version": MOTION_VERSION, "env": HDRI["sha256"][:12]}
+
+
+def _record(entry, route) -> dict:
+    return {**_identity(entry["visual_key"], route), "render_key": entry["render_key"],
+            "motion": entry["motion"] is not None, "note": entry["note"]}
+
+
+def _record_bytes(entry, route) -> bytes:
+    return (json.dumps(_record(entry, route), indent=1, sort_keys=True) + "\n").encode()
+
+
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
-    commit, then write the card snapshot with URLs pinned to that commit. Never overwrites a path."""
+    commit, then write the card snapshot with URLs pinned to that commit.
+
+    Per class folder: identical bytes are reused; media whose ``render.json`` shows this package's
+    visual key are kept even when this store has none or rendered other bytes (a metadata-only
+    change); anything else is uploaded, replacing the folder unless the package version is
+    published on the Hub, where the folder is frozen and the export stops."""
     from huggingface_hub import CommitOperationAdd, HfApi
     from unienv_sim_assets.ref import Version
 
@@ -891,23 +990,58 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             card["media"] = {}
     api = HfApi()
     head, remote = _remote(api, repo)
-    new, reused, conflicts = {}, 0, []
-    for path, source in sorted(files.items()):
-        data = source.read_bytes()
-        if path not in remote:
-            new[path] = data
-        elif _same(remote[path], data):
-            reused += 1
-        else:
-            conflicts.append(path)
+    frozen, records = _hub_published(api), {}
+
+    def record_at(folder):  # the uploaded render.json of a class folder, or None
+        path = f"{folder}/{RECORD}"
+        if path in remote and path not in records:
+            try:
+                records[path] = json.loads(Path(api.hf_hub_download(repo, path, repo_type="dataset", revision=head))
+                                           .read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                records[path] = None
+        return records.get(path)
+
+    held = {card["id"] for card in cards if any(fnmatch(card["id"], pattern) for pattern in hold)}
+    routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
+    new, reused, kept, replaced, conflicts = {}, 0, [], [], []
+    for card in (card for card in cards if card["id"] not in held):
+        for key, route in routes.items():
+            folder = f"{MEDIA}/{card['id']}/{card['version']}/{key}"
+            entry = card["media"].get(key)
+            ours = {path: files[path].read_bytes() for path in (entry or {}).values() if path in files}
+            state = {path: "new" if path not in remote else "same" if _same(remote[path], data) else "differs"
+                     for path, data in ours.items()}
+            if entry and all(value == "same" for value in state.values()):  # these very bytes are uploaded
+                reused += len(state)
+                if record_at(folder) != _record(entry, route):
+                    new[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
+                continue
+            record = record_at(folder)
+            if record and card["visual_key"] and record == {**record, **_identity(card["visual_key"], route)}:
+                # what is drawn did not change (metadata only): keep the uploaded media, update only the card
+                card["media"][key] = {"still": f"{folder}/still.webp",
+                                      "motion": f"{folder}/motion.webm" if record.get("motion") else None,
+                                      **{k: record.get(k) for k in ("render_key", "visual_key", "note")}}
+                kept.append(folder)
+                continue
+            if not entry:
+                continue
+            if any(value == "differs" for value in state.values()) or record is not None:
+                if (card["id"], card["version"]) in frozen:
+                    conflicts.append(folder)
+                    continue
+                replaced.append(folder)
+            new.update({path: ours[path] for path, value in state.items() if value != "same"})
+            new[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
     if conflicts:
-        raise SystemExit("export-docs: these immutable paths already hold different bytes (bump the package "
-                         "version or the render epoch):\n  " + "\n  ".join(conflicts))
+        raise SystemExit("export-docs: these package versions are published on the Hub, so their render paths are "
+                         "frozen, but what they draw changed (bump the package version):\n  " + "\n  ".join(conflicts))
     for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
         if path not in remote or not _same(remote[path], text.encode()):
             new[path] = text.encode()
     summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
-               "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+               "kept": kept, "replaced": replaced, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
     if dry_run:
         return summary
     if head is None:
