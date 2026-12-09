@@ -656,6 +656,38 @@ gate synchronizes on **every** CUDA control step when enabled, even without a
 retry. `visualize_action` additionally draws the selected grasp's axes on the
 explicit debug overlay.
 
+### Opening and sweeping reference policies
+
+`open_joint(joint, world_axis, handle_grasps, gripper=…, pad_force=…)` builds
+an observation-driven graph for `OpenArticulatedJointTask`. The axis is the
+fixture's positive joint direction in world coordinates. Set `open_direction`
+to the same sign as the task. The graph grasps at the task's handle pose and
+pulls the measured remaining distance; it refuses a hinge rather than using
+an invalid straight approximation. Bind it with `RefPolicy.from_env`.
+
+`sweep(env, …)` binds two parallel-jaw reference graphs under nested `left`
+and `right` action groups. Supply each arm's `ObsMap` and `ActionMap`, a P2
+grasp table in each tool's frame, partner-specific pad forces, and measured
+world poses for the brush, pan and paper (plus the paper's twists). The right
+arm grips and tilts the pan; the left grips the brush and plans per-row
+waypoints from the measured lip and pieces still outside it. It raises the
+brush after each stroke, checks that the paper is inside and at rest, and
+tries again up to `max_strokes`. Pass caller-supplied prop refs to
+`SweepTrashTask`; policy construction never loads props or accesses a
+simulator. These policies do not supply a multi-finger hand synergy.
+
+Run the contact-driven B7 tests with
+`pytest tests/test_fixture_policies.py --collection-backend=<name>` from this
+package (MuJoCo by default). The drawer uses the staged E2 FR3 × Robotiq
+0.1.0 package (`UNIENV_SIM_E2_STAGED_LIBRARY`); the sweep uses two copies of
+the staged public FR3 and Franka Hand 0.1.0 parts (`UNIENV_SIM_ASSETS_LOCAL`)
+and original test-only primitives. A no-op must fail, and the task's
+`info['success']` and policy completion must both pass. `P4_drawer` and
+`P4_sweep` in the [collection matrix](../../docs/backends/data/collection-matrix.json)
+record the per-backend results and tuning on those pinned fixtures, not
+release verification for a newer robot package.
+
+
 For the FR3 acceptance fixture, set `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` for
 Franka Hand and stage the public Menagerie FR3 × Robotiq as above for
 `UNIENV_SIM_E2_STAGED_LIBRARY`. Run

@@ -1,10 +1,10 @@
 """Typed phase graphs and their device-side tables."""
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from math import inf, isfinite
 from types import MappingProxyType
-from typing import Callable, TypeAlias
+from typing import TypeAlias
 
 from unienv_sim.scene.spec import Pose
 from xbarray import ComputeBackend
@@ -69,6 +69,18 @@ Grip: TypeAlias = float | Sequence[float] | None
 
 
 @dataclass(frozen=True)
+class CaptureSlots:
+    """On phase entry, replace named slots with a pure batched pose planner.
+
+    ``fn(xp, obs, state)`` returns ``(N, len(names), 7)``. Inactive rows
+    retain their slots. As with Fn, the callable must be valid for all rows.
+    """
+
+    names: tuple[str, ...]
+    fn: Callable
+
+
+@dataclass(frozen=True)
 class MoveTo:
     """Move a TCP to ``target``. ``offset`` is right-composed in the target's local frame.
 
@@ -93,6 +105,7 @@ class MoveTo:
     leash_lin: float | None = None
     leash_ang: float | None = None
     arm: str = "arm"
+    capture: CaptureSlots | None = None
 
 
 @dataclass(frozen=True)
