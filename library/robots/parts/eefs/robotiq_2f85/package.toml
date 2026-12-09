@@ -35,6 +35,12 @@ kind = "eef"
 "text" = "Robotiq 2F-85 designed by Robotiq; Copyright (c) 2013 ROS-Industrial, BSD-2-Clause. Sources: https://github.com/google-deepmind/mujoco_menagerie/tree/98a70c569c4c1b6da467a20012f766ee1f8dc521/robotiq_2f85. UniEnv retains the vendor mechanism, names the loop constraints, and adds visual-only scalar PBR and an open home naming the unmodified all-zero qpos0."
 "modified" = ["model.xml"]
 
+[attribution.kit_sdf]
+'base_mount/__mj_geom_1' = '040895318c8de2957ffae7bf7b716901817888885a638aba24e5b93ccdabe149'
+'base/__mj_geom_3' = 'a8620b11ca4949e81f68cb25fd788259bbd7873449be40c358fef07eda759be8'
+'right_follower/__mj_geom_11' = '1c7b709bb3a2f749a2ddac12a60a9667e392399fd834ed070c0e35cc55c86c63'
+'left_follower/__mj_geom_23' = '1c7b709bb3a2f749a2ddac12a60a9667e392399fd834ed070c0e35cc55c86c63'
+
 [[external]]
 "include" = ["assets/base_mount.stl", "assets/base.stl", "assets/driver.stl", "assets/coupler.stl", "assets/follower.stl", "assets/pad.stl", "assets/silicone_pad.stl", "assets/spring_link.stl"]
 "mount" = "."

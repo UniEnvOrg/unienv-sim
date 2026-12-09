@@ -1,5 +1,5 @@
 id = "robots/parts/arms/fr3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "arm"
 
 [sources]
@@ -60,6 +60,16 @@ material_input_sha256 = { "fr3_arm.xml" = "091296bace64d76a16e1e94a8f7caf76b066a
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
 base_color_source = "Retained colours from the respective pinned MuJoCo Menagerie model (Apache-2.0)."
+
+[attribution.kit_sdf]
+'fr3_link0/fr3_link0_collision' = '69b2218ea185455d6c6098b477e8cfe86be7873b4ef23cb064e4774708a007e5'
+'fr3_link1/fr3_link1_collision' = '6d79654172269d857a077e9c1e0432e18e1118424a2b5cd962f11c924796d66d'
+'fr3_link2/fr3_link2_collision' = '14c5613ac9702be5f6b2e5f040b4a8b37561c134a5d59f6db3a9c3175dccab04'
+'fr3_link3/fr3_link3_collision' = 'f693e638dab06780fe09d945bfc29042316eb7f3c199009445babdc2ca99c362'
+'fr3_link4/fr3_link4_collision' = '901b8a850baf322f7311a160b85a3b6a05b2ca1e146ffb8e64cb80a0b77105ba'
+'fr3_link5/fr3_link5_collision' = '5c5d752971ec4a911b456785872f3466aff3c4a005b9f0d5d67768d65a0e708b'
+'fr3_link6/fr3_link6_collision' = 'da4950f3df9db097948b95f5e278d48ae99040afaf06f6e75642db3fa6ded08c'
+'fr3_link7/fr3_link7_collision' = '1b82d158c3589671a8666c225f74fb42e4fa9d1a9a0d74825cc2c6cfa95f60a5'
 
 [attribution.materials]
 black = { metallic = 0, roughness = 0.52, rationale = "Dark polymer trim." }
