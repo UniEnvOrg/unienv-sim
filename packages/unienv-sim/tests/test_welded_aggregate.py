@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+import sys
 from types import SimpleNamespace as NS
 
 import numpy as np
@@ -5,7 +7,7 @@ import pytest
 
 from unienv_sim import Pose
 from unienv_sim.assets import AssetIR, Inertial, Joint, Link
-from unienv_sim.assets._loaded_model import _newton_welded_body
+from unienv_sim.assets._loaded_model import _isaac, _newton_welded_body
 from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _static
 
 
@@ -24,7 +26,8 @@ def _fixture():
               body_link_pose_w=np.asarray([[[11., 22., 33., 0., 0., -q[3], -q[0]]]]))
     placement = Pose((1., 2., 3.), q)
     world = NS(batch_size=1, _origins=np.asarray([[10., 20., 30.]]))
-    bind = NS(ir=ir, index=NS(body_names=('world', 'child'), native_body_ids=(0, 0)), native=NS(data=data))
+    bind = NS(ir=ir, index=NS(body_names=('world', 'child'), native_body_ids=(0, 0), joint_names=()),
+              native=NS(data=data))
     return world, bind, placement
 
 
@@ -75,8 +78,66 @@ def test_welded_aggregate_keeps_unmeasured_coverage():
     assert audit.result()['checks'] == {'inertia': {'unavailable': 1}}
 
 
+@pytest.mark.parametrize('backend', ['isaaclab', 'ovphysx'])
+@pytest.mark.parametrize('fault', [None, 'mass', 'wrong_path'])
+def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, fault, monkeypatch):
+    world, bind, placement = _fixture()
+    root = '/World/peg'
+    path = '/World/other' if fault == 'wrong_path' else root
+    transform = bind.native.data.body_link_pose_w.reshape(1, 7)
+    com = bind.native.data.body_com_pos_b.reshape(1, 3)
+    inertia = bind.native.data.body_inertia.reshape(1, 9)
+    masses = bind.native.data.body_mass.reshape(1, 1).copy()
+    if fault == 'mass':
+        masses[0, 0] *= .35
+    bind.welded_static = True
+    bind.empty_frames = ()
+    world.index, world._rigids, world.native_assets = ({'peg': x} for x in (bind.index, bind, bind.native))
+    world._sensor_paths = {'peg': {'world': root}}
+    world.numbered_path = lambda value, row: value
+    world.uses_newton = False
+    world.uses_kit = backend == 'isaaclab'
+    if world.uses_kit:
+        view = NS(count=1, prim_paths=[path], get_transforms=lambda: transform, get_masses=lambda: masses,
+                  get_coms=lambda: np.c_[com, [[0., 0., 0., 1.]]], get_inertias=lambda: inertia)
+        world.native = NS(physics_sim_view=NS(create_rigid_body_view=lambda chosen: view))
+    else:
+        # Mix path order by column so a fixed row-index fetch cannot pass.
+        def read(kind, requested):
+            assert kind == 'rigid' and set(requested) == {'position', 'orientation', 'mass', 'centerOfMassPosition', 'inertia'}
+            columns = {'position': transform[:, :3], 'orientation': transform[:, 3:], 'mass': masses[:, 0],
+                       'centerOfMassPosition': com, 'inertia': inertia}
+            groups = []
+            for i, (name, value) in enumerate(columns.items()):
+                values = [(path, value[0]), ('/World/unrelated', np.zeros_like(value[0]))]
+                if i % 2:
+                    values.reverse()
+                prims, data = zip(*values)
+                groups.append(NS(attribute=name, is_array=False, prim_list=prims, tensors=[np.asarray(data)],
+                                 index_map=None, prim_index_map=None))
+            return nullcontext(NS(groups=groups))
+        dictionary = NS(get_path_strings=lambda paths: paths, token_to_string=lambda token: token)
+        monkeypatch.setitem(sys.modules, 'ovstage', NS(PathDictionary=lambda stage: nullcontext(dictionary)))
+        monkeypatch.setitem(sys.modules, 'ovphysx.types', NS(SimObjectType=NS(RIGID_BODY='rigid')))
+        world.native = NS(physics_manager=NS(backend=NS(stage=object()), get_physx_instance=lambda: NS(read=read)))
+    model = _isaac(world, 'peg')
+    audit = Audit(backend, bind.ir, ParityTolerances())
+    _static(audit, model, placement)
+    result = audit.result()
+    assert result['checks']['collision_geometry'] == result['checks']['collision_filter'] == {'unavailable': 1}
+    if fault == 'wrong_path':
+        assert 'welded_body' not in model and result['checks']['inertia'] == {'unavailable': 1}
+    else:
+        assert 'inertia' not in model['unavailable']
+        assert result['checks']['kinematics.position'] == result['checks']['kinematics.orientation'] == {'passed': 1}
+        assert result['checks']['inertia.com'] == result['checks']['inertia.tensor'] == {'passed': 1}
+        assert result['checks']['inertia.mass'] == {('failed' if fault == 'mass' else 'passed'): 1}
+        assert result['status'] == ('failed' if fault == 'mass' else 'incomplete')
+
+
+@pytest.mark.parametrize('backend', ['isaaclab', 'isaaclab-newton', 'ovphysx'])
 @pytest.mark.parametrize('supplied', [False, True])
-def test_newton_generated_weld_preserves_mass_without_rewriting_native_usd(tmp_path, supplied):
+def test_generated_weld_preserves_mass_without_rewriting_native_usd(tmp_path, supplied, backend):
     pytest.importorskip('pxr')
     from pxr import Usd, UsdGeom, UsdPhysics
 
@@ -90,9 +151,9 @@ def test_newton_generated_weld_preserves_mass_without_rewriting_native_usd(tmp_p
     stage = Usd.Stage.CreateInMemory()
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
     UsdGeom.SetStageMetersPerUnit(stage, 1.)
-    handle = asset.handle('isaaclab-newton', 'physics')
+    handle = asset.handle(backend, 'physics')
     links, *_ = spawn_physics(stage, '/Asset', handle, (*pose.position, *pose.quat), fixed=True,
-                              newton=True, consumer='isaaclab-newton')
+                              newton=backend == 'isaaclab-newton', consumer=backend)
     assert handle.native is supplied
     assert not UsdPhysics.RigidBodyAPI(links['child'])
     props = UsdPhysics.MassAPI(links['world'])
