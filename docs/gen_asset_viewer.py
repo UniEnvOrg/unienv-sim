@@ -44,7 +44,9 @@ TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
              "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
 INTRO = ("Every asset package in three rendering classes: a classic rasterizer without PBR (MuJoCo GL), a PBR "
          "rasterizer (MuJoCo Filament) and a PBR ray tracer (OVRTX), with its licences and its per-backend loaded "
-         "parity. Robots play a short kinematic showcase when in view.")
+         "parity. Robots play a short kinematic showcase when in view. The Frame tab draws the package's declared "
+         "coordinate frame (G13) on its home pose: up, front and origin, and for end effectors the mount frame, "
+         "approach and opening axes and palm and thumb landmarks.")
 EMPTY = ("No asset package has been exported to the docs yet. Run "
          "`python scripts/render_asset_previews.py --export-docs` after rendering.")
 FOOTER = ("Renders are made once per package content hash, renderer and renderer `render_epoch`, and never "

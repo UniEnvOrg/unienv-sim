@@ -88,6 +88,8 @@ RENDERERS = {
                           "classic lighting: MuJoCo's legacy shading, without the studio HDRI or PBR materials"),
     "mujoco.filament": Renderer("MuJoCo Filament", "Raster · PBR", "mujoco", 1),
     "isaaclab-newton.ovrtx": Renderer("OVRTX", "Ray-traced · PBR", "isaaclab-newton", 1),
+    # Not a renderer comparison: the package's G13 frame declarations drawn on its home pose.
+    "g13.frame": Renderer("G13 frame sheet", "Frame", "mujoco", 1),
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
     "mjwarp.raytrace": Renderer("MJWarp ray tracer", None, "mjwarp", 1),
     "genesis.raster": Renderer("Genesis rasterizer", None, "genesis", 1),
@@ -96,6 +98,7 @@ RENDERERS = {
 }
 #: The viewer's tabs, in order.
 VIEWER = {name: renderer for name, renderer in RENDERERS.items() if renderer.tab}
+FRAME = "g13.frame"
 MOTION_VERSION = 1   # bump only when the showcase motion below changes
 RESOLUTION = (640, 480)
 FPS, DURATION_S = 24, 3.6
@@ -497,6 +500,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import host, initialize
 
+    if renderer == FRAME:
+        return render_frame(ref, store)
     package = next(p for p in discover() if p.ref == ref)
     digest = content_hash(ref)
     asset, embodiment = _load(package)
@@ -559,7 +564,7 @@ def _versions(renderer):
 
     names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
              "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
-             "blender": ("bpy",)}[renderer.split(".")[0]]
+             "blender": ("bpy",), "g13": ("mujoco", "unienv-sim-assets")}[renderer.split(".")[0]]
     found = {}
     for name in names:
         try:
@@ -574,10 +579,304 @@ def plan(renderer: str, store: Path):
     rows = []
     for package in discover():
         asset, embodiment = _load(package)
-        animated = len(motion(asset.ir, package, embodiment)) > 1
+        animated = renderer != FRAME and len(motion(asset.ir, package, embodiment)) > 1
         files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
         rows.append((package.ref, sorted(k for k, v in files.items() if not v.exists())))
     return rows
+
+# ------------------------------------------------------------------ frame sheet (G13)
+SHEET_CELL = (480, 360)   # 2 x 2 cells: front, side, top views and a legend; 960 x 720 like the 4:3 card stage
+SHEET_VIEWS = (("Front (+X)", (1, 0, 0), (0, 1, 0), (0, 0, 1)), ("Side (+Y)", (0, 1, 0), (-1, 0, 0), (0, 0, 1)),
+               ("Top (+Z)", (0, 0, 1), (1, 0, 0), (0, 1, 0)))
+SHEET_COLORS = {"x": (255, 87, 87), "y": (87, 255, 101), "z": (100, 175, 255), "up": (255, 216, 77),
+                "front": (255, 159, 67), "approach": (224, 86, 253), "open": (34, 211, 238), "landmark": (255, 255, 255),
+                "pad": (248, 165, 194), "text": (230, 233, 238), "muted": (150, 158, 170), "grid": (188, 197, 211, 60)}
+SIGNED = {f"{sign}{name}": tuple(float(sign == "+") * 2 - 1 if i == k else 0. for i in range(3))
+          for k, name in enumerate("xyz") for sign in "+-"}
+
+
+def _frame_marks(asset, package):
+    """G13 findings for a package and the marks to draw, in root coordinates at the home pose:
+    declared (else measured) up/front and the origin; for an end effector its mount frame,
+    approach/open axes, palm/thumb landmarks and pad centres."""
+    import numpy as np
+    from unienv_sim_assets.publish import frame as g13
+
+    meta = package.metadata
+    declaration = meta.get("frame") or {}
+    kind = meta.get("kind", "")
+    findings = g13.inspect(asset, kind, declaration or None, package_id=meta["id"], infer_hand_links=True)
+    checks, inferred = findings.get("checks", {}), findings.get("inferred", {})
+    marks, points, landmarks = [], [np.zeros(3)], []
+
+    def arrow(origin, direction, key, label, scale=.3):
+        marks.append({"type": "arrow", "origin": list(map(float, origin)), "dir": list(map(float, direction)),
+                      "color": key, "label": label, "scale": scale})
+
+    def point(position, key, label):
+        marks.append({"type": "point", "at": list(map(float, position)), "color": key, "label": label})
+        points.append(np.asarray(position, float))
+
+    if kind == "eef":
+        mount = None
+        if findings.get("checks", {}).get("transforms", {}).get("status") == "passed":
+            ir = asset.ir
+            poses = g13._home(ir)
+            frames = g13._frames(ir, asset, poses)
+            _, clouds = g13._new_clouds(ir, poses)
+            mount = frames.get("mount")
+        if mount is not None:
+            rotation, origin = mount[:3, :3], mount[:3, 3]
+            points.append(origin)
+            marks.append({"type": "label", "at": list(map(float, origin)), "label": "mount"})
+            for k, name in enumerate("xyz"):
+                arrow(origin, rotation[:, k], name, name, scale=.1)
+            for key in ("approach", "open"):
+                if declaration.get(key) in SIGNED:
+                    arrow(origin, rotation @ np.array(SIGNED[declaration[key]]), key, f"{key} {declaration[key]}")
+                elif key in inferred:
+                    arrow(origin, rotation @ np.array(inferred[key]["vector"]), key, f"{key} ≈{inferred[key]['nearest_axis']}")
+            evidence = checks.get("open", {})
+            for role in ("palm", "thumb"):
+                name = evidence.get(role)
+                if not name:
+                    continue
+                if role == "palm" and name in clouds and name in poses:
+                    local = (clouds[name] - origin) @ rotation
+                    position = rotation @ ((local.min(0) + local.max(0)) / 2) + origin
+                elif name in frames:
+                    position = frames[name][:3, 3]
+                elif name in poses:
+                    position = np.asarray(poses[name].position)
+                else:
+                    continue
+                point(position, "landmark", role)
+                landmarks.append(f"{role}={name}" + (" (inferred)" if evidence.get("inferred") else ""))
+            for local in (checks.get("approach", {}).get("pads_in_mount_m") or {}).values():
+                point(rotation @ np.asarray(local) + origin, "pad", "")
+    else:
+        for key in ("up", "front"):
+            if declaration.get(key) in SIGNED:
+                arrow((0, 0, 0), SIGNED[declaration[key]], key, f"{key} {declaration[key]}")
+            elif key in inferred:
+                arrow((0, 0, 0), inferred[key]["vector"], key, f"{key} ≈{inferred[key]['nearest_axis']}")
+        marks.append({"type": "origin", "label": f"origin · {declaration['origin']}" if "origin" in declaration else "origin"})
+        covered = [m["dir"] for m in marks if m["type"] == "arrow"]
+        for k, name in enumerate("xyz"):  # root axes, short, under everything else, unless up/front covers one
+            axis = SIGNED["+" + name]
+            if not any(float(np.dot(axis, d)) > .999 for d in covered):
+                marks.insert(0, {"type": "arrow", "origin": [0., 0., 0.], "dir": list(axis), "color": name,
+                                 "label": "+" + name.upper(), "scale": .08})
+    bounds = findings.get("bounds_m") or []
+    statuses = [f"{key} {row['status'].replace('_', ' ')}" for key, row in checks.items()
+                if key != "transforms" and isinstance(row, dict) and row.get("status") not in (None, "not_applicable")]
+    shown = {k: v for k, v in declaration.items() if k in ("up", "front", "origin", "approach", "open", "side", "palm", "thumb", "pads")}
+    legend = {"title": f"{meta['id']} @ {meta['version']}", "kind": kind,
+              "declared": ", ".join(f"{k}={v}" for k, v in shown.items()) if shown else "no [frame] declared yet",
+              "measured": ", ".join(f"{k}≈{v['nearest_axis']}" for k, v in inferred.items()) or "insufficient evidence",
+              "checks": statuses, "outcome": findings.get("outcome", ""), "landmarks": ", ".join(landmarks)}
+    return findings, marks, [*bounds, *[list(map(float, p)) for p in points]], legend
+
+
+def _draw_sheet(model_path, home, marks, bounds, legend, target):
+    """Front, side and top orthographic MuJoCo views of the home pose with the marks drawn over them."""
+    import math
+    from xml.etree import ElementTree as ET
+
+    import mujoco
+    import numpy as np
+    from PIL import Image, ImageDraw, ImageFont
+
+    width, height = SHEET_CELL
+    doc = ET.parse(model_path)
+    world = doc.find("worldbody")
+    bounds = np.array([[0., 0., 0.], *bounds])
+    center = (bounds.min(0) + bounds.max(0)) / 2
+    span = max(float(np.ptp(bounds, axis=0).max()) * 1.35, .03)   # vertical extent of a view
+    tips = [np.array(m["origin"]) + np.array(m["dir"]) * span * m["scale"] for m in marks if m["type"] == "arrow"]
+    if tips:  # frame the arrow tips too, then scale once more
+        bounds = np.vstack([bounds, tips])
+        center = (bounds.min(0) + bounds.max(0)) / 2
+        span = max(float(np.ptp(bounds, axis=0).max()) * 1.2, .03)
+    wide = span * width / height
+    unit = 10. ** math.floor(math.log10(span / 4))
+    step = next(f * unit for f in (1, 2, 5, 10) if f * unit >= span / 10)
+    for i, (_, normal, right, up) in enumerate(SHEET_VIEWS):
+        position = center + np.array(normal) * span * 3
+        ET.SubElement(world, "camera", name=f"_sheet_{i}", pos=" ".join(map(str, position)),
+                      xyaxes=" ".join(map(str, (*right, *up))), projection="orthographic", fovy=str(span))
+    geoms = world.findall(".//geom")
+    if geoms and all(g.get("group") == "3" for g in geoms):  # collision-only: show the colliders
+        for geom in geoms:
+            geom.set("rgba", ".65 .75 .85 1")
+    preview = Path(model_path).with_name("frame-sheet.xml")
+    doc.write(preview)
+    model = mujoco.MjModel.from_xml_path(str(preview))
+    data = mujoco.MjData(model)
+    key = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_KEY, home) if home else -1
+    if key >= 0:
+        mujoco.mj_resetDataKeyframe(model, data, key)
+    mujoco.mj_forward(model, data)
+    option = mujoco.MjvOption()
+    option.sitegroup[:] = 0
+    option.geomgroup[3] = int(bool(geoms) and all(g.get("group") == "3" for g in geoms))
+    fonts = Path("/usr/share/fonts/truetype/dejavu")
+
+    def font(size, bold=False):
+        try:
+            return ImageFont.truetype(str(fonts / ("DejaVuSans-Bold.ttf" if bold else "DejaVuSans.ttf")), size)
+        except OSError:
+            return ImageFont.load_default(size=size)
+
+    small, label_font, title_font = font(12), font(13, True), font(16, True)
+    sheet = Image.new("RGB", (2 * width, 2 * height), (21, 24, 28))
+    with mujoco.Renderer(model, width=width, height=height) as renderer:
+        for i, (name, normal, right, up) in enumerate(SHEET_VIEWS):
+            renderer.update_scene(data, camera=f"_sheet_{i}", scene_option=option)
+            panel = Image.fromarray(renderer.render()).convert("RGBA")
+            layer = Image.new("RGBA", panel.size)
+            draw = ImageDraw.Draw(layer)
+            right, up = np.array(right, float), np.array(up, float)
+            dx, dy = float(center @ right), float(center @ up)
+
+            def pixel(p, right=right, up=up, dx=dx, dy=dy):
+                p = np.asarray(p, float)
+                return (width * (.5 + (p @ right - dx) / wide), height * (.5 - (p @ up - dy) / span))
+
+            for j in range(math.ceil((dx - wide / 2) / step), math.floor((dx + wide / 2) / step) + 1):
+                x = pixel(right * j * step + up * dy)[0]
+                draw.line((x, 0, x, height), fill=SHEET_COLORS["grid"])
+            for j in range(math.ceil((dy - span / 2) / step), math.floor((dy + span / 2) / step) + 1):
+                y = pixel(up * j * step + right * dx)[1]
+                draw.line((0, y, width, y), fill=SHEET_COLORS["grid"])
+            placed = []
+
+            def text(at, label, fill, size, anchor="la", draw=draw, placed=placed):
+                """Draw a label, moved down a line at a time while it overlaps one already placed."""
+                if not label:
+                    return
+                x, y = at
+                for _ in range(8):
+                    box = draw.textbbox((x, y), label, font=size, anchor=anchor)
+                    if box[0] < 4 or box[2] > width - 4:  # keep labels inside the panel
+                        x += 4 - box[0] if box[0] < 4 else width - 4 - box[2]
+                        box = draw.textbbox((x, y), label, font=size, anchor=anchor)
+                    if not any(box[0] < o[2] and o[0] < box[2] and box[1] < o[3] and o[1] < box[3] for o in placed):
+                        break
+                    y += 14
+                placed.append(box)
+                draw.text((x, y), label, fill=fill, font=size, anchor=anchor, stroke_width=2, stroke_fill=(21, 24, 28))
+
+            for mark in marks:
+                color = SHEET_COLORS[mark["color"]] if "color" in mark else SHEET_COLORS["landmark"]
+                if mark["type"] == "arrow":
+                    start = np.array(mark["origin"])
+                    end = start + np.array(mark["dir"]) * span * mark["scale"]
+                    a, b = pixel(start), pixel(end)
+                    length = math.dist(a, b)
+                    thick = 2 if mark["scale"] <= .12 else 4
+                    if length < 6:   # along the view axis: a dot toward the viewer, a cross away
+                        toward = float(np.dot(mark["dir"], normal)) > 0
+                        r = 5 if thick > 2 else 4
+                        draw.ellipse((a[0] - r, a[1] - r, a[0] + r, a[1] + r), outline=color, width=2)
+                        if toward:
+                            draw.ellipse((a[0] - 1.5, a[1] - 1.5, a[0] + 1.5, a[1] + 1.5), fill=color)
+                        else:
+                            draw.line((a[0] - r * .7, a[1] - r * .7, a[0] + r * .7, a[1] + r * .7), fill=color, width=2)
+                            draw.line((a[0] - r * .7, a[1] + r * .7, a[0] + r * .7, a[1] - r * .7), fill=color, width=2)
+                        text((a[0] + 8, a[1] + 3), mark["label"] + (" ⊙" if toward else " ⊗"), color, small)
+                        continue
+                    draw.line((*a, *b), fill=color, width=thick)
+                    ux, uy = (b[0] - a[0]) / length, (b[1] - a[1]) / length
+                    head = 6 + 2 * thick
+                    draw.polygon([b, (b[0] - head * ux + head * .5 * uy, b[1] - head * uy - head * .5 * ux),
+                                  (b[0] - head * ux - head * .5 * uy, b[1] - head * uy + head * .5 * ux)], fill=color)
+                    text((b[0] + 6 * ux + 2, b[1] + 6 * uy - 7), mark["label"], color, small if thick == 2 else label_font)
+                elif mark["type"] == "point":
+                    a = pixel(mark["at"])
+                    r = 5 if mark["label"] else 3
+                    draw.ellipse((a[0] - r, a[1] - r, a[0] + r, a[1] + r), outline=(21, 24, 28), width=1, fill=color)
+                    text((a[0] + 8, a[1] - 7), mark["label"], color, label_font)
+                elif mark["type"] == "label":
+                    a = pixel(mark["at"])
+                    text((a[0] - 8, a[1] + 6), mark["label"], SHEET_COLORS["text"], small, anchor="ra")
+                else:  # the root origin
+                    a = pixel((0, 0, 0))
+                    draw.ellipse((a[0] - 6, a[1] - 6, a[0] + 6, a[1] + 6), outline=color, width=2)
+                    text((a[0] - 8, a[1] + 8), mark["label"], color, small, anchor="ra")
+            draw.text((10, 8), name, fill=SHEET_COLORS["text"], font=label_font, stroke_width=2, stroke_fill=(21, 24, 28))
+            draw.text((10, height - 22), f"grid {step:g} m", fill=SHEET_COLORS["muted"], font=small)
+            sheet.paste(Image.alpha_composite(panel, layer).convert("RGB"), ((i % 2) * width, (i // 2) * height))
+    draw = ImageDraw.Draw(sheet)
+    x, y = width + 20, height + 18
+
+    def line(text, fill, size=small, gap=18):
+        nonlocal y
+        words, row = text.split(" "), ""
+        for word in words:
+            candidate = f"{row} {word}".strip()
+            if draw.textlength(candidate, font=size) > width - 40 and row:
+                draw.text((x, y), row, fill=fill, font=size)
+                y, row = y + gap, word
+            else:
+                row = candidate
+        draw.text((x, y), row, fill=fill, font=size)
+        y += gap
+
+    title = legend["title"]
+    line(title if draw.textlength(title, font=title_font) <= width - 40 else title.replace("/", "/ "),
+         SHEET_COLORS["text"], title_font, 22)
+    y += 4
+    line(f"Kind: {legend['kind'] or 'unknown'}", SHEET_COLORS["muted"])
+    line(f"Declared: {legend['declared']}", SHEET_COLORS["text"])
+    line(f"Measured: {legend['measured']}", SHEET_COLORS["text"])
+    if legend["landmarks"]:
+        line(f"Landmarks: {legend['landmarks']}", SHEET_COLORS["text"])
+    if legend["checks"]:
+        line("G13 checks: " + ", ".join(legend["checks"]), SHEET_COLORS["muted"])
+    y += 8
+    for key, text in (("up", "up"), ("front", "front"), ("approach", "approach"), ("open", "open"),
+                      ("landmark", "palm / thumb"), ("pad", "pads")):
+        if any(m.get("color") == key for m in marks):
+            draw.rectangle((x, y + 3, x + 18, y + 9), fill=SHEET_COLORS[key])
+            draw.text((x + 26, y), text, fill=SHEET_COLORS["text"], font=small)
+            y += 18
+    y = max(y, 2 * height - 62)
+    line("Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
+         "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.", SHEET_COLORS["muted"], font(11), 15)
+    sheet.save(target)
+
+
+def render_frame(ref: str, store: Path) -> dict:
+    """The Frame class: one still per content hash (the declaration is in package.json, so in the key)."""
+    from PIL import Image
+
+    package = next(p for p in discover() if p.ref == ref)
+    digest = content_hash(ref)
+    files = outputs(render_dir(store / digest, FRAME), animated=False)
+    if files["still"].exists():
+        return {"ref": ref, "renderer": FRAME, "skipped": ["still"]}
+    from unienv_sim_assets.publish import frame as g13
+
+    asset, _ = _load(package)
+    started = time.time()
+    findings, marks, bounds, legend = _frame_marks(asset, package)
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        scratch = Path(scratch)
+        model = asset.export("mjcf", scratch / "model").path
+        _draw_sheet(model, g13._home_name(asset.ir), marks, bounds, legend, scratch / "sheet.png")
+        Image.open(scratch / "sheet.png").save(scratch / "still.webp", quality=92, method=6)
+        written = ["still"] if _publish(scratch / "still.webp", files["still"]) else []
+        note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
+        record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": RENDERERS[FRAME].render_epoch,
+                  "frame": package.metadata.get("frame"), "findings": findings, "note": note,
+                  "seconds": round(time.time() - started, 1),
+                  "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
+        if written:
+            (scratch / "still.json").write_text(json.dumps(record, indent=2, default=str) + "\n", encoding="utf-8")
+            _publish(scratch / "still.json", files["still"].with_suffix(".json"))
+    return {"ref": ref, "renderer": FRAME, "written": written, "outcome": findings.get("outcome")}
+
 
 # ------------------------------------------------------------------ docs export
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "asset-library"
@@ -788,6 +1087,13 @@ def _own_digest(package, sidecar) -> str:
     return resolve(package.ref, offline=True).digest.removeprefix("sha256:")
 
 
+def _frame_note(record: Path) -> str:
+    try:
+        return str(json.loads(record.read_text(encoding="utf-8")).get("note") or "")
+    except (OSError, ValueError):
+        return ""
+
+
 def _card(package, sidecar, packages, store, files):
     """One package's snapshot entry; adds the media it shows to ``files`` (docs path -> source)."""
     meta, pid = package.metadata, package.metadata["id"]
@@ -817,7 +1123,8 @@ def _card(package, sidecar, packages, store, files):
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
-                 "note": renderer.note or _lighting_note(hit["still"].with_suffix(".json"))}
+                 "note": renderer.note or (_frame_note(hit["still"].with_suffix(".json")) if route == FRAME
+                                           else _lighting_note(hit["still"].with_suffix(".json")))}
         files[entry["still"]] = hit["still"]
         if hit["motion"].is_file():
             entry["motion"] = (folder / "motion.webm").as_posix()
