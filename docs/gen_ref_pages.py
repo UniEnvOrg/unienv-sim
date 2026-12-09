@@ -67,6 +67,15 @@ DOC_ORDER = {
     "backends/isaac-lab.md": "Isaac Lab",
     "backends/blender.md": "Blender",
     "asset-library/index.md": "Asset Library",
+    "asset-library/robots/index.md": "Robots",
+    "asset-library/ycb/index.md": "Objects · YCB",
+    "asset-library/gso/index.md": "Objects · GSO",
+    "asset-library/objects/index.md": "Objects · Other",
+    "asset-library/fixtures/index.md": "Fixtures and props",
+    "asset-library/scenes/index.md": "Scenes",
+    "asset-library/hdri/index.md": "HDRI",
+    "asset-library/textures/index.md": "Textures",
+    "asset-library/tests/index.md": "Test assets",
     "design/index.md": "Design",
     "design/adapter-api.md": "Adapter API",
     "design/control-validation.md": "Control Validation",
@@ -81,7 +90,7 @@ DOC_ORDER = {
 #: order; they run after this script).
 GENERATED_DOCS = (
     "backends/support-matrix.md",
-    "asset-library/index.md",
+    *(rel for rel in DOC_ORDER if rel.startswith("asset-library/")),
     *(f"backends/native-options/{path.stem.removeprefix('native_options_')}.md"
       for path in native_option_snapshots()),
 )

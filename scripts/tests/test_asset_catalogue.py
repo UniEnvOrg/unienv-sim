@@ -1,0 +1,84 @@
+"""Live export contracts: exact media, pagination, and gated-package hygiene."""
+import json
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import _asset_catalogue as cat
+
+REPO = 'UniEnvOrg/unienv-sim-asset-renders'
+KEY = 'a' * 64
+PIN = 'f' * 40
+
+
+def card(pid='objects/gso/jenga', version='0.1.1', kind='object'):
+    want = ['preview'] if kind == 'hdri' else sorted(cat.GEOMETRY)
+    return {'id':pid, 'version':version, 'kind':kind, 'title':'Jenga', 'tier':'public', 'published':True,
+            'licenses':['MIT'], 'license_complete':True, 'digest':KEY, 'render_key':KEY,
+            'media': {cl:{'still':f'renders/{pid}/{version}/{cl}/still.webp', 'motion':None} for cl in want}}
+
+
+def versions(*cards):
+    out = {}
+    for c in cards:
+        out.setdefault(c['id'], []).append({'version':c['version'], 'repo':f"UniEnvOrg/unienv-sim-assets{'-nc' if c['tier']=='nc' else ''}",
+                                           'digest':f"sha256:{c['digest']}"})
+    return out
+
+
+def paths(*cards):
+    return {v['still'] for c in cards for v in c['media'].values()}
+
+
+def test_pagination_and_exact_links_for_latest_versions():
+    cards = [card(f'objects/gso/cube_{i:04}') for i in range(401)]
+    old = card(cards[-1]['id'], '0.1.0')
+    v = versions(*cards, old)
+    ready = cat.prepare(cards, [old], v, repo=REPO, available=paths(*cards))
+    output = cat.documents(ready, v, [], REPO, PIN)
+    index = json.loads(output[cat.INDEX])
+    assert [row['count'] for row in index['sections']['gso']['pages']] == [200, 200, 1]
+    assert set(output) == {cat.INDEX, 'catalog/gso.json', 'catalog/gso-2.json', 'catalog/gso-3.json'}
+    asset = index['assets'][-1]
+    assert asset['page'] == 3 and asset['version'] == '0.1.1'
+    assert [v['version'] for v in asset['versions']] == ['0.1.1', '0.1.0']
+    assert f'/resolve/{PIN}/' in asset['still']
+    assert list(json.loads(output['catalog/gso-3.json'])['cards'][0]['media']) == sorted(cat.GEOMETRY)
+
+
+def test_nc_has_public_renders_but_no_private_evidence_or_source_fields():
+    c = card('robots/parts/arms/demo', kind='arm')
+    c.update(tier='nc', parity={'private': 'report'}, source={'url':'https://example.org/private'},
+             attribution='private note', snippet={'local':'/home/owner/private'})
+    result, = cat.prepare([c], [], versions(c), restricted_ids={c['id']}, repo=REPO, available=paths(c))
+    assert result['tier'] == 'nc' and result['nc'] and result['media'] == c['media']
+    assert not {'source','parity','attribution','snippet'} & result.keys()
+    assert cat.section({**c,'group':'test'}) == 'tests'
+
+
+def test_only_bound_filament_deferral_relaxes_media_validation():
+    c = card()
+    del c['media']['raster-pbr']
+    actual = paths(c)
+    d = {'filament': {'reason':cat.FILAMENT_REASON, 'until':cat.FILAMENT_UNTIL, 'render_keys':[KEY]}}
+    with pytest.raises(ValueError, match='raster-pbr'):
+        cat.prepare([c], [], versions(c), repo=REPO, available=actual)
+    result, = cat.prepare([c], [], versions(c), repo=REPO, available=actual, deferrals=d)
+    assert result['filament_pending']['until'] == cat.FILAMENT_UNTIL
+    with pytest.raises(ValueError, match='missing render file'):
+        cat.prepare([c], [], versions(c), repo=REPO, available=set(), deferrals=d)
+    with pytest.raises(ValueError, match='materialize newest'):
+        cat.prepare([c], [], versions(c, card(version='0.2.0')), repo=REPO, available=actual, deferrals=d)
+    c['media']['frame']['still'] = f'https://huggingface.co/datasets/{REPO}/resolve/main/{c["media"]["frame"]["still"]}'
+    with pytest.raises(ValueError, match='Unpinned'):
+        cat.prepare([c], [], versions(c), repo=REPO, available=actual, deferrals=d)
+
+
+def test_compatibility_is_from_authored_catalog_metadata():
+    assert cat.compatibility({'version':'1.2.3'}) == {}
+    assert cat.compatibility({'metadata':{'catalog':{'asset_spec':2,'min_unienv_sim':'0.2.1'}}}) == {
+        'asset_spec':2,'min_unienv_sim':'0.2.1'}
+    with pytest.raises(ValueError, match='positive integer'):
+        cat.compatibility({'metadata':{'catalog':{'asset_spec':True}}})

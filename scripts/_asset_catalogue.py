@@ -1,0 +1,218 @@
+"""Plan the public live asset catalogue independently of the docs build."""
+from __future__ import annotations
+
+from copy import deepcopy
+import json
+from pathlib import Path
+import re
+from urllib.parse import quote, unquote
+
+from unienv_sim_assets.ref import Version
+
+INDEX = "catalog/index.json"
+SCHEMA = 1
+PAGE_SIZE = 200
+SECTIONS = ("robots", "ycb", "gso", "objects", "fixtures", "scenes", "hdri", "textures", "tests")
+GEOMETRY = frozenset({"raster-no-pbr", "raster-pbr", "ray-traced-pbr", "frame"})
+FILAMENT_REASON = "Vulkan GPU pinning is unverified"
+FILAMENT_UNTIL = "a verified GPU1 Filament path exists"
+DIGEST = re.compile(r"[0-9a-f]{64}")
+SHA = re.compile(r"[0-9a-f]{40}")
+
+
+def section(card):
+    pid, kind = card["id"], card["kind"]
+    if card.get("group") == "test":
+        return "tests"
+    if kind in {"hdri", "texture"}:
+        return "hdri" if kind == "hdri" else "textures"
+    if pid.startswith("robots/"):
+        return "robots"
+    if kind == "scene" or pid.startswith("scenes/"):
+        return "scenes"
+    if kind in {"fixture", "prop"} or pid.startswith(("fixtures/", "props/", "objects/props/")):
+        return "fixtures"
+    for name in ("ycb", "gso"):
+        if pid.startswith(f"objects/{name}/"):
+            return name
+    return "objects"
+
+
+def compatibility(metadata):
+    """Optional authored loader requirement, not the asset's own version."""
+    extra = (metadata.get("metadata") or {}).get("catalog") or {}
+    required = extra.get("min_unienv_sim")
+    spec = extra.get("asset_spec")
+    output = {}
+    if required is not None:
+        if not isinstance(required, str):
+            raise ValueError("metadata.catalog.min_unienv_sim must be a SemVer string")
+        output["min_unienv_sim"] = str(Version.parse(required))
+    if spec is not None:
+        if type(spec) is not int or spec < 1:
+            raise ValueError("metadata.catalog.asset_spec must be a positive integer")
+        output["asset_spec"] = spec
+    return output
+
+
+def _dump(data):
+    return (json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")) + "\n").encode()
+
+
+def _hub_url(repo, rev, path):
+    return f"https://huggingface.co/datasets/{repo}/resolve/{rev}/{quote(path, safe='/')}"
+
+
+def _validate_path(path, pid, version, repo):
+    # Validate incoming relative paths and previously pinned URLs. Never carry
+    # external, floating, another package's, or private-repo URLs into a shard.
+    prefix = f"https://huggingface.co/datasets/{repo}/resolve/"
+    if path.startswith(prefix):
+        rev, _, relative = path.removeprefix(prefix).partition("/")
+        if not SHA.fullmatch(rev) or path != _hub_url(repo, rev, unquote(relative)):
+            raise ValueError(f"Unpinned or noncanonical media for {pid}@{version}")
+        path = unquote(relative)
+    elif ":" in path:
+        raise ValueError(f"Foreign media URL for {pid}@{version}")
+    relative = path.removeprefix(f"renders/{pid}/{version}/")
+    if relative == path or not re.fullmatch(r"[a-zA-Z0-9_.-]+/(?:still\.webp|motion\.webm)", relative):
+        raise ValueError(f"Media path does not belong to {pid}@{version}")
+    return path
+
+
+def _deferral_keys(deferrals):
+    row = (deferrals or {}).get("filament", {})
+    values = row.get("render_keys", [])
+    if not row:
+        return set()
+    if (row.get("reason") != FILAMENT_REASON or row.get("until") != FILAMENT_UNTIL
+            or not isinstance(values, list) or any(not isinstance(k, str) or not DIGEST.fullmatch(k) for k in values)):
+        raise ValueError("Invalid Filament deferral: require exact render keys, reason and expiry")
+    return set(values)
+
+
+def _public_nc_card(card):
+    # Only public-facing card metadata and exact renders, never gated evidence
+    # or an archive location. The client links to the gated repo's access page.
+    return {**{k: deepcopy(card[k]) for k in ("id", "kind", "title", "version", "licenses", "license_rows",
+                "license_complete", "group", "min_unienv_sim", "asset_spec", "render_key", "digest", "media",
+                "keyframes", "correction_pending") if k in card}, "tier": "nc", "nc": True, "published": True}
+
+
+def _check_card(card, repo, available, filament):
+    pid, version = card["id"], card["version"]
+    if card.get("correction_pending"):
+        if card["media"] or not card.get("license_complete"):
+            raise ValueError(f"{pid}@{version}: pending correction cards must have licences and no media")
+        return
+    want = {"preview"} if card["kind"] in {"hdri", "texture"} else GEOMETRY
+    missing = want - card["media"].keys()
+    if "raster-pbr" in missing and card.get("render_key") in filament:
+        missing -= {"raster-pbr"}
+        card["filament_pending"] = {"reason": FILAMENT_REASON, "until": FILAMENT_UNTIL}
+    else:
+        card.pop("filament_pending", None)
+    if missing or not card.get("license_complete"):
+        raise ValueError(f"{pid}@{version}: " + (f"missing media {', '.join(sorted(missing))}" if missing else
+                         "missing licence data"))
+    for entry in card["media"].values():
+        if not isinstance(entry.get("still"), str):
+            raise ValueError(f"{pid}@{version}: render entry lacks a still")
+        for key in ("still", "motion"):
+            if value := entry.get(key):
+                path = _validate_path(value, pid, version, repo)
+                if path not in available:
+                    raise ValueError(f"{pid}@{version}: missing render file {path}")
+
+
+def _version_rows(versions, card):
+    by_version = {r["version"]: r for r in versions.get(card["id"], [])}
+    return [by_version[v] for v in sorted(by_version, key=lambda v: (Version.parse(v).precedence, v), reverse=True)]
+
+
+def prepare(cards, previous, versions, *, restricted_ids=(), deferrals=None, repo, available, excluded=()):
+    """Merge a release delta against the live catalogue; do not downgrade or lose untouched cards."""
+    restricted = set(restricted_ids) | {c["id"] for c in (*previous, *cards) if c.get("nc") or c.get("tier") == "nc"}
+    excluded = set(excluded)
+    checked = {}
+    for card in (*previous, *cards):
+        pid = card["id"]
+        if pid in excluded or not card["published"]:
+            continue
+        old = checked.get(pid)
+        if old is not None and Version.parse(old["version"]).precedence > Version.parse(card["version"]).precedence:
+            continue
+        checked[pid] = _public_nc_card(card) if pid in restricted else deepcopy(card)
+    wanted = {pid for pid, v in versions.items() if v and pid not in excluded}
+    checked = {pid: card for pid, card in checked.items() if pid in wanted}
+    if missing := wanted - checked.keys():
+        raise ValueError(f"Published assets missing catalogue input: {', '.join(sorted(missing))}")
+    filament = _deferral_keys(deferrals)
+    # Cards must show the highest non-yanked source version, not merely the latest render input.
+    for pid, card in checked.items():
+        newer = _version_rows(versions, card)
+        if not newer:
+            raise ValueError(f"{pid}: cannot preserve a card with no live source release")
+        if newer[0]["version"] != card["version"] or newer[0]["digest"] != f"sha256:{card['digest']}":
+            raise ValueError(f"{pid}: materialize newest exact published version {newer[0]['version']} before export")
+        _check_card(card, repo, available, filament)
+    return list(checked.values())
+
+
+def documents(cards, versions, classes, repo, media_commit, *, excluded=()):
+    """Small search index plus paged full-data shards; no third-party HTML in JSON."""
+    if not SHA.fullmatch(media_commit):
+        raise ValueError("Expected exact media commit")
+    grouped = {s: [] for s in SECTIONS}
+    for card in sorted(cards, key=lambda c: c["id"]):
+        card = deepcopy(card)
+        for entry in card["media"].values():
+            for field in ("still", "motion"):
+                value = entry.get(field)
+                if value and not value.startswith("https://"):
+                    entry[field] = _hub_url(repo, media_commit, value)
+        grouped[section(card)].append(card)
+    assets, sections, out = [], {}, {}
+    for label, entries in grouped.items():
+        pages = []
+        for start in range(0, len(entries), PAGE_SIZE):
+            page = start // PAGE_SIZE + 1
+            path = f"catalog/{label}{f'-{page}' if page > 1 else ''}.json"
+            rows = entries[start:start + PAGE_SIZE]
+            pages.append({"number": page, "path": path, "count": len(rows)})
+            for card in rows:
+                media = card["media"]
+                poster = next((media[k]["still"] for k in ("preview", "raster-no-pbr", "ray-traced-pbr") if k in media), None)
+                assets.append({"id": card["id"], "title": card["title"], "kind": card["kind"], "section": label,
+                               "version": card["version"], "versions": _version_rows(versions, card), "page": page,
+                               "still": poster, "search": card.get("annotations", [])})
+            out[path] = _dump({"schema": SCHEMA, "section": label, "page": page, "cards": rows})
+        sections[label] = {"count": len(entries), "pages": pages}
+    out[INDEX] = _dump({"schema": SCHEMA, "sections": sections, "classes": classes,
+                        "assets": assets, "excluded": sorted(excluded)})
+    return out
+
+
+def load_previous(api, repo, head, remote):
+    """Read an atomic catalogue generation from a pinned revision, not main."""
+    if INDEX not in remote:
+        return []
+
+    def get(path):
+        return json.loads(Path(api.hf_hub_download(repo, path, repo_type="dataset", revision=head)).read_bytes())
+
+    index = get(INDEX)
+    if index.get("schema") != SCHEMA or set(index["sections"]) != set(SECTIONS):
+        raise ValueError("Unsupported existing live catalogue schema")
+    previous = []
+    for label, info in index["sections"].items():
+        for row in info["pages"]:
+            if not re.fullmatch(rf"catalog/{label}(?:-[2-9]|-[1-9][0-9]+)?\.json", row["path"]):
+                raise ValueError("Invalid existing catalogue shard path")
+            shard = get(row["path"])
+            if shard.get("schema") != SCHEMA or (shard.get("section"), shard.get("page")) != (label, row["number"]):
+                raise ValueError("Existing catalogue shard does not match the index")
+            previous.extend(shard["cards"])
+    if len({c["id"] for c in previous}) != len(previous) or {c["id"] for c in previous} != {a["id"] for a in index["assets"]}:
+        raise ValueError("Existing shards do not match the catalogue index")
+    return previous

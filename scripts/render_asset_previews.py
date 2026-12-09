@@ -17,11 +17,12 @@ content hash: ``packages/<id>/<version>/renders/<renderer>/epoch-<N>/env-<sha>/`
 This script fills a local store for staged packages.
 
 The docs never read a store: ``--export-docs`` uploads the displayed classes'
-media of the latest version of each package to the public dataset
-``UniEnvOrg/unienv-sim-asset-renders`` (``renders/<id>/<version>/<class>/``, one
-commit) and writes the card snapshot ``docs/asset-library/packages.json`` with
-URLs pinned to that commit; only the snapshot is committed. ``--dry-run`` lists
-the upload. Each class folder's ``render.json`` records the render key it shows:
+media of the latest published version of each package to the public dataset
+``UniEnvOrg/unienv-sim-asset-renders`` (``renders/<id>/<version>/<class>/``),
+reads those bytes back, then publishes the live, sharded catalogue under
+``catalog/`` in a second commit. Its URLs pin an exact media commit. The docs
+build only static page shells. ``--dry-run`` lists both sets of operations.
+Each class folder's ``render.json`` records the render key it shows:
 the exact package digest (with its resolved external locks; for an assembled
 package, also its parts' digests). An unpublished version whose digest changed is
 re-rendered and its folder replaced; a version published on the Hub is add-only:
@@ -1614,7 +1615,7 @@ def _render_key(package, sidecar, packages):
     return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
 
 
-def _hub_published(api) -> dict:
+def _hub_published(api, *, inventory=None) -> dict:
     """{(id, version): published digest} for every package version in the Hub asset repos' indexes; their
     render paths are frozen. Only a 404 (no such repo or no index) publishes nothing; any other failure to read an index
     (gated, unauthorized, network) stops the export rather than risk writing into a frozen path."""
@@ -1625,7 +1626,7 @@ def _hub_published(api) -> dict:
     )
 
     found = {}
-    for repo in REPOS.values():
+    for tier, repo in REPOS.items():
         try:
             index = json.loads(Path(api.hf_hub_download(repo, "index.json", repo_type="dataset")).read_text(encoding="utf-8"))
         except Exception as exc:
@@ -1645,6 +1646,8 @@ def _hub_published(api) -> dict:
             raise SystemExit(f"export-docs: the {repo} index is not a schema 1 index of packages with digests and "
                              "canonical ids; stopping")
         found.update({key: row["digest"].removeprefix("sha256:") for key, row in rows})
+        if inventory is not None:
+            inventory.extend((pid, ver, tier, row.get("yanked"), row["digest"]) for (pid, ver), row in rows)
     return found
 
 
@@ -2129,7 +2132,8 @@ def _hub_render_key(api, pid, version, digest, cache):
 
 
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
-                dry_run: bool = False, exclude=(), hold=(), stage_roots=()) -> dict:
+                dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
+                catalogue_seed=None, filament_pending=()) -> dict:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
@@ -2141,30 +2145,52 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     from huggingface_hub import CommitOperationAdd, HfApi
     from unienv_sim_assets.ref import Version
 
+    api = HfApi()
+    head, remote = _remote(api, repo)
+    inventory = []
+    frozen = _hub_published(api, inventory=inventory) if live else _hub_published(api)
     packages = _published(published_roots)
     for package in discover():
         packages.setdefault(_key(package.ref), (package, None))
+    restricted, versions = set(), {}
+    if live:
+        import _asset_catalogue as catalogue
+
+        restricted.update(pid for pid, _, tier, _, _ in inventory if tier == "nc")
+        for pid, version, tier, yanked, digest in inventory:
+            if yanked is None:
+                versions.setdefault(pid, []).append({"version": version, "repo": REPOS[tier], "digest": digest})
     latest = {}
     for (pid, version), entry in packages.items():  # the latest version; published wins a tie
         if any(fnmatch(pid, pattern) for pattern in exclude):
+            continue
+        if live and not any(v["version"] == version for v in versions.get(pid, ())):
             continue
         rank = (Version.parse(version).precedence, entry[1] is not None)
         if pid not in latest or rank > latest[pid][0]:
             latest[pid] = (rank, entry)
     files = {}
     stages = _stage_sidecars(stage_roots)
-    cards = [_card(package, sidecar, packages, store, files, stages)
-             for _, (package, sidecar) in sorted(latest.values(), key=lambda item: item[1][0].metadata["id"])]
+    cards = []
+    for _, (package, sidecar) in sorted(latest.values(), key=lambda item: item[1][0].metadata["id"]):
+        card = _card(package, sidecar, packages, store, files, stages)
+        if live:
+            card.update(catalogue.compatibility(package.metadata))
+            if card.get("nc") or card.get("tier") == "nc":
+                restricted.add(card["id"])
+        cards.append(card)
     for card in cards:  # held: listed, but no media uploaded or shown yet
         if any(fnmatch(card["id"], pattern) for pattern in hold):
             prefix = f"{MEDIA}/{card['id']}/"
             files = {path: source for path, source in files.items() if not path.startswith(prefix)}
             card["media"] = {}
+            if live:
+                card["correction_pending"] = True
+                if frozen.get((card["id"], card["version"])) == card["digest"]:
+                    card["published"] = True
     if bad := [f"{card['id']!r}@{card['version']!r}" for card in cards if not _canonical(card["id"], card["version"])]:
         raise SystemExit("export-docs: these packages have non-canonical ids or versions; stopping:\n  " + "\n  ".join(bad))
-    api = HfApi()
-    head, remote = _remote(api, repo)
-    frozen, records = _hub_published(api), {}
+    records = {}
     held = {card["id"] for card in cards if any(fnmatch(card["id"], pattern) for pattern in hold)}
     if stale := [f"{card['id']}@{card['version']}" for card in cards if card["id"] not in held
                  and (card["id"], card["version"]) in frozen and card["digest"] != frozen[(card["id"], card["version"])]]:
@@ -2259,6 +2285,41 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
                "kept": kept, "replaced": replaced, "corrected": corrected,
                "published_mismatch": mismatched, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+    classes = [{"key": class_key(r), "label": r.tab, "renderer": r.label, "route": route, "render_epoch": r.render_epoch}
+               for route, r in VIEWER.items()]
+    if live:
+        try:
+            previous = catalogue.load_previous(api, repo, head, remote)
+            # An ID omitted deliberately for a pending correction remains
+            # omitted on delta exports until that card is explicitly supplied.
+            ignored = set()
+            if catalogue.INDEX in remote:
+                prior_index = api.hf_hub_download(repo, catalogue.INDEX, repo_type="dataset", revision=head)
+                ignored.update(json.loads(Path(prior_index).read_bytes()).get("excluded", ()))
+                ignored.difference_update(c["id"] for c in cards if c["id"] not in held)
+            if catalogue_seed is not None:
+                if catalogue.INDEX in remote:
+                    raise ValueError("A catalogue seed is only allowed for the first migration")
+                seed = json.loads(Path(catalogue_seed).read_bytes())
+                previous = seed["packages"]
+                deferrals = seed.get("media_deferrals")
+            else:
+                deferrals = None
+            pending = set(filament_pending) | catalogue._deferral_keys(deferrals)
+            pending.update(c["render_key"] for c in previous if c.get("filament_pending"))
+            deferrals = {"filament": {"reason": catalogue.FILAMENT_REASON, "until": catalogue.FILAMENT_UNTIL,
+                                      "render_keys": sorted(pending)}}
+            excluded_ids = ignored | {pid for pid in versions if any(fnmatch(pid, p) for p in exclude)}
+            catalogue_cards = catalogue.prepare(cards, previous, versions, restricted_ids=restricted,
+                deferrals=deferrals, repo=repo, available=remote.keys() | new.keys(), excluded=excluded_ids)
+            plan_commit = "0" * 40 if new or head is None else head
+            planned = catalogue.documents(catalogue_cards, versions, classes, repo, plan_commit, excluded=excluded_ids)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise SystemExit(f"export-docs: refusing live catalogue: {exc}") from exc
+        changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
+        summary.update(catalogue_cards=len(catalogue_cards), catalogue_upload=sorted(changed),
+                       catalogue_bytes=sum(map(len, changed.values())),
+                       filament_pending=sum(bool(c.get("filament_pending")) for c in catalogue_cards))
     if dry_run:
         return summary
     if head is None:
@@ -2270,6 +2331,24 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                    commit_message=f"Asset renders for {len(cards)} packages", repo_type="dataset",
                                    parent_commit=head)
         sha = commit.oid
+    if live:
+        def check_bytes(revision, writes):
+            for path, data in writes.items():
+                readback = api.hf_hub_download(repo, path, repo_type="dataset", revision=revision, token=False)
+                if Path(readback).read_bytes() != data:
+                    raise SystemExit(f"export-docs: byte readback failed for {path} at {revision}")
+
+        check_bytes(sha, new)
+        planned = catalogue.documents(catalogue_cards, versions, classes, repo, sha, excluded=excluded_ids)
+        changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
+        catalogue_sha = sha
+        if changed:
+            published_catalogue = api.create_commit(repo, [CommitOperationAdd(path, data)
+                for path, data in sorted(changed.items())], commit_message=f"Asset catalogue ({len(catalogue_cards)} cards)",
+                repo_type="dataset", parent_commit=sha)
+            catalogue_sha = published_catalogue.oid
+            check_bytes(catalogue_sha, changed)
+        return {**summary, "commit": sha, "catalogue_commit": catalogue_sha, "catalogue_upload": sorted(changed)}
     pin = lambda path: f"https://huggingface.co/datasets/{repo}/resolve/{sha}/{path}"
     for card in cards:
         poses = [entry for entry in card["media"].values() if "keyframe" in entry]
@@ -2319,7 +2398,10 @@ def main(argv=None):
                         help="with --all: render each package in its own subprocess (also the fallback after a "
                              "failed batch)")
     what.add_argument("--export-docs", action="store_true",
-                      help=f"upload card media to {RENDERS_REPO} and write docs/asset-library/{SNAPSHOT}")
+                      help=f"upload card media and the live catalogue to {RENDERS_REPO}")
+    parser.add_argument("--catalogue-seed", type=Path, help="first migration only: read the previous validated snapshot")
+    parser.add_argument("--filament-pending", action="append", default=[], metavar="RENDER_KEY",
+                        help="approve a missing Filament still for this exact key until verified GPU1 pinning exists")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
     parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
                         help="with --export-docs: leave packages whose id matches out (repeatable)")
@@ -2337,7 +2419,8 @@ def main(argv=None):
         roots = [p for p in re.split(rf"{re.escape(os.pathsep)}(?!//)", value) if p]  # keeps dir://
         stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
-                                     stage_roots=stage_roots), indent=1), flush=True)
+                                     stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
+                                     filament_pending=args.filament_pending), indent=1), flush=True)
         return 0
     if args.renderer is None:
         parser.error("--renderer is required to render or plan")
