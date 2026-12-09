@@ -81,16 +81,15 @@ def contact_evidence(world, entity):
     elif part.qroot >= 0:
         data.qpos[part.qroot:part.qroot+7] = root
     mj.mj_fwdPosition(model, data)
+    from ._probe_configurations import active_pairs
+
     geoms = set(part.gids)
-    pairs = {}
-    for c in data.contact[:data.ncon]:
-        if c.efc_address >= 0 and c.dist < -1e-5 and c.geom1 in geoms and c.geom2 in geoms:
-            pair = tuple(sorted((int(c.geom1), int(c.geom2))))
-            pairs[pair] = min(float(c.dist), pairs.get(pair, 0.))
-    deepest = sorted(pairs, key=pairs.__getitem__)[:4]
-    return {'engine': 'mujoco', 'penetrating_pairs': len(pairs),
-            'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name for i in pair]}
-                        for pair in deepest]}
+    pairs = {pair: distance for pair, distance in active_pairs(data).items() if geoms.intersection(pair)}
+    deepest = sorted(pairs, key=lambda pair: (pairs[pair], pair))[:4]
+    return {'engine': 'mujoco', 'active_pairs': len(pairs),
+            'penetrating_pairs': sum(distance < -1e-5 for distance in pairs.values()),
+            'deepest': [{'distance_m': pairs[pair], 'geoms': [model.geom(i).name or f'#{i}' for i in pair],
+                         'bodies': [model.body(model.geom_bodyid[i]).name for i in pair]} for pair in deepest]}
 
 
 def link_poses(world, entity):
