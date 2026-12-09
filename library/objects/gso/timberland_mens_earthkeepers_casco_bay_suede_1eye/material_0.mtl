@@ -1,0 +1,6 @@
+# Binds the unchanged GSO base colour; UniEnv, Apache 2.0.
+newmtl material_0
+Kd 1 1 1
+map_Kd texture.png
+Pm 0.0
+Pr 0.85
