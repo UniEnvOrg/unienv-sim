@@ -311,7 +311,13 @@ def test_g7_requires_measured_sustained_travel_for_unverified_loop_transient(pro
 
 @pytest.mark.parametrize("scenario,ok", [("nowhere", False), ("unexplained", False), ("triaged", True),
                                          ("nonrigid", True), ("give_up", True), ("give_up_without_attempts", False),
-                                         ("variant_without_provenance", False), ("timeout", False)])
+                                         ("variant_without_provenance", False), ("timeout", False),
+                                         ("legacy_rule", True), ("item_rules", True), ("item_missing", False),
+                                         ("item_duplicate", False), ("item_no_reference", False),
+                                         ("item_asset_defect", False), ("item_timeout", False), ("item_no_pass", False),
+                                         ("item_ambiguous", False), ("item_row_defect", False), ("item_missing_cause", False),
+                                         ("item_missing_report_item", False), ("item_missing_counters", False),
+                                         ("item_missing_unavailable", False), ("item_missing_incomplete", False)])
 def test_g7_backend_rule(project, monkeypatch, scenario, ok):
     p = project
     kwargs = {}
@@ -338,6 +344,48 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
                             "variant": "mjx", "params": {}, "result": "did not fit", "evidence": "test/42"}], "hours": 1.5})
     elif scenario == "timeout":
         fail(p.rows[2], "worker_timeout")
+    elif scenario == "legacy_rule":
+        fail(p.rows[2])
+        kwargs["extra"] = '''[parity.triage.mjx]
+check = "native_build"
+cause = "upstream"
+reference = "issue.md"
+'''
+    elif scenario.startswith("item_"):
+        fail(p.rows[2])
+        p.rows[2]["items"] = [
+            {"check": "closed_chain_sustained", "subject": subject, "status": "failed", "cause": "unexplained"}
+            for subject in ("asset", "gripper")
+        ]
+        first = '{check = "closed_chain_sustained", subject = "asset", cause = "upstream", reference = "asset-repro.md"}'
+        second = '{check = "closed_chain_sustained", subject = "gripper", cause = "upstream", reference = "gripper-repro.md"}'
+        if scenario == "item_missing":
+            second = second.replace('subject = "gripper"', 'subject = "different_gripper"')
+        elif scenario == "item_duplicate":
+            second = first
+        elif scenario == "item_no_reference":
+            second = second.replace(', reference = "gripper-repro.md"', '')
+        elif scenario in ("item_asset_defect", "item_timeout"):
+            p.rows[2]["items"][1]["cause"] = "asset_defect" if scenario == "item_asset_defect" else "worker_timeout"
+        elif scenario == "item_ambiguous":
+            p.rows[2]["items"].append({**p.rows[2]["items"][1], "detail": "sampled at another configuration"})
+        elif scenario == "item_row_defect":
+            p.rows[2]["cause"] = "asset_defect"
+        elif scenario == "item_missing_cause":
+            del p.rows[2]["items"][1]["cause"]
+            p.rows[2]["cause"] = "unexplained"
+        if scenario != "item_missing_counters":
+            p.rows[2]["checks"] = {"closed_chain_sustained": {"failed": len(p.rows[2]["items"])}}
+        if scenario == "item_missing_report_item":
+            p.rows[2]["items"].pop()
+        elif scenario in ("item_missing_unavailable", "item_missing_incomplete"):
+            p.rows[2]["checks"]["physics_timestep"] = {scenario.rsplit("_", 1)[1]: 1}
+        rule = f"items = [{first}, {second}]"
+        kwargs["extra"] = f"[parity.triage.mjx]\n{rule}\n"
+        if scenario == "item_no_pass":
+            for row in p.rows:
+                row.update(status="failed", items=p.rows[2]["items"], checks=p.rows[2]["checks"])
+            kwargs["extra"] = "\n".join(f"[parity.triage.{b}]\n{rule}" for b in parity.BACKENDS)
     else:
         fail(p.rows[2])
     p.author(**kwargs)
@@ -348,12 +396,24 @@ def test_g7_backend_rule(project, monkeypatch, scenario, ok):
         p.rows[2]["evidence"] = {}
     report, = p.verify()
     assert report["ok"] is ok, report["gates"]
+    invalid = {"item_duplicate": "duplicate parity triage item", "item_no_reference": "requires an upstream reference"}
+    if scenario in invalid:
+        assert invalid[scenario] in report["gates"]["G7"]["detail"]
+        return
     assert len(report["parity"]) == 7
     assert all("variant" in row for row in report["parity"].values())
     if scenario == "nonrigid":
         assert report["parity"]["mjx"]["cause"] == "unexplained"
     if scenario == "variant_without_provenance":
         assert "without variant provenance" in report["gates"]["G7"]["detail"]
+    if scenario == "item_rules":
+        result = report["parity"]["mjx"]
+        assert result["status"] == "failed" and result["cause"] == "upstream" and result["admissible"]
+        assert result["evidence"]["items"] == p.rows[2]["items"]
+        assert [rule["reference"] for rule in result["evidence"]["item_triage"]] == ["asset-repro.md", "gripper-repro.md"]
+    if scenario == "item_no_pass":
+        assert all(r["admissible"] and r["status"] == "failed" for r in report["parity"].values())
+        assert "No backend passed loaded parity" in report["gates"]["G7"]["detail"]
 
 
 @pytest.mark.parametrize("scenario", ["valid", "no_binding", "wrong_id", "wrong_version", "restaged",
