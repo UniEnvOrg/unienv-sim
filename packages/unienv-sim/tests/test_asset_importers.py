@@ -541,3 +541,33 @@ def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, 
     stage.GetRootLayer().Save()
     ir = get_importer("usd").load(path).ir
     assert ir.root == "world" and ir.joints[0].type == "floating"
+
+
+@pytest.mark.parametrize("schema", [False, True])
+def test_usd_reads_authored_mesh_cooking_with_or_without_schema(tmp_path, schema):
+    pytest.importorskip("pxr")
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+
+    path = tmp_path / "mesh.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    mesh = UsdGeom.Mesh.Define(stage, "/Mesh")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreatePointsAttr([(0, 0, 0), (1, 0, 0), (0, 1, 0)])
+    mesh.CreateFaceVertexCountsAttr([3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2])
+    prim = mesh.GetPrim()
+    stage.SetDefaultPrim(prim)
+    UsdPhysics.CollisionAPI.Apply(prim)
+    if schema:
+        attr = UsdPhysics.MeshCollisionAPI.Apply(prim).CreateApproximationAttr()
+    else:
+        attr = prim.CreateAttribute("physics:approximation", Sdf.ValueTypeNames.Token, custom=False)
+    for token, expected in [("convexDecomposition", "convex_decomposition"), ("convexHull", "convex_hull"), ("none", "mesh")]:
+        attr.Set(token)
+        stage.GetRootLayer().Save()
+        collider, = get_importer("usd").load(path).ir.links[0].collisions
+        assert collider.mesh_approximation == expected
+    attr.Set("sdf")
+    stage.GetRootLayer().Save()
+    result = get_importer("usd").load(path)
+    assert any(loss.feature == "usd_collision_approximation" and loss.collision_exact is False for loss in result.loss.entries)

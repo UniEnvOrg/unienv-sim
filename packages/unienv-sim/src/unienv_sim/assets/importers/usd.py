@@ -21,7 +21,7 @@ from .primitives import Findings, Location, compose_pose, inverse, name_for, rot
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "8"  # isolated free bodies use scene root placement
+    version = "8"  # preserve isolated USD root placement and authored mesh cooking
 
     def load(self, path: Path):
         return _read_stage(Findings(path))
@@ -387,12 +387,17 @@ class _Reader:
         if collision:
             name = name_for(_name(prim), self.used_geo_names[owner, "collision"], self.geo_suffixes[owner, "collision"])
             approx = None
-            if prim.HasAPI(p.MeshCollisionAPI):
-                token = str(p.MeshCollisionAPI(prim).GetApproximationAttr().Get())
-                approx = {"convexHull": "convex_hull", "convexDecomposition": "convex_decomposition"}.get(token)
-                if token not in ("none", "convexHull", "convexDecomposition"):
-                    self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}",
-                              action="approximated", collision_exact=False)
+            if prim.IsA(g.Mesh):
+                # Some exporters author the standard token directly on the
+                # collider without applying MeshCollisionAPI (e.g. SimReady).
+                attr = prim.GetAttribute("physics:approximation")
+                if attr and attr.HasAuthoredValueOpinion():
+                    token = str(attr.Get())
+                    approx = {"none": "mesh", "convexHull": "convex_hull",
+                              "convexDecomposition": "convex_decomposition"}.get(token)
+                    if approx is None:
+                        self.loss(prim, "usd_collision_approximation", f"using triangle mesh instead of {token!r}",
+                                  action="approximated", collision_exact=False)
             bound, _ = self.s.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")
             contact = ContactParams()
             if bound and bound.GetPrim().HasAPI(p.MaterialAPI):
