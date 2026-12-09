@@ -491,3 +491,53 @@ def test_glb_allows_known_visual_extensions_with_physics(physics_glb):
     doc, _, load = physics_glb
     doc["extensionsUsed"] += ["KHR_materials_clearcoat", "KHR_texture_transform", "EXT_meshopt_compression"]
     assert load().ir.links[0].inertial.mass == 2
+
+
+@pytest.mark.parametrize("offset", [False, True])
+def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, offset):
+    pytest.importorskip("pxr")
+    from pxr import Gf, Usd, UsdGeom as G, UsdPhysics as P
+    from unienv_sim.assets import Asset
+
+    path = tmp_path / "single.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    G.SetStageUpAxis(stage, G.Tokens.z)
+    G.SetStageMetersPerUnit(stage, 1.)
+    stage.SetDefaultPrim(G.Xform.Define(stage, "/Model").GetPrim())
+    body = G.Xform.Define(stage, "/Model/Body")
+    if offset:
+        body.AddTranslateOp().Set(Gf.Vec3d(1, 2, 3))
+        body.AddRotateZOp().Set(90.)
+    P.RigidBodyAPI.Apply(body.GetPrim())
+    mass = P.MassAPI.Apply(body.GetPrim())
+    mass.CreateMassAttr(2.)
+    mass.CreateCenterOfMassAttr(Gf.Vec3f(.5, 0, 0))
+    mass.CreateDiagonalInertiaAttr(Gf.Vec3f(2, 3, 4))
+    box = G.Cube.Define(stage, "/Model/Body/Box")
+    box.AddTranslateOp().Set(Gf.Vec3d(1, 0, 0))
+    P.CollisionAPI.Apply(box.GetPrim())
+    G.Xform.Define(stage, "/Model/Body/Marker").AddTranslateOp().Set(Gf.Vec3d(2, 0, 0))
+    stage.GetRootLayer().Save()
+
+    asset = Asset.load({"*": path})
+    assert asset.ir.root == "Body" and not asset.ir.joints and len(asset.ir.links) == 1
+    assert "USD_FREE_BASE" in {d.code for d in asset.diagnostics}
+    link, = asset.ir.links
+    assert link.inertial.mass == 2.
+    assert link.inertial.com == pytest.approx((1, 2.5, 3) if offset else (.5, 0, 0))
+    assert link.inertial.inertia == pytest.approx((3, 2, 4, 0, 0, 0) if offset else (2, 3, 4, 0, 0, 0))
+    assert link.collisions[0].origin.position == pytest.approx((1, 3, 3) if offset else (1, 0, 0))
+    assert link.visuals[0].origin == link.collisions[0].origin
+    assert asset.ir.frames[0].origin.position == pytest.approx((1, 4, 3) if offset else (2, 0, 0))
+    from unienv_sim.plugins import backends
+
+    if "isaaclab-newton" in backends():
+        handle = asset.handle("isaaclab-newton", "physics")
+        assert (handle.file("usd") == path) is (not offset)
+
+    # An actual enabled joint must not collapse, even with the importer's prefix.
+    joint = P.Joint.Define(stage, "/Model/__usd_body")
+    joint.CreateBody1Rel().SetTargets([body.GetPath()])
+    stage.GetRootLayer().Save()
+    ir = get_importer("usd").load(path).ir
+    assert ir.root == "world" and ir.joints[0].type == "floating"

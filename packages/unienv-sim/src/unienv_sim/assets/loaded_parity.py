@@ -921,9 +921,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         outputs = spec.render.capabilities.outputs
         if 'rgb' in outputs and 'seg_entity' in outputs:
             cams = [camera({o: None for o in ('rgb', 'seg_entity', 'seg_visual') if o in outputs})]
-    # An isolated MJCF free joint is represented by the scene root pose and
-    # twist. Preserve its mobility when choosing the audit's scene placement.
-    free_base = any(d.code == 'MJCF_FREE_BASE' for d in asset.diagnostics)
+    # An isolated MJCF free joint or USD body uses the entity pose and twist.
+    # Preserve its mobility when choosing the audit's scene placement.
+    free_base = any(d.code in {'MJCF_FREE_BASE', 'USD_FREE_BASE'} for d in asset.diagnostics)
     scalar = (all(j.type in SCALAR_JOINT_TYPES for j in a.ir.movable_joints)
               and all(loop.kind == 'point' for loop in a.ir.loop_closures))
     movable_joints = asset.ir.movable_joints
