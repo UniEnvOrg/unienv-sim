@@ -6153,13 +6153,13 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
             "status": "pass",
-            "peak_sampled_rss_gb": 1.832,
+            "peak_sampled_rss_gb": 1.811,
             "peak_sampled_gpu_mib": 0,
-            "test_elapsed_s": 17.89,
+            "test_elapsed_s": 15.218,
             "nominal": {
               "steps": 329,
               "grasped": [
@@ -6192,44 +6192,46 @@
               ]
             },
             "induced_miss": {
-              "steps": 637,
+              "steps": 441,
               "grasped": [
                 true,
                 true
               ],
               "placed": [
                 true,
-                false
+                true
               ],
               "graph_completed": [
                 true,
-                false
+                true
               ],
               "retry": [
-                0,
-                1
+                1,
+                0
               ],
               "final_xyz": [
                 [
-                  0.47898975014686584,
-                  0.12974552810192108,
+                  0.4760267734527588,
+                  0.1297163963317871,
                   0.019892243668437004
                 ],
                 [
-                  0.4723920226097107,
-                  0.10335484147071838,
-                  0.10647132992744446
+                  0.4771825671195984,
+                  0.12988294661045074,
+                  0.019892243668437004
                 ]
               ]
             },
             "nominal_max_final_goal_error_mm": 2.822,
-            "masked_reset_unselected_state_bitwise_retained": true
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "induced_miss_seed": 0
           },
           "robotiq_2f85": {
             "status": "pass",
             "peak_sampled_rss_gb": 2.245,
             "peak_sampled_gpu_mib": 0,
             "test_elapsed_s": 21.365,
+            "induced_miss_seed": 1,
             "nominal": {
               "steps": 331,
               "grasped": [
@@ -6300,7 +6302,7 @@
       }
     },
     "mjwarp": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "MuJoCo Warp 4.1.0 (CUDA)",
       "tuning": {
@@ -6335,10 +6337,10 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
-            "status": "pass",
+            "status": "incomplete",
             "peak_sampled_rss_gb": 4.73,
             "peak_sampled_gpu_mib": 1440,
             "test_elapsed_s": 63.603,
@@ -6374,39 +6376,9 @@
                 ]
               ]
             },
-            "induced_miss": {
-              "steps": 475,
-              "grasped": [
-                true,
-                false
-              ],
-              "placed": [
-                true,
-                false
-              ],
-              "graph_completed": [
-                true,
-                false
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.479001522064209,
-                  0.12972798943519592,
-                  0.019892234355211258
-                ],
-                [
-                  0.5099999904632568,
-                  -0.05999999865889549,
-                  0.019892234355211258
-                ]
-              ]
-            },
             "nominal_max_final_goal_error_mm": 1.04,
-            "masked_reset_unselected_state_bitwise_retained": true
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "reason": "Nominal baseline is measured; stricter seed-0 recovery not yet measured."
           },
           "robotiq_2f85": {
             "status": "pass",
@@ -6414,6 +6386,7 @@
             "peak_sampled_gpu_mib": 1438,
             "test_elapsed_s": 73.978,
             "torch_cuda_sync_debug": "pass",
+            "induced_miss_seed": 1,
             "nominal": {
               "steps": 322,
               "grasped": [
@@ -6484,7 +6457,7 @@
       }
     },
     "mjx": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "MuJoCo MJX 4.1.0 / Warp 1.19.0 / JAX 0.12.1 (CUDA)",
       "tuning": {
@@ -6519,10 +6492,10 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
-            "status": "pass",
+            "status": "incomplete",
             "peak_sampled_rss_gb": 3.786,
             "peak_sampled_gpu_mib": 1358,
             "test_elapsed_s": 875.384,
@@ -6565,45 +6538,16 @@
                 ]
               ]
             },
-            "induced_miss": {
-              "steps": 432,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.47900164127349854,
-                  0.12973515689373016,
-                  0.019892236217856407
-                ],
-                [
-                  0.4770049750804901,
-                  0.12996803224086761,
-                  0.019892236217856407
-                ]
-              ]
-            },
             "nominal_max_final_goal_error_mm": 2.997,
-            "masked_reset_unselected_state_bitwise_retained": true
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "reason": "Nominal baseline is measured; stricter seed-0 recovery not yet measured."
           },
           "robotiq_2f85": {
             "status": "pass",
             "peak_sampled_rss_gb": 4.493,
             "peak_sampled_gpu_mib": 1352,
             "test_elapsed_s": 1132.355,
+            "induced_miss_seed": 1,
             "nominal": {
               "steps": 322,
               "grasped": [
@@ -6678,7 +6622,7 @@
       }
     },
     "genesis": {
-      "status": "pass",
+      "status": "incomplete",
       "rung": "direct",
       "variant": "Genesis 1.5.0 (CUDA)",
       "tuning": {
@@ -6713,10 +6657,10 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
-            "status": "pass",
+            "status": "incomplete",
             "peak_sampled_rss_gb": 3.011,
             "peak_sampled_gpu_mib": 1962,
             "test_elapsed_s": 64.975,
@@ -6752,39 +6696,9 @@
                 ]
               ]
             },
-            "induced_miss": {
-              "steps": 471,
-              "grasped": [
-                true,
-                true
-              ],
-              "placed": [
-                true,
-                true
-              ],
-              "graph_completed": [
-                true,
-                true
-              ],
-              "retry": [
-                0,
-                1
-              ],
-              "final_xyz": [
-                [
-                  0.47962328791618347,
-                  0.1299963742494583,
-                  0.01997268758714199
-                ],
-                [
-                  0.4797573685646057,
-                  0.12991276383399963,
-                  0.01997268758714199
-                ]
-              ]
-            },
             "nominal_max_final_goal_error_mm": 0.378,
-            "masked_reset_unselected_state_bitwise_retained": true
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "reason": "Nominal baseline is measured; stricter seed-0 recovery not yet measured."
           },
           "robotiq_2f85": {
             "status": "pass",
@@ -6792,6 +6706,7 @@
             "peak_sampled_gpu_mib": 1962,
             "test_elapsed_s": 80.986,
             "torch_cuda_sync_debug": "pass",
+            "induced_miss_seed": 1,
             "nominal": {
               "steps": 322,
               "grasped": [
@@ -6897,10 +6812,10 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
-            "status": "pass",
+            "status": "incomplete",
             "peak_sampled_rss_gb": 9.535,
             "peak_sampled_gpu_mib": 5746,
             "test_elapsed_s": 251.375,
@@ -6936,8 +6851,50 @@
                 ]
               ]
             },
+            "nominal_max_final_goal_error_mm": 0.402,
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "reason": "Nominal baseline is measured; stricter seed-0 recovery not yet measured."
+          },
+          "robotiq_2f85": {
+            "status": "pass",
+            "peak_sampled_rss_gb": 9.635,
+            "peak_sampled_gpu_mib": 5650,
+            "test_elapsed_s": 321.217,
+            "torch_cuda_sync_debug": "pass",
+            "induced_miss_seed": 1,
+            "nominal": {
+              "steps": 323,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.4880105257034302,
+                  0.13468702137470245,
+                  0.01999996230006218
+                ],
+                [
+                  0.48033761978149414,
+                  0.12979742884635925,
+                  0.01999996230006218
+                ]
+              ]
+            },
             "induced_miss": {
-              "steps": 472,
+              "steps": 426,
               "grasped": [
                 true,
                 true
@@ -6956,23 +6913,19 @@
               ],
               "final_xyz": [
                 [
-                  0.4796109199523926,
-                  0.12995769083499908,
+                  0.4802113175392151,
+                  0.13010361790657043,
                   0.01999996230006218
                 ],
                 [
-                  0.47971677780151367,
-                  0.1298782229423523,
+                  0.4796028137207031,
+                  0.129952073097229,
                   0.01999996230006218
                 ]
               ]
             },
-            "nominal_max_final_goal_error_mm": 0.402,
+            "nominal_max_final_goal_error_mm": 9.281,
             "masked_reset_unselected_state_bitwise_retained": true
-          },
-          "robotiq_2f85": {
-            "status": "incomplete",
-            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
         },
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
@@ -7014,10 +6967,10 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
-            "status": "pass",
+            "status": "incomplete",
             "peak_sampled_rss_gb": 3.046,
             "peak_sampled_gpu_mib": 788,
             "test_elapsed_s": 156.785,
@@ -7053,8 +7006,50 @@
                 ]
               ]
             },
+            "nominal_max_final_goal_error_mm": 1.294,
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "reason": "Nominal baseline is measured; stricter seed-0 recovery not yet measured."
+          },
+          "robotiq_2f85": {
+            "status": "pass",
+            "peak_sampled_rss_gb": 3.308,
+            "peak_sampled_gpu_mib": 786,
+            "test_elapsed_s": 246.603,
+            "torch_cuda_sync_debug": "pass",
+            "induced_miss_seed": 1,
+            "nominal": {
+              "steps": 321,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.4752073287963867,
+                  0.12987597286701202,
+                  0.01990441232919693
+                ],
+                [
+                  0.47530651092529297,
+                  0.12959693372249603,
+                  0.019900277256965637
+                ]
+              ]
+            },
             "induced_miss": {
-              "steps": 471,
+              "steps": 426,
               "grasped": [
                 true,
                 true
@@ -7073,23 +7068,19 @@
               ],
               "final_xyz": [
                 [
-                  0.47960320115089417,
-                  0.12994737923145294,
-                  0.019824853166937828
+                  0.47418031096458435,
+                  0.129745215177536,
+                  0.019930055364966393
                 ],
                 [
-                  0.4790372848510742,
-                  0.13013900816440582,
-                  0.018337197601795197
+                  0.48029136657714844,
+                  0.12990118563175201,
+                  0.019911454990506172
                 ]
               ]
             },
-            "nominal_max_final_goal_error_mm": 1.294,
+            "nominal_max_final_goal_error_mm": 4.795,
             "masked_reset_unselected_state_bitwise_retained": true
-          },
-          "robotiq_2f85": {
-            "status": "incomplete",
-            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
           }
         },
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
@@ -7131,10 +7122,10 @@
           0.13,
           0.02
         ],
-        "retry_protocol": "On the second rollout, row 1 physically misses the first close; check it advances the rank. Retry placement is measured separately from nominal success.",
+        "retry_protocol": "Force a physical miss on seed 0 for Franka Hand and seed 1 for public Robotiq. The missed row must advance to a second ranked candidate, grasp, and place.",
         "grippers": {
           "franka_hand": {
-            "status": "pass",
+            "status": "incomplete",
             "peak_sampled_rss_gb": 4.051,
             "peak_sampled_gpu_mib": 2868,
             "test_elapsed_s": 203.63,
@@ -7170,8 +7161,50 @@
                 ]
               ]
             },
+            "nominal_max_final_goal_error_mm": 0.375,
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "reason": "Nominal baseline is measured; stricter seed-0 recovery not yet measured."
+          },
+          "robotiq_2f85": {
+            "status": "pass",
+            "peak_sampled_rss_gb": 3.818,
+            "peak_sampled_gpu_mib": 2868,
+            "test_elapsed_s": 226.66,
+            "torch_cuda_sync_debug": "pass",
+            "induced_miss_seed": 1,
+            "nominal": {
+              "steps": 323,
+              "grasped": [
+                true,
+                true
+              ],
+              "placed": [
+                true,
+                true
+              ],
+              "graph_completed": [
+                true,
+                true
+              ],
+              "retry": [
+                0,
+                0
+              ],
+              "final_xyz": [
+                [
+                  0.4798929989337921,
+                  0.1299964040517807,
+                  0.01999996230006218
+                ],
+                [
+                  0.4774494171142578,
+                  0.13009656965732574,
+                  0.01999996230006218
+                ]
+              ]
+            },
             "induced_miss": {
-              "steps": 472,
+              "steps": 426,
               "grasped": [
                 true,
                 true
@@ -7190,23 +7223,25 @@
               ],
               "final_xyz": [
                 [
-                  0.4796430170536041,
-                  0.1299402117729187,
+                  0.48138606548309326,
+                  0.13007499277591705,
                   0.01999996230006218
                 ],
                 [
-                  0.4797220230102539,
-                  0.12985725700855255,
+                  0.4796442985534668,
+                  0.12998569011688232,
                   0.01999996230006218
                 ]
               ]
             },
-            "nominal_max_final_goal_error_mm": 0.375,
-            "masked_reset_unselected_state_bitwise_retained": true
-          },
-          "robotiq_2f85": {
-            "status": "incomplete",
-            "reason": "Public Robotiq geometry was not measured on this backend in P3; the retired local asset result is not carried over."
+            "nominal_max_final_goal_error_mm": 2.552,
+            "masked_reset_unselected_state_bitwise_retained": true,
+            "supplied_usd_variant": {
+              "status": "refused",
+              "rule_id": "physics.isaac.clone_groups.unsupported",
+              "reason": "Public supplied USD contains native collision groups the rigid replicator cannot clone at N=2."
+            },
+            "realization": "Canonical composition without supplied USD, preserving portable clone exclusions."
           }
         },
         "legacy_evidence": "Historical geometry-matched study only, frozen under unienv-sim-audits/p3-legacy-baseline.json and p3-paired-portable-historical.json. Not a comparison against the public Menagerie asset."
