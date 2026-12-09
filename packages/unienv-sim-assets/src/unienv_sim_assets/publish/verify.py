@@ -265,7 +265,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
         manifest = read_manifest(tree)
         if (spec.id, str(spec.version), spec.kind) != (sidecar["id"], sidecar["version"], sidecar["kind"]):
             raise ValueError("Package identity disagrees with the staged sidecar")
-        if spec.kind in {"arm", "eef", "mount", "base"} and (manifest.interface is None or manifest.interface.role != spec.kind):
+        if spec.kind in {"arm", "eef", "mount", "base", "camera"} and (manifest.interface is None or manifest.interface.role != spec.kind):
             raise ValueError("Robot part kind must match its declared interface role")
         if spec.kind == "assembled" and manifest.composition is None:
             raise ValueError("An assembled recipe requires composition.json")
@@ -376,7 +376,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     if spec.kind in frame.NO_FRAME:
                         gates["G13"] = {"status": "skipped", "detail": "No physical asset frame"}
                     else:
-                        blocking = frame.required(spec.version)
+                        blocking = frame.blocking(spec.kind, spec.version)
 
                         def mirror(ref):
                             pin = catalog.select(ref)
@@ -389,7 +389,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             return Asset.load(mirror_tree), store.read_json(root / "package.json").get("frame"), pin
 
                         try:
-                            evidence = frame.inspect(asset, spec.kind, spec.frame, peer=mirror, package_id=spec.id)
+                            evidence = frame.inspect(asset, spec.kind, spec.frame, peer=mirror, package_id=spec.id,
+                                                     metadata=spec.metadata)
                             if frame_sheets or blocking:
                                 try:
                                     image = work / "frame-sheet.png"

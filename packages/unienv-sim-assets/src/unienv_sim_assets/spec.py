@@ -14,7 +14,7 @@ except ModuleNotFoundError:  # Python 3.10
 from .ref import INITIAL_VERSION, Version, _package_id, _SHA256, _version_spec, parse_ref
 
 
-_ROBOT_PARTS = {"arms": "arm", "eefs": "eef", "mounts": "mount", "bases": "base"}
+_ROBOT_PARTS = {"arms": "arm", "eefs": "eef", "mounts": "mount", "bases": "base", "cameras": "camera"}
 _KINDS = frozenset({*_ROBOT_PARTS.values(), "assembled", "object", "fixture", "scene", "layout", "hdri", "texture"})
 _GIT_REV = re.compile(r"[0-9a-f]{40}")
 
