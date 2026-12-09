@@ -1,10 +1,10 @@
 id = "robots/assembled/fr3__franka_hand"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [composition]
 "root" = "body"
-"parts" = { "body" = "robots/parts/arms/fr3@0.1.0", "eef" = "robots/parts/eefs/franka_hand@0.1.0" }
+"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.1#sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843", "eef" = "robots/parts/eefs/franka_hand@0.1.1" }
 "mounts" = [{ "child" = "eef", "parent" = "body", "at" = "flange", "prefix" = "g_", "exclude" = [["fr3_link7", "g_hand"]] }]
 "frames" = [{ "name" = "tcp", "link" = "g_hand", "origin" = { "position" = [0, 0, 0.1114], "quat" = [1, 0, 0, 0] } }]
 

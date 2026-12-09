@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__aloha_gripper"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [frame]
@@ -12,7 +12,7 @@ origin = "base"
 [composition]
 "frames" = [{ "link" = "g_palm", "name" = "tcp", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } }]
 "mounts" = [{ parent = "body", child = "adapter", at = "flange", prefix = "a_", exclude = [["fr3_link7", "a_plate"]] }, { parent = "adapter", child = "eef_arm", at = "child", prefix = "g_", pose = { position = [0.0, 0.0, 0.0387], quat = [0.7071067811865476, 0, 0, 0.7071067811865476] }, keyframes = "source", exclude = [["a_plate", "g_gripper_base"]] }]
-"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.0#sha256:c679a60c233e8b6e009d851b7b2fc653d54f8db77a4e3a6018d74d28da0bc480", "eef_arm" = "robots/parts/eefs/aloha_gripper@0.1.1", adapter = "robots/parts/mounts/aloha_fr3_adapter@0.1.0" }
+"parts" = { "body" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.1.1#sha256:b32addac717c14826030a6a8effcc6ae3c5dc4ebf9a374f5886778d1e31e4843", "eef_arm" = "robots/parts/eefs/aloha_gripper@0.1.2", adapter = "robots/parts/mounts/aloha_fr3_adapter@0.1.0" }
 "root" = "body"
 
 [files]
