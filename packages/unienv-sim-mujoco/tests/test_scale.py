@@ -77,6 +77,27 @@ def test_programmatic_collision_inertia_and_object_mass_override(mass):
         world.close()
 
 
+@pytest.mark.parametrize("override_on", ["asset", "object"])
+def test_programmatic_complete_link_override_preserves_authored_inertial(override_on):
+    pytest.importorskip("mujoco")
+    link = Link("base", collisions=(CollisionGeom("solid", Box((.2, .3, .4)), Pose((.125, .25, -.125))),))
+    patch = AssetOverrides(links={"base": LinkOverride(mass=.2, inertia=(.001, .002, .002, 0., 0., 0.))})
+    asset = Asset(AssetIR("block", "base", (link,)), overrides=patch if override_on == "asset" else None)
+    scene = SceneSpec(.02, objects=[ObjectSpec("block", asset, overrides=patch if override_on == "object" else None)])
+    world = make_world(scene, physics="mujoco")
+    try:
+        initialize(world)
+        handle = world.physics_assets["block"]
+        assert not any(e.feature == "derived_inertia" for e in handle.input_loss.entries)
+        body, = world.index["block"].native_body_ids
+        model = world.native_model(0)
+        assert model.body_mass[body] == pytest.approx(.2)
+        np.testing.assert_array_equal(model.body_ipos[body], (0., 0., 0.))
+        np.testing.assert_allclose(np.sort(model.body_inertia[body]), (.001, .002, .002))
+    finally:
+        world.close()
+
+
 def _block():
     box = Box((.12, .15, .2))
     return Asset(AssetIR("block", "link", (Link("link", Inertial(2., inertia=(.3, .35, .4, 0, 0, 0)),

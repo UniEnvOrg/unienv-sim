@@ -510,7 +510,12 @@ class Asset:
         path = Path(ir.provenance.source_path) if ir.provenance else Path('<programmatic asset>')
         findings = Findings(path)
         # Match the MJCF synthetic world convention; it is not a rigid body.
-        derived = derive_missing_inertia(ir, findings, skip=('world',) if ir.root == 'world' else ())
+        skip = {'world'} if ir.root == 'world' else set()
+        if self.overrides.links:
+            # A complete static override defines an inertial without a baseline.
+            # Do not supply a collider COM to a caller-authored tensor.
+            skip.update(link.name for link in self.ir.links if link.inertial is not None)
+        derived = derive_missing_inertia(ir, findings, skip=skip)
         if derived is ir:
             return self
         asset = copy(self)

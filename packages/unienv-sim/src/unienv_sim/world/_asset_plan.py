@@ -58,15 +58,15 @@ def _sources(scene, *, physics=None, simulate=True):
             item = ASSET_RULES.decide("asset.source_unavailable", f"entity/{name}", subject=name,
                                       detail=str(exc), consumer=f"{physics}:physics", role="physics")
             raise SelectionError(str(item), items=(item,)) from exc
-        if simulate:
-            if asset not in prepared:
-                prepared[asset] = asset._with_programmatic_inertia()
+        patch = getattr(entity, "overrides", None)
+        key = (asset, id(patch))
+        if key not in prepared:
+            authored = asset.with_overrides(patch) if patch is not None else asset
             # ObjectSpec.mass is a total mass after scene scaling (possibly
             # sampled). The adapter's existing mass override scales this
             # positive inertial baseline and its tensor together.
-            asset = prepared[asset]
-        patch = getattr(entity, "overrides", None)
-        assets[name] = asset = asset.with_overrides(patch) if patch is not None else asset
+            prepared[key] = authored._with_programmatic_inertia() if simulate else authored
+        assets[name] = asset = prepared[key]
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
             loose = asset.ir.provenance.mesh if asset.ir.provenance is not None else None
             if loose is not None and (loose.collision == "mesh" or any(link.inertial is None for link in asset.ir.links)):
