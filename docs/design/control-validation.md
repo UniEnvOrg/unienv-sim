@@ -170,3 +170,6 @@ Tests used `UNIENV_SIM_DISABLE=genesis` because the sibling Genesis worktree's
 editable plugin spec expected a newer `RenderCapabilities` API. No external
 backend was modified or tested for native IK. The existing JAX 0.12.0.1 and
 MuJoCo 4.0.1 installs were reused.
+
+For batched reference-policy throughput rather than tracking accuracy, see
+[Reference Policy Benchmarks](reference-policy-benchmarks.md).
