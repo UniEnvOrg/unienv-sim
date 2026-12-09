@@ -1297,6 +1297,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         raise SystemExit("export-docs: these package versions are published on the Hub with another digest, so their "
                          "frozen render folders cannot show this card's package (export from the published "
                          "package):\n  " + "\n  ".join(stale))
+    for card in cards:  # the Hub index, not only a local A4 copy, says which versions are published
+        if card["digest"] and frozen.get((card["id"], card["version"])) == card["digest"]:
+            card["published"] = True
+            card["snippet"]["local"] = None
 
     def record_at(folder):  # the uploaded render.json of a class folder, or None
         path = f"{folder}/{RECORD}"
