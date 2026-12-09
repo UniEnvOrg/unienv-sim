@@ -49,8 +49,8 @@ INTRO = ("Every asset package in three rendering classes: a classic rasterizer w
          "approach and opening axes and palm and thumb landmarks.")
 EMPTY = ("No asset package has been exported to the docs yet. Run "
          "`python scripts/render_asset_previews.py --export-docs` after rendering.")
-FOOTER = ("Renders are keyed by the exact package digest, renderer and renderer `render_epoch`; a version's renders "
-          "are frozen once it is published. The docs carry the latest version's renders, exported by "
+FOOTER = ("Renders are keyed by the exact package digest, renderer and renderer `render_epoch`; once a version is "
+          "published its renders never change, though a missing rendering class may be added. The docs carry the latest version's renders, exported by "
           "`scripts/render_asset_previews.py`.")
 GOOD = {"passed", "pass"}
 QUALIFIED = {"passed_with_approximation", "passed_with_documented_gaps", "approximated"}

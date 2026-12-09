@@ -24,9 +24,10 @@ URLs pinned to that commit; only the snapshot is committed. ``--dry-run`` lists
 the upload. Each class folder's ``render.json`` records the render key it shows:
 the exact package digest (with its resolved external locks; for an assembled
 package, also its parts' digests). An unpublished version whose digest changed is
-re-rendered and its folder replaced; a version published on the Hub is frozen,
-and any write into its folder stops the export, as does a Hub index that cannot
-be read or is not a valid schema 1 index. Published packages come
+re-rendered and its folder replaced; a version published on the Hub is add-only:
+a class folder it does not have yet may be added (showing the published digest),
+but a change to any existing file stops the export, as does a Hub index that
+cannot be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
 staged ones from ``UNIENV_SIM_ASSETS_LOCAL``.
 
@@ -895,8 +896,8 @@ Each render's licence follows its package's licence; renders of non-commercial (
 
 Files are `renders/<package id>/<version>/<rendering class>/still.webp` and, for assets with joints, `motion.webm`
 (a kinematic showcase), with `render.json` recording what they show. A version path can be re-rendered until that
-package version is published, and is frozen from then on; the docs pin a commit, so a page keeps the media it was
-built with.
+package version is published; from then on its files never change, though a rendering class it lacks may still be
+added. The docs pin a commit, so a page keeps the media it was built with.
 """
 README_HEAD = ("# Licences of the renders\n\nEach render is licensed like the package it shows; NC marks packages "
                "licensed for non-commercial use only.\n\n| Package | Version | Licences | Tier | Attribution |\n|---|---|---|---|---|\n")
@@ -1244,8 +1245,9 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
 
     Per class folder: identical bytes are reused; media whose ``render.json`` shows this exact
     render key are kept even when this store has none or rendered other bytes; anything else is
-    uploaded, replacing the folder unless the package version is published on the Hub, where the
-    folder is frozen and the export stops."""
+    uploaded, replacing the folder. A package version published on the Hub is add-only: a class folder
+    it does not have yet is uploaded (the card's digest is its published one), and any change to an
+    existing folder stops the export."""
     from huggingface_hub import CommitOperationAdd, HfApi
     from unienv_sim_assets.ref import Version
 
@@ -1289,6 +1291,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         return records.get(path)
 
     routes = {class_key(renderer): route for route, renderer in VIEWER.items()}
+    folders = {path.rsplit("/", 1)[0] for path in remote}  # class folders that already hold a file
     new, reused, kept, replaced, conflicts = {}, 0, [], [], []
     for card in (card for card in cards if card["id"] not in held):
         for key, route in routes.items():
@@ -1314,13 +1317,13 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     replaced.append(folder)
                 writes = {path: ours[path] for path, value in state.items() if value != "same"}
                 writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
-            if writes and (card["id"], card["version"]) in frozen:  # nothing, render.json included, enters it
-                conflicts.append(folder)
+            if writes and (card["id"], card["version"]) in frozen and folder in folders:
+                conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
             else:
                 new.update(writes)
     if conflicts:
-        raise SystemExit("export-docs: these package versions are published on the Hub, so their render paths are "
-                         "frozen, and this export would write into them (bump the package version):\n  "
+        raise SystemExit("export-docs: these package versions are published on the Hub, so their existing render "
+                         "folders are frozen, and this export would change them (bump the package version):\n  "
                          + "\n  ".join(conflicts))
     for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
         if path not in remote or not _same(remote[path], text.encode()):
