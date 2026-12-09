@@ -44,6 +44,17 @@ def _bytes(candidates):
     return b"".join(getattr(candidates, key).tobytes() for key in ("position", "approach", "opening", "width", "quality"))
 
 
+def test_geometry_grasp_seed_does_not_depend_on_inertial():
+    original = _asset("handle", Cylinder(.02, .12))
+    link, = original.ir.links
+    revised = Asset(replace(original.ir, links=(replace(link, inertial=replace(link.inertial, mass=.2)),)))
+    assert original.ir.content_hash() != revised.ir.content_hash()
+    provider = GeometryGraspProvider(samples=180, clearance_samples=800)
+    before = provider.candidates(original, 1., GRIPPER)
+    assert len(before.width) > 0
+    assert _bytes(before) == _bytes(provider.candidates(revised, 1., GRIPPER))
+
+
 def test_grasp_cache_cap_and_content_identity(tmp_path, monkeypatch):
     box = _asset("tall", Box((.04, .05, .20)))
     cylinder = _asset("handle", Cylinder(.02, .12))

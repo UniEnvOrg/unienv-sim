@@ -498,6 +498,29 @@ class Asset:
         asset._overrides = merge_overrides(self._overrides, overrides)
         return asset
 
+    def _with_programmatic_inertia(self):
+        """Return the portable physics input for an IR with no authored files."""
+        ir = self._canonical_ir
+        if self._sources or self._composition is not None or ir.deformable_rest is not None:
+            return self
+        from copy import copy
+        from .importers.primitives import Findings
+        from .repair import derive_missing_inertia
+
+        path = Path(ir.provenance.source_path) if ir.provenance else Path('<programmatic asset>')
+        findings = Findings(path)
+        # Match the MJCF synthetic world convention; it is not a rigid body.
+        derived = derive_missing_inertia(ir, findings, skip=('world',) if ir.root == 'world' else ())
+        if derived is ir:
+            return self
+        asset = copy(self)
+        asset.__dict__.pop('_patched', None)
+        asset._canonical_ir = derived
+        source = findings.result(derived)
+        asset._imports = {**self._imports, self._canonical: source}
+        asset._diagnostics = (*self._diagnostics, *source.diagnostics)
+        return asset
+
     def to_dict(self) -> dict:
         from ..scene._codec import encode
 
@@ -980,7 +1003,9 @@ class AssetHandle:
     @property
     def input_loss(self) -> LossReport:
         """Portable import losses on the selected original source."""
-        source = self._asset._alternative_imports.get(self.input_path)
+        path = self.input_path
+        source = (self._asset._alternative_imports.get(path) if path is not None else
+                  self._asset._imports.get(self._asset._canonical))
         return source.loss if source is not None else LossReport()
 
     def record_composition_check(self, report: ConsistencyReport) -> None:

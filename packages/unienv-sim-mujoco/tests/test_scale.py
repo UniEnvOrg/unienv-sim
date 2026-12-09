@@ -51,6 +51,32 @@ def test_native_spec_scale_preserves_density_of_authored_and_inferred_inertia():
     assert [w.coef for w in spec.tendons[0].path] == pytest.approx([1., 3.])
 
 
+@pytest.mark.parametrize("mass", [None, .1, Fixed(.1), Uniform(.1, .2)])
+def test_programmatic_collision_inertia_and_object_mass_override(mass):
+    pytest.importorskip("mujoco")
+    dims = np.array([.2, .3, .4])
+    link = Link("base", collisions=(CollisionGeom("solid", Box(tuple(dims))),))
+    asset = Asset(AssetIR("block", "base", (link,)))
+    scene = SceneSpec(.02, objects=[ObjectSpec("block", asset, mass=mass, scale=2.)])
+    world = make_world(scene, physics="mujoco", num_envs=2, seed=51)
+    try:
+        initialize(world)
+        handle = world.physics_assets["block"]
+        assert handle.ir.links[0].inertial.mass == pytest.approx(24.)
+        assert any(e.feature == "derived_inertia" and e.action == "approximated" for e in handle.input_loss.entries)
+        assert any(item.rule_id == "asset.derived_inertia.approximated" for item in handle.provenance.selection.fallbacks)
+        assert asset.ir.links[0].inertial is None  # Derivation does not mutate the authored asset.
+        expected = world.sampled_scene().values["block"]["mass"] if mass is not None else np.full(2, 24. * 8.)
+        body, = world.index["block"].native_body_ids
+        for row, target in enumerate(expected):
+            model = world.native_model(row)
+            assert model.body_mass[body] == pytest.approx(target)
+            per_axis = (np.sum((2. * dims)**2) - (2. * dims)**2) / 12.
+            np.testing.assert_allclose(np.sort(model.body_inertia[body]), target * np.sort(per_axis))
+    finally:
+        world.close()
+
+
 def _block():
     box = Box((.12, .15, .2))
     return Asset(AssetIR("block", "link", (Link("link", Inertial(2., inertia=(.3, .35, .4, 0, 0, 0)),

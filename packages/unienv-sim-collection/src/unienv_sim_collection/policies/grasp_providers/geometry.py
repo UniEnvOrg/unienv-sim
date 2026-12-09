@@ -1,5 +1,6 @@
 """Parallel-jaw candidates from canonical collision surfaces, without a simulator."""
 from dataclasses import dataclass
+from hashlib import sha256
 from math import isfinite
 from types import SimpleNamespace
 
@@ -116,7 +117,7 @@ class GeometryGraspProvider:
 
     @property
     def key(self):
-        return f"geometry-v4:{self.samples}:{self.clearance_samples}:{self.bbox_min_fill_ratio}"
+        return f"geometry-v5:{self.samples}:{self.clearance_samples}:{self.bbox_min_fill_ratio}"
 
     def candidates(self, asset, scale, gripper, *, entry=None):
         import trimesh
@@ -132,7 +133,12 @@ class GeometryGraspProvider:
         standing = entry.standing[0].quat if entry is not None and entry.standing else (1., 0., 0., 0.)
         down = -rotation(standing)[2]
         if not box:
-            sampled = self._antipodal(mesh, down, gripper, int(ir.content_hash()[:16], 16))
+            # Only the canonical scaled collision surface drives sampling.
+            # Derived inertials or other unrelated IR fields can differ for a
+            # previously loaded Asset and a fresh import of the same surface.
+            digest = sha256(np.asarray(mesh.vertices, dtype='<f8').tobytes())
+            digest.update(np.asarray(mesh.faces, dtype='<i8').tobytes())
+            sampled = self._antipodal(mesh, down, gripper, int.from_bytes(digest.digest()[:8], 'big'))
             if len(sampled.width) and self.bbox_min_fill_ratio is None:
                 return sampled
         if entry is not None and entry.obb is not None:

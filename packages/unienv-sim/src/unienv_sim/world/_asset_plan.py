@@ -29,7 +29,7 @@ def _unique(names, what):
         raise ValueError(f"Duplicate {what} names: {names}")
 
 
-def _sources(scene, *, physics=None):
+def _sources(scene, *, physics=None, simulate=True):
     from ..assets.deformables import prepare_deformable_asset, validate_deformable
 
     entities = (*scene.robots, *scene.objects)
@@ -38,7 +38,7 @@ def _sources(scene, *, physics=None):
         refs.extend((f"{slot.name}/{obj.name}", obj) for obj in slot.choices)
     _unique([name for name, _ in refs] + [s.name for s in (*scene.slots, *scene.deformables)], "asset entity")
     assets = {}
-    paths = {}
+    paths, prepared = {}, {}
     for name, entity in refs:
         try:
             if isinstance(entity.asset, Asset):
@@ -58,6 +58,13 @@ def _sources(scene, *, physics=None):
             item = ASSET_RULES.decide("asset.source_unavailable", f"entity/{name}", subject=name,
                                       detail=str(exc), consumer=f"{physics}:physics", role="physics")
             raise SelectionError(str(item), items=(item,)) from exc
+        if simulate:
+            if asset not in prepared:
+                prepared[asset] = asset._with_programmatic_inertia()
+            # ObjectSpec.mass is a total mass after scene scaling (possibly
+            # sampled). The adapter's existing mass override scales this
+            # positive inertial baseline and its tensor together.
+            asset = prepared[asset]
         patch = getattr(entity, "overrides", None)
         assets[name] = asset = asset.with_overrides(patch) if patch is not None else asset
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
@@ -146,11 +153,11 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     if preparation:
         token = _prepare_usd_import.set(prepare_usd)
         try:
-            assets = _sources(scene, physics=physics)
+            assets = _sources(scene, physics=physics, simulate=simulate)
         finally:
             _prepare_usd_import.reset(token)
     else:
-        assets = _sources(scene, physics=physics)
+        assets = _sources(scene, physics=physics, simulate=simulate)
     ranked = any(asset.needs_variant_resolution for asset in assets.values())
     composed = any(asset.composition is not None for asset in assets.values())
     for name in preparation:
