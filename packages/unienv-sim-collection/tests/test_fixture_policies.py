@@ -49,10 +49,23 @@ def _contact(world, name, robot, gripper, entity, bodies=None):
     return resolve_component(world, 'Contact')(world, name, robot.entity, gripper.pads, partner=(entity, bodies))
 
 
-def _world(backend, *, robots=(), n=1, options=None):
-    return make_world(SceneSpec(DT, robots=robots, physics=PhysicsSpec(
-        backends={backend: {'adapter': {'timestep': .002}, **({'option': options} if options else {})}})), physics=backend, seed=83,
-        num_envs=n, device='cpu' if backend == 'mujoco' else 'cuda:0')
+def _world(backend, *, robots=()):
+    drawer = bool(robots)
+    settings = {'adapter': {'timestep': .002}}
+    if backend == 'mjwarp' and not drawer:
+        # Two robots plus table and moving tools overfill the default buffers.
+        settings['adapter'].update(nconmax=192, nccdmax=192, njmax=768)
+    if backend == 'mjx':
+        # Exercise the same loaded contacts without pure-JAX mesh compilation.
+        settings['adapter'].update(impl='warp', naconmax=192, njmax=768)
+    if backend == 'isaaclab-newton' and not drawer:
+        # The default 300 constraint rows overflow on the bimanual scene.
+        settings['solver'] = {'nconmax': 192, 'njmax': 768, 'cone': 'elliptic', 'impratio': 10.}
+    if drawer and backend in {'mujoco', 'mjwarp', 'mjx'}:
+        settings['option'] = CONTACT_OPTIONS
+    physics = PhysicsSpec(backends={backend: settings})
+    return make_world(SceneSpec(DT, robots=robots, physics=physics), physics=backend, seed=83,
+                      num_envs=1, device='cpu' if backend == 'mujoco' else 'cuda:0')
 
 
 def _servo(entity, group=()):
@@ -94,6 +107,15 @@ def _rollout(env, policy, steps):
     return step + 1, obs, info, status
 
 
+def _record_rollout(record, info, status):
+    def packed(value):
+        return {key: packed(item) for key, item in value.items()} if isinstance(value, dict) else host(value).tolist()
+
+    record('policy_status', packed(status))
+    record('task_success', packed(info['success']))
+    record('no_op_hold_ticks', 20)
+
+
 @pytest.mark.b7
 def test_open_drawer_policy(collection_backend, monkeypatch, record_property):
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', str(_library()))
@@ -105,14 +127,15 @@ def test_open_drawer_policy(collection_backend, monkeypatch, record_property):
     except PackageNotFound:
         pytest.skip('The staging root does not provide the FR3 × Robotiq package and all its parts')
     gripper = emb.eefs['arm'].gripper
-    with closing(_world(collection_backend, robots=[cabinet], options=CONTACT_OPTIONS
-                        if collection_backend in {'mujoco', 'mjwarp'} else None)) as world:
+    with closing(_world(collection_backend, robots=[cabinet])) as world:
         robot = emb.attach(world, disable_gravity=True)
         pads = _contact(world, 'drawer_pad', robot, gripper, 'drawer', ('tray',))
         task = OpenArticulatedJointTask(world, robot, 'drawer', joint.name, 'handle',
                                        initial=Fixed(.18), target=Fixed(.45), success_hold=2,
                                        success_terminates=False)
-        controls = robot.nodes(frame='world', observe=('tcp',))
+        # Native IK can stall before reaching this side-on pregrasp. The
+        # portable solver uses the same canonical limits and live pose.
+        controls = robot.nodes(frame='world', observe=('tcp',), solver='portable')
         with make_env(world, [*controls, pads, task], direct_return=False, render_mode=None) as env:
             candidate = _Handle((.010, 0., 0.), (-1., 0., 0.), (0., 0., -1.), .018)
             table = _table(env, drawer, gripper, candidate)
@@ -124,6 +147,7 @@ def test_open_drawer_policy(collection_backend, monkeypatch, record_property):
                 open_joint(replace(joint, type='revolute'), (-1., 0., 0.), table, **kwargs)
             policy = RefPolicy.from_env(env, graph, *_servo(robot.entity))
             steps, obs, info, status = _rollout(env, policy, 900)
+            _record_rollout(record_property, info, status)
             record_property('drawer_steps', steps)
             record_property('drawer_open_fraction', host(obs['task']['open_fraction']).tolist())
             assert host(status['success']).all() and host(info['success']).all(), status
@@ -181,15 +205,19 @@ def test_bimanual_sweep_policy(collection_backend, monkeypatch, record_property)
             action_maps = {side: action_map for side, (_, action_map) in servos.items()}
             bs = _table(env, brush, gl, _Handle((.018, 0., .096), (0., 0., -1.), (0., 1., 0.), .056))
             ps = _table(env, pan, gr, _Handle((.236, 0., .036), (0., 0., -1.), (0., 1., 0.), .027))
+            # The MJWarp retry moved the paper into the pan; it still timed out in the brush graph.
+            stroke = {'press': -.012, 'sweep_speed': .10} if collection_backend == 'mjwarp' else {'press': -.024}
             policy = sweep(env, brush_grasps=bs, pan_grasps=ps, brush_gripper=gl, pan_gripper=gr,
                            obs_maps=obs_maps, action_maps=action_maps, brush=('props', 'brush'), pan=('props', 'pan'),
                            paper=[('props', 'paper')], paper_twists=[('props', 'paper_twist')],
                            brush_pad_force=('brush_pad', 'net_force'), pan_pad_force=('pan_pad', 'net_force'),
-                           table_z=0., press=-.024, start_back=.068, past_lip=.075, pan_tilt=.055,
+                           table_z=0., start_back=.068, past_lip=.075, pan_tilt=.055,
                            brush_grasp_options={'attempts': 1, 'pregrasp': .085, 'close_seconds': .6},
-                           pan_grasp_options={'attempts': 1, 'pregrasp': .09, 'timeout': 7.})
+                           pan_grasp_options={'attempts': 1, 'pregrasp': .09, 'timeout': 7.}, **stroke)
             steps, obs, info, status = _rollout(env, policy, 1050)
+            _record_rollout(record_property, info, status)
             record_property('sweep_steps', steps)
             record_property('sweep_paper_in_pan', host(info['task']['paper_in_pan']).tolist())
+            record_property('sweep_paper_at_rest', host(info['task']['paper_at_rest']).tolist())
             record_property('sweep_paper_xyz', host(obs['props']['paper'])[:, :3].tolist())
             assert host(status['success']).all() and host(info['success']).all(), status

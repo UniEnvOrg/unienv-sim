@@ -667,12 +667,16 @@ tries again up to `max_strokes`. Pass caller-supplied prop refs to
 `SweepTrashTask`; policy construction never loads props or accesses a
 simulator. These policies do not supply a multi-finger hand synergy.
 
-Run the contact-driven CPU acceptance in `tests/test_fixture_policies.py`.
-The drawer uses the staged E2 FR3 × Robotiq package
-(`UNIENV_SIM_E2_STAGED_LIBRARY`); the sweep uses two copies of the staged
-public FR3 and Franka Hand 0.1.0 parts (`UNIENV_SIM_ASSETS_LOCAL`) and original
-test-only primitives. The task's `info['success']` and policy
-completion are checked separately.
+Run the contact-driven B7 tests with
+`pytest tests/test_fixture_policies.py --collection-backend=<name>` from this
+package (MuJoCo by default). The drawer uses the staged E2 FR3 × Robotiq
+0.1.0 package (`UNIENV_SIM_E2_STAGED_LIBRARY`); the sweep uses two copies of
+the staged public FR3 and Franka Hand 0.1.0 parts (`UNIENV_SIM_ASSETS_LOCAL`)
+and original test-only primitives. A no-op must fail, and the task's
+`info['success']` and policy completion must both pass. `P4_drawer` and
+`P4_sweep` in the [collection matrix](../../docs/backends/data/collection-matrix.json)
+record the per-backend results and tuning on those pinned fixtures, not
+release verification for a newer robot package.
 
 
 For the FR3 acceptance fixture, set `UNIENV_SIM_LEGACY_GENESIS_ROBOTS` for
