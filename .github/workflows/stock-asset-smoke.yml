@@ -1,0 +1,40 @@
+name: Stock asset CPU smoke
+
+on:
+  pull_request:
+    paths:
+      - 'library/**'
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CUDA_VISIBLE_DEVICES: ''
+      MUJOCO_GL: disable
+      OPENBLAS_NUM_THREADS: '1'
+      PXR_WORK_THREAD_LIMIT: '2'
+      HF_HUB_DISABLE_IMPLICIT_TOKEN: '1'
+      UNIENV_SIM_ASSETS_POLICY: public-only
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install staging tools and CPU physics
+        run: >-
+          python -m pip install './packages/unienv-sim[usd]'
+          ./packages/unienv-sim-assets './packages/unienv-sim-mujoco[sim]'
+          ./packages/unienv-sim-mjx ./packages/unienv-sim-mjwarp
+          ./packages/unienv-sim-genesis ./packages/unienv-sim-isaaclab
+      - name: Stage and smoke-test changed packages
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: python scripts/stock_asset_smoke.py --base "$BASE"
