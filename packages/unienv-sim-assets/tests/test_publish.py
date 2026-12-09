@@ -801,17 +801,23 @@ def _disposition(envelope):
                                       "evidence": {"peak_rss_bytes": 23613886464}}]}}
 
 
-@pytest.mark.parametrize('backend,reason_kind,skip_still', [('mujoco', 'upstream', False),
-                                                          ('ovphysx', 'upstream', False),
-                                                          ('ovphysx', 'no_usable_usd', True)])
-def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_kind, skip_still):
+@pytest.mark.parametrize('backend,reason_kind', [('mujoco', 'upstream'),
+                                                ('mujoco', 'unsupported_physics'),
+                                                ('ovphysx', 'unsupported_physics')])
+def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_kind):
     p = project
     p.author()
     envelope, = p.stage()
     admin = _disposition(envelope)
     admin['backend'] = admin['give_up']['attempts'][0]['backend'] = backend
-    detail = 'USD exporter cannot represent the authored pinned SDF' if skip_still else 'Native constraint drift exceeds the probe bound'
-    admin['give_up']['reason'] = {'kind': reason_kind, 'detail': detail, 'reference': 'native-repro.md'}
+    detail = ('The backend cannot represent the spatial tendon cable' if reason_kind == 'unsupported_physics'
+              else 'Native constraint drift exceeds the probe bound')
+    reason = admin['give_up']['reason'] = {'kind': reason_kind, 'detail': detail, 'reference': 'native-repro.md'}
+    if reason_kind == 'unsupported_physics':
+        reason.update(feature='spatial tendon', elements=['cable'])
+        invalid = {**admin, 'give_up': {**admin['give_up'], 'reason': {**reason, 'elements': ['other_cable']}}}
+        with pytest.raises(ValueError, match='must name the feature and its source elements'):
+            p.verify(backends=parity.RELEASE_BACKENDS, disposition_rows=[invalid])
     admin['give_up']['attempts'][0].update(remedy='Load pinned source', variant='canonical source', result=detail)
     calls = []
 
@@ -827,14 +833,10 @@ def test_reduced_release_one_disposition(project, monkeypatch, backend, reason_k
     assert report['parity'][backend]['admissible'] and report['parity'][backend]['status'] == 'gave_up'
     assert report['parity'][backend]['give_up']['reason']['detail'] == detail
     assert not report.get('g7_cells')
-    if skip_still:
-        assert report['gates']['G7']['evidence']['ovrtx'] == {'status': 'gave_up', 'reason': admin['give_up']['reason']}
-        assert set(ovrtx.INPUTS).isdisjoint(report['inputs'])
-    else:
-        assert report['gates']['G7']['status'] == 'deferred'
-        with pytest.raises(ValueError, match='OVRTX still'):
-            p.publish(dry_run=True)
-        report, = p.verify(**options)
+    assert report['gates']['G7']['status'] == 'deferred'
+    with pytest.raises(ValueError, match='OVRTX still'):
+        p.publish(dry_run=True)
+    report, = p.verify(**options)
     assert report['gates']['G7']['status'] == 'passed'
     assert p.publish(dry_run=True)['g7_cells'][ID][backend] == {'mode': 'disposition'}
 

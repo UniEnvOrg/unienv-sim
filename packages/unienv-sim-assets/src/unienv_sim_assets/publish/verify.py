@@ -496,9 +496,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
 
                         gate("G7", loaded_gate)
                         if gates["G7"]["status"] == "passed":
-                            if render_disposition := ovrtx.disposition(rows):
-                                gates["G7"]["evidence"] = {"ovrtx": render_disposition}
-                            elif ovrtx_store is None:
+                            if ovrtx_store is None:
                                 gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}
                                 pending_ovrtx = True
                             else:
