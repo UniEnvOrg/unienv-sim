@@ -17,7 +17,7 @@ class GenesisIK:
         self.world = world
 
     def setup(self, ir, links, joints):
-        # The world exposes lowered tendon constraints to both solvers.
+        # Keep the open-tree guards, using the same lowered IR as portable IK.
         model = IKModel(ir, links, joints)
         self.joint_names = tuple(joints)
         _, self.bodies, offsets = link_paths(ir, links)

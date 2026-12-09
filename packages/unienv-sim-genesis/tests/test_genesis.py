@@ -9,6 +9,7 @@ from genesis_test_helpers import box_link as _link
 from unienv_sim import (
     Asset,
     CameraSpec,
+    HostConfig,
     Intrinsics,
     ObjectSlot,
     ObjectSpec,
@@ -389,8 +390,12 @@ def test_taxels_preserve_contact_on_rows_with_inactive_parked_assets(genesis_dev
         env.close()
 
 
-@pytest.mark.parametrize("solver", [None, "portable", "native"])
-def test_genesis_ik_refuses_actuated_slide_locked_by_tendon(genesis_device, solver):
+@pytest.mark.parametrize(("hosted", "solver"), [
+    (False, None), (False, "portable"), (False, "native"),
+    pytest.param(True, None, marks=pytest.mark.hosting),
+    pytest.param(True, "portable", marks=pytest.mark.hosting),
+])
+def test_genesis_ik_refuses_actuated_slide_locked_by_tendon(genesis_device, hosted, solver):
     from unienv_sim.conformance.scenes import initialize
     from unienv_sim.controllers import EEFPoseController
 
@@ -399,10 +404,12 @@ def test_genesis_ik_refuses_actuated_slide_locked_by_tendon(genesis_device, solv
                           (joint,), actuators=(Actuator("drive", "slide", "position", kp=150., kd=8.),),
                           tendons=(Tendon("lock", (("slide", 1.),), range=(.025, .025)),)))
     robot = RobotSpec("arm", asset, initial_joint_positions={"slide": .025})
-    world = make_world(SceneSpec(.02, robots=[robot]), physics="genesis", device=genesis_device)
+    world = make_world(SceneSpec(.02, robots=[robot]), physics="genesis",
+                       device="cpu" if hosted else genesis_device, physics_host=HostConfig() if hosted else None)
     node = EEFPoseController(world, "eef", "arm", "tip", **({} if solver is None else {"solver": solver}))
     try:
         initialize(world)
+        assert world.hosted_physics == hosted
         assert not world.asset_ir("arm").couplings  # The equality was authored as a tendon only.
         # Reject at bind time rather than accepting (for example) a .125 m
         # EEF target for an axis locked to .025 m.
