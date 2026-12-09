@@ -672,9 +672,11 @@ def _loop_transient(a, check, subject, expected, observed, controls, detail):
         a.compare(check, subject, expected.tolist(), observed.tolist(), atol=atol, rtol=rtol, detail=detail)
 
 
-def _step_response(a, world, entity, initial, configuration, effort, adapter):
+def _step_response(a, world, entity, initial, configuration, effort, adapter, asset):
     from ._closed_chain_probe import linked_joints, native_integration_control
+    from ._soft_equality_probe import reference
 
+    a.evidence['transient_oracle'] = {'mode': 'hard_tangent'}
     ir = a.ir
     closure_drives = linked_joints(ir) if ir.loop_closures else set()
     drives = list(enumerate(ir.actuators))
@@ -727,6 +729,31 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter):
                 if kind == 'position':
                     stiffness[col[d.joint]] += d.kp
 
+    oracle = reference(a, asset, world, adapter, entity, initial)
+    canonical_rest = None
+
+    def native_reference(kind=None, column=0, delta=0.):
+        targets = np.zeros(len(drives))
+        for k, entries in by_kind.items():
+            if entries:
+                targets[[i for i, _ in entries]] = baseline[k][0]
+        if kind is not None:
+            targets[by_kind[kind][column][0]] += delta
+        return oracle.step(q, targets)
+
+    def compare_soft(check, subject, hard, expected, actual, detail):
+        a.evidence.setdefault('hard_tangent_transient', {}).setdefault(check, {})[subject] = {
+            'expected': hard.tolist(), 'native': actual.tolist(),
+            'within_tolerance': bool(np.allclose(actual, hard, atol=resolution, rtol=a.tol.response_rtol))}
+        oracle.evidence.setdefault('responses', {}).setdefault(check, {})[subject] = {
+            'expected': expected.tolist(), 'native': actual.tolist()}
+        close = np.allclose(actual, expected, atol=resolution, rtol=a.tol.response_rtol)
+        resolved = np.any(abs(expected) > resolution) and np.any(abs(actual) > resolution)
+        status = 'failed' if not close else 'passed' if resolved else 'unavailable'
+        a.item(check, subject, status, expected=expected.tolist(), actual=actual.tolist(),
+               tolerance={'absolute': resolution, 'relative': a.tol.response_rtol},
+               detail=detail if resolved else f'{detail}; full response below resolution')
+
     def reset(kind=None, column=0, delta=0.):
         world.write_state({entity: {f.JOINT_POS: q, f.JOINT_VEL: np.zeros_like(q)}})
         for k, entries in by_kind.items():
@@ -739,7 +766,7 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter):
     def step(kind=None, column=0, delta=0.):
         reset(kind, column, delta)
         controls = (native_integration_control(adapter, entity, joints, world.world_timestep)
-                    if ir.loop_closures else {})
+                    if ir.loop_closures and oracle is None else {})
         elapsed = world.step()
         return _host_state(world, entity)[f.JOINT_VEL][0], elapsed, controls
 
@@ -759,14 +786,19 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter):
     load = np.asarray([j.stiffness * (j.springref - value) for j, value in zip(joints, q[0])])
     for _, drive in drives:
         load[col[drive.joint]] += drive.effort_bias
-    if ir.loop_closures:
+    if ir.loop_closures or oracle is not None:
         preload = projection.T @ load
         baseline_prediction = _impulse_response(effective, projection, dt * preload, friction, dt)
-    if ir.loop_closures and any(j.stiffness for j in joints):
+    if oracle is not None:
+        canonical_rest = native_reference()
+    if (ir.loop_closures or oracle is not None) and any(j.stiffness for j in joints):
         # Gravity and initial velocity are zero. With position targets set to
         # q and velocity/effort targets zero, only authored biases and passive
         # preload drive the resting model. Don't subtract this check away.
-        if not np.allclose(baseline_prediction, rest, atol=resolution, rtol=a.tol.response_rtol):
+        if oracle is not None:
+            compare_soft('passive_spring_preload', entity, baseline_prediction, canonical_rest, rest,
+                         'all DOFs; absolute zero-command baseline against pinned native MJCF')
+        elif not np.allclose(baseline_prediction, rest, atol=resolution, rtol=a.tol.response_rtol):
             _loop_transient(a, 'passive_spring_preload', entity, baseline_prediction, rest, rest_control,
                             'all DOFs; zero-command baseline with authored springs and actuator biases')
         elif not np.any(abs(baseline_prediction) > resolution) or not np.any(abs(rest) > resolution):
@@ -774,7 +806,8 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter):
                    tolerance={'resolution': resolution}, detail='projected spring preload is below the probe resolution')
         else:
             a.item('passive_spring_preload', entity, 'passed')
-        sustained(entity)
+        if ir.loop_closures:
+            sustained(entity)
 
     def response(index, torque):
         return _impulse_response(effective, projection, (preload + projection[index] * torque) * dt,
@@ -843,6 +876,11 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter):
             after = effort() if before is not None else None
             if d.joint in closure_drives:
                 sustained(d.name, (kind, column, delta, i, gain))
+            if oracle is not None:
+                compare_soft('actuator_response', d.name, dv,
+                             native_reference(kind, column, delta) - canonical_rest, observed_delta,
+                             f'{kind}, one {dt:g} s step, command step {delta:g}; pinned native MJCF, all DOFs')
+                continue
             if ir.loop_closures and not np.allclose(dv, observed_delta, atol=resolution, rtol=a.tol.response_rtol):
                 # Faults in passive coordinates (including a missing loop)
                 # cannot be hidden by a coincidentally correct driven speed.
@@ -916,7 +954,7 @@ def _actuator_probe(a, asset, world, initial, *, host, seed):
     def effort():
         return adapter._loaded_parity(entity, 'effort') if host is not None else native_effort(adapter, entity)
 
-    _step_response(a, world, entity, initial, configuration, effort, adapter)
+    _step_response(a, world, entity, initial, configuration, effort, adapter, asset)
 
 
 def _pin_identity(world):
