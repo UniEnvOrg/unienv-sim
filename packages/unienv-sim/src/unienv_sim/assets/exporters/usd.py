@@ -16,7 +16,7 @@ from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 class USDExporter:
     target = "usd"
-    version = "11"  # preserve USD friction and report loss of equality solver tuning
+    version = "12"  # visual meshes without authored normals keep hard edges (crease-limited normals)
 
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -317,6 +317,28 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             out.loss("joint_damping", j.name, "no independent passive damping on this joint")
 
 
+def crease_normals(vertices, faces, cos_limit=.8):
+    """Face-corner normals: each corner averages (area-weighted) only the faces at its vertex whose normal is
+    within the crease angle of its own face, so hard edges stay sharp and curved surfaces stay smooth."""
+    vertices, faces = np.asarray(vertices, dtype=float), np.asarray(faces, dtype=np.int64)
+    weighted = np.cross(vertices[faces[:, 1]] - vertices[faces[:, 0]], vertices[faces[:, 2]] - vertices[faces[:, 0]])
+    unit = weighted / np.maximum(np.linalg.norm(weighted, axis=1, keepdims=True), 1e-30)
+    corner_vertex, corner_face = faces.ravel(), np.repeat(np.arange(len(faces)), 3)
+    order = np.argsort(corner_vertex, kind="stable")
+    degree = np.bincount(corner_vertex, minlength=len(vertices))
+    start = np.cumsum(degree) - degree
+    d = degree[corner_vertex[order]]                      # pairs per sorted corner
+    rows = np.repeat(order, d)                            # corner receiving a contribution
+    offsets = np.arange(d.sum()) - np.repeat(np.cumsum(d) - d, d)
+    cols = order[np.repeat(start[corner_vertex[order]], d) + offsets]   # corner sharing its vertex
+    keep = np.einsum("ij,ij->i", unit[corner_face[rows]], unit[corner_face[cols]]) > cos_limit
+    normals = np.zeros((len(corner_vertex), 3))
+    np.add.at(normals, rows[keep], weighted[corner_face[cols[keep]]])
+    length = np.linalg.norm(normals, axis=1, keepdims=True)
+    normals = np.where(length > 0, normals / np.maximum(length, 1e-30), unit[corner_face])
+    return normals.astype(np.float32)
+
+
 def mesh_prim(stage, path, data, *, textured=False):
     from pxr import Sdf, UsdGeom, Vt
 
@@ -330,8 +352,15 @@ def mesh_prim(stage, path, data, *, textured=False):
         if material(data) is not None:
             uv = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "vertex")
             uv.Set(Vt.Vec2fArray.FromNumpy(np.asarray(uv_for(data), dtype=np.float32)))
-        mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(data.vertex_normals, dtype=np.float32)))
-        mesh.SetNormalsInterpolation("vertex")
+        authored = data._cache.cache.get("vertex_normals")
+        if authored is not None:
+            mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(authored, dtype=np.float32)))
+            mesh.SetNormalsInterpolation("vertex")
+        else:
+            # Primitives and meshes without normals (STL): averaging every face at a shared vertex would
+            # round a box into a blob, so only nearby faces smooth a corner, as MuJoCo does.
+            mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(crease_normals(data.vertices, data.faces)))
+            mesh.SetNormalsInterpolation("faceVarying")
         if data.visual.kind == "vertex":
             rgba = data.visual.vertex_colors.astype(np.float32) / 255
             mesh.CreateDisplayColorPrimvar("vertex").Set(Vt.Vec3fArray.FromNumpy(rgba[:, :3].copy()))

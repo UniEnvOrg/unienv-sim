@@ -310,6 +310,8 @@ def _weld_colliders(stage, root, links, prims):
         source.RemoveAPI(UsdPhysics.CollisionAPI)
         UsdGeom.Imageable(source).MakeInvisible()
         UsdGeom.Imageable(target).CreateVisibilityAttr().Set(UsdGeom.Tokens.inherited)
+        # Collision geometry, not render geometry: renderers that draw the stage itself (OVRTX) skip guides.
+        UsdGeom.Imageable(target).CreatePurposeAttr().Set(UsdGeom.Tokens.guide)
     for prim in prims:
         if prim.IsA(UsdPhysics.Joint):
             prim.SetActive(False)
