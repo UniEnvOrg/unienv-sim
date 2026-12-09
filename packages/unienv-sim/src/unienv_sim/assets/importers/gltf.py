@@ -15,7 +15,7 @@ from . import _gltf_physics as physics
 
 class GLTFImporter:
     formats = ("gltf", "glb")
-    version = "3"
+    version = "4"
 
     def load(self, path: Path):
         f = Findings(path)
@@ -59,8 +59,11 @@ def _scene_metadata(path):
                 data = loads(stream.read(size))
             else:
                 data = json_load(stream)
-        if (physics.authored(data, data.get("nodes", ())) or len(data.get("nodes", ())) < 512 or len(data.get("materials", ())) < 2
+        if (len(data.get("nodes", ())) < 512 or len(data.get("materials", ())) < 2
                 or any(not isinstance(data.get(k, []), list) for k in ("meshes", "scenes", "nodes", "images", "buffers"))):
+            raise _MetadataFallback
+        used = physics.extensions(data, data["nodes"])
+        if physics.authored(used, data["nodes"]) or physics.unsupported(used):
             raise _MetadataFallback
         # The fast path only applies when the selected scene actually has
         # multiple materials. Then _read cannot lower it to one PBR override.
@@ -84,10 +87,10 @@ def _scene_metadata(path):
         def record(values, keys):
             return SimpleNamespace(**{key: values.get(key) for key in keys})
 
-        meta = record(data, ("scene", "animations", "extensionsRequired"))
+        meta = record(data, ("scene", "animations", "extensionsUsed", "extensionsRequired", "extensions"))
         meta.asset = record(data["asset"], ("version",))
         meta.scenes = [record(x, ("name", "nodes")) for x in scenes]
-        meta.nodes = [record(x, ("name", "mesh", "children", "skin", "weights")) for x in nodes]
+        meta.nodes = [record(x, ("name", "mesh", "children", "skin", "weights", "extensions", "extras")) for x in nodes]
         meta.meshes = []
         for mesh in meshes:
             row = record(mesh, ("name", "weights"))
@@ -158,6 +161,10 @@ def _read(f, gltf, version):
     if not primitives:
         f.add("error", "GLTF_NO_TRIANGLES", "selected scene has no triangle geometry", Location("glTF/scenes"),
               "Provide a scene with triangle mesh primitives.")
+    used = physics.extensions(gltf, gltf.nodes)
+    if unknown := physics.unsupported(used):
+        f.add("error", "GLTF_PHYSICS_UNSUPPORTED", f"unsupported glTF extensions: {', '.join(sorted(unknown))}", scene_loc,
+              "Remove unsupported extensions or supply a portable physics description in USD, MJCF or URDF.")
     required = [ext for ext in gltf.extensionsRequired or () if ext != physics.EXT]
     if required:
         f.loss("UNSUPPORTED_ELEMENT", "gltf_extensions", f"required extensions remain in the source: {', '.join(required)}",
@@ -176,7 +183,7 @@ def _read(f, gltf, version):
     # Keep source material bindings when there are several materials or embedded maps.
     shape = Mesh(f.path.name)
     name = scene.name or f.path.stem
-    if physics.authored(gltf, (gltf.nodes[i] for i in active)):
+    if physics.authored(used, (gltf.nodes[i] for i in active)):
         try:
             inertial, collisions = physics.read(f, gltf, scene)
         except ValueError as exc:

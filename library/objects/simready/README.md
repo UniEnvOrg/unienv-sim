@@ -25,8 +25,9 @@ inertia tensor is integrated from the hulls at the authored mass. Collision
 materials use the portable friction/restitution representation. Multi-body or
 articulated files, kinematic bodies, standalone shape libraries and unequal
 static/dynamic friction are refused rather than loaded with visual-only
-physics. Ordinary glTF without physics data still uses the visual-mesh
-fallback.
+physics. Unknown extensions (including legacy `OMI_collider`) are refused
+unless they are on the known non-physics list. Ordinary glTF without physics
+data and with only supported extensions still uses the visual-mesh fallback.
 
 | File stem | GLB hulls | G13 USD | G13 GLB | Authoring note |
 |---|---:|---|---|---|

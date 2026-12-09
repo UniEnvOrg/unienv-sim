@@ -467,3 +467,27 @@ def test_glb_refuses_unrepresentable_or_corrupt_physics(physics_glb, case, detai
     with pytest.raises(AssetError) as error:
         load()
     assert any(d.code == "GLTF_PHYSICS_UNSUPPORTED" and detail in d.message for d in error.value.diagnostics)
+
+
+@pytest.mark.parametrize("where", ["used", "required", "node", "legacy_only"])
+def test_glb_refuses_unsupported_extension_even_without_khr_physics(physics_glb, where):
+    doc, _, load = physics_glb
+    if where == "legacy_only":
+        del doc["extensions"], doc["extensionsUsed"], doc["extensionsRequired"]
+        for node in doc["nodes"]:
+            node.pop("extensions", None)
+            node.pop("extras", None)
+        doc["extensionsUsed"] = ["OMI_collider"]
+    elif where in {"used", "required"}:
+        doc["extensionsUsed" if where == "used" else "extensionsRequired"].append("OMI_collider")
+    else:
+        doc["nodes"][1]["extensions"]["OMI_collider"] = {"collider": 0}
+    with pytest.raises(AssetError) as error:
+        load()
+    assert any(d.code == "GLTF_PHYSICS_UNSUPPORTED" and "OMI_collider" in d.message for d in error.value.diagnostics)
+
+
+def test_glb_allows_known_visual_extensions_with_physics(physics_glb):
+    doc, _, load = physics_glb
+    doc["extensionsUsed"] += ["KHR_materials_clearcoat", "KHR_texture_transform", "EXT_meshopt_compression"]
+    assert load().ir.links[0].inertial.mass == 2

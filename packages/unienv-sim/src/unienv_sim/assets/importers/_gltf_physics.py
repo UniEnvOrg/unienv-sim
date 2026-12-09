@@ -11,7 +11,15 @@ from ..ir import CollisionGeom, ContactParams, Inertial, TriangleMesh
 from .primitives import Location, rotation, tensor_components, vec
 
 EXT = "KHR_physics_rigid_bodies"
-_UNSUPPORTED = {"OMI_physics_body", "OMI_physics_shape", "KHR_physics_collision_shapes"}
+# Known non-physics extensions may still incur separate visual losses. An
+# unknown extension cannot be assumed to leave rigid geometry or dynamics alone.
+_VISUAL = frozenset({"KHR_draco_mesh_compression", "EXT_meshopt_compression", "EXT_mesh_gpu_instancing",
+    "KHR_mesh_quantization", "KHR_texture_transform", "KHR_texture_basisu", "EXT_texture_webp", "MSFT_texture_dds",
+    "KHR_lights_punctual", "KHR_animation_pointer", "MSFT_lod", "KHR_materials_anisotropy", "KHR_materials_clearcoat",
+    "KHR_materials_diffuse_transmission", "KHR_materials_dispersion", "KHR_materials_emissive_strength",
+    "KHR_materials_ior", "KHR_materials_iridescence", "KHR_materials_pbrSpecularGlossiness", "KHR_materials_sheen",
+    "KHR_materials_specular", "KHR_materials_transmission", "KHR_materials_unlit", "KHR_materials_variants",
+    "KHR_materials_volume", "KHR_materials_volume_scatter"})
 _EXTRAS = {"mass", "density", "collisionHulls", "joints"}
 
 
@@ -28,11 +36,19 @@ def _extras(node):
     return extras if isinstance(extras, dict) else {}
 
 
-def authored(document, nodes):
-    extensions = set(_extensions(document)) | set(_get(document, "extensionsUsed") or ()) | set(_get(document, "extensionsRequired") or ())
-    return bool(({EXT} | _UNSUPPORTED) & extensions) or any(
-        ({EXT} | _UNSUPPORTED) & _extensions(node) or _EXTRAS & _extras(node).keys()
-        for node in nodes)
+def extensions(document, nodes):
+    found = set(_extensions(document)) | set(_get(document, "extensionsUsed") or ()) | set(_get(document, "extensionsRequired") or ())
+    for node in nodes:
+        found.update(_extensions(node))
+    return found
+
+
+def unsupported(found):
+    return found - _VISUAL - {EXT}
+
+
+def authored(found, nodes):
+    return EXT in found or any(_EXTRAS & _extras(node).keys() for node in nodes)
 
 
 def _fields(value, allowed, label):
@@ -159,9 +175,6 @@ def read(f, gltf, scene):
     from ..validate import _tensor_problem
 
     worlds, parents = _worlds(gltf, scene)
-    used = set(gltf.extensionsUsed or ()) | set(gltf.extensionsRequired or ()) | set(_extensions(gltf))
-    if _UNSUPPORTED & (used | set().union(*(_extensions(gltf.nodes[i]) for i in worlds))):
-        raise ValueError("Standalone collision shape libraries or OMI physics are not supported")
     root = _fields((gltf.extensions or {}).get(EXT, {}), {"physicsMaterials", "physicsJoints"}, EXT)
     materials = root.get("physicsMaterials", [])
     if not isinstance(materials, list):
