@@ -195,8 +195,8 @@ def _pin_source_root(mj, spec, root):
         raise ProbeUnavailable('reference pin does not match the unique source root free joint')
 
     source = spec.compile()
-    if source.nflex:
-        raise ProbeUnavailable('reference pin requires a rigid source without flexes')
+    if source.nflex or source.nplugin:
+        raise ProbeUnavailable('reference pin requires a rigid source without flexes or native plugins')
     excludes = {frozenset((e.bodyname1, e.bodyname2)) for e in spec.excludes}
     if not source.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
         # Preserve the source's implicit exclusions before the free root's
@@ -228,15 +228,15 @@ def _pin_source_root(mj, spec, root):
 
 def _loaded_root_pin(mj, part, host, model, equalities):
     """Observe the rebuilt model, not just the requested fixed-base flag."""
-    if not part.fixed or model.nflex:
-        return None  # The independently pinned system is strictly rigid.
+    if not part.fixed or host.nflex or model.nflex or host.nplugin or getattr(model, 'nplugin', 0):
+        return None  # Native plugins can affect the solver without a checked endpoint.
     root = part.body_id(host, part.ir.root)
     wrapper = part.root
     if root == wrapper or wrapper <= 0 or root <= 0:
         return None  # The explicitly supported pin is the isolated MJCF entity.
 
-    def get(field):
-        raw = getattr(model, field)
+    def get(field, compiled=model):
+        raw = getattr(compiled, field)
         return raw.numpy() if hasattr(raw, 'numpy') else np.asarray(raw)
 
     def pose(i):
@@ -262,13 +262,17 @@ def _loaded_root_pin(mj, part, host, model, equalities):
         if parent[body_id] not in subtree or mocap[body_id] >= 0:
             return None
         subtree.add(body_id)
-    for field in ('geom_bodyid', 'jnt_bodyid', 'site_bodyid', 'cam_bodyid'):
-        if not set(get(field)).issubset(subtree):
-            return None
-    # Skins are visual-only and not uploaded to every solver. Their compiled
-    # ownership, and any visual-only light bindings, reside in the host model.
-    if not (set(host.skin_bonebodyid) | set(host.light_bodyid)).issubset(subtree):
-        return None
+    # A body ID may be a parent, owner, or target. Derive the list from
+    # compiled model fields so newly introduced body references are checked
+    # too. The two scaffold parent edges were accounted for above; no
+    # outside reference is allowed from an actual solver element. Also
+    # inspect host-only arrays (e.g. skins that aren't in the GPU model).
+    for compiled in ((host,) if model is host else (host, model)):
+        for field in dir(compiled):
+            if field.endswith('bodyid'):
+                ids = get(field, compiled)
+                if not set(ids.flat).issubset(subtree | {-1}):
+                    return None
     for signature in get('exclude_signature'):
         a, b = (int(signature) >> 16) & 0xffff, int(signature) & 0xffff
         if a not in subtree or b not in subtree:

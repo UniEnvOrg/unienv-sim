@@ -706,6 +706,11 @@ def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monk
     # A static branch leaves nq/nv and the source root's immediate placement
     # unchanged. Inject it only in the adapter's pinned scene, not the MJCF.
     compile_scene = MujocoWorld.compile
+    plugin = '<extension><plugin plugin="mujoco.sdf.torus"><instance name="native_plugin"/></plugin></extension>'
+    with pytest.raises(ProbeUnavailable, match='native plugins'):
+        spec = mj.MjSpec.from_string(path.read_text().replace('<worldbody>', plugin + '<worldbody>'))
+        assert spec.compile().nplugin == 1
+        _pin_source_root(mj, spec, 'base')
 
     def extra_scaffold(self, location):
         part = self._parts['asset']
@@ -713,7 +718,17 @@ def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monk
             body = self._spec.worldbody
             if location == 'wrapper':
                 body = self._spec.body(part.wrapper)
-            if location == 'flex':
+            if location == 'plugin':
+                xml = self._spec.to_xml().replace('<worldbody>', plugin + '<worldbody>')
+                self._spec = mj.MjSpec.from_string(xml)
+                assert self._spec.compile().nplugin == 1
+            elif location == 'camera_target':
+                root = self._spec.body(part.prefix + 'base')
+                root.add_camera(name='outside_target', mode=mj.mjtCamLight.mjCAMLIGHT_TARGETBODY,
+                                targetbody=part.wrapper, pos=(0., 0., .3))
+                self._spec.add_sensor(name='camera_quat', type=mj.mjtSensor.mjSENS_FRAMEQUAT,
+                                      objtype=mj.mjtObj.mjOBJ_CAMERA, objname='outside_target')
+            elif location == 'flex':
                 self._spec.add_flex(name='foreign_flex', dim=2, vertbody=[part.wrapper] * 3,
                                     vert=[1., 0., 0., 1., .1, 0., 1., 0., .1], elem=[0, 1, 2],
                                     radius=.001, contype=1, conaffinity=1)
@@ -726,7 +741,7 @@ def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monk
                 body.add_geom(name='foreign_geom', size=(.02, 0., 0.))
         return compile_scene(self)
 
-    for location in ('wrapper', 'world', 'world_geom', 'flex', 'world_exclude', 'wrapper_exclude'):
+    for location in ('wrapper', 'world', 'world_geom', 'flex', 'world_exclude', 'wrapper_exclude', 'plugin', 'camera_target'):
         with monkeypatch.context() as patch:
             patch.setattr(MujocoWorld, 'compile', lambda w: extra_scaffold(w, location))
             wrong = run_loaded(asset, 'mujoco', samples=1, device='cpu')
