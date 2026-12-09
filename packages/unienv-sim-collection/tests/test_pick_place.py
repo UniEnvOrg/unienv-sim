@@ -147,14 +147,11 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                               mask=[False, True])
             policy.reset(None, env.node.get_observation(), mask=[False, True])
             opened = xp.full((2, 1), gripper.open, dtype=xp.float32, device=env.device)
-            # In the Hand fixture seed 0's second candidate remains transferable
-            # after a physical miss. Public Robotiq exercises recovery on seed 1.
-            miss_row = 0 if variant == 'franka_hand' else 1
-            miss_mask = xp.asarray([miss_row == 0, miss_row == 1], dtype=xp.bool, device=env.device)
             lift = next(i for i, p in enumerate(graph.phases) if p.name == 'lift')
             record = []
-            for force_miss in (False, True):
-                if force_miss:
+            for miss_row in (None, 0, 1):
+                if miss_row is not None:
+                    miss_mask = xp.asarray([miss_row == 0, miss_row == 1], dtype=xp.bool, device=env.device)
                     env.reset()
                     world.write_state({'cube': {f.ROOT_POSE: np.array([(*p, 1., 0., 0., 0.) for p in START], np.float32)}})
                     policy.reset(None, env.node.get_observation())
@@ -164,7 +161,7 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                     # Scope sync-debug to the reusable policy, not upstream simulators or evidence reads.
                     with _assert_async_cuda(policy.state['tcp'], lambda *_: None):
                         action = policy.get_action()
-                    if force_miss:
+                    if miss_row is not None:
                         # Hold the chosen row open until its first attempt fails.
                         first = (policy.state['retry'] == 0) & miss_mask
                         action['robot_gripper'] = xp.where(first[:, None], opened, action['robot_gripper'])
@@ -179,13 +176,12 @@ def test_pick_place(collection_backend, variant, request, tmp_path, monkeypatch,
                 record.append({'steps': step + 1, 'grasped': was_grasped.tolist(), 'placed': success.tolist(),
                                'graph_completed': xp.to_numpy(status['success']).tolist(),
                                'retry': xp.to_numpy(status['retry']).tolist(),
-                               'final_xyz': xp.to_numpy(obs['priv']['object'])[:, :3].tolist()})
+                               'final_xyz': xp.to_numpy(obs['priv']['object'])[:, :3].tolist(), 'miss_seed': miss_row})
             record_property('rollouts', record)
             if str(xp.device(policy.state['tcp'])).startswith('cuda:') and type(policy.state['tcp']).__module__ == 'torch':
                 record_property('torch_cuda_sync_debug', 'pass')
             print(json.dumps(record), flush=True)
             assert all(record[0]['grasped']) and all(record[0]['placed']), record
             assert all(record[0]['graph_completed']), record
-            recovery = record[1]
-            assert recovery['retry'][miss_row] >= 1, record
-            assert recovery['grasped'][miss_row] and recovery['placed'][miss_row], record
+            assert all(r['retry'][row] >= 1 and r['grasped'][row] and r['placed'][row]
+                       for row, r in enumerate(record[1:])), record
