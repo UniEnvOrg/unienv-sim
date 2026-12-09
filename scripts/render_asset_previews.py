@@ -115,6 +115,14 @@ RENDERERS = {
     # No simulator: the package's own image (an HDRI as a tonemapped panorama, a texture as its swatch).
     "media.preview": Renderer("Package image", None, "none", 1),
 }
+#: A route's epoch for one kind, where a change redrew only that kind's cards: (route, kind) -> render_epoch.
+KIND_EPOCHS = {("g13.frame", "eef"): 2}   # end effectors: the mount point and declared approach/open, no axis triad
+
+
+def render_epoch(route: str, kind: str | None = None) -> int:
+    return KIND_EPOCHS.get((route, kind), RENDERERS[route].render_epoch)
+
+
 #: The viewer's tabs, in order.
 VIEWER = {name: renderer for name, renderer in RENDERERS.items() if renderer.tab}
 FRAME = "g13.frame"
@@ -288,9 +296,9 @@ def store_root(store=None) -> Path | None:
     return Path(value).expanduser() if value else None
 
 
-def render_dir(root: Path, renderer: str) -> Path:
+def render_dir(root: Path, renderer: str, kind: str | None = None) -> Path:
     """Below ``<store>/<content hash>`` or a published version's ``renders/``."""
-    return root / renderer / f"epoch-{RENDERERS[renderer].render_epoch}" / f"env-{HDRI['sha256'][:12]}"
+    return root / renderer / f"epoch-{render_epoch(renderer, kind)}" / f"env-{HDRI['sha256'][:12]}"
 
 
 def hdri_path(value=None) -> Path:
@@ -725,7 +733,7 @@ def plan(renderer: str, store: Path, *, still_only=False):
         if not still_only and renderer not in (FRAME, PREVIEW):
             asset, embodiment = _load(package)
             animated = len(motion(asset.ir, package, embodiment)) > 1
-        files = outputs(render_dir(store / content_hash(package.ref), renderer), animated)
+        files = outputs(render_dir(store / content_hash(package.ref), renderer, package.metadata.get("kind")), animated)
         rows.append((package.ref, sorted(k for k, v in files.items() if not _committed(v))))
     return rows
 
@@ -734,7 +742,7 @@ SHEET_CELL = (480, 360)   # 2 x 2 cells: front, side, top views and a legend; 96
 SHEET_VIEWS = (("Front (+X)", (1, 0, 0), (0, 1, 0), (0, 0, 1)), ("Side (+Y)", (0, 1, 0), (-1, 0, 0), (0, 0, 1)),
                ("Top (+Z)", (0, 0, 1), (1, 0, 0), (0, 1, 0)))
 SHEET_COLORS = {"x": (255, 87, 87), "y": (87, 255, 101), "z": (100, 175, 255), "up": (255, 216, 77),
-                "front": (255, 159, 67), "approach": (224, 86, 253), "open": (34, 211, 238), "landmark": (255, 255, 255),
+                "front": (255, 159, 67), "approach": (224, 86, 253), "open": (34, 211, 238), "mount": (255, 255, 255), "landmark": (255, 255, 255),
                 "pad": (248, 165, 194), "text": (230, 233, 238), "muted": (150, 158, 170), "grid": (188, 197, 211, 60)}
 SIGNED = {f"{sign}{name}": tuple(float(sign == "+") * 2 - 1 if i == k else 0. for i in range(3))
           for k, name in enumerate("xyz") for sign in "+-"}
@@ -752,7 +760,7 @@ def _frame_marks(asset, package):
     kind = meta.get("kind", "")
     findings = g13.inspect(asset, kind, declaration or None, package_id=meta["id"], infer_hand_links=True)
     checks, inferred = findings.get("checks", {}), findings.get("inferred", {})
-    marks, points, landmarks = [], [np.zeros(3)], []
+    marks, points, landmarks, undeclared = [], [np.zeros(3)], [], []
 
     def arrow(origin, direction, key, label, scale=.3):
         marks.append({"type": "arrow", "origin": list(map(float, origin)), "dir": list(map(float, direction)),
@@ -762,43 +770,20 @@ def _frame_marks(asset, package):
         marks.append({"type": "point", "at": list(map(float, position)), "color": key, "label": label})
         points.append(np.asarray(position, float))
 
-    if kind == "eef":
+    if kind == "eef":  # where it mounts and how it grasps: the mount point and the declared approach/open only
         mount = None
         if findings.get("checks", {}).get("transforms", {}).get("status") == "passed":
-            ir = asset.ir
-            poses = g13._home(ir)
-            frames = g13._frames(ir, asset, poses)
-            _, clouds = g13._new_clouds(ir, poses)
-            mount = frames.get("mount")
+            mount = g13._frames(asset.ir, asset, g13._home(asset.ir)).get("mount")
         if mount is not None:
             rotation, origin = mount[:3, :3], mount[:3, 3]
-            points.append(origin)
-            marks.append({"type": "label", "at": list(map(float, origin)), "label": "mount"})
-            for k, name in enumerate("xyz"):
-                arrow(origin, rotation[:, k], name, name, scale=.1)
+            point(origin, "mount", "mount")
             for key in ("approach", "open"):
                 if declaration.get(key) in SIGNED:
                     arrow(origin, rotation @ np.array(SIGNED[declaration[key]]), key, f"{key} {declaration[key]}")
-                elif key in inferred:
-                    arrow(origin, rotation @ np.array(inferred[key]["vector"]), key, f"{key} ≈{inferred[key]['nearest_axis']}")
-            evidence = checks.get("open", {})
-            for role in ("palm", "thumb"):
-                name = evidence.get(role)
-                if not name:
-                    continue
-                if role == "palm" and name in clouds and name in poses:
-                    local = (clouds[name] - origin) @ rotation
-                    position = rotation @ ((local.min(0) + local.max(0)) / 2) + origin
-                elif name in frames:
-                    position = frames[name][:3, 3]
-                elif name in poses:
-                    position = np.asarray(poses[name].position)
                 else:
-                    continue
-                point(position, "landmark", role)
-                landmarks.append(f"{role}={name}" + (" (inferred)" if evidence.get("inferred") else ""))
-            for local in (checks.get("approach", {}).get("pads_in_mount_m") or {}).values():
-                point(rotation @ np.asarray(local) + origin, "pad", "")
+                    undeclared.append(key)
+        else:
+            undeclared.append("mount frame")
     else:
         for key in ("up", "front"):
             if declaration.get(key) in SIGNED:
@@ -819,7 +804,8 @@ def _frame_marks(asset, package):
     legend = {"title": f"{meta['id']} @ {meta['version']}", "kind": kind,
               "declared": ", ".join(f"{k}={v}" for k, v in shown.items()) if shown else "no [frame] declared yet",
               "measured": ", ".join(f"{k}≈{v['nearest_axis']}" for k, v in inferred.items()) or "insufficient evidence",
-              "checks": statuses, "outcome": findings.get("outcome", ""), "landmarks": ", ".join(landmarks)}
+              "checks": statuses, "outcome": findings.get("outcome", ""), "landmarks": ", ".join(landmarks),
+              "undeclared": ", ".join(undeclared)}
     return findings, marks, [*bounds, *[list(map(float, p)) for p in points]], legend
 
 
@@ -977,17 +963,21 @@ def _draw_sheet(model_path, home, marks, bounds, legend, target):
     line(f"Measured: {legend['measured']}", SHEET_COLORS["text"])
     if legend["landmarks"]:
         line(f"Landmarks: {legend['landmarks']}", SHEET_COLORS["text"])
+    if legend.get("undeclared"):
+        line(f"Not declared, not drawn: {legend['undeclared']}", SHEET_COLORS["text"])
     if legend["checks"]:
         line("G13 checks: " + ", ".join(legend["checks"]), SHEET_COLORS["muted"])
     y += 8
-    for key, text in (("up", "up"), ("front", "front"), ("approach", "approach"), ("open", "open"),
+    for key, text in (("up", "up"), ("front", "front"), ("mount", "mount point"), ("approach", "approach"), ("open", "open"),
                       ("landmark", "palm / thumb"), ("pad", "pads")):
         if any(m.get("color") == key for m in marks):
             draw.rectangle((x, y + 3, x + 18, y + 9), fill=SHEET_COLORS[key])
             draw.text((x + 26, y), text, fill=SHEET_COLORS["text"], font=small)
             y += 18
     y = max(y, 2 * height - 62)
-    line("Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
+    line("Home pose. The mount point with the declared approach and opening directions (in the mount frame). "
+         "⊙ toward the viewer, ⊗ away." if legend["kind"] == "eef" else
+         "Home pose. Axes: x red, y green, z blue (root frame; the mount frame for an end effector). "
          "≈ marks a measured axis where none is declared. ⊙ toward the viewer, ⊗ away.", SHEET_COLORS["muted"], font(11), 15)
     sheet.save(target)
 
@@ -1001,7 +991,8 @@ def render_frame(ref: str, store: Path) -> dict:
     if not _applies(package, FRAME):
         return {"ref": ref, "renderer": FRAME, "not_applicable": package.metadata.get("kind")}
     digest = content_hash(ref)
-    files = outputs(render_dir(store / digest, FRAME), animated=False)
+    kind = package.metadata.get("kind")
+    files = outputs(render_dir(store / digest, FRAME, kind), animated=False)
     if _committed(files["still"]):
         return {"ref": ref, "renderer": FRAME, "skipped": ["still"]}
     from unienv_sim_assets.publish import frame as g13
@@ -1017,7 +1008,7 @@ def render_frame(ref: str, store: Path) -> dict:
         _refuse_blank([np.asarray(sheet)], {"still"}, FRAME, f"MuJoCo {os.environ.get('MUJOCO_GL', 'default')}")
         sheet.save(scratch / "still.webp", quality=92, method=6)
         note = "" if (package.metadata.get("frame") or {}) else "no [frame] declared yet: measured axes only"
-        record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": RENDERERS[FRAME].render_epoch,
+        record = {"ref": ref, "content_hash": digest, "renderer": FRAME, "render_epoch": render_epoch(FRAME, kind),
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
@@ -1418,7 +1409,7 @@ def _card(package, sidecar, packages, store, files, stages=None):
     media = {}
     for key, route in _card_routes(meta.get("kind")).items():
         renderer = RENDERERS[route]
-        found = [(outputs(render_dir(root, route), animated=True), ready) for root, ready in roots]
+        found = [(outputs(render_dir(root, route, meta.get("kind")), animated=True), ready) for root, ready in roots]
         hit, ready = next(((f, ready) for f, ready in found if ready(f["still"])), (None, None))
         if hit is None:
             continue
@@ -1527,19 +1518,19 @@ def _readme(api, repo, head, cards) -> str:
     return README_HEAD + "\n".join(rows[key] for key in sorted(rows)) + "\n"
 
 
-def _identity(render_key, route) -> dict:
+def _identity(render_key, route, kind=None) -> dict:
     """What makes two renders of one class interchangeable: the exact package digest (and, for an
     assembled package, its parts' digests), the renderer epoch, the showcase motion and the studio HDRI."""
-    return {"render_key": render_key, "renderer": route, "render_epoch": RENDERERS[route].render_epoch,
+    return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(route, kind),
             "motion_version": MOTION_VERSION, "env": HDRI["sha256"][:12]}
 
 
-def _record(entry, route) -> dict:
-    return {**_identity(entry["render_key"], route), "motion": entry["motion"] is not None, "note": entry["note"]}
+def _record(entry, route, kind=None) -> dict:
+    return {**_identity(entry["render_key"], route, kind), "motion": entry["motion"] is not None, "note": entry["note"]}
 
 
-def _record_bytes(entry, route) -> bytes:
-    return (json.dumps(_record(entry, route), indent=1, sort_keys=True) + "\n").encode()
+def _record_bytes(entry, route, kind=None) -> bytes:
+    return (json.dumps(_record(entry, route, kind), indent=1, sort_keys=True) + "\n").encode()
 
 
 #: One-time corrections to published render folders, each approved individually; not a rule. Each entry names one
@@ -1594,7 +1585,7 @@ def _epoch_bump(record, entry, route, card, published) -> bool:
     return bool(record and entry and card["digest"] == published and entry["render_key"] == card["render_key"]
                 and record.get("renderer") == route and record.get("render_key") == entry["render_key"]
                 and type(record.get("render_epoch")) is int and record["render_epoch"] >= 1  # not a JSON bool
-                and _record(entry, route)["render_epoch"] > record["render_epoch"])
+                and _record(entry, route, card.get("kind"))["render_epoch"] > record["render_epoch"])
 
 
 def _frozen_at(frozen) -> dict:
@@ -1753,9 +1744,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             writes = {}
             if entry and all(value == "same" for value in state.values()):  # these very bytes are uploaded
                 reused += len(state)
-                if record != _record(entry, route):
-                    writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
-            elif record and card["render_key"] and record == {**record, **_identity(card["render_key"], route)}:
+                if record != _record(entry, route, card.get("kind")):
+                    writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, card.get("kind"))
+            elif record and card["render_key"] and record == {**record, **_identity(card["render_key"], route,
+                                                                                    card.get("kind"))}:
                 # the uploaded media show this exact digest: keep them (a re-render may differ in bytes)
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if record.get("motion") else None,
@@ -1765,7 +1757,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 if any(value == "differs" for value in state.values()) or record is not None:
                     replaced.append(folder)
                 writes = {path: ours[path] for path, value in state.items() if value != "same"}
-                writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
+                writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, card.get("kind"))
             published = frozen_at.get(posixpath.dirname(folder))
             if writes and published is not None and folder in folders:
                 if _corrected(record, entry, card, key, published):
