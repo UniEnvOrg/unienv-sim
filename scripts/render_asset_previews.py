@@ -29,7 +29,9 @@ a class folder it does not have yet may be added (showing the published digest),
 but a change to any existing file stops the export, as does a Hub index that
 cannot be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
-staged ones from ``UNIENV_SIM_ASSETS_LOCAL``.
+staged ones from ``UNIENV_SIM_ASSETS_LOCAL``. A staged composite whose parts are
+Hub refs pinned by digest is listed when those parts are staged with exactly those
+digests; it renders once the resolver can load the parts (published, or in its store).
 
 Run it in the renderer's own environment, with the asset packages on
 ``UNIENV_SIM_ASSETS_LOCAL`` and the store in ``UNIENV_SIM_ASSET_RENDERS`` (or
@@ -160,7 +162,23 @@ def _listable(package, found, seen=()):
                 denylist.check(file.relative_to(package.path).as_posix(), sha256(file.read_bytes()).hexdigest())
     except LicensePolicyError:
         return False
-    return all(ref in found and _listable(found[ref], found, (*seen, package.ref)) for ref in part_refs(package))
+    parts = [_staged_part(ref, found) for ref in part_refs(package)]
+    return all(part is not None and _listable(part, found, (*seen, package.ref)) for part in parts)
+
+
+def _staged_part(ref, found):
+    """The staged package a part ref names: a local ref itself, or for a Hub ref pinned by digest (a
+    composite staged for release), the staged package of that id and version with exactly that digest."""
+    from unienv_sim_assets import resolve
+    from unienv_sim_assets.ref import parse_ref
+
+    if ref in found:
+        return found[ref]
+    parsed = parse_ref(ref)
+    local = found.get(f"local://{parsed.id}@{(parsed.spec or '').removeprefix('=')}")
+    if local is None or not parsed.digest:
+        return None
+    return local if resolve(local.ref, offline=True).digest == parsed.digest else None
 
 
 def part_refs(package: Package) -> list[str]:
