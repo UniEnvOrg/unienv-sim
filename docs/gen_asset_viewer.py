@@ -40,14 +40,19 @@ MATRIX_ROWS = {"robots/assembled/fr3__franka_hand": "E1", "robots/assembled/fr3_
                "robots/assembled/fr3__aloha_gripper": "E3_aloha_gripper", "robots/assembled/fr3__leap_v1": "E3_leap_v1"}
 SECTIONS = (("assembled", "Assembled robots", "Arm and end-effector compositions; load them as an `Embodiment`."),
             ("part", "Robot parts", "Arms and end effectors that the assembled robots are built from."),
-            ("object", "Objects", "Rigid objects from the object catalogue."))
+            ("object", "Objects", "Rigid objects from the object catalogue."),
+            ("hdri", "Environment maps", "HDRIs for dome lighting and backgrounds, shown as tonemapped panoramas."),
+            ("texture", "Textures", "Surface textures, shown as swatches."))
+#: Kinds without geometry: a compact card with the package's own image (class ``preview``), no parity (G7-exempt).
+MEDIA_KINDS = {"hdri", "texture"}
+GRID = {"assembled": " av-grid--wide", "hdri": " av-grid--media", "texture": " av-grid--media av-grid--swatch"}
 TIER_TEXT = {"public": ("Public", "Redistributable for any use"),
              "nc": ("Non-commercial", "At least one file or part is licensed for non-commercial use only")}
 INTRO = ("Every asset package in three rendering classes: a classic rasterizer without PBR (MuJoCo GL), a PBR "
          "rasterizer (MuJoCo Filament) and a PBR ray tracer (OVRTX), with its licences and its per-backend loaded "
          "parity. Robots play a short kinematic showcase when in view. The Frame tab draws the package's declared "
          "coordinate frame (G13) on its home pose: up, front and origin, and for end effectors the mount frame, "
-         "approach and opening axes and palm and thumb landmarks.")
+         "approach and opening axes and palm and thumb landmarks. Environment maps and textures show their own image.")
 EMPTY = ("No asset package has been exported to the docs yet. Run "
          "`python scripts/render_asset_previews.py --export-docs` after rendering.")
 FOOTER = ("Renders are keyed by the exact package digest, renderer and renderer `render_epoch`; once a version is "
@@ -75,6 +80,8 @@ def _media_ref(value):
 
 
 def _section(card):
+    if card["kind"] in MEDIA_KINDS:
+        return card["kind"]
     if card["kind"] == "assembled":
         return "assembled"
     return "part" if card["id"].startswith("robots/") else "object"
@@ -261,9 +268,39 @@ def _media(card, classes, slug):
     return html, missing
 
 
+def _media_card(card, slug):
+    """A compact card for an image package: its image, id, version, licences and source."""
+    pid, entry = card["id"], card["media"].get("preview") or {}
+    still = _media_ref(entry.get("still"))
+    if card["published"] and still is None:
+        log.warning("asset viewer: published package %s@%s has no preview image", pid, card["version"])
+    if card["published"] and not card["license_complete"]:
+        log.warning("asset viewer: published package %s@%s lacks licence data", pid, card["version"])
+    size = (640, 320) if card["kind"] == "hdri" else (512, 512)
+    image = (f'<img src="{escape(still)}" loading="lazy" decoding="async" width="{size[0]}" height="{size[1]}" '
+             f'alt="{escape(card["title"])}">' if still else
+             f'<div class="av-placeholder">{PLACEHOLDER}<span>No preview yet</span></div>')
+    note = f' title="{escape(entry["note"])}"' if entry.get("note") else ""
+    badges = ("" if card["published"] else
+              '<span class="av-badge av-badge--staged" title="Staged locally; not on the Hub yet">Staged</span>')
+    licences = (f'<span class="av-label">Licence</span> {escape(", ".join(card["licenses"]))}' if card["licenses"]
+                else '<span class="av-missing-data">No licence data</span>')
+    if source := card.get("source"):
+        host = source["url"].split("//", 1)[1].split("/", 1)[0].removeprefix("www.")
+        licences += f' · <a href="{escape(source["url"])}">{escape(host)}</a>'
+    search = " ".join([pid, card["title"], *card["annotations"]]).lower()
+    return (f'<article class="av-card av-card--media" id="{slug}" data-av-card data-kind="{_section(card)}" '
+            f'data-search="{escape(search)}"><div class="av-thumb av-thumb--{card["kind"]}"{note}>{image}</div>'
+            f'<div class="av-body"><header class="av-head"><h3 class="av-title">{escape(card["title"])}</h3>'
+            f'<span class="av-version" title="Exact version">v{escape(card["version"])}</span></header>'
+            f'<code class="av-id">{escape(pid)}</code><p class="av-licence-line">{licences}</p>{badges}</div></article>')
+
+
 def _card(card, classes, matrix):
     pid, tier = card["id"], card["tier"]
     slug = "av-" + pid.replace("/", "-").replace("_", "-")
+    if card["kind"] in MEDIA_KINDS:
+        return _media_card(card, slug)
     media, missing = _media(card, classes, slug)
     if card["published"]:
         if missing:
@@ -334,7 +371,7 @@ def main():
         group = [card for card in cards if _section(card) == key]
         if group:
             lines += [f"## {title} {{ data-av-section=\"{key}\" }}", "", blurb, "",
-                      f'<div class="av-grid{" av-grid--wide" if key == "assembled" else ""}" data-av-section="{key}">',
+                      f'<div class="av-grid{GRID.get(key, "")}" data-av-section="{key}">',
                       *(_card(card, classes, matrix) for card in group), "</div>", ""]
     lines += [FOOTER, ""]
     with mkdocs_gen_files.open(OUT.as_posix(), "w") as out:
