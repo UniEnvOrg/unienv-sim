@@ -21,14 +21,12 @@ media of the latest version of each package to the public dataset
 ``UniEnvOrg/unienv-sim-asset-renders`` (``renders/<id>/<version>/<class>/``, one
 commit) and writes the card snapshot ``docs/asset-library/packages.json`` with
 URLs pinned to that commit; only the snapshot is committed. ``--dry-run`` lists
-the upload. Each class folder's ``render.json`` records the package's visual key:
-a hash of everything but a short list of metadata (``package.json`` except its
-kind, licence and notice files nothing names, the manifest's licences, hashes,
-label and schema; an assembled recipe counts whole, with its parts' visual keys).
-When the uploaded media show the same visual key, a metadata-only change reuses
-them and only updates the card. Otherwise a version path is replaced, until that
-version is published on the Hub; then nothing more is written into it and the
-export stops, as it does when a Hub index cannot be read. Published packages come
+the upload. Each class folder's ``render.json`` records the render key it shows:
+the exact package digest (with its resolved external locks; for an assembled
+package, also its parts' digests). An unpublished version whose digest changed is
+re-rendered and its folder replaced; a version published on the Hub is frozen,
+and any write into its folder stops the export, as does a Hub index that cannot
+be read or is not a valid schema 1 index. Published packages come
 from A4 repos (``--published dir://PATH`` or ``UNIENV_SIM_ASSETS_PUBLISHED``),
 staged ones from ``UNIENV_SIM_ASSETS_LOCAL``.
 
@@ -612,12 +610,7 @@ EXACT_BAKES = {"output.isaac.dome_latlong_orientation"}
 #: An absolute local path (POSIX, home-relative or Windows drive); such text never reaches the docs.
 LOCAL_PATH = re.compile(r"(?<![\w.:/])(?:/[\w.~+-]+){2,}|(?<![\w/])~/|\b[A-Za-z]:\\|\bfile:", re.IGNORECASE)
 PARITY_FIELDS = ("status", "variant", "rung", "cause", "tracking")
-#: Licence and notice files (LICENSE, unienv/LICENSE, LICENSE-Wuji, NOTICE): left out of the visual key
-#: unless another file of the package names them.
-LICENCE_FILE = re.compile(r"(?:^|/)(?:licen[cs]e|copying|notice)(?:[-_.][^/]*)?$", re.IGNORECASE)
-#: Manifest fields that draw nothing: per-file hashes (the bytes count instead), licences, the label, the schema.
-MANIFEST_METADATA = {"hashes", "licenses", "name", "version"}
-#: Per class folder on the renders dataset: what its media show (visual key, render key, epoch, note).
+#: Per class folder on the renders dataset: what its media show (render key, renderer, epoch, note).
 RECORD = "render.json"
 
 
@@ -754,58 +747,6 @@ def _render_key(package, sidecar, packages):
     return combine(sidecar["digest"].removeprefix("sha256:"), (_render_key(*part, packages) for part in parts))
 
 
-def _files(package, sidecar):
-    """{path: bytes} of a staged package tree, or of a published version's archives."""
-    if sidecar is None:
-        return {f.relative_to(package.path).as_posix(): f.read_bytes() for f in sorted(package.path.rglob("*")) if f.is_file()}
-    found = {}
-    for archive in sidecar.get("archives") or []:
-        with zipfile.ZipFile(package.path / archive["name"]) as bundle:
-            found.update({name: bundle.read(name) for name in bundle.namelist() if not name.endswith("/")})
-    return found
-
-
-def _recipe(recipe, packages):
-    """A composition recipe with every field, mounts and frames with their defaults filled in, and
-    each part ref replaced by that part's visual key (overrides and other part fields are kept)."""
-    from unienv_sim.assets.composition import Mount
-    from unienv_sim.assets.ir import Frame
-    from unienv_sim.scene._codec import decode, encode
-
-    recipe = recipe.get("composition", recipe)
-
-    def part(value):
-        value = value if isinstance(value, dict) else {"ref": value}
-        return {**value, "ref": _visual_key(*packages[_key(value["ref"])], packages)}
-
-    return {**recipe, "parts": {role: part(value) for role, value in recipe.get("parts", {}).items()},
-            "mounts": encode(decode(recipe.get("mounts", []), tuple[Mount, ...]), tuple[Mount, ...]),
-            "frames": encode(decode(recipe.get("frames", []), tuple[Frame, ...]), tuple[Frame, ...]),
-            "keyframes": recipe.get("keyframes") or {}, "default_keyframe": recipe.get("default_keyframe", "home")}
-
-
-def _visual_key(package, sidecar, packages) -> str:
-    """A hash of everything a render could draw, leaving out only a short list of metadata.
-
-    Every file's bytes count, except ``package.json``, ``manifest.json`` (its fields count below) and
-    licence or notice files that no other file names. Every manifest field counts except
-    ``MANIFEST_METADATA``. An assembled package's recipe counts whole, each part ref replaced by that
-    part's visual key. From ``package.json`` only ``kind`` counts (it selects the showcase motion)."""
-    files = _files(package, sidecar)
-    manifest = json.loads(files.pop("manifest.json"))
-    kind = json.loads(files.pop("package.json", b"{}")).get("kind")
-    recipe = manifest.get("composition")
-    raw_recipe = json.loads(files.pop(recipe)) if recipe else None
-    fields = {k: v for k, v in manifest.items() if k not in MANIFEST_METADATA and v not in (None, {}, [])}
-    named = b"\n".join([json.dumps(fields).encode(), json.dumps(raw_recipe).encode(),
-                        *(data for path, data in files.items() if not LICENCE_FILE.search(path))])
-    drawn = {path: sha256(data).hexdigest() for path, data in sorted(files.items())
-             if not LICENCE_FILE.search(path) or path.encode() in named or path.rsplit("/", 1)[-1].encode() in named}
-    document = {"kind": kind, "files": drawn, "manifest": fields,
-                "composition": _recipe(raw_recipe, packages) if raw_recipe is not None else None}
-    return sha256(json.dumps(document, sort_keys=True).encode()).hexdigest()
-
-
 def _hub_published(api) -> set:
     """(id, version) of every package version in the Hub asset repos' indexes; their render paths are
     frozen. Only a 404 (no such repo or no index) publishes nothing; any other failure to read an index
@@ -827,7 +768,11 @@ def _hub_published(api) -> set:
                 continue
             raise SystemExit(f"export-docs: cannot read the {repo} index ({type(exc).__name__}, {status}); "
                              "stopping") from exc
-        found |= {(pid, version) for pid, versions in index.get("packages", {}).items() for version in versions}
+        packages = index.get("packages") if isinstance(index, dict) else None
+        if not isinstance(index, dict) or index.get("schema") != 1 or not isinstance(packages, dict) or not all(
+                isinstance(versions, dict) for versions in packages.values()):
+            raise SystemExit(f"export-docs: the {repo} index is not a schema 1 index with packages; stopping")
+        found |= {(pid, version) for pid, versions in packages.items() for version in versions}
     return found
 
 
@@ -850,11 +795,6 @@ def _card(package, sidecar, packages, store, files):
     except (OSError, ValueError, KeyError) as exc:  # a broken package still gets a card, without renders
         _say(f"cannot hash {pid}: {type(exc).__name__}")
         digest = None
-    try:
-        visual = _visual_key(package, sidecar, packages)
-    except (OSError, ValueError, KeyError) as exc:  # then uploaded media are never reused for it
-        _say(f"cannot compute the visual key of {pid}: {type(exc).__name__}")
-        visual = None
     roots = [*([package.path / "renders"] if published else []), *([store / digest] if store and digest else [])]
     media = {}
     for route, renderer in VIEWER.items():
@@ -864,7 +804,7 @@ def _card(package, sidecar, packages, store, files):
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], class_key(renderer))
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
-                 "visual_key": visual, "note": renderer.note or _lighting_note(hit["still"].with_suffix(".json"))}
+                 "note": renderer.note or _lighting_note(hit["still"].with_suffix(".json"))}
         files[entry["still"]] = hit["still"]
         if hit["motion"].is_file():
             entry["motion"] = (folder / "motion.webm").as_posix()
@@ -892,7 +832,7 @@ def _card(package, sidecar, packages, store, files):
         "source": source, "attribution": _attribution(meta), "parity": parity, "published": published,
         "snippet": {"repo": REPOS[tier], "ref": f"{pid}@{_caret(meta['version'])}",
                     "local": None if published else f"local://{pid}@{meta['version']}"},
-        "media": media, "visual_key": visual,
+        "media": media, "render_key": digest,
     }
 
 
@@ -962,16 +902,15 @@ def _readme(api, repo, head, cards) -> str:
     return README_HEAD + "\n".join(rows[key] for key in sorted(rows)) + "\n"
 
 
-def _identity(visual_key, route) -> dict:
-    """What makes two renders of one class interchangeable: the same drawn inputs, renderer epoch,
-    showcase motion and studio HDRI."""
-    return {"visual_key": visual_key, "renderer": route, "render_epoch": RENDERERS[route].render_epoch,
+def _identity(render_key, route) -> dict:
+    """What makes two renders of one class interchangeable: the exact package digest (and, for an
+    assembled package, its parts' digests), the renderer epoch, the showcase motion and the studio HDRI."""
+    return {"render_key": render_key, "renderer": route, "render_epoch": RENDERERS[route].render_epoch,
             "motion_version": MOTION_VERSION, "env": HDRI["sha256"][:12]}
 
 
 def _record(entry, route) -> dict:
-    return {**_identity(entry["visual_key"], route), "render_key": entry["render_key"],
-            "motion": entry["motion"] is not None, "note": entry["note"]}
+    return {**_identity(entry["render_key"], route), "motion": entry["motion"] is not None, "note": entry["note"]}
 
 
 def _record_bytes(entry, route) -> bytes:
@@ -983,10 +922,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     """Upload the displayed media of each package's latest version to the renders dataset in one
     commit, then write the card snapshot with URLs pinned to that commit.
 
-    Per class folder: identical bytes are reused; media whose ``render.json`` shows this package's
-    visual key are kept even when this store has none or rendered other bytes (a metadata-only
-    change); anything else is uploaded, replacing the folder unless the package version is
-    published on the Hub, where the folder is frozen and the export stops."""
+    Per class folder: identical bytes are reused; media whose ``render.json`` shows this exact
+    render key are kept even when this store has none or rendered other bytes; anything else is
+    uploaded, replacing the folder unless the package version is published on the Hub, where the
+    folder is frozen and the export stops."""
     from huggingface_hub import CommitOperationAdd, HfApi
     from unienv_sim_assets.ref import Version
 
@@ -1038,11 +977,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 reused += len(state)
                 if record != _record(entry, route):
                     writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route)
-            elif record and card["visual_key"] and record == {**record, **_identity(card["visual_key"], route)}:
-                # what is drawn did not change (metadata only): keep the uploaded media, update only the card
+            elif record and card["render_key"] and record == {**record, **_identity(card["render_key"], route)}:
+                # the uploaded media show this exact digest: keep them (a re-render may differ in bytes)
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if record.get("motion") else None,
-                                      **{k: record.get(k) for k in ("render_key", "visual_key", "note")}}
+                                      **{k: record.get(k) for k in ("render_key", "note")}}
                 kept.append(folder)
             elif entry:
                 if any(value == "differs" for value in state.values()) or record is not None:
