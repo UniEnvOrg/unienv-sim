@@ -17,7 +17,7 @@ from unienv_sim_assets.cli import main
 from unienv_sim_assets.ref import Version
 from unienv_sim_assets.publish import _g7_reuse, checks, frame_sheet, parity, release, stage, verify
 from unienv_sim_assets.publish.catalog import Catalog
-from unienv_sim_assets.publish.common import FRAME_SHEET, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
+from unienv_sim_assets.publish.common import FRAME_SHEET, LOADED_REPORT, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, exact, write
 from unienv_sim_assets.publish.pack import LIMIT, pack_tree, partition, record
 from unienv_sim_assets.publish._g7_reuse import runtime_fingerprints
 
@@ -683,6 +683,96 @@ give_up.attempts = [{remedy = "hull fit", variant = "mjx", params = {}, result =
     else:
         assert row["status"] == "gave_up" and row["evidence"]["package"] == package
         assert row["give_up"]["attempts"][0]["evidence"]["peak_rss_bytes"] == 23000000000
+
+
+def _disposition(envelope):
+    sidecar = store.read_json(envelope / SIDECAR)
+    return {"backend": "mjx", "status": "gave_up", "cause": "upstream", "items": [],
+            "package": {key: sidecar[key] for key in ("id", "version", "digest")},
+            "evidence": {"kind": "authored_disposition", "native_measurement": False},
+            "give_up": {"reason": {"kind": "upstream", "detail": "Cold compile crossed the RSS guard",
+                                    "reference": "repro.md"},
+                        "attempts": [{"remedy": "Bound the audit compile", "variant": "mjx", "params": {},
+                                      "result": "Step compile still exceeded the guard",
+                                      "evidence": {"peak_rss_bytes": 23613886464}}]}}
+
+
+@pytest.mark.parametrize("scenario, error", [("valid", None), ("wrong_digest", "must match the staged package"),
+                                             ("passed", "Expected one gave_up row"),
+                                             ("measured", "must not contain loaded measurements"),
+                                             ("duplicate", "Repeated disposition")])
+def test_cli_disposition_row(project, monkeypatch, capsys, scenario, error):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    admin = _disposition(envelope)
+    if scenario == "wrong_digest":
+        admin["package"]["digest"] = "sha256:" + "0" * 64
+    elif scenario == "passed":
+        admin["status"] = "passed"
+    elif scenario == "measured":
+        admin["evidence"]["native_measurement"] = True
+    calls = []
+
+    def run(tree, output, *, backends=(), host_env=()):
+        calls.append(tuple(backends))
+        return p.run(tree, output, backends=backends, host_env=host_env)
+
+    monkeypatch.setattr(parity, "run", run)
+    path = p.base / "disposition.json"
+    write(path, {"row": admin})
+    args = ["--disposition-row", str(path)]
+    if scenario == "duplicate":
+        args *= 2
+    assert main(["verify", str(p.out), "--target", p.uri, *args]) == int(error is not None)
+    if error:
+        assert not calls
+        assert error in capsys.readouterr().err
+        return
+    assert calls == [(), tuple(backend for backend in parity.BACKENDS if backend != "mjx")]
+    raw = store.read_json(envelope / LOADED_REPORT)["reports"]
+    assert [row for row in raw if row["backend"] == "mjx"] == [admin]
+    report = store.read_json(envelope / REPORT)
+    assert report["gates"]["G7"]["status"] == "passed"
+    assert report["inputs"][LOADED_REPORT] == record(envelope / LOADED_REPORT)
+    assert report["parity"]["mjx"]["status"] == "gave_up"
+    assert set(report["backends"]) == set(parity.BACKENDS)
+    assert main(["publish", str(p.out), "--dry-run", "--target", p.uri]) == 0
+    assert not p.target.exists()
+
+
+@pytest.mark.parametrize("tamper, error", [("digest", "must match the staged package"),
+                                          ("status", "backends disagree"),
+                                          ("duplicate", "Repeated gave_up backend"),
+                                          ("attempts", "requires a reason and evidenced attempts"),
+                                          ("rehash_absent", "changed since verification")])
+def test_publish_revalidates_raw_disposition(project, tamper, error):
+    p = project
+    p.author()
+    envelope, = p.stage()
+    assert p.verify(disposition_rows=[_disposition(envelope)])[0]["ok"]
+    assert p.publish(dry_run=True)["packages"][0]["parity"]["mjx"]["admissible"]
+    path = envelope / LOADED_REPORT
+    payload = store.read_json(path)
+    admin = next(row for row in payload["reports"] if row["backend"] == "mjx")
+    if tamper == "status":
+        admin["status"] = "passed"
+    elif tamper == "duplicate":
+        payload["reports"].append({"backend": "mjx", "status": "failed"})
+    elif tamper == "attempts":
+        admin["give_up"]["attempts"] = []
+    else:
+        admin["package"]["digest"] = "sha256:" + "0" * 64
+    write(path, payload)
+    if tamper != "rehash_absent":
+        # Even when the stored receipt hash is internally consistent, a forged
+        # native status, mismatched identity or unsupported disposition fails.
+        report = store.read_json(envelope / REPORT)
+        report["inputs"][LOADED_REPORT] = record(path)
+        write(envelope / REPORT, report)
+    with pytest.raises(ValueError, match=error):
+        p.publish(dry_run=True)
+    assert not p.target.exists()
 
 
 def test_external_never_archived(project, monkeypatch):

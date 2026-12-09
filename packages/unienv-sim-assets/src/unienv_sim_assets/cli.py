@@ -6,6 +6,7 @@ import sys
 
 from unienv_sim.errors import UnienvSimError
 
+from . import store
 from .publish import attribution, parity, release, stage, verify
 from .publish.catalog import Catalog
 from .publish.common import REPOS
@@ -24,6 +25,8 @@ def _parser():
     v.add_argument("--library", type=Path, default=Path("library"), help="also consult this library's denylist.toml")
     v.add_argument("--backends", default="all", help="all, a comma-separated B7 subset, or none to defer loaded parity")
     v.add_argument("--frame-sheets", action="store_true", help="also generate CPU orthographic frame sheets for advisory versions")
+    v.add_argument("--disposition-row", type=Path, action="append", default=[], metavar="FILE",
+                   help="use a digest-bound administrative gave_up JSON row instead of running that backend")
     v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
@@ -77,8 +80,15 @@ def main(argv=None, *, supervisor=None):
                 print(path)
         elif args.command == "verify":
             backends = {"all": parity.BACKENDS, "none": ()}.get(args.backends, args.backends.split(","))
+            rows = []
+            for path in args.disposition_row:
+                document = store.read_json(path)
+                if not isinstance(document, dict) or document.keys() != {"row"}:
+                    raise ValueError("Expected a disposition JSON object with one 'row'")
+                rows.append(document["row"])
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
-                                    host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets, supervisor=supervisor)
+                                    host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets,
+                                    supervisor=supervisor, disposition_rows=rows)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":

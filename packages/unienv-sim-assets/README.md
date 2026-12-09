@@ -118,6 +118,12 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   pass. The publisher validates the backend and exact check against
   `docs/backends/upstream/` in its source checkout, shared with nightly.
   Without that ledger, the observation remains unverified.
+  To record an explicitly approved `gave_up`, pass `--disposition-row FILE`
+  with `--backends all`. Each file is a JSON object with one `row` for one
+  backend and the exact staged package ID, version, and digest. The row must
+  include a reason and evidenced attempts, not native measurements. Verify
+  skips only that backend for the matching package and binds the raw row into
+  the envelope; publish validates it independently. `gave_up` is not a pass.
   Top-level `verify-report.json` summarizes a multi-package staging directory;
   each envelope has its own digest-bound report. Re-running `verify` on
   the same envelope can reuse a passing G7 after an unrelated index update.

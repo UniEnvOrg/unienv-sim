@@ -211,6 +211,28 @@ def _give_up(value):
                     for attempt in attempts))
 
 
+def validate_disposition(row, package, *, authored=None):
+    """Validate an administrative row, never native evidence or an infra failure."""
+    if not isinstance(row, dict) or row.get("status") != "gave_up" or row.get("backend") not in BACKENDS:
+        raise ValueError("Expected one gave_up row for a stock backend")
+    if row.get("package") != package:
+        raise ValueError("gave_up row must match the staged package id, version and digest")
+    evidence = row.get("evidence", {})
+    if (row.keys() - {"backend", "package", "status", "cause", "items", "evidence", "give_up",
+                     "reason", "detail", "tracking", "rung"}
+            or row.get("items", []) != [] or row.get("rung", "loaded") != "loaded"
+            or not isinstance(evidence, dict) or evidence.keys() - {"kind", "native_measurement", "reason"}
+            or evidence.get("native_measurement", False) is not False):
+        raise ValueError("Administrative gave_up row must not contain loaded measurements")
+    cause = row.get("cause")
+    if cause is not None and (not isinstance(cause, str) or cause in INFRA):
+        raise ValueError("gave_up cause must not be an infrastructure failure")
+    give_up = row.get("give_up") if "give_up" in row else (authored or {}).get("give_up")
+    if not _give_up(give_up):
+        raise ValueError("gave_up requires a reason and evidenced attempts")
+    return give_up
+
+
 def _collider_pairs(ir):
     """Compare eligible shape pairs, not whether *any* two shapes on a link pair can touch."""
     from itertools import combinations
@@ -966,7 +988,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
             evidence["items"] = raw_items
         if report.get("evidence") and not isinstance(report["evidence"], dict):
             evidence["reported"] = report["evidence"]
-        realization = reported_realization = report.get("realization") or evidence.get("realization")
+        realization = report.get("realization") or evidence.get("realization")
         if spec.composition is not None:
             realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
             evidence["realization"] = realization
@@ -1085,16 +1107,13 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                                and cause != "asset_defect" and "asset_defect" not in causes))
         elif raw == "gave_up":
             admissible = False
-            if report.get("package") != package:
-                errors.append(f"{backend}: gave_up row must match the staged package id, version and digest")
-            elif (raw_items or report.get("checks") or key is not None or measured or selections
-                  or part_selections is not None or reported_realization):
-                errors.append(f"{backend}: administrative gave_up row must not contain loaded measurements")
+            try:
+                give_up = validate_disposition(report, package, authored=authored)
+            except ValueError as exc:
+                errors.append(f"{backend}: {exc}")
             else:
-                give_up = report.get("give_up") or authored.get("give_up")
-                admissible = _give_up(give_up)
-                if admissible:
-                    evidence["package"] = package
+                admissible = True
+                evidence["package"] = package
         else:
             admissible, cause = _nonpass(status, cause, items, evidence, report, authored, item_triage.get(backend, {}))
         if admissible and key in variants and (status in PASS or realization_route and status == "incomplete"):

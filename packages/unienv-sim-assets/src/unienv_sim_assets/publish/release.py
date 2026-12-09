@@ -11,10 +11,10 @@ from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
 from .checks import privacy, version_transition
-from . import frame
-from .common import FRAME_SHEET, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
+from ..spec import read_spec
+from . import frame, parity
+from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS, SIDECAR, VERIFY_REPORT_SCHEMA, public_only, staged, write
 from .pack import record
-from .parity import BACKENDS
 from .verify import GATES
 
 
@@ -35,23 +35,54 @@ def _check_inputs(envelope, inputs, inventory, *, layout=False, when="since veri
             raise ValueError(f"Staged {name} changed {when}")
     if FRAME_SHEET in inputs and (not store._regular(envelope / FRAME_SHEET) or record(envelope / FRAME_SHEET) != inputs[FRAME_SHEET]):
         raise ValueError(f"Staged {FRAME_SHEET} changed {when}")
+    if LOADED_REPORT in inputs:
+        path = envelope / LOADED_REPORT
+        if path.parent.is_symlink() or not store._regular(path) or record(path) != inputs[LOADED_REPORT]:
+            raise ValueError(f"Staged {LOADED_REPORT} changed {when}")
     if store._file_stats(envelope / "tree", include_reserved=layout).keys() != inventory.hashes.keys():
         raise ValueError(f"Plain tree listing changed {when}")
     store._verify(envelope / "tree", inventory.hashes)
 
 
-def _read_verified_sidecar(path, expected, error):
+def _read_bound_json(path, expected, error):
     payload = path.read_bytes()
     if {"sha256": sha256(payload).hexdigest(), "size": len(payload)} != expected:
         raise ValueError(error)
     return store.parse_json(payload)
 
 
+def _check_dispositions(envelope, sidecar, inputs):
+    admitted = {backend: row for backend, row in sidecar["parity"].items() if row.get("status") == "gave_up"}
+    if not admitted and LOADED_REPORT not in inputs:
+        return
+    if LOADED_REPORT not in inputs:
+        raise ValueError("Missing bound raw gave_up evidence; rerun verify")
+    payload = _read_bound_json(envelope / LOADED_REPORT, inputs[LOADED_REPORT], "Raw gave_up report changed")
+    raw_rows = payload["reports"]
+    if {row["backend"] for row in raw_rows if row.get("status") == "gave_up"} != admitted.keys():
+        raise ValueError("Raw and normalized gave_up backends disagree")
+    package = {key: sidecar[key] for key in ("id", "version", "digest")}
+    triage = read_spec(envelope / "package.toml").parity.get("triage", {})
+    for backend, normalized in admitted.items():
+        matching = [row for row in raw_rows if row["backend"] == backend]
+        if len(matching) != 1:
+            raise ValueError(f"Repeated gave_up backend in raw parity: {backend}")
+        raw, = matching
+        give_up = parity.validate_disposition(raw, package, authored=triage.get(backend))
+        if (normalized.get("admissible") is not True or normalized.get("variant") is not None
+                or normalized.get("rung") != "loaded" or normalized.get("evidence", {}).get("package") != package
+                or normalized.get("give_up") != parity._sanitize(give_up)
+                or normalized.get("cause") != parity._sanitize(raw.get("cause") or "unexplained")):
+            raise ValueError(f"Raw and normalized gave_up evidence disagree: {backend}")
+    if not any(row.get("status") in parity.PASS and row.get("admissible") is True for row in sidecar["parity"].values()):
+        raise ValueError("A gave_up row cannot replace all loaded passes")
+
+
 def _verified(envelope, tier, parent):
     report = store.read_json(envelope / REPORT)
     if type(report.get("schema")) is not int or report["schema"] != VERIFY_REPORT_SCHEMA:
         raise ValueError("Unsupported verify report schema; rerun verify before publishing")
-    sidecar = _read_verified_sidecar(envelope / SIDECAR, report["inputs"][SIDECAR],
+    sidecar = _read_bound_json(envelope / SIDECAR, report["inputs"][SIDECAR],
                                     f"Staged {SIDECAR} changed since verification")
     if {"human_validated", "approver", "frame_sheet_confirmed"} & sidecar.keys():
         raise ValueError("Human-validation metadata is recorded at publish, not in staging")
@@ -80,11 +111,12 @@ def _verified(envelope, tier, parent):
         inputs = report["inputs"]
         if evidence.get("outcome") != "passed" or not inputs.get(FRAME_SHEET) or sheet != {"path": FRAME_SHEET, **inputs[FRAME_SHEET]}:
             raise ValueError("G13 requires a frame sheet bound to the verified release inputs")
-    if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(BACKENDS) or set(sidecar["parity"]) != set(BACKENDS)):
+    if sidecar["kind"] not in NO_PHYSICS and (set(report["backends"]) != set(parity.BACKENDS) or set(sidecar["parity"]) != set(parity.BACKENDS)):
         raise ValueError("Publish requires verify --backends all")
     inventory = store.Inventory.read(sidecar)
     layout = sidecar["kind"] == "layout"
     _check_inputs(envelope, report["inputs"], inventory, layout=layout)
+    _check_dispositions(envelope, sidecar, report["inputs"])
     if layout:
         # A passing report from an older verifier did not enforce this policy.
         tree = envelope / "tree"
@@ -172,7 +204,7 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
             shutil.copyfile(source, dest)
             _, report, inventory = verified[source.parent]
             if source.name == SIDECAR:
-                sidecar = _read_verified_sidecar(dest, report["inputs"][SIDECAR],
+                sidecar = _read_bound_json(dest, report["inputs"][SIDECAR],
                                                 f"Sidecar changed during approval: {relative}")
                 if attestation := attestations.get((sidecar["id"], sidecar["version"])):
                     # Approval is release metadata, not a mutation of the verified staging tree.
