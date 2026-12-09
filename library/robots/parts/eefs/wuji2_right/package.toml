@@ -1,0 +1,85 @@
+id = "robots/parts/eefs/wuji2_right"
+version = "0.1.0"
+kind = "eef"
+
+[sources]
+"*" = "wuji2_right.xml"
+
+[interface]
+role = "eef"
+frames = { mount = { link = "mount" }, tcp = { link = "palm" } }
+
+[[external]]
+name = "wuji_meshes"
+url = "github:wuji-technology/wuji-description"
+rev = "4feaeb69bac8e06325b090abfbb3d784a5a9194a"
+path = "hand2/hand2_2/body"
+mount = "."
+include = [
+    "meshes/right/r_index_finger_distal.STL",
+    "meshes/right/r_index_finger_middle.STL",
+    "meshes/right/r_index_finger_proximal.STL",
+    "meshes/right/r_index_finger_proximal_abd.STL",
+    "meshes/right/r_index_finger_tip_sensor_frame.STL",
+    "meshes/right/r_middle_finger_distal.STL",
+    "meshes/right/r_middle_finger_middle.STL",
+    "meshes/right/r_middle_finger_proximal.STL",
+    "meshes/right/r_middle_finger_proximal_abd.STL",
+    "meshes/right/r_middle_finger_tip_sensor_frame.STL",
+    "meshes/right/r_mount.STL",
+    "meshes/right/r_pinky_distal.STL",
+    "meshes/right/r_pinky_middle.STL",
+    "meshes/right/r_pinky_proximal.STL",
+    "meshes/right/r_pinky_proximal_abd.STL",
+    "meshes/right/r_pinky_tip_sensor_frame.STL",
+    "meshes/right/r_ring_finger_distal.STL",
+    "meshes/right/r_ring_finger_middle.STL",
+    "meshes/right/r_ring_finger_proximal.STL",
+    "meshes/right/r_ring_finger_proximal_abd.STL",
+    "meshes/right/r_ring_finger_tip_sensor_frame.STL",
+    "meshes/right/r_thumb_distal.STL",
+    "meshes/right/r_thumb_middle.STL",
+    "meshes/right/r_thumb_proximal.STL",
+    "meshes/right/r_thumb_proximal_abd.STL",
+    "meshes/right/r_thumb_tip_sensor_frame.STL",
+    "meshes/right/r_wrist.STL",
+]
+
+[[external]]
+name = "wuji_license"
+url = "github:wuji-technology/wuji-description"
+rev = "4feaeb69bac8e06325b090abfbb3d784a5a9194a"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"wuji2_right.xml" = "repo:wuji2_right.xml"
+"unienv/LICENSE" = "repo:unienv/LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"wuji2_right.xml" = "MIT"
+"meshes/**" = "MIT"
+"LICENSE" = "MIT"
+"unienv/LICENSE" = "Apache-2.0"
+"NOTICE" = "Apache-2.0"
+"manifest.json" = "Apache-2.0"
+"package.json" = "Apache-2.0"
+
+[attribution]
+text = "Wuji Technology, Wuji Hand 2.2 right side, MIT, from https://github.com/wuji-technology/wuji-description/tree/4feaeb69bac8e06325b090abfbb3d784a5a9194a/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, authors the legacy controller gains and PBR estimates; the included Apache notice covers UniEnv contributions. The vendor mount has its original 69 g inertia and active collision."
+notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
+modified = ["wuji2_right.xml"]
+frame_notes = "mount and tcp follow the physical wrist and palm with identity offsets. The right wrist-relative TCP basis is the left rotated 180° about z."
+upstream_model = "hand2/hand2_2/body/mjcf/right.xml"
+upstream_model_sha256 = "c11ab34b0fd0c1d520d108ffdefe45bfc05711bb2e97946a6bda96888cf02847"
+legacy_model = "unienv_genesis_collection/assets/robots/eef/wuji2_right.xml"
+legacy_rev = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
+legacy_model_sha256 = "50564a058b42bad41b469233293d019e2fa7a567f71bf3f457a1f624bb414492"
+
+[attribution.materials]
+matte_black = { source = "Base colour from hand2/hand2_2/body/mjcf/right.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte black plastic housing.", metallic = 0.0, roughness = 0.72 }
+metal_silver = { source = "Base colour from hand2/hand2_2/body/mjcf/right.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Satin aluminium finger links.", metallic = 0.92, roughness = 0.42 }
+mount_white = { source = "UniEnv scalar authoring for the white physical mount; no texture.", rationale = "Matte white plastic wrist mount.", metallic = 0.0, roughness = 0.72 }
+sensor_pad = { source = "Base colour from hand2/hand2_2/body/mjcf/right.xml@4feaeb69bac8e06325b090abfbb3d784a5a9194a; UniEnv scalar finish estimate; no upstream texture.", rationale = "Matte sensor pad elastomer.", metallic = 0.0, roughness = 0.92 }
