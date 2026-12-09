@@ -354,6 +354,9 @@ def test_mujoco_composite_generated_and_checked(tmp_path, monkeypatch):
         world.close()
 
     inexact = with_spring("10 20")
+    exported = inexact.parts["eef"].export("mjcf", tmp_path / "lossy-direct-export", role="physics")
+    spring_loss, = (entry for entry in exported.loss.entries if entry.feature == "joint_spring")
+    assert spring_loss.category == "refused"
     world = world_for(inexact)
     try:
         with pytest.raises(SelectionError) as caught:

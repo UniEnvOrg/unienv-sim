@@ -71,6 +71,10 @@ differentiable in the tested arm case. Contact changes are nonsmooth.
   `write_native_state(packet, mask=...)` support full-batch and row-local branching
   on the same scene and backend. Warp exposes portable snapshots; its batch-global
   last-solve buffers are not part of its native integration packet.
+- **Passive springs:** Both implementations retain native linear joint springs.
+  MJX-JAX refuses nonlinear joint stiffness at build time, even on verbatim
+  MJCF, because its passive solver ignores the higher-order coefficients.
+  Use `impl="warp"` or MuJoCo to retain those coefficients.
 - **Masks:** stateful calls pack selected rows; functional calls accept and return
   full-batch arrays. A functional reset restores the built initial motion and
   retains current model properties; a functional reload also restores the model

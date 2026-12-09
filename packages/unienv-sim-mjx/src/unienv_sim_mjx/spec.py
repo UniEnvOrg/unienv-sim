@@ -17,6 +17,11 @@ RESTITUTION_RULES = ParityRules("physics.mjx", (
                "solve direct solref with the pyramidal cone on Warp or JAX float32"),
 ))
 
+JOINT_SPRING_RULES = ParityRules("physics.mjx", (
+    ParityRule("physics.mjx.joint_spring.nonlinear", "joint.spring", "refused",
+               "MJX-JAX does not evaluate nonlinear joint stiffness; use MJX-Warp or MuJoCo"),
+))
+
 BACKEND = BackendSpec(
     "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
@@ -35,7 +40,7 @@ BACKEND = BackendSpec(
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),
     native_options_schema="unienv_sim_mjx:native_options_mjx.json",
-    parity_rule_tables=("unienv_sim_mjx.spec:RESTITUTION_RULES",),
+    parity_rule_tables=("unienv_sim_mjx.spec:RESTITUTION_RULES", "unienv_sim_mjx.spec:JOINT_SPRING_RULES"),
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
     verified_with={"mujoco": "4.1.0", "mujoco-mjx": "4.1.0", "jax": "0.12.1"},
 )

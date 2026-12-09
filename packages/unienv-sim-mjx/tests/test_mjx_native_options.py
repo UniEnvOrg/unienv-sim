@@ -1,10 +1,11 @@
 import pytest
 
-from unienv_sim import PhysicsSpec, SceneSpec, make_world
+from unienv_sim import Asset, ObjectSpec, PhysicsSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, initialize
+from unienv_sim.errors import SelectionError
 
 
-def test_option_reaches_compiled_jax_model():
+def test_option_reaches_compiled_jax_model(tmp_path):
     pytest.importorskip('mujoco.mjx')
     scene = arm_scene()
     scene.physics = PhysicsSpec(backends={'mujoco': {'option': {'iterations': 17}},
@@ -23,6 +24,32 @@ def test_option_reaches_compiled_jax_model():
         report = world.build_report()['native_options']['physics']
         assert report['sections'] == {'mujoco': 'applied', 'mjx': 'applied'}
         assert report['effective']['option']['solver'] == 'cg'
+    finally:
+        world.close()
+
+    # A verbatim file passes asset selection, but JAX never evaluates the
+    # nonlinear terms. Refuse before lowering the compiled host model.
+    import mujoco
+
+    source = tmp_path / 'spring.xml'
+    source.write_text('''<mujoco><compiler angle="radian"/><worldbody>
+        <body name="base"><body name="tip"><joint name="j" stiffness="2 3 4"/>
+        <geom size=".1" mass="1"/></body></body></worldbody></mujoco>''')
+    model = mujoco.MjModel.from_xml_path(str(source))
+    data = mujoco.MjData(model)
+    data.qpos[0] = .5
+    mujoco.mj_forward(model, data)
+    assert data.qfrc_passive[0] == pytest.approx(-2.25)
+    handle = Asset.load(source).handle('mjx', 'physics')
+    assert handle.file('mjcf') == source and handle.native
+    spring_scene = SceneSpec(.02, objects=[ObjectSpec('spring', str(source), fixed=True)])
+    world = make_world(spring_scene, physics='mjx', device='cpu')
+    try:
+        with pytest.raises(SelectionError, match='nonlinear joint stiffness') as caught:
+            initialize(world)
+        item, = caught.value.items
+        assert (item.category, item.rule_id) == ('refused', 'physics.mjx.joint_spring.nonlinear')
+        assert item.subject_id.startswith('joint/') and item.subject_id.endswith('j')
     finally:
         world.close()
 
