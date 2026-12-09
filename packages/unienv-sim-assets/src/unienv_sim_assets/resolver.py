@@ -11,6 +11,7 @@ from unienv_sim.assets.manifest import ResolvedAssetSource, Tier, read_local_pac
 
 from . import store
 from .errors import GatedAccessRequired, IntegrityError, PackageNotFound
+from .layout import LAYOUT_FILE, LAYOUT_METADATA, check_layout_payload, read_layout
 from .licenses import LicensePolicy, LicensePolicyError, package_tier
 from .ref import AssetRef, Version, _version_spec, parse_ref
 from .spec import _exact_ref, _mapping, _parse_spec, _path, _sha, _string, package_digest, read_lock
@@ -134,6 +135,11 @@ def _remote_candidate(repo, ref, version, release, digest, sidecar, policy):
                     raise ValueError(f"Sidecar {field} does not match {expected!r}")
         attribution = _mapping(sidecar["attribution"], "sidecar attribution") if "attribution" in sidecar else None
         inventory = store.Inventory.read(sidecar)
+        is_layout = ref.id.startswith("layouts/")
+        if is_layout != (sidecar.get("kind") == "layout"):
+            raise ValueError("Layout id and sidecar kind disagree")
+        if is_layout:
+            check_layout_payload(inventory.files, attribution or {}, external=inventory.external, metadata=LAYOUT_METADATA)
     except (KeyError, TypeError, ValueError) as exc:
         raise IntegrityError(f"Invalid sidecar for {label}: {exc}") from exc
     pinned = str(AssetRef(ref.id, str(version), repo, digest))
@@ -223,7 +229,15 @@ def _select_cached(repo, ref, policy):
     raise PackageNotFound(f"No complete stored version matches {ref} in {repo}")
 
 
-def _recipe_parts(root, manifest):
+def _recipe_parts(root, manifest, kind=None):
+    if kind == "layout":
+        if (manifest.get("composition") is not None or manifest.get("interface") is not None
+                or manifest.get("sources") != {"*": LAYOUT_FILE}):
+            raise ValueError("A layout manifest must select layout.json, not a composition")
+        path = root / LAYOUT_FILE
+        if not store._regular(path):
+            raise ValueError("Expected a plain layout.json")
+        return read_layout(path, pinned=True).parts
     recipe = manifest.get("composition")
     if recipe is None:
         return {}
@@ -238,12 +252,24 @@ def _validate_tree(root, entry):
 
     parsed = read_manifest(root)
     manifest = _mapping(store.read_json(root / "manifest.json"), "manifest")
-    if _recipe_parts(root, manifest) != entry.parts:
-        raise IntegrityError(f"Composition parts do not match the declared lock for {entry.package.ref}")
     if entry.sidecar is not None:
         if any(p.relative_to(root).as_posix() not in entry.inventory.hashes for p in parsed.files()):
             raise IntegrityError(f"Manifest references files outside the verified inventory for {entry.package.ref}")
         metadata = _mapping(store.read_json(root / "package.json"), "package metadata")
+        is_layout = entry.package.id.startswith("layouts/")
+        if is_layout != (metadata.get("kind") == "layout"):
+            raise ValueError("Layout id and package kind disagree")
+        if is_layout:
+            attribution = metadata.get("attribution", {})
+            if attribution != (entry.package.attribution or {}):
+                raise ValueError("Layout package and sidecar attribution disagree")
+            check_layout_payload(store._file_stats(root), attribution, external=entry.inventory.external,
+                                 metadata=LAYOUT_METADATA, root=root)
+    else:
+        _, metadata = read_local_package(root)
+    if _recipe_parts(root, manifest, metadata.get("kind")) != entry.parts:
+        raise IntegrityError(f"Recipe parts do not match the declared lock for {entry.package.ref}")
+    if entry.sidecar is not None:
         if metadata.get("id") != entry.package.id or metadata.get("version") != str(entry.package.version):
             raise IntegrityError(f"Package metadata identifies the wrong package: {entry.package.ref}")
         labels = frozenset(_mapping(metadata.get("licenses", {}), "package.json licences").values())
@@ -290,6 +316,13 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
             return None
         tier = package_tier(licenses)
         _require_tier(policy, tier, str(ref))
+        is_layout = ref.id.startswith("layouts/")
+        if is_layout != (metadata.get("kind") == "layout"):
+            raise ValueError("Layout id and package kind disagree")
+        if is_layout:
+            files = store._file_stats(path)
+            control = {"package.toml", "package.lock.json", "package.json"} & files.keys()
+            check_layout_payload(files, attribution, metadata={"manifest.json", *control}, root=path)
         hashes = None
         if (path / "package.lock.json").is_file():
             locked = read_lock(path / "package.lock.json")
@@ -299,9 +332,9 @@ def _local_candidate(path, ref, policy, *, metadata_only=False):
             if package_digest(hashes) != digest:
                 raise ValueError("Local lock does not match its digest")
         elif metadata_only:
-            parts, digest = _recipe_parts(path, manifest), ""
+            parts, digest = _recipe_parts(path, manifest, metadata.get("kind")), ""
         else:
-            parts = _recipe_parts(path, manifest)
+            parts = _recipe_parts(path, manifest, metadata.get("kind"))
             # Unstaged local directories are not immutable. Supply a content
             # digest for the current files without writing a lock into the root.
             hashes = {}
@@ -387,7 +420,8 @@ class _Resolver:
                                      package.release, self.token, destination)
 
                 store.materialize(package.path, digest=package.digest, sidecar=entry.sidecar, inventory=entry.inventory,
-                                  fetch=None if self.offline else fetch, validate=lambda path: _validate_tree(path, entry), strict=self.strict)
+                                  fetch=None if self.offline else fetch, validate=lambda path: _validate_tree(path, entry),
+                                  strict=self.strict or package.id.startswith("layouts/"))
             self.done.add(package.ref)
         return result
 

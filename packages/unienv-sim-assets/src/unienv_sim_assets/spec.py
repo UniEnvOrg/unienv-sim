@@ -168,7 +168,10 @@ def _check_id_kind(id, kind):
     elif kind == "assembled":
         if len(segments) == 3 and segments[:2] == ["robots", "assembled"]:
             return
-    elif segments[0] != "robots":
+    elif kind == "layout":
+        if len(segments) == 2 and segments[0] == "layouts":
+            return
+    elif segments[0] not in {"robots", "layouts"}:
         return
     raise ValueError(f"Package id {id!r} does not match kind {kind!r}")
 
@@ -274,6 +277,13 @@ def _parse_spec(data) -> PackageSpec:
     tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
     optional = {name: _mapping(data[name], name) if name in data else None for name in ("interface", "composition")}
     variants = _variants(data.get("variants", {}), tables["sources"], assembled=kind == "assembled" and optional["composition"] is not None)
+    if kind == "layout":
+        from .layout import LAYOUT_FILE, check_layout_payload
+
+        if (tables["sources"] != {"*": LAYOUT_FILE}
+                or any(value is not None for value in optional.values()) or variants):
+            raise ValueError(f"A layout requires {LAYOUT_FILE} as its only source and cannot be a robot composition")
+        check_layout_payload(files, tables["attribution"], external=external)
     return PackageSpec(id, version, kind, variants=variants, external=external, files=files, licenses=licenses,
                        frame=_frame(data.get("frame")), **tables, **optional)
 

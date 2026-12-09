@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import external, store
+from ..layout import LAYOUT_FILE, check_layout_payload, decode_layout, layout_document, pin_layout
 from ..licenses import LicensePolicyError
 from ..ref import parse_ref
 from ..spec import ExternalLock, _package_id, package_digest, package_json, read_lock, read_spec
@@ -27,22 +28,29 @@ def manifest_document(spec, hashes, labels):
             **({"interface": spec.interface} if spec.interface is not None else {})}
 
 
+def _plain_input(author, intake, name, source):
+    scheme, rel = source.split(":", 1)
+    base = author if scheme == "repo" else intake
+    if base is None:
+        raise ValueError(f"{name} needs --intake")
+    path = base / rel
+    if not path.resolve().is_relative_to(base) or not store._regular(path) or any(
+            (base / parent).is_symlink() for parent in Path(rel).parents):
+        raise ValueError(f"Expected a plain {scheme} input file: {rel}")
+    return path
+
+
 def _inputs(spec, author, intake, tree):
     our, upstream, external_rows, locked = {}, {}, [], {}
     for name, source in spec.files.items():
-        scheme, rel = source.split(":", 1)
-        base = author if scheme == "repo" else intake
-        if base is None:
-            raise ValueError(f"{name} needs --intake")
-        path = base / rel
-        if not path.resolve().is_relative_to(base) or not store._regular(path) or any(
-                (base / parent).is_symlink() for parent in Path(rel).parents):
-            raise ValueError(f"Expected a plain {scheme} input file: {rel}")
+        path = _plain_input(author, intake, name, source)
         dest = tree / name
         store._file_path(name)
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(path, dest)
         our[name] = record(dest)
+    if spec.kind == "layout":
+        check_layout_payload(our, spec.attribution, external=spec.external, root=tree)
     old = read_lock(author / LOCK) if (author / LOCK).exists() else None
     for item in spec.external:
         previous = old.external.get(item.name) if old else None
@@ -94,7 +102,11 @@ def stage(ids, *, library, intake, out, catalog):
         if id in done:
             return
         spec = specs[id]
-        for text in (spec.composition or {}).get("parts", {}).values():
+        layout_data = (layout_document(_plain_input(library / id, intake, LAYOUT_FILE, spec.files[LAYOUT_FILE]))
+                       if spec.kind == "layout" else None)
+        selectors = (decode_layout(layout_data).parts if spec.kind == "layout" else
+                     (spec.composition or {}).get("parts", {}))
+        for text in selectors.values():
             part = parse_ref(text)
             if part.id in specs and part.matches(specs[part.id].version):
                 one(part.id, visiting | {id})
@@ -112,11 +124,17 @@ def stage(ids, *, library, intake, out, catalog):
             store._check_paths(our.keys() | upstream.keys() | generated)
             parts = {}
             part_labels = set()
-            if spec.composition is not None:
-                parts = {name: catalog.select(text) for name, text in spec.composition["parts"].items()}
+            if selectors:
+                parts = {name: catalog.select(text) for name, text in selectors.items()}
                 for ref in parts.values():
                     _, part = catalog.locate(ref, Path(tmp))
                     part_labels.update(part["licenses"])
+            if spec.kind == "layout":
+                if layout_document(tree / LAYOUT_FILE) != layout_data:
+                    raise ValueError("Authored layout changed while staging")
+                write(tree / LAYOUT_FILE, pin_layout(layout_data, parts))
+                our[LAYOUT_FILE] = record(tree / LAYOUT_FILE)
+            if spec.composition is not None:
                 write(tree / "composition.json", {**spec.composition, "parts": parts})
                 our["composition.json"] = record(tree / "composition.json")
             licences = checks.labels(spec, our.keys() | upstream.keys() | generated)
@@ -139,7 +157,7 @@ def stage(ids, *, library, intake, out, catalog):
                        "digest": digest, "files": our, "parity": {}, "physics_class": None, "packing": TOOLCHAIN}
             try:
                 checks.closure(read_manifest(tree), hashes)
-                scratch = catalog.recipe_tree(tree, sidecar, Path(tmp))
+                scratch = tree if spec.kind == "layout" else catalog.recipe_tree(tree, sidecar, Path(tmp))
                 sidecar["physics_class"] = checks.physics_class(checks.canonical(scratch, spec.kind, hashes))
             except Exception:
                 # Keep broken candidates stageable so verify can name the gate.

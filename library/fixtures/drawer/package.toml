@@ -12,6 +12,11 @@ kind = "fixture"
 [licenses]
 "**" = "Apache-2.0"
 
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
 [attribution]
 text = "Original UniEnv synthetic drawer fixture. Uses analytic shapes and no meshes or materials from RoboCasa or other external collections."
 notices = ["LICENSE"]

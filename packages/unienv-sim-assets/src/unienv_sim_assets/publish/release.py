@@ -6,6 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .. import store
+from ..layout import LAYOUT_METADATA, check_layout_payload
 from ..licenses import LicensePolicyError
 from ..ref import Version, parse_ref
 from ..resolver import _exact, _repo
@@ -83,6 +84,10 @@ def _verified(envelope, tier, parent):
         raise ValueError("Publish requires verify --backends all")
     inventory = store.Inventory.read(sidecar)
     _check_inputs(envelope, report["inputs"], inventory)
+    if sidecar["kind"] == "layout":
+        # A passing report from an older verifier did not enforce this policy.
+        check_layout_payload(inventory.files, sidecar["attribution"], external=inventory.external,
+                             metadata=LAYOUT_METADATA, root=envelope / "tree")
     for name, expected in inventory.archives.items():
         archive = envelope / name
         if not store._regular(archive) or record(archive) != {"sha256": expected.sha256, "size": expected.size}:
