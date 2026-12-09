@@ -724,6 +724,74 @@ def test_g7_observes_native_mjcf_explicit_pair_identities(tmp_path, monkeypatch,
     assert report['checks']['collision_filter'] == {'failed': 1}
 
 
+@pytest.mark.parametrize('fault', [None, 'drop_duplicate', 'pair_parameters', 'geom_size', 'geom_mesh', 'alternate'])
+def test_g7_measures_sealed_native_pair_and_geometry_readback(tmp_path, monkeypatch, fault):
+    pytest.importorskip('mujoco')
+    from unienv_sim import Asset
+    from unienv_sim.assets._native_collision_probe import GEOM_CHECK, PAIR_CHECK
+    from unienv_sim.assets.ir import file_hash
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    mesh = tmp_path / 'mesh.obj'
+    mesh.write_text('v 0 0 0\nv .04 0 0\nv 0 .03 0\nv 0 0 .02\nf 1 3 2\nf 1 2 4\nf 2 3 4\nf 1 4 3\n')
+    path = tmp_path / 'pair.xml'
+    path.write_text('''<mujoco><asset>
+      <mesh name="mesh" file="mesh.obj"/>
+      </asset><worldbody><body name="base">
+        <body name="a"><joint name="a" type="slide"/><geom name="ga" type="box" size=".02 .02 .02"
+            contype="0" conaffinity="0"/></body>
+        <body name="b" pos="0 .2 0"><joint name="b" type="slide"/><geom name="gb" type="mesh" mesh="mesh"
+            contype="0" conaffinity="0"/></body>
+      </body></worldbody><contact>
+        <pair name="original" geom1="ga" geom2="gb" friction=".25 .5 .001 .002 .003"/>
+        <pair name="duplicate" geom1="ga" geom2="gb" friction=".5 .25 .001 .002 .003"/>
+      </contact></mujoco>''')
+    sources, hashes = {'*': path.name}, {p.name: file_hash(p) for p in (path, mesh)}
+    if fault == 'alternate':
+        other = tmp_path / 'alternate.xml'
+        other.write_text(path.read_text().replace('name="duplicate"', 'name="other"'))
+        sources['mujoco:physics'] = other.name
+        hashes[other.name] = file_hash(other)
+    manifest = tmp_path / 'manifest.json'
+    manifest.write_text(json.dumps({'sources': sources, 'hashes': hashes}))
+    asset = Asset.load(manifest)
+    compile_physics = MujocoWorld._compile_physics
+    compile_world = MujocoWorld.compile
+
+    def alter_pairs(self):
+        self._spec.delete(self._spec.pairs[1])
+        return compile_world(self)
+
+    def alter_model(self, m):
+        if fault == 'pair_parameters':
+            m.pair_friction[0, 0] += .125
+        elif fault == 'geom_size':
+            m.geom('__entity0:ga').size[0] *= .5
+        elif fault == 'geom_mesh':
+            m.mesh_vert[0, 0] += .001
+        return compile_physics(self, m)
+
+    if fault == 'drop_duplicate':
+        monkeypatch.setattr(MujocoWorld, 'compile', alter_pairs)
+    elif fault not in (None, 'alternate'):
+        monkeypatch.setattr(MujocoWorld, '_compile_physics', alter_model)
+    report = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    if fault == 'alternate':
+        assert PAIR_CHECK not in report['checks'] and GEOM_CHECK not in report['checks'], report
+        assert report['status'] == 'incomplete'
+        return
+    checks, evidence = report['checks'], report['evidence']['native_collision_reference']
+    assert evidence['source_sha256'] == hashes[path.name] and evidence['collider_count'] == 2
+    assert evidence['pair_rows'] == 2 and evidence['loaded_pair_rows'] == (1 if fault == 'drop_duplicate' else 2)
+    assert checks[PAIR_CHECK] == {'failed' if fault in ('drop_duplicate', 'pair_parameters') else 'passed': 1}
+    assert checks[GEOM_CHECK] == {'failed' if fault in ('geom_size', 'geom_mesh') else 'passed': 1}
+    assert report['status'] == ('failed' if fault else 'passed'), report['items']
+    if fault in ('geom_size', 'geom_mesh'):
+        item, = (i for i in report['items'] if i['check'] == GEOM_CHECK)
+        assert item['actual']['changed'][0]['fields'] == ['size' if fault == 'geom_size' else 'mesh_vert']
+
+
 def test_soft_equality_reference_pins_the_same_isolated_mjcf_root(tmp_path, monkeypatch):
     mj = pytest.importorskip('mujoco')
     from unienv_sim import Asset, HostConfig

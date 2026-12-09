@@ -674,7 +674,7 @@ def _compare_pair_ids(a, check, rows, observed, detail):
     a.item(check, a.ir.name, 'passed' if want == got else 'failed', detail=detail, expected=want, actual=got)
 
 
-def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None):
+def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_explicit_pairs=None):
     canonical_pairs = ()
     if asset is not None and 'explicit_pairs' in model:
         try:
@@ -687,6 +687,11 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None):
             if want or got:
                 _compare_pair_ids(a, 'collision_filter.explicit_pairs', want, got,
                                   'exact native explicit geom pair identities, independent of collision masks')
+    if (native_explicit_pairs is not None and any(loss.feature == 'explicit_contact_pair' for loss in losses)
+            and native_explicit_pairs()):
+        losses = tuple(loss for loss in losses if loss.feature != 'explicit_contact_pair')
+        if not losses:
+            return  # Native geometry and pair parameters were both measured, not inferred from the IR.
     # A signed distance to a convex envelope cannot certify an authored
     # triangle mesh or a decomposition whose cooked pieces are not in the IR.
     # Also refuse if the chosen import/export explicitly changed contacts.
@@ -1946,8 +1951,12 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         else:
             a.evidence['frame_source'] = ('native attachment transforms' if 'sites' in model
                                           else 'IR attachment offsets on native link poses')
+            from ._native_collision_probe import observe as native_collision_readback
+
+            native_pairs = (lambda: native_collision_readback(a, asset, adapter, handle, 'asset')) if host is None else None
             checks = [('model', lambda: _static(a, model, placement)),
-                      ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses, asset=asset))]
+                      ('collision_geometry', lambda: _collisions(a, model, seed, losses=collision_losses, asset=asset,
+                                                                native_explicit_pairs=native_pairs))]
             if 'welded_body' not in model:
                 checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed, observe, model)))
             if not pin:
