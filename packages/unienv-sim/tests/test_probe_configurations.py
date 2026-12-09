@@ -571,3 +571,27 @@ def test_mjcf_file_attachment_fails_closed_with_compiled_sensor_diagnostic(tmp_p
         Asset.load({'*': direct, source_key: attached})
     detail = ' '.join(str(d) for d in exc.value.diagnostics)
     assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and "sensor 'child_position' (framepos)" in detail
+
+
+def test_mjcf_attachment_scan_uses_native_nested_include_precedence(tmp_path):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets.convert import AssetError
+
+    sub = tmp_path / 'sub'
+    sub.mkdir()
+    root = tmp_path / 'root.xml'
+    root.write_text('<mujoco><include file="sub/nest.xml"/></mujoco>')
+    (sub / 'nest.xml').write_text('<mujocoinclude><include file="part.xml"/></mujocoinclude>')
+    (sub / 'part.xml').write_text('<mujocoinclude><worldbody><body name="decoy"><geom size=".05"/>'
+                                '</body></worldbody></mujocoinclude>')
+    (tmp_path / 'part.xml').write_text('<mujocoinclude><asset><model name="child" file="child.xml"/></asset>'
+                                     '<worldbody><attach model="child" body="part" prefix="child_"/>'
+                                     '</worldbody></mujocoinclude>')
+    (tmp_path / 'child.xml').write_text('<mujoco><worldbody><body name="part"><geom size=".05"/>'
+                                      '</body></worldbody></mujoco>')
+    compiled = mj.MjModel.from_xml_path(str(root))
+    assert compiled.body(1).name == 'child_part' and not compiled.nsensor
+    with pytest.raises(AssetError) as exc:
+        Asset.load(root)
+    detail = ' '.join(str(d) for d in exc.value.diagnostics)
+    assert 'MJCF_ATTACHMENT_UNVERIFIED' in detail and str(tmp_path / 'part.xml') in detail

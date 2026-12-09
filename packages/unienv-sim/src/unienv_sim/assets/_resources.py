@@ -120,6 +120,16 @@ _MJCF_FILE_DIR = {"mesh": "meshdir", "flexcomp": "meshdir", "texture": "textured
 _MJCF_TEXTURE_FILES = ("file", "fileback", "filedown", "filefront", "fileleft", "fileright", "fileup")
 
 
+def mjcf_include_paths(base, directory, name):
+    """MuJoCo tries the top-level model directory before the including directory."""
+    if name.startswith("file://"):
+        name = unquote(urlsplit(name).path)
+    elif "://" in name:
+        return None
+    first = Path(os.path.abspath(base / name))
+    return first, first if first.is_file() else Path(os.path.abspath(directory / name))
+
+
 def _mjcf_files(path, *, missing=False):
     from xml.etree import ElementTree as ET
 
@@ -154,12 +164,9 @@ def _mjcf_files(path, *, missing=False):
         def walk(node, directory):
             kind = node.tag.lower()
             if kind == "include" and local(name := node.get("file")):
-                # The native parser tries the model directory first, then the
-                # including file's directory (which can change at each include).
-                first = absolute(base / filename(name))
+                first, chosen = mjcf_include_paths(base, directory, name)
                 if missing:
                     files.add(first)  # Detect creation of a higher-precedence include in the digest cache.
-                chosen = first if first.is_file() else absolute(directory / filename(name))
                 files.add(chosen)
                 real = chosen.resolve()
                 if real not in included:

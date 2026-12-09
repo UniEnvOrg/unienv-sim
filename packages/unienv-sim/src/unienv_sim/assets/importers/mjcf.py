@@ -81,7 +81,7 @@ def is_virtual_link(name: str) -> bool:
 
 class MJCFImporter:
     formats = ("mjcf", "xml")
-    version = "24"  # compiled sensor inventory; refuse unverified file-backed attachments
+    version = "25"  # use native root-first include precedence for coverage and diagnostics
 
     def load(self, path: Path):
         return self._load(path, track_inputs=False)[0]
@@ -138,6 +138,7 @@ class _Reader:
         self.kind_locations = defaultdict(list)
         self.xml_errors = {}
         self.attachments = []
+        self.unindexed_includes = []
         self.equality_declarations = {}
         self.equality_defaults = set()
         self.geom_mass_declarations = set()
@@ -263,6 +264,9 @@ class _Reader:
             kind = self.mj.mjtSensor(int(m.sensor_type[i])).name.removeprefix('mjSENS_').lower()
             self.unsupported('sensor', f'sensor {name!r} ({kind}) is not represented in the rigid asset IR',
                              self.loc('sensor', i), collision_exact=True)
+        for loc in self.unindexed_includes:
+            self.f.add('error', 'MJCF_INCLUDE_UNVERIFIED', 'Native include not available to the local XML audit',
+                       loc, 'Use a local, readable MJCF include.')
         for loc in self.attachments:
             self.f.add('error', 'MJCF_ATTACHMENT_UNVERIFIED',
                        'File-backed <attach> is not supported: child declarations and omissions cannot be audited',
@@ -355,10 +359,12 @@ class _Reader:
         return False
 
     def index_xml(self):
-        todo = [self.f.path]
+        from .._resources import mjcf_include_paths
+
+        todo = [(self.f.path, None)]
         seen = set()
         while todo:
-            candidate = todo.pop()
+            candidate, include_loc = todo.pop()
             self._snapshot(candidate)
             path = candidate.resolve()
             if path in seen:
@@ -369,9 +375,13 @@ class _Reader:
             except ExpatError as exc:
                 self.xml_errors[path] = exc
                 self.cache_supported = False
-                continue  # Native parser remains authoritative; Expat can add column info.
+                if include_loc is not None:
+                    self.unindexed_includes.append(include_loc)
+                continue  # Native errors remain authoritative; Expat can add column info.
             except (OSError, ValueError):
                 self.cache_supported = False
+                if include_loc is not None:
+                    self.unindexed_includes.append(include_loc)
                 continue
             parents = {child: owner for owner in root.iter() for child in owner}
             in_world = {}
@@ -406,14 +416,14 @@ class _Reader:
                 if item.get("name") and item.get("name") != item.tag:
                     self.locations[item.get("name")].append(loc)
                 if item.tag == "include" and item.get("file"):
-                    candidate = path.parent / item.get("file")
-                    fallback = self.f.path.parent / item.get("file")
-                    self._snapshot(candidate)
-                    self._snapshot(fallback)
-                    todo.append(candidate if candidate.is_file() else fallback)
-                    if candidate != fallback and candidate.is_file() and fallback.is_file():
-                        # Could index a different nested include from the one MuJoCo chose.
+                    paths = mjcf_include_paths(self.f.path.parent, candidate.parent, item.get("file"))
+                    if paths is None:
+                        self.unindexed_includes.append(loc)
                         self.cache_supported = False
+                    else:
+                        first, chosen = paths
+                        self._snapshot(first)
+                        todo.append((chosen, loc))
                 if item.tag == "attach":
                     self.attachments.append(loc)
                 if item.tag in {"plugin", "extension", "attach", "model"}:
